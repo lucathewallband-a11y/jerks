@@ -1,0 +1,64 @@
+rules_version = '2';
+// Regole Firestore di JERKS. Tutto quello che non è scritto qui è vietato.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function dentro() { return request.auth != null; }
+    function mio(uid) { return dentro() && request.auth.uid == uid; }
+    function nome(n) { return n is string && n.size() >= 2 && n.size() <= 20; }
+
+    // Preferiti: li legge e li scrive solo il proprietario.
+    match /users/{uid} {
+      allow read, delete: if mio(uid);
+      allow create, update: if mio(uid)
+        && request.resource.data.keys().hasOnly(['fav', 'updated'])
+        && request.resource.data.fav is list && request.resource.data.fav.size() <= 1000;
+    }
+
+    // Diary pubblico: lo vede chi ha fatto l'accesso, lo scrive solo il proprietario.
+    // Gli altri possono soltanto aggiungere 1 alle visite.
+    function profiloOk(d) {
+      return d.keys().hasOnly(['n', 'a', 'm', 't8', 'sk', 'al', 'ap', 'song', 'v'])
+        && nome(d.n)
+        && (!('a' in d) || (d.a is string && d.a.size() <= 80000 && d.a.matches('data:image/jpeg;base64,.*')))
+        && (!('m' in d) || (d.m is string && d.m.size() <= 80))
+        && (!('t8' in d) || (d.t8 is list && d.t8.size() <= 8))
+        && (!('sk' in d) || (d.sk is int && d.sk >= 0 && d.sk <= 4))
+        && (!('al' in d) || (d.al is list && d.al.size() <= 20))
+        && (!('ap' in d) || (d.ap is map && d.ap.size() <= 20))
+        && (!('song' in d) || (d.song is string && d.song.size() <= 40));
+    }
+    match /profiles/{uid} {
+      allow read: if dentro();
+      allow delete: if mio(uid);
+      allow create: if mio(uid) && profiloOk(request.resource.data) && !('v' in request.resource.data);
+      allow update: if (mio(uid) && profiloOk(request.resource.data)
+            && request.resource.data.get('v', 0) == resource.data.get('v', 0))
+        || (dentro() && request.auth.uid != uid
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['v'])
+            && request.resource.data.v == resource.data.get('v', 0) + 1);
+    }
+
+    // Classifica: ognuno il suo punteggio, al massimo un canale ogni 3 secondi.
+    match /board/all/z/{uid} {
+      function rigaOk() {
+        return request.resource.data.keys().hasOnly(['n', 'ws', 't']) && nome(request.resource.data.n)
+          && request.resource.data.ws is int && request.resource.data.t == request.time;
+      }
+      allow read: if dentro();
+      allow delete: if mio(uid);
+      allow create: if mio(uid) && rigaOk() && request.resource.data.ws == 0;
+      allow update: if mio(uid) && rigaOk()
+        && request.resource.data.ws >= resource.data.ws
+        && (request.resource.data.ws - resource.data.ws) * 3000
+            <= request.time.toMillis() - resource.data.t.toMillis() + 3000;
+    }
+
+    // Segnalazioni: si mandano, non si leggono dall'app.
+    match /reports/{id} {
+      allow create: if dentro()
+        && request.resource.data.keys().hasOnly(['u', 'by', 't'])
+        && request.resource.data.u is string && request.resource.data.u.size() <= 64
+        && request.resource.data.by == request.auth.uid && request.resource.data.t == request.time;
+    }
+  }
+}
