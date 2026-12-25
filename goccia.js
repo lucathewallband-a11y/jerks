@@ -74,6 +74,8 @@ const POSTI=[ /* [come lo chiamano, dove, cosa dice Drop] */
 [/podcast|intervist|chiacchier/,()=>vai("#s-talk"),"Microfoni accesi."],
 [/\blive\b|concert|dal vivo/,()=>vai("#s-live"),"Senza trucco e senza autotune. Quasi."],
 [/archivio|tutti i video/,()=>vai("#s-mv"),"Tutto l'anno, in fila."],
+[/drop indietan|drp indietan/,()=>X.enterDrop("#indietano"),""],
+[/indietan|indie (napoletan|di napoli)|medaglie d ?oro|discomoneta|psicologi|tripolare|thru collected|scumma ?do ?mar|specchio ?paura|lucky lapolo/,()=>vai("#s-indietano"),"Una birra a Medaglie d'Oro, idealmente."],
 [/pop ?punk italy|sezione (pop )?punk/,()=>vai("#s-punk"),"Qui si poga."],
 [/drop ?punk|drp ?punk/,()=>X.enterDrop("#punk"),""],
 [/appena droppat|novita|nuov[ei] uscit|appena uscit|ultime uscite|\bnuov[aie]\b|cosa c e di nuovo|freschi/,()=>vai("#s-new"),"Ancora caldi."],
@@ -162,7 +164,7 @@ if(/shop|merch|magliett|felp|vinil/.test(n))return {t:"Se ha un negozio, è qui 
 if(/intervist|podcast|parla|documentar/.test(n)){const p=L.filter(v=>v[5]==="talk"||v[5]==="story");if(p.length)return con(elenco(a.n+", a parole sue.",p));t="Interviste non ne ho, ma pezzi sì."}
 if(/\blive\b|dal vivo|concert/.test(n)){const p=L.filter(v=>v[5]==="live");if(p.length)return con(elenco(a.n+" dal vivo.",p));t="Live non ne ho, ma questi sì."}
 if(/quando|ultim[oa]|nuov[oa]|recent/.test(n)&&nz(a.n)!=="ultimo"){const v=[...L].filter(v=>v[5]!=="talk"&&v[5]!=="story"&&v[5]!=="short").sort((p,q)=>q[15].localeCompare(p[15]))[0];if(v)return con({t:"L'ultimo che ho è uscito "+il(v)+uscita(v)+".",v:[v],b:[["Altro di "+a.n,"pezzi di "+a.n,1]],look:"musica"})}
-const punk=L.every(v=>v[10]==="Pop-Punk");return con(elenco(t||(a.quasi?"Intendevi "+a.n+"?":scegli([a.n+". Buona scelta.","Ecco "+a.n+".",a.n+", si vola."])),L,{u:a.quasi?"":"felice",look:punk?"rosa":"musica",b:[["Simili","simili a "+a.n,1]]}))}
+const punk=L.every(v=>v[10]==="Pop-Punk"),az=L.every(X.ind);return con(elenco(t||(a.quasi?"Intendevi "+a.n+"?":scegli([a.n+". Buona scelta.","Ecco "+a.n+".",a.n+", si vola."])),L,{u:a.quasi?"":"felice",look:punk?"rosa":az?"azzurra":"musica",b:[["Simili","simili a "+a.n,1]]}))}
 /* mesi: "usciti a novembre" */
 if(!/questo mese/.test(n)&&(m=MES.findIndex(x=>n.split(" ").includes(x)))>-1){const L=veri(X.V()).filter(v=>+v[15].slice(5,7)===m+1&&(v[5]==="mv"||v[5]==="sanremo"));if(L.length)return con(elenco("Usciti a "+MES[m]+".",L))}
 if(/chi ha piu (gold|cart)/.test(n))return {t:"I più svegli in circolazione.",fai:()=>casa("scout"),min:1,tac:4500};
@@ -177,8 +179,8 @@ if(/testo|parole|lyrics|accordi/.test(n))return con({t:"I testi non li ho. Io la
 /* tutto il resto: come la ricerca dell'app, poi i titoli scritti male */
 const W=core.split(" ").filter(Boolean);if(W.length&&core.length>2){let L=T.filter(v=>{const s=" "+nz(v[1]+" "+v[2])+" ";return W.every(w=>s.includes(w.length<4?" "+w+" ":" "+w))});if(!L.length&&core.length>4)L=T.filter(v=>quasi(core,nz(v[1])));if(L.length)return con(elenco("Forse cerchi questo.",L))}
 return con({t:scegli(["Non ce l'ho, o non l'ho capita. Dimmi un artista, un titolo o un umore.","Niente, qui mi perdo. Prova con un altro nome o un genere."]),u:"boh",b:BASE()})};
-const look=l=>{const p=lookPagina(),c=l==="oro"||l==="rosa"?l:p||"verde";gc.classList.toggle("oro",c==="oro");gc.classList.toggle("rosa",c==="rosa");gc.classList.toggle("musica",l==="musica"||l==="rosa");felpa(c)};
-const lookPagina=()=>location.hash==="#gold"?"oro":location.hash.startsWith("#s-punk")?"rosa":"";
+const look=l=>{const p=lookPagina(),c=l==="oro"||l==="rosa"||l==="azzurra"?l:p||"verde";gc.classList.toggle("oro",c==="oro");gc.classList.toggle("rosa",c==="rosa");gc.classList.toggle("azzurra",c==="azzurra");gc.classList.toggle("musica",l==="musica"||l==="rosa"||l==="azzurra");felpa(c)};
+const lookPagina=()=>location.hash==="#gold"?"oro":location.hash.startsWith("#s-punk")?"rosa":location.hash.startsWith("#s-indietano")?"azzurra":"";
 
 /* ---------- il giro dell'app ---------- */
 let giroN=0,luce=null;const spegni=()=>{if(luce){luce.classList.remove("gc-luce");luce=null}};const giroVia=()=>{spegni();giroN=0};
