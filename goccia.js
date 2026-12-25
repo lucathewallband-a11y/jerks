@@ -188,7 +188,7 @@ let frT=0;const pagina=()=>{clearTimeout(frT);look("");if(giroN)giroVia();const 
 const libera=()=>visibile()&&getComputedStyle(gc).visibility!=="hidden"&&!document.querySelector(".sheet:not([hidden])")&&!document.querySelector("input:focus");
 addEventListener("hashchange",pagina);
 const vattene=()=>{chiudi();umore("");M.via=1;salva();gc.classList.add("via")};
-const apri=()=>{sveglia();look("");parla({t:scegli(["Che cerchiamo?","Dimmi un artista, un titolo o un umore.","Parla, ti ascolto."]),u:"felice",b:[...BASE(),...(M.no?[]:[["Nasconditi","nasconditi",1]])]});if(matchMedia("(hover:hover) and (pointer:fine)").matches)q("#gcq").focus()};
+const apri=()=>{sveglia();look("");parla({t:scegli(["Scegli un artista. Scegli un pezzo. Scegli.","Che cerchiamo?","Dimmi un artista, un titolo o un umore.","Parla, ti ascolto."]),u:"felice",b:[...BASE(),...(M.no?[]:[["Nasconditi","nasconditi",1]])]});if(matchMedia("(hover:hover) and (pointer:fine)").matches)q("#gcq").focus()};
 btn.addEventListener("click",()=>{navigator.vibrate&&navigator.vibrate(8);aperto?chiudi():apri()});
 document.addEventListener("pointerdown",e=>{if(aperto&&!giroN&&!gc.contains(e.target)&&!e.target.closest(".modal"))chiudi()});
 addEventListener("keydown",e=>{if(e.key==="Escape"&&aperto&&visibile()){chiudi();btn.focus()}});
