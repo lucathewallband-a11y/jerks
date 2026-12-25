@@ -1,7 +1,60 @@
 [
- {"nome": "YouNuts!", "chi": "Antonio Usbergo e Niccolò Celaia", "video": ["hKGKDsAIb38", "67YwQz2n_Gc", "VZSkFxDQSlY", "KjUDagsLjjg", "EUCyAXPxgVE"], "foto": "67YwQz2n_Gc", "pos": 66},
- {"nome": "Giulio Cocco", "chi": "", "video": ["3_eashrci3Y", "M8EnuGaXF9o", "R4kPG57ojzg"], "foto": "3_eashrci3Y", "pos": 56},
- {"nome": "Fabrizio Conte", "chi": "", "video": ["kqTEc17L2Os", "9ywUcOvqVP4", "3Sjhwac0-tg"], "foto": "kqTEc17L2Os", "pos": 36},
- {"nome": "Lorenzo Silvestri", "chi": "", "video": ["BeZNrFK-NkA", "R_wffwSove0", "5OLL0YkRBWE", "iEea4jLAIbU"], "foto": "R_wffwSove0", "pos": 58},
- {"nome": "Broga's", "chi": "Francesco Lorusso, Gabriele Licchelli e Andrea Settembrini", "video": ["BXpM2nzD7es", "uqTGWevMeIk", "8ezd-WSIC-s", "8Mo3iymUZCc"], "foto": "8Mo3iymUZCc", "pos": 62}
+ {
+  "nome": "YouNuts!",
+  "chi": "Antonio Usbergo e Niccolò Celaia",
+  "video": [
+   "hKGKDsAIb38",
+   "67YwQz2n_Gc",
+   "VZSkFxDQSlY",
+   "KjUDagsLjjg",
+   "EUCyAXPxgVE"
+  ],
+  "foto": "67YwQz2n_Gc",
+  "pos": 66
+ },
+ {
+  "nome": "Giulio Cocco",
+  "chi": "",
+  "video": [
+   "3_eashrci3Y",
+   "M8EnuGaXF9o",
+   "R4kPG57ojzg"
+  ],
+  "foto": "3_eashrci3Y",
+  "pos": 56
+ },
+ {
+  "nome": "Fabrizio Conte",
+  "chi": "",
+  "video": [
+   "kqTEc17L2Os",
+   "9ywUcOvqVP4",
+   "3Sjhwac0-tg"
+  ],
+  "foto": "kqTEc17L2Os",
+  "pos": 36
+ },
+ {
+  "nome": "Lorenzo Silvestri",
+  "chi": "",
+  "video": [
+   "BeZNrFK-NkA",
+   "R_wffwSove0",
+   "5OLL0YkRBWE",
+   "iEea4jLAIbU"
+  ],
+  "foto": "R_wffwSove0",
+  "pos": 58
+ },
+ {
+  "nome": "Broga's",
+  "chi": "Francesco Lorusso, Gabriele Licchelli e Andrea Settembrini",
+  "video": [
+   "BXpM2nzD7es",
+   "uqTGWevMeIk",
+   "8ezd-WSIC-s"
+  ],
+  "foto": "uqTGWevMeIk",
+  "pos": 50
+ }
 ]
