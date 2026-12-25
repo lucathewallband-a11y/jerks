@@ -14,7 +14,7 @@
 <link rel="preconnect" href="https://www.youtube-nocookie.com"><link rel="preconnect" href="https://i.ytimg.com"><link rel="preconnect" href="https://www.youtube.com"><link rel="dns-prefetch" href="https://rr1---sn-hpa7kn7s.googlevideo.com">
 <link rel="preload" as="font" type="font/woff2" crossorigin href="font/archivo.woff2">
 <script>/* Versione e dati partono subito, mentre il resto della pagina sta ancora arrivando. ?v= cambia a ogni versione: dati sempre giusti, senza riscaricarli ogni volta. */
-const VER="115",DATI={},dati=n=>DATI[n]||((DATI[n]=fetch(n+".json?v="+VER).then(r=>{if(!r.ok)throw Error(n);return r.json()})).catch(()=>{}),DATI[n]);"contenuti mipiace banner top10 under30 nuove nascite indietano".split(" ").forEach(dati)</script>
+const VER="116",DATI={},dati=n=>DATI[n]||((DATI[n]=fetch(n+".json?v="+VER).then(r=>{if(!r.ok)throw Error(n);return r.json()})).catch(()=>{}),DATI[n]);"contenuti mipiace banner top10 under30 nuove nascite indietano".split(" ").forEach(dati)</script>
 <style>
 @font-face{font-family:Archivo;font-weight:400 900;font-stretch:62% 125%;font-display:swap;src:url(font/archivo.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
 @font-face{font-family:Archivo;font-weight:400 900;font-stretch:62% 125%;font-display:swap;src:url(font/archivo-ext.woff2) format('woff2');unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C4,U+2113,U+2C60-2C7F,U+A720-A7FF}
@@ -404,22 +404,21 @@ nav.tab a.on{background:rgba(255,255,255,.13);color:#fff}
 .adr .ai::after{content:"";position:absolute;inset:52% 0 0;background:linear-gradient(transparent,rgba(8,9,10,.55) 45%,rgba(8,9,10,.94))}
 .adr b{position:absolute;z-index:1;left:12px;right:10px;bottom:11px;font-size:var(--z,11cqw);line-height:1;font-weight:850;font-stretch:112%;letter-spacing:-.02em;text-wrap:balance}#apk{margin-top:26px}
 @media(prefers-reduced-motion:reduce){.nuo,#oro.ap .gi,#oro.ap .lu,#oro.ap .sc,#oro .rg,.oc .l::before,.oc .h,#oro .al,#oro .gt{animation:none!important}}
-/* Cassetta dei suggerimenti: il foglietto (il modulo) sta sopra la fessura e quando lo imbuchi ci scivola dentro */
-.sug{margin:34px 0;max-width:560px}.sug h2{font-size:22px;margin:0 0 14px}
-.sg-c{position:relative;z-index:1;overflow:hidden;padding:0 20px;margin-bottom:-14px;pointer-events:none}
-.sg-f{pointer-events:auto;margin:0;padding:18px 18px 28px;border-radius:12px 12px 0 0;background:#f4f1e8;color:#141414;color-scheme:light}
-.sg-f label{display:block;font-weight:800;font-size:15px}
-.sg-f input{display:block;width:100%;height:46px;padding:0;border:0;border-bottom:2px solid #14141433;border-radius:0;background:none;color:#141414;font-size:18px;font-weight:600;outline:0}
-.sg-f input:focus{border-color:#0c7a41}.sg-f input::placeholder{color:#6d6a61;font-weight:450;opacity:1}
-.sg-b{position:relative;padding:36px 18px 20px;border-radius:22px;background:linear-gradient(178deg,#1b7a49,#123d28 70%)}
-.sg-b::before{content:"";position:absolute;left:10px;right:10px;top:8px;height:10px;border-radius:9px;background:#07140d;box-shadow:0 1px 0 #ffffff2e}
-.sg-b .btn{width:100%}.sg-b .y{background:var(--y)}
-.sg-b p{margin:12px 0 0;font-size:14px;line-height:1.4;color:#e3efe8;text-align:center}.sg-b p a{color:#fff}
-#sgm{min-height:20px}#sgm:empty{display:none}#sgm.ok{font-weight:900;font-stretch:112%;font-size:20px;color:#fff}
-#sgr{margin-top:12px}
+/* Cassetta dei suggerimenti, stile Netflix (Luca, 26 dic 2026): muro di copertine inclinato sotto un velo scuro, domanda grande, campo e tasto in riga */
+.sug{margin:34px 0}.sug h2{font-size:22px;margin:0 0 14px}
+.sgk{position:relative;overflow:hidden;isolation:isolate;border-radius:18px;background:#0b0b0c;padding:112px 20px 22px}
+.sgw{position:absolute;z-index:-2;inset:-34% -16%;display:grid;grid-template-columns:repeat(4,1fr);gap:8px;align-content:center;transform:rotate(-9deg)}.sgw i{display:block;aspect-ratio:16/9;border-radius:7px;overflow:hidden;background:#1c1c1e}.sgw i:nth-child(8n+5),.sgw i:nth-child(8n+6),.sgw i:nth-child(8n+7),.sgw i:nth-child(8n){transform:translateX(-38px)}.sgw img{width:100%;height:100%;object-fit:cover}
+.sgk::before{content:"";position:absolute;z-index:-1;inset:0;background:linear-gradient(rgba(11,11,12,.3),rgba(11,11,12,.78) 46%,#0b0b0c 88%)}
+.sgk label{display:block;font-weight:900;font-stretch:118%;font-size:clamp(28px,8.4vw,46px);line-height:1.02;letter-spacing:-.8px;margin:0 0 18px;text-wrap:balance}
+.sg-f{display:flex;gap:8px;margin:0}.sg-f input{flex:1;height:54px;padding:0 16px;border:1px solid rgba(255,255,255,.42);border-radius:8px;background:rgba(20,20,22,.72);color:#fff;font-size:17px;font-weight:600;outline:0}
+.sg-f input:focus{border-color:#fff;box-shadow:0 0 0 1px #fff}.sg-f input::placeholder{color:#b9b9c0;font-weight:500;opacity:1}
+.sg-f .btn{flex:none;height:54px;border-radius:8px;padding:0 20px;font-size:17px;background:var(--y);color:var(--k)}
+@media(max-width:359px){.sg-f input{padding:0 11px;font-size:16px}.sg-f .btn{padding:0 13px;font-size:16px}}
+#sge{margin-top:10px}.sgk #sgg,.sgk #sgr{width:100%;border-radius:8px}.sgk #sgr{margin-top:14px}
+.sgk p{margin:12px 0 0;font-size:14px;line-height:1.4;color:#c9c9cf}.sgk p a{color:#fff}.sgk #sgm:empty{display:none}.sgk #sgm.ok{font-size:18px;font-weight:800;color:var(--y)}
 .sgx{padding:14px 0;border-top:1px solid var(--line)}.sgx b{display:block;font-size:18px;font-weight:800;overflow-wrap:anywhere}.sgx p{margin:2px 0 8px;font-size:14px;color:var(--mut);overflow-wrap:anywhere}
 .sgx a,.sgx button{display:inline-flex;align-items:center;min-height:44px;margin-right:20px;padding:0;border:0;background:none;font-weight:700;font-size:15px;color:var(--y);text-decoration:none;max-width:100%;overflow-wrap:anywhere}.sgx button{color:var(--mut)}
-@media(min-width:700px){.sug h2{font-size:25px}}
+@media(min-width:700px){.sug h2{font-size:25px}.sgk{padding:64px 48px 52px}.sgk>*:not(.sgw){max-width:560px}.sgw{inset:-60% -6%;grid-template-columns:repeat(6,1fr)}.sgk::before{background:linear-gradient(90deg,#0b0b0c 22%,rgba(11,11,12,.72) 55%,rgba(11,11,12,.3))}.sgk #sgg,.sgk #sgr{width:auto}}
 /* DROP a norma YouTube: niente davanti al player. Il video sta intero in un riquadro suo, comandi e testi stanno attorno, l'onda di "Droppata!" passa dietro. */
 #zap{--zt:calc(76px + var(--sat));--zb:calc(var(--navh) + 128px + var(--sab));--zh:calc(100dvh - var(--zt) - var(--zb));--zw:min(calc(var(--zh)*.5625),calc(100vw - 112px))}
 #zap .sl{padding:var(--zt) 0 var(--zb);box-sizing:border-box}#zap .sl.v{justify-content:flex-start;padding-left:12px}
@@ -525,8 +524,9 @@ window.DRPI={get A(){return A},apri};
  <div class="t10" id="u30" hidden></div>
  <div class="t10" id="nuo" hidden></div>
  <section class="sug" id="sug"><h2>Cassetta dei suggerimenti</h2>
-  <div class="sg-c"><form class="sg-f" id="sgf" novalidate><label for="sga">Chi manca su DRP?</label><input id="sga" maxlength="60" placeholder="Nome dell'artista" autocomplete="off" autocapitalize="words" enterkeyhint="send"></form></div>
-  <div class="sg-b"><button class="btn y" id="sgb" type="submit" form="sgf">Imbuca</button><div id="sge" hidden><button class="btn" id="sgg" type="button">Entra con Google</button><p>Serve solo per imbucarla. Entrando confermi di avere almeno 14 anni e di aver letto la <a href="privacy.html">privacy</a>.</p></div><p id="sgm" role="status">Arriva dritta a chi fa DRP.</p><button class="btn k" id="sgr" type="button" hidden>Leggi le proposte</button></div>
+  <div class="sgk"><div class="sgw" id="sgw" aria-hidden="true"></div><label for="sga">Chi manca su DRP?</label>
+  <form class="sg-f" id="sgf" novalidate><input id="sga" maxlength="60" placeholder="Nome dell'artista" autocomplete="off" autocapitalize="words" enterkeyhint="send"><button class="btn" id="sgb" type="submit">Imbuca</button></form>
+  <div id="sge" hidden><button class="btn" id="sgg" type="button">Entra con Google</button><p>Serve solo per imbucarla. Entrando confermi di avere almeno 14 anni e di aver letto la <a href="privacy.html">privacy</a>.</p></div><p id="sgm" role="status">Arriva dritta a chi fa DRP.</p><button class="btn k" id="sgr" type="button" hidden>Leggi le proposte</button></div>
  </section>
  <div class="mo shop" id="merch" hidden></div>
  <div class="mo shop" id="shop" hidden></div>
@@ -1016,6 +1016,7 @@ const close=()=>{if(!$("modal").classList.contains("on"))return;if(history.state
 $("mclose").addEventListener("click",close);$("modal").addEventListener("click",e=>{if(e.target.id==="modal")close()});
 addEventListener("keydown",e=>{if(e.key!=="Escape")return;if($("modal").classList.contains("on")){close();return}const s=[...document.querySelectorAll(".sheet")].filter(x=>!x.hidden).pop();if(s)s.hidden=true});$("cw").addEventListener("keydown",e=>{if(e.target===$("cw")&&(e.key==="Enter"||e.key===" ")){e.preventDefault();$("cw").click()}});
 /* Cassetta dei suggerimenti: l'invio vero (zapSug) sta nel modulo Firebase in fondo. */
+const sgMuro=()=>{if(!EMBED)return;const S=new Set(),L=girati(V).filter(v=>v[5]==="mv"&&!v[0].includes(":")).sort(piu).filter(v=>!S.has(v[2])&&S.add(v[2])).slice(0,innerWidth<700?28:42);$("sgw").innerHTML=L.map(v=>`<i><img alt="" loading="lazy" decoding="async" src="https://i.ytimg.com/vi/${v[0]}/mqdefault.jpg"></i>`).join("")};addEventListener("jerks-dati",()=>setTimeout(sgMuro,200),{once:true});
 $("sgf").addEventListener("submit",e=>{e.preventDefault();if(window.zapSug)window.zapSug();else $("sgm").textContent="Non c'è rete. Riprova tra poco."});
 /* Drop, la goccia assistente: sta in goccia.js e goccia.css e si carica a Home già pronta. Qui le si passano solo i dati. Parte SOLO dal tasto #gcon in Home. */
 document.getElementById("gcon").addEventListener("click",()=>{if(!window.zapGoccia)window.DRPA=1});
@@ -1103,8 +1104,8 @@ window.zapSug=async()=>{if(sgO)return;const a=$("sga").value.trim().replace(/\s+
  if(!me){try{sessionStorage.setItem(sgK,JSON.stringify([a,Date.now()]))}catch(_){}$("sgb").hidden=true;$("sge").hidden=false;sgM("");return}
  sgO=true;$("sgb").disabled=true;sgM("Imbuco…");const u=me.uid;try{const g=new Date().toISOString().slice(0,10);let D=null;for(let i=1;i<4&&!D;i++){const d=doc(db,"proposte",u+"_"+g+"_"+i);if(!(await getDoc(d)).exists())D=d}
   if(!D)sgM("Per oggi basta così. Torna domani.");else{await setDoc(D,{u,a,t:serverTimestamp()});try{sessionStorage.removeItem(sgK)}catch(_){}
-   document.activeElement&&$("sgf").contains(document.activeElement)&&document.activeElement.blur();if(!sgCalmo())await $("sgf").animate([{transform:"none"},{transform:"translateY(-10px)",offset:.25,easing:"cubic-bezier(.6,0,.8,.4)"},{transform:"translateY(105%)"}],{duration:620,fill:"forwards"}).finished.catch(()=>{});
-   $("sgf").reset();sgM("Imbucata!",1);if(!sgCalmo())setTimeout(()=>{const f=$("sgf");f.getAnimations().forEach(x=>x.cancel());f.animate([{transform:"translateY(105%)"},{transform:"none"}],{duration:380,easing:"cubic-bezier(.2,.8,.2,1)"})},1300);sgT=setTimeout(()=>sgM("Arriva dritta a chi fa DRP."),4500);if(u===FOND)sgLeggi()}
+   document.activeElement&&$("sgf").contains(document.activeElement)&&document.activeElement.blur();
+   $("sgf").reset();sgM("Imbucata!",1);if(!sgCalmo())$("sgw").animate([{filter:"none"},{filter:"brightness(1.9)",offset:.25},{filter:"none"}],{duration:1100,easing:"ease-out"});sgT=setTimeout(()=>sgM("Arriva dritta a chi fa DRP."),4500);if(u===FOND)sgLeggi()}
  }catch(e){console.warn("jerks sug",e);sgM("Non è partita. Riprova.")}sgO=false;$("sgb").disabled=false};
 $("sgg").addEventListener("click",()=>$("gin").click());
 const sgEntra=u=>{$("sge").hidden=true;$("sgb").hidden=false;$("sgr").hidden=!u||u.uid!==FOND;if(!u)$("sgi").innerHTML="";else if(u.uid===FOND)sgLeggi();if(!u)return;let p=null;try{p=JSON.parse(sessionStorage.getItem(sgK));sessionStorage.removeItem(sgK)}catch(_){}
