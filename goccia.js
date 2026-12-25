@@ -168,6 +168,7 @@ const punk=L.every(v=>v[10]==="Pop-Punk"),az=L.every(X.ind);return con(elenco(t|
 /* mesi: "usciti a novembre" */
 if(!/questo mese/.test(n)&&(m=MES.findIndex(x=>n.split(" ").includes(x)))>-1){const L=veri(X.V()).filter(v=>+v[15].slice(5,7)===m+1&&(v[5]==="mv"||v[5]==="sanremo"));if(L.length)return con(elenco("Usciti a "+MES[m]+".",L))}
 if(/chi ha piu (gold|cart)/.test(n))return {t:"I più svegli in circolazione.",fai:()=>casa("scout"),min:1,tac:4500};
+if(/cassett|suggeriment|propo(rre|rvi|ngo|sta di un)|(suggerir|segnalar|consigliar)(e|vi) (un |una )?(artist|cantant|band|grupp|nom)/.test(n))return {t:"Scrivi il nome e imbuca.",fai:()=>casa("sug"),min:1,tac:4500};
 for(const L of [COME.slice(0,2),CHIAC.slice(0,4)])for(const [r,f] of L)if(r.test(n))return con(f());
 if(/consigli|sugger|cosa (ascolto|guardo|metto)|cosa mi (fai|dai)|qualcosa di bello|per me/.test(n)&&!GEN.some(g=>g[0].test(n))){const [ha,L]=gusti();return con(elenco(ha?"Dai tuoi gusti, direi questi.":"Parti da qui, poi mi dici.",L))}
 if(/poche views|nascost|nicchia|poco conosciut|underground|chicc/.test(n))return con(elenco("Poche views, tanta roba.",veri(X.V()).filter(v=>v[5]==="mv"&&v[11]>0&&v[11]<5e4&&!X.NODROP.test(v[2]))));
