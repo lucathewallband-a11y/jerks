@@ -6,18 +6,19 @@ service cloud.firestore {
     function mio(uid) { return dentro() && request.auth.uid == uid; }
     function nome(n) { return n is string && n.size() >= 2 && n.size() <= 20; }
 
-    // Preferiti: li legge e li scrive solo il proprietario.
+    // Preferiti e selezioni di tutte le settimane (dr): li legge e li scrive solo il proprietario.
     match /users/{uid} {
       allow read, delete: if mio(uid);
       allow create, update: if mio(uid)
-        && request.resource.data.keys().hasOnly(['fav', 'updated'])
-        && request.resource.data.fav is list && request.resource.data.fav.size() <= 1000;
+        && request.resource.data.keys().hasOnly(['fav', 'updated', 'dr'])
+        && request.resource.data.fav is list && request.resource.data.fav.size() <= 1000
+        && (!('dr' in request.resource.data) || (request.resource.data.dr is list && request.resource.data.dr.size() <= 500));
     }
 
     // Diary pubblico: lo vede chi ha fatto l'accesso, lo scrive solo il proprietario.
     // Gli altri possono soltanto aggiungere 1 alle visite.
     function profiloOk(d) {
-      return d.keys().hasOnly(['n', 'a', 'm', 't8', 'sk', 'al', 'ap', 'song', 'v'])
+      return d.keys().hasOnly(['n', 'a', 'm', 't8', 'sk', 'al', 'ap', 'song', 'v', 'dr'])
         && nome(d.n)
         && (!('a' in d) || (d.a is string && d.a.size() <= 80000 && d.a.matches('data:image/jpeg;base64,.*')))
         && (!('m' in d) || (d.m is string && d.m.size() <= 80))
@@ -25,7 +26,8 @@ service cloud.firestore {
         && (!('sk' in d) || (d.sk is int && d.sk >= 0 && d.sk <= 4))
         && (!('al' in d) || (d.al is list && d.al.size() <= 20))
         && (!('ap' in d) || (d.ap is map && d.ap.size() <= 20))
-        && (!('song' in d) || (d.song is string && d.song.size() <= 40));
+        && (!('song' in d) || (d.song is string && d.song.size() <= 40))
+        && (!('dr' in d) || (d.dr is list && d.dr.size() <= 100));
     }
     match /profiles/{uid} {
       allow read: if dentro();
