@@ -1,40 +1,40 @@
 [
  {
-  "nome": "Felpa DROP",
+  "nome": "Felpa",
   "prezzo": "85 €",
   "stato": "In arrivo",
   "colore": "#e4e6e1",
   "img": [
-   "merch/felpa-retro.webp",
-   "merch/felpa-fronte.webp"
+   "merch/felpa-retro-2.webp",
+   "merch/felpa-fronte-2.webp"
   ]
  },
  {
-  "nome": "Maglietta DROP",
+  "nome": "Maglietta",
   "prezzo": "25 €",
   "stato": "In arrivo",
   "colore": "#21e27c",
   "img": [
-   "merch/maglietta-fronte.webp",
-   "merch/maglietta-retro.webp"
+   "merch/maglietta-fronte-2.webp",
+   "merch/maglietta-retro-2.webp"
   ]
  },
  {
-  "nome": "Cappello DROP",
+  "nome": "Cappello",
   "prezzo": "25 €",
   "stato": "In arrivo",
   "colore": "#cdd1cb",
   "img": [
-   "merch/cappello.webp"
+   "merch/cappello-2.webp"
   ]
  },
  {
-  "nome": "Calze DROP",
+  "nome": "Calze",
   "prezzo": "10 €",
   "stato": "In arrivo",
   "colore": "#a9b0a9",
   "img": [
-   "merch/calzini.webp"
+   "merch/calzini-2.webp"
   ]
  }
 ]
