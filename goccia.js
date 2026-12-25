@@ -75,6 +75,7 @@ const POSTI=[ /* [come lo chiamano, dove, cosa dice Drop] */
 [/podcast|intervist|chiacchier/,()=>vai("#s-talk"),"Microfoni accesi."],
 [/\blive\b|concert|dal vivo/,()=>vai("#s-live"),"Senza trucco e senza autotune. Quasi."],
 [/archivio|tutti i video/,()=>vai("#s-mv"),"Tutto l'anno, in fila."],
+[/\budg\b|underground|(musica|roba) di nicchia/,()=>casa("udg"),"Quella che non passa in radio."],
 [/drop (indietan|lava)|drp (indietan|lava)|^lava$/,()=>X.enterDrop("#indietano"),""],
 [/indietan|indie (napoletan|di napoli)|medaglie d ?oro|discomoneta|psicologi|tripolare|thru collected|scumma ?do ?mar|specchio ?paura|lucky lapolo/,()=>vai("#s-indietano"),"Una birra a Medaglie d'Oro, idealmente."],
 [/pop ?punk italy|sezione (pop )?punk/,()=>vai("#s-punk"),"Qui si poga."],
