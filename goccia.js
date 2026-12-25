@@ -92,7 +92,7 @@ const COME=[ /* domande su come si fa: [riconosci, risposta, tasti] */
 [/gold drop|(vinc|funzion|prend).*cart|carta d oro|carte d oro|\bgold\b|puntat|puntar|scommett/,()=>({t:"Droppa un pezzo, poi nel Diary tocca Gold Drop e punta su chi sta per esplodere. Hai 20 minuti per ripensarci. Se in settimana ci credono in tanti, la carta è tua.",b:[["Vai al Diary",()=>vai("#diary")],["Vedi l'album",()=>vai("#gold"),1]],look:"oro"})],
 [/(come|cosa|che).*(dropp)|tasto droppa|droppare/,()=>({t:"Apri DRP e tocca la goccia su un pezzo che ti gasa. Finisce nel tuo drop della settimana, nel Diary.",b:[["Apri DRP",()=>dentro("#drop")]]})],
 [/figurin/,()=>({t:"Le figurine stanno nel Diary. Scegli i tuoi artisti e attaccali.",b:[["Vai al Diary",()=>vai("#diary")]]})],
-[/mi piace|cuore|preferit|salvat|salvar|salvo/,()=>({t:"Tocca Salva sotto a un video, o due volte sullo schermo dentro DRP. Li ritrovi nel Diary.",b:[["I miei mi piace",()=>vai("#diary")]]})],
+[/mi piace|cuore|preferit|salvat|salvar|salvo/,()=>({t:"Tocca Salva sotto a un video, o il cuore dentro DRP. Li ritrovi nel Diary.",b:[["I miei mi piace",()=>vai("#diary")]]})],
 [/install|icona|scaric.*app|app.*(telefono|store)|schermata/,()=>({t:/iP(hone|ad|od)/.test(navigator.userAgent)?"In Safari tocca Condividi, poi Aggiungi alla schermata Home.":"Apri il menu del browser e tocca Installa app, o Aggiungi a schermata Home."})],
 [/audio|volume|non si sente|\bmuto\b/,()=>({t:"Se parte muto, tocca il tasto dell'audio sul video. Poi controlla che il telefono non sia in silenzioso."})],
 [/non (parte|funziona|va|carica)|\bbug\b|rotto|si blocca|errore/,()=>({t:"Chiudi e riapri l'app, di solito si sistema. Se è un video, prova Apri su YouTube.",u:"boh",b:[["Segnalalo a noi",()=>vai("#sponsor"),1]]})],
