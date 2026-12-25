@@ -100,11 +100,9 @@ service cloud.firestore {
       allow get: if capo() || sua();
       allow list, delete: if capo();
       allow create: if sua() && oggi()
-        && request.resource.data.keys().hasOnly(['u', 'a', 'l', 't'])
+        && request.resource.data.keys().hasOnly(['u', 'a', 't'])
         && request.resource.data.u == request.auth.uid && request.resource.data.t == request.time
-        && request.resource.data.a is string && request.resource.data.a.size() >= 2 && request.resource.data.a.size() <= 60
-        && (!('l' in request.resource.data) || (request.resource.data.l is string && request.resource.data.l.size() <= 200
-            && request.resource.data.l.matches('https://[^ ]+')));
+        && request.resource.data.a is string && request.resource.data.a.size() >= 2 && request.resource.data.a.size() <= 60;
     }
 
     // Segnalazioni: si mandano, non si leggono dall'app.
