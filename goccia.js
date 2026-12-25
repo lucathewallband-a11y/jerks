@@ -68,6 +68,7 @@ const POSTI=[ /* [come lo chiamano, dove, cosa dice Drop] */
 [/artisti piu droppati|piu droppat|in crescita|esploden/,()=>vai("#droppati"),"Questi stanno salendo forte."],
 [/under ?(30|trenta)|sotto i (30|trenta)/,()=>vai("#under30"),"Sotto i trenta e già certificati."],
 [/nuove proposte|emergent|sconosciut|esordient/,()=>vai("#nuove"),"Segnati i nomi adesso, poi dici che li conoscevi prima."],
+[/\b(uscit[aeio]|uscite|esce|escono|novita|droppat[aeio]?)\b.*\b(oggi|ieri|stanotte)\b|\boggi\b.*\b(uscit[aeio]|esce|novita)\b|36 ore|ultime ore/,()=>vai("#s-oggi"),"Usciti da poche ore."],
 [/questo mese|ultimo mese|ultimi 30/,()=>vai("#s-mese"),"Freschi di questo mese."],
 [/chi ha piu (gold|carte)|classifica (gold|carte)/,()=>casa("scout"),"I più svegli in circolazione."],
 [/documentar|speciali|dietro le quinte/,()=>vai("#s-story"),"Mettiti comodo, qui si va lunghi."],
