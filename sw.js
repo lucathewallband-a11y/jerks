@@ -1,0 +1,22 @@
+// DRP: tiene sul telefono pagina, dati, carattere e immagini dell'app, così si riapre subito e anche senza rete.
+// Non tocca mai YouTube, Google o altri siti, e nemmeno version.json: quello dice sempre la verità su quale versione è online.
+// Per spegnerlo: sostituire il file con  self.addEventListener("activate",e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.map(x=>caches.delete(x)))).then(()=>self.registration.unregister())))
+const C="drp-1",HOME=new URL("./",self.registration.scope).href;
+const buona=r=>r&&r.ok&&r.type==="basic"&&!r.redirected;
+// Una sola copia per file: arrivata contenuti.json?v=116, la 115 si butta.
+const tieni=async(k,r)=>{if(!buona(r))return;const c=await caches.open(C),p=new URL(k).pathname;await c.put(k,r);for(const q of await c.keys())if(q.url!==k&&new URL(q.url).pathname===p)await c.delete(q)};
+const salta=u=>u.origin!==location.origin||!u.href.startsWith(HOME)||u.pathname.endsWith("/version.json")||u.pathname.endsWith("/sw.js")||u.searchParams.has("t");
+self.addEventListener("install",e=>{self.skipWaiting();e.waitUntil(fetch(HOME,{cache:"no-cache"}).then(r=>tieni(HOME,r)).catch(()=>{}))});
+self.addEventListener("activate",e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x.startsWith("drp-")&&x!==C).map(x=>caches.delete(x)))).then(()=>self.clients.claim())));
+// La prima volta la pagina manda l'elenco di quello che ha già scaricato.
+self.addEventListener("message",e=>{if(Array.isArray(e.data))e.waitUntil(Promise.all(e.data.slice(0,80).filter(u=>!salta(new URL(u))).map(u=>fetch(u).then(r=>tieni(u,r)).catch(()=>{}))))});
+self.addEventListener("fetch",e=>{const q=e.request,u=new URL(q.url);if(q.method!=="GET"||salta(u)||q.headers.has("range"))return;
+  if(q.mode==="navigate"){const casa=u.pathname===new URL(HOME).pathname||u.pathname.endsWith("/index.html"),k=casa?HOME:u.origin+u.pathname;
+    const rete=fetch(q.url,{cache:"no-cache"}).then(r=>{e.waitUntil(tieni(k,r.clone()));return r});
+    // Pagina nuova se arriva in fretta, sennò quella tenuta; con ?v= si sta aggiornando, quindi si aspetta la nuova.
+    const attesa=casa&&!u.searchParams.has("v")?400:4000;
+    e.waitUntil(rete.catch(()=>{}));
+    e.respondWith((async()=>{const c=await caches.match(k);if(!c)return rete;return Promise.race([rete.catch(()=>c),new Promise(f=>setTimeout(()=>f(c),attesa))])})());return}
+  e.respondWith((async()=>{const c=await caches.match(q.url);const rete=fetch(q).then(r=>{e.waitUntil(tieni(q.url,r.clone()));return r});
+    if(c){e.waitUntil(rete.catch(()=>{}));return c}
+    return rete.catch(async x=>{const v=await caches.match(q.url,{ignoreSearch:true});if(v)return v;throw x})})())});
