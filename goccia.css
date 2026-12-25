@@ -32,9 +32,10 @@ svg.gc-s{overflow:visible;filter:drop-shadow(0 0 5px rgba(255,255,255,.35))}
 @keyframes gcf{0%{opacity:0;transform:scale(.6)}100%{opacity:1;transform:none}}
 #gcf::after{content:"";position:absolute;left:calc(var(--tx,44px) - 13px);bottom:-13px;width:26px;height:16px;background:#f6f6f7;clip-path:path("M0 0H26C23 8 16 13 9 16C10 9 6 3 0 0Z")}
 #gcf>*{flex:none}
-#gct{flex:0 1 auto!important;min-height:24px;overflow-y:auto;margin:0;padding-right:34px;font-weight:750;font-size:17px;line-height:1.3;letter-spacing:-.1px;text-wrap:pretty}
+#gct{flex:0 1 auto!important;min-height:24px;overflow-y:auto;margin:0;font-weight:750;font-size:17px;line-height:1.3;letter-spacing:-.1px;text-wrap:pretty}
 #gct.lu{font-size:15px}
 #gcx{position:absolute;top:6px;right:6px;width:44px;height:44px;border:0;border-radius:50%;background:none;color:#5c5c63;display:grid;place-items:center}
+#gco{align-self:flex-start;display:inline-flex;align-items:center;gap:7px;min-height:44px;margin:-6px 0 -2px -4px;padding:0 16px 0 13px;border:0;border-radius:999px;background:#ffe1de;color:#b3170c;font-weight:750;font-size:14px;transition:transform .2s var(--ease)}#gco:active{transform:scale(.95)}
 #gcl{flex:0 9 auto!important;min-height:76px;overflow-y:auto;overscroll-behavior:contain;margin:0 -8px;scrollbar-width:thin}
 #gcl:empty,#gcc:empty{display:none}
 .gcv{display:flex;gap:12px;align-items:center;padding:7px 8px;border-radius:14px;text-decoration:none;color:inherit}
@@ -73,5 +74,12 @@ svg.gc-s{overflow:visible;filter:drop-shadow(0 0 5px rgba(255,255,255,.35))}
 .ton .gs-f{opacity:1;animation:gsf .8s cubic-bezier(.2,1.250,.35,1) .16s both}@keyframes gsf{0%{transform:translateY(106%) scale(.86,1.12)}100%{transform:none}}
 .gs-f img,.gs-f svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}.gs-f path{fill:#fff}
 .gs-f svg{filter:drop-shadow(0 0 10px rgba(255,255,255,.5))}.apre .gs-f svg{animation:gsl .4s ease-out}@keyframes gsl{0%{filter:drop-shadow(0 0 40px #fff) brightness(2)}}
+/* uscita */
+.esce .gs-g{animation:none;opacity:0}.esce .gs-f{opacity:1}.esce:not(.qui) .gs-m{overflow:visible;border-radius:0}
+.esce .gs-t i{animation:gst .45s cubic-bezier(.2,1.500,.4,1) calc(.5s + var(--i)*.06s) both}.esce .gs-p i:first-child{animation:gsp .45s cubic-bezier(.2,1.400,.4,1) .5s forwards}
+.tuffo .gs-p i:nth-child(n+2){animation:gsr .8s ease-out both}.tuffo .gs-p i:first-child{animation:gsq .3s cubic-bezier(.6,0,.9,.6) both}@keyframes gsq{from{opacity:1;transform:none}99%{opacity:1}to{opacity:0;transform:scale(.04,.25)}}
+.tuffo .gs-t i{animation:gsu .3s cubic-bezier(.6,0,.9,.6) calc(var(--i)*.04s) both}@keyframes gsu{to{opacity:0;transform:translateY(80%) scaleY(.2)}}
+.tuffo .gs-g{animation:gsv .5s cubic-bezier(.5,0,.8,.4) .24s both}@keyframes gsv{0%{opacity:1;transform:scale(1.2,.6)}25%{opacity:1;transform:translateY(-10px) scale(.85,1.2)}100%{opacity:1;transform:translateY(-105vh) scale(.7,1.5)}}
+.tuffo{animation:gsz .2s linear .56s both}@keyframes gsz{to{opacity:0}}
 .va .gs-m{overflow:visible;border-radius:0}.va .gs-b,.va .gs-t,.va .gs-p{opacity:0;transition:opacity .4s}.va .gs-f{animation:none}
 @media(prefers-reduced-motion:reduce){#gc *{animation:none!important}}
