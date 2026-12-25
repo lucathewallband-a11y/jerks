@@ -55,6 +55,24 @@ service cloud.firestore {
             <= request.time.toMillis() - resource.data.t.toMillis() + 3000;
     }
 
+    // Puntate Gold Drop: una riga per settimana e utente, al massimo tre video. Si scrive solo durante la settimana
+    // (venerdì-giovedì): a verdetto uscito nessuno può più cambiarla, quindi le Gold Card non si possono gonfiare.
+    match /gold/{id} {
+      function inizio(w) { return timestamp.date(int(w[0:4]), int(w[5:7]), int(w[8:10])); }
+      allow read: if dentro();
+      allow delete: if dentro() && resource.data.u == request.auth.uid;
+      allow create, update: if dentro()
+        && request.resource.data.keys().hasOnly(['u', 'w', 'v', 't'])
+        && request.resource.data.u == request.auth.uid
+        && request.resource.data.w is string && request.resource.data.w.matches('20[0-9]{2}-[0-9]{2}-[0-9]{2}')
+        && id == request.resource.data.w + '_' + request.auth.uid
+        && request.resource.data.v is list && request.resource.data.v.size() <= 3
+        && request.resource.data.t == request.time
+        && inizio(request.resource.data.w).dayOfWeek() == 5
+        && request.time >= inizio(request.resource.data.w) - duration.value(14, 'h')
+        && request.time < inizio(request.resource.data.w) + duration.value(7, 'd');
+    }
+
     // Segnalazioni: si mandano, non si leggono dall'app.
     match /reports/{id} {
       allow create: if dentro()
