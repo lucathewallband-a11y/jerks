@@ -2,9 +2,24 @@
 <html lang="it">
 <head>
 <meta charset="utf-8">
+<script>
+/* Passaggio dal vecchio indirizzo (github.io) a drpitalia.it, con i dati salvati sul telefono */
+(()=>{const OLD="https://lucathewallband-a11y.github.io",NEW="https://drpitalia.it/",K="#drpdati=";
+const mine=()=>Object.keys(localStorage).filter(k=>k.startsWith("jerks-"));
+try{
+if(location.origin===OLD){let d={};try{for(const k of mine())d[k]=localStorage.getItem(k)}catch(_){}
+const pack=()=>K+encodeURIComponent(JSON.stringify({d,h:location.hash}));let h=pack();if(h.length>60000){delete d["jerks-seen"];h=pack()}if(h.length>60000){d={};h=pack()}
+location.replace(NEW+location.search+h);return}
+if(location.hash.startsWith(K)){const raw=location.hash.slice(K.length);let h="";
+try{const o=JSON.parse(decodeURIComponent(raw));if(typeof o.h==="string"&&o.h[0]==="#")h=o.h;
+/* solo se si arriva davvero dal vecchio indirizzo e qui non c'e' ancora niente */
+if(document.referrer.startsWith(OLD+"/")&&!mine().length)for(const k in o.d)if(k.startsWith("jerks-")&&typeof o.d[k]==="string")localStorage.setItem(k,o.d[k])}catch(_){}
+history.replaceState(null,"",location.pathname+location.search+h)}
+}catch(_){}})();
+</script>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>DRP</title>
-<meta property="og:title" content="DRP"><meta property="og:description" content="Un anno di musica"><meta property="og:type" content="website"><meta property="og:locale" content="it_IT"><meta property="og:url" content="https://lucathewallband-a11y.github.io/jerks/"><meta property="og:image" content="https://lucathewallband-a11y.github.io/jerks/drop-512.png">
+<meta property="og:title" content="DRP"><meta property="og:description" content="Un anno di musica"><meta property="og:type" content="website"><meta property="og:locale" content="it_IT"><meta property="og:url" content="https://drpitalia.it/"><meta property="og:image" content="https://drpitalia.it/drop-512.png">
 <meta name="description" content="La musica italiana degli ultimi 365 giorni. Dopo un anno, scade.">
 <meta name="theme-color" content="#141414">
 <link rel="manifest" href="manifest.json">
