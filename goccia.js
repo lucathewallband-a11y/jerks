@@ -65,10 +65,10 @@ const POSTI=[ /* [come lo chiamano, dove, cosa dice Drop] */
 [/^(a |il |la )?home$|pagina iniziale|torna (a casa|all? inizio)/,()=>vai("#home"),"Casa."],
 [/top ?(10|ten|dieci)|classifica/,()=>casa("t10"),"I dieci più amati del momento."],
 [/top ?(5|cinque) regist|regist[ai]|videomaker/,()=>vai("#registi"),"Quelli dietro la camera. Finalmente un nome."],
-[/artisti piu droppati|piu droppat|in crescita|esploden/,()=>casa("apd"),"Questi stanno salendo forte."],
-[/under ?(30|trenta)|sotto i (30|trenta)/,()=>casa("u30"),"Sotto i trenta e già certificati."],
+[/artisti piu droppati|piu droppat|in crescita|esploden/,()=>vai("#droppati"),"Questi stanno salendo forte."],
+[/under ?(30|trenta)|sotto i (30|trenta)/,()=>vai("#under30"),"Sotto i trenta e già certificati."],
 [/nuove proposte|emergent|sconosciut|esordient/,()=>vai("#nuove"),"Segnati i nomi adesso, poi dici che li conoscevi prima."],
-[/questo mese|ultimo mese|ultimi 30/,()=>casa("feat"),"Freschi di questo mese."],
+[/questo mese|ultimo mese|ultimi 30/,()=>vai("#s-mese"),"Freschi di questo mese."],
 [/chi ha piu (gold|carte)|classifica (gold|carte)/,()=>casa("scout"),"I più svegli in circolazione."],
 [/documentar|speciali|dietro le quinte/,()=>vai("#s-story"),"Mettiti comodo, qui si va lunghi."],
 [/podcast|intervist|chiacchier/,()=>vai("#s-talk"),"Microfoni accesi."],
@@ -178,7 +178,7 @@ if(/testo|parole|lyrics|accordi/.test(n))return con({t:"I testi non li ho. Io la
 const W=core.split(" ").filter(Boolean);if(W.length&&core.length>2){let L=T.filter(v=>{const s=" "+nz(v[1]+" "+v[2])+" ";return W.every(w=>s.includes(w.length<4?" "+w+" ":" "+w))});if(!L.length&&core.length>4)L=T.filter(v=>quasi(core,nz(v[1])));if(L.length)return con(elenco("Forse cerchi questo.",L))}
 return con({t:scegli(["Non ce l'ho, o non l'ho capita. Dimmi un artista, un titolo o un umore.","Niente, qui mi perdo. Prova con un altro nome o un genere."]),u:"boh",b:BASE()})};
 const look=l=>{const p=lookPagina(),c=l==="oro"||l==="rosa"?l:p||"verde";gc.classList.toggle("oro",c==="oro");gc.classList.toggle("rosa",c==="rosa");gc.classList.toggle("musica",l==="musica"||l==="rosa");felpa(c)};
-const lookPagina=()=>location.hash==="#gold"?"oro":location.hash==="#s-punk"?"rosa":"";
+const lookPagina=()=>location.hash==="#gold"?"oro":location.hash.startsWith("#s-punk")?"rosa":"";
 
 /* ---------- il giro dell'app ---------- */
 let giroN=0,luce=null;const spegni=()=>{if(luce){luce.classList.remove("gc-luce");luce=null}};const giroVia=()=>{spegni();giroN=0};
