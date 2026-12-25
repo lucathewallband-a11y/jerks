@@ -57,20 +57,34 @@ service cloud.firestore {
 
     // Puntate Gold Drop: una riga per settimana e utente, al massimo tre video. Si scrive solo durante la settimana
     // (venerdì-giovedì): a verdetto uscito nessuno può più cambiarla, quindi le Gold Card non si possono gonfiare.
+    // q = a che ora è stata messa ogni puntata (ora del server). Dopo 20 minuti (più uno di tolleranza) non si toglie più.
     match /gold/{id} {
       function inizio(w) { return timestamp.date(int(w[0:4]), int(w[5:7]), int(w[8:10])); }
+      function mette(p, n, i) {
+        return n.v.size() <= i || n.q[n.v[i]] == (n.v[i] in p.get('q', {}) ? p.q[n.v[i]] : request.time);
+      }
+      function toglie(p, n, i) {
+        return p.v.size() <= i || p.v[i] in n.v 
+          || p.v[i] in p.get('q', {}) && request.time < p.q[p.v[i]] + duration.value(21, 'm');
+      }
+      function rigaOk(n) {
+        return n.keys().hasOnly(['u', 'w', 'v', 'q', 't'])
+          && n.u == request.auth.uid
+          && n.w is string && n.w.matches('20[0-9]{2}-[0-9]{2}-[0-9]{2}')
+          && id == n.w + '_' + request.auth.uid
+          && n.v is list && n.v.size() <= 3
+          && n.q is map && n.q.keys().hasOnly(n.v) && n.q.keys().hasAll(n.v) && n.q.size() == n.v.size()
+          && n.t == request.time
+          && inizio(n.w).dayOfWeek() == 5
+          && request.time >= inizio(n.w) - duration.value(14, 'h')
+          && request.time < inizio(n.w) + duration.value(7, 'd');
+      }
       allow read: if dentro();
-      allow delete: if dentro() && resource.data.u == request.auth.uid;
-      allow create, update: if dentro()
-        && request.resource.data.keys().hasOnly(['u', 'w', 'v', 't'])
-        && request.resource.data.u == request.auth.uid
-        && request.resource.data.w is string && request.resource.data.w.matches('20[0-9]{2}-[0-9]{2}-[0-9]{2}')
-        && id == request.resource.data.w + '_' + request.auth.uid
-        && request.resource.data.v is list && request.resource.data.v.size() <= 3
-        && request.resource.data.t == request.time
-        && inizio(request.resource.data.w).dayOfWeek() == 5
-        && request.time >= inizio(request.resource.data.w) - duration.value(14, 'h')
-        && request.time < inizio(request.resource.data.w) + duration.value(7, 'd');
+      allow create: if dentro() && rigaOk(request.resource.data)
+        && mette({'q': {}}, request.resource.data, 0) && mette({'q': {}}, request.resource.data, 1) && mette({'q': {}}, request.resource.data, 2);
+      allow update: if dentro() && rigaOk(request.resource.data)
+        && mette(resource.data, request.resource.data, 0) && mette(resource.data, request.resource.data, 1) && mette(resource.data, request.resource.data, 2)
+        && toglie(resource.data, request.resource.data, 0) && toglie(resource.data, request.resource.data, 1) && toglie(resource.data, request.resource.data, 2);
     }
 
     // Segnalazioni: si mandano, non si leggono dall'app.
