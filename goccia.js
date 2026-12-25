@@ -15,8 +15,9 @@ const gc=document.createElement("div");gc.id="gc";
 /* Un tizio col cappuccio, e il cappuccio è la goccia (scelto da Luca il 25 dic 2026 tra tre). La felpa è un'immagine 3D (goccia/felpa-*.webp, fatta con Blender), gli occhi sono disegnati qui sopra, così si muovono. */
 const VV=new URLSearchParams((document.currentScript||{}).src?.split("?")[1]||"").get("v")||"";
 const OC={"":"M-23-11Q-16-14-4-14L15-15Q25-15 24-6Q22 6 14 11Q-2 18-15 12Q-25 5-23-11z",felice:"M-24 7Q-16-14 1-14Q18-14 24 7Q12-2 0-2Q-13-2-24 7z",boh:"M-23-3Q-10-5 0-5L17-6Q25-6 23 1Q18 11 5 12Q-10 13-18 9Q-24 5-23-3z",dorme:"M-22 5Q0 12 22 5Q23 9 20 11Q0 17-20 11Q-23 9-22 5z"};
-gc.innerHTML=`<button type="button" id="gcb" aria-label="Drop, l'assistente" aria-expanded="false"><span class="gc-c"><span class="gc-j"><img class="gc-s" alt="" draggable="false"><svg class="gc-s" viewBox="0 0 460 552" aria-hidden="true"><g class="gc-pu"><g transform="translate(186 280) scale(-1 1)"><path class="gc-o"/></g><g transform="translate(273 280)"><path class="gc-o"/></g></g></svg></span></span><span class="gc-zz" aria-hidden="true"><i>z</i><i>z</i></span></button>`;
-document.body.appendChild(gc);
+gc.innerHTML=`<button type="button" id="gcb" aria-label="Drop, l'assistente" aria-expanded="false"><span class="gc-w"><span class="gc-c"><span class="gc-j"><img class="gc-s" alt="" draggable="false"><svg class="gc-s" viewBox="0 0 460 552" aria-hidden="true"><g class="gc-pu"><g transform="translate(186 280) scale(-1 1)"><path class="gc-o"/></g><g transform="translate(273 280)"><path class="gc-o"/></g></g></svg></span></span></span><span class="gc-zz" aria-hidden="true"><i>z</i><i>z</i></span></button>`;
+/* Sta nella barra in basso, accanto a Home e Cerca: così è sempre lì da toccare e non copre mai le scritte (Luca, 25 dic 2026). */
+document.querySelector(".dock").prepend(gc);
 const q=s=>gc.querySelector(s),btn=q("#gcb"),PU=q(".gc-pu").style,OO=[...gc.querySelectorAll(".gc-o")];
 const felpa=n=>{const i=q("img.gc-s"),u="goccia/felpa-"+n+".webp?v="+VV;if(i.dataset.u===u)return;i.dataset.u=u;const p=new Image();p.onload=()=>{if(i.dataset.u===u)i.src=u};p.src=u};
 const sguardo=(x,y)=>{PU.transform=`translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`};
@@ -31,15 +32,16 @@ const schizzi=()=>{if(fermo)return;for(let i=0;i<9;i++){const s=document.createE
 /* dà un'occhiata in giro, poi torna su di te */
 const sbircia=()=>{sguardo(scegli([-15,15]),scegli([-5,0,4]));setTimeout(()=>{if(!gc.classList.contains("pensa"))sguardo(0,0)},1100)};
 umore("");
+let acceso=false;
 /* sbatte gli occhi, ogni tanto si guarda intorno, dopo un po' si addormenta */
 let viva=Date.now();
-const visibile=()=>!document.hidden&&!document.body.classList.contains("zapping")&&!document.getElementById("modal").classList.contains("on");
+const visibile=()=>acceso&&!document.hidden&&!document.body.classList.contains("zapping")&&!document.getElementById("modal").classList.contains("on");
 setInterval(()=>{if(!visibile()||fermo)return;const d=Date.now()-viva;if(d>5e4&&!aperto&&!gc.classList.contains("dorme")){umore("dorme");return}if(gc.classList.contains("dorme"))return;gc.classList.add("batte");setTimeout(()=>gc.classList.remove("batte"),190);if(!aperto&&Math.random()<.4)sbircia()},4200);
 const sveglia=()=>{viva=Date.now();if(gc.classList.contains("dorme"))umore("")};
 /* col mouse ti segue con gli occhi */
 addEventListener("pointermove",e=>{if(e.pointerType!=="mouse")return;sveglia();if(gc.classList.contains("pensa"))return;const r=btn.getBoundingClientRect(),x=e.clientX-r.left-r.width/2,y=e.clientY-r.top-r.height/2,l=Math.hypot(x,y)||1,k=Math.min(1,l/160);sguardo(x/l*k*17,y/l*k*13)},{passive:true});
 addEventListener("pointerdown",sveglia,{passive:true});
-let scT=0,scY=new WeakMap();addEventListener("scroll",e=>{const t=e.target===document?document.scrollingElement:e.target;if(!t||gc.contains(t))return;const y=t.scrollTop,d=y-(scY.get(t)??y);scY.set(t,y);if(!d)return;spinta(d*.02,-d*.03);if(Math.abs(d)>3&&!giroN)gc.classList.add("scorre");clearTimeout(scT);scT=setTimeout(()=>gc.classList.remove("scorre"),420)},{capture:true,passive:true});
+let scY=new WeakMap();addEventListener("scroll",e=>{const t=e.target===document?document.scrollingElement:e.target;if(!t||gc.contains(t))return;const y=t.scrollTop,d=y-(scY.get(t)??y);scY.set(t,y);if(!d)return;spinta(d*.02,-d*.03);},{capture:true,passive:true});
 
 /* ---------- il fumetto ---------- */
 let aperto=false,resto=null,ulArt=null,tacT=0;
@@ -48,10 +50,13 @@ const riga=v=>`<a class="gcv" href="${X.yt(v[0])}" data-id="${v[0]}"><span class
 /* r = {t: testo, v: video, b: [[scritta, azione o domanda, secondario]], u: umore, min: senza casella} */
 const parla=r=>{clearTimeout(tacT);let f=q("#gcf");if(!f){f=document.createElement("div");f.id="gcf";f.setAttribute("role","dialog");f.setAttribute("aria-label","Drop");f.innerHTML=`<button type="button" id="gcx" aria-label="Chiudi"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.600" stroke-linecap="round"/></svg></button><p id="gct" aria-live="polite"></p><div id="gcl"></div><div id="gcc"></div><form id="gcm"><input id="gcq" maxlength="120" autocomplete="off" enterkeyhint="send" placeholder="Chiedi a Drop" aria-label="Chiedi a Drop"><button type="submit" aria-label="Manda"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M12 19V5M5.500 11.500L12 5l6.500 6.500" fill="none" stroke="currentColor" stroke-width="2.800" stroke-linecap="round" stroke-linejoin="round"/></svg></button></form>`;gc.prepend(f);
 f.querySelector("#gcx").addEventListener("click",chiudi);f.querySelector("#gcm").addEventListener("submit",e=>{e.preventDefault();const i=q("#gcq"),t=i.value.trim();if(!t)return;i.value="";/* sul telefono si chiude la tastiera, così la risposta ha spazio */if(matchMedia("(pointer:coarse)").matches)i.blur();chiedi(t)})}
-aperto=true;gc.classList.add("ap");gc.classList.remove("via","scorre");if(M.via){delete M.via;salva()}btn.setAttribute("aria-expanded","true");f.classList.toggle("min",!!r.min);
+aperto=true;gc.classList.add("ap");btn.setAttribute("aria-expanded","true");f.classList.toggle("min",!!r.min);
 q("#gct").textContent=r.t;q("#gct").classList.toggle("lu",r.t.length>140);q("#gcl").innerHTML=(r.v||[]).map(riga).join("");q("#gcl").scrollTop=0;const c=q("#gcc");c.innerHTML="";(r.b||[]).forEach(([t,a,s])=>{const b=document.createElement("button");b.type="button";b.textContent=t;if(s)b.className="s";b.addEventListener("click",()=>typeof a==="function"?a():chiedi(a));c.appendChild(b)});
-umore(r.u||"",r.u==="felice"?2600:0);if(r.u==="felice")salta();if(r.tac)tacT=setTimeout(()=>{if(!gc.matches(":hover")&&!q("#gcq")?.value)chiudi()},r.tac)};
-const chiedi=t=>{sveglia();giroVia();umore("pensa");const r=rispondi(t);setTimeout(()=>{if(r.fai){const f=r.fai;if(!r.t)chiudi();f()}if(r.t)parla(r);if(r.via)setTimeout(vattene,1100)},r.subito||fermo?0:380)};
+posto();umore(r.u||"",r.u==="felice"?2600:0);if(r.u==="felice")salta();if(r.tac)tacT=setTimeout(()=>{if(!gc.matches(":hover")&&!q("#gcq")?.value)chiudi()},r.tac)};
+/* il fumetto sta sopra alla barra, con la punta verso di lui */
+const posto=()=>{const f=q("#gcf");if(!f)return;const r=btn.getBoundingClientRect(),w=f.offsetWidth,c=r.left+r.width/2,l=Math.max(12,Math.min(innerWidth-w-12,c-44));f.style.left=l+"px";f.style.setProperty("--tx",Math.max(24,c-l)+"px")};
+addEventListener("resize",posto);
+const chiedi=t=>{sveglia();giroVia();umore("pensa");const r=rispondi(t);setTimeout(()=>{if(r.fai){const f=r.fai;if(!r.t)chiudi();f()}if(r.t)parla(r);if(r.via)setTimeout(congeda,1100)},r.subito||fermo?0:380)};
 
 /* ---------- dove può portarti ---------- */
 const vai=h=>{if(location.hash!==h)location.hash=h};
@@ -133,7 +138,7 @@ const rispondi=t0=>{const n=nz(t0);let m;const con=(r,l)=>{look(r.look||l);retur
 /* qualcuno potrebbe star male davvero: niente battute, i numeri giusti (controllati il 25 dic 2026) */
 if(AIUTO.test(n))return con({t:"Se stai male davvero, non restare in silenzio. Telefono Azzurro risponde sempre al 19696, Telefono Amico allo 02 2327 2327. In pericolo chiama il 112. Parlane anche con qualcuno di cui ti fidi.",v:tutti().filter(v=>nz(v[1])===n),u:"boh",b:[["Chiama 19696",()=>{location.href="tel:19696"}],["Chiama 112",()=>{location.href="tel:112"},1]]});
 if(!n)return {t:"Dimmi un nome, o un umore.",b:BASE()};
-if(/^(vattene|vai via|sparisci|nasconditi|sciò|scio|basta|chiudi|levati|togliti|lasciami)/.test(n))return {t:"Mi metto qui di lato. Toccami se ti servo.",u:"boh",via:1};
+if(/^(vattene|vai via|sparisci|nasconditi|sciò|scio|basta|chiudi|levati|togliti|lasciami)/.test(n))return {t:"A posto. Se ti servo, il tasto è in Home.",u:"boh",via:1};
 if(/^(altr[io]|ancora|altre|di piu|un altr[oa])$/.test(n)){const r=resto&&resto();return con(r||{t:"Finiti. Cambiamo giro?",u:"boh",b:BASE()})}
 if(/\b(fammi fare un )?giro\b|\btour\b|mostrami l app|esplor/.test(n))return {fai:giro};
 /* titolo esatto: è di sicuro quello che cerca */
@@ -182,18 +187,34 @@ const giro=()=>{vai("#home");setTimeout(()=>tappa(1),location.hash==="#home"?80:
 const tappa=k=>{spegni();while(k<=GIRO.length){const e=document.querySelector(GIRO[k-1][0]);if(e&&!e.hidden&&e.offsetHeight)break;k++}if(k>GIRO.length)return fine();giroN=k;const [s,t]=GIRO[k-1],e=document.querySelector(s);luce=e;e.classList.add("gc-luce");if(!e.closest(".dock")){scrollTo({top:e.getBoundingClientRect().top+scrollY-84,behavior:fermo?"auto":"smooth"})}look("");const u=k===GIRO.length;parla({t,min:1,b:[[u?"Fatto":"Avanti",()=>u?fine():tappa(k+1)],...(u?[["Apri il Diary",()=>{chiudi();vai("#diary")},1]]:[["Basta così",chiudi,1]])]});giroN=k;spinta(4,-1)};
 const fine=()=>{giroVia();scrollTo({top:0,behavior:fermo?"auto":"smooth"});parla({t:"Il resto scoprilo tu. Se ti perdi, toccami.",u:"felice",b:[["Apri DRP",()=>dentro("#drop")],["Consigliami un pezzo","consigliami un pezzo",1]]})};
 
-/* ---------- quando si fa viva da sola: una volta per pagina, mai due ---------- */
-const FRASI={"#gold":"Sembra che ti manchino delle carte. Vuoi sapere come si vincono?","#diary":"Casa tua. Ti spiego dove metto le cose?","#registi":"Qui c'è chi sta dietro la camera. Dimmi un artista e ti dico chi lo gira.","#s-mv":"Sembra che tu stia cercando un pezzo. Ti do una mano?"};
-const PIU={"#gold":[["Come si vincono?","cosa sono le gold drop"]],"#diary":[["Le figurine","figurine"],["Le Gold Drop","cosa sono le gold drop",1]],"#registi":[],"#s-mv":[["Consigliami un pezzo","consigliami un pezzo"],["Poche views","poche views",1]]};
-let frT=0;const pagina=()=>{clearTimeout(frT);look("");if(giroN)giroVia();const h=location.hash;if(aperto&&!q("#gcf.min")&&!q("#gcq")?.value)chiudi();if(M.via||!FRASI[h]||(M.v||[]).includes(h))return;frT=setTimeout(()=>{if(location.hash!==h||aperto||!libera())return;M.v=[...(M.v||[]),h];salva();salta();parla({t:FRASI[h],b:PIU[h],tac:9000})},2600)};
-const libera=()=>visibile()&&getComputedStyle(gc).visibility!=="hidden"&&!document.querySelector(".sheet:not([hidden])")&&!document.querySelector("input:focus");
-addEventListener("hashchange",pagina);
-const vattene=()=>{chiudi();umore("");M.via=1;salva();gc.classList.add("via")};
-const apri=()=>{sveglia();look("");parla({t:scegli(["Che cerchiamo?","Dimmi un artista, un titolo o un umore.","Parla, ti ascolto."]),u:"felice",b:[...BASE(),...(M.no?[]:[["Nasconditi","nasconditi",1]])]});if(matchMedia("(hover:hover) and (pointer:fine)").matches)q("#gcq").focus()};
+/* ---------- si accende solo col tasto in Home (Luca: "non fallo partire in automatico"), resta finché l'app è aperta ---------- */
+const QUI={"#gold":["Ti mancano delle carte? Ti dico come si vincono.",[["Come si vincono?","cosa sono le gold drop"]]],"#diary":["Casa tua. Ti spiego dove metto le cose?",[["Le figurine","figurine"],["Le Gold Drop","cosa sono le gold drop",1]]],"#registi":["Qui c'è chi sta dietro la camera. Dimmi un artista e ti dico chi lo gira.",[]],"#s-mv":["Cerchi un pezzo? Ti do una mano.",[["Consigliami un pezzo","consigliami un pezzo"],["Poche views","poche views",1]]]};
+addEventListener("hashchange",()=>{if(!acceso)return;look("");if(giroN)giroVia();if(aperto&&!q("#gcf.min")&&!q("#gcq")?.value)chiudi()});
+const SS="jerks-gc-on",tasto=document.getElementById("gcon");
+const stato=on=>{acceso=on;gc.classList.toggle("su",on);try{on?sessionStorage.setItem(SS,"1"):sessionStorage.removeItem(SS)}catch(_){}if(!tasto)return;tasto.classList.toggle("su",on);tasto.querySelector("b").textContent=on?"Drop è con te":"Hai bisogno di aiuto?";tasto.querySelector(".gn-p").textContent=on?"Mandalo via":"Attiva Drop"};
+const congeda=()=>{chiudi();umore("");stato(false)};
+const saluta=()=>{const primo=!M.ok;M.ok=1;salva();sveglia();parla({t:primo?"Bella, sono Drop. Che ti serve?":scegli(["Rieccomi. Che ti serve?","Eccomi. Che cerchiamo?"]),u:"felice",b:BASE()})};
+/* Entrata in scena: la goccia cade, si apre una pozza, dalla pozza esce lui, apre gli occhi e va a sedersi nella barra. Un tocco la salta. */
+let scena=null;
+const entra=()=>{if(scena||acceso)return;navigator.vibrate&&navigator.vibrate(8);look("");if(fermo||!Element.prototype.animate){stato(true);return saluta()}
+const o=document.createElement("div");scena=o;o.id="gcs";o.setAttribute("aria-hidden","true");o.innerHTML=`<div class="gs-b"></div><div class="gs-t">${[..."DROP"].map((l,i)=>`<i style="--i:${i}">${l}</i>`).join("")}</div><div class="gs-p"><i></i><i></i><i></i></div><svg class="gs-g" viewBox="0 0 24 24"><path d="M12 1.800c3.600 4.600 7.400 8.600 7.400 13a7.400 7.400 0 0 1-14.800 0c0-4.400 3.800-8.400 7.400-13z" fill="#21e27c"/></svg><div class="gs-m"><div class="gs-f"><img src="${tasto?.querySelector("img")?.src||"goccia/felpa-verde.webp?v="+VV}" alt=""><svg viewBox="0 0 460 552"><g transform="translate(186 280) scale(-1 1)"><path/></g><g transform="translate(273 280)"><path/></g></svg></div></div>`;
+document.body.appendChild(o);const O=[...o.querySelectorAll(".gs-f path")],occhi=u=>O.forEach(e=>e.setAttribute("d",OC[u])),T=[];occhi("dorme");
+const fra=(ms,f)=>T.push(setTimeout(f,ms));let finita=false;
+const via=()=>{if(finita)return;finita=true;T.forEach(clearTimeout);o.remove();scena=null;stato(true);schizzi();salta();saluta()};
+const vola=()=>{stato(true);gc.style.visibility="hidden";const f=o.querySelector(".gs-f"),a=f.getBoundingClientRect(),b=q("img.gc-s").getBoundingClientRect(),k=b.width/a.width;o.classList.add("va");const n=f.animate([{transform:"none"},{transform:"translateY(-26px) scale(1.04,.98)",offset:.22,easing:"cubic-bezier(.5,0,.3,1)"},{transform:`translate(${b.left+b.width/2-a.left-a.width/2}px,${b.top+b.height/2-a.top-a.height/2}px) scale(${k})`}],{duration:620,easing:"ease-out",fill:"forwards"});n.onfinish=()=>{gc.style.visibility="";via()}};
+fra(470,()=>{o.classList.add("ton");navigator.vibrate&&navigator.vibrate([22,40,12])});fra(1450,()=>{occhi("");o.classList.add("apre")});fra(1880,()=>occhi("felice"));fra(2420,()=>occhi(""));fra(2560,vola);
+/* se la pagina resta indietro, entra lo stesso */
+fra(4200,()=>{gc.style.visibility="";via()});
+o.addEventListener("pointerdown",e=>{e.preventDefault();gc.style.visibility="";via()})};
+tasto?.addEventListener("click",()=>acceso?congeda():entra());
+const apri=()=>{sveglia();look("");const h=QUI[location.hash];parla({t:h?h[0]:scegli(["Che cerchiamo?","Dimmi un artista, un titolo o un umore.","Parla, ti ascolto."]),u:"felice",b:[...(h?h[1]:BASE()),["Vai pure","nasconditi",1]]});if(matchMedia("(hover:hover) and (pointer:fine)").matches)q("#gcq").focus()};
 btn.addEventListener("click",()=>{navigator.vibrate&&navigator.vibrate(8);aperto?chiudi():apri()});
-document.addEventListener("pointerdown",e=>{if(aperto&&!giroN&&!gc.contains(e.target)&&!e.target.closest(".modal"))chiudi()});
+document.addEventListener("pointerdown",e=>{if(aperto&&!giroN&&!gc.contains(e.target)&&!e.target.closest(".modal,#gcs"))chiudi()});
+/* se scorri la pagina il fumetto si toglie di mezzo */
+addEventListener("wheel",e=>{if(aperto&&!giroN&&!gc.contains(e.target)&&!q("#gcq")?.value)chiudi()},{passive:true});
 addEventListener("keydown",e=>{if(e.key==="Escape"&&aperto&&visibile()){chiudi();btn.focus()}});
-/* prima volta: cade dall'alto e si presenta */
-if(M.via)gc.classList.add("via");else if(!M.ok){gc.style.visibility="hidden";const entra=()=>{if(!visibile()||(location.hash&&location.hash!=="#home")||scrollY>600||document.querySelector("input:focus")){gc.style.visibility="";return}gc.style.visibility="";gc.classList.add("arriva");setTimeout(schizzi,fermo?0:500);setTimeout(()=>gc.classList.remove("arriva"),1000);setTimeout(()=>{if(aperto||!libera())return;M.ok=1;salva();parla({t:"Bella, sono Drop. Ti porto in giro?",u:"felice",b:[["Fammi fare un giro",giro],["Dopo",chiudi,1]]})},1500)};setTimeout(entra,1600)}
-look("");window.zapGoccia={rispondi,parla,umore,look,chiudi};
+look("");try{if(sessionStorage.getItem(SS))stato(true)}catch(_){}
+window.zapGoccia={rispondi,parla,umore,look,chiudi,entra,congeda};
+/* tasto toccato prima che arrivasse questo file */
+if(window.DRPA){window.DRPA=0;entra()}
 })();
