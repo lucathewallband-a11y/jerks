@@ -5,8 +5,8 @@
   "stato": "In arrivo",
   "colore": "#e4e6e1",
   "img": [
-   "merch/felpa-retro-2.webp",
-   "merch/felpa-fronte-2.webp"
+   "merch/felpa-retro-3.webp",
+   "merch/felpa-fronte-3.webp"
   ]
  },
  {
@@ -15,8 +15,8 @@
   "stato": "In arrivo",
   "colore": "#21e27c",
   "img": [
-   "merch/maglietta-fronte-2.webp",
-   "merch/maglietta-retro-2.webp"
+   "merch/maglietta-fronte-3.webp",
+   "merch/maglietta-retro-3.webp"
   ]
  },
  {
@@ -25,7 +25,7 @@
   "stato": "In arrivo",
   "colore": "#cdd1cb",
   "img": [
-   "merch/cappello-2.webp"
+   "merch/cappello-3.webp"
   ]
  },
  {
@@ -34,7 +34,7 @@
   "stato": "In arrivo",
   "colore": "#a9b0a9",
   "img": [
-   "merch/calzini-2.webp"
+   "merch/calzini-3.webp"
   ]
  }
 ]
