@@ -1,21 +1,24 @@
 /* Drop, la goccia assistente (goccia.js) */
-#gc{--gs:98px;--gb:calc(var(--navh) + 20px + var(--sab));position:fixed;z-index:7;right:4px;bottom:var(--gb);width:var(--gs);pointer-events:none;font-family:inherit}
+#gc{--gs:98px;--gb:calc(var(--navh) + 12px + var(--sab));position:fixed;z-index:7;right:4px;bottom:var(--gb);width:var(--gs);pointer-events:none;font-family:inherit}
 #gc>*{pointer-events:auto}
 body.zapping #gc,body:has(#hdrop:not([hidden])) #gc,body:has(.sheet:not([hidden])) #gc,body:has(#oro:not([hidden])) #gc,body:has(input:focus:not(#gcq)) #gc{visibility:hidden}
-#gcb{display:block;position:relative;width:100%;aspect-ratio:120/140;padding:0;border:0;background:none;touch-action:manipulation;-webkit-user-select:none;user-select:none;transform-origin:50% 92%;transition:translate .45s var(--ease),rotate .45s var(--ease),scale .3s var(--ease)}
+#gcb{display:block;position:relative;width:100%;aspect-ratio:460/552;padding:0;border:0;background:none;touch-action:manipulation;-webkit-user-select:none;user-select:none;transform-origin:50% 92%;transition:translate .45s var(--ease),rotate .45s var(--ease),scale .3s var(--ease)}
 #gcb:active{scale:1.06 .92}
 #gcb:focus-visible{border-radius:24px}
 /* corpo: figure in 3D sovrapposte */
 #gc{--b:#2df08a}#gc.oro{--b:#ffd24a}#gc.rosa{--b:#ff62a6}
 .gc-c,.gc-j{position:absolute;inset:0;transform-origin:50% 94%}
 .gc-c{animation:gcr 3.6s ease-in-out infinite;filter:drop-shadow(0 8px 12px rgba(0,0,0,.5))}
-@keyframes gcr{0%,100%{transform:rotate(-3deg)}50%{transform:translateY(-3px) rotate(1deg) scale(.985,1.02)}}
-.gc-s{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;-webkit-user-drag:none}.gc-s:not([src]){visibility:hidden}
-.gc-oc{transition:transform .32s cubic-bezier(.3,1.5,.5,1);transform-origin:50% 45%}
-.gc-cu{opacity:0;transform:translateY(-14%);transition:transform .35s cubic-bezier(.3,1.5,.5,1),opacity .15s}#gc.musica .gc-cu{opacity:1;transform:none}
-#gc.sbircia .gc-oc,#gc.pensa .gc-oc,#gc.boh .gc-oc{transform:translateY(12.5%) rotate(-3deg)}
-#gc.pensa .gc-c{animation:gcp .62s ease-in-out infinite}@keyframes gcp{0%,100%{transform:rotate(-6deg) scale(1.02,.98)}50%{transform:rotate(5deg) scale(.98,1.02)}}
-.gc-zz{display:none;position:absolute;right:4%;top:14%;color:#fff;font-weight:850;font-size:18px;line-height:1}#gc.dorme .gc-zz{display:block}
+@keyframes gcr{0%,100%{transform:none}50%{transform:translateY(-2px) scale(.992,1.012)}}
+.gc-s{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;-webkit-user-drag:none}img.gc-s:not([src]){visibility:hidden}
+img.gc-s{-webkit-mask:linear-gradient(#000 84%,transparent 99%);mask:linear-gradient(#000 84%,transparent 99%)}
+svg.gc-s{overflow:visible;filter:drop-shadow(0 0 5px rgba(255,255,255,.35))}
+.gc-pu{transition:transform .22s var(--ease)}.gc-o{fill:#fff;transform-box:fill-box;transform-origin:50% 45%}
+#gc.batte .gc-o{animation:gcbl .18s linear}@keyframes gcbl{50%{transform:scaleY(.06)}}
+#gc.pensa .gc-pu{animation:gcg 1.1s ease-in-out infinite}@keyframes gcg{0%,100%{transform:translate(-15px,-13px)}50%{transform:translate(15px,-13px)}}
+#gc.musica .gc-c{animation:gcm .62s ease-in-out infinite}@keyframes gcm{0%,100%{transform:rotate(-2deg)}50%{transform:translateY(3px) rotate(2deg) scale(1.02,.97)}}
+#gc.pensa .gc-c{animation:gcp .62s ease-in-out infinite}@keyframes gcp{0%,100%{transform:rotate(-2deg)}50%{transform:rotate(2deg)}}
+.gc-zz{display:none;position:absolute;right:8%;top:20%;color:#fff;font-weight:850;font-size:18px;line-height:1}#gc.dorme .gc-zz{display:block}
 .gc-zz i{position:absolute;right:0;font-style:normal;animation:gcz 2.6s linear infinite}.gc-zz i+i{right:-11px;top:-14px;font-size:13px;animation-delay:1.3s}
 @keyframes gcz{0%{opacity:0;transform:translate(0,8px)}30%,60%{opacity:.9}100%{opacity:0;transform:translate(8px,-16px)}}
 #gc.dorme .gc-c{animation-duration:5.2s}

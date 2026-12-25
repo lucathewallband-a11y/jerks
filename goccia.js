@@ -1,4 +1,4 @@
-/* Drop, la goccia assistente (idea di Luca, 25 dic 2026: "a forma di goccia, stile graffetta, che ti aiuta a esplorare l'app"; poi: "falla più cazzuta, deve essere un figo").
+/* Drop, la goccia assistente (idea di Luca, 25 dic 2026: "a forma di goccia, stile graffetta, che ti aiuta a esplorare l'app"; poi: "fallo un figo").
    Non è un'intelligenza artificiale: capisce parole chiave e nomi (anche scritti male) e risponde coi dati dell'app. Tutto
    resta sul telefono, niente viene inviato. Gli elenchi di video sono sempre per numero di mi piace (regola di Luca) e i
    numeri dei contenuti non si dicono mai. L'app le passa i dati con window.DRPX, in fondo a index.html. */
@@ -12,31 +12,32 @@ const scegli=a=>a[Math.random()*a.length|0];
 
 /* ---------- il personaggio ---------- */
 const gc=document.createElement("div");gc.id="gc";
-/* Figure in 3D (goccia/*.webp, fatte con Blender) una sopra l'altra: corpo, faccia, occhiali, cuffie. Ognuna si scarica solo quando serve. */
-const D3="goccia/",VV=new URLSearchParams((document.currentScript||{}).src?.split("?")[1]||"").get("v")||"",strato=c=>`<img class="gc-s ${c}" alt="" draggable="false">`;
-gc.innerHTML=`<button type="button" id="gcb" aria-label="Drop, l'assistente" aria-expanded="false"><span class="gc-c"><span class="gc-j">${["cp","fc","oc","cu"].map(x=>strato("gc-"+x)).join("")}</span></span><span class="gc-zz" aria-hidden="true"><i>z</i><i>z</i></span></button>`;
+/* Un tizio col cappuccio, e il cappuccio è la goccia (scelto da Luca il 25 dic 2026 tra tre). La felpa è un'immagine 3D (goccia/felpa-*.webp, fatta con Blender), gli occhi sono disegnati qui sopra, così si muovono. */
+const VV=new URLSearchParams((document.currentScript||{}).src?.split("?")[1]||"").get("v")||"";
+const OC={"":"M-23-11Q-16-14-4-14L15-15Q25-15 24-6Q22 6 14 11Q-2 18-15 12Q-25 5-23-11z",felice:"M-24 7Q-16-14 1-14Q18-14 24 7Q12-2 0-2Q-13-2-24 7z",boh:"M-23-3Q-10-5 0-5L17-6Q25-6 23 1Q18 11 5 12Q-10 13-18 9Q-24 5-23-3z",dorme:"M-22 5Q0 12 22 5Q23 9 20 11Q0 17-20 11Q-23 9-22 5z"};
+gc.innerHTML=`<button type="button" id="gcb" aria-label="Drop, l'assistente" aria-expanded="false"><span class="gc-c"><span class="gc-j"><img class="gc-s" alt="" draggable="false"><svg class="gc-s" viewBox="0 0 460 552" aria-hidden="true"><g class="gc-pu"><g transform="translate(186 280) scale(-1 1)"><path class="gc-o"/></g><g transform="translate(273 280)"><path class="gc-o"/></g></g></svg></span></span><span class="gc-zz" aria-hidden="true"><i>z</i><i>z</i></span></button>`;
 document.body.appendChild(gc);
-const q=s=>gc.querySelector(s),btn=q("#gcb");
-const figura=(c,n)=>{const i=q(".gc-"+c),u=D3+n+".webp?v="+VV;if(i.dataset.u===u)return;i.dataset.u=u;const p=new Image();p.onload=()=>{if(i.dataset.u===u)i.src=u};p.src=u};
-figura("oc","occhiali");
+const q=s=>gc.querySelector(s),btn=q("#gcb"),PU=q(".gc-pu").style,OO=[...gc.querySelectorAll(".gc-o")];
+const felpa=n=>{const i=q("img.gc-s"),u="goccia/felpa-"+n+".webp?v="+VV;if(i.dataset.u===u)return;i.dataset.u=u;const p=new Image();p.onload=()=>{if(i.dataset.u===u)i.src=u};p.src=u};
+const sguardo=(x,y)=>{PU.transform=`translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`};
 /* Il corpo è una molla: si inclina e si schiaccia con un attimo di ritardo, come un liquido. */
 let px=0,py=0,vx=0,vy=0,gira=false;const J=q(".gc-j").style;
 const forma=()=>{J.transform=px||py?`skewX(${(-px*.55).toFixed(2)}deg) scale(${(1+py*.008).toFixed(3)},${(1-py*.011).toFixed(3)})`:""};
 const passo=()=>{vx+=-px*.09;vy+=-py*.09;vx*=.9;vy*=.9;px+=vx;py+=vy;if(Math.abs(px)+Math.abs(py)+Math.abs(vx)+Math.abs(vy)<.12){px=py=vx=vy=0;gira=false;forma();return}forma();requestAnimationFrame(passo)};
 const spinta=(x,y)=>{if(fermo)return;vx=Math.max(-7,Math.min(7,vx+x));vy=Math.max(-3,Math.min(3,vy+(y||0)));if(!gira){gira=true;requestAnimationFrame(passo)}};
-const FACCE={pensa:"dorme",felice:"ride",boh:"boh",dorme:"dorme"};
-let umT=0;const umore=(u,ms)=>{clearTimeout(umT);["pensa","felice","boh","dorme"].forEach(k=>gc.classList.toggle(k,k===u));gc.classList.remove("sbircia");figura("fc","faccia-"+(FACCE[u]||"ghigno"));if(ms)umT=setTimeout(()=>umore(""),ms)};
+let umT=0;const umore=(u,ms)=>{clearTimeout(umT);["pensa","felice","boh","dorme"].forEach(k=>gc.classList.toggle(k,k===u));sguardo(0,0);OO.forEach((o,i)=>o.setAttribute("d",u==="boh"&&i?OC[""]:OC[u]||OC[""]));if(ms)umT=setTimeout(()=>umore(""),ms)};
 const salta=()=>{gc.classList.remove("salta");void gc.offsetWidth;gc.classList.add("salta");spinta((Math.random()<.5?-1:1)*4,-2);setTimeout(()=>gc.classList.remove("salta"),760)};
 const schizzi=()=>{if(fermo)return;for(let i=0;i<9;i++){const s=document.createElement("i");s.className="gc-sp";const a=Math.PI*(.08+.84*i/8);s.style.setProperty("--x",Math.cos(a)*(40+Math.random()*26)+"px");s.style.setProperty("--y",-Math.sin(a)*(26+Math.random()*34)+"px");gc.appendChild(s);setTimeout(()=>s.remove(),640)}};
-/* abbassa gli occhiali e ti guarda */
-const sbircia=()=>{gc.classList.add("sbircia");setTimeout(()=>gc.classList.remove("sbircia"),1500)};
+/* dà un'occhiata in giro, poi torna su di te */
+const sbircia=()=>{sguardo(scegli([-15,15]),scegli([-5,0,4]));setTimeout(()=>{if(!gc.classList.contains("pensa"))sguardo(0,0)},1100)};
 umore("");
-/* ogni tanto sbircia da sopra gli occhiali, dopo un po' si addormenta */
+/* sbatte gli occhi, ogni tanto si guarda intorno, dopo un po' si addormenta */
 let viva=Date.now();
 const visibile=()=>!document.hidden&&!document.body.classList.contains("zapping")&&!document.getElementById("modal").classList.contains("on");
-setInterval(()=>{if(!visibile()||fermo)return;const d=Date.now()-viva;if(d>5e4&&!aperto&&!gc.classList.contains("dorme")){umore("dorme");return}if(gc.classList.contains("dorme"))return;if(!aperto&&Math.random()<.4)sbircia()},4200);
+setInterval(()=>{if(!visibile()||fermo)return;const d=Date.now()-viva;if(d>5e4&&!aperto&&!gc.classList.contains("dorme")){umore("dorme");return}if(gc.classList.contains("dorme"))return;gc.classList.add("batte");setTimeout(()=>gc.classList.remove("batte"),190);if(!aperto&&Math.random()<.4)sbircia()},4200);
 const sveglia=()=>{viva=Date.now();if(gc.classList.contains("dorme"))umore("")};
-addEventListener("pointermove",e=>{if(e.pointerType==="mouse")sveglia()},{passive:true});btn.addEventListener("pointerenter",e=>{if(e.pointerType==="mouse"&&!aperto)sbircia()});
+/* col mouse ti segue con gli occhi */
+addEventListener("pointermove",e=>{if(e.pointerType!=="mouse")return;sveglia();if(gc.classList.contains("pensa"))return;const r=btn.getBoundingClientRect(),x=e.clientX-r.left-r.width/2,y=e.clientY-r.top-r.height/2,l=Math.hypot(x,y)||1,k=Math.min(1,l/160);sguardo(x/l*k*17,y/l*k*13)},{passive:true});
 addEventListener("pointerdown",sveglia,{passive:true});
 let scT=0,scY=new WeakMap();addEventListener("scroll",e=>{const t=e.target===document?document.scrollingElement:e.target;if(!t||gc.contains(t))return;const y=t.scrollTop,d=y-(scY.get(t)??y);scY.set(t,y);if(!d)return;spinta(d*.02,-d*.03);if(Math.abs(d)>3&&!giroN)gc.classList.add("scorre");clearTimeout(scT);scT=setTimeout(()=>gc.classList.remove("scorre"),420)},{capture:true,passive:true});
 
@@ -96,8 +97,8 @@ const COME=[ /* domande su come si fa: [riconosci, risposta, tasti] */
 [/(cos e|cosa e|che cos e|a cosa serve|come funziona) (drp|drop|quest app|l app|questa app|qui)|come funziona$|che musica c e|cosa c e qui/,()=>({t:"Un anno di musica italiana, da guardare. Scorri, droppi quello che ti gasa e ti fai il tuo Diary.",b:[["Fammi fare un giro",giro],["Apri DRP",()=>dentro("#drop"),1]]})]];
 const CHIAC=[
 [/sei (una |un )?(vera )?(ai|ia|intelligenza|robot|bot|chatgpt|umana|vera)|intelligenza artificiale/,()=>({t:"Sono una goccia. Conosco DRP a memoria, ma non sono una vera intelligenza artificiale. Per ora."})],
-[/graffett|clippy|\bword\b/,()=>({t:"La graffetta? Una leggenda. Io però ho gli occhiali.",u:"felice"})],
-[/chi sei|come ti chiami|cosa sei|presentati/,()=>({t:"Drop. Quello con gli occhiali. Dimmi cosa cerchi, ti ci porto.",b:BASE()})],
+[/graffett|clippy|\bword\b/,()=>({t:"La graffetta? Una leggenda. Io però ho il cappuccio.",u:"felice"})],
+[/chi sei|come ti chiami|cosa sei|presentati/,()=>({t:"Drop. Quello col cappuccio. Dimmi cosa cerchi, ti ci porto.",b:BASE()})],
 [/cosa (sai|puoi) fare|che sai fare|aiut|\bhelp\b|non capisco|come si usa/,()=>({t:"Trovo pezzi, artisti e registi, ti porto dove vuoi e ti dico come si fa. Prova.",b:[["Fammi fare un giro",giro],["Consigliami un pezzo","consigliami un pezzo"],["Cosa sono le Gold Drop?","cosa sono le gold drop"]]})],
 [/barzellett|fammi ridere|battuta/,()=>({t:scegli(["Una goccia entra in un bar. Il barista: liscia o gassata? Gasata, sempre.","Ho provato a fare il cantante. Dicevano che ero troppo liquido.","Il mio genere preferito? La trap, ma solo se non perde."]),u:"felice",b:[["Un'altra","barzelletta",1]]})],
 [/ti amo|ti voglio bene|sei (bell|carin|simpatic|fort|grand|brav|un mito)/,()=>({t:"Lo so. Mettiti in fila.",u:"felice"})],
@@ -171,7 +172,7 @@ if(/testo|parole|lyrics|accordi/.test(n))return con({t:"I testi non li ho. Io la
 /* tutto il resto: come la ricerca dell'app, poi i titoli scritti male */
 const W=core.split(" ").filter(Boolean);if(W.length&&core.length>2){let L=T.filter(v=>{const s=" "+nz(v[1]+" "+v[2])+" ";return W.every(w=>s.includes(w.length<4?" "+w+" ":" "+w))});if(!L.length&&core.length>4)L=T.filter(v=>quasi(core,nz(v[1])));if(L.length)return con(elenco("Forse cerchi questo.",L))}
 return con({t:scegli(["Non ce l'ho, o non l'ho capita. Dimmi un artista, un titolo o un umore.","Niente, qui mi perdo. Prova con un altro nome o un genere."]),u:"boh",b:BASE()})};
-const look=l=>{const p=lookPagina(),c=l==="oro"||l==="rosa"?l:p||"verde";gc.classList.toggle("oro",c==="oro");gc.classList.toggle("rosa",c==="rosa");gc.classList.toggle("musica",l==="musica"||l==="rosa");figura("cp","corpo-"+c);if(gc.classList.contains("musica"))figura("cu","cuffie")};
+const look=l=>{const p=lookPagina(),c=l==="oro"||l==="rosa"?l:p||"verde";gc.classList.toggle("oro",c==="oro");gc.classList.toggle("rosa",c==="rosa");gc.classList.toggle("musica",l==="musica"||l==="rosa");felpa(c)};
 const lookPagina=()=>location.hash==="#gold"?"oro":location.hash==="#s-punk"?"rosa":"";
 
 /* ---------- il giro dell'app ---------- */
@@ -188,7 +189,7 @@ let frT=0;const pagina=()=>{clearTimeout(frT);look("");if(giroN)giroVia();const 
 const libera=()=>visibile()&&getComputedStyle(gc).visibility!=="hidden"&&!document.querySelector(".sheet:not([hidden])")&&!document.querySelector("input:focus");
 addEventListener("hashchange",pagina);
 const vattene=()=>{chiudi();umore("");M.via=1;salva();gc.classList.add("via")};
-const apri=()=>{sveglia();look("");parla({t:scegli(["Scegli un artista. Scegli un pezzo. Scegli.","Che cerchiamo?","Dimmi un artista, un titolo o un umore.","Parla, ti ascolto."]),u:"felice",b:[...BASE(),...(M.no?[]:[["Nasconditi","nasconditi",1]])]});if(matchMedia("(hover:hover) and (pointer:fine)").matches)q("#gcq").focus()};
+const apri=()=>{sveglia();look("");parla({t:scegli(["Che cerchiamo?","Dimmi un artista, un titolo o un umore.","Parla, ti ascolto."]),u:"felice",b:[...BASE(),...(M.no?[]:[["Nasconditi","nasconditi",1]])]});if(matchMedia("(hover:hover) and (pointer:fine)").matches)q("#gcq").focus()};
 btn.addEventListener("click",()=>{navigator.vibrate&&navigator.vibrate(8);aperto?chiudi():apri()});
 document.addEventListener("pointerdown",e=>{if(aperto&&!giroN&&!gc.contains(e.target)&&!e.target.closest(".modal"))chiudi()});
 addEventListener("keydown",e=>{if(e.key==="Escape"&&aperto&&visibile()){chiudi();btn.focus()}});
