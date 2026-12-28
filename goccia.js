@@ -80,6 +80,7 @@ const POSTI=[ /* [come lo chiamano, dove, cosa dice Drop] */
 [/\blive\b|concert|dal vivo/,()=>vai("#s-live"),"Senza trucco e senza autotune. Quasi."],
 [/archivio|tutti i video/,()=>vai("#s-mv"),"Tutto l'anno, in fila."],
 [/\budg\b|underground|(musica|roba) di nicchia/,()=>casa("udg"),"Quella che non passa in radio."],
+[/(sezione|pagina|zona|tutt[oiae]|mostra).*\blava\b|(cantanti|artisti|rapper) (napoletan|di napoli)|neomelodic/,()=>vai("#s-lava"),"Tutta Napoli, in fila."],
 [/drop (indietan|lava)|drp (indietan|lava)|^lava$/,()=>X.enterDrop("#indietano"),""],
 [/indietan|indie (napoletan|di napoli)|medaglie d ?oro|discomoneta|psicologi|tripolare|thru collected|scumma ?do ?mar|specchio ?paura|lucky lapolo/,()=>vai("#s-indietano"),"Una birra a Medaglie d'Oro, idealmente."],
 [/drop ?trap|trap ?drop|drp ?trap/,()=>X.enterDrop("#trap"),""],
@@ -155,7 +156,6 @@ N:"mace|venerus|rkomi|tedua|sick luke|sfera ebbasta|side baby|izi|chiello|frah q
 R:"mace|birthh|venerus|bresh|fulminacci|lucio corsi|marco castello|mellow mood|koralle|davide shorty|frah quintale|emma nolde|motta|chiara civello|giorgio conte|vinicio capossela|cookin soul|willie peyote|eugenio in via di gioia|laila al habash|giulia mei|umarell|gaia|elisa|shablo|prima stanza a destra",
 S:"pinguini tattici nucleari|olly|sayf|alfa|jovanotti|i patagarri|ditonellapiaga|lucio corsi|eugenio in via di gioia|gaia|bresh|tonypitony|shade|benji e fede|max pezzali|cesare cremonini|angelina mango|mida|bekkeria|marco castello|clara|sarah toscano|sangiovanni|mellow mood|dargen d amico",
 P:"wel|millefiori|saphe|cara calma|the last confidence|feelbacks|fiks|still not monday|scraffs|talco|los fastidios|kid lost|naska|sunset radio"};
-const NAP=new Set("geolier|andrea sannino|samurai jay|sano|peppe soks|luche|mv killa|vale lambo|lele blade|yung snapp|nicola siciliano|j lord|thru collected|o tsunami".split("|"));
 const UMGEN={Rap:"C",Pop:"S",Indie:"R",Indietano:"RN",Cantautori:"TR",Rock:"P","Pop-Punk":"PT",Dance:"F"};
 /* parole nel titolo che dicono l'umore da sole */
 const UMTIT={A:/\b(amore|amarti|amarsi|ti amo|innamorat\w*|baci\w*|abbracci\w*|love)\b/,N:/\b(notte|notti|notturn\w*|luna|midnight|night|insonnia|stelle)\b/,T:/\b(lacrim\w*|pian(gi|go|gere|to)|addio|mi manchi|senza (di )?te|dolore|male|nostalgia|cicatric\w*|pioggia|solitudine)\b/,S:/\b(sole|estate|mare|summer|felic\w*|vacanz\w*)\b/,F:/\b(festa|party|ball\w*|dance|disco|club|sabato)\b/,C:/\b(guerra|rabbia|gang|savage|violen\w*|killer|spacc\w*)\b/};
@@ -230,7 +230,7 @@ if(F.gen&&v[10]!==F.gen&&!(F.gen==="Indie"&&v[10]==="Indietano"))return false;
 if(F.gg&&GG(v)>F.gg||F.vecchi&&GG(v)<150||F.mese!=null&&mm(v)!==F.mese||F.stag&&!STAG[F.stag].includes(mm(v)))return false;
 if(F.poche&&!(v[11]>0&&v[11]<(F.sim?3e5:1e5)))return false;
 const s=X.secs(v[4]);if(F.corti&&!(s>0&&s<150)||F.lunghi&&s<270)return false;
-if(F.duo&&!/ & |, |feat\./.test(v[2]))return false;if(F.nap&&v[10]!=="Indietano"&&!nomiDi(v).some(k=>NAP.has(k)))return false;
+if(F.duo&&!/ & |, |feat\./.test(v[2]))return false;if(F.nap&&!X.lava(v))return false;
 if(F.mai&&window.zapSeenHas&&window.zapSeenHas(v[0]))return false;
 if(F.no.some(([t,k])=>t==="a"?nomiDi(v).includes(nz(k)):t==="g"?v[10]===k:umDi(v,k)>=2))return false;
 return !F.um||[...F.um].every(u=>umDi(v,u)>=(F.gen||F.art.length||F.um.length>1?.6:1.5))};
@@ -338,7 +338,7 @@ if(/testo|parole|lyrics|accordi/.test(n))return con({t:"I testi non li ho. Io la
 const W=core.split(" ").filter(Boolean);if(W.length&&core.length>2){let L=T.filter(v=>{const s=" "+nz(v[1]+" "+v[2])+" ";return W.every(w=>s.includes(w.length<4?" "+w+" ":" "+w))});if(!L.length&&core.length>4)L=T.filter(v=>quasi(core,nz(v[1])));if(L.length)return con(elenco("Forse cerchi questo.",L))}
 return con({t:scegli(["Non ce l'ho, o non l'ho capita. Dimmi un artista, un titolo o un umore.","Niente, qui mi perdo. Prova con un altro nome o un genere."]),u:"boh",b:BASE()})};
 const look=l=>{const p=lookPagina(),c=l==="oro"||l==="rosa"||l==="azzurra"?l:p||"verde";gc.classList.toggle("oro",c==="oro");gc.classList.toggle("rosa",c==="rosa");gc.classList.toggle("azzurra",c==="azzurra");gc.classList.toggle("musica",l==="musica"||l==="rosa"||l==="azzurra");felpa(c)};
-const lookPagina=()=>location.hash==="#gold"?"oro":location.hash.startsWith("#s-punk")?"rosa":location.hash.startsWith("#s-indietano")?"azzurra":"";
+const lookPagina=()=>location.hash==="#gold"?"oro":location.hash.startsWith("#s-punk")?"rosa":location.hash.startsWith("#s-indietano")||location.hash.startsWith("#s-lava")?"azzurra":"";
 
 /* ---------- il giro dell'app ---------- */
 let giroN=0,luce=null;const spegni=()=>{if(luce){luce.classList.remove("gc-luce");luce=null}};const giroVia=()=>{spegni();giroN=0};
