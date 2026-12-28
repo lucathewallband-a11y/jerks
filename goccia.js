@@ -322,7 +322,7 @@
     ],
     [/top ?(5|cinque) regist|regist[ai]|videomaker/, () => vai("#registi"), "Quelli dietro la camera. Finalmente un nome."],
     [/artisti piu droppati|piu droppat|in crescita|esploden/, () => vai("#droppati"), "Eccoli, i più amati."],
-    [/recension|\bvot[oi]\b|critica/, () => vai("#recensioni"), "Dischi e concerti, coi voti."],
+    [/magazine|recension|articol|archivio storico|critica/, () => vai("#magazine"), "Drop Magazine: chi manca da troppo e chi ha lasciato il segno."],
     [/under ?(30|trenta)|sotto i (30|trenta)/, () => vai("#under30"), "Sotto i trenta e già certificati."],
     [/nuove proposte|emergent|sconosciut|esordient/, () => vai("#nuove"), "Segnati i nomi adesso, poi dici che li conoscevi prima."],
     [
