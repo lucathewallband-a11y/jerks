@@ -1,0 +1,10 @@
+// Servizio "drp-subito" su Cloudflare (piano gratuito): si aggiorna da solo quando questa cartella cambia su main.
+{
+  "name": "drp-subito",
+  "main": "subito.js",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  "preview_urls": false,
+  "observability": { "enabled": false }, // niente registro: passano codici utente
+  "kv_namespaces": [{ "binding": "KV" }] // senza id: lo crea Cloudflare al primo avvio
+}

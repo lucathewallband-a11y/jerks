@@ -23,6 +23,7 @@ CAPO = "sOysWpSYUITi2WzErwbY1SjX8lC3"
 # Solo i veri servizi di avvisi dei browser: l'indirizzo lo scrive il telefono dell'utente, qui non ci si fida.
 SERVIZI = re.compile(r"^https://(fcm\.googleapis\.com|[\w.-]+\.push\.apple\.com|updates\.push\.services\.mozilla\.com|[\w.-]+\.notify\.windows\.com)/[^\s]+$")
 DALLE, ALLE = 9, 21
+RITARDO = 0 if EMULATORE else 120   # le richieste freschissime si lasciano al servizio immediato
 ATTESE = 2000   # richieste ancora senza risposta tenute d'occhio
 SEGUITI = 100
 LETTURE = 20000   # il piano gratuito ne dà 50.000 al giorno a tutta l'app
@@ -51,6 +52,19 @@ def entra():
         audience="//iam.googleapis.com/" + chi, grantType="urn:ietf:params:oauth:grant-type:token-exchange",
         requestedTokenType="urn:ietf:params:oauth:token-type:access_token", scope="https://www.googleapis.com/auth/datastore",
         subjectTokenType="urn:ietf:params:oauth:token-type:jwt", subjectToken=g))["access_token"]
+
+
+def subito(**corpo):
+    """Parla col servizio degli avvisi immediati (subito/subito.js). None se non c'è o non risponde: si va avanti da soli."""
+    casa = os.environ.get("AVVISI_SUBITO", "")
+    if not casa:
+        return None
+    try:
+        g = os.environ.get("AVVISI_GETTONE") or chiedi(os.environ["ACTIONS_ID_TOKEN_REQUEST_URL"] + "&audience=drp-subito", testata={
+            "Authorization": "Bearer " + os.environ["ACTIONS_ID_TOKEN_REQUEST_TOKEN"]})["value"]
+        return chiedi(casa + "/bot", corpo, testata={"Authorization": "Bearer " + g, "User-Agent": "drp-avvisi"})
+    except (OSError, ValueError) as e:
+        print("::warning::Il servizio immediato non risponde:", getattr(e, "code", type(e).__name__))
 
 
 def da(v):
@@ -120,8 +134,11 @@ class Dati:
 
     def richieste(self, dopo=None):
         """[(id, chi segue, chi è seguito, stato, quando)]: le nuove dopo quel momento, oppure tutte quelle in attesa."""
-        f = {"field": {"fieldPath": "t"}, "op": "GREATER_THAN", "value": {"timestampValue": dopo}} if dopo else {"field": {"fieldPath": "s"}, "op": "EQUAL", "value": a(0)}
-        q = {"from": [{"collectionId": "follow"}], "where": {"fieldFilter": f}, "limit": ATTESE}
+        filtro = lambda c, op, v: {"fieldFilter": {"field": {"fieldPath": c}, "op": op, "value": v}}
+        prima = (datetime.datetime.now(datetime.timezone.utc) - datetime.timedelta(seconds=RITARDO)).strftime("%Y-%m-%dT%H:%M:%SZ")
+        f = filtro("s", "EQUAL", a(0)) if not dopo else filtro("t", "GREATER_THAN", {"timestampValue": dopo}) if not RITARDO else {"compositeFilter": {"op": "AND", "filters": [
+            filtro("t", "GREATER_THAN", {"timestampValue": dopo}), filtro("t", "LESS_THAN", {"timestampValue": prima})]}}
+        q = {"from": [{"collectionId": "follow"}], "where": f, "limit": ATTESE}
         if dopo:
             q["orderBy"] = [{"field": {"fieldPath": "t"}}]
         r = chiedi(BASE + ":runQuery", {"structuredQuery": q}, testata=self.t)
@@ -285,9 +302,15 @@ def segui(db, posta, adesso):
     # La stessa cosa fra le stesse persone si dice una volta al giorno: chiedere e annullare di continuo non deve disturbare.
     ora = int(adesso.timestamp())
     detti = {k: v for k, v in vecchio.get("g", {}).items() if v > ora - 86400}
-    per = {}
-    for tipo, f, o in dict.fromkeys(eventi):
-        k = "k" + hashlib.sha256(f"{tipo}|{f}|{o}".encode()).hexdigest()[:16]
+    per, sigla = {}, lambda e: "k" + hashlib.sha256("|".join(e).encode()).hexdigest()[:16]
+    eventi = list(dict.fromkeys(eventi))
+    gia = set()
+    for i in range(0, len(eventi), 40):   # già detti dal servizio immediato
+        gia |= set((subito(detti=[sigla(e) for e in eventi[i:i + 40]]) or {}).get("detti", []))
+    for tipo, f, o in eventi:
+        k = sigla((tipo, f, o))
+        if k in gia:
+            detti[k] = ora
         if k not in detti:
             detti[k] = ora
             chi, altro = (o, f) if tipo == "r" else (f, o)
@@ -322,8 +345,15 @@ def main():
         print("Primo giro: creata la chiave degli avvisi")
     fine = adesso.replace(hour=ALLE + 1, minute=0, second=0)
     posta = Postino(stato["priv"], max(600, int((fine - adesso).total_seconds())))   # dopo le 22 l'avviso non consegnato si butta
-    if (db.uno("pubblico/avvisi") or {}).get("k") != posta.pub:
-        db.scrivi("pubblico/avvisi", {"k": posta.pub})
+    # L'app trova qui la chiave pubblica e l'indirizzo del servizio immediato (w), che riceve la chiave segreta solo da questo giro.
+    pubblico = {"k": posta.pub}
+    if not veloce and not prova and subito(chiave=stato["priv"]) is not None:
+        pubblico["w"] = os.environ["AVVISI_SUBITO"]
+    c_era = db.uno("pubblico/avvisi") or {}
+    if (veloce or prova) and "w" in c_era:
+        pubblico["w"] = c_era["w"]
+    if c_era != pubblico:
+        db.scrivi("pubblico/avvisi", pubblico)
 
     if prova:
         x = db.uno("avvisi/" + CAPO) or {}
@@ -352,6 +382,8 @@ def main():
     orfani = [u for u, _ in utenti if profili.get("profiles/" + u, 0) is None]
     for u in orfani:   # account cancellato: via anche i suoi avvisi
         db.togli("avvisi/" + u)
+    if orfani:
+        subito(via=orfani)
     utenti = [(u, x) for u, x in utenti if x.get("d") and profili.get("profiles/" + u)]
     segue, saltati = {}, 0
     for u, x in utenti:
