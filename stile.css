@@ -916,6 +916,97 @@ footer a {
 }
 
 /* DROP in Home */
+/* YouTube Premium: tasto grosso sopra al DROP; colori di DRP, mai logo o rosso di YouTube */
+.ytp {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 14px;
+  width: 100%;
+  margin: 0 0 12px;
+  padding: 20px;
+  border: 0;
+  border-radius: 28px;
+  background: var(--y);
+  color: var(--k);
+  font: inherit;
+  text-align: left;
+}
+.ytp:active {
+  transform: scale(0.975);
+}
+.ytp b {
+  font-weight: 900;
+  font-stretch: 112%;
+  font-size: clamp(21px, 6vw, 32px);
+  line-height: 1.05;
+  letter-spacing: -0.6px;
+  text-wrap: balance;
+}
+.ytp span {
+  flex: none;
+  padding: 11px 18px;
+  border-radius: 999px;
+  background: var(--k);
+  color: var(--ink);
+  font-weight: 750;
+  line-height: 1.2;
+}
+.ytp.on {
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 10px 10px 18px;
+  background: var(--s1);
+  color: var(--ink);
+}
+.ytp.on b {
+  font-size: 16px;
+  font-weight: 750;
+  letter-spacing: 0;
+}
+.ytp.on span {
+  background: var(--s2);
+}
+@media (min-width: 700px) {
+  .ytp:not(.on) {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    padding: 24px 32px;
+  }
+}
+#ytf p {
+  margin: 0 0 12px;
+  color: var(--mut);
+  font-size: 16px;
+  line-height: 1.45;
+}
+#ytf strong,
+#ytf #ytps {
+  color: var(--ink);
+}
+#ytf .btn {
+  width: 100%;
+}
+#ytf ol {
+  margin: 0 0 14px;
+  padding: 0 0 0 22px;
+  font-weight: 800;
+}
+#ytf li + li {
+  margin-top: 16px;
+}
+#ytf li p {
+  font-weight: 400;
+  color: var(--ink);
+}
+#ytf .invp {
+  font-size: 13px;
+}
+#ytf .invp:last-child {
+  margin: 12px 0 0;
+}
 .dropgo {
   position: relative;
   display: flex;
