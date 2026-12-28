@@ -31,7 +31,7 @@ jobs:
             : > /tmp/esito
             GITHUB_OUTPUT=/tmp/esito /tmp/py/bin/python -B aggiorna/aggiorna.py
             /tmp/py/bin/python -B aggiorna/link.py
-            git add contenuti.json mipiace.json index.html version.json aggiorna/fatti.json v
+            git add contenuti.json mipiace.json index.html version.json aggiorna/fatti.json aggiorna/silenti.json v
             git diff --cached --quiet && exit 0
             sed 's/^nuovi=//' /tmp/esito > /tmp/messaggio
             [ -s /tmp/messaggio ] || echo "Link da condividere aggiornati" > /tmp/messaggio
