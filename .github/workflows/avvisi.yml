@@ -1,21 +1,26 @@
-# Avvisi personali: due giri al giorno (aggiorna/avvisi.py). Per fermarli: scheda Actions > "DRP manda gli avvisi" > "Disable workflow".
+# Avvisi personali: due giri al giorno per la musica, più uno veloce per le richieste di seguirsi (aggiorna/avvisi.py). Per fermarli: scheda Actions > "DRP manda gli avvisi" > "Disable workflow".
 # Google riconosce solo questo file sul ramo main: rinominarlo ferma gli avvisi. Nessuna chiave da custodire.
 name: DRP manda gli avvisi
 on:
   schedule:
     - cron: "7 12 * * *"    # in Italia 13:07, d'estate 14:07: le uscite della notte
     - cron: "37 17 * * *"   # in Italia 18:37, d'estate 19:37: i videoclip del pomeriggio
+    - cron: "2-57/5 7-20 * * *"   # richieste di seguirsi: ogni 5 minuti è il minimo, ma GitHub ne salta molti
   workflow_dispatch:
     inputs:
       prova:
         description: "Solo un avviso di prova all'account di DRP"
         type: boolean
         default: true
+      segui:
+        description: "Solo le richieste di seguirsi, subito"
+        type: boolean
+        default: false
 permissions:
   contents: read
   id-token: write
 concurrency:
-  group: avvisi
+  group: avvisi-${{ github.event.schedule || 'mano' }}   # i giri veloci non devono scavalcare quelli della musica
 jobs:
   avvisi:
     if: github.ref == 'refs/heads/main'
@@ -29,4 +34,4 @@ jobs:
           ref: main
           persist-credentials: false
       - run: python3 -m venv /tmp/py && /tmp/py/bin/pip install -q --only-binary=cryptography,cffi cryptography==50.0.1
-      - run: /tmp/py/bin/python -B aggiorna/avvisi.py ${{ inputs.prova && '--prova' || '' }}
+      - run: /tmp/py/bin/python -B aggiorna/avvisi.py ${{ inputs.prova && '--prova' || (inputs.segui || github.event.schedule == '2-57/5 7-20 * * *') && '--segui' || '' }}
