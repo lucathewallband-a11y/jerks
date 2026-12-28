@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ["aggiorna/**", ".github/workflows/aggiorna.yml"]
+    paths: ["aggiorna/**", "contenuti.json", ".github/workflows/aggiorna.yml"]
 permissions:
   contents: write
   pages: write   # i commit fatti da qui non fanno ripartire il sito da soli: la pubblicazione va chiesta
@@ -30,9 +30,11 @@ jobs:
             git fetch -q origin main && git reset -q --hard origin/main
             : > /tmp/esito
             GITHUB_OUTPUT=/tmp/esito /tmp/py/bin/python -B aggiorna/aggiorna.py
-            [ -s /tmp/esito ] || exit 0
+            /tmp/py/bin/python -B aggiorna/link.py
+            git add contenuti.json mipiace.json index.html version.json aggiorna/fatti.json v
+            git diff --cached --quiet && exit 0
             sed 's/^nuovi=//' /tmp/esito > /tmp/messaggio
-            git add contenuti.json mipiace.json index.html version.json aggiorna/fatti.json
+            [ -s /tmp/messaggio ] || echo "Link da condividere aggiornati" > /tmp/messaggio
             git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -qF /tmp/messaggio
             if git push -q origin HEAD:main; then echo "pubblica=si" >> "$GITHUB_OUTPUT"; exit 0; fi
             sleep 10
