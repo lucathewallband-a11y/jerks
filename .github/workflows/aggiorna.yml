@@ -1,0 +1,47 @@
+# DRP si aggiorna da sola: ogni mezz'ora aggiunge la musica appena uscita sui canali ufficiali degli artisti (aggiorna/aggiorna.py).
+# Per lanciarla a mano: scheda Actions > "DRP si aggiorna da sola" > Run workflow. Per fermarla: stesso posto, "Disable workflow".
+name: DRP si aggiorna da sola
+on:
+  schedule:
+    - cron: "13,43 * * * *"   # lontano dall'ora esatta, quando GitHub è più in ritardo
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ["aggiorna/**", ".github/workflows/aggiorna.yml"]
+permissions:
+  contents: write
+  pages: write   # i commit fatti da qui non fanno ripartire il sito da soli: la pubblicazione va chiesta
+concurrency:
+  group: aggiorna
+jobs:
+  aggiorna:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: main
+      - run: python3 -m venv /tmp/py && /tmp/py/bin/pip install -q pillow==12.0.0
+      - name: Cerca e aggiungi i pezzi nuovi
+        id: giro
+        run: |
+          # Se intanto main è cambiato si riparte da lì, senza sovrascrivere il lavoro di nessuno
+          for n in 1 2 3; do
+            git fetch -q origin main && git reset -q --hard origin/main
+            : > /tmp/esito
+            GITHUB_OUTPUT=/tmp/esito /tmp/py/bin/python -B aggiorna/aggiorna.py
+            [ -s /tmp/esito ] || exit 0
+            sed 's/^nuovi=//' /tmp/esito > /tmp/messaggio
+            git add contenuti.json mipiace.json index.html version.json
+            git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -qF /tmp/messaggio
+            if git push -q origin HEAD:main; then echo "pubblica=si" >> "$GITHUB_OUTPUT"; exit 0; fi
+            sleep 10
+          done
+          exit 1
+      - name: Chiedi la pubblicazione del sito
+        if: steps.giro.outputs.pubblica == 'si'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for n in 1 2 3; do gh api -X POST "repos/$GITHUB_REPOSITORY/pages/builds" && exit 0; sleep 15; done
+          exit 1
