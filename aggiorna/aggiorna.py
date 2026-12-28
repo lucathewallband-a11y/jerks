@@ -245,7 +245,7 @@ def main():
 
     gia = {x["link"][-11:] for x in D}
     chiavi = {chiave(x["artista"], x["titolo"]) + (x["sezione"] == "live",): x for x in D}
-    altrove = "".join(testo(f) for f in ("registi.json", "nuove.json", "oro.json", "indietano.json", "under30.json", "top10.json"))
+    altrove = "".join(testo(f) for f in ("registi.json", "nuove.json", "oro.json", "indietano.json", "under30.json"))
     dal = adesso - datetime.timedelta(days=GIORNI)
     nuovi, tolti, visti, numeri = [], [], set(), {}
     for e in sorted((e for _, L in letti for e in L or []), key=lambda e: e["quando"]):

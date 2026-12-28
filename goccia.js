@@ -63,7 +63,7 @@ const vai=h=>{if(location.hash!==h)location.hash=h};
 const casa=(id,poi)=>{const w=location.hash&&location.hash!=="#home";vai("#home");setTimeout(()=>{const e=document.getElementById(id);if(e&&!e.hidden){const y=e.getBoundingClientRect().top+scrollY-84;scrollTo({top:y,behavior:fermo?"auto":"smooth"})}poi&&poi(e)},w?120:0)};
 const POSTI=[ /* [come lo chiamano, dove, cosa dice Drop] */
 [/^(a |il |la )?home$|pagina iniziale|torna (a casa|all? inizio)/,()=>vai("#home"),"Casa."],
-[/top ?(10|ten|dieci)|classifica/,()=>casa("t10"),"I dieci più amati del momento."],
+[/top ?(50|cinquanta|10|ten|dieci)|classifica(?! (gold|carte))|piu (amat|piaciut)[aei] dell ?anno/,()=>vai("#top50"),"I cinquanta videoclip più amati dell'anno."],
 [/top ?(5|cinque) regist|regist[ai]|videomaker/,()=>vai("#registi"),"Quelli dietro la camera. Finalmente un nome."],
 [/artisti piu droppati|piu droppat|in crescita|esploden/,()=>vai("#droppati"),"Eccoli, i più amati."],
 [/recension|\bvot[oi]\b|critica/,()=>vai("#recensioni"),"Dischi e concerti, coi voti."],
@@ -339,7 +339,7 @@ const lookPagina=()=>location.hash==="#gold"?"oro":location.hash.startsWith("#s-
 
 /* ---------- il giro dell'app ---------- */
 let giroN=0,luce=null;const spegni=()=>{if(luce){luce.classList.remove("gc-luce");luce=null}};const giroVia=()=>{spegni();giroN=0};
-const GIRO=[[".dropgo","Il cuore è qui. Tocchi, parte un pezzo. Non ti gasa? Scorri.",".dropgo"],["#t10","I dieci del momento. Se ti manca uno, recupera."],["#apd","I più amati. Tienili d'occhio."],["#feat","Usciti da poco, coi videoclip fatti bene."],["#shop","Il merch vero, dai negozi degli artisti."],['nav.tab a[href="#diary"]',"E questo è il Diary. Mi piace, artisti preferiti, Gold Drop: tutta roba tua."]];
+const GIRO=[[".dropgo","Il cuore è qui. Tocchi, parte un pezzo. Non ti gasa? Scorri.",".dropgo"],["#t10","La Top 50 dell'anno. Se te ne manca uno, recupera."],["#apd","I più amati. Tienili d'occhio."],["#feat","Usciti da poco, coi videoclip fatti bene."],["#shop","Il merch vero, dai negozi degli artisti."],['nav.tab a[href="#diary"]',"E questo è il Diary. Mi piace, artisti preferiti, Gold Drop: tutta roba tua."]];
 const giro=()=>{vai("#home");setTimeout(()=>tappa(1),location.hash==="#home"?80:200)};
 const tappa=k=>{spegni();while(k<=GIRO.length){const e=document.querySelector(GIRO[k-1][0]);if(e&&!e.hidden&&e.offsetHeight)break;k++}if(k>GIRO.length)return fine();giroN=k;const [s,t]=GIRO[k-1],e=document.querySelector(s);luce=e;e.classList.add("gc-luce");if(!e.closest(".dock")){scrollTo({top:e.getBoundingClientRect().top+scrollY-84,behavior:fermo?"auto":"smooth"})}look("");const u=k===GIRO.length;parla({t,min:1,b:[[u?"Fatto":"Avanti",()=>u?fine():tappa(k+1)],...(u?[["Apri il Diary",()=>{chiudi();vai("#diary")},1]]:[["Basta così",chiudi,1]])]});giroN=k;spinta(4,-1)};
 const fine=()=>{giroVia();scrollTo({top:0,behavior:fermo?"auto":"smooth"});parla({t:"Il resto scoprilo tu. Se ti perdi, toccami.",u:"felice",b:[["Apri DRP",()=>dentro("#drop")],["Trovami il pezzo giusto",()=>passo1(),1]]})};
