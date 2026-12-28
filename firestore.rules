@@ -105,6 +105,36 @@ service cloud.firestore {
         && request.resource.data.a is string && request.resource.data.a.size() >= 2 && request.resource.data.a.size() <= 60;
     }
 
+    // Seguirsi: una riga per coppia, id = chi segue + "_" + chi è seguito. Nasce come richiesta (s = 0) e solo chi è seguito
+    // può accettarla (s = 1). La leggono e la tolgono soltanto i due interessati. Chi è bloccato non può chiedere.
+    match /follow/{id} {
+      function io() { return request.auth.uid; }
+      function dei2(d) { return d.f == io() || d.o == io(); }
+      allow read, delete: if dentro() && dei2(resource.data);
+      allow create: if dentro()
+        && request.resource.data.keys().hasOnly(['f', 'o', 's', 't'])
+        && request.resource.data.f == io()
+        && request.resource.data.o is string && request.resource.data.o != io()
+        && id == io() + '_' + request.resource.data.o
+        && request.resource.data.s == 0 && request.resource.data.t == request.time
+        && exists(/databases/$(database)/documents/profiles/$(request.resource.data.o))
+        && !exists(/databases/$(database)/documents/blocchi/$(request.resource.data.o + '_' + io()))
+        && !exists(/databases/$(database)/documents/blocchi/$(io() + '_' + request.resource.data.o));
+      allow update: if dentro() && resource.data.o == io()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['s'])
+        && resource.data.s == 0 && request.resource.data.s == 1;
+    }
+
+    // Blocchi: li vede e li toglie solo chi blocca.
+    match /blocchi/{id} {
+      allow read, delete: if mio(resource.data.u);
+      allow create: if mio(request.resource.data.u)
+        && request.resource.data.keys().hasOnly(['u', 'b', 't'])
+        && request.resource.data.b is string && request.resource.data.b.size() <= 64 && request.resource.data.b != request.auth.uid
+        && id == request.auth.uid + '_' + request.resource.data.b
+        && request.resource.data.t == request.time;
+    }
+
     // Segnalazioni: si mandano, non si leggono dall'app.
     match /reports/{id} {
       allow create: if dentro()
