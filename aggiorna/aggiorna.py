@@ -9,7 +9,7 @@
 #   con un brano suo o come ospite di un altro (feat.), quel pezzo prende "ritorno": la data di prima, e "torna": il nome se non è chiaro dall'artista.
 #   L'app lo mette in cima alla Home per 7 giorni e il nome esce dall'elenco. Chi sta già su DRP e si ferma ci entra da solo.
 # salta.json = id da non far rientrare mai: metterci ogni video tolto o scartato di proposito negli ultimi giorni.
-import collections, concurrent.futures, datetime, json, re, sys
+import collections, concurrent.futures, datetime, json, os, re, sys
 
 from comune import ROMA, alza_versione, attacca, esclusi, esito, leggi, riepilogo, scrivi, scrivi_contenuti, testo
 from titoli import CHIACCHIERE, COMPARE, DALVIVO, FATTO_AI, FERMO, chiave, spezza
@@ -115,7 +115,8 @@ def giro_totale(D, M, oggi, ora):
 def aggiorna_numeri(D, M, adesso, letti, subito):
     """Ogni 6 ore i mi piace dei brani recenti, dai feed. Una volta al giorno il giro totale."""
     oggi, ora = adesso.date().isoformat(), adesso.replace(tzinfo=None).isoformat(timespec="minutes")
-    if ufficiale.attivo() and M.get("data", "") < oggi and f"{adesso:%H:%M}" >= GIRO_TOTALE:
+    tocca = M.get("data", "") < oggi and f"{adesso:%H:%M}" >= GIRO_TOTALE
+    if ufficiale.attivo() and (tocca or os.environ.get("TOTALE_ADESSO")):
         try:
             return giro_totale(D, M, oggi, ora)
         except ufficiale.SenzaDati as e:

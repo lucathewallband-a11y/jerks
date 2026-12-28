@@ -8,17 +8,27 @@ on:
     - cron: "13,43 * * * *"   # lontano dall'ora esatta, quando GitHub è più in ritardo
     - cron: "14 13,14 * * *"   # le 15:14 italiane, d'estate e d'inverno
   workflow_dispatch:
+    inputs:
+      totale:
+        description: "Fai adesso il giro totale delle 15:14"
+        type: boolean
+        default: false
   push:
     branches: [main]
     paths: ["aggiorna/**", "contenuti.json", ".github/workflows/aggiorna.yml"]
 permissions:
   contents: write
   pages: write
+  id-token: write   # per farsi riconoscere da Google
 concurrency:
   group: aggiorna
 env:
   GH_TOKEN: ${{ github.token }}
   PUBBLICA: si
+  # Accesso di sola lettura a YouTube (aggiorna/ufficiale.py). Google riconosce solo questo file sul ramo main: rinominarlo lo spegne.
+  YT_ACCOUNT: drp-youtube@jerks-app.iam.gserviceaccount.com
+  YT_FORNITORE: projects/983334589149/locations/global/workloadIdentityPools/github-youtube/providers/drp-aggiorna
+  TOTALE_ADESSO: ${{ inputs.totale && 'si' || '' }}
 jobs:
   aggiorna:
     runs-on: ubuntu-latest
