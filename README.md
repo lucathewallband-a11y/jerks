@@ -33,7 +33,7 @@ Sono il nostro back-end: lavori a orario su GitHub Actions, gratis, senza chiavi
 
 | Workflow | Quando | Cosa fa |
 | --- | --- | --- |
-| [`aggiorna.yml`](.github/workflows/aggiorna.yml) | Due volte l'ora | Musica nuova dai feed ufficiali, mi piace, video spariti, link da condividere, concerti |
+| [`aggiorna.yml`](.github/workflows/aggiorna.yml) | Due volte l'ora | Musica nuova dai feed ufficiali, link da condividere, concerti. Il primo lancio dalle 15:14 fa anche il giro totale: mi piace di tutti i brani, durate, video spariti |
 | [`avvisi.yml`](.github/workflows/avvisi.yml) | Due volte al giorno; ogni 5 minuti per le richieste di seguirsi | Notifiche push. Entra in Firestore con un permesso temporaneo di Google (Workload Identity Federation). **Non rinominare il file:** il permesso vale solo per lui |
 | [`tour.yml`](.github/workflows/tour.yml) | Una volta al giorno | Segna in `tour.json` quali pagine di concerti sono cambiate |
 | [`amano.yml`](.github/workflows/amano.yml) | Quando serve | I comandi per chi gestisce DRP |
@@ -70,6 +70,7 @@ GitHub può ritardare o saltare un giro: il successivo recupera. Se un giro fall
 | --- | --- |
 | `aggiorna.py` | Il giro della musica. Prova senza scrivere: `python3 -B aggiorna/aggiorna.py --prova` |
 | `youtube.py`, `titoli.py`, `comune.py` | Feed di YouTube, lettura dei titoli, pezzi condivisi |
+| `ufficiale.py` | YouTube Data API con un permesso temporaneo di Google, senza chiavi. Si accende con `YT_ACCOUNT` e `YT_FORNITORE` in `aggiorna.yml`; finché mancano si usano solo i feed |
 | `concerti.py`, `link.py`, `tour.py`, `avvisi.py`, `amano.py` | Uno per lavoro |
 | `versione.py` | Alza la versione dell'app |
 | `salva.sh` | Commit su `main` e pubblicazione, usato dai workflow |
@@ -80,4 +81,4 @@ GitHub può ritardare o saltare un giro: il successivo recupera. Se un giro fall
 - **Versione:** dopo ogni modifica all'app (codice o `.json`) lanciare `python3 -B aggiorna/versione.py`, altrimenti chi ha già l'app resta alla versione vecchia. I workflow lo fanno da soli.
 - **`main` si muove da solo:** ripartire sempre dall'ultima versione.
 - **Provarla sul computer:** `python3 -m http.server` nella cartella, poi http://localhost:8000
-- **YouTube:** solo player ufficiale, feed pubblici e oembed. Niente lettura automatica delle pagine.
+- **YouTube:** solo player ufficiale, feed pubblici, oembed e Data API. Niente lettura automatica delle pagine.

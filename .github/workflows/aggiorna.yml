@@ -1,10 +1,12 @@
 # Musica e concerti: due volte l'ora aggiunge i pezzi appena usciti sui canali ufficiali, rilegge i mi piace, toglie i video spariti
 # e rifà concerti.json da aggiorna/concerti.txt. Non serve nessuna chiave.
+# Il primo lancio dalle 15:14 in poi fa anche il giro totale: tutti i mi piace, le durate, i video che non si vedono più.
 # A mano: scheda Actions > "DRP si aggiorna da sola" > Run workflow. Per fermarla: stesso posto, "Disable workflow".
 name: DRP si aggiorna da sola
 on:
   schedule:
     - cron: "13,43 * * * *"   # lontano dall'ora esatta, quando GitHub è più in ritardo
+    - cron: "14 13,14 * * *"   # le 15:14 italiane, d'estate e d'inverno
   workflow_dispatch:
   push:
     branches: [main]
