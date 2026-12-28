@@ -32,7 +32,7 @@ jobs:
             GITHUB_OUTPUT=/tmp/esito /tmp/py/bin/python -B aggiorna/aggiorna.py
             [ -s /tmp/esito ] || exit 0
             sed 's/^nuovi=//' /tmp/esito > /tmp/messaggio
-            git add contenuti.json mipiace.json index.html version.json
+            git add contenuti.json mipiace.json index.html version.json aggiorna/fatti.json
             git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -qF /tmp/messaggio
             if git push -q origin HEAD:main; then echo "pubblica=si" >> "$GITHUB_OUTPUT"; exit 0; fi
             sleep 10
