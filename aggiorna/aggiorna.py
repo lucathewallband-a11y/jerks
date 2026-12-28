@@ -1,9 +1,10 @@
 # DRP si aggiorna da sola: legge i feed ufficiali dei canali in canali.json e aggiunge a contenuti.json la musica appena uscita.
 # La lancia GitHub due volte l'ora (.github/workflows/aggiorna.yml). Uso a mano: python3 aggiorna/aggiorna.py [--prova]
 # Nel dubbio NON aggiunge: scrive "a mano" nel registro e lo mette in cima alla pagina del lancio, tra le cose da guardare.
-# Canale nuovo in canali.json: entrano i videoclip dell'ultimo anno che stanno nei suoi feed, una volta sola (poi il canale va in fatti.json).
-# Ogni 6 ore rilegge dai feed i mi piace dei brani recenti, e una volta al giorno toglie i video che non esistono più.
-# Non usa chiavi: i feed danno 15 video per canale, quindi i mi piace dei pezzi più vecchi restano fermi all'ultima lettura.
+# IL GIRO TOTALE, una volta al giorno dalle 15:14: con l'accesso ufficiale (ufficiale.py) rilegge mi piace e views di TUTTI i brani, mette le durate
+#   che mancano e toglie i video che non esistono più o non si vedono in Italia. Se YouTube non risponde ci riprova il lancio dopo.
+# Canale nuovo in canali.json: entrano i videoclip di tutto l'ultimo anno, una volta sola (poi il canale va in fatti.json).
+# Senza l'accesso ufficiale va avanti con i feed, che danno 15 video per canale: i mi piace dei pezzi più vecchi restano fermi.
 # DROP NEWS: silenti.json = {artista: data dell'ultima uscita} di chi è fermo da più di un anno. Quando uno di loro torna,
 #   con un brano suo o come ospite di un altro (feat.), quel pezzo prende "ritorno": la data di prima, e "torna": il nome se non è chiaro dall'artista.
 #   L'app lo mette in cima alla Home per 7 giorni e il nome esce dall'elenco. Chi sta già su DRP e si ferma ci entra da solo.
@@ -13,8 +14,10 @@ import collections, concurrent.futures, datetime, json, re, sys
 from comune import ROMA, alza_versione, attacca, esclusi, esito, leggi, riepilogo, scrivi, scrivi_contenuti, testo
 from titoli import CHIACCHIERE, COMPARE, DALVIVO, FATTO_AI, FERMO, chiave, spezza
 from youtube import feed, incorporabile, si_muove
+import ufficiale
 
 GIORNI = 5
+GIRO_TOTALE = "15:14"
 
 
 # ---------- Drop News ----------
@@ -94,9 +97,29 @@ def giudica(e, artisti, noti, vietato):
 
 
 # ---------- Mi piace, durate e video spariti: -> (numeri, da salvare?, video che non si vedono più) ----------
+def giro_totale(D, M, oggi, ora):
+    yt = {x["link"][-11:]: x for x in D if "youtu" in x["link"]}
+    T = ufficiale.video(yt)
+    persi = [i for i in yt if not T.get(i, {}).get("ok")]
+    if len(persi) > 20:
+        print("::warning::Troppi video mancanti tutti insieme, non tocco niente:", len(persi))
+        return M, False, []
+    for i, n in T.items():
+        if not yt[i]["durata"] and yt[i]["sezione"] != "short" and n["sec"]:
+            yt[i]["durata"] = n["durata"]
+    print(f"GIRO TOTALE: {len(T)} video riletti, {len(persi)} non si vedono più")
+    return {"data": oggi, "visti": oggi, "feed": ora, "mi": {i: n["mi"] for i, n in T.items() if n["mi"]},
+            "v": {i: n["v"] for i, n in T.items() if n["v"]}}, True, [yt[i] for i in persi]
+
+
 def aggiorna_numeri(D, M, adesso, letti, subito):
-    """Ogni 6 ore i mi piace dei brani recenti, una volta al giorno il controllo dei video spariti."""
+    """Ogni 6 ore i mi piace dei brani recenti, dai feed. Una volta al giorno il giro totale."""
     oggi, ora = adesso.date().isoformat(), adesso.replace(tzinfo=None).isoformat(timespec="minutes")
+    if ufficiale.attivo() and M.get("data", "") < oggi and f"{adesso:%H:%M}" >= GIRO_TOTALE:
+        try:
+            return giro_totale(D, M, oggi, ora)
+        except ufficiale.SenzaDati as e:
+            print("::warning::Giro totale non riuscito, ci riprova il prossimo lancio:", e)
     if not subito and M.get("feed", "") >= (adesso - datetime.timedelta(hours=6)).replace(tzinfo=None).isoformat(timespec="minutes"):
         return M, False, []
     ci_sono = {x["link"][-11:]: x for x in D if "youtu" in x["link"]}
@@ -106,7 +129,7 @@ def aggiorna_numeri(D, M, adesso, letti, subito):
         if e["v"]:
             M["v"][e["id"]] = e["v"]
     M["feed"], spariti = ora, []
-    if M.get("visti") != oggi and adesso.hour >= 6:
+    if M.get("visti") != oggi and adesso.hour >= 6 and not ufficiale.attivo():
         with concurrent.futures.ThreadPoolExecutor(8) as ex:
             persi = [i for i, ok in zip(ci_sono, ex.map(incorporabile, ci_sono)) if ok is False]
         if len(persi) > 20:
@@ -157,14 +180,23 @@ def main():
     dal = adesso - datetime.timedelta(days=GIORNI)
     candidati = [e for _, L in letti for e in L or [] if dal <= e["quando"] <= adesso]
 
-    # Canali aggiunti da poco: una volta sola, l'ultimo anno di quello che si legge nei feed (gli ultimi video e i più visti)
+    # Canali aggiunti da poco: una volta sola, tutto l'ultimo anno (senza accesso ufficiale, quello che si legge nei feed)
     fatti = leggi("aggiorna/fatti.json")
     mancano = [c for c in di if c not in set(fatti)]
     anno, appena_fatti = adesso - datetime.timedelta(days=364), []
+    def ultimo_anno(c):
+        """Elenchi di caricamenti; il primo è None se non si è riusciti a leggere: si riprova al prossimo giro."""
+        if ufficiale.attivo():
+            try:
+                return [ufficiale.caricamenti(c, anno)]
+            except ufficiale.SenzaDati as e:
+                print("::warning::Arretrato rimandato:", e)
+                return [None]
+        return [dict(letti)[c], feed(c, "UULF")[1], feed(c, "UULP")[1]]
+
     with concurrent.futures.ThreadPoolExecutor(8) as ex:
-        altri = list(ex.map(lambda c: [feed(c, "UULF")[1], feed(c, "UULP")[1]], mancano))
+        altri = list(ex.map(ultimo_anno, mancano))
     for c, elenchi in zip(mancano, altri):
-        elenchi.insert(0, dict(letti)[c])
         vecchi = {e["id"]: {**e, "vecchio": True} for L in elenchi for e in L or [] if anno <= e["quando"] < dal}
         print("CANALE NUOVO", ", ".join(a["nome"] for a in di[c]), c, len(vecchi), "caricamenti")
         candidati += vecchi.values()
@@ -190,13 +222,30 @@ def main():
 
     riepilogo("Da guardare: forse sono brani, ma non sono entrati da soli", a_mano)
 
+    N = None   # durata, numeri e visibilità in Italia, se c'è l'accesso ufficiale
+    if ufficiale.attivo() and da_vedere:
+        try:
+            N = ufficiale.video([e["id"] for e, _ in da_vedere])
+        except ufficiale.SenzaDati as e:
+            print("::warning::Vado avanti senza dati ufficiali:", e)
+            da_vedere, appena_fatti = [x for x in da_vedere if not x[0].get("vecchio")], []
+
     nuovi, tolti, numeri = [], [], {}
     with concurrent.futures.ThreadPoolExecutor(8) as ex:
         mossi = dict(zip((e["id"] for e, _ in da_vedere), ex.map(lambda x: si_muove(x[0]["id"]), da_vedere)))
     for e, p in da_vedere:
         i, no = e["id"], None
-        ok = incorporabile(i)
-        if not ok:
+        if N is not None:
+            n = N.get(i)
+            if not n or not n["ok"]:
+                no = "non si vede in Italia o non si può incorporare"
+            elif n["attesa"]:
+                no = "aspetto: première o diretta non ancora finita"
+            elif not 75 <= n["sec"] <= 1200:
+                no = f"a mano: dura {n['durata']}"
+            else:
+                p["durata"], e["mi"], e["v"] = n["durata"], n["mi"], n["v"]
+        elif not (ok := incorporabile(i)):
             no = "non si può incorporare" if ok is False else "aspetto: YouTube non risponde"
             if ok is None and e.get("vecchio"):   # il canale resta da fare: si riprova al prossimo giro
                 appena_fatti = [c for c in appena_fatti if c != e["canale"]]
