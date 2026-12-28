@@ -1,8 +1,13 @@
 # DRP si aggiorna da sola: legge i feed ufficiali dei canali in canali.json e aggiunge a contenuti.json la musica appena uscita.
-# La lancia GitHub ogni mezz'ora (.github/workflows/aggiorna.yml), senza chiavi. Uso a mano: python3 aggiorna/aggiorna.py [--prova]
+# La lancia GitHub ogni mezz'ora (.github/workflows/aggiorna.yml). Uso a mano: python3 aggiorna/aggiorna.py [--prova]
 # Nel dubbio NON aggiunge: scrive "a mano" nel registro e ci pensa il giro quotidiano.
+# Canale nuovo in canali.json: entrano subito i videoclip dell'ultimo anno che stanno nel suo feed (gli ultimi 15 caricamenti).
+# Ogni 6 ore rilegge dai feed i mi piace dei brani recenti.
+# Con l'accesso ufficiale (YT_KEY nell'ambiente: lo usa il giro quotidiano, su GitHub non serve) fa anche:
+#   - canale nuovo: tutti i videoclip degli ultimi 365 giorni, una volta sola (poi il canale va in fatti.json);
+#   - una volta al giorno: mi piace e views di tutti i video, durate mancanti, e toglie i video che non esistono più o non si vedono in Italia.
 # salta.json = id da non far rientrare mai: metterci ogni video tolto o scartato di proposito negli ultimi giorni.
-import collections, concurrent.futures, datetime, io, json, os, re, sys, unicodedata, urllib.error, urllib.parse, urllib.request
+import collections, concurrent.futures, datetime, io, json, os, re, sys, time, unicodedata, urllib.error, urllib.parse, urllib.request
 import xml.etree.ElementTree as X
 from zoneinfo import ZoneInfo
 
@@ -10,6 +15,7 @@ QUI = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.dirname(QUI)
 ROMA = ZoneInfo("Europe/Rome")
 GIORNI = 5
+CHIAVE = os.environ.get("YT_KEY", "").strip()
 NS = {"a": "http://www.w3.org/2005/Atom", "m": "http://search.yahoo.com/mrss/", "y": "http://www.youtube.com/xml/schemas/2015"}
 
 
@@ -170,6 +176,63 @@ def feed(canale):
     return canale, o
 
 
+class SenzaDati(Exception):
+    pass
+
+
+def api(risorsa, **p):
+    """YouTube Data API v3. Ogni chiamata costa 1 unità su 10.000 al giorno. La chiave sta solo nell'intestazione, mai stampata."""
+    u = f"https://youtube.googleapis.com/youtube/v3/{risorsa}?" + urllib.parse.urlencode({k: v for k, v in p.items() if v})
+    for k in range(3):
+        try:
+            with urllib.request.urlopen(urllib.request.Request(u, headers={"X-Goog-Api-Key": CHIAVE}), timeout=25) as r:
+                return json.load(r)
+        except urllib.error.HTTPError as e:
+            if e.code == 404:
+                return {}
+            if e.code < 500:
+                m = re.search(r'"message": "([^"]+)', e.read().decode("utf8", "ignore"))
+                raise SenzaDati(f"YouTube risponde {e.code}: {m[1] if m else ''}")
+        except OSError:
+            pass
+        time.sleep(2 + 4 * k)
+    raise SenzaDati("l'accesso ufficiale di YouTube non risponde")
+
+
+def dati(ids):
+    """{id: durata, numeri, se si vede} dei soli video che esistono ancora."""
+    ids, o = list(dict.fromkeys(ids)), {}
+    for k in range(0, len(ids), 50):
+        for x in api("videos", part="snippet,statistics,status,contentDetails", id=",".join(ids[k:k + 50])).get("items", []):
+            n, c, st = x.get("statistics", {}), x.get("contentDetails", {}), x.get("status", {})
+            m = re.fullmatch(r"P(?:(\d+)D)?T?(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?", c.get("duration", ""))
+            sec = sum(int(a or 0) * b for a, b in zip(m.groups(), (86400, 3600, 60, 1))) if m else 0
+            z = c.get("regionRestriction", {})
+            o[x["id"]] = dict(sec=sec, durata=f"{sec // 3600}:{sec % 3600 // 60:02d}:{sec % 60:02d}" if sec >= 3600 else f"{sec // 60}:{sec % 60:02d}",
+                              mi=int(n.get("likeCount", 0)), v=int(n.get("viewCount", 0)),
+                              attesa=x["snippet"].get("liveBroadcastContent", "none") != "none",
+                              ok=st.get("embeddable", False) and st.get("privacyStatus") != "private"
+                              and ("IT" in z["allowed"] if "allowed" in z else "IT" not in z.get("blocked", [])))
+    return o
+
+
+def arretrato(canale, dal):
+    """Tutti i caricamenti del canale da quella data. UU = tutti, UUSH = i suoi Short."""
+    def elenco(lista):
+        o, pagina = [], None
+        while True:
+            r = api("playlistItems", part="snippet,contentDetails", maxResults=50, playlistId=lista + canale[2:], pageToken=pagina)
+            q = [(datetime.datetime.fromisoformat(x["contentDetails"]["videoPublishedAt"]).astimezone(ROMA), x) for x in r.get("items", [])
+                 if "videoPublishedAt" in x["contentDetails"]]
+            o += [(d, x) for d, x in q if d >= dal]
+            pagina = r.get("nextPageToken")
+            if not pagina or (q and q[-1][0] < dal):
+                return o
+    corti = {x["contentDetails"]["videoId"] for _, x in elenco("UUSH")}
+    return [dict(id=x["contentDetails"]["videoId"], canale=canale, nome=x["snippet"].get("channelTitle", ""), titolo=x["snippet"]["title"], quando=d,
+                 corto=x["contentDetails"]["videoId"] in corti, desc=x["snippet"].get("description", ""), v=1, mi=0, vecchio=True) for d, x in elenco("UU")]
+
+
 def incorporabile(i):
     """True, False se il proprietario lo vieta, None se non si sa ancora."""
     try:
@@ -247,71 +310,157 @@ def main():
     chiavi = {chiave(x["artista"], x["titolo"]) + (x["sezione"] == "live",): x for x in D}
     altrove = "".join(testo(f) for f in ("registi.json", "nuove.json", "oro.json", "indietano.json", "under30.json"))
     dal = adesso - datetime.timedelta(days=GIORNI)
-    nuovi, tolti, visti, numeri = [], [], set(), {}
-    for e in sorted((e for _, L in letti for e in L or []), key=lambda e: e["quando"]):
+    candidati = [e for _, L in letti for e in L or [] if dal <= e["quando"] <= adesso]
+
+    # Canali aggiunti da poco: l'ultimo anno intero, una volta sola
+    fatti = leggi("aggiorna/fatti.json")
+    mancano, appena_fatti = [c for c in di if c not in set(fatti)], []
+    if mancano and not CHIAVE:
+        print("CANALI NUOVI, per ora solo dal feed:", ", ".join(sorted({a["nome"] for c in mancano for a in di[c]})))
+        anno = adesso - datetime.timedelta(days=364)
+        candidati += [{**e, "vecchio": True} for c, L in letti if c in mancano for e in L or [] if anno <= e["quando"] < dal]
+    elif mancano:
+        try:
+            for c in mancano:
+                L = arretrato(c, adesso - datetime.timedelta(days=364))
+                print("ARRETRATO", ", ".join(a["nome"] for a in di[c]), c, len(L), "caricamenti")
+                candidati += L
+                appena_fatti.append(c)
+        except SenzaDati as e:
+            print("::warning::Arretrato interrotto, riprendo al prossimo giro:", e)
+
+    da_vedere = []
+    for e in sorted(candidati, key=lambda e: (e["quando"], e.get("vecchio", False))):
         i = e["id"]
-        if i in visti or i in gia or i in salta or not dal <= e["quando"] <= adesso:
+        if i in {x["id"] for x, _ in da_vedere} or i in gia or i in salta:
             continue
-        visti.add(i)
         p, no = giudica(e, di[e["canale"]], noti, vietato)
         if p and p["sezione"] == "live" and anziano(p["artista"] + ", " + p["titolo"]):
             p, no = None, "oltre i 48 anni solo videoclip"
         if p and e["v"] < 1:
             p, no = None, "aspetto: ancora nessuna visualizzazione, può essere una première"
         if p:
+            da_vedere.append((e, p))
+        elif no != "short":
+            print("NO ", i, e["nome"], "|", e["titolo"], "->", no)
+
+    N = None
+    if CHIAVE and da_vedere:
+        try:
+            N = dati([e["id"] for e, _ in da_vedere])
+        except SenzaDati as e:
+            print("::warning::Vado avanti senza dati ufficiali:", e)
+            da_vedere, appena_fatti = [x for x in da_vedere if not x[0].get("vecchio")], []
+
+    nuovi, tolti, numeri = [], [], {}
+    with concurrent.futures.ThreadPoolExecutor(8) as ex:
+        mossi = dict(zip((e["id"] for e, _ in da_vedere), ex.map(lambda x: si_muove(x[0]["id"]), da_vedere)))
+    for e, p in da_vedere:
+        i, no = e["id"], None
+        if N is not None:
+            n = N.get(i)
+            if not n or not n["ok"]:
+                no = "non si vede in Italia o non si può incorporare"
+            elif n["attesa"]:
+                no = "aspetto: première o diretta non ancora finita"
+            elif n["sec"] < 75 or n["sec"] > 1200:
+                no = f"a mano: dura {n['durata']}"
+            else:
+                p["durata"], e["mi"], e["v"] = n["durata"], n["mi"], n["v"]
+        else:
             ok = incorporabile(i)
             if not ok:
-                p, no = None, "non si può incorporare" if ok is False else "aspetto: YouTube non risponde"
-        if p:
-            muove = si_muove(i)
-            if muove is None and adesso - e["quando"] < datetime.timedelta(hours=6):
-                p, no = None, "aspetto: fotogrammi non ancora pronti"
-            elif not muove or FERMO.search(e["titolo"]):
+                no = "non si può incorporare" if ok is False else "aspetto: YouTube non risponde"
+        if not no:
+            if mossi[i] is None and adesso - e["quando"] < datetime.timedelta(hours=6):
+                no = "aspetto: fotogrammi non ancora pronti"
+            elif not mossi[i] or FERMO.search(e["titolo"]):
                 p["girato"] = False
-        if p:
+        if not no and e["quando"] < adesso - datetime.timedelta(days=30) and (p.get("girato") is False or p["sezione"] != "mv"):
+            no = "arretrato: più vecchi di un mese entrano solo i videoclip girati"
+        if not no:
             k = chiave(p["artista"], p["titolo"]) + (p["sezione"] == "live",)
             v = chiavi.get(k)
             if v and (v.get("girato") is not False or p.get("girato") is False or v["link"][-11:] in altrove):
-                p, no = None, "stesso brano già su DRP"
+                no = "stesso brano già su DRP"
             else:
                 if v:   # c'era solo l'audio: arriva il videoclip e prende il suo posto
                     tolti.append(v)
                 chiavi[k] = p
-        if not p:
-            if no != "short":
-                print("NO ", i, e["nome"], "|", e["titolo"], "->", no)
+        if no:
+            print("NO ", i, e["nome"], "|", e["titolo"], "->", no)
             continue
         nuovi.append(p)
         numeri[i] = e
-        print("SI ", i, p["artista"], "-", p["titolo"], "|", p["genere"], p["sezione"], "senza riprese" if p.get("girato") is False else "")
+        print("SI ", i, p["uscita"], p["artista"], "-", p["titolo"], "|", p["genere"], p["sezione"], "senza riprese" if p.get("girato") is False else "")
 
     via = {x["link"][-11:] for x in tolti}
     for x in tolti:
         print("SOSTITUITO", x["link"][-11:], x["artista"], "-", x["titolo"])
     nuovi = [x for x in nuovi if x["link"][-11:] not in via]
-    if not nuovi:
-        return print("Niente di nuovo")
-    if prova:
-        return print(f"PROVA: {len(nuovi)} pezzi, niente scritto")
-
     D = [x for x in D if x["link"][-11:] not in via] + nuovi
-    scrivi("contenuti.json", "[\n" + ",\n".join(json.dumps(x, ensure_ascii=False) for x in D) + "\n]\n")
+
     M = leggi("mipiace.json")
     for x in nuovi:
         e = numeri[x["link"][-11:]]
         if e["mi"]:
             M["mi"][e["id"]] = e["mi"]
         M["v"][e["id"]] = e["v"]
+
+    # Una volta al giorno, dalle 6: numeri di tutti, durate mancanti, video spariti
+    ripasso, spariti = False, []
+    ora = adesso.replace(tzinfo=None).isoformat(timespec="minutes")
+    if not CHIAVE and (nuovi or M.get("feed", "") < (adesso - datetime.timedelta(hours=6)).replace(tzinfo=None).isoformat(timespec="minutes")):
+        ci_sono = {x["link"][-11:] for x in D}
+        for e in (e for _, L in letti for e in L or [] if e["id"] in ci_sono):
+            if e["mi"]:
+                M["mi"][e["id"]] = e["mi"]
+            if e["v"]:
+                M["v"][e["id"]] = e["v"]
+        M["feed"], ripasso = ora, True
+    if CHIAVE and M.get("data") != adesso.date().isoformat() and adesso.hour >= 6:
+        yt = [x for x in D if "youtu" in x["link"]]
+        try:
+            T = dati([x["link"][-11:] for x in yt])
+        except SenzaDati as e:
+            print("::warning::Numeri non aggiornati oggi:", e)
+        else:
+            persi = [x for x in yt if not T.get(x["link"][-11:], {}).get("ok")]
+            for x in persi:
+                print("NON SI VEDE PIÙ", x["link"][-11:], x["artista"], "-", x["titolo"], "(citato in altre sezioni, va tolto a mano)" if x["link"][-11:] in altrove else "")
+            if len(T) < len(yt) * .8 or len(persi) > 20:
+                print("::warning::Troppi video mancanti tutti insieme, non tocco niente:", len(persi))
+            else:
+                ripasso, spariti = True, [x for x in persi if x["link"][-11:] not in altrove]
+                for x in yt:
+                    n = T.get(x["link"][-11:])
+                    if n and not x["durata"] and x["sezione"] != "short":
+                        x["durata"] = n["durata"]
+                M = {"data": adesso.date().isoformat(), "feed": ora, "mi": {i: n["mi"] for i, n in T.items() if n["mi"]}, "v": {i: n["v"] for i, n in T.items() if n["v"]}}
+    via |= {x["link"][-11:] for x in spariti}
+    D = [x for x in D if x["link"][-11:] not in via]
     for i in via:
         M["mi"].pop(i, None)
         M["v"].pop(i, None)
     M["mi"] = dict(sorted(M["mi"].items(), key=lambda k: -k[1]))
-    scrivi("mipiace.json", json.dumps(M))
-    v = int(re.search(r'const VER="(\d+)"', html)[1]) + 1
-    scrivi("index.html", re.sub(r'const VER="\d+"', f'const VER="{v}"', html, count=1))
-    scrivi("version.json", json.dumps({"v": str(v)}) + "\n")
+
+    if not nuovi and not ripasso and not appena_fatti:
+        return print("Niente di nuovo")
+    if prova:
+        return print(f"PROVA: {len(nuovi)} pezzi, {len(spariti)} spariti, numeri {'riletti' if ripasso else 'fermi'}, niente scritto")
+    if appena_fatti:
+        scrivi("aggiorna/fatti.json", json.dumps(sorted(set(fatti + appena_fatti) & set(di)), indent=0) + "\n")
+    versione = ""
+    if nuovi or ripasso:
+        scrivi("contenuti.json", "[\n" + ",\n".join(json.dumps(x, ensure_ascii=False) for x in D) + "\n]\n")
+        scrivi("mipiace.json", json.dumps(M))
+        v = int(re.search(r'const VER="(\d+)"', html)[1]) + 1
+        scrivi("index.html", re.sub(r'const VER="\d+"', f'const VER="{v}"', html, count=1))
+        scrivi("version.json", json.dumps({"v": str(v)}) + "\n")
+        versione = f" (v{v})"
     titoli = ", ".join(x["artista"] + " - " + x["titolo"] for x in nuovi)
-    messaggio = f"Appena usciti: {titoli[:150]}{'…' if len(titoli) > 150 else ''} (v{v})"
+    messaggio = (f"Appena usciti: {titoli[:150]}{'…' if len(titoli) > 150 else ''}" if nuovi else
+                 "Mi piace aggiornati" if ripasso else "Arretrato controllato") + versione
     if os.environ.get("GITHUB_OUTPUT"):
         with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf8") as f:
             f.write("nuovi=" + re.sub(r"[\r\n]", " ", messaggio) + "\n")
