@@ -1311,47 +1311,33 @@
   try {
     taste = JSON.parse(localStorage.getItem("jerks-tg") || "{}") || {};
   } catch (_) {}
-  const bump = (v, d) => {
-    if (!v) return;
-    ["g:" + v[10], "a:" + v[2]].forEach(k => {
-      taste[k] = Math.max(-3, Math.min(3, (taste[k] || 0) + d));
-    });
+  /* I conti sui gusti stanno in gusti.js. Qui si raccolgono i segnali: voto da -1 a 1, forza per cuore e Droppa. */
+  const salvaGusti = () => {
     try {
       localStorage.setItem("jerks-tg", JSON.stringify(taste));
     } catch (_) {}
     memo();
   };
+  const bump = (v, r, forza) => {
+    if (!v || r == null) return;
+    taste = DrpGusti.impara(taste, v, r, forza);
+    salvaGusti();
+  };
   const amati = () => (pkMode === "Pop-Punk" ? CUOREPK : pkMode === "Indietano" ? /./ : CUORE),
     cuore = i => amati().test(DV[i][2]),
     nuovo = i => !window.zapSeenHas(DV[i][0]);
-  const mix = (a, apri) => {
-    const L = a
-      .map(i => {
-        const v = DV[i],
-          w =
-            Math.exp(0.3 * ((taste["g:" + v[10]] || 0) + (taste["a:" + v[2]] || 0))) *
-            (window.zapSeenHas(v[0]) ? 0.3 : 1) *
-            (cuore(i) ? 1.8 : 1);
-        return [i, Math.random() ** (1 / w)];
-      })
-      .sort((x, y) => y[1] - x[1])
-      .map(x => x[0]);
-    const out = [];
-    let last = order.length ? DV[order[order.length - 1]][2] : null;
-    while (L.length) {
-      let j = -1;
-      if (apri && !out.length) {
-        j = L.findIndex(i => cuore(i) && nuovo(i));
-        if (j < 0) j = L.findIndex(cuore);
-      }
-      if (j < 0) j = L.findIndex(i => DV[i][2] !== last);
-      if (j < 0) j = 0;
-      const k = L.splice(j, 1)[0];
-      last = DV[k][2];
-      out.push(k);
-    }
-    return out;
-  };
+  const mix = (a, apri) =>
+    DrpGusti.ordina(a, {
+      catalogo: DV,
+      gusti: taste,
+      salvati: [...new Set([...fav, ...dr.map(x => x.slice(11))])].map(byId).filter(Boolean),
+      preferiti: alb.filter(x => typeof x === "string"),
+      umoriDi: window.zapGoccia && window.zapGoccia.umori,
+      visto: window.zapSeenHas,
+      riferimento: cuore,
+      passati: order,
+      apertura: apri
+    });
   let myMode = false,
     pkMode = false,
     builtMode = "#drop";
@@ -1392,7 +1378,13 @@
         i => inDrop(DV[i]) && !via.has(DV[i][0]) && (pkMode || (zsrc === "tt") === DV[i][0].startsWith("tt:"))
       ),
       S = T.filter(i => !bad.includes(DV[i][0]));
-    return mix(S.length ? S : T, !order.length);
+    /* quello appena passato non torna subito, se c'è altro da far uscire */
+    const M = S.length ? S : T,
+      U = new Set(order.slice(-Math.min(60, M.length >> 1)));
+    return mix(
+      M.filter(i => !U.has(i)),
+      !order.length
+    );
   };
   let zsrc = localStorage.getItem("jerks-src") === "tt" ? "tt" : "yt";
   const slide = (k, n) => {
@@ -1727,6 +1719,7 @@
   };
   const skipCh = () => {
     if (!$("zap").classList.contains("on") || cur < 0) return;
+    if (visione) visione.automatico = true;
     goTo(cur + 1);
   };
   /* Si ricordano solo i video tolti o non incorporabili (100, 101, 150): una rete lenta non deve far sparire un video per sempre. */ const rotto =
@@ -1776,6 +1769,7 @@
     }
     if (e.data === 1) {
       partito = true;
+      if (visione) visione.partito = true;
       if (snd) {
         sndOk = true;
         rifiuti = 0;
@@ -1878,18 +1872,68 @@
     };
     document.head.appendChild(sc);
   };
-  let dw = 0,
-    inT = 0;
+  let dw = 0;
+  /* Quanto resti su un video: lo conta il nostro orologio, fermo quando DRP non si vede. Il tempo non si salva: diventa un voto e si butta. */
+  let visione = null,
+    piuAvanti = -1; /* il posto più lontano raggiunto: prima di lì è un ritorno */
+  const iniziaVisione = (n, ritorno) => {
+    visione = $("zap").classList.contains("on")
+      ? { v: DV[order[n]], ms: 0, da: document.hidden ? 0 : Date.now(), ritorno, partito: false, salvato: false, automatico: false }
+      : null;
+  };
+  const fermaOrologio = () => {
+    if (visione && visione.da) {
+      visione.ms += Date.now() - visione.da;
+      visione.da = 0;
+    }
+  };
+  const chiudiVisione = uscita => {
+    if (!visione) return;
+    fermaOrologio();
+    const { v, ms, ritorno, partito, salvato, automatico } = visione;
+    visione = null;
+    if (automatico) return; /* passato da solo (video rotto): non è una scelta */
+    const voto = DrpGusti.voto({ secondi: ms / 1000, partito: partito || v[0].startsWith("tt:"), ritorno, salvato });
+    if (uscita && voto < 0) return; /* uscire dal DROP non è bocciare il video */
+    if (voto) bump(v, voto);
+  };
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) fermaOrologio();
+    else if (visione && !visione.da) visione.da = Date.now();
+  });
+  /* Come TikTok: il video dopo è già pronto e resta, dal successivo in poi la fila si rifà con quello che si è appena capito. */
+  const rimescola = n => {
+    if (cur !== n || myMode || !$("zap").classList.contains("on") || order.slice(n + 1).some(i => codaS.has(DV[i][0]))) return;
+    const da = n + 2;
+    if (order.length < da) return;
+    const vecchi = order.slice(da);
+    order.length = da;
+    const nuovi = batch().slice(0, 40);
+    if (!nuovi.length) {
+      order.push(...vecchi);
+      return;
+    }
+    $("feed")
+      .querySelectorAll(".sl")
+      .forEach(el => {
+        if (+el.dataset.i >= da) el.remove();
+      });
+    order.push(...nuovi);
+    addSlides(nuovi, da);
+  };
   const tune = n => {
     if (n === cur || !order.length) return;
-    if (cur >= 0 && inT && Date.now() - inT < 2500) bump(DV[order[cur]], -0.25);
-    inT = $("zap").classList.contains("on") ? Date.now() : 0;
+    chiudiVisione();
+    if (cur < 0) piuAvanti = -1;
+    const nuovoPosto = n > piuAvanti;
+    piuAvanti = Math.max(piuAvanti, n);
     cur = n;
+    iniziaVisione(n, !nuovoPosto);
+    if (nuovoPosto) setTimeout(rimescola, 350, n);
     clearTimeout(dw);
     dw = setTimeout(() => {
       if (cur !== n || !$("zap").classList.contains("on")) return;
       window.zapSeenAdd(DV[order[n]][0]);
-      bump(DV[order[n]], 0.15);
     }, 6000);
     if (n >= order.length - 3) {
       const add = batch().slice(0, 40),
@@ -2518,7 +2562,7 @@
         tune(n);
       }
     } else {
-      inT = 0;
+      chiudiVisione(true);
       clearTimeout(dw);
       hide();
       ttOff();
@@ -2806,7 +2850,8 @@
     const v = DV[order[cur]],
       k = drSett() + ":" + v[0],
       su = !dr.includes(k);
-    bump(v, su ? 1 : -1);
+    bump(v, su ? 1 : 0, DrpGusti.PESI.cuoreODrop);
+    if (visione) visione.salvato = su;
     localStorage.setItem("jerks-drd", "1");
     drSalva(su ? [k, ...dr] : dr.filter(x => x !== k));
     window.zapDrPush && window.zapDrPush();
@@ -3805,7 +3850,8 @@
   $("invg").addEventListener("click", () => $("gin").click());
   const toggleFav = id => {
     if (!id) return;
-    bump(byId(id), isFav(id) ? -1 : 1);
+    bump(byId(id), isFav(id) ? 0 : 1, DrpGusti.PESI.cuoreODrop);
+    if (visione && visione.v[0] === id) visione.salvato = !isFav(id);
     fav = isFav(id) ? fav.filter(x => x !== id) : [id, ...fav];
     localStorage.setItem("jerks-fav", JSON.stringify(fav));
     localStorage.setItem("jerks-dirty", "1");
@@ -4410,6 +4456,10 @@
     ind,
     suona,
     taste: () => taste,
+    azzeraGusti: () => {
+      taste = {};
+      salvaGusti();
+    },
     alb: () => alb,
     secs
   };
