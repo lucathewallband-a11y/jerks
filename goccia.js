@@ -1,6 +1,6 @@
 /* Droppino, la goccia assistente. Fino al 28 dic 2026 si chiamava Drop: il nome nuovo l'ha scelto Luca (idea di Luca, 25 dic 2026: "a forma di goccia, stile graffetta, che ti aiuta a esplorare l'app"; poi: "fallo un figo").
-   Non è un'intelligenza artificiale: capisce parole chiave e nomi (anche scritti male) e risponde coi dati dell'app. Tutto
-   resta sul telefono, niente viene inviato, nemmeno i gusti (28 dic 2026: Luca lo vuole "forte proprio" nei suggerimenti). Gli elenchi di video sono sempre per numero di mi piace (regola di Luca) e i
+   Non è un'intelligenza artificiale: capisce parole chiave e nomi (anche scritti male) e risponde coi dati dell'app. Quello
+   che gli dici resta sul telefono; se sei entrato lo tiene anche il tuo account, e lo leggi solo tu (28 dic 2026: Luca lo vuole "forte proprio" nei suggerimenti). Gli elenchi di video sono sempre per numero di mi piace (regola di Luca) e i
    numeri dei contenuti non si dicono mai. L'app le passa i dati con window.DRPX, in fondo a app.js. */
 (() => {
   "use strict";
@@ -15,7 +15,13 @@
     try {
       localStorage.setItem(LS, JSON.stringify(M));
     } catch (_) {}
+    window.zapMemo && window.zapMemo();
   };
+  /* memoria arrivata dall'account */ addEventListener("jerks-mem", () => {
+    try {
+      M = JSON.parse(localStorage.getItem(LS) || "{}") || {};
+    } catch (_) {}
+  });
   const fermo = matchMedia("(prefers-reduced-motion:reduce)").matches,
     esc = X.esc;
   const nz = t =>
@@ -1327,7 +1333,7 @@
       }
     );
   };
-  /* "mi piace il rap", "non mi piace X", "cosa sai di me": resta scritto solo qui sul telefono */
+  /* "mi piace il rap", "non mi piace X", "cosa sai di me": resta sul telefono e, se sei entrato, nel tuo account */
   const gustiDetti = n => {
     if (!/^dimentica/.test(n) && /^(cosa|che) (sai|ricordi) di me|(che|quali) (sono i miei )?gusti ho|i miei gusti$|mi conosci/.test(n)) {
       const io = chiSei(),
@@ -1346,7 +1352,7 @@
           (N.length ? "Ti piace " + N.join(", ") + ". " : "") +
           (io.G[0] && DEB[io.G[0]] ? "Hai un debole per " + DEB[io.G[0]] + ". " : "") +
           (no.length ? "Non ti propongo " + no.join(", ") + ". " : "") +
-          "Resta tutto su questo telefono.",
+          (window.zapOspite === false ? "Lo sai solo tu." : "Resta tutto su questo telefono."),
         b: [
           ["Allora consigliami", "consigliami un pezzo"],
           ...((M.si || []).length || no.length ? [["Dimentica", "dimentica i miei gusti", 1]] : [])

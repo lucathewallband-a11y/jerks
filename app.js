@@ -20,6 +20,14 @@
       localStorage.setItem("jerks-chn", S.size);
     } catch (_) {}
     window.zapSeenHas = id => S.has(id);
+    window.zapSeenTutti = () => [...S];
+    window.zapSeenMetti = a => {
+      S = new Set(a);
+      try {
+        localStorage.setItem("jerks-seen", JSON.stringify([...S]));
+        localStorage.setItem("jerks-chn", S.size);
+      } catch (_) {}
+    };
     window.zapSeenAdd = id => {
       if (!id || S.has(id)) return;
       S.add(id);
@@ -28,6 +36,7 @@
         localStorage.setItem("jerks-chn", S.size);
       } catch (_) {}
       window.zapCount && window.zapCount();
+      window.zapMemPush && window.zapMemPush();
     };
   })();
   (() => {
@@ -1282,6 +1291,22 @@
     }
     return a;
   };
+  // Memoria di chi è entrato: gusti, video visti, "Riprendi", carte già scoperte e quello che sa Droppino. La porta nell'account account.js
+  // (raccolta "memoria"), così chi reinstalla DRP la ritrova. "jerks-md" = cambiata e non ancora salvata. I video visti fanno da sé (si sommano).
+  const memo = () => {
+    try {
+      localStorage.setItem("jerks-md", String(Date.now()) + Math.random());
+    } catch (_) {}
+    window.zapMemPush && window.zapMemPush();
+  };
+  window.zapMemo = memo;
+  // Diary cambiato e non ancora salvato (artisti, loro video, canzone, stato): se DRP si chiude prima, al prossimo accesso vale quello del telefono.
+  const daSalvare = k => {
+    try {
+      const L = (localStorage.getItem("jerks-pd") || "").split(",").filter(x => x && x.split(":")[0] !== k);
+      localStorage.setItem("jerks-pd", [...L, k + ":" + Date.now()].join());
+    } catch (_) {}
+  };
   let taste = {};
   try {
     taste = JSON.parse(localStorage.getItem("jerks-tg") || "{}") || {};
@@ -1294,6 +1319,7 @@
     try {
       localStorage.setItem("jerks-tg", JSON.stringify(taste));
     } catch (_) {}
+    memo();
   };
   const amati = () => (pkMode === "Pop-Punk" ? CUOREPK : pkMode === "Indietano" ? /./ : CUORE),
     cuore = i => amati().test(DV[i][2]),
@@ -3068,6 +3094,29 @@
     o.dataset.ap = ap ? 1 : "";
     o.querySelector(".btn").focus({ preventScroll: true });
     localStorage.setItem("jerks-orov", JSON.stringify([...new Set([...oroVis(), ...L.slice(0, i + 1).map(x => x.a)])].slice(-400)));
+    memo();
+  };
+  window.zapMem = {
+    get: () => {
+      let p = {};
+      try {
+        p = JSON.parse(localStorage.getItem("jerks-gc") || "{}") || {};
+      } catch (_) {}
+      return { g: { ...taste }, c: cw, p, o: oroVis(), v: window.zapSeenTutti() };
+    },
+    set: m => {
+      taste = m.g;
+      cw = m.c && typeof m.c.id === "string" ? m.c : null;
+      localStorage.setItem("jerks-tg", JSON.stringify(taste));
+      localStorage.setItem("jerks-gc", JSON.stringify(m.p));
+      localStorage.setItem("jerks-orov", JSON.stringify(m.o));
+      if (cw) localStorage.setItem(CWK, JSON.stringify(cw));
+      else localStorage.removeItem(CWK);
+      window.zapSeenMetti(m.v);
+      drawCW();
+      drawFav();
+      dispatchEvent(new Event("jerks-mem"));
+    }
   };
   const oroVis = () => {
     try {
@@ -3416,6 +3465,7 @@
       r.append(t, a);
       r.addEventListener("click", () => {
         localStorage.setItem("jerks-song", v[0]);
+        daSalvare("song");
         window.zapSong && window.zapSong(v[0]);
         drawSong();
         $("spick").hidden = true;
@@ -3517,6 +3567,7 @@
     alb = a.slice(0, 20);
     localStorage.setItem("jerks-al", JSON.stringify(alb));
     drawAlb();
+    if (!quiet) daSalvare("al");
     if (!quiet && window.zapAlbumChanged) window.zapAlbumChanged(alb);
   };
   window.zapAlbum = { get: () => alb.slice(), set: a => setAlb(a, true) };
@@ -3543,6 +3594,7 @@
         if (Array.isArray(o[k])) ap[k] = o[k].filter(x => typeof x === "string").slice(0, 6);
       });
     localStorage.setItem("jerks-ap", JSON.stringify(ap));
+    if (!quiet) daSalvare("ap");
     if (!quiet && window.zapApChanged) window.zapApChanged(ap);
   };
   window.zapAp = { get: () => JSON.parse(JSON.stringify(ap)), set: o => setAp(o, true) };
@@ -3822,6 +3874,7 @@
     m.addEventListener("input", () => {
       if (m.textContent.length > 80) m.textContent = m.textContent.slice(0, 80);
       localStorage.setItem("jerks-mood", m.textContent);
+      daSalvare("m");
     });
     m.addEventListener("keydown", e => {
       if (e.key === "Enter") {
@@ -3867,10 +3920,12 @@
       if (cw && cw.id === curV) {
         cw = null;
         localStorage.removeItem(CWK);
+        memo();
       }
     } else {
       cw = { id: curV, t: Math.floor(t) };
       localStorage.setItem(CWK, JSON.stringify(cw));
+      memo();
     }
     drawCW();
   };
@@ -4281,6 +4336,7 @@
     if (e.target.closest(".cwx")) {
       cw = null;
       localStorage.removeItem(CWK);
+      memo();
       drawCW();
       return;
     }
