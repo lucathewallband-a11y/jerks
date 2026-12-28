@@ -1,11 +1,11 @@
 // DRP: tiene sul telefono pagina, dati, carattere e immagini dell'app, così si riapre subito e anche senza rete.
-// Non tocca mai YouTube, Google o altri siti, e nemmeno version.json: quello dice sempre la verità su quale versione è online.
+// Non tocca mai YouTube, Google o altri siti, e nemmeno version.json (dice sempre la verità su quale versione è online) o le pagine dei link condivisi (v/).
 // Per spegnerlo: sostituire il file con  self.addEventListener("activate",e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.map(x=>caches.delete(x)))).then(()=>self.registration.unregister())))
 const C="drp-1",HOME=new URL("./",self.registration.scope).href;
 const buona=r=>r&&r.ok&&r.type==="basic"&&!r.redirected;
 // Una sola copia per file: arrivata contenuti.json?v=116, la 115 si butta.
 const tieni=async(k,r)=>{if(!buona(r))return;const c=await caches.open(C),p=new URL(k).pathname;await c.put(k,r);for(const q of await c.keys())if(q.url!==k&&new URL(q.url).pathname===p)await c.delete(q)};
-const salta=u=>u.origin!==location.origin||!u.href.startsWith(HOME)||u.pathname.endsWith("/version.json")||u.pathname.endsWith("/sw.js")||u.searchParams.has("t");
+const salta=u=>u.origin!==location.origin||!u.href.startsWith(HOME)||u.pathname.endsWith("/version.json")||u.pathname.endsWith("/sw.js")||u.href.startsWith(HOME+"v/")||u.searchParams.has("t");
 self.addEventListener("install",e=>{self.skipWaiting();e.waitUntil(fetch(HOME,{cache:"no-cache"}).then(r=>tieni(HOME,r)).catch(()=>{}))});
 self.addEventListener("activate",e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x.startsWith("drp-")&&x!==C).map(x=>caches.delete(x)))).then(()=>self.clients.claim())));
 // La prima volta la pagina manda l'elenco di quello che ha già scaricato.
