@@ -1,0 +1,1465 @@
+// Configurazione pubblica del progetto Firebase di JERKS (non quello di Zap). I dati li proteggono le regole Firestore.
+const FB = {
+  apiKey: "AIzaSyCThqSwZjYQyBq1p1aplv0BVjgebVsIJzk",
+  authDomain: "jerks-app.firebaseapp.com",
+  projectId: "jerks-app",
+  storageBucket: "jerks-app.firebasestorage.app",
+  messagingSenderId: "983334589149",
+  appId: "1:983334589149:web:d2d0944358dbc3bdb48134"
+};
+if (!FB) {
+  document.getElementById("gin").addEventListener("click", () => {
+    document.getElementById("accm").textContent = "Il login arriva presto. Intanto i tuoi video restano salvati su questo telefono.";
+  });
+} else {
+  const FV = "https://www.gstatic.com/firebasejs/13.5.1/firebase-";
+  const { initializeApp } = await import(FV + "app.js");
+  const { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, onAuthStateChanged, signOut } = await import(
+    FV + "auth.js"
+  );
+  const {
+    getFirestore,
+    doc,
+    getDoc,
+    setDoc,
+    updateDoc,
+    increment,
+    addDoc,
+    collection,
+    query,
+    orderBy,
+    limit,
+    getDocs,
+    where,
+    serverTimestamp,
+    getCountFromServer,
+    deleteDoc,
+    deleteField,
+    onSnapshot,
+    writeBatch,
+    startAt,
+    endAt
+  } = await import(FV + "firestore.js");
+  const app = initializeApp(FB);
+  const auth = getAuth(app),
+    db = getFirestore(app),
+    G = new GoogleAuthProvider();
+  G.setCustomParameters({ prompt: "select_account" });
+  const $ = i => document.getElementById(i);
+  let me = null,
+    tm = 0,
+    soG = [],
+    prof = null,
+    ws = 0,
+    pend = 0,
+    ft = 0,
+    bt = 0,
+    pick = null;
+  const push = a => {
+    if (!me) return;
+    clearTimeout(tm);
+    tm = setTimeout(
+      () =>
+        setDoc(doc(db, "users", me.uid), { fav: a.slice(0, 1000), updated: serverTimestamp() }, { merge: true })
+          .then(() => {
+            if (JSON.stringify(window.zapFav.get()) === JSON.stringify(a.slice(0, 1000))) localStorage.removeItem("jerks-dirty");
+          })
+          .catch(e => console.warn("jerks sync", e)),
+      600
+    );
+  };
+  window.zapPush = push;
+  // Selezione della settimana: tutta in users (privata), solo la settimana in corso nel profilo. Scritture a parte: se le regole non la accettano, cuori e profilo si salvano lo stesso e si riprova alla prossima apertura.
+  let dt = 0,
+    drOk = false;
+  const pushDr = () => {
+    if (!me || !prof || !drOk) return;
+    clearTimeout(dt);
+    dt = setTimeout(async () => {
+      if (!me || !drOk) return;
+      const u = me.uid,
+        a = window.zapDr.get();
+      try {
+        await setDoc(doc(db, "users", u), { fav: window.zapFav.get().slice(0, 1000), dr: a, updated: serverTimestamp() }, { merge: true });
+        await setDoc(doc(db, "profiles", u), { dr: window.zapDr.ora(a).slice(0, 100) }, { merge: true });
+        if (JSON.stringify(window.zapDr.get()) === JSON.stringify(a)) localStorage.removeItem("jerks-drd");
+      } catch (e) {
+        console.warn("jerks dr", e);
+      }
+    }, 600);
+  };
+  window.zapDrPush = () => {
+    pushDr();
+    pushOro();
+  };
+  // Puntate della settimana in corso, visibili a chi è entrato. A parte: se le regole non ci sono ancora, il resto si salva lo stesso e si riprova alla prossima apertura.
+  let ot = 0;
+  const pushOro = () => {
+    if (!me) return;
+    clearTimeout(ot);
+    ot = setTimeout(async () => {
+      if (!me || !drOk) return;
+      const u = me.uid,
+        w = window.zapOro.sett(),
+        v = window.zapOro.ids(),
+        k = u + w + v.join(),
+        old = localStorage.getItem("jerks-gdk") || "";
+      if (old === k || (!v.length && !old.startsWith(u + w))) return;
+      const D = doc(db, "gold", w + "_" + u);
+      try {
+        const x = await getDoc(D),
+          q0 = (x.exists() && x.data().q) || {},
+          q = {};
+        v.forEach(i => (q[i] = q0[i] || serverTimestamp()));
+        try {
+          await setDoc(D, { u, w, v, q, t: serverTimestamp() });
+        } catch (e) {
+          /* tolta dopo i 20 minuti: vale quella salvata */ if (e.code !== "permission-denied" || !x.exists() || !x.data().q) throw e;
+          window.zapOro.fissa(x.data().v);
+          pushDr();
+          localStorage.setItem("jerks-gdk", u + w + x.data().v.join());
+          return;
+        }
+        localStorage.setItem("jerks-gdk", k);
+      } catch (e) {
+        console.warn("jerks gold", e);
+      }
+    }, 700);
+  };
+  // Vincitori: di ogni settimana chiusa si leggono le puntate di tutti, una volta sola per telefono, in ordine (serve la settimana prima). Se una lettura fallisce ci si ferma lì e si riprova alla prossima apertura.
+  // FOND = l'account di chi ha fatto DRP: sul suo telefono ha tutto l'album (Luca, 25 dic 2026). In classifica parte con tre carte, il massimo di una settimana: le puntate della prima settimana valgono vinte, se mancano si completano con le più piaciute. Poi vale come per tutti e chi ne ha di più lo supera.
+  const FOND = "sOysWpSYUITi2WzErwbY1SjX8lC3",
+    prime = async () => {
+      const T = window.zapOro.tutte();
+      let v = [];
+      try {
+        const x = await getDoc(doc(db, "gold", "2026-12-25_" + FOND));
+        if (x.exists()) v = x.data().v || [];
+      } catch (_) {}
+      const m = new Map();
+      v.map(window.zapOro.di)
+        .filter(Boolean)
+        .concat(T)
+        .forEach(c => {
+          if (m.size < 3 && !m.has(c.a)) m.set(c.a, c);
+        });
+      return [...m.values()];
+    };
+  let oroU = new Map(),
+    scO = false;
+  const scout = async () => {
+    if (!me || scO) return;
+    scO = true;
+    try {
+      const G = await window.zapOro.voti();
+      for (const s of window.zapOro.chiuse()) {
+        if (G[s]) continue;
+        const D = (await getDocs(query(collection(db, "gold"), where("w", "==", s)))).docs
+          .map(d => d.data())
+          .filter(x => Array.isArray(x.v) && typeof x.u === "string");
+        window.zapOro.chiudi(s, D);
+      }
+      localStorage.removeItem("jerks-gdc");
+      const W = await window.zapOro.vinti(),
+        S = Object.keys(W).sort();
+      const U = new Map([[FOND, new Map((await prime()).map(c => [c.a, c]))]]);
+      S.forEach(s =>
+        Object.entries(G[s].u).forEach(([u, I]) =>
+          I.forEach(i => {
+            const q = W[s][i];
+            if (!q) return;
+            if (!U.has(u)) U.set(u, new Map());
+            if (!U.get(u).has(q[0])) U.get(u).set(q[0], { a: q[0], x: q[1], t: q[2], mi: q[3], w: q[4], id: i, s });
+          })
+        )
+      );
+      oroU = new Map([...U].map(([u, m]) => [u, [...m.values()].reverse()]));
+      const forza = c => c.reduce((n, x) => n + (+x.x || 0), 0),
+        L = [...oroU].sort((a, b) => b[1].length - a[1].length || forza(b[1]) - forza(a[1])).slice(0, 20),
+        leggi = (...k) =>
+          getDoc(doc(db, ...k))
+            .then(x => (x.exists() ? x.data() : null))
+            .catch(() => null),
+        P = await Promise.all(L.map(([u]) => Promise.all([leggi("profiles", u), leggi("board", "all", "z", u)])));
+      if (!me) return;
+      const R = $("scr");
+      R.innerHTML = "";
+      let n = 0;
+      L.forEach(([u, c], i) => {
+        const [p, b] = P[i];
+        if (p) R.appendChild(riga(u, p, ++n, c.length + " Gold Card", (b && b.ws) || 0));
+      });
+      R.insertAdjacentHTML("beforeend", window.zapOro.li(n, 3));
+      $("scout").hidden = false;
+    } catch (e) {
+      console.warn("jerks scout", e);
+    } finally {
+      scO = false;
+    }
+  };
+  // Un artista come immagine si salva per nome ("fig:Olly" dopo il prefisso che le regole Firestore chiedono): la copertina resta su YouTube, qui non si copia. Se l'artista esce dall'app torna l'iniziale.
+  const FIG = "data:image/jpeg;base64,fig:",
+    figDi = a => (typeof a === "string" && a.startsWith(FIG) ? a.slice(FIG.length) : null);
+  const face = (el, a, n) => {
+    el.innerHTML = "";
+    const g = figDi(a);
+    if (g !== null) {
+      const h = window.zapFig ? window.zapFig(g) : "";
+      el.dataset.fig = a;
+      el.dataset.n = n || "";
+      if (h) el.innerHTML = h;
+      else el.textContent = (n || "?")[0].toUpperCase();
+      return;
+    }
+    delete el.dataset.fig;
+    if (a) {
+      const im = document.createElement("img");
+      im.src = a;
+      im.alt = "";
+      el.appendChild(im);
+    } else el.textContent = (n || "?")[0].toUpperCase();
+  };
+  const paint = () => {
+    if (!prof) return;
+    if (prof.song) localStorage.setItem("jerks-song", prof.song);
+    else {
+      const ls = localStorage.getItem("jerks-song");
+      if (ls) {
+        prof.song = ls;
+        saveSoon();
+      }
+    }
+    window.zapSongDraw && window.zapSongDraw();
+    face($("tav"), prof.a, prof.n);
+    face($("login"), prof.a, prof.n);
+    $("tname").textContent = prof.n;
+    $("nick").value = prof.n;
+    skin($("tu"), prof.sk || 0);
+    document.querySelectorAll("#sks button").forEach(b => b.classList.toggle("on", +b.dataset.k === (prof.sk || 0)));
+    $("avb").disabled = false;
+    $("svis").hidden = false;
+    $("svis").textContent = (prof.v || 0) + (prof.v === 1 ? " visita" : " visite");
+  };
+  window.zapSong = id => {
+    if (!prof) return;
+    if (id) prof.song = id;
+    else delete prof.song;
+    saveSoon();
+  };
+  let pt = 0;
+  const saveSoon = () => {
+    clearTimeout(pt);
+    pt = setTimeout(() => saveProf().catch(e => console.warn("jerks prof", e)), 1200);
+  };
+  document.querySelectorAll("#sks button").forEach(b =>
+    b.addEventListener("click", () => {
+      if (!prof) return;
+      prof.sk = +b.dataset.k;
+      paint();
+      saveSoon();
+    })
+  );
+  $("mood").addEventListener("input", () => {
+    if (!prof) return;
+    prof.m = $("mood").textContent.slice(0, 80);
+    saveSoon();
+  });
+  window.zapFavChanged = () => {};
+  window.zapApChanged = o => {
+    if (!prof || !me) return;
+    prof.ap = o;
+    saveSoon();
+  };
+  window.zapAlbumChanged = a => {
+    if (!prof || !me) return;
+    prof.al = a.slice(0, 20);
+    saveSoon();
+  };
+  const bref = () => doc(db, "board", "all", "z", me.uid);
+  const flush = async () => {
+    ft = 0;
+    if (!me || !pend || !prof) return;
+    const sent = pend,
+      nw = ws + sent;
+    try {
+      await setDoc(bref(), { n: prof.n, ws: nw, t: serverTimestamp() });
+      ws = nw;
+      pend -= sent;
+    } catch (e) {
+      ft = setTimeout(flush, 15000);
+    }
+  };
+  window.zapCount = () => {
+    if (!me) return;
+    pend++;
+    if (!ft) ft = setTimeout(flush, 10000);
+  };
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden && pend) {
+      clearTimeout(ft);
+      flush();
+    }
+  });
+  const riga = (id, p, k, t, ws, apri) => {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "zu" + (me && id === me.uid ? " mine" : "");
+    const av = document.createElement("div");
+    av.className = "zav";
+    face(av, p.a, p.n);
+    const rk = document.createElement("span");
+    rk.className = "rk";
+    rk.textContent = k;
+    av.appendChild(rk);
+    const n = document.createElement("span");
+    n.className = "zn";
+    n.textContent = p.n || "Drop";
+    const sc = document.createElement("span");
+    sc.className = "zs";
+    sc.textContent = t;
+    b.append(av, n, sc);
+    b.addEventListener("click", apri || (() => openPub(id, p, ws)));
+    return b;
+  };
+  /* "Chi droppa di più": brani droppati questa settimana, tra gli ultimi 40 passati di qui. Mai i video visti: YouTube vieta di premiare chi guarda. */ const board =
+    async () => {
+      try {
+        const q = await getDocs(query(collection(db, "board", "all", "z"), orderBy("t", "desc"), limit(40)));
+        let L = q.docs.map(d => ({ id: d.id, ws: d.data().ws }));
+        const P = await Promise.all(
+          L.map(x =>
+            getDoc(doc(db, "profiles", x.id))
+              .then(s => (s.exists() ? s.data() : {}))
+              .catch(() => ({}))
+          )
+        );
+        soG = L.map((x, i) => [x.id, P[i]]).filter(x => x[1].n);
+        const w = zapOro.sett() + ":";
+        L = L.map((x, i) => ({
+          ...x,
+          p: P[i],
+          k: new Set((Array.isArray(P[i].dr) ? P[i].dr : []).filter(d => String(d).startsWith(w))).size
+        }))
+          .filter(x => x.k)
+          .sort((a, b) => b.k - a.k)
+          .slice(0, 20);
+        const R = $("zrail");
+        R.innerHTML = "";
+        L.forEach((x, i) => R.appendChild(riga(x.id, x.p, i + 1, x.k + (x.k === 1 ? " droppato" : " droppati"), x.ws)));
+        $("zappers").hidden = !L.length;
+      } catch (e) {
+        console.warn("jerks board", e);
+      }
+    };
+  const pad = n => String(n || 0);
+  const cRef = v => collection(db, "comments", v, "c");
+  let cVid = null;
+  const avc = {};
+  const kfmt = n => (n >= 1000 ? (n / 1000).toFixed(n >= 10000 ? 0 : 1).replace(".0", "") + "K" : String(n));
+  window.zapComTune = async v => {
+    const el = $("zcn");
+    el.textContent = "";
+    try {
+      const r = await getCountFromServer(cRef(v));
+      const n = r.data().count;
+      if (window.zapCurId() === v) el.textContent = n ? kfmt(n) : "";
+    } catch (_) {}
+  };
+  const avOf = async u => {
+    if (u in avc) return avc[u];
+    try {
+      const s = await getDoc(doc(db, "profiles", u));
+      avc[u] = s.exists() ? s.data() : null;
+    } catch (_) {
+      avc[u] = null;
+    }
+    return avc[u];
+  };
+  const ago = t => {
+    if (!t || !t.toDate) return "ora";
+    const d = (Date.now() - t.toDate().getTime()) / 1000;
+    if (d < 60) return "ora";
+    if (d < 3600) return Math.floor(d / 60) + " min";
+    if (d < 86400) return Math.floor(d / 3600) + " h";
+    if (d < 86400 * 30) return Math.floor(d / 86400) + " g";
+    return t.toDate().toLocaleDateString("it-IT");
+  };
+  const cRow = (id, c) => {
+    const r = document.createElement("div");
+    r.className = "crow";
+    const av = document.createElement("div");
+    av.className = "cav";
+    face(av, null, c.n);
+    avOf(c.u).then(p => {
+      if (p && p.a) face(av, p.a, p.n);
+    });
+    const b = document.createElement("div");
+    b.className = "cbd";
+    const h = document.createElement("div");
+    h.className = "chd";
+    const nm = document.createElement("b");
+    nm.textContent = c.n || "Drop";
+    const tm = document.createElement("span");
+    tm.textContent = ago(c.t);
+    h.append(nm, tm);
+    const x = document.createElement("p");
+    x.textContent = c.x || "";
+    b.append(h, x);
+    if (me) {
+      const a = document.createElement("button");
+      a.type = "button";
+      a.className = "cact";
+      if (c.u === me.uid) {
+        a.textContent = "Elimina";
+        a.addEventListener("click", async () => {
+          try {
+            await deleteDoc(doc(db, "comments", cVid, "c", id));
+            r.remove();
+            cNum(-1);
+          } catch (_) {
+            a.textContent = "Riprova";
+          }
+        });
+      } else {
+        a.textContent = "Segnala";
+        a.addEventListener("click", async () => {
+          try {
+            await addDoc(collection(db, "reports"), { u: ("c:" + cVid + "/" + id).slice(0, 63), by: me.uid, t: serverTimestamp() });
+            a.textContent = "Segnalato";
+            a.disabled = true;
+          } catch (_) {
+            a.textContent = "Riprova";
+          }
+        });
+      }
+      b.appendChild(a);
+    }
+    r.append(av, b);
+    return r;
+  };
+  let cN = 0;
+  const cNum = d => {
+    cN = Math.max(0, cN + d);
+    $("ccnt").textContent = cN || "";
+    $("zcn").textContent = cN ? kfmt(cN) : "";
+    if (!cN) $("clist").innerHTML = '<p class="cem">Ancora niente. Scrivi il primo.</p>';
+  };
+  const cLoad = async () => {
+    const L = $("clist");
+    L.innerHTML = '<p class="cem">…</p>';
+    try {
+      const q = await getDocs(query(cRef(cVid), orderBy("t", "desc"), limit(100)));
+      cN = q.size;
+      $("ccnt").textContent = cN || "";
+      L.innerHTML = "";
+      if (!cN) {
+        L.innerHTML = '<p class="cem">Ancora niente. Scrivi il primo.</p>';
+        return;
+      }
+      q.docs.forEach(d => L.appendChild(cRow(d.id, d.data())));
+    } catch (e) {
+      console.warn("jerks com", e);
+      L.innerHTML = '<p class="cem">Commenti non disponibili.</p>';
+    }
+  };
+  window.zapComOpen = v => {
+    cVid = v;
+    $("cform").hidden = !me;
+    $("cgo").hidden = !!me;
+    $("csheet").hidden = false;
+    cLoad();
+  };
+  $("cgo").addEventListener("click", () => {
+    $("csheet").hidden = true;
+    location.hash = "#diary";
+  });
+  $("cform").addEventListener("submit", async e => {
+    e.preventDefault();
+    if (!me || !cVid) return;
+    const x = $("cin").value.trim().slice(0, 300);
+    if (!x) return;
+    const btn = e.target.querySelector("button");
+    btn.disabled = true;
+    try {
+      const c = { u: me.uid, n: (prof && prof.n) || "Drop", x, t: serverTimestamp() };
+      const r = await addDoc(cRef(cVid), c);
+      $("cin").value = "";
+      if (!cN) $("clist").innerHTML = "";
+      const row = cRow(r.id, { ...c, t: null });
+      $("clist").prepend(row);
+      cNum(1);
+    } catch (err) {
+      console.warn("jerks com", err);
+      $("cin").placeholder = "Non inviato, riprova";
+    }
+    btn.disabled = false;
+  });
+  const skin = (el, k) => {
+    for (let i = 1; i < 5; i++) el.classList.remove("sk" + i);
+    if (k) el.classList.add("sk" + k);
+  };
+  const openPub = async (id, p, sc) => {
+    $("prep").hidden = !me;
+    if (me && id === me.uid) {
+      location.hash = "#diary";
+      return;
+    }
+    pick = id;
+    soM = "";
+    $("psg").dataset.s = "";
+    soPub();
+    face($("pav"), p.a, p.n);
+    $("pname").textContent = p.n || "Drop";
+    $("pmood").textContent = p.m || "";
+    {
+      const v = p.song && window.zapV ? window.zapV(p.song) : null;
+      $("psongw").hidden = !v;
+      if (v) {
+        $("psongt").textContent = v[2] + " – " + v[1];
+        $("psongc").innerHTML = window.zapCov(p.song);
+        $("psong").onclick = () => window.zapOpen(p.song);
+      }
+    }
+    $("pch").textContent = pad(sc);
+    $("pvis").textContent = (p.v || 0) + 1 + (p.v ? " visite" : " visita");
+    $("pdrl").innerHTML = window.zapDr ? window.zapDr.carte(p.dr) : "";
+    window.zapOro.mostra(oroU.get(id));
+    window.zapAlbumPub && window.zapAlbumPub(p.al, $("palbum"), $("paff"), p.ap);
+    skin($("pub"), p.sk || 0);
+    $("prep").textContent = "Segnala";
+    $("pub").classList.add("on");
+    $("pub").scrollTop = 0;
+    document.body.classList.add("tuing");
+    if (location.hash !== "#u") location.hash = "#u";
+    updateDoc(doc(db, "profiles", id), { v: increment(1) }).catch(() => {});
+  };
+  const closePub = () => {
+    $("pub").classList.remove("on");
+    document.body.classList.remove("tuing");
+    if (location.hash === "#u") history.back();
+  };
+  $("pubx").addEventListener("click", closePub);
+  $("prep").addEventListener("click", async () => {
+    if (!me || !pick) return;
+    try {
+      await addDoc(collection(db, "reports"), { u: pick, by: me.uid, t: serverTimestamp() });
+      $("prep").textContent = "Segnalato, grazie";
+    } catch (e) {
+      $("prep").textContent = "Riprova";
+    }
+  });
+  const saveProf = async () => {
+    const o = { n: prof.n };
+    for (const k of ["a", "m", "sk", "al", "ap", "song"]) if (prof[k] != null) o[k] = prof[k];
+    if (!prof.a) o.a = deleteField();
+    await setDoc(doc(db, "profiles", me.uid), o, { mergeFields: Object.keys(o) });
+    paint();
+    setDoc(bref(), { n: prof.n, ws, t: serverTimestamp() }).catch(() => {});
+    board();
+  };
+  $("nsave").addEventListener("click", async () => {
+    const n = $("nick").value.trim().replace(/\s+/g, " ");
+    if (n.length < 2) {
+      $("pmsg").textContent = "Almeno 2 lettere.";
+      return;
+    }
+    prof.n = n.slice(0, 20);
+    try {
+      await saveProf();
+      $("pmsg").textContent = "Salvato.";
+    } catch (e) {
+      $("pmsg").textContent = "Non è andata. Riprova.";
+    }
+  });
+  // Immagine del profilo: si tocca, e si mette una foto o la faccia di un artista.
+  addEventListener("jerks-dati", () =>
+    document.querySelectorAll("[data-fig]").forEach(e => {
+      const k = e.querySelector(".rk");
+      face(e, e.dataset.fig, e.dataset.n);
+      if (k) e.appendChild(k);
+    })
+  );
+  const fDraw = () => {
+    face($("fav0"), prof.a, prof.n);
+    $("fvia").hidden = !prof.a;
+    $("flist").innerHTML = window.zapFigL($("fq").value, figDi(prof.a)) || '<p class="empty">Niente. Prova un altro nome.</p>';
+  };
+  $("avb").addEventListener("click", () => {
+    if (!prof) return;
+    $("fq").value = "";
+    $("fmsg").textContent = "";
+    fDraw();
+    $("fpick").hidden = false;
+    $("flist").scrollTop = 0;
+  });
+  $("fq").addEventListener("input", () => {
+    if (prof) {
+      fDraw();
+      $("flist").scrollTop = 0;
+    }
+  });
+  let fOcc = false;
+  const setFace = async a => {
+    if (!prof || !me || fOcc) return false;
+    fOcc = true;
+    const p = prof,
+      old = p.a;
+    if (a) p.a = a;
+    else delete p.a;
+    try {
+      await Promise.race([saveProf(), new Promise(r => setTimeout(r, 8000))]);
+      if (prof === p) paint();
+      fOcc = false;
+      return true;
+    } catch (e) {
+      console.warn("jerks foto", e);
+      if (old) p.a = old;
+      else delete p.a;
+      if (prof === p) {
+        paint();
+        fDraw();
+      }
+      $("fmsg").textContent = "Non è andata. Riprova.";
+      fOcc = false;
+      return false;
+    }
+  };
+  $("flist").addEventListener("click", async e => {
+    const b = e.target.closest("[data-face]");
+    if (!b) return;
+    b.classList.add("own");
+    if (await setFace(FIG + b.dataset.face)) $("fpick").hidden = true;
+  });
+  $("fvia").addEventListener("click", async () => {
+    if (await setFace(null)) $("fpick").hidden = true;
+  });
+  $("fpic").addEventListener("click", () => $("pic").click());
+  // La foto si ritaglia quadrata (un po' verso l'alto, dove stanno le facce) e si ridisegna: dentro non resta il luogo dello scatto.
+  $("pic").addEventListener("change", async e => {
+    const f = e.target.files[0];
+    e.target.value = "";
+    if (!f || !me || !prof) return;
+    $("fmsg").textContent = "Carico…";
+    const u = URL.createObjectURL(f);
+    let d = "";
+    try {
+      const im = new Image();
+      im.src = u;
+      await im.decode();
+      const w = im.naturalWidth,
+        h = im.naturalHeight,
+        k = Math.min(w, h),
+        S = 256,
+        c = document.createElement("canvas");
+      c.width = c.height = S;
+      const x = c.getContext("2d");
+      x.fillStyle = "#141414";
+      x.fillRect(0, 0, S, S);
+      x.drawImage(im, (w - k) / 2, (h - k) * 0.35, k, k, 0, 0, S, S);
+      let q = 0.8;
+      d = c.toDataURL("image/jpeg", q);
+      while (d.length > 78000 && q > 0.3) {
+        q -= 0.1;
+        d = c.toDataURL("image/jpeg", q);
+      }
+    } catch (err) {
+      d = "";
+    }
+    URL.revokeObjectURL(u);
+    if (!d.startsWith("data:image/jpeg")) {
+      $("fmsg").textContent = "Questa foto non va, provane un'altra.";
+      return;
+    }
+    if (await setFace(d)) $("fpick").hidden = true;
+  });
+  // Cassetta dei suggerimenti: tre proposte al giorno a testa (lo impongono le regole). Le legge solo l'account FOND.
+  let sgO = false,
+    sgT = 0;
+  const sgM = (t, ok) => {
+      clearTimeout(sgT);
+      const m = $("sgm");
+      m.textContent = t;
+      m.classList.toggle("ok", !!ok);
+    },
+    sgK = "jerks-sug",
+    sgCalmo = () => matchMedia("(prefers-reduced-motion:reduce)").matches;
+  window.zapSug = async () => {
+    if (sgO) return;
+    const a = $("sga").value.trim().replace(/\s+/g, " ").slice(0, 60);
+    if (a.length < 2) {
+      sgM("Scrivi il nome dell'artista.");
+      $("sga").focus();
+      return;
+    }
+    if (!me) {
+      try {
+        sessionStorage.setItem(sgK, JSON.stringify([a, Date.now()]));
+      } catch (_) {}
+      $("sgb").hidden = true;
+      $("sge").hidden = false;
+      sgM("");
+      return;
+    }
+    sgO = true;
+    $("sgb").disabled = true;
+    sgM("Imbuco…");
+    const u = me.uid;
+    try {
+      const g = new Date().toISOString().slice(0, 10);
+      let D = null;
+      for (let i = 1; i < 4 && !D; i++) {
+        const d = doc(db, "proposte", u + "_" + g + "_" + i);
+        if (!(await getDoc(d)).exists()) D = d;
+      }
+      if (!D) sgM("Per oggi basta così. Torna domani.");
+      else {
+        await setDoc(D, { u, a, t: serverTimestamp() });
+        try {
+          sessionStorage.removeItem(sgK);
+        } catch (_) {}
+        document.activeElement && $("sgf").contains(document.activeElement) && document.activeElement.blur();
+        $("sgf").reset();
+        sgM("Imbucata!", 1);
+        if (!sgCalmo())
+          $("sgw").animate([{ filter: "none" }, { filter: "brightness(1.9)", offset: 0.25 }, { filter: "none" }], {
+            duration: 1100,
+            easing: "ease-out"
+          });
+        sgT = setTimeout(() => sgM("Arriva dritta a chi fa DRP."), 4500);
+        if (u === FOND) sgLeggi();
+      }
+    } catch (e) {
+      console.warn("jerks sug", e);
+      sgM("Non è partita. Riprova.");
+    }
+    sgO = false;
+    $("sgb").disabled = false;
+  };
+  $("sgg").addEventListener("click", () => $("gin").click());
+  const sgEntra = u => {
+    $("sge").hidden = true;
+    $("sgb").hidden = false;
+    $("sgr").hidden = !u || u.uid !== FOND;
+    if (!u) $("sgi").innerHTML = "";
+    else if (u.uid === FOND) sgLeggi();
+    if (!u) return;
+    let p = null;
+    try {
+      p = JSON.parse(sessionStorage.getItem(sgK));
+      sessionStorage.removeItem(sgK);
+    } catch (_) {}
+    if (!Array.isArray(p)) return;
+    if (!$("sga").value) $("sga").value = p[0];
+    if (Date.now() - p[1] < 6e5) window.zapSug();
+  };
+  const sgN = x =>
+    x
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .toLowerCase()
+      .replace(/[^\p{L}\p{N}]+/gu, " ")
+      .trim() || x;
+  const sgLeggi = async () => {
+    const L = $("sgi");
+    try {
+      const q = await getDocs(query(collection(db, "proposte"), orderBy("t", "desc"), limit(500)));
+      if (!me || me.uid !== FOND) return;
+      const M = new Map();
+      q.docs.forEach(d => {
+        const x = d.data(),
+          k = sgN(x.a);
+        if (!M.has(k)) M.set(k, { a: x.a, t: x.t, d: [], u: new Set() });
+        const g = M.get(k);
+        g.d.push(d.ref);
+        g.u.add(x.u);
+      });
+      const G = [...M.values()].sort((a, b) => b.u.size - a.u.size);
+      $("sgr").textContent = G.length ? "Leggi le proposte (" + G.length + ")" : "Leggi le proposte";
+      L.innerHTML = G.length ? "" : '<p class="empty">Ancora nessuna proposta.</p>';
+      G.forEach(g => {
+        const r = document.createElement("div"),
+          n = document.createElement("b"),
+          p = document.createElement("p"),
+          U = [...g.u];
+        r.className = "sgx";
+        n.textContent = g.a;
+        const da = N =>
+          (U.length > 1 ? U.length + " persone: " : "Da ") + N.join(", ") + (U.length > 3 ? " e altri" : "") + " · " + ago(g.t);
+        p.textContent = ago(g.t);
+        Promise.all(U.slice(0, 3).map(avOf)).then(P => {
+          p.textContent = da(P.map(x => (x && x.n) || "Drop"));
+        });
+        r.append(n, p);
+        const y = document.createElement("a");
+        y.href = "https://www.youtube.com/results?search_query=" + encodeURIComponent(g.a);
+        y.target = "_blank";
+        y.rel = "noopener noreferrer";
+        y.textContent = "Cerca su YouTube ›";
+        r.appendChild(y);
+        const x = document.createElement("button");
+        x.type = "button";
+        x.textContent = "Togli";
+        x.addEventListener("click", async () => {
+          if (x.dataset.s !== "1") {
+            x.dataset.s = "1";
+            x.textContent = "Tocca ancora per togliere";
+            setTimeout(() => {
+              if (x.dataset.s === "1") {
+                x.dataset.s = "";
+                x.textContent = "Togli";
+              }
+            }, 4000);
+            return;
+          }
+          x.dataset.s = "2";
+          x.disabled = true;
+          try {
+            await Promise.all(g.d.map(deleteDoc));
+            sgLeggi();
+          } catch (_) {
+            x.disabled = false;
+            x.dataset.s = "";
+            x.textContent = "Riprova";
+          }
+        });
+        r.appendChild(x);
+        L.appendChild(r);
+      });
+    } catch (e) {
+      console.warn("jerks sug", e);
+      L.innerHTML = '<p class="empty">Non si leggono. Riprova tra poco.</p>';
+    }
+  };
+  $("sgr").addEventListener("click", () => {
+    $("sgl").hidden = false;
+    sgLeggi();
+  });
+  // Seguirsi: chi vuole seguire manda una richiesta, l'altro accetta o rifiuta. "follow/{chi_segue}_{seguito}" = {f,o,s,t}, s 0 = in attesa, 1 = accettata. Il legame vale nei due sensi (Luca, 28 dic 2026: "biunivoca"): basta una riga accettata, in una direzione qualsiasi, e i due si seguono a vicenda. Se si sono chiesti a vicenda, è come accettato. "blocchi/{chi_blocca}_{bloccato}" = {u,b,t}, lo vede solo chi blocca.
+  // Se le regole Firestore non ci sono ancora la prima lettura fallisce e di tutto questo non si vede niente.
+  const soF = new Map(),
+    soD = new Map(),
+    soB = new Map(),
+    SOMAX = 500;
+  let soOn = false,
+    soU = [],
+    soM = "",
+    soN = 0,
+    geM = "cerca",
+    geN = 0,
+    geT = 0;
+  const soId = (a, b) => doc(db, "follow", a + "_" + b),
+    soBl = b => doc(db, "blocchi", me.uid + "_" + b);
+  const soVia = () => {
+    soU.forEach(f => f());
+    soU = [];
+    [soF, soD, soB].forEach(m => m.clear());
+    soOn = false;
+    soG = [];
+    $("gente").hidden = true;
+    soDraw();
+  };
+  const soEntra = u => {
+    soVia();
+    if (!u) return;
+    const P = new Set(),
+      ascolta = (M, col, mio, altro) =>
+        soU.push(
+          onSnapshot(
+            query(collection(db, col), where(mio, "==", u.uid), limit(SOMAX)),
+            s => {
+              if (!me || me.uid !== u.uid) return;
+              M.clear();
+              s.docs.forEach(d => {
+                const x = d.data();
+                M.set(x[altro], x);
+              });
+              P.add(M);
+              if (P.size === 3) {
+                soOn = true;
+                soDraw();
+              }
+            },
+            e => console.warn("jerks segui", e)
+          )
+        );
+    ascolta(soF, "follow", "f", "o");
+    ascolta(soD, "follow", "o", "f");
+    ascolta(soB, "blocchi", "u", "b");
+  };
+  const soAmico = id => {
+      const a = soF.get(id),
+        b = soD.get(id);
+      return !soB.has(id) && !!((a && a.s) || (b && b.s) || (a && b));
+    },
+    soChiede = id => !soB.has(id) && !soF.has(id) && soD.has(id) && !soD.get(id).s;
+  const soLeva = (b, id) => {
+    if (soF.has(id)) b.delete(soId(me.uid, id));
+    if (soD.has(id)) b.delete(soId(id, me.uid));
+    return b;
+  };
+  const soFa = {
+    segui: id => setDoc(soId(me.uid, id), { f: me.uid, o: id, s: 0, t: serverTimestamp() }),
+    smetti: id => soLeva(writeBatch(db), id).commit(),
+    accetta: id => updateDoc(soId(id, me.uid), { s: 1 }),
+    sblocca: id => deleteDoc(soBl(id)),
+    blocca: id => {
+      const b = writeBatch(db);
+      b.set(soBl(id), { u: me.uid, b: id, t: serverTimestamp() });
+      return soLeva(b, id).commit();
+    }
+  };
+  // Un tasto. Con "chiedi" serve un secondo tocco entro 4 secondi.
+  const soTasto = (testo, fa, id, si, chiedi) => {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "sos" + (si ? " si" : "");
+    b.textContent = testo;
+    soTocca(b, fa, id, chiedi);
+    return b;
+  };
+  const soTocca = (b, fa, id, chiedi) => {
+    const testo = b.textContent;
+    let t = 0;
+    b.onclick = async () => {
+      if (!me || !soOn) return;
+      if (chiedi && !t) {
+        b.textContent = chiedi;
+        t = setTimeout(() => {
+          t = 0;
+          b.textContent = testo;
+        }, 4000);
+        return;
+      }
+      clearTimeout(t);
+      t = 0;
+      b.disabled = true;
+      soM = "";
+      try {
+        if (fa === "segui" && soF.size >= SOMAX) throw 0;
+        await soFa[fa](id);
+        if (fa === "segui") avDi("nuova", { id: me.uid + "_" + id });
+        if (fa === "accetta") avDi("nuova", { id: id + "_" + me.uid });
+      } catch (e) {
+        console.warn("jerks segui", fa, e);
+        soM = "Non è andata. Riprova.";
+        b.textContent = "Riprova";
+        if (pick === id) soPub();
+      }
+      b.disabled = false;
+    };
+  };
+  const soStato = id => {
+    if (soB.has(id)) return soTasto("Sblocca", "sblocca", id);
+    return soAmico(id)
+      ? soTasto("Vi seguite", "smetti", id, 0, "Smettete di seguirvi?")
+      : soD.has(id)
+        ? soTasto("Accetta", "accetta", id, 1)
+        : !soF.has(id)
+          ? soTasto("Segui", "segui", id, 1)
+          : soTasto("Richiesta inviata", "smetti", id, 0, "Annulla richiesta?");
+  };
+  const soPub = () => {
+    const D = $("psg"),
+      id = pick,
+      ok = !!(me && soOn && id && id !== me.uid);
+    const x = [ok, id, soB.has(id), (soF.get(id) || {}).s, (soD.get(id) || {}).s, soM].join();
+    /* stesso stato: non si ridisegna, così non si perde un tocco a metà */ if (D.dataset.s === x && !soM) return;
+    D.dataset.s = x;
+    D.hidden = !ok;
+    $("pbl").hidden = !ok || soB.has(id);
+    D.innerHTML = "";
+    if (!ok) return;
+    const p = document.createElement("p"),
+      d = soChiede(id);
+    D.appendChild(soStato(id));
+    if (d) D.appendChild(soTasto("Rifiuta", "smetti", id));
+    p.setAttribute("role", "status");
+    p.textContent = soM || (soB.has(id) ? "Non può più chiederti di seguirti." : d ? "Vuole seguirti" : "");
+    D[d ? "prepend" : "append"](p);
+    p.style.width = d ? "100%" : "";
+    $("pbl").textContent = "Blocca";
+    soTocca($("pbl"), "blocca", id, "Blocca davvero?");
+  };
+  const soApri = (id, p) => {
+    $("gente").hidden = true;
+    openPub(id, p, 0);
+    getDoc(doc(db, "board", "all", "z", id))
+      .then(s => {
+        if (s.exists() && pick === id) $("pch").textContent = pad(s.data().ws);
+      })
+      .catch(() => {});
+  };
+  const soDrop = p => {
+      const w = window.zapOro.sett() + ":";
+      return new Set((Array.isArray(p.dr) ? p.dr : []).filter(d => String(d).startsWith(w))).size;
+    },
+    soDt = k => (k ? k + (k === 1 ? " droppato" : " droppati") : "");
+  const soRiga = (id, p, ...T) => {
+    const r = document.createElement("div"),
+      b = document.createElement("button"),
+      a = document.createElement("div"),
+      c = document.createElement("div"),
+      n = document.createElement("b"),
+      s = document.createElement("span");
+    r.className = "sor";
+    b.type = "button";
+    b.className = "sop";
+    a.className = "soa";
+    c.className = "sot";
+    face(a, p.a, p.n);
+    n.textContent = p.n || "Drop";
+    s.textContent = soDt(soDrop(p)) || p.m || "";
+    c.append(n, s);
+    b.append(a, c);
+    b.addEventListener("click", () => soApri(id, p));
+    r.append(b, ...T);
+    return r;
+  };
+  const soProf = async I => (await Promise.all(I.map(async i => [i, await avOf(i)]))).filter(x => x[1]);
+  const soSec = t => (t && t.toMillis ? t.toMillis() : Date.now()),
+    soLista = f => {
+      const T = i => Math.max(...[soF, soD].filter(M => M.has(i)).map(M => soSec(M.get(i).t)));
+      return [...new Set([...soF.keys(), ...soD.keys()])].filter(f).sort((a, b) => T(b) - T(a));
+    };
+  const soDraw = async () => {
+    const n = ++soN,
+      R = soLista(soChiede),
+      S = soLista(soAmico);
+    $("sow").hidden = !soOn;
+    $("sob").hidden = !R.length;
+    $("sob").textContent = R.length > 9 ? "9+" : R.length || "";
+    $("sob").setAttribute("aria-label", R.length === 1 ? "1 richiesta" : R.length + " richieste");
+    if (!R.length) $("sor").hidden = true;
+    $("sov").hidden = !soB.size;
+    if ($("pub").classList.contains("on")) soPub();
+    if (!$("gente").hidden) geDraw();
+    if (!soOn) return;
+    const [r, s] = await Promise.all([soProf(R.slice(0, 20)), soProf(S.slice(0, 60))]);
+    if (n !== soN) return;
+    $("sorl").replaceChildren(...r.map(([i, p]) => soRiga(i, p, soTasto("Accetta", "accetta", i, 1), soTasto("Rifiuta", "smetti", i))));
+    $("sor").hidden = !r.length;
+    const L = s.map(([i, p]) => ({ i, p, k: soDrop(p) })).sort((a, b) => b.k - a.k);
+    $("sol").replaceChildren(
+      ...L.map(({ i, p, k }) => {
+        const b = riga(i, p, k, soDt(k), 0, () => soApri(i, p));
+        if (!k) b.querySelector(".rk").remove();
+        return b;
+      })
+    );
+    if (!L.length) $("sol").innerHTML = '<p class="empty">Trova i tuoi amici e guarda cosa droppano.</p>';
+  };
+  // Finestra: cerca per nickname (Firestore distingue le maiuscole, quindi si provano le grafie più comuni), oppure chi hai bloccato.
+  const geCerca = async q => {
+    const c = x => x.charAt(0).toUpperCase() + x.slice(1),
+      l = q.toLowerCase(),
+      Q = [...new Set([q, l, c(l), q.toUpperCase(), l.split(" ").map(c).join(" ")])],
+      M = new Map();
+    (
+      await Promise.all(Q.map(v => getDocs(query(collection(db, "profiles"), orderBy("n"), startAt(v), endAt(v + "\uf8ff"), limit(10)))))
+    ).forEach(s => s.docs.forEach(d => M.set(d.id, d.data())));
+    return [...M];
+  };
+  const geDraw = async () => {
+    const n = ++geN,
+      L = $("gel"),
+      vuoto = t => {
+        const p = document.createElement("p");
+        p.className = "empty";
+        p.textContent = t;
+        L.replaceChildren(p);
+      },
+      tit = t => {
+        const h = document.createElement("h4");
+        h.textContent = t;
+        return h;
+      };
+    if (!me || !soOn) return;
+    if (geM === "bloccati") {
+      const B = await soProf([...soB.keys()]);
+      if (n !== geN) return;
+      L.replaceChildren(...B.map(([i, p]) => soRiga(i, p, soStato(i))));
+      if (!B.length) vuoto("Nessuno.");
+      return;
+    }
+    const q = $("geq").value.trim().replace(/\s+/g, " ");
+    let P;
+    if (q.length < 2) P = soG;
+    else
+      try {
+        P = await geCerca(q);
+      } catch (e) {
+        console.warn("jerks cerca", e);
+        if (n === geN) vuoto("La ricerca non va. Riprova tra poco.");
+        return;
+      }
+    if (n !== geN || !me) return;
+    P = P.filter(x => x[0] !== me.uid && (q.length > 1 || (!soF.has(x[0]) && !soB.has(x[0]) && !soAmico(x[0]))));
+    if (!P.length) return vuoto(q.length < 2 ? "Scrivi il nickname di chi cerchi." : "Nessuno con questo nickname.");
+    L.replaceChildren(...(q.length < 2 ? [tit("Passati da poco")] : []), ...P.slice(0, 30).map(([i, p]) => soRiga(i, p, soStato(i))));
+  };
+  const geApri = m => {
+    geM = m;
+    $("get").textContent = m === "cerca" ? "Trova gente" : "Bloccati";
+    $("geq").hidden = m !== "cerca";
+    $("geq").value = "";
+    $("gel").replaceChildren();
+    $("gente").hidden = false;
+    geDraw();
+  };
+  $("sog").addEventListener("click", () => geApri("cerca"));
+  $("sov").addEventListener("click", () => geApri("bloccati"));
+  $("geq").addEventListener("input", () => {
+    clearTimeout(geT);
+    geT = setTimeout(geDraw, 350);
+  });
+  getRedirectResult(auth).catch(() => {});
+  $("gin").addEventListener("click", async () => {
+    try {
+      await signInWithPopup(auth, G);
+    } catch (e) {
+      if (/popup|cancelled|operation-not-supported/i.test(e.code || "") && !/closed-by-user/.test(e.code || ""))
+        signInWithRedirect(auth, G);
+      else $("accm").textContent = $("invm").textContent = "Non è andata. Riprova.";
+    }
+  });
+  // Avvisi personali: "avvisi/{utente}" = {k tipi accesi: u uscite, a amici, c concerti; c città; d telefoni {impronta: {e,p,a,t}}; t}. Li manda GitHub due volte al giorno (aggiorna/avvisi.py).
+  // Il permesso si chiede solo toccando "Accendi". Finché "pubblico/avvisi" non c'è, qui non si vede niente. Su iPhone vanno solo con DRP nella schermata Home.
+  const AVCITTA =
+    "Alessandria,Ancona,Arezzo,Avellino,Bari,Benevento,Bergamo,Bologna,Bolzano,Brescia,Cagliari,Campobasso,Caserta,Catania,Catanzaro,Como,Cosenza,Cremona,Ferrara,Firenze,Foggia,Forlì,Genova,La Spezia,L'Aquila,Lecce,Livorno,Lucca,Messina,Milano,Modena,Monza,Napoli,Novara,Padova,Palermo,Parma,Pavia,Perugia,Pesaro,Pescara,Piacenza,Pisa,Potenza,Prato,Ravenna,Reggio Calabria,Reggio Emilia,Rimini,Roma,Salerno,Sassari,Siena,Siracusa,Taranto,Terni,Torino,Trento,Treviso,Trieste,Udine,Varese,Venezia,Verona,Vicenza".split(
+      ","
+    );
+  const AVK = "jerks-avv",
+    AVOK = "serviceWorker" in navigator && "PushManager" in window && "Notification" in window,
+    AVIOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  let avKey = "",
+    avW = "",
+    avReg = null,
+    avD = null,
+    avId = "",
+    avOcc = false;
+  const avRef = () => doc(db, "avvisi", me.uid),
+    avCalmo = t => {
+      $("avt").textContent = t || "";
+    };
+  const avImp = async e =>
+    [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(e)))]
+      .slice(0, 8)
+      .map(x => x.toString(16).padStart(2, "0"))
+      .join("");
+  const avDraw = t => {
+    const si = !!(me && avKey && (AVOK || AVIOS));
+    $("avw").hidden = !si;
+    if (!si) return;
+    const on = !!(avD && avId && avD.d && avD.d[avId]),
+      no = AVOK && Notification.permission === "denied";
+    $("avb1").hidden = on || no || !AVOK;
+    $("avo").hidden = !on;
+    $("avb1").disabled = avOcc;
+    document.querySelectorAll("[data-av]").forEach(b => {
+      b.setAttribute("aria-checked", !!on && avD.k.includes(b.dataset.av));
+      b.disabled = avOcc;
+    });
+    const s = $("avc"),
+      c = (on && avD.c) || "";
+    s.hidden = !on || !avD.k.includes("c");
+    if (!s.hidden) {
+      const L = [...new Set([...AVCITTA, ...window.zapCitta(), ...(c ? [c] : [])])].sort((a, b) => a.localeCompare(b, "it"));
+      s.replaceChildren(new Option("Scegli la città", ""), ...L.map(x => new Option(x, x)));
+      s.value = c;
+    }
+    avCalmo(
+      t ||
+        (!AVOK
+          ? "Su iPhone: tocca Condividi, poi Aggiungi alla schermata Home. Apri DRP da lì e li accendi."
+          : no
+            ? "Sono bloccati nelle impostazioni del telefono. Riattivali da lì."
+            : on
+              ? avD.k.some(x => x !== "a") && prof && !(prof.al || []).length
+                ? "Scegli i tuoi artisti preferiti qui sopra, così sappiamo di chi avvisarti."
+                : ""
+              : "Musica e drop al massimo due volte al giorno. Mai di notte.")
+    );
+  };
+  // Servizio immediato (subito/subito.js): "nuova" = ho appena chiesto o accettato, avvisa l'altro; "io" = rileggi i miei avvisi. Se non risponde ci pensa GitHub più tardi.
+  const avDi = async (via, c) => {
+    if (!avW || !me) return false;
+    try {
+      const r = await fetch(avW + "/" + via, {
+        method: "POST",
+        keepalive: true,
+        headers: { Authorization: "Bearer " + (await me.getIdToken()), "Content-Type": "application/json" },
+        body: JSON.stringify(c || {})
+      });
+      return r.ok;
+    } catch (_) {
+      return false;
+    }
+  };
+  const avIo = async () => {
+    if (!avW || !me) return;
+    const s = [
+      me.uid,
+      avW,
+      avD
+        ? avD.k.join("") +
+          Object.keys(avD.d || {})
+            .sort()
+            .join()
+        : "",
+      Math.floor(Date.now() / 17280e5)
+    ].join("|");
+    if (localStorage.getItem("jerks-avw") === s) return;
+    if (await avDi("io")) localStorage.setItem("jerks-avw", s);
+  };
+  const avSub = () =>
+    avReg.pushManager.subscribe({
+      userVisibleOnly: true,
+      applicationServerKey: Uint8Array.from(atob(avKey.replace(/-/g, "+").replace(/_/g, "/")), x => x.charCodeAt(0))
+    });
+  const avMetti = async (s, k) => {
+    const j = s.toJSON(),
+      id = await avImp(j.endpoint),
+      u = me.uid,
+      x = { e: j.endpoint, p: j.keys.p256dh, a: j.keys.auth, t: Date.now() },
+      d = { ...((avD && avD.d) || {}) };
+    for (const v of Object.keys(d)
+      .sort((a, b) => (d[a].t || 0) - (d[b].t || 0))
+      .slice(0, Math.max(0, Object.keys(d).filter(y => y !== id).length - 4)))
+      delete d[v];
+    d[id] = x;
+    const n = { k: k || ["u", "a"], d, t: serverTimestamp() };
+    if (avD && avD.c) n.c = avD.c;
+    await setDoc(avRef(), n);
+    if (!me || me.uid !== u) return;
+    avD = n;
+    avId = id;
+    localStorage.setItem(AVK, u);
+    avIo();
+  };
+  const avEntra = async u => {
+    avD = null;
+    avId = "";
+    avDraw();
+    if (!u) {
+      /* uscito: questo telefono non riceve più gli avvisi di quell'account */ if (AVOK && localStorage.getItem(AVK)) {
+        localStorage.removeItem(AVK);
+        try {
+          const s = await (await navigator.serviceWorker.ready).pushManager.getSubscription();
+          if (s && !me) await s.unsubscribe();
+        } catch (_) {}
+      }
+      return;
+    }
+    try {
+      const [k, x] = await Promise.all([getDoc(doc(db, "pubblico", "avvisi")), getDoc(doc(db, "avvisi", u.uid))]);
+      if (me !== u || !k.exists()) return;
+      avKey = k.data().k;
+      avW = /^https:\/\/[\w.-]+\.workers\.dev$|^http:\/\/127\.0\.0\.1:\d+$/.test(k.data().w || "") ? k.data().w : "";
+      avD = x.exists() ? x.data() : null;
+      avDraw();
+      if (avD || localStorage.getItem("jerks-avw")) avIo();
+      if (!AVOK) return;
+      avReg = await navigator.serviceWorker.ready;
+      let s = await avReg.pushManager.getSubscription();
+      if (me !== u) return;
+      const mio = localStorage.getItem(AVK) === u.uid;
+      if (!s && mio && Notification.permission === "granted") s = await avSub();
+      if (!s || me !== u) return;
+      const id = await avImp(s.endpoint);
+      if (avD && avD.d && avD.d[id]) avId = id;
+      else if (mio && avD) await avMetti(s, avD.k);
+      if (me === u) avDraw();
+    } catch (e) {
+      console.warn("jerks avvisi", e);
+    }
+  };
+  const avSpegni = async () => {
+    if (!me || !avId || !avD) return;
+    const d = { ...avD.d };
+    delete d[avId];
+    const n = { ...avD, d, t: serverTimestamp() };
+    await (Object.keys(d).length ? setDoc(avRef(), n) : deleteDoc(avRef()));
+    avD = Object.keys(d).length ? n : null;
+    avId = "";
+    localStorage.removeItem(AVK);
+    await avIo();
+    const s = await avReg.pushManager.getSubscription();
+    if (s) await s.unsubscribe();
+  };
+  const avFa = async f => {
+    if (avOcc || !me) return;
+    avOcc = true;
+    avDraw();
+    let t = "";
+    try {
+      t = (await f()) || "";
+    } catch (e) {
+      console.warn("jerks avvisi", e);
+      t = "Non è andata. Riprova.";
+    }
+    avOcc = false;
+    avDraw(t);
+  };
+  $("avb1").addEventListener("click", () => {
+    if (avOcc || !avReg) return;
+    /* il permesso va chiesto dentro il tocco, sennò iPhone lo rifiuta */ const p = Notification.requestPermission();
+    avFa(async () => {
+      if ((await p) !== "granted") return "";
+      const u = me,
+        s = (await avReg.pushManager.getSubscription()) || (await avSub());
+      if (me !== u) return "";
+      await avMetti(s, avD && avD.k);
+    });
+  });
+  $("avo").addEventListener("click", e => {
+    const b = e.target.closest("[data-av]");
+    if (!b || !avD) return;
+    const v = b.dataset.av;
+    avFa(async () => {
+      const n = { ...avD, k: avD.k.includes(v) ? avD.k.filter(x => x !== v) : [...avD.k, v], t: serverTimestamp() };
+      if (!n.k.includes("c")) delete n.c;
+      await setDoc(avRef(), n);
+      avD = n;
+      avIo();
+    });
+  });
+  $("avc").addEventListener("change", () => {
+    const c = $("avc").value;
+    if (avD)
+      avFa(async () => {
+        const n = { ...avD, t: serverTimestamp() };
+        if (c) n.c = c;
+        else delete n.c;
+        await setDoc(avRef(), n);
+        avD = n;
+      });
+  });
+  $("avx").addEventListener("click", () => avFa(avSpegni));
+  $("gout").addEventListener("click", async () => {
+    await Promise.race([avSpegni().catch(() => {}), new Promise(r => setTimeout(r, 2500))]);
+    signOut(auth);
+  });
+  onAuthStateChanged(auth, async u => {
+    me = u;
+    window.zapOspite = !u;
+    if (u) $("inv").hidden = true;
+    sgEntra(u);
+    soEntra(u);
+    avEntra(u);
+    drOk = false;
+    clearTimeout(dt);
+    $("drw").hidden = !u;
+    const L = $("login");
+    $("acc").hidden = !!u;
+    $("gout").hidden = !u;
+    $("pedit").hidden = !u;
+    $("avb").disabled = true;
+    if (!u) $("fpick").hidden = true;
+    $("cust").hidden = !u;
+    clearInterval(bt);
+    // "jerks-us" = ultimo account sincronizzato qui, "jerks-dirty" = cuori cambiati e non ancora arrivati al server.
+    if (u) {
+      const us = localStorage.getItem("jerks-us"),
+        altro = !!us && us !== u.uid;
+      if (altro) {
+        window.zapFav.set([]);
+        window.zapDr.set([]);
+        window.zapZeroVia();
+        window.zapOro.via();
+        localStorage.removeItem("jerks-drd");
+        window.zapAlbum.set([]);
+        window.zapAp.set({});
+        ["jerks-song", "jerks-mood", "jerks-dirty"].forEach(k => localStorage.removeItem(k));
+        $("mood").textContent = "";
+      }
+      if (u.uid === FOND) window.zapOro.accendi();
+      scout();
+      L.setAttribute("aria-label", "Diary");
+      $("accm").textContent = "Dentro. I preferiti ora ti seguono ovunque.";
+      try {
+        const ps = await getDoc(doc(db, "profiles", u.uid));
+        if (ps.exists()) prof = ps.data();
+        else {
+          let n = (u.displayName || "")
+            .split(" ")[0]
+            .replace(/[^\p{L}\p{N} ._-]/gu, "")
+            .slice(0, 20);
+          if (n.length < 2) n = "Drop" + Math.floor(1000 + Math.random() * 9000);
+          prof = { n };
+          await setDoc(doc(db, "profiles", u.uid), prof);
+        }
+        if (prof.m != null) $("mood").textContent = prof.m;
+        else if ($("mood").textContent) {
+          prof.m = $("mood").textContent.slice(0, 80);
+          saveSoon();
+        }
+        paint();
+        if (window.zapAp) {
+          if (prof.ap && typeof prof.ap === "object") window.zapAp.set(prof.ap);
+          else {
+            const la = window.zapAp.get();
+            if (Object.keys(la).length) {
+              prof.ap = la;
+              saveSoon();
+            }
+          }
+        }
+        if (window.zapAlbum) {
+          if (Array.isArray(prof.al)) window.zapAlbum.set(prof.al);
+          else {
+            const la = window.zapAlbum.get();
+            if (la.length) {
+              prof.al = la;
+              saveSoon();
+            }
+          }
+        }
+        const bs = await getDoc(bref());
+        if (bs.exists()) ws = bs.data().ws || 0;
+        else await setDoc(bref(), { n: prof.n, ws: 0, t: serverTimestamp() });
+        board();
+        bt = setInterval(board, 60000);
+      } catch (e) {
+        console.warn("jerks prof", e);
+      }
+      try {
+        const s = await getDoc(doc(db, "users", u.uid));
+        const r = s.exists() ? s.data().fav || [] : [];
+        const loc = window.zapFav ? window.zapFav.get() : [];
+        const m = us === u.uid && s.exists() && !localStorage.getItem("jerks-dirty") ? r : [...new Set([...loc, ...r])];
+        window.zapFav && window.zapFav.set(m);
+        localStorage.setItem("jerks-us", u.uid);
+        if (m.length !== r.length || m.some((x, i) => x !== r[i])) push(m);
+        if (me !== u) return;
+        const rd = s.exists() && Array.isArray(s.data().dr) ? s.data().dr : null,
+          ld = window.zapDr.get(),
+          sp = !!localStorage.getItem("jerks-drd");
+        const md =
+          rd && us === u.uid && !sp
+            ? rd
+            : [...new Set([...ld, ...(rd || [])])].sort((a, b) =>
+                a.slice(0, 10) < b.slice(0, 10) ? 1 : a.slice(0, 10) > b.slice(0, 10) ? -1 : 0
+              );
+        window.zapDr.set(md);
+        drOk = true;
+        pushOro();
+        if (sp || md.length !== (rd || []).length) pushDr();
+      } catch (e) {
+        console.warn("jerks load", e);
+      }
+    } else {
+      prof = null;
+      ws = 0;
+      pend = 0;
+      $("zappers").hidden = true;
+      $("scout").hidden = true;
+      $("scr").innerHTML = "";
+      $("svis").hidden = true;
+      skin($("tu"), 0);
+      $("tav").textContent = "?";
+      $("tname").textContent = "Diary";
+      L.textContent = "Entra";
+      L.setAttribute("aria-label", "Accedi");
+    }
+  });
+}

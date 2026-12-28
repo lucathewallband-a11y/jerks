@@ -4,7 +4,9 @@
 const C="drp-1",HOME=new URL("./",self.registration.scope).href;
 const buona=r=>r&&r.ok&&r.type==="basic"&&!r.redirected;
 // Una sola copia per file: arrivata contenuti.json?v=116, la 115 si butta.
-const tieni=async(k,r)=>{if(!buona(r))return;const c=await caches.open(C),p=new URL(k).pathname;await c.put(k,r);for(const q of await c.keys())if(q.url!==k&&new URL(q.url).pathname===p)await c.delete(q)};
+// La pagina si tiene solo dopo i suoi .js e .css: così sul telefono non resta mai una pagina nuova col codice vecchio.
+const pezzi=async r=>{for(const [,f] of (await r.text()).matchAll(/(?:src|href)="([\w-]+\.(?:js|css)\?v=\w+)"/g)){const u=new URL(f,HOME).href;if(await caches.match(u))continue;const p=await fetch(u);if(!buona(p))throw Error(f);await tieni(u,p)}};
+const tieni=async(k,r)=>{if(!buona(r))return;if(k===HOME)await pezzi(r.clone());const c=await caches.open(C),p=new URL(k).pathname;await c.put(k,r);for(const q of await c.keys())if(q.url!==k&&new URL(q.url).pathname===p)await c.delete(q)};
 const salta=u=>u.origin!==location.origin||!u.href.startsWith(HOME)||u.pathname.endsWith("/version.json")||u.pathname.endsWith("/sw.js")||u.href.startsWith(HOME+"v/")||u.searchParams.has("t");
 self.addEventListener("install",e=>{self.skipWaiting();e.waitUntil(fetch(HOME,{cache:"no-cache"}).then(r=>tieni(HOME,r)).catch(()=>{}))});
 self.addEventListener("activate",e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x.startsWith("drp-")&&x!==C).map(x=>caches.delete(x)))).then(()=>self.clients.claim())));

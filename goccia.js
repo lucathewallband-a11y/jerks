@@ -1,395 +1,2099 @@
 /* Droppino, la goccia assistente. Fino al 28 dic 2026 si chiamava Drop: il nome nuovo l'ha scelto Luca (idea di Luca, 25 dic 2026: "a forma di goccia, stile graffetta, che ti aiuta a esplorare l'app"; poi: "fallo un figo").
    Non è un'intelligenza artificiale: capisce parole chiave e nomi (anche scritti male) e risponde coi dati dell'app. Tutto
    resta sul telefono, niente viene inviato, nemmeno i gusti (28 dic 2026: Luca lo vuole "forte proprio" nei suggerimenti). Gli elenchi di video sono sempre per numero di mi piace (regola di Luca) e i
-   numeri dei contenuti non si dicono mai. L'app le passa i dati con window.DRPX, in fondo a index.html. */
-(()=>{"use strict";
-const X=window.DRPX;if(!X||document.getElementById("gc"))return;
-const LS="jerks-gc";let M={};try{M=JSON.parse(localStorage.getItem(LS)||"{}")||{}}catch(_){}
-const salva=()=>{try{localStorage.setItem(LS,JSON.stringify(M))}catch(_){}};
-const fermo=matchMedia("(prefers-reduced-motion:reduce)").matches,esc=X.esc;
-const nz=t=>String(t||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/ø/g,"o").replace(/[^a-z0-9$]+/g," ").trim();
-const scegli=a=>a[Math.random()*a.length|0];
+   numeri dei contenuti non si dicono mai. L'app le passa i dati con window.DRPX, in fondo a app.js. */
+(() => {
+  "use strict";
+  const X = window.DRPX;
+  if (!X || document.getElementById("gc")) return;
+  const LS = "jerks-gc";
+  let M = {};
+  try {
+    M = JSON.parse(localStorage.getItem(LS) || "{}") || {};
+  } catch (_) {}
+  const salva = () => {
+    try {
+      localStorage.setItem(LS, JSON.stringify(M));
+    } catch (_) {}
+  };
+  const fermo = matchMedia("(prefers-reduced-motion:reduce)").matches,
+    esc = X.esc;
+  const nz = t =>
+    String(t || "")
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .toLowerCase()
+      .replace(/ø/g, "o")
+      .replace(/[^a-z0-9$]+/g, " ")
+      .trim();
+  const scegli = a => a[(Math.random() * a.length) | 0];
 
-/* ---------- il personaggio ---------- */
-const gc=document.createElement("div");gc.id="gc";
-/* Un tizio col cappuccio, e il cappuccio è la goccia (scelto da Luca il 25 dic 2026 tra tre). La felpa è un'immagine 3D (goccia/felpa-*.webp, fatta con Blender), gli occhi sono disegnati qui sopra, così si muovono. */
-const VV=new URLSearchParams((document.currentScript||{}).src?.split("?")[1]||"").get("v")||"";
-const OC={"":"M-23-11Q-16-14-4-14L15-15Q25-15 24-6Q22 6 14 11Q-2 18-15 12Q-25 5-23-11z",felice:"M-24 7Q-16-14 1-14Q18-14 24 7Q12-2 0-2Q-13-2-24 7z",boh:"M-23-3Q-10-5 0-5L17-6Q25-6 23 1Q18 11 5 12Q-10 13-18 9Q-24 5-23-3z",dorme:"M-22 5Q0 12 22 5Q23 9 20 11Q0 17-20 11Q-23 9-22 5z"};
-gc.innerHTML=`<button type="button" id="gcb" aria-label="Droppino, l'assistente" aria-expanded="false"><span class="gc-w"><span class="gc-c"><span class="gc-j"><img class="gc-s" alt="" draggable="false"><svg class="gc-s" viewBox="0 0 460 552" aria-hidden="true"><g class="gc-pu"><g transform="translate(186 280) scale(-1 1)"><path class="gc-o"/></g><g transform="translate(273 280)"><path class="gc-o"/></g></g></svg></span></span></span><span class="gc-zz" aria-hidden="true"><i>z</i><i>z</i></span></button>`;
-/* Sta nella barra in basso, accanto a Home e Cerca: così è sempre lì da toccare e non copre mai le scritte (Luca, 25 dic 2026). */
-document.querySelector(".dock").prepend(gc);
-const q=s=>gc.querySelector(s),btn=q("#gcb"),PU=q(".gc-pu").style,OO=[...gc.querySelectorAll(".gc-o")];
-const felpa=n=>{const i=q("img.gc-s"),u="goccia/felpa-"+n+".webp?v="+VV;if(i.dataset.u===u)return;i.dataset.u=u;const p=new Image();p.onload=()=>{if(i.dataset.u===u)i.src=u};p.src=u};
-const sguardo=(x,y)=>{PU.transform=`translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`};
-/* Il corpo è una molla: si inclina e si schiaccia con un attimo di ritardo, come un liquido. */
-let px=0,py=0,vx=0,vy=0,gira=false;const J=q(".gc-j").style;
-const forma=()=>{J.transform=px||py?`skewX(${(-px*.55).toFixed(2)}deg) scale(${(1+py*.008).toFixed(3)},${(1-py*.011).toFixed(3)})`:""};
-const passo=()=>{vx+=-px*.09;vy+=-py*.09;vx*=.9;vy*=.9;px+=vx;py+=vy;if(Math.abs(px)+Math.abs(py)+Math.abs(vx)+Math.abs(vy)<.12){px=py=vx=vy=0;gira=false;forma();return}forma();requestAnimationFrame(passo)};
-const spinta=(x,y)=>{if(fermo)return;vx=Math.max(-7,Math.min(7,vx+x));vy=Math.max(-3,Math.min(3,vy+(y||0)));if(!gira){gira=true;requestAnimationFrame(passo)}};
-let umT=0;const umore=(u,ms)=>{clearTimeout(umT);["pensa","felice","boh","dorme"].forEach(k=>gc.classList.toggle(k,k===u));sguardo(0,0);OO.forEach((o,i)=>o.setAttribute("d",u==="boh"&&i?OC[""]:OC[u]||OC[""]));if(ms)umT=setTimeout(()=>umore(""),ms)};
-const salta=()=>{gc.classList.remove("salta");void gc.offsetWidth;gc.classList.add("salta");spinta((Math.random()<.5?-1:1)*4,-2);setTimeout(()=>gc.classList.remove("salta"),760)};
-const schizzi=()=>{if(fermo)return;for(let i=0;i<9;i++){const s=document.createElement("i");s.className="gc-sp";const a=Math.PI*(.08+.84*i/8);s.style.setProperty("--x",Math.cos(a)*(40+Math.random()*26)+"px");s.style.setProperty("--y",-Math.sin(a)*(26+Math.random()*34)+"px");gc.appendChild(s);setTimeout(()=>s.remove(),640)}};
-/* dà un'occhiata in giro, poi torna su di te */
-const sbircia=()=>{sguardo(scegli([-15,15]),scegli([-5,0,4]));setTimeout(()=>{if(!gc.classList.contains("pensa"))sguardo(0,0)},1100)};
-umore("");
-let acceso=false;
-/* sbatte gli occhi, ogni tanto si guarda intorno, dopo un po' si addormenta */
-let viva=Date.now();
-const visibile=()=>acceso&&!document.hidden&&!document.body.classList.contains("zapping")&&!document.getElementById("modal").classList.contains("on");
-setInterval(()=>{if(!visibile()||fermo)return;const d=Date.now()-viva;if(d>5e4&&!aperto&&!gc.classList.contains("dorme")){umore("dorme");return}if(gc.classList.contains("dorme"))return;gc.classList.add("batte");setTimeout(()=>gc.classList.remove("batte"),190);if(!aperto&&Math.random()<.4)sbircia()},4200);
-const sveglia=()=>{viva=Date.now();if(gc.classList.contains("dorme"))umore("")};
-/* col mouse ti segue con gli occhi */
-addEventListener("pointermove",e=>{if(e.pointerType!=="mouse")return;sveglia();if(gc.classList.contains("pensa"))return;const r=btn.getBoundingClientRect(),x=e.clientX-r.left-r.width/2,y=e.clientY-r.top-r.height/2,l=Math.hypot(x,y)||1,k=Math.min(1,l/160);sguardo(x/l*k*17,y/l*k*13)},{passive:true});
-addEventListener("pointerdown",sveglia,{passive:true});
-let scY=new WeakMap();addEventListener("scroll",e=>{const t=e.target===document?document.scrollingElement:e.target;if(!t||gc.contains(t))return;const y=t.scrollTop,d=y-(scY.get(t)??y);scY.set(t,y);if(!d)return;spinta(d*.02,-d*.03);},{capture:true,passive:true});
+  /* ---------- il personaggio ---------- */
+  const gc = document.createElement("div");
+  gc.id = "gc";
+  /* Un tizio col cappuccio, e il cappuccio è la goccia (scelto da Luca il 25 dic 2026 tra tre). La felpa è un'immagine 3D (goccia/felpa-*.webp, fatta con Blender), gli occhi sono disegnati qui sopra, così si muovono. */
+  const VV = new URLSearchParams((document.currentScript || {}).src?.split("?")[1] || "").get("v") || "";
+  const OC = {
+    "": "M-23-11Q-16-14-4-14L15-15Q25-15 24-6Q22 6 14 11Q-2 18-15 12Q-25 5-23-11z",
+    felice: "M-24 7Q-16-14 1-14Q18-14 24 7Q12-2 0-2Q-13-2-24 7z",
+    boh: "M-23-3Q-10-5 0-5L17-6Q25-6 23 1Q18 11 5 12Q-10 13-18 9Q-24 5-23-3z",
+    dorme: "M-22 5Q0 12 22 5Q23 9 20 11Q0 17-20 11Q-23 9-22 5z"
+  };
+  gc.innerHTML = `<button type="button" id="gcb" aria-label="Droppino, l'assistente" aria-expanded="false"><span class="gc-w"><span class="gc-c"><span class="gc-j"><img class="gc-s" alt="" draggable="false"><svg class="gc-s" viewBox="0 0 460 552" aria-hidden="true"><g class="gc-pu"><g transform="translate(186 280) scale(-1 1)"><path class="gc-o"/></g><g transform="translate(273 280)"><path class="gc-o"/></g></g></svg></span></span></span><span class="gc-zz" aria-hidden="true"><i>z</i><i>z</i></span></button>`;
+  /* Sta nella barra in basso, accanto a Home e Cerca: così è sempre lì da toccare e non copre mai le scritte (Luca, 25 dic 2026). */
+  document.querySelector(".dock").prepend(gc);
+  const q = s => gc.querySelector(s),
+    btn = q("#gcb"),
+    PU = q(".gc-pu").style,
+    OO = [...gc.querySelectorAll(".gc-o")];
+  const felpa = n => {
+    const i = q("img.gc-s"),
+      u = "goccia/felpa-" + n + ".webp?v=" + VV;
+    if (i.dataset.u === u) return;
+    i.dataset.u = u;
+    const p = new Image();
+    p.onload = () => {
+      if (i.dataset.u === u) i.src = u;
+    };
+    p.src = u;
+  };
+  const sguardo = (x, y) => {
+    PU.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`;
+  };
+  /* Il corpo è una molla: si inclina e si schiaccia con un attimo di ritardo, come un liquido. */
+  let px = 0,
+    py = 0,
+    vx = 0,
+    vy = 0,
+    gira = false;
+  const J = q(".gc-j").style;
+  const forma = () => {
+    J.transform =
+      px || py ? `skewX(${(-px * 0.55).toFixed(2)}deg) scale(${(1 + py * 0.008).toFixed(3)},${(1 - py * 0.011).toFixed(3)})` : "";
+  };
+  const passo = () => {
+    vx += -px * 0.09;
+    vy += -py * 0.09;
+    vx *= 0.9;
+    vy *= 0.9;
+    px += vx;
+    py += vy;
+    if (Math.abs(px) + Math.abs(py) + Math.abs(vx) + Math.abs(vy) < 0.12) {
+      px = py = vx = vy = 0;
+      gira = false;
+      forma();
+      return;
+    }
+    forma();
+    requestAnimationFrame(passo);
+  };
+  const spinta = (x, y) => {
+    if (fermo) return;
+    vx = Math.max(-7, Math.min(7, vx + x));
+    vy = Math.max(-3, Math.min(3, vy + (y || 0)));
+    if (!gira) {
+      gira = true;
+      requestAnimationFrame(passo);
+    }
+  };
+  let umT = 0;
+  const umore = (u, ms) => {
+    clearTimeout(umT);
+    ["pensa", "felice", "boh", "dorme"].forEach(k => gc.classList.toggle(k, k === u));
+    sguardo(0, 0);
+    OO.forEach((o, i) => o.setAttribute("d", u === "boh" && i ? OC[""] : OC[u] || OC[""]));
+    if (ms) umT = setTimeout(() => umore(""), ms);
+  };
+  const salta = () => {
+    gc.classList.remove("salta");
+    void gc.offsetWidth;
+    gc.classList.add("salta");
+    spinta((Math.random() < 0.5 ? -1 : 1) * 4, -2);
+    setTimeout(() => gc.classList.remove("salta"), 760);
+  };
+  const schizzi = () => {
+    if (fermo) return;
+    for (let i = 0; i < 9; i++) {
+      const s = document.createElement("i");
+      s.className = "gc-sp";
+      const a = Math.PI * (0.08 + (0.84 * i) / 8);
+      s.style.setProperty("--x", Math.cos(a) * (40 + Math.random() * 26) + "px");
+      s.style.setProperty("--y", -Math.sin(a) * (26 + Math.random() * 34) + "px");
+      gc.appendChild(s);
+      setTimeout(() => s.remove(), 640);
+    }
+  };
+  /* dà un'occhiata in giro, poi torna su di te */
+  const sbircia = () => {
+    sguardo(scegli([-15, 15]), scegli([-5, 0, 4]));
+    setTimeout(() => {
+      if (!gc.classList.contains("pensa")) sguardo(0, 0);
+    }, 1100);
+  };
+  umore("");
+  let acceso = false;
+  /* sbatte gli occhi, ogni tanto si guarda intorno, dopo un po' si addormenta */
+  let viva = Date.now();
+  const visibile = () =>
+    acceso &&
+    !document.hidden &&
+    !document.body.classList.contains("zapping") &&
+    !document.getElementById("modal").classList.contains("on");
+  setInterval(() => {
+    if (!visibile() || fermo) return;
+    const d = Date.now() - viva;
+    if (d > 5e4 && !aperto && !gc.classList.contains("dorme")) {
+      umore("dorme");
+      return;
+    }
+    if (gc.classList.contains("dorme")) return;
+    gc.classList.add("batte");
+    setTimeout(() => gc.classList.remove("batte"), 190);
+    if (!aperto && Math.random() < 0.4) sbircia();
+  }, 4200);
+  const sveglia = () => {
+    viva = Date.now();
+    if (gc.classList.contains("dorme")) umore("");
+  };
+  /* col mouse ti segue con gli occhi */
+  addEventListener(
+    "pointermove",
+    e => {
+      if (e.pointerType !== "mouse") return;
+      sveglia();
+      if (gc.classList.contains("pensa")) return;
+      const r = btn.getBoundingClientRect(),
+        x = e.clientX - r.left - r.width / 2,
+        y = e.clientY - r.top - r.height / 2,
+        l = Math.hypot(x, y) || 1,
+        k = Math.min(1, l / 160);
+      sguardo((x / l) * k * 17, (y / l) * k * 13);
+    },
+    { passive: true }
+  );
+  addEventListener("pointerdown", sveglia, { passive: true });
+  let scY = new WeakMap();
+  addEventListener(
+    "scroll",
+    e => {
+      const t = e.target === document ? document.scrollingElement : e.target;
+      if (!t || gc.contains(t)) return;
+      const y = t.scrollTop,
+        d = y - (scY.get(t) ?? y);
+      scY.set(t, y);
+      if (!d) return;
+      spinta(d * 0.02, -d * 0.03);
+    },
+    { capture: true, passive: true }
+  );
 
-/* ---------- il fumetto ---------- */
-let aperto=false,resto=null,ulArt=null,tacT=0;
-const chiudi=()=>{clearTimeout(tacT);aperto=false;gc.classList.remove("ap");btn.setAttribute("aria-expanded","false");q("#gcf")?.remove();giroVia()};
-const riga=v=>`<a class="gcv" href="${X.yt(v[0])}" data-id="${v[0]}"><span class="hi">${X.thumb(v[0])}</span><span class="ht"><b>${esc(v[1])}</b><small>${esc(v[2])}</small><span class="m">${X.conti(v).join(" · ")}</span></span></a>`;
-/* r = {t: testo, v: video, b: [[scritta, azione o domanda, secondario]], u: umore, min: senza casella} */
-const parla=r=>{clearTimeout(tacT);let f=q("#gcf");if(!f){f=document.createElement("div");f.id="gcf";f.setAttribute("role","dialog");f.setAttribute("aria-label","Droppino");f.innerHTML=`<button type="button" id="gco"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M12 3v9M6.600 6.800a8 8 0 1 0 10.800 0" fill="none" stroke="currentColor" stroke-width="2.600" stroke-linecap="round"/></svg>Spegni</button><button type="button" id="gcx" aria-label="Chiudi"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.600" stroke-linecap="round"/></svg></button><p id="gct" aria-live="polite"></p><div id="gcl"></div><div id="gcc"></div><form id="gcm"><input id="gcq" maxlength="120" autocomplete="off" enterkeyhint="send" placeholder="Chiedi a Droppino" aria-label="Chiedi a Droppino"><button type="submit" aria-label="Manda"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M12 19V5M5.500 11.500L12 5l6.500 6.500" fill="none" stroke="currentColor" stroke-width="2.800" stroke-linecap="round" stroke-linejoin="round"/></svg></button></form>`;gc.prepend(f);
-f.querySelector("#gcx").addEventListener("click",chiudi);f.querySelector("#gco").addEventListener("click",()=>congeda());f.querySelector("#gcm").addEventListener("submit",e=>{e.preventDefault();const i=q("#gcq"),t=i.value.trim();if(!t)return;i.value="";/* sul telefono si chiude la tastiera, così la risposta ha spazio */if(matchMedia("(pointer:coarse)").matches)i.blur();chiedi(t)})}
-aperto=true;gc.classList.add("ap");btn.setAttribute("aria-expanded","true");f.classList.toggle("min",!!r.min);
-q("#gct").textContent=r.t;q("#gct").classList.toggle("lu",r.t.length>(r.v&&r.v.length?100:140));q("#gcl").innerHTML=(r.v||[]).map(riga).join("");q("#gcl").scrollLeft=0;const c=q("#gcc");c.innerHTML="";(r.b||[]).forEach(([t,a,s])=>{const b=document.createElement("button");b.type="button";b.textContent=t;if(s)b.className="s";b.addEventListener("click",()=>typeof a==="function"?a():chiedi(a,1));c.appendChild(b)});
-posto();umore(r.u||"",r.u==="felice"?2600:0);if(r.u==="felice")salta();if(r.tac)tacT=setTimeout(()=>{if(!gc.matches(":hover")&&!q("#gcq")?.value)chiudi()},r.tac)};
-/* il fumetto sta sopra alla barra, con la punta verso di lui */
-const posto=()=>{const f=q("#gcf");if(!f)return;const r=btn.getBoundingClientRect(),w=f.offsetWidth,c=r.left+r.width/2,l=Math.max(12,Math.min(innerWidth-w-12,c-44));f.style.left=l+"px";f.style.setProperty("--tx",Math.max(24,c-l)+"px")};
-addEventListener("resize",posto);
-const chiedi=(t,daTasto)=>{sveglia();giroVia();umore("pensa");const r=rispondi(t,daTasto);setTimeout(()=>{if(r.fai){const f=r.fai;if(!r.t)chiudi();f()}if(r.t)parla(r);if(r.via)setTimeout(congeda,1100)},r.subito||fermo?0:380)};
+  /* ---------- il fumetto ---------- */
+  let aperto = false,
+    resto = null,
+    ulArt = null,
+    tacT = 0;
+  const chiudi = () => {
+    clearTimeout(tacT);
+    aperto = false;
+    gc.classList.remove("ap");
+    btn.setAttribute("aria-expanded", "false");
+    q("#gcf")?.remove();
+    giroVia();
+  };
+  const riga = v =>
+    `<a class="gcv" href="${X.yt(v[0])}" data-id="${v[0]}"><span class="hi">${X.thumb(v[0])}</span><span class="ht"><b>${esc(v[1])}</b><small>${esc(v[2])}</small><span class="m">${X.conti(v).join(" · ")}</span></span></a>`;
+  /* r = {t: testo, v: video, b: [[scritta, azione o domanda, secondario]], u: umore, min: senza casella} */
+  const parla = r => {
+    clearTimeout(tacT);
+    let f = q("#gcf");
+    if (!f) {
+      f = document.createElement("div");
+      f.id = "gcf";
+      f.setAttribute("role", "dialog");
+      f.setAttribute("aria-label", "Droppino");
+      f.innerHTML = `<button type="button" id="gco"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M12 3v9M6.600 6.800a8 8 0 1 0 10.800 0" fill="none" stroke="currentColor" stroke-width="2.600" stroke-linecap="round"/></svg>Spegni</button><button type="button" id="gcx" aria-label="Chiudi"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.600" stroke-linecap="round"/></svg></button><p id="gct" aria-live="polite"></p><div id="gcl"></div><div id="gcc"></div><form id="gcm"><input id="gcq" maxlength="120" autocomplete="off" enterkeyhint="send" placeholder="Chiedi a Droppino" aria-label="Chiedi a Droppino"><button type="submit" aria-label="Manda"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M12 19V5M5.500 11.500L12 5l6.500 6.500" fill="none" stroke="currentColor" stroke-width="2.800" stroke-linecap="round" stroke-linejoin="round"/></svg></button></form>`;
+      gc.prepend(f);
+      f.querySelector("#gcx").addEventListener("click", chiudi);
+      f.querySelector("#gco").addEventListener("click", () => congeda());
+      f.querySelector("#gcm").addEventListener("submit", e => {
+        e.preventDefault();
+        const i = q("#gcq"),
+          t = i.value.trim();
+        if (!t) return;
+        i.value = "";
+        /* sul telefono si chiude la tastiera, così la risposta ha spazio */ if (matchMedia("(pointer:coarse)").matches) i.blur();
+        chiedi(t);
+      });
+    }
+    aperto = true;
+    gc.classList.add("ap");
+    btn.setAttribute("aria-expanded", "true");
+    f.classList.toggle("min", !!r.min);
+    q("#gct").textContent = r.t;
+    q("#gct").classList.toggle("lu", r.t.length > (r.v && r.v.length ? 100 : 140));
+    q("#gcl").innerHTML = (r.v || []).map(riga).join("");
+    q("#gcl").scrollLeft = 0;
+    const c = q("#gcc");
+    c.innerHTML = "";
+    (r.b || []).forEach(([t, a, s]) => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.textContent = t;
+      if (s) b.className = "s";
+      b.addEventListener("click", () => (typeof a === "function" ? a() : chiedi(a, 1)));
+      c.appendChild(b);
+    });
+    posto();
+    umore(r.u || "", r.u === "felice" ? 2600 : 0);
+    if (r.u === "felice") salta();
+    if (r.tac)
+      tacT = setTimeout(() => {
+        if (!gc.matches(":hover") && !q("#gcq")?.value) chiudi();
+      }, r.tac);
+  };
+  /* il fumetto sta sopra alla barra, con la punta verso di lui */
+  const posto = () => {
+    const f = q("#gcf");
+    if (!f) return;
+    const r = btn.getBoundingClientRect(),
+      w = f.offsetWidth,
+      c = r.left + r.width / 2,
+      l = Math.max(12, Math.min(innerWidth - w - 12, c - 44));
+    f.style.left = l + "px";
+    f.style.setProperty("--tx", Math.max(24, c - l) + "px");
+  };
+  addEventListener("resize", posto);
+  const chiedi = (t, daTasto) => {
+    sveglia();
+    giroVia();
+    umore("pensa");
+    const r = rispondi(t, daTasto);
+    setTimeout(
+      () => {
+        if (r.fai) {
+          const f = r.fai;
+          if (!r.t) chiudi();
+          f();
+        }
+        if (r.t) parla(r);
+        if (r.via) setTimeout(congeda, 1100);
+      },
+      r.subito || fermo ? 0 : 380
+    );
+  };
 
-/* ---------- dove può portarti ---------- */
-const vai=h=>{if(location.hash!==h)location.hash=h};
-const casa=(id,poi)=>{const w=location.hash&&location.hash!=="#home";vai("#home");setTimeout(()=>{const e=document.getElementById(id);if(e&&!e.hidden){const y=e.getBoundingClientRect().top+scrollY-84;scrollTo({top:y,behavior:fermo?"auto":"smooth"})}poi&&poi(e)},w?120:0)};
-const POSTI=[ /* [come lo chiamano, dove, cosa dice Drop] */
-[/^(a |il |la )?home$|pagina iniziale|torna (a casa|all? inizio)/,()=>vai("#home"),"Casa."],
-[/top ?(50|cinquanta|10|ten|dieci)|classifica(?! (gold|carte))|piu (amat|piaciut)[aei] dell ?anno/,()=>vai("#top50"),"I cinquanta videoclip più amati dell'anno."],
-[/top ?(5|cinque) regist|regist[ai]|videomaker/,()=>vai("#registi"),"Quelli dietro la camera. Finalmente un nome."],
-[/artisti piu droppati|piu droppat|in crescita|esploden/,()=>vai("#droppati"),"Eccoli, i più amati."],
-[/recension|\bvot[oi]\b|critica/,()=>vai("#recensioni"),"Dischi e concerti, coi voti."],
-[/under ?(30|trenta)|sotto i (30|trenta)/,()=>vai("#under30"),"Sotto i trenta e già certificati."],
-[/nuove proposte|emergent|sconosciut|esordient/,()=>vai("#nuove"),"Segnati i nomi adesso, poi dici che li conoscevi prima."],
-[/\b(uscit[aeio]|uscite|esce|escono|novita|droppat[aeio]?)\b.*\b(oggi|ieri|stanotte)\b|\boggi\b.*\b(uscit[aeio]|esce|novita)\b|\b(uscit[aeio]|esce|escono|novita)\b.*\bsettimana\b|\bsettimana\b.*\b(uscit[aeio]|esce|novita)\b|36 ore|ultime ore|ultimi (7|sette) giorni/,()=>vai("#s-settimana"),"Usciti negli ultimi sette giorni."],
-[/(\blive\b|concert|dal vivo).*\bmese\b|\bmese\b.*(\blive\b|concert|dal vivo)/,()=>vai("#s-livemese"),"Sudore fresco di questo mese."],
-[/drop ?news|\bnotizi|(chi|artist\w*).*(e|sono) tornat/,()=>{const e=document.getElementById("dnw");if(!e||e.hidden)return vai("#s-settimana");casa("dnw")},"Se torna qualcuno che non usciva da più di un anno lo trovi in cima alla Home. Sennò, le uscite della settimana."],
-[/questo mese|ultimo mese|ultimi 30/,()=>vai("#s-mese"),"Freschi di questo mese."],
-[/chi ha piu (gold|carte)|classifica (gold|carte)/,()=>casa("scout"),"I più svegli in circolazione."],
-[/documentar|speciali|dietro le quinte/,()=>vai("#s-story"),"Mettiti comodo, qui si va lunghi."],
-[/podcast|intervist|chiacchier/,()=>vai("#s-talk"),"Microfoni accesi."],
-[/archivio (drop|personale)|(miei|mio) drop|drop(pat[oi])? (che ho|da me)/,()=>vai("#mieidrop"),"Tutto quello che hai droppato."],
-[/concert.*(programma|futur|prossim|citta|vicino)|prossim\w* (concert|dat[ae]|live)|bigliett|in programmazione|^(i |tutti i )?concerti$|quando suona/,()=>vai("#concerti"),"Prendi la giacca, si esce."],
-[/\blive\b|concert|dal vivo/,()=>vai("#s-live"),"Senza trucco e senza autotune. Quasi."],
-[/archivio(?!.*(lava|punk|\bemo\b))|tutti i video/,()=>vai("#s-mv"),"Tutto l'anno, in fila."],
-[/\budg\b|underground|(musica|roba) di nicchia/,()=>casa("udg"),"Quella che non passa in radio."],
-[/(mostra|tutt[oiae]|sezione|pagina|archivio).*\blava\b/,()=>vai("#s-lava"),"Tutta la Campania, in fila."],
-[/drop (indietan|lava)(?! music)|drp (indietan|lava)(?! music)|^lava$/,()=>X.enterDrop("#indietano"),""],
-[/lava music|zona lava|(cantanti|artisti|rapper) (napoletan|campan|di napoli)|neomelodic/,()=>vai("#s-lava"),"Tutta la Campania, in fila."],
-[/indietan|indie (napoletan|di napoli)|medaglie d ?oro|discomoneta|psicologi|tripolare|thru collected|scumma ?do ?mar|specchio ?paura|lucky lapolo/,()=>vai("#s-lava/il-giro-di-medaglie-d-oro"),"Una birra a Medaglie d'Oro, idealmente."],
-[/drop ?trap|trap ?drop|drp ?trap/,()=>X.enterDrop("#trap"),""],
-[/trap ?zone|zona trap|sezione trap|^(la )?trap$/,()=>vai("#s-trap"),"Bassi alti, finestrini giù."],
-[/pop ?punk italy|(mostra|tutt[oiae]|sezione|pagina|archivio).*(\bemo\b|punk)/,()=>vai("#s-punk"),"Qui si poga."],
-[/drop ?punk|drp ?punk/,()=>X.enterDrop("#punk"),""],
-[/appena droppat|novita|nuov[ei] uscit|appena uscit|ultime uscite|\bnuov[aie]\b|cosa c e di nuovo|freschi/,()=>vai("#s-new"),"Ancora caldi."],
-[/felpa|cappell|calz|vostr[oa] (merch|magliett)|merch (di |della |del )?(drp|drop|app)/,()=>vai("#merch"),"La roba nostra. Io ci sto benissimo."],
-[/shop|negozio|merch|magliett|vinil|compr/,()=>vai("#negozio"),"Dritto dai negozi degli artisti."],
-[/sponsor|pubblicit|banner|collabor|contatt|scriver?vi/,()=>vai("#sponsor"),"Qui trovi come farti vedere, e il tasto per scriverci."],
-[/album (delle )?(gold|carte)|le (mie )?(gold|carte)|gold card/,()=>vai("#gold"),"L'album. Riempilo."],
-[/\bdiary\b|profilo|il mio (diario|account)/,()=>vai("#diary"),"Casa tua."],
-[/^(drp|drop|il drop|il drp|apri (il )?(drp|drop))$/,()=>X.enterDrop("#drop"),""],
-[/a caso|casual|sorpren|stupisc|random|non so (cosa|che)|decidi tu|fai tu|annoi/,()=>X.enterDrop("#drop"),""]];
-const COME=[ /* domande su come si fa: [riconosci, risposta, tasti] */
-[/gold drop|(vinc|funzion|prend).*cart|carta d oro|carte d oro|\bgold\b|puntat|puntar|scommett/,()=>({t:"Droppa un pezzo, poi nel Diary tocca Gold Drop e punta su chi sta per esplodere. Hai 20 minuti per ripensarci. Se in settimana ci credono in tanti, la carta è tua.",b:[["Vai al Diary",()=>vai("#diary")],["Vedi l'album",()=>vai("#gold"),1]],look:"oro"})],
-[/(come|cosa|che).*(dropp)|tasto droppa|droppare/,()=>({t:"Apri DRP e tocca la goccia su un pezzo che ti gasa. Finisce nel tuo drop della settimana, nel Diary.",b:[["Apri DRP",()=>dentro("#drop")]]})],
-[/\bsegu(i|ire|o|ono|ito|iti) (un |una |gli |i |le |mi |ti )?(utent|amic|gente|person)|(trov|cerc|aggiung).*(amic|gente|utent)|smett.*segu|richiest.*(segu|amic)|\bblocc(are|o|a)\b|chi mi segue|come si segue|follow/,()=>({t:"Nel Diary tocca Trova gente e cerca un nickname. Se accetta vi seguite a vicenda, e lo ritrovi lì con quello che droppa. Per bloccare qualcuno apri il suo Diary, in fondo.",b:[["Vai al Diary",()=>vai("#diary")]]})],
-[/figurin|artisti preferit/,()=>({t:"Gli artisti preferiti stanno nel Diary. Tocca Modifica e scegli i tuoi.",b:[["Vai al Diary",()=>vai("#diary")]]})],
-[/mi piace|cuore|preferit|salvat|salvar|salvo/,()=>({t:"Tocca Salva sotto a un video, o il cuore dentro DRP. Li ritrovi nel Diary.",b:[["I miei mi piace",()=>vai("#diary")]]})],
-[/install|icona|scaric.*app|app.*(telefono|store)|schermata/,()=>({t:/iP(hone|ad|od)/.test(navigator.userAgent)?"In Safari tocca Condividi, poi Aggiungi alla schermata Home.":"Apri il menu del browser e tocca Installa app, o Aggiungi a schermata Home."})],
-[/audio|volume|non si sente|\bmuto\b/,()=>({t:"Se parte muto, tocca il tasto dell'audio in alto. Poi controlla che il telefono non sia in silenzioso."})],
-[/non (parte|funziona|va|carica)|\bbug\b|rotto|si blocca|errore/,()=>({t:"Chiudi e riapri l'app, di solito si sistema. Se è un video, prova Apri su YouTube.",u:"boh",b:[["Segnalalo a noi",()=>vai("#sponsor"),1]]})],
-[/cancell.*(account|dati|profilo)|elimin.*(account|dati|profilo)|privacy/,()=>({t:"Trovi tutto nella pagina della privacy, anche come farti cancellare.",b:[["Apri la privacy",()=>{location.href="privacy.html"}]]})],
-[/\b(login|loggar|accedere|accesso|registrar|iscriver|account)|come entro|entrare/,()=>({t:"Si entra con Google, dal Diary. Così i tuoi video ti seguono su ogni telefono.",b:[["Vai al Diary",()=>vai("#diary")]]})],
-[/nickname|foto profilo|cambi.*(foto|faccia|nome|colore)/,()=>({t:"Nel Diary: tocca la faccia per cambiarla. Nome e colore sono più in basso.",b:[["Vai al Diary",()=>vai("#diary")]]})],
-[/condivid|mandar.*(amic|a un)/,()=>({t:"Apri il video e tocca Condividi. Chi riceve il link lo vede partire qui."})],
-[/scad|365|un anno|quanto (resta|dura)|pezzi vecchi|perche non c e/,()=>({t:"Qui vive solo la musica dell'ultimo anno. Al giorno 366 un pezzo esce, e fa spazio."})],
-[/quant[ie] (video|pezzi|canzoni|contenuti|artisti)/,()=>({t:"Abbastanza da farti fare tardi stasera.",u:"felice"})],
-[/chi (ha (fatto|creato|inventato)|ti ha)|di chi e (l app|drp)|chi c e dietro/,()=>({t:"Luca. Io sono caduto qui dentro e ci sono rimasto."})],
-[/(cos e|cosa e|che cos e|a cosa serve|come funziona) (drp|drop|quest app|l app|questa app|qui)|come funziona$|che musica c e|cosa c e qui/,()=>({t:"Un anno di musica italiana, da guardare. Scorri, droppi quello che ti gasa e ti fai il tuo Diary.",b:[["Fammi fare un giro",giro],["Apri DRP",()=>dentro("#drop"),1]]})]];
-const CHIAC=[
-[/sei (una |un )?(vera )?(ai|ia|intelligenza|robot|bot|chatgpt|umana|vera)|intelligenza artificiale/,()=>({t:"Sono una goccia. Conosco DRP a memoria, ma non sono una vera intelligenza artificiale. Per ora."})],
-[/graffett|clippy|\bword\b/,()=>({t:"La graffetta? Una leggenda. Io però ho il cappuccio.",u:"felice"})],
-[/chi sei|come ti chiami|cosa sei|presentati/,()=>({t:"Droppino. Quello col cappuccio. Dimmi cosa cerchi, ti ci porto.",b:BASE()})],
-[/cosa (sai|puoi) fare|che sai fare|aiut|\bhelp\b|non capisco|come si usa/,()=>({t:"Parlami come a un amico. Tipo: rap triste senza Sayf, sono in macchina di notte, simili a Olly ma meno famosi. Poi aggiusti: più tranquillo, solo nuovi.",b:[["Trovami il pezzo giusto",()=>passo1()],["Una scaletta","fammi una scaletta di mezz'ora"],["Fammi fare un giro",giro]]})],
-[/barzellett|fammi ridere|battuta/,()=>({t:scegli(["Una goccia entra in un bar. Il barista: liscia o gassata? Gasata, sempre.","Ho provato a fare il cantante. Dicevano che ero troppo liquido.","Il mio genere preferito? La trap, ma solo se non perde."]),u:"felice",b:[["Un'altra","barzelletta",1]]})],
-[/ti amo|ti voglio bene|sei (bell|carin|simpatic|fort|grand|brav|un mito)/,()=>({t:"Lo so. Mettiti in fila.",u:"felice"})],
-[/fai schifo|stupid|scem|inutile|idiot|cretin|stronz|vaffan|coglion|merda/,()=>({t:"Scivola via. Sono liquido. Che ascoltiamo?",u:"boh",b:BASE()})],
-[/^(grazie|thx|thanks|top|grande|perfetto|bella|ok|okay|va bene)\b/,()=>({t:scegli(["Quando vuoi.","Dovere di goccia.","Sono qui."]),u:"felice"})],
-[/che (fai|combini)/,()=>({t:"Gocciolo. Tu?",b:BASE()})],
-[/^(ciao|ehi|hey|hei|ue|yo|salve|buongiorno|buonasera|buonanotte|come (stai|va))\b/,()=>({t:scegli(["Ehi. Che cerchiamo?","Eccomi. Dimmi un nome o un umore.","Ciao. Ti serve un pezzo?"]),u:"felice",b:BASE()})]];
-/* il consiglio giusto per l'ora che è */
-const ORA=()=>{const h=new Date().getHours();return h>=5&&h<11?["Per svegliarmi","per svegliarmi"]:h<18&&h>=11?["Per rilassarmi","per rilassarmi"]:h<23&&h>=18?["Per la serata","per la serata"]:["Per la notte","per la notte"]};
-const BASE=()=>[["Trovami il pezzo giusto",()=>passo1()],ORA(),["Dai miei gusti","consigliami un pezzo"],["Una scaletta","fammi una scaletta di mezz'ora"],["Sorprendimi",()=>dentro("#drop"),1]];
-const dentro=h=>{chiudi();X.enterDrop(h)};
+  /* ---------- dove può portarti ---------- */
+  const vai = h => {
+    if (location.hash !== h) location.hash = h;
+  };
+  const casa = (id, poi) => {
+    const w = location.hash && location.hash !== "#home";
+    vai("#home");
+    setTimeout(
+      () => {
+        const e = document.getElementById(id);
+        if (e && !e.hidden) {
+          const y = e.getBoundingClientRect().top + scrollY - 84;
+          scrollTo({ top: y, behavior: fermo ? "auto" : "smooth" });
+        }
+        poi && poi(e);
+      },
+      w ? 120 : 0
+    );
+  };
+  const POSTI = [
+    /* [come lo chiamano, dove, cosa dice Drop] */
+    [/^(a |il |la )?home$|pagina iniziale|torna (a casa|all? inizio)/, () => vai("#home"), "Casa."],
+    [
+      /top ?(50|cinquanta|10|ten|dieci)|classifica(?! (gold|carte))|piu (amat|piaciut)[aei] dell ?anno/,
+      () => vai("#top50"),
+      "I cinquanta videoclip più amati dell'anno."
+    ],
+    [/top ?(5|cinque) regist|regist[ai]|videomaker/, () => vai("#registi"), "Quelli dietro la camera. Finalmente un nome."],
+    [/artisti piu droppati|piu droppat|in crescita|esploden/, () => vai("#droppati"), "Eccoli, i più amati."],
+    [/recension|\bvot[oi]\b|critica/, () => vai("#recensioni"), "Dischi e concerti, coi voti."],
+    [/under ?(30|trenta)|sotto i (30|trenta)/, () => vai("#under30"), "Sotto i trenta e già certificati."],
+    [/nuove proposte|emergent|sconosciut|esordient/, () => vai("#nuove"), "Segnati i nomi adesso, poi dici che li conoscevi prima."],
+    [
+      /\b(uscit[aeio]|uscite|esce|escono|novita|droppat[aeio]?)\b.*\b(oggi|ieri|stanotte)\b|\boggi\b.*\b(uscit[aeio]|esce|novita)\b|\b(uscit[aeio]|esce|escono|novita)\b.*\bsettimana\b|\bsettimana\b.*\b(uscit[aeio]|esce|novita)\b|36 ore|ultime ore|ultimi (7|sette) giorni/,
+      () => vai("#s-settimana"),
+      "Usciti negli ultimi sette giorni."
+    ],
+    [
+      /(\blive\b|concert|dal vivo).*\bmese\b|\bmese\b.*(\blive\b|concert|dal vivo)/,
+      () => vai("#s-livemese"),
+      "Sudore fresco di questo mese."
+    ],
+    [
+      /drop ?news|\bnotizi|(chi|artist\w*).*(e|sono) tornat/,
+      () => {
+        const e = document.getElementById("dnw");
+        if (!e || e.hidden) return vai("#s-settimana");
+        casa("dnw");
+      },
+      "Se torna qualcuno che non usciva da più di un anno lo trovi in cima alla Home. Sennò, le uscite della settimana."
+    ],
+    [/questo mese|ultimo mese|ultimi 30/, () => vai("#s-mese"), "Freschi di questo mese."],
+    [/chi ha piu (gold|carte)|classifica (gold|carte)/, () => casa("scout"), "I più svegli in circolazione."],
+    [/documentar|speciali|dietro le quinte/, () => vai("#s-story"), "Mettiti comodo, qui si va lunghi."],
+    [/podcast|intervist|chiacchier/, () => vai("#s-talk"), "Microfoni accesi."],
+    [/archivio (drop|personale)|(miei|mio) drop|drop(pat[oi])? (che ho|da me)/, () => vai("#mieidrop"), "Tutto quello che hai droppato."],
+    [
+      /concert.*(programma|futur|prossim|citta|vicino)|prossim\w* (concert|dat[ae]|live)|bigliett|in programmazione|^(i |tutti i )?concerti$|quando suona/,
+      () => vai("#concerti"),
+      "Prendi la giacca, si esce."
+    ],
+    [/\blive\b|concert|dal vivo/, () => vai("#s-live"), "Senza trucco e senza autotune. Quasi."],
+    [/archivio(?!.*(lava|punk|\bemo\b))|tutti i video/, () => vai("#s-mv"), "Tutto l'anno, in fila."],
+    [/\budg\b|underground|(musica|roba) di nicchia/, () => casa("udg"), "Quella che non passa in radio."],
+    [/(mostra|tutt[oiae]|sezione|pagina|archivio).*\blava\b/, () => vai("#s-lava"), "Tutta la Campania, in fila."],
+    [/drop (indietan|lava)(?! music)|drp (indietan|lava)(?! music)|^lava$/, () => X.enterDrop("#indietano"), ""],
+    [
+      /lava music|zona lava|(cantanti|artisti|rapper) (napoletan|campan|di napoli)|neomelodic/,
+      () => vai("#s-lava"),
+      "Tutta la Campania, in fila."
+    ],
+    [
+      /indietan|indie (napoletan|di napoli)|medaglie d ?oro|discomoneta|psicologi|tripolare|thru collected|scumma ?do ?mar|specchio ?paura|lucky lapolo/,
+      () => vai("#s-lava/il-giro-di-medaglie-d-oro"),
+      "Una birra a Medaglie d'Oro, idealmente."
+    ],
+    [/drop ?trap|trap ?drop|drp ?trap/, () => X.enterDrop("#trap"), ""],
+    [/trap ?zone|zona trap|sezione trap|^(la )?trap$/, () => vai("#s-trap"), "Bassi alti, finestrini giù."],
+    [/pop ?punk italy|(mostra|tutt[oiae]|sezione|pagina|archivio).*(\bemo\b|punk)/, () => vai("#s-punk"), "Qui si poga."],
+    [/drop ?punk|drp ?punk/, () => X.enterDrop("#punk"), ""],
+    [
+      /appena droppat|novita|nuov[ei] uscit|appena uscit|ultime uscite|\bnuov[aie]\b|cosa c e di nuovo|freschi/,
+      () => vai("#s-new"),
+      "Ancora caldi."
+    ],
+    [
+      /felpa|cappell|calz|vostr[oa] (merch|magliett)|merch (di |della |del )?(drp|drop|app)/,
+      () => vai("#merch"),
+      "La roba nostra. Io ci sto benissimo."
+    ],
+    [/shop|negozio|merch|magliett|vinil|compr/, () => vai("#negozio"), "Dritto dai negozi degli artisti."],
+    [
+      /sponsor|pubblicit|banner|collabor|contatt|scriver?vi/,
+      () => vai("#sponsor"),
+      "Qui trovi come farti vedere, e il tasto per scriverci."
+    ],
+    [/album (delle )?(gold|carte)|le (mie )?(gold|carte)|gold card/, () => vai("#gold"), "L'album. Riempilo."],
+    [/\bdiary\b|profilo|il mio (diario|account)/, () => vai("#diary"), "Casa tua."],
+    [/^(drp|drop|il drop|il drp|apri (il )?(drp|drop))$/, () => X.enterDrop("#drop"), ""],
+    [/a caso|casual|sorpren|stupisc|random|non so (cosa|che)|decidi tu|fai tu|annoi/, () => X.enterDrop("#drop"), ""]
+  ];
+  const COME = [
+    /* domande su come si fa: [riconosci, risposta, tasti] */
+    [
+      /gold drop|(vinc|funzion|prend).*cart|carta d oro|carte d oro|\bgold\b|puntat|puntar|scommett/,
+      () => ({
+        t: "Droppa un pezzo, poi nel Diary tocca Gold Drop e punta su chi sta per esplodere. Hai 20 minuti per ripensarci. Se in settimana ci credono in tanti, la carta è tua.",
+        b: [
+          ["Vai al Diary", () => vai("#diary")],
+          ["Vedi l'album", () => vai("#gold"), 1]
+        ],
+        look: "oro"
+      })
+    ],
+    [
+      /(come|cosa|che).*(dropp)|tasto droppa|droppare/,
+      () => ({
+        t: "Apri DRP e tocca la goccia su un pezzo che ti gasa. Finisce nel tuo drop della settimana, nel Diary.",
+        b: [["Apri DRP", () => dentro("#drop")]]
+      })
+    ],
+    [
+      /\bsegu(i|ire|o|ono|ito|iti) (un |una |gli |i |le |mi |ti )?(utent|amic|gente|person)|(trov|cerc|aggiung).*(amic|gente|utent)|smett.*segu|richiest.*(segu|amic)|\bblocc(are|o|a)\b|chi mi segue|come si segue|follow/,
+      () => ({
+        t: "Nel Diary tocca Trova gente e cerca un nickname. Se accetta vi seguite a vicenda, e lo ritrovi lì con quello che droppa. Per bloccare qualcuno apri il suo Diary, in fondo.",
+        b: [["Vai al Diary", () => vai("#diary")]]
+      })
+    ],
+    [
+      /figurin|artisti preferit/,
+      () => ({ t: "Gli artisti preferiti stanno nel Diary. Tocca Modifica e scegli i tuoi.", b: [["Vai al Diary", () => vai("#diary")]] })
+    ],
+    [
+      /mi piace|cuore|preferit|salvat|salvar|salvo/,
+      () => ({
+        t: "Tocca Salva sotto a un video, o il cuore dentro DRP. Li ritrovi nel Diary.",
+        b: [["I miei mi piace", () => vai("#diary")]]
+      })
+    ],
+    [
+      /install|icona|scaric.*app|app.*(telefono|store)|schermata/,
+      () => ({
+        t: /iP(hone|ad|od)/.test(navigator.userAgent)
+          ? "In Safari tocca Condividi, poi Aggiungi alla schermata Home."
+          : "Apri il menu del browser e tocca Installa app, o Aggiungi a schermata Home."
+      })
+    ],
+    [
+      /audio|volume|non si sente|\bmuto\b/,
+      () => ({ t: "Se parte muto, tocca il tasto dell'audio in alto. Poi controlla che il telefono non sia in silenzioso." })
+    ],
+    [
+      /non (parte|funziona|va|carica)|\bbug\b|rotto|si blocca|errore/,
+      () => ({
+        t: "Chiudi e riapri l'app, di solito si sistema. Se è un video, prova Apri su YouTube.",
+        u: "boh",
+        b: [["Segnalalo a noi", () => vai("#sponsor"), 1]]
+      })
+    ],
+    [
+      /cancell.*(account|dati|profilo)|elimin.*(account|dati|profilo)|privacy/,
+      () => ({
+        t: "Trovi tutto nella pagina della privacy, anche come farti cancellare.",
+        b: [
+          [
+            "Apri la privacy",
+            () => {
+              location.href = "privacy.html";
+            }
+          ]
+        ]
+      })
+    ],
+    [
+      /\b(login|loggar|accedere|accesso|registrar|iscriver|account)|come entro|entrare/,
+      () => ({
+        t: "Si entra con Google, dal Diary. Così i tuoi video ti seguono su ogni telefono.",
+        b: [["Vai al Diary", () => vai("#diary")]]
+      })
+    ],
+    [
+      /nickname|foto profilo|cambi.*(foto|faccia|nome|colore)/,
+      () => ({
+        t: "Nel Diary: tocca la faccia per cambiarla. Nome e colore sono più in basso.",
+        b: [["Vai al Diary", () => vai("#diary")]]
+      })
+    ],
+    [/condivid|mandar.*(amic|a un)/, () => ({ t: "Apri il video e tocca Condividi. Chi riceve il link lo vede partire qui." })],
+    [
+      /scad|365|un anno|quanto (resta|dura)|pezzi vecchi|perche non c e/,
+      () => ({ t: "Qui vive solo la musica dell'ultimo anno. Al giorno 366 un pezzo esce, e fa spazio." })
+    ],
+    [/quant[ie] (video|pezzi|canzoni|contenuti|artisti)/, () => ({ t: "Abbastanza da farti fare tardi stasera.", u: "felice" })],
+    [
+      /chi (ha (fatto|creato|inventato)|ti ha)|di chi e (l app|drp)|chi c e dietro/,
+      () => ({ t: "Luca. Io sono caduto qui dentro e ci sono rimasto." })
+    ],
+    [
+      /(cos e|cosa e|che cos e|a cosa serve|come funziona) (drp|drop|quest app|l app|questa app|qui)|come funziona$|che musica c e|cosa c e qui/,
+      () => ({
+        t: "Un anno di musica italiana, da guardare. Scorri, droppi quello che ti gasa e ti fai il tuo Diary.",
+        b: [
+          ["Fammi fare un giro", giro],
+          ["Apri DRP", () => dentro("#drop"), 1]
+        ]
+      })
+    ]
+  ];
+  const CHIAC = [
+    [
+      /sei (una |un )?(vera )?(ai|ia|intelligenza|robot|bot|chatgpt|umana|vera)|intelligenza artificiale/,
+      () => ({ t: "Sono una goccia. Conosco DRP a memoria, ma non sono una vera intelligenza artificiale. Per ora." })
+    ],
+    [/graffett|clippy|\bword\b/, () => ({ t: "La graffetta? Una leggenda. Io però ho il cappuccio.", u: "felice" })],
+    [
+      /chi sei|come ti chiami|cosa sei|presentati/,
+      () => ({ t: "Droppino. Quello col cappuccio. Dimmi cosa cerchi, ti ci porto.", b: BASE() })
+    ],
+    [
+      /cosa (sai|puoi) fare|che sai fare|aiut|\bhelp\b|non capisco|come si usa/,
+      () => ({
+        t: "Parlami come a un amico. Tipo: rap triste senza Sayf, sono in macchina di notte, simili a Olly ma meno famosi. Poi aggiusti: più tranquillo, solo nuovi.",
+        b: [
+          ["Trovami il pezzo giusto", () => passo1()],
+          ["Una scaletta", "fammi una scaletta di mezz'ora"],
+          ["Fammi fare un giro", giro]
+        ]
+      })
+    ],
+    [
+      /barzellett|fammi ridere|battuta/,
+      () => ({
+        t: scegli([
+          "Una goccia entra in un bar. Il barista: liscia o gassata? Gasata, sempre.",
+          "Ho provato a fare il cantante. Dicevano che ero troppo liquido.",
+          "Il mio genere preferito? La trap, ma solo se non perde."
+        ]),
+        u: "felice",
+        b: [["Un'altra", "barzelletta", 1]]
+      })
+    ],
+    [/ti amo|ti voglio bene|sei (bell|carin|simpatic|fort|grand|brav|un mito)/, () => ({ t: "Lo so. Mettiti in fila.", u: "felice" })],
+    [
+      /fai schifo|stupid|scem|inutile|idiot|cretin|stronz|vaffan|coglion|merda/,
+      () => ({ t: "Scivola via. Sono liquido. Che ascoltiamo?", u: "boh", b: BASE() })
+    ],
+    [
+      /^(grazie|thx|thanks|top|grande|perfetto|bella|ok|okay|va bene)\b/,
+      () => ({ t: scegli(["Quando vuoi.", "Dovere di goccia.", "Sono qui."]), u: "felice" })
+    ],
+    [/che (fai|combini)/, () => ({ t: "Gocciolo. Tu?", b: BASE() })],
+    [
+      /^(ciao|ehi|hey|hei|ue|yo|salve|buongiorno|buonasera|buonanotte|come (stai|va))\b/,
+      () => ({
+        t: scegli(["Ehi. Che cerchiamo?", "Eccomi. Dimmi un nome o un umore.", "Ciao. Ti serve un pezzo?"]),
+        u: "felice",
+        b: BASE()
+      })
+    ]
+  ];
+  /* il consiglio giusto per l'ora che è */
+  const ORA = () => {
+    const h = new Date().getHours();
+    return h >= 5 && h < 11
+      ? ["Per svegliarmi", "per svegliarmi"]
+      : h < 18 && h >= 11
+        ? ["Per rilassarmi", "per rilassarmi"]
+        : h < 23 && h >= 18
+          ? ["Per la serata", "per la serata"]
+          : ["Per la notte", "per la notte"];
+  };
+  const BASE = () => [
+    ["Trovami il pezzo giusto", () => passo1()],
+    ORA(),
+    ["Dai miei gusti", "consigliami un pezzo"],
+    ["Una scaletta", "fammi una scaletta di mezz'ora"],
+    ["Sorprendimi", () => dentro("#drop"), 1]
+  ];
+  const dentro = h => {
+    chiudi();
+    X.enterDrop(h);
+  };
 
-/* ---------- capire cosa cerca ---------- */
-const MES=["gennaio","febbraio","marzo","aprile","maggio","giugno","luglio","agosto","settembre","ottobre","novembre","dicembre"];
-const VUOTE=new Set("il lo la i gli le l un uno una di del dello della dei degli delle da dal dalla in nel nella su con per a ad al alla e o che chi cosa mi me ti ci si c d s è sono ho hai vorrei voglio cerco cerca cercami trova trovami fammi dammi dimmi metti mettimi suona apri vai portami porta mostrami mostra vedere sentire ascoltare senti ascolta guardare guarda qualcosa qualche pezzo pezzi canzone canzoni video videoclip clip musica brano brani artista artisti roba tutto tutti tutte altro ancora simile simili tipo come piu meglio miglior migliori migliore bello bella belle belli forte forti genere consigli consiglia consigliami consiglio quale quali quando uscito uscita esce girato gira regista diretto anno mese questo questa quello c'è ce puoi per favore pls bro drop goccia intervista live ultimo ultima famoso famosi solo".split(" "));
-const dist=(a,b)=>{if(Math.abs(a.length-b.length)>2)return 9;let p=[...Array(b.length+1).keys()];for(let i=1;i<=a.length;i++){const c=[i];for(let j=1;j<=b.length;j++)c[j]=Math.min(p[j]+1,c[j-1]+1,p[j-1]+(a[i-1]===b[j-1]?0:1));p=c}return p[b.length]};
-const quasi=(a,b)=>a.length>4&&b.length>3&&a[0]===b[0]&&dist(a,b)<=(a.length>7?2:1);
-/* nomi che sono anche parole di tutti i giorni: valgono solo se scritti da soli o dopo "di" */
-const COMUNI=new Set("alfa ultimo settembre promessa cosmo petit clara emma settimana luna blanco astro gaia plant".split(" "));
-let nomi=null,nomiN=-1;const NOMI=()=>{const L=tutti();if(nomi&&nomiN===L.length)return nomi;nomiN=L.length;const m=new Map();L.forEach(v=>v[2].split(/\s*(?:,|&|\+|\bfeat\.?)\s*/).forEach(a=>{const k=nz(a);if(k.length>1){if(!m.has(k))m.set(k,{n:a,v:[]});m.get(k).v.push(v)}}));return nomi=m};
-const tutti=()=>X.DV().concat(X.VA()),perMi=L=>[...new Set(L)].sort(X.piu),veri=L=>X.girati(L).filter(v=>v[5]!=="short");
-const artisti=n=>{const s=" "+n+" ",out=[];/* "22 simba", "kidyugi" */const u=n.replace(/ /g,"");if(u.length>4&&!NOMI().has(n))for(const [k,o] of NOMI())if(k.replace(/ /g,"")===u)return [o];
-/* "usciti a settembre" è il mese, non il cantante */if(MESE.test(n))return [];let r=s;[...NOMI().entries()].sort((a,b)=>b[0].length-a[0].length).forEach(([k,o])=>{const i=r.indexOf(" "+k+" ");if(i<0)return;if((COMUNI.has(k)||VUOTE.has(k))&&n!==k&&!new RegExp("(^| )(di|da|con|artista|cantante|metti|apri|cerca) "+k+"( |$)").test(n))return;out.push(o);r=r.slice(0,i)+" | "+r.slice(i+k.length+2)});if(out.length)return out;
-const W=n.split(" ").filter(w=>!VUOTE.has(w)),c=W.join(" ");if(c.length<4)return [];let best=null,bd=9;NOMI().forEach((o,k)=>{for(const p of new Set([c,...W])){if(!quasi(p,k))continue;const d=dist(p,k);if(d<bd||(d===bd&&o.v.length>best.v.length)){bd=d;best=o}}});return best?[Object.assign({quasi:true},best)]:[]};
-const MESE=new RegExp("(usci|nov|video|pezz|canzon|music|\\b(a|ad|in)\\b).*\\b("+MES.join("|")+")\\b");const PAG=4;
-const elenco=(t,L,x={})=>{L=perMi(L);const P=x.pag||PAG,f=(da,t)=>{const o={t,v:L.slice(da,da+P),b:[...(x.b||[])],look:x.look||"musica",u:da?"":x.u};o.v.forEach(v=>detti.add(v[0]));resto=L.length>da+P?()=>f(da+P,"Altri."):null;if(resto)o.b.push(["Altri",()=>{const r=resto&&resto();if(r)mostra(r)},1]);return o};return f(0,t)};
-const mostra=r=>{look(r.look);parla(r)};
-const uscita=v=>{const p=v[15].split("-");return (+p[2]===1?"primo":+p[2])+" "+MES[+p[1]-1]+" "+p[0]},il=v=>/^(8|11) /.test(uscita(v))?"l'":"il ";
-/* ---------- il gusto di Drop ----------
+  /* ---------- capire cosa cerca ---------- */
+  const MES = [
+    "gennaio",
+    "febbraio",
+    "marzo",
+    "aprile",
+    "maggio",
+    "giugno",
+    "luglio",
+    "agosto",
+    "settembre",
+    "ottobre",
+    "novembre",
+    "dicembre"
+  ];
+  const VUOTE = new Set(
+    "il lo la i gli le l un uno una di del dello della dei degli delle da dal dalla in nel nella su con per a ad al alla e o che chi cosa mi me ti ci si c d s è sono ho hai vorrei voglio cerco cerca cercami trova trovami fammi dammi dimmi metti mettimi suona apri vai portami porta mostrami mostra vedere sentire ascoltare senti ascolta guardare guarda qualcosa qualche pezzo pezzi canzone canzoni video videoclip clip musica brano brani artista artisti roba tutto tutti tutte altro ancora simile simili tipo come piu meglio miglior migliori migliore bello bella belle belli forte forti genere consigli consiglia consigliami consiglio quale quali quando uscito uscita esce girato gira regista diretto anno mese questo questa quello c'è ce puoi per favore pls bro drop goccia intervista live ultimo ultima famoso famosi solo".split(
+      " "
+    )
+  );
+  const dist = (a, b) => {
+    if (Math.abs(a.length - b.length) > 2) return 9;
+    let p = [...Array(b.length + 1).keys()];
+    for (let i = 1; i <= a.length; i++) {
+      const c = [i];
+      for (let j = 1; j <= b.length; j++) c[j] = Math.min(p[j] + 1, c[j - 1] + 1, p[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+      p = c;
+    }
+    return p[b.length];
+  };
+  const quasi = (a, b) => a.length > 4 && b.length > 3 && a[0] === b[0] && dist(a, b) <= (a.length > 7 ? 2 : 1);
+  /* nomi che sono anche parole di tutti i giorni: valgono solo se scritti da soli o dopo "di" */
+  const COMUNI = new Set("alfa ultimo settembre promessa cosmo petit clara emma settimana luna blanco astro gaia plant".split(" "));
+  let nomi = null,
+    nomiN = -1;
+  const NOMI = () => {
+    const L = tutti();
+    if (nomi && nomiN === L.length) return nomi;
+    nomiN = L.length;
+    const m = new Map();
+    L.forEach(v =>
+      v[2].split(/\s*(?:,|&|\+|\bfeat\.?)\s*/).forEach(a => {
+        const k = nz(a);
+        if (k.length > 1) {
+          if (!m.has(k)) m.set(k, { n: a, v: [] });
+          m.get(k).v.push(v);
+        }
+      })
+    );
+    return (nomi = m);
+  };
+  const tutti = () => X.DV().concat(X.VA()),
+    perMi = L => [...new Set(L)].sort(X.piu),
+    veri = L => X.girati(L).filter(v => v[5] !== "short");
+  const artisti = n => {
+    const s = " " + n + " ",
+      out = [];
+    /* "22 simba", "kidyugi" */ const u = n.replace(/ /g, "");
+    if (u.length > 4 && !NOMI().has(n)) for (const [k, o] of NOMI()) if (k.replace(/ /g, "") === u) return [o];
+    /* "usciti a settembre" è il mese, non il cantante */ if (MESE.test(n)) return [];
+    let r = s;
+    [...NOMI().entries()]
+      .sort((a, b) => b[0].length - a[0].length)
+      .forEach(([k, o]) => {
+        const i = r.indexOf(" " + k + " ");
+        if (i < 0) return;
+        if (
+          (COMUNI.has(k) || VUOTE.has(k)) &&
+          n !== k &&
+          !new RegExp("(^| )(di|da|con|artista|cantante|metti|apri|cerca) " + k + "( |$)").test(n)
+        )
+          return;
+        out.push(o);
+        r = r.slice(0, i) + " | " + r.slice(i + k.length + 2);
+      });
+    if (out.length) return out;
+    const W = n.split(" ").filter(w => !VUOTE.has(w)),
+      c = W.join(" ");
+    if (c.length < 4) return [];
+    let best = null,
+      bd = 9;
+    NOMI().forEach((o, k) => {
+      for (const p of new Set([c, ...W])) {
+        if (!quasi(p, k)) continue;
+        const d = dist(p, k);
+        if (d < bd || (d === bd && o.v.length > best.v.length)) {
+          bd = d;
+          best = o;
+        }
+      }
+    });
+    return best ? [Object.assign({ quasi: true }, best)] : [];
+  };
+  const MESE = new RegExp("(usci|nov|video|pezz|canzon|music|\\b(a|ad|in)\\b).*\\b(" + MES.join("|") + ")\\b");
+  const PAG = 4;
+  const elenco = (t, L, x = {}) => {
+    L = perMi(L);
+    const P = x.pag || PAG,
+      f = (da, t) => {
+        const o = { t, v: L.slice(da, da + P), b: [...(x.b || [])], look: x.look || "musica", u: da ? "" : x.u };
+        o.v.forEach(v => detti.add(v[0]));
+        resto = L.length > da + P ? () => f(da + P, "Altri.") : null;
+        if (resto)
+          o.b.push([
+            "Altri",
+            () => {
+              const r = resto && resto();
+              if (r) mostra(r);
+            },
+            1
+          ]);
+        return o;
+      };
+    return f(0, t);
+  };
+  const mostra = r => {
+    look(r.look);
+    parla(r);
+  };
+  const uscita = v => {
+      const p = v[15].split("-");
+      return (+p[2] === 1 ? "primo" : +p[2]) + " " + MES[+p[1] - 1] + " " + p[0];
+    },
+    il = v => (/^(8|11) /.test(uscita(v)) ? "l'" : "il ");
+  /* ---------- il gusto di Drop ----------
    Ogni artista ha i suoi umori, scelti a orecchio; chi non c'è prende quelli del genere, quindi anche i pezzi aggiunti in automatico sono coperti.
    C carico, F festa, T triste, A amore, N notte, R relax, S sole, P pogo */
-const UMART={
-C:"22simba|night skinny|18k|geolier|latrelle|macello|kid yugi|salmo|lil kvneki|flaco g|nerissima serpe|low red|diss gacha|niky savage|mambolosco|faneto|over lapa|vale pain|rondodasosa|capo plaza|welo|shiva|marracash|artie 5ive|baby gang|side baby|neima ezza|paky|noyz narcos|simba la rue|tony effe|rasty kilo|icy subzero|gue|glocky|tony boy|massimo pericolo|j lord|lele blade|mv killa|vale lambo|young hash|vegas jones|duke montana|dani faiv|axos|ensi|il ghost|rhove|anna|vaz te|popa|wayne|villabanks",
-F:"anna|dargen d amico|samurai jay|ditonellapiaga|gabry ponte|meduza|mind enterprises|sfera ebbasta|tony effe|rhove|shade|capo plaza|villabanks|sayf|tonypitony|clap clap|jovanotti|i patagarri|talco|bekkeria|vinnie marakas|rondodasosa|immanuel casto|benji e fede|mida|epoque|plant",
-T:"madame|ultimo|blanco|sangiovanni|angelina mango|eddie brock|michele bravi|chiello|mr rain|francesca michielin|angelica bove|nicolo filippucci|enrico nigiotti|fabrizio moro|santi francesi|gazzelle|ariete|frah quintale|mobrici|giuse the lizia|emma nolde|lamante|tredici pietro|nayt|ernia|drast|fudasca|naska|fasma|motta|fulminacci|aka 7even|senza cri|tancredi|martina attili|irama|leon faun|prima stanza a destra",
-A:"olly|ultimo|alfa|elisa|eddie brock|bresh|blanco|sangiovanni|samurai jay|aka 7even|mida|gaia|sarah toscano|frah quintale|gazzelle|fulminacci|luche|andrea sannino|enrico nigiotti|jovanotti|nicolo filippucci|irama|rkomi|giuse the lizia|mr rain|santi francesi|pinguini tattici nucleari|cesare cremonini",
-N:"mace|venerus|rkomi|tedua|sick luke|sfera ebbasta|side baby|izi|chiello|frah quintale|blanco|night skinny|prima stanza a destra|ernia|shablo|luche|marracash|tony boy|fudasca|birthh|drast|laila al habash|nayt|gue|juli|madame|yung snapp|thru collected|idua",
-R:"mace|birthh|venerus|bresh|fulminacci|lucio corsi|marco castello|mellow mood|koralle|davide shorty|frah quintale|emma nolde|motta|chiara civello|giorgio conte|vinicio capossela|cookin soul|willie peyote|eugenio in via di gioia|laila al habash|giulia mei|umarell|gaia|elisa|shablo|prima stanza a destra",
-S:"pinguini tattici nucleari|olly|sayf|alfa|jovanotti|i patagarri|ditonellapiaga|lucio corsi|eugenio in via di gioia|gaia|bresh|tonypitony|shade|benji e fede|max pezzali|cesare cremonini|angelina mango|mida|bekkeria|marco castello|clara|sarah toscano|sangiovanni|mellow mood|dargen d amico",
-P:"wel|millefiori|saphe|cara calma|the last confidence|feelbacks|fiks|still not monday|scraffs|talco|los fastidios|kid lost|naska|sunset radio"};
-const UMGEN={Rap:"C",Pop:"S",Indie:"R",Indietano:"RN",Cantautori:"TR",Rock:"P","Pop-Punk":"PT",Dance:"F"};
-/* parole nel titolo che dicono l'umore da sole */
-const UMTIT={A:/\b(amore|amarti|amarsi|ti amo|innamorat\w*|baci\w*|abbracci\w*|love)\b/,N:/\b(notte|notti|notturn\w*|luna|midnight|night|insonnia|stelle)\b/,T:/\b(lacrim\w*|pian(gi|go|gere|to)|addio|mi manchi|senza (di )?te|dolore|male|nostalgia|cicatric\w*|pioggia|solitudine)\b/,S:/\b(sole|estate|mare|summer|felic\w*|vacanz\w*)\b/,F:/\b(festa|party|ball\w*|dance|disco|club|sabato)\b/,C:/\b(guerra|rabbia|gang|savage|violen\w*|killer|spacc\w*)\b/};
-const umA={};Object.entries(UMART).forEach(([u,l])=>l.split("|").forEach(a=>umA[a]=(umA[a]||"")+u));
-/* come li chiede la gente: [umore, parole, frasi di Drop, etichetta] */
-const UM=[["P",/\bpog\w*|fare casino|urlare|sfogar|spaccare tutto|saltare/,["Qui si poga.","Alza e scusati coi vicini."],"da pogo"],
-["T",/\btrist|piang|malincon|depress|lasciat[oa]|mollat[oa]|\bla mia ex\b|\bil mio ex\b|rottura|spezzat|delus|mi manca|nostalg|giu di (morale|corda)|giornata (brutta|storta|no|di merda|pesante)|brutta giornata|solitudin|mi sento sol[oa]|\bpiogg|\bpiove|\bgiu\b/,["Luci basse. Fanno male, ma bene.","Stasera si sta così. Ti tengo compagnia."],"tristi"],
-["A",/\bamore\b|innamorat|romantic|fidanzat|\bcrush\b|san valentino|appuntamento|\bbaci|dedicar|dedica\b|per (lei|lui)\b|(ragazz[oa]|tip[oa]) che mi piace|\bdolc[ei]\b/,["Da mandare a chi sai tu.","Roba di cuore, senza zucchero in più."],"d'amore"],
-["R",/tranquill|rilass|\bchill|\bcalm|\bstudi(o|are|ando)\b|concentr|\blegger[ei]\b|\bdorm|addormentar|\bsonno|sottofondo|cucin|\blavor(o|are|ando)\b|\bdomenica|\bcaffe\b|\bin pace\b|lent[aei]\b|soft/,["Tranquilli, ma non troppo.","Volume a metà e testa libera."],"tranquilli"],
-["N",/\bnott(e|i|urn\w*)\b|insonn|non dormo|\bguid(o|are|ando)\b|\bmacchina\b|\bauto\b|autostrad|\bviaggi|\btreno\b|\btardi\b/,["Finestrino giù, il resto lo fanno loro.","Roba da dopo mezzanotte."],"da notte"],
-["F",/\bfest[ae]\b|ballar|\bballo|discotec|\bparty|aperitiv|\bserata\b|stasera|sabato|\bamici\b|scatenar|compleanno|capodanno|casa di/,["Sposta il tavolo.","Con questi non si sta seduti."],"da festa"],
-["S",/allegr|\bfelic|\bsole\b|solare|\bestat|estiv|\bmare\b|spiagg|buon ?umore|svegli|mattin|\bdoccia\b|positiv|spensierat|vacanz|leggerezza/,["Da cantare a voce alta.","Finestre aperte, si parte."],"allegri"],
-["C",/cattiv|incazz|arrabbi|\brabbia|\bcaric|palestra|allena|\bpesi\b|gasa(r|t|nt)|adrenalin|\bcorr(o|endo|ere)\b|\bcorsa\b|motivaz|aggressiv|pesant[ei]|\bcattiv|partita|\benergi/,["Alza.","Questi ti fanno fare un'altra serie.","Zero carezze."],"cattivi"]];
-const GEN=[["Pop-Punk",/pop ?punk|\bpunk\b|\bemo\b/,"Qui si poga."],["Rap",/\brap\b|\brapper\b|\btrap\b|\bdrill\b|hip ?hop/,"Alza."],["Dance",/\bdance\b|elettronic|\bhouse\b|\btechno\b/,"Sposta il tavolo."],["Indietano",/indietan/,"Una birra a Medaglie d'Oro, idealmente."],["Indie",/\bindie\b/,"Tranquilli, ma non troppo."],["Cantautori",/cantautor|\bpoetic/,"Luci basse."],["Rock",/\brock\b|chitarr/,"Chitarre vere."],["Pop",/\bpop\b/,"Da cantare in macchina."]];
-/* domande sull'app: non sono richieste di musica */
-const GUIDA=/condivid|mandar|install|\bscaric|account|\blogin|\bgold\b|gold drop|droppar|sponsor|\bshop|merch|negozio|magliett|vinil|felp|funzion|come (si|faccio|posso)|non (si )?(carica|sente|va|parte)|barzellett|nickname|foto profilo|privacy|chi ha piu|nuove proposte|drp|drop ?punk|quanti|cassetta|figurin|testo di|regist|girato|diretto/;
-const nomiDi=v=>v[2].split(/\s*(?:,|&|\+|\bfeat\.?)\s*/).map(nz).filter(Boolean),GG=v=>(Date.now()-new Date(v[15]+"T00:00"))/864e5;
-const umDi=(v,u)=>{const N=nomiDi(v),a=N.filter(k=>(umA[k]||"").includes(u)).length,noti=N.some(k=>umA[k]);return (UMTIT[u]&&UMTIT[u].test(nz(v[1]))?3:0)+(a?a===N.length?3:2:0)+(!noti&&(UMGEN[v[10]]||"").includes(u)?1.5:noti&&(UMGEN[v[10]]||"").includes(u)?.6:0)};
-let CT=null,coda=[];const detti=new Set();
+  const UMART = {
+    C: "22simba|night skinny|18k|geolier|latrelle|macello|kid yugi|salmo|lil kvneki|flaco g|nerissima serpe|low red|diss gacha|niky savage|mambolosco|faneto|over lapa|vale pain|rondodasosa|capo plaza|welo|shiva|marracash|artie 5ive|baby gang|side baby|neima ezza|paky|noyz narcos|simba la rue|tony effe|rasty kilo|icy subzero|gue|glocky|tony boy|massimo pericolo|j lord|lele blade|mv killa|vale lambo|young hash|vegas jones|duke montana|dani faiv|axos|ensi|il ghost|rhove|anna|vaz te|popa|wayne|villabanks",
+    F: "anna|dargen d amico|samurai jay|ditonellapiaga|gabry ponte|meduza|mind enterprises|sfera ebbasta|tony effe|rhove|shade|capo plaza|villabanks|sayf|tonypitony|clap clap|jovanotti|i patagarri|talco|bekkeria|vinnie marakas|rondodasosa|immanuel casto|benji e fede|mida|epoque|plant",
+    T: "madame|ultimo|blanco|sangiovanni|angelina mango|eddie brock|michele bravi|chiello|mr rain|francesca michielin|angelica bove|nicolo filippucci|enrico nigiotti|fabrizio moro|santi francesi|gazzelle|ariete|frah quintale|mobrici|giuse the lizia|emma nolde|lamante|tredici pietro|nayt|ernia|drast|fudasca|naska|fasma|motta|fulminacci|aka 7even|senza cri|tancredi|martina attili|irama|leon faun|prima stanza a destra",
+    A: "olly|ultimo|alfa|elisa|eddie brock|bresh|blanco|sangiovanni|samurai jay|aka 7even|mida|gaia|sarah toscano|frah quintale|gazzelle|fulminacci|luche|andrea sannino|enrico nigiotti|jovanotti|nicolo filippucci|irama|rkomi|giuse the lizia|mr rain|santi francesi|pinguini tattici nucleari|cesare cremonini",
+    N: "mace|venerus|rkomi|tedua|sick luke|sfera ebbasta|side baby|izi|chiello|frah quintale|blanco|night skinny|prima stanza a destra|ernia|shablo|luche|marracash|tony boy|fudasca|birthh|drast|laila al habash|nayt|gue|juli|madame|yung snapp|thru collected|idua",
+    R: "mace|birthh|venerus|bresh|fulminacci|lucio corsi|marco castello|mellow mood|koralle|davide shorty|frah quintale|emma nolde|motta|chiara civello|giorgio conte|vinicio capossela|cookin soul|willie peyote|eugenio in via di gioia|laila al habash|giulia mei|umarell|gaia|elisa|shablo|prima stanza a destra",
+    S: "pinguini tattici nucleari|olly|sayf|alfa|jovanotti|i patagarri|ditonellapiaga|lucio corsi|eugenio in via di gioia|gaia|bresh|tonypitony|shade|benji e fede|max pezzali|cesare cremonini|angelina mango|mida|bekkeria|marco castello|clara|sarah toscano|sangiovanni|mellow mood|dargen d amico",
+    P: "wel|millefiori|saphe|cara calma|the last confidence|feelbacks|fiks|still not monday|scraffs|talco|los fastidios|kid lost|naska|sunset radio"
+  };
+  const UMGEN = { Rap: "C", Pop: "S", Indie: "R", Indietano: "RN", Cantautori: "TR", Rock: "P", "Pop-Punk": "PT", Dance: "F" };
+  /* parole nel titolo che dicono l'umore da sole */
+  const UMTIT = {
+    A: /\b(amore|amarti|amarsi|ti amo|innamorat\w*|baci\w*|abbracci\w*|love)\b/,
+    N: /\b(notte|notti|notturn\w*|luna|midnight|night|insonnia|stelle)\b/,
+    T: /\b(lacrim\w*|pian(gi|go|gere|to)|addio|mi manchi|senza (di )?te|dolore|male|nostalgia|cicatric\w*|pioggia|solitudine)\b/,
+    S: /\b(sole|estate|mare|summer|felic\w*|vacanz\w*)\b/,
+    F: /\b(festa|party|ball\w*|dance|disco|club|sabato)\b/,
+    C: /\b(guerra|rabbia|gang|savage|violen\w*|killer|spacc\w*)\b/
+  };
+  const umA = {};
+  Object.entries(UMART).forEach(([u, l]) => l.split("|").forEach(a => (umA[a] = (umA[a] || "") + u)));
+  /* come li chiede la gente: [umore, parole, frasi di Drop, etichetta] */
+  const UM = [
+    ["P", /\bpog\w*|fare casino|urlare|sfogar|spaccare tutto|saltare/, ["Qui si poga.", "Alza e scusati coi vicini."], "da pogo"],
+    [
+      "T",
+      /\btrist|piang|malincon|depress|lasciat[oa]|mollat[oa]|\bla mia ex\b|\bil mio ex\b|rottura|spezzat|delus|mi manca|nostalg|giu di (morale|corda)|giornata (brutta|storta|no|di merda|pesante)|brutta giornata|solitudin|mi sento sol[oa]|\bpiogg|\bpiove|\bgiu\b/,
+      ["Luci basse. Fanno male, ma bene.", "Stasera si sta così. Ti tengo compagnia."],
+      "tristi"
+    ],
+    [
+      "A",
+      /\bamore\b|innamorat|romantic|fidanzat|\bcrush\b|san valentino|appuntamento|\bbaci|dedicar|dedica\b|per (lei|lui)\b|(ragazz[oa]|tip[oa]) che mi piace|\bdolc[ei]\b/,
+      ["Da mandare a chi sai tu.", "Roba di cuore, senza zucchero in più."],
+      "d'amore"
+    ],
+    [
+      "R",
+      /tranquill|rilass|\bchill|\bcalm|\bstudi(o|are|ando)\b|concentr|\blegger[ei]\b|\bdorm|addormentar|\bsonno|sottofondo|cucin|\blavor(o|are|ando)\b|\bdomenica|\bcaffe\b|\bin pace\b|lent[aei]\b|soft/,
+      ["Tranquilli, ma non troppo.", "Volume a metà e testa libera."],
+      "tranquilli"
+    ],
+    [
+      "N",
+      /\bnott(e|i|urn\w*)\b|insonn|non dormo|\bguid(o|are|ando)\b|\bmacchina\b|\bauto\b|autostrad|\bviaggi|\btreno\b|\btardi\b/,
+      ["Finestrino giù, il resto lo fanno loro.", "Roba da dopo mezzanotte."],
+      "da notte"
+    ],
+    [
+      "F",
+      /\bfest[ae]\b|ballar|\bballo|discotec|\bparty|aperitiv|\bserata\b|stasera|sabato|\bamici\b|scatenar|compleanno|capodanno|casa di/,
+      ["Sposta il tavolo.", "Con questi non si sta seduti."],
+      "da festa"
+    ],
+    [
+      "S",
+      /allegr|\bfelic|\bsole\b|solare|\bestat|estiv|\bmare\b|spiagg|buon ?umore|svegli|mattin|\bdoccia\b|positiv|spensierat|vacanz|leggerezza/,
+      ["Da cantare a voce alta.", "Finestre aperte, si parte."],
+      "allegri"
+    ],
+    [
+      "C",
+      /cattiv|incazz|arrabbi|\brabbia|\bcaric|palestra|allena|\bpesi\b|gasa(r|t|nt)|adrenalin|\bcorr(o|endo|ere)\b|\bcorsa\b|motivaz|aggressiv|pesant[ei]|\bcattiv|partita|\benergi/,
+      ["Alza.", "Questi ti fanno fare un'altra serie.", "Zero carezze."],
+      "cattivi"
+    ]
+  ];
+  const GEN = [
+    ["Pop-Punk", /pop ?punk|\bpunk\b|\bemo\b/, "Qui si poga."],
+    ["Rap", /\brap\b|\brapper\b|\btrap\b|\bdrill\b|hip ?hop/, "Alza."],
+    ["Dance", /\bdance\b|elettronic|\bhouse\b|\btechno\b/, "Sposta il tavolo."],
+    ["Indietano", /indietan/, "Una birra a Medaglie d'Oro, idealmente."],
+    ["Indie", /\bindie\b/, "Tranquilli, ma non troppo."],
+    ["Cantautori", /cantautor|\bpoetic/, "Luci basse."],
+    ["Rock", /\brock\b|chitarr/, "Chitarre vere."],
+    ["Pop", /\bpop\b/, "Da cantare in macchina."]
+  ];
+  /* domande sull'app: non sono richieste di musica */
+  const GUIDA =
+    /condivid|mandar|install|\bscaric|account|\blogin|\bgold\b|gold drop|droppar|sponsor|\bshop|merch|negozio|magliett|vinil|felp|funzion|come (si|faccio|posso)|non (si )?(carica|sente|va|parte)|barzellett|nickname|foto profilo|privacy|chi ha piu|nuove proposte|drp|drop ?punk|quanti|cassetta|figurin|testo di|regist|girato|diretto/;
+  const nomiDi = v =>
+      v[2]
+        .split(/\s*(?:,|&|\+|\bfeat\.?)\s*/)
+        .map(nz)
+        .filter(Boolean),
+    GG = v => (Date.now() - new Date(v[15] + "T00:00")) / 864e5;
+  const umDi = (v, u) => {
+    const N = nomiDi(v),
+      a = N.filter(k => (umA[k] || "").includes(u)).length,
+      noti = N.some(k => umA[k]);
+    return (
+      (UMTIT[u] && UMTIT[u].test(nz(v[1])) ? 3 : 0) +
+      (a ? (a === N.length ? 3 : 2) : 0) +
+      (!noti && (UMGEN[v[10]] || "").includes(u) ? 1.5 : noti && (UMGEN[v[10]] || "").includes(u) ? 0.6 : 0)
+    );
+  };
+  let CT = null,
+    coda = [];
+  const detti = new Set();
 
-/* legge la frase e ne tira fuori i pezzi: umori, genere, periodo, chi sì, chi no... */
-const leggi=(n,segue)=>{const F={art:[],no:[]};let p=" "+n+" ";const prendi=(r,f)=>{p=p.replace(r,(...m)=>{f(m);return " "})};
-prendi(/(che )?non (ho|abbia) (mai |ancora )?(gia )?(vist|sentit|ascoltat|guardat)\w*|mai (vist|sentit|ascoltat)\w*/,()=>F.mai=1);
-prendi(/\bchi (e|sono)\b|parlami di|raccontami (di|chi)|dimmi (tutto )?(di|su)\b|\binfo su\b|cosa sai di/,()=>F.chi=1);
-p=p.replace(/non (so|importa|fa niente|fa nulla|solo)\b/g," ");
-prendi(/mezz ?ora|mezzora/,()=>F.min=30);prendi(/un ora e mezza/,()=>F.min=90);prendi(/\bun ora\b|\b1 ora\b/,()=>F.min=60);prendi(/\bdue ore\b|\b2 ore\b/,()=>F.min=120);prendi(/(\d{1,3}) ?(min|minut\w+)\b/,m=>F.min=Math.max(5,Math.min(120,+m[1])));
-prendi(/scalett\w*|playlist|selezion\w+/,()=>F.min=F.min||30);
-prendi(/(meno|poco|non troppo|non) (famos|conosciut|popolar|vist|commercial)\w*|poche (views|visualizzazioni)|nascost\w*|di nicchia|\bnicchia\b|sconosciut\w*|chicc\w*|underground|emergent\w*|piccoli/,()=>F.poche=1);
-prendi(/(piu|abbastanza|molto) (famos|conosciut|popolar|amat|vist|piaciut)\w*|\bhit\b|\bfamos\w+|tormenton\w*|nomi grossi/,()=>{if(!F.poche)F.famosi=1});
-/* quando è uscito */
-prendi(/\b(oggi|ieri|settimana|ultimi (7|sette) giorni)\b/,()=>F.gg=7);prendi(/(questo|ultimo|del) mese|ultimi (30|trenta) giorni/,()=>F.gg=30);
-prendi(/(uscit\w*|usciti|quest|dell|di quest|nell) ?(in |d |a )?(estate|inverno|autunno|primavera)( scorsa| scorso)?/,m=>F.stag=m[3]);
-{const i=MES.findIndex(x=>new RegExp("\\b"+x+"\\b").test(p));if(i>-1&&(i!==8||!/^ settembre $/.test(p))){F.mese=i;p=p.replace(MES[i]," ")}}
-prendi(/\b(piu )?(nuov[oaie]|recent[ei]|fresc\w+)\b|novita|appena uscit\w*/,()=>F.gg=F.gg||45);prendi(/\bpiu vecch\w+|meno recent\w*/,()=>F.vecchi=1);
-prendi(/\bcort[oaie]\b|breve|brevi|veloc[ei]\b/,()=>F.corti=1);prendi(/\blungh?[oaie]\b/,()=>F.lunghi=1);
-prendi(/\blive\b|dal vivo|concert\w*/,()=>F.tipo="live");prendi(/intervist\w*|podcast|documentar\w*/,()=>F.tipo="talk");
-prendi(/\b(feat|featuring|duett\w*|collaborazion\w*|insieme a)\b/,()=>F.duo=1);
-if(!/^ ((apri|vai a|portami a|la|sezione) )*lava music $/.test(p))prendi(/lava music|napoletan\w*|\bdi napoli\b|\bnapoli\b/,()=>F.nap=1);
-prendi(/\b(dei|dai|di|coi) mie[i] (artist\w*|preferit\w*)( preferit\w*)?|artisti che (seguo|mi piacciono)/,()=>F.miei=1);
-if(/\b(simil\w*|tipo|come|stile|alla)\b/.test(p)){F.sim=1;p=p.replace(/\b(simil\w*|tipo|come|sullo stile|stile|alla)\b( (a|ad|di))?/," di ")}
-/* "senza", "ma non", "tranne": quello che viene dopo è da togliere */
-let neg="";p=p.replace(/\b(senza|niente|non|no|tranne|eccetto|togli|escludi|basta)\b(.*?)(?=\b(ma|solo|pero|pure|anche)\b|$)/g,(_,a,b)=>{neg+=" "+b;return " "});
-prendi(/\bmeno (\w+)/,m=>{const u=UM.find(u=>u[1].test(m[1]));if(u){F.no.push(["u",u[0]]);F.um={C:"R",F:"R",T:"S",R:"C",S:"T",A:"C",N:"S",P:"R"}[u[0]]}});
-const pul=x=>x.replace(/\s+/g," ").trim();p=pul(p);neg=pul(neg);
-if(neg){artisti(neg).forEach(a=>F.no.push(["a",a.n]));GEN.forEach(g=>g[1].test(neg)&&!F.no.some(x=>x[0]==="g")&&F.no.push(["g",g[0]]));UM.forEach(u=>u[1].test(neg)&&F.no.push(["u",u[0]]))}
-const g=GEN.find(g=>g[1].test(p)&&!F.no.some(x=>x[1]===g[0]));if(g)F.gen=g[0];
-if(!F.um){const u=UM.filter(u=>u[1].test(p)&&!F.no.some(x=>x[1]===u[0])).map(u=>u[0]).slice(0,2).join("");if(u)F.um=u}
-if(p){const A=artisti(p);F.art=A.filter(a=>!a.quasi||(!F.um&&!F.gen&&!F.min&&(F.sim||F.chi||segue||!quante(F))))}
-if(F.sim&&!F.art.length)delete F.sim;return F};
-const quante=F=>["um","gen","gg","mese","stag","vecchi","poche","famosi","corti","lunghi","tipo","duo","nap","miei","sim","min","mai"].filter(k=>F[k]!=null).length+(F.no.length?1:0);
-const unisci=(a,b)=>{const F={...a,no:[...a.no]};if(b.gg||b.mese!=null||b.stag||b.vecchi)["gg","mese","stag","vecchi"].forEach(k=>delete F[k]);if(b.poche)delete F.famosi;if(b.famosi)delete F.poche;if(b.corti)delete F.lunghi;if(b.lunghi)delete F.corti;
-/* chi prima era escluso e ora lo chiedi, rientra */
-F.no=F.no.filter(x=>!(x[1]===b.gen||(b.um||"").includes(x[1])||b.art.some(k=>k.n===x[1])));
-if(b.no.some(x=>x[1]===F.gen))delete F.gen;b.no.forEach(x=>{if(x[0]==="u"&&F.um)F.um=F.um.replace(x[1],"")||undefined;if(x[0]==="a")F.art=F.art.filter(k=>F.sim||k.n!==x[1])});
-if(b.art.length&&!F.sim){delete F.gen;delete F.nap;F.no=F.no.filter(x=>x[0]!=="g")}const no=[...F.no,...b.no];Object.assign(F,b.art.length?b:{...b,art:F.art});F.no=no;Object.keys(F).forEach(k=>F[k]===undefined&&delete F[k]);return F};
+  /* legge la frase e ne tira fuori i pezzi: umori, genere, periodo, chi sì, chi no... */
+  const leggi = (n, segue) => {
+    const F = { art: [], no: [] };
+    let p = " " + n + " ";
+    const prendi = (r, f) => {
+      p = p.replace(r, (...m) => {
+        f(m);
+        return " ";
+      });
+    };
+    prendi(
+      /(che )?non (ho|abbia) (mai |ancora )?(gia )?(vist|sentit|ascoltat|guardat)\w*|mai (vist|sentit|ascoltat)\w*/,
+      () => (F.mai = 1)
+    );
+    prendi(/\bchi (e|sono)\b|parlami di|raccontami (di|chi)|dimmi (tutto )?(di|su)\b|\binfo su\b|cosa sai di/, () => (F.chi = 1));
+    p = p.replace(/non (so|importa|fa niente|fa nulla|solo)\b/g, " ");
+    prendi(/mezz ?ora|mezzora/, () => (F.min = 30));
+    prendi(/un ora e mezza/, () => (F.min = 90));
+    prendi(/\bun ora\b|\b1 ora\b/, () => (F.min = 60));
+    prendi(/\bdue ore\b|\b2 ore\b/, () => (F.min = 120));
+    prendi(/(\d{1,3}) ?(min|minut\w+)\b/, m => (F.min = Math.max(5, Math.min(120, +m[1]))));
+    prendi(/scalett\w*|playlist|selezion\w+/, () => (F.min = F.min || 30));
+    prendi(
+      /(meno|poco|non troppo|non) (famos|conosciut|popolar|vist|commercial)\w*|poche (views|visualizzazioni)|nascost\w*|di nicchia|\bnicchia\b|sconosciut\w*|chicc\w*|underground|emergent\w*|piccoli/,
+      () => (F.poche = 1)
+    );
+    prendi(/(piu|abbastanza|molto) (famos|conosciut|popolar|amat|vist|piaciut)\w*|\bhit\b|\bfamos\w+|tormenton\w*|nomi grossi/, () => {
+      if (!F.poche) F.famosi = 1;
+    });
+    /* quando è uscito */
+    prendi(/\b(oggi|ieri|settimana|ultimi (7|sette) giorni)\b/, () => (F.gg = 7));
+    prendi(/(questo|ultimo|del) mese|ultimi (30|trenta) giorni/, () => (F.gg = 30));
+    prendi(
+      /(uscit\w*|usciti|quest|dell|di quest|nell) ?(in |d |a )?(estate|inverno|autunno|primavera)( scorsa| scorso)?/,
+      m => (F.stag = m[3])
+    );
+    {
+      const i = MES.findIndex(x => new RegExp("\\b" + x + "\\b").test(p));
+      if (i > -1 && (i !== 8 || !/^ settembre $/.test(p))) {
+        F.mese = i;
+        p = p.replace(MES[i], " ");
+      }
+    }
+    prendi(/\b(piu )?(nuov[oaie]|recent[ei]|fresc\w+)\b|novita|appena uscit\w*/, () => (F.gg = F.gg || 45));
+    prendi(/\bpiu vecch\w+|meno recent\w*/, () => (F.vecchi = 1));
+    prendi(/\bcort[oaie]\b|breve|brevi|veloc[ei]\b/, () => (F.corti = 1));
+    prendi(/\blungh?[oaie]\b/, () => (F.lunghi = 1));
+    prendi(/\blive\b|dal vivo|concert\w*/, () => (F.tipo = "live"));
+    prendi(/intervist\w*|podcast|documentar\w*/, () => (F.tipo = "talk"));
+    prendi(/\b(feat|featuring|duett\w*|collaborazion\w*|insieme a)\b/, () => (F.duo = 1));
+    if (!/^ ((apri|vai a|portami a|la|sezione) )*lava music $/.test(p))
+      prendi(/lava music|napoletan\w*|\bdi napoli\b|\bnapoli\b/, () => (F.nap = 1));
+    prendi(/\b(dei|dai|di|coi) mie[i] (artist\w*|preferit\w*)( preferit\w*)?|artisti che (seguo|mi piacciono)/, () => (F.miei = 1));
+    if (/\b(simil\w*|tipo|come|stile|alla)\b/.test(p)) {
+      F.sim = 1;
+      p = p.replace(/\b(simil\w*|tipo|come|sullo stile|stile|alla)\b( (a|ad|di))?/, " di ");
+    }
+    /* "senza", "ma non", "tranne": quello che viene dopo è da togliere */
+    let neg = "";
+    p = p.replace(/\b(senza|niente|non|no|tranne|eccetto|togli|escludi|basta)\b(.*?)(?=\b(ma|solo|pero|pure|anche)\b|$)/g, (_, a, b) => {
+      neg += " " + b;
+      return " ";
+    });
+    prendi(/\bmeno (\w+)/, m => {
+      const u = UM.find(u => u[1].test(m[1]));
+      if (u) {
+        F.no.push(["u", u[0]]);
+        F.um = { C: "R", F: "R", T: "S", R: "C", S: "T", A: "C", N: "S", P: "R" }[u[0]];
+      }
+    });
+    const pul = x => x.replace(/\s+/g, " ").trim();
+    p = pul(p);
+    neg = pul(neg);
+    if (neg) {
+      artisti(neg).forEach(a => F.no.push(["a", a.n]));
+      GEN.forEach(g => g[1].test(neg) && !F.no.some(x => x[0] === "g") && F.no.push(["g", g[0]]));
+      UM.forEach(u => u[1].test(neg) && F.no.push(["u", u[0]]));
+    }
+    const g = GEN.find(g => g[1].test(p) && !F.no.some(x => x[1] === g[0]));
+    if (g) F.gen = g[0];
+    if (!F.um) {
+      const u = UM.filter(u => u[1].test(p) && !F.no.some(x => x[1] === u[0]))
+        .map(u => u[0])
+        .slice(0, 2)
+        .join("");
+      if (u) F.um = u;
+    }
+    if (p) {
+      const A = artisti(p);
+      F.art = A.filter(a => !a.quasi || (!F.um && !F.gen && !F.min && (F.sim || F.chi || segue || !quante(F))));
+    }
+    if (F.sim && !F.art.length) delete F.sim;
+    return F;
+  };
+  const quante = F =>
+    [
+      "um",
+      "gen",
+      "gg",
+      "mese",
+      "stag",
+      "vecchi",
+      "poche",
+      "famosi",
+      "corti",
+      "lunghi",
+      "tipo",
+      "duo",
+      "nap",
+      "miei",
+      "sim",
+      "min",
+      "mai"
+    ].filter(k => F[k] != null).length + (F.no.length ? 1 : 0);
+  const unisci = (a, b) => {
+    const F = { ...a, no: [...a.no] };
+    if (b.gg || b.mese != null || b.stag || b.vecchi) ["gg", "mese", "stag", "vecchi"].forEach(k => delete F[k]);
+    if (b.poche) delete F.famosi;
+    if (b.famosi) delete F.poche;
+    if (b.corti) delete F.lunghi;
+    if (b.lunghi) delete F.corti;
+    /* chi prima era escluso e ora lo chiedi, rientra */
+    F.no = F.no.filter(x => !(x[1] === b.gen || (b.um || "").includes(x[1]) || b.art.some(k => k.n === x[1])));
+    if (b.no.some(x => x[1] === F.gen)) delete F.gen;
+    b.no.forEach(x => {
+      if (x[0] === "u" && F.um) F.um = F.um.replace(x[1], "") || undefined;
+      if (x[0] === "a") F.art = F.art.filter(k => F.sim || k.n !== x[1]);
+    });
+    if (b.art.length && !F.sim) {
+      delete F.gen;
+      delete F.nap;
+      F.no = F.no.filter(x => x[0] !== "g");
+    }
+    const no = [...F.no, ...b.no];
+    Object.assign(F, b.art.length ? b : { ...b, art: F.art });
+    F.no = no;
+    Object.keys(F).forEach(k => F[k] === undefined && delete F[k]);
+    return F;
+  };
 
-/* chi ti piace: mi piace, drop, artisti preferiti, quello che guardi in DRP e quello che mi hai detto */
-const chiSei=()=>{const a={},g={},su=(o,k,x)=>{o[k]=(o[k]||0)+x},miei=new Set([...X.fav(),...X.dr().map(x=>String(x).slice(11))]);[...miei].map(X.byId).filter(Boolean).forEach(v=>{nomiDi(v).forEach(k=>su(a,k,1.5));su(g,v[10],1)});
-X.alb().forEach(k=>typeof k==="string"&&su(a,nz(k),3));(M.si||[]).forEach(([t,k])=>t==="a"?su(a,nz(k),3):su(g,k,3));Object.entries(X.taste()).forEach(([k,x])=>k[0]==="a"?k.slice(2).split(/, | & /).forEach(y=>su(a,nz(y),x*.7)):su(g,k.slice(2),x*.4));
-const top=(o,m)=>Object.keys(o).filter(k=>o[k]>=m).sort((x,y)=>o[y]-o[x]);return {a,g,miei,A:top(a,1.4),G:top(g,.9)}};
-/* chi canta con chi, e chi divide lo stesso regista */
-let legN=-1,LEG=null;const legami=()=>{const L=tutti();if(legN===L.length)return LEG;legN=L.length;LEG=new Map();const u=(a,b,x)=>{if(a===b)return;if(!LEG.has(a))LEG.set(a,{});const o=LEG.get(a);o[b]=Math.min(4,(o[b]||0)+x)};L.forEach(v=>{const N=nomiDi(v);N.forEach(a=>N.forEach(b=>u(a,b,2)))});X.RG().forEach(r=>{const N=[...new Set(r.video.map(X.byId).filter(Boolean).flatMap(nomiDi))];N.forEach(a=>N.forEach(b=>u(a,b,.7)))});return LEG};
-const generi=a=>{const g={};a.v.forEach(v=>g[v[10]]=(g[v[10]]||0)+1);return Object.keys(g).sort((x,y)=>g[y]-g[x])};
-const affine=(v,A)=>{let s=0;A.forEach(a=>{const k0=nz(a.n),g=generi(a),l=legami().get(k0)||{},N=nomiDi(v);if(g[0]===v[10])s+=2;s+=Math.max(...N.map(k=>(l[k]||0)+[...(umA[k0]||"")].filter(u=>(umA[k]||"").includes(u)).length*1.2))});return s};
-const maiDire=v=>(M.no||[]).some(([t,k])=>t==="a"?nomiDi(v).includes(nz(k)):v[10]===k);
-const STAG={estate:[5,6,7],autunno:[8,9,10],inverno:[11,0,1],primavera:[2,3,4]},mm=v=>+v[15].slice(5,7)-1;
-const passa=(v,F)=>{const N=F.art.length?nomiDi(v):0;
-if(F.tipo==="live"?v[5]!=="live":F.tipo==="talk"?v[5]!=="talk"&&v[5]!=="story":v[5]!=="mv"&&v[5]!=="sanremo")return false;
-if(F.art.length&&(F.sim?F.art.some(a=>N.includes(nz(a.n))):!F.art.some(a=>N.includes(nz(a.n)))))return false;
-if(!(F.art.length&&!F.sim)&&(X.NODROP.test(v[2])||maiDire(v)))return false;
-if(F.gen&&v[10]!==F.gen&&!(F.gen==="Indie"&&v[10]==="Indietano"))return false;
-if(F.gg&&GG(v)>F.gg||F.vecchi&&GG(v)<150||F.mese!=null&&mm(v)!==F.mese||F.stag&&!STAG[F.stag].includes(mm(v)))return false;
-if(F.poche&&!(v[11]>0&&v[11]<(F.sim?3e5:1e5)))return false;
-const s=X.secs(v[4]);if(F.corti&&!(s>0&&s<150)||F.lunghi&&s<270)return false;
-if(F.duo&&!/ & |, |feat\./.test(v[2]))return false;if(F.nap&&!X.lava(v))return false;
-if(F.mai&&window.zapSeenHas&&window.zapSeenHas(v[0]))return false;
-if(F.no.some(([t,k])=>t==="a"?nomiDi(v).includes(nz(k)):t==="g"?v[10]===k:umDi(v,k)>=2))return false;
-return !F.um||[...F.um].every(u=>umDi(v,u)>=(F.gen||F.art.length||F.um.length>1?.6:1.5))};
-const punti=(v,F,io)=>{let s=0;if(F.um)[...F.um].forEach(u=>s+=umDi(v,u)*1.6);if(F.sim)s+=affine(v,F.art)*1.5;
-const N=nomiDi(v);s+=Math.min(5,Math.max(...N.map(k=>io.a[k]||0)))+Math.max(-2,Math.min(3,(io.g[v[10]]||0)*.35));io.A.slice(0,6).forEach(a=>{const l=legami().get(a);if(l)s+=Math.min(1,Math.max(...N.map(k=>l[k]||0))*.4)});
-if(X.CUORE.test(v[2]))s+=1.2;s+=Math.max(0,1-GG(v)/365)*(F.gg?2:1);s+=Math.log10(1+(v[11]||0))*(F.famosi?1.3:F.poche?0:.22);if(v[16])s+=1;
-if(window.zapSeenHas&&window.zapSeenHas(v[0]))s-=2.5;if(detti.has(v[0]))s-=3;if(io.miei.has(v[0]))s-=2;return s};
-const TAPPO=2;/* mai più di due pezzi dello stesso artista in un consiglio */
-const cerne=(F,io)=>{const c={},uno=F.art.length&&!F.sim;return (P=>F.tipo||uno?P:veri(P))(uno||F.nap||F.gen==="Indietano"?X.DV():X.V()).filter(v=>passa(v,F)&&(!F.miei||nomiDi(v).some(k=>io.a[k]>=1.4))).map(v=>[v,punti(v,F,io)]).sort((a,b)=>b[1]-a[1]).map(x=>x[0]).filter(v=>uno||(c[nz(X.primo(v))]=(c[nz(X.primo(v))]||0)+1)<=TAPPO)};
-/* quello che ha capito, detto in poche parole */
-const gT=g=>g==="Indietano"?"Indie napoletano":g;const detto=F=>{const um=F.um&&[...F.um].map(u=>UM.find(x=>x[0]===u)[3]).join(" e "),l=[];const testa=F.sim?"Simili a "+F.art.map(a=>a.n).join(" e "):F.art.length?F.art.map(a=>a.n).join(" e "):gT(F.gen)||(F.nap?"Lava Music":"");if(testa)l.push(testa);if(F.sim&&F.gen)l.push(gT(F.gen).toLowerCase());if(um)l.push(um);
-if(F.duo)l.push("in coppia");if(F.corti)l.push("corti");if(F.lunghi)l.push("lunghi");if(F.tipo)l.push(F.tipo==="live"?"dal vivo":"a parole");if(F.poche)l.push("poche views");if(F.famosi)l.push("i più amati");if(F.mai)l.push("mai visti");
-if(F.gg)l.push(F.gg===7?"questa settimana":F.gg===30?"questo mese":"usciti da poco");if(F.vecchi)l.push("non proprio di ieri");if(F.mese!=null)l.push("usciti a "+MES[F.mese]);if(F.stag)l.push("usciti in "+F.stag);
-const no=F.no.filter(x=>x[0]!=="u").map(x=>x[0]==="g"?gT(x[1]).toLowerCase():x[1]);if(no.length)l.push("senza "+no.join(" e "));const t=l.join(", ");return t?t[0].toUpperCase()+t.slice(1)+".":""};
-const nomeA=k=>(NOMI().get(k)||{}).n,DEB={Rap:"il rap",Pop:"il pop",Indie:"l'indie",Cantautori:"i cantautori",Rock:"il rock",Dance:"la dance","Pop-Punk":"il pop punk",Indietano:"l'indie napoletano"};
-/* i primi che ti piacciono e che c'entrano coi pezzi scelti */
-const perche=(L,io)=>{const N=io.A.filter(a=>nomeA(a)&&L.some(v=>{const l=legami().get(a)||{};return nomiDi(v).some(k=>k===a||l[k]>=2)})).slice(0,2).map(nomeA);return N.length?"Ti piace "+N.join(" e ")+", quindi questi.":io.G[0]&&DEB[io.G[0]]?"Hai un debole per "+DEB[io.G[0]]+".":""};
-const suona=()=>{const l=coda.slice();if(!l.length)return;chiudi();X.suona(l)};
-/* sceglie i pezzi e prepara la risposta */
-const trova=F=>{const io=chiSei();if(F.miei&&!io.A.length)return {t:"Non so ancora chi ti piace. Scegli i tuoi artisti nel Diary e torno più preciso.",u:"boh",b:[["Vai al Diary",()=>vai("#diary")],["Trovami il pezzo giusto",()=>passo1(),1]]};
-let L=cerne(F,io).filter(v=>!/suicid/i.test(v[1])),G=F,largo=0;/* se non c'è niente di preciso, allarga un passo alla volta e lo dice */
-for(const k of ["famosi","mai","corti","lunghi","duo","um","poche","stag","mese","gg","vecchi","gen","tipo"]){if(L.length>=(F.miei||F.art.length&&!F.sim?1:2))break;if(G[k]==null)continue;const H={...G};delete H[k];const P=cerne(H,io);if(P.length>L.length){L=P;G=H;largo=1}}
-if(!L.length)return {t:"Così preciso non ce l'ho. Togli qualcosa e riprovo.",u:"boh",b:BASE()};
-CT={...G,min:undefined};delete CT.min;
-if(F.min){let s=0;const S=[],B=L.filter(v=>X.secs(v[4])>60&&X.secs(v[4])<600&&(v[16]===true||F.gen==="Pop-Punk"&&v[16]||F.tipo));for(const v of B){if(s>=F.min*60-80)break;S.push(v);s+=X.secs(v[4])}L=S.length>1?S:L.slice(0,8);s=L.reduce((a,v)=>a+X.secs(v[4]),0);const t=Math.round(s/60),d=detto({...F,min:undefined});return consegna((d?d+" ":"")+(t<F.min-6?"Arrivo a "+t+" minuti.":t+" minuti, pronti."),L,F,{pag:40})}
-const uno=F.art.length&&!F.sim;L=L.slice(0,uno?40:12);
-const solo=quante(F)===1&&!F.art.length;let t=solo&&F.um&&F.um.length===1?scegli(UM.find(u=>u[0]===F.um)[2]):solo&&F.gen?GEN.find(g=>g[0]===F.gen)[2]:F.sim&&quante(F)===1?"Se ti piace "+F.art.map(a=>a.n).join(" e ")+", prova qui.":detto(F);
-if(!t)t=perche(L,io)||"Parti da qui, poi mi dici.";else if(largo)t=F.art.length&&!F.sim?"Precisi così non ne ho. Il resto di "+F.art.map(a=>a.n).join(" e ")+"."
-:"Precisi così non ne ho, questi ci vanno vicino.";return consegna(t,L,G)};
-const consegna=(t,L,F,x={})=>{coda=perMi(L).filter(v=>v[16]===true||(v[16]&&L.every(k=>k[10]==="Pop-Punk"))).map(v=>v[0]);const b=[];if(coda.length>1)b.push(["Falli partire",()=>suona()]);
-const r=[];if(!F.art.length||F.sim){if(F.um&&/[CFP]/.test(F.um))r.push(["Più tranquilli","piu tranquilli"]);else if(F.um&&/T/.test(F.um))r.push(["Più allegri","piu allegri"]);else r.push(["Più cattivi","piu cattivi"]);if(!F.poche&&F.tipo!=="talk")r.push(["Poche views","poche views"]);else if(!F.gg)r.push(["Solo nuovi","solo nuovi"])}
-if(F.art.length&&!F.sim&&quante(F))r.push(["Tutto di "+F.art[0].n,"pezzi di "+F.art[0].n]);r.forEach(k=>b.push([k[0],k[1],1]));return elenco(t,L,{b,u:"felice",pag:x.pag,look:F.gen==="Pop-Punk"?"rosa":F.gen==="Indietano"?"azzurra":"musica"})};
-/* "trovami il pezzo": tre tocchi e ci siamo */
-const passo1=dentroR=>{const F={art:[],no:[]},poi2=()=>parla({t:"Nomi grossi o roba nascosta?",b:[["Nomi grossi",()=>{F.famosi=1;poi3()}],["Roba nascosta",()=>{F.poche=1;poi3()},1],["Fa lo stesso",poi3,1]]}),poi3=()=>parla({t:"Ultima. Quanto fresco?",b:[["Appena uscito",()=>{F.gg=60;fatto()}],["Tutto l'anno",fatto,1]]}),fatto=()=>{sveglia();umore("pensa");const r=trova(F);setTimeout(()=>mostra(r),fermo?0:380)},u=(t,k)=>[t,()=>{if(k)F.um=k;poi2()},1];
-const r={t:"Come stai messo?",b:[u("Carico","C"),u("Preso male","T"),u("Innamorato","A"),u("Tranquillo","R"),u("Voglia di festa","F"),u("Notte fonda","N")]};if(dentroR)return r;sveglia();parla(r)};
-/* "Sayf o Olly?": decide il loro pezzo più amato */
-const sfida=A=>{const P=A.map(a=>[a,perMi(a.v.filter(v=>v[5]==="mv"||v[5]==="sanremo"))[0]||perMi(a.v)[0]]).sort((x,y)=>X.piu(x[1],y[1]));ulArt=P[0][0];return elenco("Pezzo contro pezzo, il più amato è di "+P[0][0].n+".",P.map(x=>x[1]),{u:"felice",b:P.slice(0,2).map(([a])=>["Altro di "+a.n,"pezzi di "+a.n,1])})};
-/* "chi è X": quello che l'app sa di lui, niente di inventato */
-const scheda=a=>{ulArt=a;CT={art:[a],no:[]};const k=nz(a.n),V1=a.v.filter(v=>v[5]==="mv"||v[5]==="sanremo"||v[5]==="live"),u=[...(V1.length?V1:a.v)].sort((x,y)=>y[15].localeCompare(x[15]))[0],con=[...new Set(a.v.flatMap(v=>v[2].split(/\s*(?:,|&|\+|\bfeat\.?)\s*/)))].filter(x=>x&&nz(x)!==k).slice(0,3),D=X.RG().filter(r=>r.video.some(id=>{const v=X.byId(id);return v&&nomiDi(v).includes(k)})).map(r=>r.nome).slice(0,2),lista=l=>l.length<2?l.join(""):l.slice(0,-1).join(", ")+" e "+l[l.length-1];
-return elenco(a.n+", "+generi(a)[0].toLowerCase()+". L'ultima uscita è "+u[1]+", "+il(u)+uscita(u)+"."+(con.length?" Ha fatto pezzi con "+lista(con)+".":"")+(D.length?" Regia di "+lista(D)+".":""),a.v,{u:"felice",b:[["Simili","simili a "+a.n,1],["L'ultimo","ultimo di "+a.n,1]]})};
-/* "mi piace il rap", "non mi piace X", "cosa sai di me": resta scritto solo qui sul telefono */
-const gustiDetti=n=>{if(!/^dimentica/.test(n)&&/^(cosa|che) (sai|ricordi) di me|(che|quali) (sono i miei )?gusti ho|i miei gusti$|mi conosci/.test(n)){const io=chiSei(),N=io.A.map(nomeA).filter(Boolean).slice(0,3),no=(M.no||[]).map(x=>x[0]==="g"?DEB[x[1]]||x[1]:x[1]);if(!N.length&&!io.G.length&&!no.length)return {t:"Ancora poco. Metti qualche mi piace, o dimmi chi ti gasa.",b:[["Trovami il pezzo giusto",()=>passo1()],["Scelgo gli artisti",()=>vai("#diary"),1]]};
-return {t:(N.length?"Ti piace "+N.join(", ")+". ":"")+(io.G[0]&&DEB[io.G[0]]?"Hai un debole per "+DEB[io.G[0]]+". ":"")+(no.length?"Non ti propongo "+no.join(", ")+". ":"")+"Resta tutto su questo telefono.",b:[["Allora consigliami","consigliami un pezzo"],...((M.si||[]).length||no.length?[["Dimentica","dimentica i miei gusti",1]]:[])]}}
-if(/^dimentica/.test(n)){delete M.si;delete M.no;salva();return {t:"Fatto. Quello che mi hai detto non c'è più, i tuoi mi piace restano.",b:BASE()}}
-const m=/^(?:(?:a me )?(non mi piac(?:e|ciono)(?: piu)?|non mi va|odio|non sopporto|mai piu|basta con|basta|non consigliarmi(?: piu)?|mi fa(?:nno)? schifo)|(?:a me )?(mi piac(?:e|ciono)(?: tanto| molto| un sacco)?|adoro|amo|mi gasa(?:no)?|vado matt[oa] per)) (.+)$/.exec(n);if(!m)return null;
-const A=artisti(m[3]).slice(0,3),g=GEN.find(g=>g[1].test(m[3])),K=A.length?A.map(a=>["a",a.n]):g?[["g",g[0]]]:[];if(!K.length)return null;const via=!!m[1],s=JSON.stringify,F=l=>(l||[]).filter(x=>!K.some(k=>s(k)===s(x)));M.si=F(M.si);M.no=F(M.no);(via?M.no:M.si).push(...K);salva();const nn=K.map(k=>k[0]==="g"?DEB[k[1]]:k[1]).join(" e ");
-if(via)return {t:"Ricevuto. Con "+nn+" ho chiuso, almeno nei consigli.",b:[["Consigliami altro","consigliami un pezzo"],["Ci ho ripensato",()=>{M.no=F(M.no);salva();parla({t:"Come non detto.",u:"felice",b:BASE()})},1]]};
-const r=trova(A.length?{art:A,sim:1,no:[]}:{art:[],gen:g[0],no:[]});r.t="Me lo segno. Allora prova questi.";return r};
-const AIUTO=/suicid|uccider(mi|e me)|ammazzar(mi|e me)|m ammazzo|mi ammazzo|mi uccido|farla finita|togliermi la vita|(voglio|vorrei) morire|non voglio (piu )?vivere|farmi (del )?male|autolesion|mi taglio/;
-/* come li chiamano tutti */
-const SOPR={sfera:"sfera ebbasta",pinguini:"pinguini tattici nucleari","pinguini tattici":"pinguini tattici nucleari",yugi:"kid yugi",skinny:"night skinny",plaza:"capo plaza",sannino:"andrea sannino",cremonini:"cesare cremonini",ditonella:"ditonellapiaga",serpe:"nerissima serpe","anna pepe":"anna",peyote:"willie peyote",quintale:"frah quintale",jova:"jovanotti",capossela:"vinicio capossela"};
-const chiama=n=>{for(const k of Object.keys(SOPR).sort((a,b)=>b.length-a.length)){const v=SOPR[k];if(!(" "+n+" ").includes(" "+k+" ")||n.includes(v))continue;if(NOMI().has(v))return (" "+n+" ").replace(" "+k+" "," "+v+" ").trim()}return n};
-const rispondi=(t0,daTasto)=>{const n=chiama(nz(t0).replace(/^(chi|cosa|cos) e droppino$/,"chi sei").replace(/^droppino$/,"ehi").replace(/ ?\bdroppino\b ?/," ").trim());let m;const prima=CT;CT=null;const con=(r,l)=>{look(r.look||l);return r};
-/* qualcuno potrebbe star male davvero: niente battute, i numeri giusti (controllati il 25 dic 2026) */
-if(AIUTO.test(n))return con({t:"Se stai male davvero, non restare in silenzio. Telefono Azzurro risponde sempre al 19696, Telefono Amico allo 02 2327 2327. In pericolo chiama il 112. Parlane anche con qualcuno di cui ti fidi.",v:tutti().filter(v=>nz(v[1])===n),u:"boh",b:[["Chiama 19696",()=>{location.href="tel:19696"}],["Chiama 112",()=>{location.href="tel:112"},1]]});
-if(!n)return {t:"Dimmi un nome, o un umore.",b:BASE()};
-{const g=gustiDetti(n);if(g)return con(g)}
-if(/^(vattene|vai via|sparisci|nasconditi|sciò|scio|basta|chiudi|levati|togliti|lasciami)/.test(n))return {t:"A posto. Se ti servo, mi riaccendi in Home.",u:"boh",via:1};
-if(/^(altr[io]|ancora|altre|di piu|un altr[oa])$/.test(n)){CT=prima;const r=resto&&resto();return con(r||{t:"Finiti. Cambiamo giro?",u:"boh",b:BASE()})}
-/* "concerti a Milano": dritti alla città, se ha una pagina sua */
-{const m=/(?:concert\w*|suona|bigliett\w*).* (?:a|ad|in) (.+)$/.exec(n);if(m){const D=X.CN().flatMap(c=>c.date),z=D.map(d=>[d.z||d.c,d.c]).find(z=>z.some(q=>nz(q)===m[1])),k=z&&z[0];if(k&&k!=="Estero")return {t:"A "+k+" e dintorni c'è da uscire.",fai:()=>vai("#concerti/citta/"+(D.filter(d=>(d.z||d.c)===k).length>2?k.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g,"-"):"altre-citta")),min:1,tac:5000}}}
-if(/\b(fammi fare un )?giro\b|\btour\b(?! di )|mostrami l app|esplor/.test(n))return {fai:giro};
-if(/^(falli|falle|fallo|falla) (partire|andare)|^(parti|play|mettil[ie])$/.test(n)&&coda.length){return {fai:suona}}
-if(/trovami (il|un) pezzo( giusto)?$|aiutami a scegliere|non so (cosa|che) (ascolt|guard|mett|sent)|(cosa|che) (ascolto|guardo|metto)$/.test(n))return passo1(1);
-/* "più tranquillo", "senza rap", "e di Olly?": aggiusta l'ultima richiesta */
-if(prima&&!GUIDA.test(n)&&(/^(quell[ei]|e|ma|pero|piu|meno|senza|solo|solamente|soltanto|niente|togli|invece|anche|con|un po) |^(qualcosa|altr[oaie]|roba) (di )?(piu|meno) |^non (di |il |la )?|^poche views|^(tranquill|nuov|famos|cattiv|trist|allegr)\w*$/.test(n)||daTasto&&/^(poche views|solo )/.test(n))&&!/^(piu (vist|amat|piaciut)|e tu|ma (tu|chi|che)|con chi)/.test(n)){const F=leggi(n,1);if(quante(F)||F.art.length)return con(trova(unisci(prima,F)))}
-/* titolo esatto: è di sicuro quello che cerca */
-const core=n.split(" ").filter(w=>!VUOTE.has(w)).join(" "),T=tutti(),esatto=k=>k?T.filter(v=>nz(v[1])===k||nz(v[1].split(/[(,]/)[0])===k):[];
-const A=artisti(n),intero=A.some(a=>nz(a.n)===n);
-let E=!intero&&n.length>3&&!/^(ciao|grazie|chi sei|come stai|come va|che fai|drop|drp|basta|home|novita)$/.test(n)?esatto(n):[];
-/* titolo di più parole dentro la frase: "chi ha girato Tu mi piaci tanto" */
-if(!E.length&&!intero&&!/^(chi sei|come stai|come va|che fai)\b/.test(n)){let k="";T.forEach(v=>{const t=nz(v[1].split(/[(,]/)[0]);if(t.length>7&&t.includes(" ")&&t.length>k.length&&(" "+n+" ").includes(" "+t+" "))k=t});if(k){E=esatto(k);const c=E.filter(v=>A.some(a=>!a.quasi&&v[2].includes(a.n)));if(c.length)E=c}}
-if(!E.length&&A.length)E=esatto(core.split(" ").filter(w=>!A.some(a=>nz(a.n).split(" ").includes(w))).join(" ")).filter(v=>A.some(a=>v[2].includes(a.n)));
-if(!E.length&&core.length>3&&core!==n&&!A.length&&!(F=>F.gen||F.um)(leggi(core))&&/^(metti|mettimi|suona|apri|cerca|cerco|cercami|trova|trovami|fammi|voglio|vorrei|quando|chi|il video|la canzone|canzone)/.test(n))E=esatto(core);
-if(!A.length&&/regist|girato|diretto|chi gira/.test(n)&&!E.length)E=T.filter(v=>core&&nz(v[1]).includes(core));
-/* registi */
-const rg=X.RG().find(g=>n.includes(nz(g.nome)));if(rg)return con(elenco("Girati da "+rg.nome+".",rg.video.map(X.byId).filter(Boolean),{b:[["Tutti i registi",()=>vai("#registi"),1]]}));
-if(/regist|girato|diretto/.test(n)&&(E.length||A.length)){const L=perMi(E.length?E:A[0].v),D=L.map(v=>[v,X.RG().find(g=>g.video.includes(v[0]))]).filter(x=>x[1]);if(D.length){const nn=[...new Set(D.map(x=>x[1].nome))];return con(elenco(E.length?"Regia di "+nn.join(" e ")+".":"Per "+A[0].n+(nn.length>1?" hanno girato ":" ha girato ")+nn.join(" e ")+".",D.map(x=>x[0]),{b:[["Tutti i registi",()=>vai("#registi"),1]]}))}return con({t:"Chi l'ha girato non lo so, e non mi invento nomi.",u:"boh",v:L.slice(0,1),b:[["I registi che conosco",()=>vai("#registi")]]})}
-if(E.length){E=perMi(E);if(/quando|data|uscit/.test(n))return con({t:"È uscito "+il(E[0])+uscita(E[0])+".",v:E.slice(0,1),look:"musica"});return con(elenco(E.length>1?"Questi si chiamano così.":scegli(["Eccolo.","Trovato.","Questo spacca."]),E,{b:[["Altro di "+X.primo(E[0]),"pezzi di "+X.primo(E[0]),1]],u:"felice"}))}
-if(X.FUORI.frase(t0))return con({t:"Qui non c'è. DRP è scelto a mano, uno per uno.",u:"boh",b:BASE()});
-/* frasi libere: umori, momenti, "senza", "simili a", periodi, scalette */
-if(!GUIDA.test(n)){const F=leggi(n),k=quante(F);if(F.art.length>1&&/ (o|vs|contro|oppure) |meglio/.test(n))return con(sfida(F.art));if(F.art.length?F.chi:0)return con(scheda(F.art[0]));
-if(F.art.length?F.sim||F.um||F.no.length||F.min||F.corti||F.lunghi||F.duo||F.mai||F.poche||F.mese!=null||F.gen:F.um||F.no.length||F.min||F.corti||F.lunghi||F.duo||F.mai||F.nap||F.miei||(k>1&&!(k===2&&F.tipo==="live"&&F.gg)))return con(trova(F))}
-/* artisti */
-if(A.length){const a=A[0];ulArt=a;let L=a.v,x={},t;if(A.length>1){const due=T.filter(v=>A.every(k=>v[2].includes(k.n)));if(due.length)return con(elenco(A.map(k=>k.n).join(" e ")+", insieme.",due,{u:"felice"}));L=A.flatMap(k=>k.v);return con(elenco(A.map(k=>k.n).join(" e ")+": insieme no, ma ho questi.",L,{b:[["Chi vince?",A.map(k=>k.n).join(" o "),1]]}))}
-if(/shop|merch|magliett|felp|vinil/.test(n))return {t:"Se ha un negozio, è qui dentro.",fai:()=>vai("#negozio"),min:1,tac:5000};
-if(/intervist|podcast|parla|documentar/.test(n)){const p=L.filter(v=>v[5]==="talk"||v[5]==="story");if(p.length)return con(elenco(a.n+", a parole sue.",p));t="Interviste non ne ho, ma pezzi sì."}
-if(/concert|bigliett|\btour\b|quando suona|dove suona/.test(n)){const c=X.CN().find(x=>nz(x.artista)===nz(a.n));if(c)return {t:"Le date di "+a.n+" sono qui.",fai:()=>vai("#concerti/artisti/"+c.s),min:1,tac:5000}}
-if(/\blive\b|dal vivo|concert/.test(n)){const p=L.filter(v=>v[5]==="live");if(p.length)return con(elenco(a.n+" dal vivo.",p));t="Live non ne ho, ma questi sì."}
-if(/quando|ultim[oa]|nuov[oa]|recent/.test(n)&&nz(a.n)!=="ultimo"){const v=[...L].filter(v=>v[5]!=="talk"&&v[5]!=="story"&&v[5]!=="short").sort((p,q)=>q[15].localeCompare(p[15]))[0];if(v)return con({t:"L'ultimo che ho è uscito "+il(v)+uscita(v)+".",v:[v],b:[["Altro di "+a.n,"pezzi di "+a.n,1]],look:"musica"})}
-CT={art:[a],no:[]};const punk=L.every(v=>v[10]==="Pop-Punk"),az=L.every(X.ind);return con(elenco(t||(a.quasi?"Intendevi "+a.n+"?":scegli([a.n+". Buona scelta.","Ecco "+a.n+".",a.n+", si vola."])),L,{u:a.quasi?"":"felice",look:punk?"rosa":az?"azzurra":"musica",b:[["Simili","simili a "+a.n,1],["Chi è?","chi e "+a.n,1]]}))}
-/* mesi: "usciti a novembre" */
-if(!/questo mese/.test(n)&&(m=MES.findIndex(x=>n.split(" ").includes(x)))>-1){const L=veri(X.V()).filter(v=>+v[15].slice(5,7)===m+1&&(v[5]==="mv"||v[5]==="sanremo"));if(L.length)return con(elenco("Usciti a "+MES[m]+".",L))}
-if(/chi ha piu (gold|cart)/.test(n))return {t:"I più svegli in circolazione.",fai:()=>casa("scout"),min:1,tac:4500};
-if(/cassett|suggeriment|propo(rre|rvi|ngo|sta di un)|(suggerir|segnalar|consigliar)(e|vi) (un |una )?(artist|cantant|band|grupp|nom)/.test(n))return {t:"Scrivi il nome e imbuca.",fai:()=>casa("sug"),min:1,tac:4500};
-for(const L of [COME.slice(0,2),CHIAC.slice(0,4)])for(const [r,f] of L)if(r.test(n))return con(f());
-if(/consigli|sugger|cosa (ascolto|guardo|metto)|cosa mi (fai|dai)|qualcosa di (bello|forte|figo|buono)|per me/.test(n))return con(trova(leggi(n)));
-if(/poche views|nascost|nicchia|poco conosciut|underground|chicc/.test(n))return con(elenco("Poche views, tanta roba.",veri(X.V()).filter(v=>v[5]==="mv"&&v[11]>0&&v[11]<5e4&&!X.NODROP.test(v[2]))));
-if(/piu (vist|piaciut|amat|ascoltat|famos|bell|fort)|migliori/.test(n))return con(elenco("I più amati di tutto l'anno.",veri(X.V()).filter(v=>v[5]==="mv"||v[5]==="sanremo")));
-for(const [r,f,t] of POSTI)if(r.test(n)){const h=f;return {t,fai:h,min:1,tac:4500,subito:!t,u:""}}
-if(!GUIDA.test(n)){const F=leggi(n);if(quante(F))return con(trova(F))}
-for(const L of [COME.slice(2),CHIAC.slice(4)])for(const [r,f] of L)if(r.test(n))return con(f());
-if(/testo|parole|lyrics|accordi/.test(n))return con({t:"I testi non li ho. Io la musica la guardo.",u:"boh"});
-/* tutto il resto: come la ricerca dell'app, poi i titoli scritti male */
-const W=core.split(" ").filter(Boolean);if(W.length&&core.length>2){let L=T.filter(v=>{const s=" "+nz(v[1]+" "+v[2])+" ";return W.every(w=>s.includes(w.length<4?" "+w+" ":" "+w))});if(!L.length&&core.length>4)L=T.filter(v=>quasi(core,nz(v[1])));if(L.length)return con(elenco("Forse cerchi questo.",L))}
-return con({t:scegli(["Non ce l'ho, o non l'ho capita. Dimmi un artista, un titolo o un umore.","Niente, qui mi perdo. Prova con un altro nome o un genere."]),u:"boh",b:BASE()})};
-const look=l=>{const p=lookPagina(),c=l==="oro"||l==="rosa"||l==="azzurra"?l:p||"verde";gc.classList.toggle("oro",c==="oro");gc.classList.toggle("rosa",c==="rosa");gc.classList.toggle("azzurra",c==="azzurra");gc.classList.toggle("musica",l==="musica"||l==="rosa"||l==="azzurra");felpa(c)};
-const lookPagina=()=>location.hash==="#gold"?"oro":location.hash.startsWith("#s-punk")?"rosa":location.hash.startsWith("#s-lava")?"azzurra":"";
+  /* chi ti piace: mi piace, drop, artisti preferiti, quello che guardi in DRP e quello che mi hai detto */
+  const chiSei = () => {
+    const a = {},
+      g = {},
+      su = (o, k, x) => {
+        o[k] = (o[k] || 0) + x;
+      },
+      miei = new Set([...X.fav(), ...X.dr().map(x => String(x).slice(11))]);
+    [...miei]
+      .map(X.byId)
+      .filter(Boolean)
+      .forEach(v => {
+        nomiDi(v).forEach(k => su(a, k, 1.5));
+        su(g, v[10], 1);
+      });
+    X.alb().forEach(k => typeof k === "string" && su(a, nz(k), 3));
+    (M.si || []).forEach(([t, k]) => (t === "a" ? su(a, nz(k), 3) : su(g, k, 3)));
+    Object.entries(X.taste()).forEach(([k, x]) =>
+      k[0] === "a"
+        ? k
+            .slice(2)
+            .split(/, | & /)
+            .forEach(y => su(a, nz(y), x * 0.7))
+        : su(g, k.slice(2), x * 0.4)
+    );
+    const top = (o, m) =>
+      Object.keys(o)
+        .filter(k => o[k] >= m)
+        .sort((x, y) => o[y] - o[x]);
+    return { a, g, miei, A: top(a, 1.4), G: top(g, 0.9) };
+  };
+  /* chi canta con chi, e chi divide lo stesso regista */
+  let legN = -1,
+    LEG = null;
+  const legami = () => {
+    const L = tutti();
+    if (legN === L.length) return LEG;
+    legN = L.length;
+    LEG = new Map();
+    const u = (a, b, x) => {
+      if (a === b) return;
+      if (!LEG.has(a)) LEG.set(a, {});
+      const o = LEG.get(a);
+      o[b] = Math.min(4, (o[b] || 0) + x);
+    };
+    L.forEach(v => {
+      const N = nomiDi(v);
+      N.forEach(a => N.forEach(b => u(a, b, 2)));
+    });
+    X.RG().forEach(r => {
+      const N = [...new Set(r.video.map(X.byId).filter(Boolean).flatMap(nomiDi))];
+      N.forEach(a => N.forEach(b => u(a, b, 0.7)));
+    });
+    return LEG;
+  };
+  const generi = a => {
+    const g = {};
+    a.v.forEach(v => (g[v[10]] = (g[v[10]] || 0) + 1));
+    return Object.keys(g).sort((x, y) => g[y] - g[x]);
+  };
+  const affine = (v, A) => {
+    let s = 0;
+    A.forEach(a => {
+      const k0 = nz(a.n),
+        g = generi(a),
+        l = legami().get(k0) || {},
+        N = nomiDi(v);
+      if (g[0] === v[10]) s += 2;
+      s += Math.max(...N.map(k => (l[k] || 0) + [...(umA[k0] || "")].filter(u => (umA[k] || "").includes(u)).length * 1.2));
+    });
+    return s;
+  };
+  const maiDire = v => (M.no || []).some(([t, k]) => (t === "a" ? nomiDi(v).includes(nz(k)) : v[10] === k));
+  const STAG = { estate: [5, 6, 7], autunno: [8, 9, 10], inverno: [11, 0, 1], primavera: [2, 3, 4] },
+    mm = v => +v[15].slice(5, 7) - 1;
+  const passa = (v, F) => {
+    const N = F.art.length ? nomiDi(v) : 0;
+    if (F.tipo === "live" ? v[5] !== "live" : F.tipo === "talk" ? v[5] !== "talk" && v[5] !== "story" : v[5] !== "mv" && v[5] !== "sanremo")
+      return false;
+    if (F.art.length && (F.sim ? F.art.some(a => N.includes(nz(a.n))) : !F.art.some(a => N.includes(nz(a.n))))) return false;
+    if (!(F.art.length && !F.sim) && (X.NODROP.test(v[2]) || maiDire(v))) return false;
+    if (F.gen && v[10] !== F.gen && !(F.gen === "Indie" && v[10] === "Indietano")) return false;
+    if (
+      (F.gg && GG(v) > F.gg) ||
+      (F.vecchi && GG(v) < 150) ||
+      (F.mese != null && mm(v) !== F.mese) ||
+      (F.stag && !STAG[F.stag].includes(mm(v)))
+    )
+      return false;
+    if (F.poche && !(v[11] > 0 && v[11] < (F.sim ? 3e5 : 1e5))) return false;
+    const s = X.secs(v[4]);
+    if ((F.corti && !(s > 0 && s < 150)) || (F.lunghi && s < 270)) return false;
+    if (F.duo && !/ & |, |feat\./.test(v[2])) return false;
+    if (F.nap && !X.lava(v)) return false;
+    if (F.mai && window.zapSeenHas && window.zapSeenHas(v[0])) return false;
+    if (F.no.some(([t, k]) => (t === "a" ? nomiDi(v).includes(nz(k)) : t === "g" ? v[10] === k : umDi(v, k) >= 2))) return false;
+    return !F.um || [...F.um].every(u => umDi(v, u) >= (F.gen || F.art.length || F.um.length > 1 ? 0.6 : 1.5));
+  };
+  const punti = (v, F, io) => {
+    let s = 0;
+    if (F.um) [...F.um].forEach(u => (s += umDi(v, u) * 1.6));
+    if (F.sim) s += affine(v, F.art) * 1.5;
+    const N = nomiDi(v);
+    s += Math.min(5, Math.max(...N.map(k => io.a[k] || 0))) + Math.max(-2, Math.min(3, (io.g[v[10]] || 0) * 0.35));
+    io.A.slice(0, 6).forEach(a => {
+      const l = legami().get(a);
+      if (l) s += Math.min(1, Math.max(...N.map(k => l[k] || 0)) * 0.4);
+    });
+    if (X.CUORE.test(v[2])) s += 1.2;
+    s += Math.max(0, 1 - GG(v) / 365) * (F.gg ? 2 : 1);
+    s += Math.log10(1 + (v[11] || 0)) * (F.famosi ? 1.3 : F.poche ? 0 : 0.22);
+    if (v[16]) s += 1;
+    if (window.zapSeenHas && window.zapSeenHas(v[0])) s -= 2.5;
+    if (detti.has(v[0])) s -= 3;
+    if (io.miei.has(v[0])) s -= 2;
+    return s;
+  };
+  const TAPPO = 2; /* mai più di due pezzi dello stesso artista in un consiglio */
+  const cerne = (F, io) => {
+    const c = {},
+      uno = F.art.length && !F.sim;
+    return (P => (F.tipo || uno ? P : veri(P)))(uno || F.nap || F.gen === "Indietano" ? X.DV() : X.V())
+      .filter(v => passa(v, F) && (!F.miei || nomiDi(v).some(k => io.a[k] >= 1.4)))
+      .map(v => [v, punti(v, F, io)])
+      .sort((a, b) => b[1] - a[1])
+      .map(x => x[0])
+      .filter(v => uno || (c[nz(X.primo(v))] = (c[nz(X.primo(v))] || 0) + 1) <= TAPPO);
+  };
+  /* quello che ha capito, detto in poche parole */
+  const gT = g => (g === "Indietano" ? "Indie napoletano" : g);
+  const detto = F => {
+    const um = F.um && [...F.um].map(u => UM.find(x => x[0] === u)[3]).join(" e "),
+      l = [];
+    const testa = F.sim
+      ? "Simili a " + F.art.map(a => a.n).join(" e ")
+      : F.art.length
+        ? F.art.map(a => a.n).join(" e ")
+        : gT(F.gen) || (F.nap ? "Lava Music" : "");
+    if (testa) l.push(testa);
+    if (F.sim && F.gen) l.push(gT(F.gen).toLowerCase());
+    if (um) l.push(um);
+    if (F.duo) l.push("in coppia");
+    if (F.corti) l.push("corti");
+    if (F.lunghi) l.push("lunghi");
+    if (F.tipo) l.push(F.tipo === "live" ? "dal vivo" : "a parole");
+    if (F.poche) l.push("poche views");
+    if (F.famosi) l.push("i più amati");
+    if (F.mai) l.push("mai visti");
+    if (F.gg) l.push(F.gg === 7 ? "questa settimana" : F.gg === 30 ? "questo mese" : "usciti da poco");
+    if (F.vecchi) l.push("non proprio di ieri");
+    if (F.mese != null) l.push("usciti a " + MES[F.mese]);
+    if (F.stag) l.push("usciti in " + F.stag);
+    const no = F.no.filter(x => x[0] !== "u").map(x => (x[0] === "g" ? gT(x[1]).toLowerCase() : x[1]));
+    if (no.length) l.push("senza " + no.join(" e "));
+    const t = l.join(", ");
+    return t ? t[0].toUpperCase() + t.slice(1) + "." : "";
+  };
+  const nomeA = k => (NOMI().get(k) || {}).n,
+    DEB = {
+      Rap: "il rap",
+      Pop: "il pop",
+      Indie: "l'indie",
+      Cantautori: "i cantautori",
+      Rock: "il rock",
+      Dance: "la dance",
+      "Pop-Punk": "il pop punk",
+      Indietano: "l'indie napoletano"
+    };
+  /* i primi che ti piacciono e che c'entrano coi pezzi scelti */
+  const perche = (L, io) => {
+    const N = io.A.filter(
+      a =>
+        nomeA(a) &&
+        L.some(v => {
+          const l = legami().get(a) || {};
+          return nomiDi(v).some(k => k === a || l[k] >= 2);
+        })
+    )
+      .slice(0, 2)
+      .map(nomeA);
+    return N.length
+      ? "Ti piace " + N.join(" e ") + ", quindi questi."
+      : io.G[0] && DEB[io.G[0]]
+        ? "Hai un debole per " + DEB[io.G[0]] + "."
+        : "";
+  };
+  const suona = () => {
+    const l = coda.slice();
+    if (!l.length) return;
+    chiudi();
+    X.suona(l);
+  };
+  /* sceglie i pezzi e prepara la risposta */
+  const trova = F => {
+    const io = chiSei();
+    if (F.miei && !io.A.length)
+      return {
+        t: "Non so ancora chi ti piace. Scegli i tuoi artisti nel Diary e torno più preciso.",
+        u: "boh",
+        b: [
+          ["Vai al Diary", () => vai("#diary")],
+          ["Trovami il pezzo giusto", () => passo1(), 1]
+        ]
+      };
+    let L = cerne(F, io).filter(v => !/suicid/i.test(v[1])),
+      G = F,
+      largo = 0; /* se non c'è niente di preciso, allarga un passo alla volta e lo dice */
+    for (const k of ["famosi", "mai", "corti", "lunghi", "duo", "um", "poche", "stag", "mese", "gg", "vecchi", "gen", "tipo"]) {
+      if (L.length >= (F.miei || (F.art.length && !F.sim) ? 1 : 2)) break;
+      if (G[k] == null) continue;
+      const H = { ...G };
+      delete H[k];
+      const P = cerne(H, io);
+      if (P.length > L.length) {
+        L = P;
+        G = H;
+        largo = 1;
+      }
+    }
+    if (!L.length) return { t: "Così preciso non ce l'ho. Togli qualcosa e riprovo.", u: "boh", b: BASE() };
+    CT = { ...G, min: undefined };
+    delete CT.min;
+    if (F.min) {
+      let s = 0;
+      const S = [],
+        B = L.filter(v => X.secs(v[4]) > 60 && X.secs(v[4]) < 600 && (v[16] === true || (F.gen === "Pop-Punk" && v[16]) || F.tipo));
+      for (const v of B) {
+        if (s >= F.min * 60 - 80) break;
+        S.push(v);
+        s += X.secs(v[4]);
+      }
+      L = S.length > 1 ? S : L.slice(0, 8);
+      s = L.reduce((a, v) => a + X.secs(v[4]), 0);
+      const t = Math.round(s / 60),
+        d = detto({ ...F, min: undefined });
+      return consegna((d ? d + " " : "") + (t < F.min - 6 ? "Arrivo a " + t + " minuti." : t + " minuti, pronti."), L, F, { pag: 40 });
+    }
+    const uno = F.art.length && !F.sim;
+    L = L.slice(0, uno ? 40 : 12);
+    const solo = quante(F) === 1 && !F.art.length;
+    let t =
+      solo && F.um && F.um.length === 1
+        ? scegli(UM.find(u => u[0] === F.um)[2])
+        : solo && F.gen
+          ? GEN.find(g => g[0] === F.gen)[2]
+          : F.sim && quante(F) === 1
+            ? "Se ti piace " + F.art.map(a => a.n).join(" e ") + ", prova qui."
+            : detto(F);
+    if (!t) t = perche(L, io) || "Parti da qui, poi mi dici.";
+    else if (largo)
+      t =
+        F.art.length && !F.sim
+          ? "Precisi così non ne ho. Il resto di " + F.art.map(a => a.n).join(" e ") + "."
+          : "Precisi così non ne ho, questi ci vanno vicino.";
+    return consegna(t, L, G);
+  };
+  const consegna = (t, L, F, x = {}) => {
+    coda = perMi(L)
+      .filter(v => v[16] === true || (v[16] && L.every(k => k[10] === "Pop-Punk")))
+      .map(v => v[0]);
+    const b = [];
+    if (coda.length > 1) b.push(["Falli partire", () => suona()]);
+    const r = [];
+    if (!F.art.length || F.sim) {
+      if (F.um && /[CFP]/.test(F.um)) r.push(["Più tranquilli", "piu tranquilli"]);
+      else if (F.um && /T/.test(F.um)) r.push(["Più allegri", "piu allegri"]);
+      else r.push(["Più cattivi", "piu cattivi"]);
+      if (!F.poche && F.tipo !== "talk") r.push(["Poche views", "poche views"]);
+      else if (!F.gg) r.push(["Solo nuovi", "solo nuovi"]);
+    }
+    if (F.art.length && !F.sim && quante(F)) r.push(["Tutto di " + F.art[0].n, "pezzi di " + F.art[0].n]);
+    r.forEach(k => b.push([k[0], k[1], 1]));
+    return elenco(t, L, { b, u: "felice", pag: x.pag, look: F.gen === "Pop-Punk" ? "rosa" : F.gen === "Indietano" ? "azzurra" : "musica" });
+  };
+  /* "trovami il pezzo": tre tocchi e ci siamo */
+  const passo1 = dentroR => {
+    const F = { art: [], no: [] },
+      poi2 = () =>
+        parla({
+          t: "Nomi grossi o roba nascosta?",
+          b: [
+            [
+              "Nomi grossi",
+              () => {
+                F.famosi = 1;
+                poi3();
+              }
+            ],
+            [
+              "Roba nascosta",
+              () => {
+                F.poche = 1;
+                poi3();
+              },
+              1
+            ],
+            ["Fa lo stesso", poi3, 1]
+          ]
+        }),
+      poi3 = () =>
+        parla({
+          t: "Ultima. Quanto fresco?",
+          b: [
+            [
+              "Appena uscito",
+              () => {
+                F.gg = 60;
+                fatto();
+              }
+            ],
+            ["Tutto l'anno", fatto, 1]
+          ]
+        }),
+      fatto = () => {
+        sveglia();
+        umore("pensa");
+        const r = trova(F);
+        setTimeout(() => mostra(r), fermo ? 0 : 380);
+      },
+      u = (t, k) => [
+        t,
+        () => {
+          if (k) F.um = k;
+          poi2();
+        },
+        1
+      ];
+    const r = {
+      t: "Come stai messo?",
+      b: [
+        u("Carico", "C"),
+        u("Preso male", "T"),
+        u("Innamorato", "A"),
+        u("Tranquillo", "R"),
+        u("Voglia di festa", "F"),
+        u("Notte fonda", "N")
+      ]
+    };
+    if (dentroR) return r;
+    sveglia();
+    parla(r);
+  };
+  /* "Sayf o Olly?": decide il loro pezzo più amato */
+  const sfida = A => {
+    const P = A.map(a => [a, perMi(a.v.filter(v => v[5] === "mv" || v[5] === "sanremo"))[0] || perMi(a.v)[0]]).sort((x, y) =>
+      X.piu(x[1], y[1])
+    );
+    ulArt = P[0][0];
+    return elenco(
+      "Pezzo contro pezzo, il più amato è di " + P[0][0].n + ".",
+      P.map(x => x[1]),
+      { u: "felice", b: P.slice(0, 2).map(([a]) => ["Altro di " + a.n, "pezzi di " + a.n, 1]) }
+    );
+  };
+  /* "chi è X": quello che l'app sa di lui, niente di inventato */
+  const scheda = a => {
+    ulArt = a;
+    CT = { art: [a], no: [] };
+    const k = nz(a.n),
+      V1 = a.v.filter(v => v[5] === "mv" || v[5] === "sanremo" || v[5] === "live"),
+      u = [...(V1.length ? V1 : a.v)].sort((x, y) => y[15].localeCompare(x[15]))[0],
+      con = [...new Set(a.v.flatMap(v => v[2].split(/\s*(?:,|&|\+|\bfeat\.?)\s*/)))].filter(x => x && nz(x) !== k).slice(0, 3),
+      D = X.RG()
+        .filter(r =>
+          r.video.some(id => {
+            const v = X.byId(id);
+            return v && nomiDi(v).includes(k);
+          })
+        )
+        .map(r => r.nome)
+        .slice(0, 2),
+      lista = l => (l.length < 2 ? l.join("") : l.slice(0, -1).join(", ") + " e " + l[l.length - 1]);
+    return elenco(
+      a.n +
+        ", " +
+        generi(a)[0].toLowerCase() +
+        ". L'ultima uscita è " +
+        u[1] +
+        ", " +
+        il(u) +
+        uscita(u) +
+        "." +
+        (con.length ? " Ha fatto pezzi con " + lista(con) + "." : "") +
+        (D.length ? " Regia di " + lista(D) + "." : ""),
+      a.v,
+      {
+        u: "felice",
+        b: [
+          ["Simili", "simili a " + a.n, 1],
+          ["L'ultimo", "ultimo di " + a.n, 1]
+        ]
+      }
+    );
+  };
+  /* "mi piace il rap", "non mi piace X", "cosa sai di me": resta scritto solo qui sul telefono */
+  const gustiDetti = n => {
+    if (!/^dimentica/.test(n) && /^(cosa|che) (sai|ricordi) di me|(che|quali) (sono i miei )?gusti ho|i miei gusti$|mi conosci/.test(n)) {
+      const io = chiSei(),
+        N = io.A.map(nomeA).filter(Boolean).slice(0, 3),
+        no = (M.no || []).map(x => (x[0] === "g" ? DEB[x[1]] || x[1] : x[1]));
+      if (!N.length && !io.G.length && !no.length)
+        return {
+          t: "Ancora poco. Metti qualche mi piace, o dimmi chi ti gasa.",
+          b: [
+            ["Trovami il pezzo giusto", () => passo1()],
+            ["Scelgo gli artisti", () => vai("#diary"), 1]
+          ]
+        };
+      return {
+        t:
+          (N.length ? "Ti piace " + N.join(", ") + ". " : "") +
+          (io.G[0] && DEB[io.G[0]] ? "Hai un debole per " + DEB[io.G[0]] + ". " : "") +
+          (no.length ? "Non ti propongo " + no.join(", ") + ". " : "") +
+          "Resta tutto su questo telefono.",
+        b: [
+          ["Allora consigliami", "consigliami un pezzo"],
+          ...((M.si || []).length || no.length ? [["Dimentica", "dimentica i miei gusti", 1]] : [])
+        ]
+      };
+    }
+    if (/^dimentica/.test(n)) {
+      delete M.si;
+      delete M.no;
+      salva();
+      return { t: "Fatto. Quello che mi hai detto non c'è più, i tuoi mi piace restano.", b: BASE() };
+    }
+    const m =
+      /^(?:(?:a me )?(non mi piac(?:e|ciono)(?: piu)?|non mi va|odio|non sopporto|mai piu|basta con|basta|non consigliarmi(?: piu)?|mi fa(?:nno)? schifo)|(?:a me )?(mi piac(?:e|ciono)(?: tanto| molto| un sacco)?|adoro|amo|mi gasa(?:no)?|vado matt[oa] per)) (.+)$/.exec(
+        n
+      );
+    if (!m) return null;
+    const A = artisti(m[3]).slice(0, 3),
+      g = GEN.find(g => g[1].test(m[3])),
+      K = A.length ? A.map(a => ["a", a.n]) : g ? [["g", g[0]]] : [];
+    if (!K.length) return null;
+    const via = !!m[1],
+      s = JSON.stringify,
+      F = l => (l || []).filter(x => !K.some(k => s(k) === s(x)));
+    M.si = F(M.si);
+    M.no = F(M.no);
+    (via ? M.no : M.si).push(...K);
+    salva();
+    const nn = K.map(k => (k[0] === "g" ? DEB[k[1]] : k[1])).join(" e ");
+    if (via)
+      return {
+        t: "Ricevuto. Con " + nn + " ho chiuso, almeno nei consigli.",
+        b: [
+          ["Consigliami altro", "consigliami un pezzo"],
+          [
+            "Ci ho ripensato",
+            () => {
+              M.no = F(M.no);
+              salva();
+              parla({ t: "Come non detto.", u: "felice", b: BASE() });
+            },
+            1
+          ]
+        ]
+      };
+    const r = trova(A.length ? { art: A, sim: 1, no: [] } : { art: [], gen: g[0], no: [] });
+    r.t = "Me lo segno. Allora prova questi.";
+    return r;
+  };
+  const AIUTO =
+    /suicid|uccider(mi|e me)|ammazzar(mi|e me)|m ammazzo|mi ammazzo|mi uccido|farla finita|togliermi la vita|(voglio|vorrei) morire|non voglio (piu )?vivere|farmi (del )?male|autolesion|mi taglio/;
+  /* come li chiamano tutti */
+  const SOPR = {
+    sfera: "sfera ebbasta",
+    pinguini: "pinguini tattici nucleari",
+    "pinguini tattici": "pinguini tattici nucleari",
+    yugi: "kid yugi",
+    skinny: "night skinny",
+    plaza: "capo plaza",
+    sannino: "andrea sannino",
+    cremonini: "cesare cremonini",
+    ditonella: "ditonellapiaga",
+    serpe: "nerissima serpe",
+    "anna pepe": "anna",
+    peyote: "willie peyote",
+    quintale: "frah quintale",
+    jova: "jovanotti",
+    capossela: "vinicio capossela"
+  };
+  const chiama = n => {
+    for (const k of Object.keys(SOPR).sort((a, b) => b.length - a.length)) {
+      const v = SOPR[k];
+      if (!(" " + n + " ").includes(" " + k + " ") || n.includes(v)) continue;
+      if (NOMI().has(v)) return (" " + n + " ").replace(" " + k + " ", " " + v + " ").trim();
+    }
+    return n;
+  };
+  const rispondi = (t0, daTasto) => {
+    const n = chiama(
+      nz(t0)
+        .replace(/^(chi|cosa|cos) e droppino$/, "chi sei")
+        .replace(/^droppino$/, "ehi")
+        .replace(/ ?\bdroppino\b ?/, " ")
+        .trim()
+    );
+    let m;
+    const prima = CT;
+    CT = null;
+    const con = (r, l) => {
+      look(r.look || l);
+      return r;
+    };
+    /* qualcuno potrebbe star male davvero: niente battute, i numeri giusti (controllati il 25 dic 2026) */
+    if (AIUTO.test(n))
+      return con({
+        t: "Se stai male davvero, non restare in silenzio. Telefono Azzurro risponde sempre al 19696, Telefono Amico allo 02 2327 2327. In pericolo chiama il 112. Parlane anche con qualcuno di cui ti fidi.",
+        v: tutti().filter(v => nz(v[1]) === n),
+        u: "boh",
+        b: [
+          [
+            "Chiama 19696",
+            () => {
+              location.href = "tel:19696";
+            }
+          ],
+          [
+            "Chiama 112",
+            () => {
+              location.href = "tel:112";
+            },
+            1
+          ]
+        ]
+      });
+    if (!n) return { t: "Dimmi un nome, o un umore.", b: BASE() };
+    {
+      const g = gustiDetti(n);
+      if (g) return con(g);
+    }
+    if (/^(vattene|vai via|sparisci|nasconditi|sciò|scio|basta|chiudi|levati|togliti|lasciami)/.test(n))
+      return { t: "A posto. Se ti servo, mi riaccendi in Home.", u: "boh", via: 1 };
+    if (/^(altr[io]|ancora|altre|di piu|un altr[oa])$/.test(n)) {
+      CT = prima;
+      const r = resto && resto();
+      return con(r || { t: "Finiti. Cambiamo giro?", u: "boh", b: BASE() });
+    }
+    /* "concerti a Milano": dritti alla città, se ha una pagina sua */
+    {
+      const m = /(?:concert\w*|suona|bigliett\w*).* (?:a|ad|in) (.+)$/.exec(n);
+      if (m) {
+        const D = X.CN().flatMap(c => c.date),
+          z = D.map(d => [d.z || d.c, d.c]).find(z => z.some(q => nz(q) === m[1])),
+          k = z && z[0];
+        if (k && k !== "Estero")
+          return {
+            t: "A " + k + " e dintorni c'è da uscire.",
+            fai: () =>
+              vai(
+                "#concerti/citta/" +
+                  (D.filter(d => (d.z || d.c) === k).length > 2
+                    ? k
+                        .normalize("NFD")
+                        .replace(/[\u0300-\u036f]/g, "")
+                        .toLowerCase()
+                        .replace(/[^a-z0-9]+/g, "-")
+                    : "altre-citta")
+              ),
+            min: 1,
+            tac: 5000
+          };
+      }
+    }
+    if (/\b(fammi fare un )?giro\b|\btour\b(?! di )|mostrami l app|esplor/.test(n)) return { fai: giro };
+    if (/^(falli|falle|fallo|falla) (partire|andare)|^(parti|play|mettil[ie])$/.test(n) && coda.length) {
+      return { fai: suona };
+    }
+    if (
+      /trovami (il|un) pezzo( giusto)?$|aiutami a scegliere|non so (cosa|che) (ascolt|guard|mett|sent)|(cosa|che) (ascolto|guardo|metto)$/.test(
+        n
+      )
+    )
+      return passo1(1);
+    /* "più tranquillo", "senza rap", "e di Olly?": aggiusta l'ultima richiesta */
+    if (
+      prima &&
+      !GUIDA.test(n) &&
+      (/^(quell[ei]|e|ma|pero|piu|meno|senza|solo|solamente|soltanto|niente|togli|invece|anche|con|un po) |^(qualcosa|altr[oaie]|roba) (di )?(piu|meno) |^non (di |il |la )?|^poche views|^(tranquill|nuov|famos|cattiv|trist|allegr)\w*$/.test(
+        n
+      ) ||
+        (daTasto && /^(poche views|solo )/.test(n))) &&
+      !/^(piu (vist|amat|piaciut)|e tu|ma (tu|chi|che)|con chi)/.test(n)
+    ) {
+      const F = leggi(n, 1);
+      if (quante(F) || F.art.length) return con(trova(unisci(prima, F)));
+    }
+    /* titolo esatto: è di sicuro quello che cerca */
+    const core = n
+        .split(" ")
+        .filter(w => !VUOTE.has(w))
+        .join(" "),
+      T = tutti(),
+      esatto = k => (k ? T.filter(v => nz(v[1]) === k || nz(v[1].split(/[(,]/)[0]) === k) : []);
+    const A = artisti(n),
+      intero = A.some(a => nz(a.n) === n);
+    let E =
+      !intero && n.length > 3 && !/^(ciao|grazie|chi sei|come stai|come va|che fai|drop|drp|basta|home|novita)$/.test(n) ? esatto(n) : [];
+    /* titolo di più parole dentro la frase: "chi ha girato Tu mi piaci tanto" */
+    if (!E.length && !intero && !/^(chi sei|come stai|come va|che fai)\b/.test(n)) {
+      let k = "";
+      T.forEach(v => {
+        const t = nz(v[1].split(/[(,]/)[0]);
+        if (t.length > 7 && t.includes(" ") && t.length > k.length && (" " + n + " ").includes(" " + t + " ")) k = t;
+      });
+      if (k) {
+        E = esatto(k);
+        const c = E.filter(v => A.some(a => !a.quasi && v[2].includes(a.n)));
+        if (c.length) E = c;
+      }
+    }
+    if (!E.length && A.length)
+      E = esatto(
+        core
+          .split(" ")
+          .filter(w => !A.some(a => nz(a.n).split(" ").includes(w)))
+          .join(" ")
+      ).filter(v => A.some(a => v[2].includes(a.n)));
+    if (
+      !E.length &&
+      core.length > 3 &&
+      core !== n &&
+      !A.length &&
+      !(F => F.gen || F.um)(leggi(core)) &&
+      /^(metti|mettimi|suona|apri|cerca|cerco|cercami|trova|trovami|fammi|voglio|vorrei|quando|chi|il video|la canzone|canzone)/.test(n)
+    )
+      E = esatto(core);
+    if (!A.length && /regist|girato|diretto|chi gira/.test(n) && !E.length) E = T.filter(v => core && nz(v[1]).includes(core));
+    /* registi */
+    const rg = X.RG().find(g => n.includes(nz(g.nome)));
+    if (rg)
+      return con(
+        elenco("Girati da " + rg.nome + ".", rg.video.map(X.byId).filter(Boolean), { b: [["Tutti i registi", () => vai("#registi"), 1]] })
+      );
+    if (/regist|girato|diretto/.test(n) && (E.length || A.length)) {
+      const L = perMi(E.length ? E : A[0].v),
+        D = L.map(v => [v, X.RG().find(g => g.video.includes(v[0]))]).filter(x => x[1]);
+      if (D.length) {
+        const nn = [...new Set(D.map(x => x[1].nome))];
+        return con(
+          elenco(
+            E.length
+              ? "Regia di " + nn.join(" e ") + "."
+              : "Per " + A[0].n + (nn.length > 1 ? " hanno girato " : " ha girato ") + nn.join(" e ") + ".",
+            D.map(x => x[0]),
+            { b: [["Tutti i registi", () => vai("#registi"), 1]] }
+          )
+        );
+      }
+      return con({
+        t: "Chi l'ha girato non lo so, e non mi invento nomi.",
+        u: "boh",
+        v: L.slice(0, 1),
+        b: [["I registi che conosco", () => vai("#registi")]]
+      });
+    }
+    if (E.length) {
+      E = perMi(E);
+      if (/quando|data|uscit/.test(n)) return con({ t: "È uscito " + il(E[0]) + uscita(E[0]) + ".", v: E.slice(0, 1), look: "musica" });
+      return con(
+        elenco(E.length > 1 ? "Questi si chiamano così." : scegli(["Eccolo.", "Trovato.", "Questo spacca."]), E, {
+          b: [["Altro di " + X.primo(E[0]), "pezzi di " + X.primo(E[0]), 1]],
+          u: "felice"
+        })
+      );
+    }
+    if (X.FUORI.frase(t0)) return con({ t: "Qui non c'è. DRP è scelto a mano, uno per uno.", u: "boh", b: BASE() });
+    /* frasi libere: umori, momenti, "senza", "simili a", periodi, scalette */
+    if (!GUIDA.test(n)) {
+      const F = leggi(n),
+        k = quante(F);
+      if (F.art.length > 1 && / (o|vs|contro|oppure) |meglio/.test(n)) return con(sfida(F.art));
+      if (F.art.length ? F.chi : 0) return con(scheda(F.art[0]));
+      if (
+        F.art.length
+          ? F.sim || F.um || F.no.length || F.min || F.corti || F.lunghi || F.duo || F.mai || F.poche || F.mese != null || F.gen
+          : F.um ||
+            F.no.length ||
+            F.min ||
+            F.corti ||
+            F.lunghi ||
+            F.duo ||
+            F.mai ||
+            F.nap ||
+            F.miei ||
+            (k > 1 && !(k === 2 && F.tipo === "live" && F.gg))
+      )
+        return con(trova(F));
+    }
+    /* artisti */
+    if (A.length) {
+      const a = A[0];
+      ulArt = a;
+      let L = a.v,
+        x = {},
+        t;
+      if (A.length > 1) {
+        const due = T.filter(v => A.every(k => v[2].includes(k.n)));
+        if (due.length) return con(elenco(A.map(k => k.n).join(" e ") + ", insieme.", due, { u: "felice" }));
+        L = A.flatMap(k => k.v);
+        return con(
+          elenco(A.map(k => k.n).join(" e ") + ": insieme no, ma ho questi.", L, { b: [["Chi vince?", A.map(k => k.n).join(" o "), 1]] })
+        );
+      }
+      if (/shop|merch|magliett|felp|vinil/.test(n))
+        return { t: "Se ha un negozio, è qui dentro.", fai: () => vai("#negozio"), min: 1, tac: 5000 };
+      if (/intervist|podcast|parla|documentar/.test(n)) {
+        const p = L.filter(v => v[5] === "talk" || v[5] === "story");
+        if (p.length) return con(elenco(a.n + ", a parole sue.", p));
+        t = "Interviste non ne ho, ma pezzi sì.";
+      }
+      if (/concert|bigliett|\btour\b|quando suona|dove suona/.test(n)) {
+        const c = X.CN().find(x => nz(x.artista) === nz(a.n));
+        if (c) return { t: "Le date di " + a.n + " sono qui.", fai: () => vai("#concerti/artisti/" + c.s), min: 1, tac: 5000 };
+      }
+      if (/\blive\b|dal vivo|concert/.test(n)) {
+        const p = L.filter(v => v[5] === "live");
+        if (p.length) return con(elenco(a.n + " dal vivo.", p));
+        t = "Live non ne ho, ma questi sì.";
+      }
+      if (/quando|ultim[oa]|nuov[oa]|recent/.test(n) && nz(a.n) !== "ultimo") {
+        const v = [...L].filter(v => v[5] !== "talk" && v[5] !== "story" && v[5] !== "short").sort((p, q) => q[15].localeCompare(p[15]))[0];
+        if (v)
+          return con({
+            t: "L'ultimo che ho è uscito " + il(v) + uscita(v) + ".",
+            v: [v],
+            b: [["Altro di " + a.n, "pezzi di " + a.n, 1]],
+            look: "musica"
+          });
+      }
+      CT = { art: [a], no: [] };
+      const punk = L.every(v => v[10] === "Pop-Punk"),
+        az = L.every(X.ind);
+      return con(
+        elenco(t || (a.quasi ? "Intendevi " + a.n + "?" : scegli([a.n + ". Buona scelta.", "Ecco " + a.n + ".", a.n + ", si vola."])), L, {
+          u: a.quasi ? "" : "felice",
+          look: punk ? "rosa" : az ? "azzurra" : "musica",
+          b: [
+            ["Simili", "simili a " + a.n, 1],
+            ["Chi è?", "chi e " + a.n, 1]
+          ]
+        })
+      );
+    }
+    /* mesi: "usciti a novembre" */
+    if (!/questo mese/.test(n) && (m = MES.findIndex(x => n.split(" ").includes(x))) > -1) {
+      const L = veri(X.V()).filter(v => +v[15].slice(5, 7) === m + 1 && (v[5] === "mv" || v[5] === "sanremo"));
+      if (L.length) return con(elenco("Usciti a " + MES[m] + ".", L));
+    }
+    if (/chi ha piu (gold|cart)/.test(n)) return { t: "I più svegli in circolazione.", fai: () => casa("scout"), min: 1, tac: 4500 };
+    if (
+      /cassett|suggeriment|propo(rre|rvi|ngo|sta di un)|(suggerir|segnalar|consigliar)(e|vi) (un |una )?(artist|cantant|band|grupp|nom)/.test(
+        n
+      )
+    )
+      return { t: "Scrivi il nome e imbuca.", fai: () => casa("sug"), min: 1, tac: 4500 };
+    for (const L of [COME.slice(0, 2), CHIAC.slice(0, 4)]) for (const [r, f] of L) if (r.test(n)) return con(f());
+    if (/consigli|sugger|cosa (ascolto|guardo|metto)|cosa mi (fai|dai)|qualcosa di (bello|forte|figo|buono)|per me/.test(n))
+      return con(trova(leggi(n)));
+    if (/poche views|nascost|nicchia|poco conosciut|underground|chicc/.test(n))
+      return con(
+        elenco(
+          "Poche views, tanta roba.",
+          veri(X.V()).filter(v => v[5] === "mv" && v[11] > 0 && v[11] < 5e4 && !X.NODROP.test(v[2]))
+        )
+      );
+    if (/piu (vist|piaciut|amat|ascoltat|famos|bell|fort)|migliori/.test(n))
+      return con(
+        elenco(
+          "I più amati di tutto l'anno.",
+          veri(X.V()).filter(v => v[5] === "mv" || v[5] === "sanremo")
+        )
+      );
+    for (const [r, f, t] of POSTI)
+      if (r.test(n)) {
+        const h = f;
+        return { t, fai: h, min: 1, tac: 4500, subito: !t, u: "" };
+      }
+    if (!GUIDA.test(n)) {
+      const F = leggi(n);
+      if (quante(F)) return con(trova(F));
+    }
+    for (const L of [COME.slice(2), CHIAC.slice(4)]) for (const [r, f] of L) if (r.test(n)) return con(f());
+    if (/testo|parole|lyrics|accordi/.test(n)) return con({ t: "I testi non li ho. Io la musica la guardo.", u: "boh" });
+    /* tutto il resto: come la ricerca dell'app, poi i titoli scritti male */
+    const W = core.split(" ").filter(Boolean);
+    if (W.length && core.length > 2) {
+      let L = T.filter(v => {
+        const s = " " + nz(v[1] + " " + v[2]) + " ";
+        return W.every(w => s.includes(w.length < 4 ? " " + w + " " : " " + w));
+      });
+      if (!L.length && core.length > 4) L = T.filter(v => quasi(core, nz(v[1])));
+      if (L.length) return con(elenco("Forse cerchi questo.", L));
+    }
+    return con({
+      t: scegli([
+        "Non ce l'ho, o non l'ho capita. Dimmi un artista, un titolo o un umore.",
+        "Niente, qui mi perdo. Prova con un altro nome o un genere."
+      ]),
+      u: "boh",
+      b: BASE()
+    });
+  };
+  const look = l => {
+    const p = lookPagina(),
+      c = l === "oro" || l === "rosa" || l === "azzurra" ? l : p || "verde";
+    gc.classList.toggle("oro", c === "oro");
+    gc.classList.toggle("rosa", c === "rosa");
+    gc.classList.toggle("azzurra", c === "azzurra");
+    gc.classList.toggle("musica", l === "musica" || l === "rosa" || l === "azzurra");
+    felpa(c);
+  };
+  const lookPagina = () =>
+    location.hash === "#gold" ? "oro" : location.hash.startsWith("#s-punk") ? "rosa" : location.hash.startsWith("#s-lava") ? "azzurra" : "";
 
-/* ---------- il giro dell'app ---------- */
-let giroN=0,luce=null;const spegni=()=>{if(luce){luce.classList.remove("gc-luce");luce=null}};const giroVia=()=>{spegni();giroN=0};
-const GIRO=[[".dropgo","Il cuore è qui. Tocchi, parte un pezzo. Non ti gasa? Scorri.",".dropgo"],["#t10","La Top 50 dell'anno. Se te ne manca uno, recupera."],["#apd","I più amati. Tienili d'occhio."],["#feat","Usciti da poco, coi videoclip fatti bene."],["#shop","Il merch vero, dai negozi degli artisti."],['nav.tab a[href="#diary"]',"E questo è il Diary. Mi piace, artisti preferiti, Gold Drop: tutta roba tua."]];
-const giro=()=>{vai("#home");setTimeout(()=>tappa(1),location.hash==="#home"?80:200)};
-const tappa=k=>{spegni();while(k<=GIRO.length){const e=document.querySelector(GIRO[k-1][0]);if(e&&!e.hidden&&e.offsetHeight)break;k++}if(k>GIRO.length)return fine();giroN=k;const [s,t]=GIRO[k-1],e=document.querySelector(s);luce=e;e.classList.add("gc-luce");if(!e.closest(".dock")){scrollTo({top:e.getBoundingClientRect().top+scrollY-84,behavior:fermo?"auto":"smooth"})}look("");const u=k===GIRO.length;parla({t,min:1,b:[[u?"Fatto":"Avanti",()=>u?fine():tappa(k+1)],...(u?[["Apri il Diary",()=>{chiudi();vai("#diary")},1]]:[["Basta così",chiudi,1]])]});giroN=k;spinta(4,-1)};
-const fine=()=>{giroVia();scrollTo({top:0,behavior:fermo?"auto":"smooth"});parla({t:"Il resto scoprilo tu. Se ti perdi, toccami.",u:"felice",b:[["Apri DRP",()=>dentro("#drop")],["Trovami il pezzo giusto",()=>passo1(),1]]})};
+  /* ---------- il giro dell'app ---------- */
+  let giroN = 0,
+    luce = null;
+  const spegni = () => {
+    if (luce) {
+      luce.classList.remove("gc-luce");
+      luce = null;
+    }
+  };
+  const giroVia = () => {
+    spegni();
+    giroN = 0;
+  };
+  const GIRO = [
+    [".dropgo", "Il cuore è qui. Tocchi, parte un pezzo. Non ti gasa? Scorri.", ".dropgo"],
+    ["#t10", "La Top 50 dell'anno. Se te ne manca uno, recupera."],
+    ["#apd", "I più amati. Tienili d'occhio."],
+    ["#feat", "Usciti da poco, coi videoclip fatti bene."],
+    ["#shop", "Il merch vero, dai negozi degli artisti."],
+    ['nav.tab a[href="#diary"]', "E questo è il Diary. Mi piace, artisti preferiti, Gold Drop: tutta roba tua."]
+  ];
+  const giro = () => {
+    vai("#home");
+    setTimeout(() => tappa(1), location.hash === "#home" ? 80 : 200);
+  };
+  const tappa = k => {
+    spegni();
+    while (k <= GIRO.length) {
+      const e = document.querySelector(GIRO[k - 1][0]);
+      if (e && !e.hidden && e.offsetHeight) break;
+      k++;
+    }
+    if (k > GIRO.length) return fine();
+    giroN = k;
+    const [s, t] = GIRO[k - 1],
+      e = document.querySelector(s);
+    luce = e;
+    e.classList.add("gc-luce");
+    if (!e.closest(".dock")) {
+      scrollTo({ top: e.getBoundingClientRect().top + scrollY - 84, behavior: fermo ? "auto" : "smooth" });
+    }
+    look("");
+    const u = k === GIRO.length;
+    parla({
+      t,
+      min: 1,
+      b: [
+        [u ? "Fatto" : "Avanti", () => (u ? fine() : tappa(k + 1))],
+        ...(u
+          ? [
+              [
+                "Apri il Diary",
+                () => {
+                  chiudi();
+                  vai("#diary");
+                },
+                1
+              ]
+            ]
+          : [["Basta così", chiudi, 1]])
+      ]
+    });
+    giroN = k;
+    spinta(4, -1);
+  };
+  const fine = () => {
+    giroVia();
+    scrollTo({ top: 0, behavior: fermo ? "auto" : "smooth" });
+    parla({
+      t: "Il resto scoprilo tu. Se ti perdi, toccami.",
+      u: "felice",
+      b: [
+        ["Apri DRP", () => dentro("#drop")],
+        ["Trovami il pezzo giusto", () => passo1(), 1]
+      ]
+    });
+  };
 
-/* ---------- si accende solo col tasto in Home (Luca: "non fallo partire in automatico"), resta finché l'app è aperta ---------- */
-const QUI={"#gold":["Ti mancano delle carte? Ti dico come si vincono.",[["Come si vincono?","cosa sono le gold drop"]]],"#diary":["Casa tua. Ti spiego dove metto le cose?",[["Gli artisti preferiti","artisti preferiti"],["Le Gold Drop","cosa sono le gold drop",1]]],"#s-new":["Troppa roba? Scelgo io.",[["Nuovi per me","novita per me"],["Nuovi e nascosti","nuovi con poche views",1]]],"#s-settimana":["Ti dico quali non perderti.",[["Quelli per me","usciti questa settimana per me"]]],"#s-mese":["Ti dico quali non perderti.",[["Quelli per me","usciti questo mese per me"],["Rap del mese","rap di questo mese",1]]],"#s-punk":["Vuoi pogare o vuoi piangere?",[["Pogare","punk da pogare"],["Piangere","punk triste",1]]],"#registi":["Qui c'è chi sta dietro la camera. Dimmi un artista e ti dico chi lo gira.",[]],"#s-mv":["Cerchi un pezzo? Ti do una mano.",[["Consigliami un pezzo","consigliami un pezzo"],["Poche views","poche views",1]]]};
-addEventListener("hashchange",()=>{if(!acceso)return;look("");if(giroN)giroVia();if(aperto&&!q("#gcf.min")&&!q("#gcq")?.value)chiudi()});
-const SS="jerks-gc-on",tasto=document.getElementById("gcon");
-const stato=on=>{acceso=on;gc.classList.toggle("su",on);try{on?sessionStorage.setItem(SS,"1"):sessionStorage.removeItem(SS)}catch(_){}if(!tasto)return;tasto.classList.toggle("su",on);tasto.querySelector("b").textContent=on?"Droppino è con te":"Hai bisogno di aiuto?";tasto.querySelector(".gn-p").textContent=on?"Spegni Droppino":"Attiva Droppino"};
-/* il palco dell'entrata e dell'uscita: buio, scritta grande, pozza, goccia e lui in grande */
-let scena=null;const VOLA="cubic-bezier(.5,0,.3,1)";
-const palco=t=>{const o=document.createElement("div");scena=o;o.id="gcs";o.setAttribute("aria-hidden","true");o.innerHTML=`<div class="gs-b"></div><div class="gs-t" style="--n:${t.length}${t.length>5?";--su:1.14":""}">${[...t].map((l,i)=>`<i style="--i:${i}">${l}</i>`).join("")}</div><div class="gs-p"><i></i><i></i><i></i></div><svg class="gs-g" viewBox="0 0 24 24"><path d="M12 1.800c3.600 4.600 7.400 8.600 7.400 13a7.400 7.400 0 0 1-14.800 0c0-4.400 3.800-8.400 7.400-13z" fill="#21e27c"/></svg><div class="gs-m"><div class="gs-f"><img src="${tasto?.querySelector("img")?.src||"goccia/felpa-verde.webp?v="+VV}" alt=""><svg viewBox="0 0 460 552"><g transform="translate(186 280) scale(-1 1)"><path/></g><g transform="translate(273 280)"><path/></g></svg></div></div>`;
-document.body.appendChild(o);const O=[...o.querySelectorAll(".gs-f path")],T=[];return {o,f:o.querySelector(".gs-f"),occhi:u=>O.forEach(e=>e.setAttribute("d",OC[u])),fra:(ms,f)=>T.push(setTimeout(f,ms)),via:()=>{T.forEach(clearTimeout);o.remove();scena=null;gc.style.visibility=""}}};
-/* da dove sta in grande a dove sta nella barra */
-const versoBarra=f=>{const a=f.getBoundingClientRect(),b=q("img.gc-s").getBoundingClientRect();return `translate(${b.left+b.width/2-a.left-a.width/2}px,${b.top+b.height/2-a.top-a.height/2}px) scale(${b.width/a.width})`};
-/* Uscita di scena: salta dalla barra al centro, saluta, si tuffa nella pozza, la pozza torna goccia e vola via. Un tocco la salta. */
-const congeda=()=>{if(scena||!acceso)return;chiudi();umore("");if(fermo||!btn.animate)return stato(false);navigator.vibrate&&navigator.vibrate(8);
-const {o,f,occhi,fra,via}=palco("CIAO");let finita=false;const fine_=()=>{if(finita)return;finita=true;via();stato(false)};o.classList.add("esce");occhi("");
-const da=versoBarra(f);gc.style.visibility="hidden";f.animate([{transform:da},{transform:"translateY(-30px) scale(1.03)",offset:.8,easing:"ease-in-out"},{transform:"none"}],{duration:620,easing:VOLA});
-fra(630,()=>o.classList.add("qui"));fra(760,()=>occhi("felice"));fra(1380,()=>occhi("dorme"));
-fra(1500,()=>{f.animate([{transform:"none"},{transform:"translateY(-5%) scale(.97,1.04)",offset:.32,easing:"cubic-bezier(.6,0,.9,.5)"},{transform:"translateY(108%) scale(.88,1.1)"}],{duration:560,easing:"ease-out",fill:"forwards"})});
-fra(1960,()=>{navigator.vibrate&&navigator.vibrate([12,40,22]);o.classList.add("tuffo")});fra(2720,fine_);fra(4200,fine_);
-o.addEventListener("pointerdown",e=>{e.preventDefault();fine_()})};
-const saluta=()=>{const primo=!M.ok;M.ok=1;salva();sveglia();parla({t:primo?"Bella, sono Droppino. Dimmi come stai e ci penso io.":scegli(["Rieccomi. Che ti serve?","Eccomi. Che cerchiamo?"]),u:"felice",b:primo?[["Trovami il pezzo giusto",()=>passo1()],ORA(),["Fammi fare un giro",giro]]:BASE()})};
-/* Entrata in scena: la goccia cade, si apre una pozza, dalla pozza esce lui, apre gli occhi e va a sedersi nella barra. Un tocco la salta. */
-const entra=()=>{if(scena||acceso)return;navigator.vibrate&&navigator.vibrate(8);look("");if(fermo||!Element.prototype.animate){stato(true);return saluta()}
-const {o,f,occhi,fra,via:togli}=palco("DROPPINO");occhi("dorme");let finita=false;
-const via=()=>{if(finita)return;finita=true;togli();stato(true);schizzi();salta();saluta()};
-const vola=()=>{stato(true);gc.style.visibility="hidden";const a=versoBarra(f);o.classList.add("va");f.animate([{transform:"none"},{transform:"translateY(-26px) scale(1.04,.98)",offset:.22,easing:VOLA},{transform:a}],{duration:620,easing:"ease-out",fill:"forwards"}).onfinish=via};
-fra(470,()=>{o.classList.add("ton");navigator.vibrate&&navigator.vibrate([22,40,12])});fra(1450,()=>{occhi("");o.classList.add("apre")});fra(1880,()=>occhi("felice"));fra(2420,()=>occhi(""));fra(2560,vola);
-/* se la pagina resta indietro, entra lo stesso */
-fra(4200,via);
-o.addEventListener("pointerdown",e=>{e.preventDefault();via()})};
-tasto?.addEventListener("click",()=>acceso?congeda():entra());
-const apri=()=>{sveglia();look("");const h=QUI[location.hash];parla({t:h?h[0]:scegli(["Che cerchiamo?","Dimmi un artista, un titolo o un umore.","Parla, ti ascolto."]),u:"felice",b:h?h[1]:BASE()});if(matchMedia("(hover:hover) and (pointer:fine)").matches)q("#gcq").focus()};
-btn.addEventListener("click",()=>{navigator.vibrate&&navigator.vibrate(8);aperto?chiudi():apri()});
-document.addEventListener("pointerdown",e=>{if(aperto&&!giroN&&!gc.contains(e.target)&&!e.target.closest(".modal,#gcs"))chiudi()});
-/* se scorri la pagina il fumetto si toglie di mezzo */
-addEventListener("wheel",e=>{if(aperto&&!giroN&&!gc.contains(e.target)&&!q("#gcq")?.value)chiudi()},{passive:true});
-addEventListener("keydown",e=>{if(e.key==="Escape"&&aperto&&visibile()){chiudi();btn.focus()}});
-look("");try{if(sessionStorage.getItem(SS))stato(true)}catch(_){}
-/* "DRP consiglia" a fine video: un pezzo vicino a quello appena visto, sui gusti di chi guarda. no(id) = da saltare */
-const dopo=(id,no)=>{const v=X.byId(id);if(!v)return null;const io=chiSei(),A=nomiDi(v).map(k=>NOMI().get(k)).filter(Boolean),c=F=>cerne(F,io).find(x=>!no(x[0])&&!/suicid/i.test(x[1])),S={art:A,sim:1,no:[]};
-return (/^(Pop-Punk|Indietano)$/.test(v[10])&&c({...S,gen:v[10]}))||c(S)||c({art:[],no:[]})||null};
-window.zapGoccia={dopo,nuovo:()=>{CT=null;detti.clear();coda=[]},rispondi,parla,umore,look,chiudi,entra,congeda};
-/* tasto toccato prima che arrivasse questo file */
-if(window.DRPA){window.DRPA=0;entra()}
+  /* ---------- si accende solo col tasto in Home (Luca: "non fallo partire in automatico"), resta finché l'app è aperta ---------- */
+  const QUI = {
+    "#gold": ["Ti mancano delle carte? Ti dico come si vincono.", [["Come si vincono?", "cosa sono le gold drop"]]],
+    "#diary": [
+      "Casa tua. Ti spiego dove metto le cose?",
+      [
+        ["Gli artisti preferiti", "artisti preferiti"],
+        ["Le Gold Drop", "cosa sono le gold drop", 1]
+      ]
+    ],
+    "#s-new": [
+      "Troppa roba? Scelgo io.",
+      [
+        ["Nuovi per me", "novita per me"],
+        ["Nuovi e nascosti", "nuovi con poche views", 1]
+      ]
+    ],
+    "#s-settimana": ["Ti dico quali non perderti.", [["Quelli per me", "usciti questa settimana per me"]]],
+    "#s-mese": [
+      "Ti dico quali non perderti.",
+      [
+        ["Quelli per me", "usciti questo mese per me"],
+        ["Rap del mese", "rap di questo mese", 1]
+      ]
+    ],
+    "#s-punk": [
+      "Vuoi pogare o vuoi piangere?",
+      [
+        ["Pogare", "punk da pogare"],
+        ["Piangere", "punk triste", 1]
+      ]
+    ],
+    "#registi": ["Qui c'è chi sta dietro la camera. Dimmi un artista e ti dico chi lo gira.", []],
+    "#s-mv": [
+      "Cerchi un pezzo? Ti do una mano.",
+      [
+        ["Consigliami un pezzo", "consigliami un pezzo"],
+        ["Poche views", "poche views", 1]
+      ]
+    ]
+  };
+  addEventListener("hashchange", () => {
+    if (!acceso) return;
+    look("");
+    if (giroN) giroVia();
+    if (aperto && !q("#gcf.min") && !q("#gcq")?.value) chiudi();
+  });
+  const SS = "jerks-gc-on",
+    tasto = document.getElementById("gcon");
+  const stato = on => {
+    acceso = on;
+    gc.classList.toggle("su", on);
+    try {
+      on ? sessionStorage.setItem(SS, "1") : sessionStorage.removeItem(SS);
+    } catch (_) {}
+    if (!tasto) return;
+    tasto.classList.toggle("su", on);
+    tasto.querySelector("b").textContent = on ? "Droppino è con te" : "Hai bisogno di aiuto?";
+    tasto.querySelector(".gn-p").textContent = on ? "Spegni Droppino" : "Attiva Droppino";
+  };
+  /* il palco dell'entrata e dell'uscita: buio, scritta grande, pozza, goccia e lui in grande */
+  let scena = null;
+  const VOLA = "cubic-bezier(.5,0,.3,1)";
+  const palco = t => {
+    const o = document.createElement("div");
+    scena = o;
+    o.id = "gcs";
+    o.setAttribute("aria-hidden", "true");
+    o.innerHTML = `<div class="gs-b"></div><div class="gs-t" style="--n:${t.length}${t.length > 5 ? ";--su:1.14" : ""}">${[...t].map((l, i) => `<i style="--i:${i}">${l}</i>`).join("")}</div><div class="gs-p"><i></i><i></i><i></i></div><svg class="gs-g" viewBox="0 0 24 24"><path d="M12 1.800c3.600 4.600 7.400 8.600 7.400 13a7.400 7.400 0 0 1-14.800 0c0-4.400 3.800-8.400 7.400-13z" fill="#21e27c"/></svg><div class="gs-m"><div class="gs-f"><img src="${tasto?.querySelector("img")?.src || "goccia/felpa-verde.webp?v=" + VV}" alt=""><svg viewBox="0 0 460 552"><g transform="translate(186 280) scale(-1 1)"><path/></g><g transform="translate(273 280)"><path/></g></svg></div></div>`;
+    document.body.appendChild(o);
+    const O = [...o.querySelectorAll(".gs-f path")],
+      T = [];
+    return {
+      o,
+      f: o.querySelector(".gs-f"),
+      occhi: u => O.forEach(e => e.setAttribute("d", OC[u])),
+      fra: (ms, f) => T.push(setTimeout(f, ms)),
+      via: () => {
+        T.forEach(clearTimeout);
+        o.remove();
+        scena = null;
+        gc.style.visibility = "";
+      }
+    };
+  };
+  /* da dove sta in grande a dove sta nella barra */
+  const versoBarra = f => {
+    const a = f.getBoundingClientRect(),
+      b = q("img.gc-s").getBoundingClientRect();
+    return `translate(${b.left + b.width / 2 - a.left - a.width / 2}px,${b.top + b.height / 2 - a.top - a.height / 2}px) scale(${b.width / a.width})`;
+  };
+  /* Uscita di scena: salta dalla barra al centro, saluta, si tuffa nella pozza, la pozza torna goccia e vola via. Un tocco la salta. */
+  const congeda = () => {
+    if (scena || !acceso) return;
+    chiudi();
+    umore("");
+    if (fermo || !btn.animate) return stato(false);
+    navigator.vibrate && navigator.vibrate(8);
+    const { o, f, occhi, fra, via } = palco("CIAO");
+    let finita = false;
+    const fine_ = () => {
+      if (finita) return;
+      finita = true;
+      via();
+      stato(false);
+    };
+    o.classList.add("esce");
+    occhi("");
+    const da = versoBarra(f);
+    gc.style.visibility = "hidden";
+    f.animate(
+      [{ transform: da }, { transform: "translateY(-30px) scale(1.03)", offset: 0.8, easing: "ease-in-out" }, { transform: "none" }],
+      { duration: 620, easing: VOLA }
+    );
+    fra(630, () => o.classList.add("qui"));
+    fra(760, () => occhi("felice"));
+    fra(1380, () => occhi("dorme"));
+    fra(1500, () => {
+      f.animate(
+        [
+          { transform: "none" },
+          { transform: "translateY(-5%) scale(.97,1.04)", offset: 0.32, easing: "cubic-bezier(.6,0,.9,.5)" },
+          { transform: "translateY(108%) scale(.88,1.1)" }
+        ],
+        { duration: 560, easing: "ease-out", fill: "forwards" }
+      );
+    });
+    fra(1960, () => {
+      navigator.vibrate && navigator.vibrate([12, 40, 22]);
+      o.classList.add("tuffo");
+    });
+    fra(2720, fine_);
+    fra(4200, fine_);
+    o.addEventListener("pointerdown", e => {
+      e.preventDefault();
+      fine_();
+    });
+  };
+  const saluta = () => {
+    const primo = !M.ok;
+    M.ok = 1;
+    salva();
+    sveglia();
+    parla({
+      t: primo ? "Bella, sono Droppino. Dimmi come stai e ci penso io." : scegli(["Rieccomi. Che ti serve?", "Eccomi. Che cerchiamo?"]),
+      u: "felice",
+      b: primo ? [["Trovami il pezzo giusto", () => passo1()], ORA(), ["Fammi fare un giro", giro]] : BASE()
+    });
+  };
+  /* Entrata in scena: la goccia cade, si apre una pozza, dalla pozza esce lui, apre gli occhi e va a sedersi nella barra. Un tocco la salta. */
+  const entra = () => {
+    if (scena || acceso) return;
+    navigator.vibrate && navigator.vibrate(8);
+    look("");
+    if (fermo || !Element.prototype.animate) {
+      stato(true);
+      return saluta();
+    }
+    const { o, f, occhi, fra, via: togli } = palco("DROPPINO");
+    occhi("dorme");
+    let finita = false;
+    const via = () => {
+      if (finita) return;
+      finita = true;
+      togli();
+      stato(true);
+      schizzi();
+      salta();
+      saluta();
+    };
+    const vola = () => {
+      stato(true);
+      gc.style.visibility = "hidden";
+      const a = versoBarra(f);
+      o.classList.add("va");
+      f.animate([{ transform: "none" }, { transform: "translateY(-26px) scale(1.04,.98)", offset: 0.22, easing: VOLA }, { transform: a }], {
+        duration: 620,
+        easing: "ease-out",
+        fill: "forwards"
+      }).onfinish = via;
+    };
+    fra(470, () => {
+      o.classList.add("ton");
+      navigator.vibrate && navigator.vibrate([22, 40, 12]);
+    });
+    fra(1450, () => {
+      occhi("");
+      o.classList.add("apre");
+    });
+    fra(1880, () => occhi("felice"));
+    fra(2420, () => occhi(""));
+    fra(2560, vola);
+    /* se la pagina resta indietro, entra lo stesso */
+    fra(4200, via);
+    o.addEventListener("pointerdown", e => {
+      e.preventDefault();
+      via();
+    });
+  };
+  tasto?.addEventListener("click", () => (acceso ? congeda() : entra()));
+  const apri = () => {
+    sveglia();
+    look("");
+    const h = QUI[location.hash];
+    parla({
+      t: h ? h[0] : scegli(["Che cerchiamo?", "Dimmi un artista, un titolo o un umore.", "Parla, ti ascolto."]),
+      u: "felice",
+      b: h ? h[1] : BASE()
+    });
+    if (matchMedia("(hover:hover) and (pointer:fine)").matches) q("#gcq").focus();
+  };
+  btn.addEventListener("click", () => {
+    navigator.vibrate && navigator.vibrate(8);
+    aperto ? chiudi() : apri();
+  });
+  document.addEventListener("pointerdown", e => {
+    if (aperto && !giroN && !gc.contains(e.target) && !e.target.closest(".modal,#gcs")) chiudi();
+  });
+  /* se scorri la pagina il fumetto si toglie di mezzo */
+  addEventListener(
+    "wheel",
+    e => {
+      if (aperto && !giroN && !gc.contains(e.target) && !q("#gcq")?.value) chiudi();
+    },
+    { passive: true }
+  );
+  addEventListener("keydown", e => {
+    if (e.key === "Escape" && aperto && visibile()) {
+      chiudi();
+      btn.focus();
+    }
+  });
+  look("");
+  try {
+    if (sessionStorage.getItem(SS)) stato(true);
+  } catch (_) {}
+  /* "DRP consiglia" a fine video: un pezzo vicino a quello appena visto, sui gusti di chi guarda. no(id) = da saltare */
+  const dopo = (id, no) => {
+    const v = X.byId(id);
+    if (!v) return null;
+    const io = chiSei(),
+      A = nomiDi(v)
+        .map(k => NOMI().get(k))
+        .filter(Boolean),
+      c = F => cerne(F, io).find(x => !no(x[0]) && !/suicid/i.test(x[1])),
+      S = { art: A, sim: 1, no: [] };
+    return (/^(Pop-Punk|Indietano)$/.test(v[10]) && c({ ...S, gen: v[10] })) || c(S) || c({ art: [], no: [] }) || null;
+  };
+  window.zapGoccia = {
+    dopo,
+    nuovo: () => {
+      CT = null;
+      detti.clear();
+      coda = [];
+    },
+    rispondi,
+    parla,
+    umore,
+    look,
+    chiudi,
+    entra,
+    congeda
+  };
+  /* tasto toccato prima che arrivasse questo file */
+  if (window.DRPA) {
+    window.DRPA = 0;
+    entra();
+  }
 })();

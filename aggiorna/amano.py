@@ -4,7 +4,7 @@
 #   Escludi un artista  nell'elenco MAI: sparisce da tutta l'app, duetti compresi
 import json, os, re, sys
 
-from comune import PAGINA, alza_versione, attacca, esclusi, esito, leggi, norm, scrivi, scrivi_contenuti, testo
+from comune import CODICE, alza_versione, attacca, esclusi, esito, leggi, norm, scrivi, scrivi_contenuti, testo
 
 ALTROVE = ("registi.json", "nuove.json", "oro.json", "indietano.json", "under30.json", "recensioni.json")
 
@@ -44,12 +44,12 @@ def segui(nome, link, genere):
 
 
 def escludi(nome):
-    n, pagina = norm(nome), testo(PAGINA)
+    n, codice = norm(nome), testo(CODICE)
     if len(n) < 2:
         sys.exit("::error::Manca il nome")
     if esclusi()(nome):
         sys.exit("::error::Questo artista è già escluso")
-    scrivi(PAGINA, re.sub(r'(const MAI\s*=\s*new Set\(\s*"[^"]+)"', lambda m: f'{m[1]}|{n}"', pagina, count=1))
+    scrivi(CODICE, re.sub(r'(const MAI\s*=\s*new Set\(\s*"[^"]+)"', lambda m: f'{m[1]}|{n}"', codice, count=1))
     return f"Escluso: {nome}"
 
 

@@ -14,7 +14,7 @@ GRANDE, PICCOLA = ("hq720", 1280, 720), ("mqdefault", 320, 180)   # la piccola c
 
 
 def scaduto(uscita, oggi):
-    """Come daysLeft in index.html: un anno dopo l'uscita il pezzo sparisce."""
+    """Come daysLeft in app.js: un anno dopo l'uscita il pezzo sparisce."""
     return f"{int(uscita[:4]) + 1}{uscita[4:]}" <= oggi
 
 
