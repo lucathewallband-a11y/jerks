@@ -688,7 +688,7 @@
         .sort(() => Math.random() - 0.5)
         .slice(0, 8);
       $("trz").hidden = !T.length;
-      (T.length ? $("trz") : $("t10")).after($("gcon"));
+      (T.length ? $("trz") : $("t10")).after($("dmg"), $("gcon"));
       if (EMBED && T.length) {
         const t = T.map(v => `<i><img alt="" loading="lazy" src="https://i.ytimg.com/vi/${v[0]}/mqdefault.jpg"></i>`).join("");
         $("dgr").innerHTML = `<div class="dgt">${t + t}</div>`;
@@ -2062,54 +2062,186 @@
     const a = e.target.closest("[data-rg]");
     rgAt = a ? +a.dataset.rg : -1;
   });
-  /* Recensioni di DRP (Luca, 28 dic 2026): recensioni.json = [{id, artista, opera, tipo, uscita, titolo, testo, voti:[[cosa, voto, perché]], foto e video = id YouTube, zoom = quanto ingrandire la foto per togliere le bande nere, fonti:[[nome, link]], verdetto}]. Fila in Home, pagina #recensioni e #recensioni/ID. Il verdetto lo mette solo Luca: se è vuoto non si vede. Come i video, a un anno dall'uscita spariscono da sole; vale anche FUORI. L'ordine è quello del file: la più nuova in cima. */
-  let REC = [];
-  const voto = n => String(n).replace(".", ","),
-    rcImg = (r, g) =>
-      EMBED
-        ? `<img alt="" ${g ? "" : 'loading="lazy" '}decoding="async" style="--z:${+r.zoom || 1}" src="https://i.ytimg.com/vi/${esc(r.foto)}/maxresdefault.jpg" data-fb="https://i.ytimg.com/vi/${esc(r.foto)}/hqdefault.jpg">`
-        : "";
-  const rcCard = r =>
-    `<a class="mc rc" href="#recensioni/${esc(r.id)}"><div class="im">${rcImg(r)}<span class="rcv">${r.voti.map(v => `<b>${voto(v[1])}</b>`).join("")}</span></div><h3>${esc(r.titolo)}</h3><div class="m">${esc(r.artista)} · ${esc(r.opera)}</div></a>`;
-  const rcApri = id => {
-    const r = REC.find(x => x.id === id),
-      b = $("rcback");
-    b.textContent = r ? "← Recensioni" : "← Home";
-    b.setAttribute("href", r ? "#recensioni" : "#home");
-    b.nextElementSibling.hidden = !!r;
+  /* Drop Magazine (Luca, 28 dic 2026: "il mio magazine"): magazine.json = [{id, cat, artista, titolo, testo (massimo 365 caratteri), foto = id YouTube, p e l = taglio verticale e orizzontale [x%, y%, ingrandimento], tinta, notte, link:{id YouTube oppure url, titolo, con, nota}, e per i silenzi da, fine, conta}]. Qui la regola dei 365 giorni NON vale; vale FUORI. Niente voti. Home (#dmg), pagina #magazine, articolo #magazine/ID; i vecchi link #recensioni portano qui. L'ordine è quello del file. */
+  let MG = [],
+    mgT = 0;
+  const mgNow = () => {
+      const o = new Date();
+      return dayN(o.getFullYear(), o.getMonth() + 1, o.getDate());
+    },
+    mgG = r => {
+      if (!r.da) return 0;
+      const f = r.fine ? dayN(...r.fine.split("-").map(Number)) : 1e9;
+      return Math.min(mgNow(), f) - dayN(...r.da.split("-").map(Number));
+    },
+    mgS = r =>
+      `--t:${esc(r.tinta)};--n:${esc(r.notte)};--px:${+r.p[0]}%;--py:${+r.p[1]}%;--pz:${+r.p[2]};--lx:${+r.l[0]}%;--ly:${+r.l[1]}%;--lz:${+r.l[2]}${r.luce ? `;--lu:${+r.luce}` : ""}`,
+    mgI = (r, k) =>
+      `<span class="mgi">${EMBED ? `<img alt="" ${k ? "" : 'loading="lazy" '}decoding="async" src="https://i.ytimg.com/vi/${esc(r.foto)}/maxresdefault.jpg" data-fb="https://i.ytimg.com/vi/${esc(r.foto)}/hqdefault.jpg">` : ""}</span>`,
+    mgN = (r, m) => `<span class="mgf mgn" data-max="${m}">${esc(r.artista)}</span>`,
+    mgP = r => (r.da ? `<p><b>${mgG(r)}</b> ${esc(r.conta)}</p>` : r.opera ? `<p>${esc(r.opera)}</p>` : "");
+  /* Il nome riempie la riga: si misura e si ingrandisce, mai oltre data-max (in centesimi della larghezza) */
+  const mgFit = b =>
+    b.querySelectorAll(".mgf").forEach(e => {
+      const g = e.parentElement.classList.contains("mgg"),
+        w =
+          (e.parentElement.clientWidth - (e.classList.contains("mgt") ? 32 : 0) - (g ? 2 * e.offsetLeft : 0)) *
+          (g && innerWidth >= 900 ? 0.56 : 1);
+      if (w <= 0) return;
+      e.style.fontSize = "100px";
+      const m = e.offsetWidth;
+      if (m) e.style.fontSize = Math.min((w / m) * 98.5, (w * (+e.dataset.max || 40)) / 100) + "px";
+    });
+  const mgC = r =>
+      `<a class="mgc" style="${mgS(r)}" href="#magazine/${esc(r.id)}">${mgI(r)}<span class="mgf mgt" aria-hidden="true">Drop Magazine</span><div class="mgb">${mgN(r, 52)}<h3>${esc(r.titolo)}</h3>${mgP(r)}</div></a>`,
+    mgL = (r, w) =>
+      `<a class="mgc${w ? " w" : ""}" style="${mgS(r)}" href="#magazine/${esc(r.id)}">${mgI(r)}<div class="mgb">${mgN(r, 50)}<h3>${esc(r.titolo)}</h3>${mgP(r)}</div></a>`;
+  const mgGiro = () => {
+    clearTimeout(mgT);
+    const h = $("mgbox").querySelector(".mgh");
+    if (!h) return;
+    const S = [...h.querySelectorAll(".mgs")],
+      K = [...h.querySelectorAll(".mgk button")],
+      fermo = matchMedia("(prefers-reduced-motion:reduce)").matches;
+    h.querySelector(".mgk").classList.toggle("fermo", fermo);
+    let at = 0;
+    const va = i => {
+      clearTimeout(mgT);
+      at = i;
+      S.forEach((s, j) => s.classList.toggle("on", j === i));
+      K.forEach((k, j) => {
+        k.classList.toggle("on", j === i);
+      });
+      if (!fermo)
+        mgT = setTimeout(function giro() {
+          if (!$("mgp").classList.contains("on")) return;
+          if (document.hidden || $("modal").classList.contains("on")) {
+            mgT = setTimeout(giro, 1500);
+            return;
+          }
+          va((at + 1) % S.length);
+        }, 7000);
+    };
+    K.forEach((k, i) => (k.onclick = () => va(i)));
+    let x0 = null;
+    h.ontouchstart = e => (x0 = e.touches[0].clientX);
+    h.ontouchend = e => {
+      const d = e.changedTouches[0].clientX - x0;
+      if (Math.abs(d) > 50) va((at + (d < 0 ? 1 : S.length - 1)) % S.length);
+    };
+    va(0);
+  };
+  const mgApri = id => {
+    const r = MG.find(x => x.id === id),
+      b = $("mgback"),
+      B = $("mgbox");
+    clearTimeout(mgT);
+    b.textContent = r ? "← Magazine" : "← Home";
+    b.setAttribute("href", r ? "#magazine" : "#home");
+    $("mgp").classList.toggle("art", !!r);
+    $("mgp").setAttribute("style", r ? mgS(r) : "");
     if (!r) {
-      $("rcbox").innerHTML = `<div class="mvgrid">${REC.map(rcCard).join("")}</div>`;
+      if (!MG.length) {
+        B.innerHTML = "";
+        return;
+      }
+      const cat = [...new Set(MG.map(x => x.cat))],
+        T = MG.filter(x => x.cat === cat[0]).slice(0, 5);
+      B.innerHTML =
+        `<div class="mgh" style="--giro:7s"><h1 class="mgm" aria-label="Drop Magazine"><span class="mgf">Drop Magazine</span></h1>${T.map((x, i) => `<a class="mgs" style="${mgS(x)}" href="#magazine/${esc(x.id)}">${mgI(x, !i)}<div class="mgb">${mgN(x, 40)}<h2>${esc(x.titolo)}</h2><span class="btn">Leggi</span></div></a>`).join("")}<div class="mgk">${T.map(x => `<button type="button" aria-label="${esc(x.artista)}"><i></i></button>`).join("")}</div></div>` +
+        cat
+          .map(
+            (c, i) =>
+              `<section class="mgq"><h2>${esc(c)}</h2><div class="mgr${i ? " due" : ""}">${MG.filter(
+                x => x.cat === c
+              )
+                .map(x => mgL(x, i))
+                .join("")}</div></section>`
+          )
+          .join("");
+      mgFit(B);
+      mgGiro();
       return;
     }
-    const altre = REC.filter(x => x !== r),
-      v = byId(r.video);
-    $("rcbox").innerHTML =
-      `<article class="rca"><div class="rci">${rcImg(r, 1)}</div><div class="rct"><p class="rck">${esc(r.artista)} · ${esc(r.opera)}<small>${esc(r.tipo)}, ${+r.uscita.slice(8)} ${MESI[+r.uscita.slice(5, 7) - 1]} ${r.uscita.slice(0, 4)}</small></p><h2>${esc(r.titolo)}</h2><p class="rcx">${esc(r.testo)}</p><div class="rcs">${r.voti.map(v => `<div><b>${voto(v[1])}</b><p><strong>${esc(v[0])}</strong>${esc(v[2])}</p></div>`).join("")}</div>${r.verdetto ? `<p class="rcd">${esc(r.verdetto)}</p>` : ""}${v ? `<a class="btn full" href="${yt(v[0])}" data-id="${v[0]}">Guarda il video</a>` : ""}<p class="rcf">Fonti: ${r.fonti.map(f => `<a href="${esc(f[1])}" target="_blank" rel="noopener">${esc(f[0])}</a>`).join(", ")}</p></div>${altre.length ? `<h2 class="rcn">Altre recensioni</h2><div class="mor">${altre.map(rcCard).join("")}</div>` : ""}</article>`;
+    const k = r.link || {},
+      n = MG[(MG.indexOf(r) + 1) % MG.length],
+      g = mgG(r);
+    B.innerHTML = `<article class="mga"><div class="mgg">${mgI(r, 1)}${mgN(r, 46)}</div><div class="mgw"><h2>${esc(r.titolo)}</h2><p class="mgz">${esc(r.testo)}</p>${r.da ? `<p class="mgd"><b>${g}</b><span>${esc(r.conta)}</span></p>` : r.opera ? `<p class="mgo">${esc(r.opera)}</p>` : ""}${k.id || k.url ? `<a class="mgx" ${k.id ? `href="${yt(k.id)}" data-id="${esc(k.id)}"` : `href="${esc(k.url)}" target="_blank" rel="noopener"`}>${mgI({ ...r, foto: k.id || r.foto })}<span><b>${esc(k.titolo)}</b><small>${esc(k.nota)}</small><em><svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d="M8 4.5l12 7.500-12 7.500z" fill="currentColor"/></svg></em></span></a>` : ""}</div>${n !== r ? `<a class="mgv" style="${mgS(n)};--prima:${esc(r.notte)}" href="#magazine/${esc(n.id)}">${mgI(n)}<div class="mgb"><p>Gira pagina</p>${mgN(n, 34)}<h3>${esc(n.titolo)}</h3></div></a>` : ""}</article>`;
+    mgFit(B);
+    const c = B.querySelector(".mgd b");
+    if (c && !matchMedia("(prefers-reduced-motion:reduce)").matches) {
+      const o = new IntersectionObserver(L => {
+        if (!L[0].isIntersecting) return;
+        o.disconnect();
+        const t = performance.now();
+        const f = a => {
+          if (!c.isConnected) return;
+          const q = Math.min(1, (a - t) / 1400);
+          c.textContent = Math.round(g * (1 - Math.pow(1 - q, 4)));
+          if (q < 1) requestAnimationFrame(f);
+          else c.textContent = g;
+        };
+        requestAnimationFrame(f);
+      });
+      o.observe(c);
+    }
+    /* La scheda del link si inclina sotto il dito o il mouse */ const x = B.querySelector(".mgx");
+    if (x) {
+      x.onpointermove = e => {
+        const q = x.getBoundingClientRect(),
+          a = (e.clientX - q.left) / q.width,
+          d = (e.clientY - q.top) / q.height;
+        for (const [k, v] of [
+          ["--mx", a * 100 + "%"],
+          ["--my", d * 100 + "%"],
+          ["--ry", (a - 0.5) * 9 + "deg"],
+          ["--rx", (0.5 - d) * 7 + "deg"],
+          ["--sx", (0.5 - a) * 18 + "px"],
+          ["--sy", (0.5 - d) * 14 + "px"]
+        ])
+          x.style.setProperty(k, v);
+      };
+      x.onpointerleave =
+        x.onpointerup =
+        x.onpointercancel =
+          () => ["--mx", "--my", "--ry", "--rx", "--sx", "--sy"].forEach(k => x.style.removeProperty(k));
+    }
   };
-  const rcDraw = () => {
-    $("rec").hidden = !REC.length;
-    if (REC.length)
-      $("rec").innerHTML = capo("Recensioni", "#recensioni") + `<div class="mor">${REC.slice(0, FILA).map(rcCard).join("")}</div>`;
-    const m = /^#recensioni(?:\/([\w-]+))?$/.exec(location.hash);
-    if (m) rcApri(m[1]);
+  /* I video del Magazine possono avere più di un anno: qui titolo e artista per la finestra */ const mgV =
+    id => {
+      const r = MG.find(x => x.link && x.link.id === id);
+      return r ? [id, r.link.titolo, r.link.con] : null;
+    };
+  const mgDraw = () => {
+    $("dmg").hidden = !MG.length;
+    if (MG.length) {
+      $("dmg").innerHTML =
+        `<div class="rowh"><h2>Drop Magazine</h2><a class="seeall" href="#magazine">Vedi tutto ›</a></div><div class="mgr">${MG.slice(0, FILA).map(mgC).join("")}<a class="mgc fin2" href="#magazine">Vedi tutto ›</a></div>`;
+      mgFit($("dmg"));
+    }
+    const m = /^#magazine(?:\/([\w-]+))?$/.exec(location.hash);
+    if (m) mgApri(m[1]);
   };
-  dati("recensioni")
+  dati("magazine")
     .then(L => {
-      const o = new Date(),
-        oggiN = dayN(o.getFullYear(), o.getMonth() + 1, o.getDate());
-      REC = (Array.isArray(L) ? L : []).filter(
+      MG = (Array.isArray(L) ? L : []).filter(
         r =>
-          r &&
-          r.id &&
-          r.testo &&
-          Array.isArray(r.voti) &&
-          Array.isArray(r.fonti) &&
-          /^\d{4}-\d\d-\d\d$/.test(r.uscita || "") &&
-          oggiN - dayN(...r.uscita.split("-").map(Number)) <= 365 &&
-          !FUORI.test(r.artista)
+          r && r.id && r.testo && r.foto && Array.isArray(r.p) && Array.isArray(r.l) && !FUORI.test(r.artista)
       );
-      rcDraw();
-      if (!V.length) addEventListener("jerks-dati", rcDraw, { once: true });
+      mgDraw();
+      document.fonts &&
+        document.fonts.ready.then(() => {
+          mgFit($("dmg"));
+          mgFit($("mgbox"));
+        });
+      let q = 0;
+      addEventListener("resize", () => {
+        cancelAnimationFrame(q);
+        q = requestAnimationFrame(() => {
+          mgFit($("dmg"));
+          mgFit($("mgbox"));
+        });
+      });
     })
     .catch(() => {});
   /* Concerti in programmazione (Luca, 28 dic 2026): concerti.json = [{artista, genere, info = pagina con tutte le date, date:[{g = giorno, c = città, l = locale, z = città grande sotto cui si sfoglia, x = 1 sold out, b = biglietti}]}]. Fila in Home e pagina #concerti: date, citta, artisti, generi. Le date passate spariscono da sole; valgono FUORI, i 48 anni e SOLOPARLA. Le foto sono le miniature dei loro video su DRP. */
@@ -2364,6 +2496,11 @@
       h = h.replace("indietano", "lava");
       history.replaceState(null, "", h);
     }
+    if (h.startsWith("#recensioni")) {
+      /* I vecchi link delle Recensioni aprono il Magazine */
+      h = h.replace("#recensioni", "#magazine");
+      history.replaceState(null, "", h);
+    }
     if (/^#s-oggi\b/.test(h)) {
       history.replaceState(null, "", "#s-settimana");
       h = "#s-settimana";
@@ -2464,13 +2601,13 @@
       }
     }
     {
-      const rc = /^#recensioni(?:\/([\w-]+))?$/.exec(h),
-        c = $("rcp");
-      c.classList.toggle("on", !!rc);
-      if (rc) {
-        rcApri(rc[1]);
+      const m = /^#magazine(?:\/([\w-]+))?$/.exec(h),
+        c = $("mgp");
+      c.classList.toggle("on", !!m);
+      if (m) {
+        mgApri(m[1]);
         c.scrollTop = 0;
-      }
+      } else clearTimeout(mgT);
     }
     {
       const m = cnRotta(h);
@@ -2497,7 +2634,7 @@
         h === "#cerca" ||
         h === "#sponsor" ||
         h === "#negozio" ||
-        h.startsWith("#recensioni") ||
+        h.startsWith("#magazine") ||
         h.startsWith("#concerti") ||
         h === "#registi" ||
         h === "#nuove" ||
@@ -2514,7 +2651,7 @@
         h.startsWith("#s-") ||
         h === "#negozio" ||
         h === "#sponsor" ||
-        h.startsWith("#recensioni") ||
+        h.startsWith("#magazine") ||
         h.startsWith("#concerti") ||
         h === "#registi" ||
         h === "#nuove" ||
@@ -4332,7 +4469,7 @@
     $("mscreen").classList.toggle("v", (byId(id) || [])[5] === "short");
     segue ? mpCambia(id) : mpLoad(id, st);
     {
-      const v = byId(id) || [];
+      const v = byId(id) || mgV(id) || [];
       $("mart").textContent = v[2] || "";
       $("mtt").textContent = v[1] || "";
       $("mex").textContent = v[15]

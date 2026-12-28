@@ -81,7 +81,7 @@ I pesi sono tutti in cima a [`gusti.js`](gusti.js), in `PESI`. L'ispirazione è 
 | `contenuti.json` | Tutti i video (`uscita` decide quando scadono) |
 | `mipiace.json` | Mi piace e visualizzazioni: danno l'ordine alle file |
 | `concerti.json`, `v/` | Generati dai workflow, non modificarli a mano |
-| altri `.json` | Sezioni curate a mano: registi, recensioni, Under 30, trap, shop... |
+| altri `.json` | Sezioni curate a mano: registi, magazine, Under 30, trap, shop... |
 | `aggiorna/` | Gli script dei workflow |
 
 | Script | Cosa |
