@@ -6,6 +6,8 @@
 # Con l'accesso ufficiale (YT_KEY nell'ambiente: lo usa il giro quotidiano, su GitHub non serve) fa anche:
 #   - canale nuovo: tutti i videoclip degli ultimi 365 giorni, una volta sola (poi il canale va in fatti.json);
 #   - una volta al giorno: mi piace e views di tutti i video, durate mancanti, e toglie i video che non esistono più o non si vedono in Italia.
+# DROP NEWS: silenti.json = {artista: data dell'ultima uscita} di chi è fermo da più di un anno. Quando uno di loro torna, il suo primo pezzo
+#   prende "ritorno": quella data, l'app lo mette in cima alla Home per 7 giorni e il nome esce dall'elenco. Chi sta già su DRP e si ferma ci entra da solo.
 # salta.json = id da non far rientrare mai: metterci ogni video tolto o scartato di proposito negli ultimi giorni.
 import collections, concurrent.futures, datetime, io, json, os, re, sys, time, unicodedata, urllib.error, urllib.parse, urllib.request
 import xml.etree.ElementTree as X
@@ -144,6 +146,44 @@ def chiave(artista, titolo):
     """Stesso brano, anche se caricato due volte (audio e poi videoclip)."""
     t = re.sub(r", feat\. .*$|\([^)]*\)", "", titolo)
     return norm(re.split(r", | & | feat\. ", artista)[0]), norm(t) or t.strip()
+
+
+# ---------- Drop News ----------
+RISTAMPA = re.compile(r"\b(remaster\w*|rimasterizzat\w*|anniversar\w*|anni di|ristampa|reissue|deluxe|remix|rmx|live|demo|acoustic|acustic[ao])\b", re.I)
+
+
+def giorno(s):
+    """AAAA, AAAA-MM o AAAA-MM-GG -> data. Nel dubbio l'ultimo giorno possibile, così nessuno risulta fermo prima del tempo."""
+    a = [int(x) for x in s.split("-")]
+    if len(a) == 3:
+        return datetime.date(*a)
+    m = a[1] if len(a) == 2 else 12
+    return datetime.date(a[0] + m // 12, m % 12 + 1, 1) - datetime.timedelta(days=1)
+
+
+def ultime_uscite(D, silenti):
+    """{nome attaccato: data dell'ultima uscita conosciuta}. Contano solo i brani suoi: chi è ospite di un altro (feat.) resta silente."""
+    o = {attacca(n): d for n, d in silenti.items()}
+    for x in D:
+        if x["sezione"] in ("mv", "sanremo"):
+            for n in re.split(r", | & ", x["artista"].split(" feat. ")[0]):
+                k = attacca(n)
+                if k not in o or giorno(o[k]) < giorno(x["uscita"]):
+                    o[k] = x["uscita"]
+    return o
+
+
+def ritorno(p, e, ultime, suoi):
+    """Data dell'ultima uscita se il pezzo riporta fuori un artista fermo da più di 365 giorni, sennò None.
+    suoi(nome attaccato) = quando sono usciti i suoi brani, dai feed: se lì c'è altra musica nell'ultimo anno, non è un ritorno."""
+    if p["sezione"] != "mv" or RISTAMPA.search(e["titolo"]):
+        return None
+    quando, prime = datetime.date.fromisoformat(p["uscita"]), []
+    for n in p["artista"].split(", "):
+        k = attacca(n)
+        if k in ultime and (quando - giorno(ultime[k])).days > 365 and not any(30 < (e["quando"] - q).days <= 365 for q in suoi(k)):
+            prime.append(ultime[k])
+    return min(prime, key=giorno) if prime else None
 
 
 # ---------- Rete ----------
@@ -306,6 +346,15 @@ def main():
     if len(ko) > len(di) / 2:
         sys.exit("YouTube non risponde per più di metà dei canali: riprovo al prossimo giro")
 
+    silenti = leggi("aggiorna/silenti.json")
+    ultime, memoria = ultime_uscite(D, silenti), {}
+
+    def suoi(k):
+        """Quando sono usciti i brani che si leggono nei feed di un artista."""
+        if k not in memoria:
+            memoria[k] = [e["quando"] for c, L in letti if any(attacca(a["nome"]) == k for a in di[c]) for e in L or [] if (giudica(e, di[c], noti, vietato)[0] or {}).get("sezione") == "mv"]
+        return memoria[k]
+
     gia = {x["link"][-11:] for x in D}
     chiavi = {chiave(x["artista"], x["titolo"]) + (x["sezione"] == "live",): x for x in D}
     altrove = "".join(testo(f) for f in ("registi.json", "nuove.json", "oro.json", "indietano.json", "under30.json"))
@@ -384,14 +433,21 @@ def main():
             if v and (v.get("girato") is not False or p.get("girato") is False or v["link"][-11:] in altrove):
                 no = "stesso brano già su DRP"
             else:
+                fermo = ritorno(p, e, ultime, suoi)
                 if v:   # c'era solo l'audio: arriva il videoclip e prende il suo posto
                     tolti.append(v)
+                    fermo = fermo or v.get("ritorno")
+                if fermo:
+                    p["ritorno"] = fermo
                 chiavi[k] = p
         if no:
             print("NO ", i, e["nome"], "|", e["titolo"], "->", no)
             continue
         nuovi.append(p)
         numeri[i] = e
+        ultime = ultime_uscite([p], ultime)
+        if p.get("ritorno"):
+            print("DROP NEWS", p["artista"], "ultima uscita", p["ritorno"])
         print("SI ", i, p["uscita"], p["artista"], "-", p["titolo"], "|", p["genere"], p["sezione"], "senza riprese" if p.get("girato") is False else "")
 
     via = {x["link"][-11:] for x in tolti}
@@ -399,6 +455,13 @@ def main():
         print("SOSTITUITO", x["link"][-11:], x["artista"], "-", x["titolo"])
     nuovi = [x for x in nuovi if x["link"][-11:] not in via]
     D = [x for x in D if x["link"][-11:] not in via] + nuovi
+
+    # Chi seguiamo e non esce da più di un anno diventa silente, chi è tornato non lo è più
+    fine = adesso.date() - datetime.timedelta(days=365)
+    ultime = ultime_uscite(D, silenti)
+    seguiti = {attacca(a["nome"]): a["nome"] for a in canali}
+    fermi = {n: ultime[k] for k, n in sorted({**{attacca(n): n for n in silenti}, **seguiti}.items(), key=lambda x: x[1].lower())
+             if k in ultime and giorno(ultime[k]) < fine and not any(q.date() >= fine for q in suoi(k))}
 
     M = leggi("mipiace.json")
     for x in nuovi:
@@ -450,6 +513,8 @@ def main():
         return print(f"PROVA: {len(nuovi)} pezzi, {len(spariti)} spariti, numeri {'riletti' if ripasso else 'fermi'}, niente scritto")
     if appena_fatti:
         scrivi("aggiorna/fatti.json", json.dumps(sorted(set(fatti + appena_fatti) & set(di)), indent=0) + "\n")
+    if fermi != silenti:
+        scrivi("aggiorna/silenti.json", json.dumps(fermi, ensure_ascii=False, indent=0) + "\n")
     versione = ""
     if nuovi or ripasso:
         scrivi("contenuti.json", "[\n" + ",\n".join(json.dumps(x, ensure_ascii=False) for x in D) + "\n]\n")

@@ -71,6 +71,7 @@ const POSTI=[ /* [come lo chiamano, dove, cosa dice Drop] */
 [/nuove proposte|emergent|sconosciut|esordient/,()=>vai("#nuove"),"Segnati i nomi adesso, poi dici che li conoscevi prima."],
 [/\b(uscit[aeio]|uscite|esce|escono|novita|droppat[aeio]?)\b.*\b(oggi|ieri|stanotte)\b|\boggi\b.*\b(uscit[aeio]|esce|novita)\b|\b(uscit[aeio]|esce|escono|novita)\b.*\bsettimana\b|\bsettimana\b.*\b(uscit[aeio]|esce|novita)\b|36 ore|ultime ore|ultimi (7|sette) giorni/,()=>vai("#s-settimana"),"Usciti negli ultimi sette giorni."],
 [/(\blive\b|concert|dal vivo).*\bmese\b|\bmese\b.*(\blive\b|concert|dal vivo)/,()=>vai("#s-livemese"),"Sudore fresco di questo mese."],
+[/drop ?news|\bnotizi|(chi|artist\w*).*(e|sono) tornat/,()=>{const e=document.getElementById("dnw");if(!e||e.hidden)return vai("#s-settimana");casa("dnw")},"Se torna qualcuno che non usciva da più di un anno lo trovi in cima alla Home. Sennò, le uscite della settimana."],
 [/questo mese|ultimo mese|ultimi 30/,()=>vai("#s-mese"),"Freschi di questo mese."],
 [/chi ha piu (gold|carte)|classifica (gold|carte)/,()=>casa("scout"),"I più svegli in circolazione."],
 [/documentar|speciali|dietro le quinte/,()=>vai("#s-story"),"Mettiti comodo, qui si va lunghi."],
