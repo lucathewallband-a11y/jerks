@@ -65,7 +65,7 @@ svg.gc-s{overflow:visible;filter:drop-shadow(0 0 5px rgba(255,255,255,.35))}
 /* entrata in scena */
 #gcs{position:fixed;inset:0;z-index:70;overflow:hidden;touch-action:none;cursor:pointer;--w:min(74vw,42vh,380px);--fl:24vh}
 .gs-b{position:absolute;inset:0;background:radial-gradient(circle at 50% 66%,#0f3d27,#0c1411 46%,#070808);animation:gsb .28s both}@keyframes gsb{from{opacity:0}}
-.gs-t{position:absolute;left:0;right:0;bottom:calc(var(--fl) + var(--w)*.78);display:flex;justify-content:center;font-weight:900;font-stretch:125%;font-size:min(25vw,230px,30vh);line-height:.8;letter-spacing:-.04em;color:#21e27c}
+.gs-t{position:absolute;left:0;right:0;bottom:calc(var(--fl) + var(--w)*var(--su,.78));display:flex;justify-content:center;font-weight:900;font-stretch:125%;font-size:min(calc(104vw/var(--n,4)),230px,30vh);line-height:.8;letter-spacing:-.04em;color:#21e27c}
 .gs-t i{font-style:normal;opacity:0}.ton .gs-t i{animation:gst .5s cubic-bezier(.2,1.500,.4,1) calc(.62s + var(--i)*.06s) both}@keyframes gst{from{opacity:0;transform:translateY(70%) scaleY(.3)}to{opacity:1;transform:none}}
 .gs-g{position:absolute;left:50%;bottom:var(--fl);width:64px;height:64px;margin-left:-32px;animation:gsg .47s cubic-bezier(.6,0,.9,.5) both}@keyframes gsg{from{transform:translateY(-105vh) scale(.8,1.35)}to{transform:scale(.8,1.25)}}.ton .gs-g{display:none}
 .gs-p{position:absolute;left:50%;bottom:var(--fl)}
