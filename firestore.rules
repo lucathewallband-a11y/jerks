@@ -135,6 +135,21 @@ service cloud.firestore {
         && request.resource.data.t == request.time;
     }
 
+    // Memoria: gusti (g), video visti (v), video a metà (c), Droppino (p), carte già scoperte (o). La legge e la scrive solo il proprietario.
+    match /memoria/{uid} {
+      function memoriaOk(d) {
+        return d.keys().hasOnly(['g', 'v', 'c', 'p', 'o', 't']) && d.keys().hasAll(['g', 'c', 'p', 'o', 't'])
+          && d.g is map && d.g.size() <= 5000
+          && (!('v' in d) || (d.v is list && d.v.size() <= 6000))
+          && (d.c == null || (d.c is map && d.c.size() <= 3))
+          && d.p is string && d.p.size() <= 20000
+          && d.o is list && d.o.size() <= 400
+          && d.t == request.time;
+      }
+      allow read, delete: if mio(uid);
+      allow create, update: if mio(uid) && memoriaOk(request.resource.data);
+    }
+
     // Avvisi personali: tipi accesi (u uscite, a amici, c concerti), città e telefoni. Li vede e li cambia solo il proprietario.
     // Li legge anche aggiorna/avvisi.py, che non passa da queste regole. "stato/avvisi" (la chiave segreta) resta vietato a tutti.
     match /avvisi/{uid} {
