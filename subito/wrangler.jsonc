@@ -1,4 +1,4 @@
-// Servizio "drp-subito" su Cloudflare (piano gratuito): si aggiorna da solo quando questa cartella cambia su main.
+// Servizio "drp-subito" su Cloudflare (piano gratuito): NON si aggiorna da solo, se subito.js cambia va ripubblicato (dash.cloudflare.com > drp-subito > Edit code).
 {
   "name": "drp-subito",
   "main": "subito.js",
@@ -6,5 +6,5 @@
   "workers_dev": true,
   "preview_urls": false,
   "observability": { "enabled": false }, // niente registro: passano codici utente
-  "kv_namespaces": [{ "binding": "KV" }] // senza id: lo crea Cloudflare al primo avvio
+  "kv_namespaces": [{ "binding": "KV", "id": "5a087e6bfad847e6875451434e895ca7" }]
 }
