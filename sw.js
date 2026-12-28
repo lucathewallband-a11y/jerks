@@ -20,3 +20,8 @@ self.addEventListener("fetch",e=>{const q=e.request,u=new URL(q.url);if(q.method
   e.respondWith((async()=>{const c=await caches.match(q.url);const rete=fetch(q).then(r=>{e.waitUntil(tieni(q.url,r.clone()));return r});
     if(c){e.waitUntil(rete.catch(()=>{}));return c}
     return rete.catch(async x=>{const v=await caches.match(q.url,{ignoreSearch:true});if(v)return v;throw x})})())});
+// Avvisi personali (aggiorna/avvisi.py): si mostrano sempre, altrimenti iPhone toglie il permesso. Al tocco si apre il punto giusto dell'app.
+self.addEventListener("push",e=>{let d={};try{d=e.data.json()}catch(_){}e.waitUntil(self.registration.showNotification(d.t||"DRP",{body:d.b||"C'è qualcosa di nuovo per te.",icon:"drop-192.png",lang:"it",data:/^#[\w\/-]+$/.test(d.u||"")?d.u:""}))});
+self.addEventListener("notificationclick",e=>{e.notification.close();const h=e.notification.data||"";e.waitUntil((async()=>{const L=(await self.clients.matchAll({type:"window",includeUncontrolled:true})).filter(c=>c.url.startsWith(HOME)&&!c.url.startsWith(HOME+"v/")&&!c.url.includes("privacy"));
+  if(L.length){try{await L[0].focus()}catch(_){}if(h)L[0].postMessage({vai:h});return}
+  return self.clients.openWindow(HOME+h)})())});

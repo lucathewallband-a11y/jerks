@@ -1,0 +1,32 @@
+# Avvisi personali: due giri al giorno (aggiorna/avvisi.py). Per fermarli: scheda Actions > "DRP manda gli avvisi" > "Disable workflow".
+# Google riconosce solo questo file sul ramo main: rinominarlo ferma gli avvisi. Nessuna chiave da custodire.
+name: DRP manda gli avvisi
+on:
+  schedule:
+    - cron: "7 12 * * *"    # in Italia 13:07, d'estate 14:07: le uscite della notte
+    - cron: "37 17 * * *"   # in Italia 18:37, d'estate 19:37: i videoclip del pomeriggio
+  workflow_dispatch:
+    inputs:
+      prova:
+        description: "Solo un avviso di prova all'account di DRP"
+        type: boolean
+        default: true
+permissions:
+  contents: read
+  id-token: write
+concurrency:
+  group: avvisi
+jobs:
+  avvisi:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      AVVISI_FORNITORE: projects/983334589149/locations/global/workloadIdentityPools/github/providers/drp-avvisi
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: main
+          persist-credentials: false
+      - run: python3 -m venv /tmp/py && /tmp/py/bin/pip install -q --only-binary :all: cryptography==50.0.1
+      - run: /tmp/py/bin/python -B aggiorna/avvisi.py ${{ inputs.prova && '--prova' || '' }}
