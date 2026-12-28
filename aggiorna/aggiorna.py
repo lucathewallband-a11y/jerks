@@ -76,6 +76,14 @@ ETICHETTA = re.compile(
     r"|\s*[-–|]?\s*\b(official|video ufficiale|videoclip ufficiale)\b.*$|\s+[|]\s.*$|\s+prod\.? .*$", re.I)
 OSPITI = re.compile(r"\s*[(\[]?\s*\b(?:feat|ft|featuring)\b\.?\s*([^()\[\]]+)[)\]]?\s*", re.I)
 COMPARE = re.compile(r"\b(?:feat|ft|featuring|con|with|insieme a|starring)\b\.?:?\s+([^\n]{2,80})", re.I)
+# Musica o personaggi fatti con l'AI: fuori (Luca, 28 dic 2026). Non conta chi ha solo usato l'AI per gli effetti del video ("AI Artist: ...", "VFX & AI").
+# Vale solo se chi carica lo dichiara: il resto lo guarda il giro quotidiano.
+AI = r"(?:\bA\.?I\.?(?!\w)|\bIA\b|(?i:intelligenza artificiale|artificial intelligence))"
+FATTO_AI = re.compile(
+    r"(?i:\bsuno(?:[ .]?(?:ai|v\d|com)\b)|\budio(?:[ .]?(?:ai|com)\b)|#(?:suno|udio|aimusic|aisong|aicover|musicaai|musicaia)\b|\bai[- ](?:music|song|cover|singer|generated (?:music|song))\b)"
+    r"|(?i:\b(?:musica|canzone|brano|voce|voci|cantante|personaggio|artista virtuale)\b)[^.\n]{0,40}(?i:\b(?:generat|creat|fatt|realizzat)[aoie]\b)[^.\n]{0,25}" + AI +
+    r"|(?i:\bwhen )" + AI + r"(?i: meets\b)|(?i:\bcantante )" + AI)
+
 DIVIDI = re.compile(r"\s*(?:,|&|\+|\bfeat\b\.?|\bft\b\.?|\s[xX]\s|\s[eE]\s)\s*", re.I)
 
 
@@ -302,6 +310,8 @@ def giudica(e, artisti, noti, vietato):
         return None, "short"
     if vietato(e["titolo"] + " " + e["nome"]):
         return None, "escluso da Luca"
+    if FATTO_AI.search(e["titolo"] + "\n" + e["nome"] + "\n" + e["desc"]):
+        return None, "fatto con l'AI"
     if CHIACCHIERE.search(e["titolo"]):
         return None, "a mano: forse non è un brano"
     r = spezza(e["titolo"], [a["nome"] for a in artisti], noti, e["nome"].endswith(" - Topic"))
