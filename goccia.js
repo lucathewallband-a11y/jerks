@@ -1360,7 +1360,7 @@
           (window.zapOspite === false ? "Lo sai solo tu." : "Resta tutto su questo telefono."),
         b: [
           ["Allora consigliami", "consigliami un pezzo"],
-          ...((M.si || []).length || no.length ? [["Dimentica", "dimentica i miei gusti", 1]] : [])
+          ...((M.si || []).length || no.length || Object.keys(X.taste()).length ? [["Dimentica", "dimentica i miei gusti", 1]] : [])
         ]
       };
     }
@@ -1368,7 +1368,8 @@
       delete M.si;
       delete M.no;
       salva();
-      return { t: "Fatto. Quello che mi hai detto non c'è più, i tuoi mi piace restano.", b: BASE() };
+      X.azzeraGusti();
+      return { t: "Fatto. Ho dimenticato tutto e il DROP riparte da zero. I tuoi mi piace restano.", b: BASE() };
     }
     const m =
       /^(?:(?:a me )?(non mi piac(?:e|ciono)(?: piu)?|non mi va|odio|non sopporto|mai piu|basta con|basta|non consigliarmi(?: piu)?|mi fa(?:nno)? schifo)|(?:a me )?(mi piac(?:e|ciono)(?: tanto| molto| un sacco)?|adoro|amo|mi gasa(?:no)?|vado matt[oa] per)) (.+)$/.exec(
@@ -2089,6 +2090,7 @@
   };
   window.zapGoccia = {
     dopo,
+    umori: a => umA[nz(a)] || "" /* per il DROP su misura (gusti.js) */,
     nuovo: () => {
       CT = null;
       detti.clear();

@@ -51,12 +51,29 @@ GitHub può ritardare o saltare un giro: il successivo recupera. Se un giro fall
 
 **Brani in dubbio:** sono elencati in cima alla pagina di ogni lancio di "DRP si aggiorna da sola".
 
+## Come il DROP sceglie i video
+
+**Selezione di DRP più i gusti di chi guarda.** Non è un algoritmo neutro: cosa può uscire lo decide DRP, i gusti cambiano solo l'ordine.
+
+1. **La selezione.** `app.js` toglie gli artisti esclusi (`MAI`, `VIA`) prima di chiamare l'algoritmo: nessun gusto li può far tornare. Gli artisti di riferimento (`CUORE`, `CUOREPK`) pesano 1,8 volte gli altri e aprono il DROP.
+2. **I segnali.** Quanto resti su un video, se lo salti subito, se ci torni, se gli dai un cuore o lo droppi: ogni azione diventa un voto da -1 a 1.
+3. **I gusti.** Ogni voto sposta il punteggio dell'artista e del genere, da -3 a 3. I segnali vecchi sbiadiscono man mano che ne arrivano di nuovi.
+4. **La somiglianza.** Un video sale se piace il suo artista, chi canta con lui, il suo genere o il suo umore. È un sorteggio pesato, non una classifica.
+5. **La sorpresa.** Un video ogni quattro è di un artista mai incontrato.
+6. **Mentre scorri.** A ogni video la fila si rifà dal secondo successivo in poi (il primo è già pronto nel player).
+
+I pesi sono tutti in cima a [`gusti.js`](gusti.js), in `PESI`. L'ispirazione è [come TikTok racconta il suo](https://newsroom.tiktok.com/en-us/how-tiktok-recommends-videos-for-you/). Manca "chi ti somiglia guarda anche questo": serve molta più gente, e si aggiungerebbe come un'altra voce in `punti()`.
+
+**Dati.** Si salvano solo i punteggi di artisti e generi, mai quali video hai guardato o per quanto. I secondi li conta l'orologio dell'app, non il player: le regole di YouTube vietano di ricavare statistiche dai suoi dati. Niente premi per chi guarda di più.
+
 ## Cosa c'è nel repo
 
 | File | Cosa |
 | --- | --- |
 | `index.html` | La pagina: struttura, versione, richiesta dei dati |
 | `app.js`, `stile.css` | L'app: Home, DROP, ricerca, Diary, player. Qui stanno gli artisti esclusi (`MAI`, `VIA`, `SOLOPARLA`) |
+| `gusti.js` | L'algoritmo del DROP: solo calcoli, senza pagina né rete |
+| `prove/` | Prove automatiche: `node --test prove/*.test.js` |
 | `account.js` | Tutto quello che parla con Firebase: accesso, preferiti, profili, amici, avvisi |
 | `intro.js`, `intro.css` | L'animazione di apertura |
 | `goccia.js`, `goccia.css` | Droppino, l'assistente |
