@@ -76,6 +76,7 @@ const POSTI=[ /* [come lo chiamano, dove, cosa dice Drop] */
 [/documentar|speciali|dietro le quinte/,()=>vai("#s-story"),"Mettiti comodo, qui si va lunghi."],
 [/podcast|intervist|chiacchier/,()=>vai("#s-talk"),"Microfoni accesi."],
 [/archivio (drop|personale)|(miei|mio) drop|drop(pat[oi])? (che ho|da me)/,()=>vai("#mieidrop"),"Tutto quello che hai droppato."],
+[/concert.*(programma|futur|prossim|citta|vicino)|prossim\w* (concert|dat[ae]|live)|bigliett|in programmazione|^(i |tutti i )?concerti$|quando suona/,()=>vai("#concerti"),"Prendi la giacca, si esce."],
 [/\blive\b|concert|dal vivo/,()=>vai("#s-live"),"Senza trucco e senza autotune. Quasi."],
 [/archivio|tutti i video/,()=>vai("#s-mv"),"Tutto l'anno, in fila."],
 [/\budg\b|underground|(musica|roba) di nicchia/,()=>casa("udg"),"Quella che non passa in radio."],
@@ -286,7 +287,9 @@ if(!n)return {t:"Dimmi un nome, o un umore.",b:BASE()};
 {const g=gustiDetti(n);if(g)return con(g)}
 if(/^(vattene|vai via|sparisci|nasconditi|sciò|scio|basta|chiudi|levati|togliti|lasciami)/.test(n))return {t:"A posto. Se ti servo, mi riaccendi in Home.",u:"boh",via:1};
 if(/^(altr[io]|ancora|altre|di piu|un altr[oa])$/.test(n)){CT=prima;const r=resto&&resto();return con(r||{t:"Finiti. Cambiamo giro?",u:"boh",b:BASE()})}
-if(/\b(fammi fare un )?giro\b|\btour\b|mostrami l app|esplor/.test(n))return {fai:giro};
+/* "concerti a Milano": dritti alla città, se ha una pagina sua */
+{const m=/(?:concert\w*|suona|bigliett\w*).* (?:a|ad|in) (.+)$/.exec(n);if(m){const D=X.CN().flatMap(c=>c.date),z=D.map(d=>[d.z||d.c,d.c]).find(z=>z.some(q=>nz(q)===m[1])),k=z&&z[0];if(k&&k!=="Estero")return {t:"A "+k+" e dintorni c'è da uscire.",fai:()=>vai("#concerti/citta/"+(D.filter(d=>(d.z||d.c)===k).length>2?k.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g,"-"):"altre-citta")),min:1,tac:5000}}}
+if(/\b(fammi fare un )?giro\b|\btour\b(?! di )|mostrami l app|esplor/.test(n))return {fai:giro};
 if(/^(falli|falle|fallo|falla) (partire|andare)|^(parti|play|mettil[ie])$/.test(n)&&coda.length){return {fai:suona}}
 if(/trovami (il|un) pezzo( giusto)?$|aiutami a scegliere|non so (cosa|che) (ascolt|guard|mett|sent)|(cosa|che) (ascolto|guardo|metto)$/.test(n))return passo1(1);
 /* "più tranquillo", "senza rap", "e di Olly?": aggiusta l'ultima richiesta */
@@ -312,6 +315,7 @@ if(F.art.length?F.sim||F.um||F.no.length||F.min||F.corti||F.lunghi||F.duo||F.mai
 if(A.length){const a=A[0];ulArt=a;let L=a.v,x={},t;if(A.length>1){const due=T.filter(v=>A.every(k=>v[2].includes(k.n)));if(due.length)return con(elenco(A.map(k=>k.n).join(" e ")+", insieme.",due,{u:"felice"}));L=A.flatMap(k=>k.v);return con(elenco(A.map(k=>k.n).join(" e ")+": insieme no, ma ho questi.",L,{b:[["Chi vince?",A.map(k=>k.n).join(" o "),1]]}))}
 if(/shop|merch|magliett|felp|vinil/.test(n))return {t:"Se ha un negozio, è qui dentro.",fai:()=>vai("#negozio"),min:1,tac:5000};
 if(/intervist|podcast|parla|documentar/.test(n)){const p=L.filter(v=>v[5]==="talk"||v[5]==="story");if(p.length)return con(elenco(a.n+", a parole sue.",p));t="Interviste non ne ho, ma pezzi sì."}
+if(/concert|bigliett|\btour\b|quando suona|dove suona/.test(n)){const c=X.CN().find(x=>nz(x.artista)===nz(a.n));if(c)return {t:"Le date di "+a.n+" sono qui.",fai:()=>vai("#concerti/artisti/"+c.s),min:1,tac:5000}}
 if(/\blive\b|dal vivo|concert/.test(n)){const p=L.filter(v=>v[5]==="live");if(p.length)return con(elenco(a.n+" dal vivo.",p));t="Live non ne ho, ma questi sì."}
 if(/quando|ultim[oa]|nuov[oa]|recent/.test(n)&&nz(a.n)!=="ultimo"){const v=[...L].filter(v=>v[5]!=="talk"&&v[5]!=="story"&&v[5]!=="short").sort((p,q)=>q[15].localeCompare(p[15]))[0];if(v)return con({t:"L'ultimo che ho è uscito "+il(v)+uscita(v)+".",v:[v],b:[["Altro di "+a.n,"pezzi di "+a.n,1]],look:"musica"})}
 CT={art:[a],no:[]};const punk=L.every(v=>v[10]==="Pop-Punk"),az=L.every(X.ind);return con(elenco(t||(a.quasi?"Intendevi "+a.n+"?":scegli([a.n+". Buona scelta.","Ecco "+a.n+".",a.n+", si vola."])),L,{u:a.quasi?"":"felice",look:punk?"rosa":az?"azzurra":"musica",b:[["Simili","simili a "+a.n,1],["Chi è?","chi e "+a.n,1]]}))}
