@@ -34,7 +34,7 @@ Sono il nostro back-end: lavori a orario su GitHub Actions, gratis, senza chiavi
 
 | Workflow | Quando | Cosa fa |
 | --- | --- | --- |
-| [`aggiorna.yml`](.github/workflows/aggiorna.yml) | Due volte l'ora | Musica nuova dai feed ufficiali, link da condividere, concerti. Il primo lancio dalle 15:14 fa anche il giro totale: mi piace di tutti i brani, durate, video spariti |
+| [`aggiorna.yml`](.github/workflows/aggiorna.yml) | Due volte l'ora | Musica nuova dai feed ufficiali, link da condividere, concerti. Il primo lancio dalle 15:14 fa anche il giro totale (a mano: **Run workflow** con la spunta): mi piace di tutti i brani, durate, video spariti |
 | [`avvisi.yml`](.github/workflows/avvisi.yml) | Due volte al giorno; ogni 5 minuti per le richieste di seguirsi | Notifiche push. Entra in Firestore con un permesso temporaneo di Google (Workload Identity Federation). **Non rinominare il file:** il permesso vale solo per lui |
 | [`tour.yml`](.github/workflows/tour.yml) | Una volta al giorno | Segna in `tour.json` quali pagine di concerti sono cambiate |
 | [`amano.yml`](.github/workflows/amano.yml) | Quando serve | I comandi per chi gestisce DRP |
@@ -88,7 +88,7 @@ I pesi sono tutti in cima a [`gusti.js`](gusti.js), in `PESI`. L'ispirazione è 
 | --- | --- |
 | `aggiorna.py` | Il giro della musica. Prova senza scrivere: `python3 -B aggiorna/aggiorna.py --prova` |
 | `youtube.py`, `titoli.py`, `comune.py` | Feed di YouTube, lettura dei titoli, pezzi condivisi |
-| `ufficiale.py` | YouTube Data API con un permesso temporaneo di Google, senza chiavi. Si accende con `YT_ACCOUNT` e `YT_FORNITORE` in `aggiorna.yml`; finché mancano si usano solo i feed |
+| `ufficiale.py` | YouTube Data API con un permesso temporaneo di Google, senza chiavi. Il permesso vale solo per `aggiorna.yml` su `main`: **non rinominare il file**. Se manca si usano solo i feed |
 | `concerti.py`, `link.py`, `tour.py`, `avvisi.py`, `amano.py` | Uno per lavoro |
 | `versione.py` | Alza la versione dell'app |
 | `salva.sh` | Commit su `main` e pubblicazione, usato dai workflow |
