@@ -1,0 +1,45 @@
+# I comandi per chi gestisce DRP, anche dal telefono: scheda Actions > "DRP: comandi a mano" > Run workflow.
+# Li può lanciare solo chi può scrivere nel repo.
+name: "DRP: comandi a mano"
+on:
+  workflow_dispatch:
+    inputs:
+      cosa:
+        description: "Cosa vuoi fare"
+        type: choice
+        required: true
+        options: ["Togli un video", "Segui un artista", "Escludi un artista"]
+      nome:
+        description: "Nome dell'artista (per seguire o escludere)"
+        type: string
+      link:
+        description: "Link del video da togliere, o del canale YouTube da seguire (youtube.com/channel/UC...)"
+        type: string
+      genere:
+        description: "Genere (solo per seguire)"
+        type: choice
+        default: Pop
+        options: [Pop, Rap, Indie, Rock, Pop-Punk, Cantautori, Dance, Indietano]
+permissions:
+  contents: write
+  pages: write
+concurrency:
+  group: aggiorna   # mai insieme all'aggiornamento automatico
+env:
+  GH_TOKEN: ${{ github.token }}
+  PUBBLICA: si
+jobs:
+  amano:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:   # come variabili, mai dentro i comandi: così un testo strano resta un testo
+      COSA: ${{ inputs.cosa }}
+      NOME: ${{ inputs.nome }}
+      LINK: ${{ inputs.link }}
+      GENERE: ${{ inputs.genere }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: main
+      - run: python3 -m venv /tmp/py && /tmp/py/bin/pip install -q pillow==12.0.0
+      - run: aggiorna/salva.sh "Comando a mano" "/tmp/py/bin/python -B aggiorna/amano.py" "/tmp/py/bin/python -B aggiorna/aggiorna.py" "/tmp/py/bin/python -B aggiorna/link.py"

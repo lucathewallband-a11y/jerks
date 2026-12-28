@@ -6,7 +6,7 @@
 # La copertina resta su YouTube: qui c'è solo il suo indirizzo. Se cambia l'indirizzo dell'app, cambiare SITO e rilanciare.
 import concurrent.futures, datetime, html, os, re, urllib.error, urllib.request
 
-from aggiorna import REPO, ROMA, esclusi, leggi, testo
+from comune import REPO, ROMA, esclusi, leggi
 
 SITO = "https://lucathewallband-a11y.github.io/jerks/"
 CARTELLA = os.path.join(REPO, "v")
@@ -46,7 +46,7 @@ def pagina(x, i, cop):
 def main():
     oggi = datetime.datetime.now(ROMA).date()
     recente = (oggi - datetime.timedelta(days=7)).isoformat()
-    vietato = esclusi(testo("index.html"))
+    vietato = esclusi()
     os.makedirs(CARTELLA, exist_ok=True)
     prima = {}
     for f in os.listdir(CARTELLA):

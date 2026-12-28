@@ -1,0 +1,482 @@
+# Concerti di DRP. "@Artista | pagina con tutte le date" e poi una riga per data: AAAA-MM-GG | Città | Locale | x se sold out | link biglietti (T:numero = TicketOne, V:numero/nome = Vivaticket)
+# A = pagina di allmusicitalia.it/tour/
+@22simba | A:22simba-unipol-forum-concerto-2027
+2027-10-20|Assago|Unipol Forum||T:22simba-per-miria-22simba-live-al-forum-unipol-forum-22402379
+@Alfa | A:alfa-tempo-al-tempo-tour-2027-date-biglietti
+2026-12-31|Sant'Antioco|Piazza Ferralasco||C
+2027-09-20|Verona|Arena di Verona||T:alfa-tempo-al-tempo-in-arena-arena-di-verona-22529935
+2027-09-21|Verona|Arena di Verona||T:alfa-tempo-al-tempo-in-arena-arena-di-verona-22530671
+2027-11-27|Bari|PalaFlorio||T:alfa-tempo-al-tempo-tour-palaflorio-22153819
+2027-12-02|Firenze|Nelson Mandela Forum||T:alfa-tempo-al-tempo-tour-nelson-mandela-forum-22159411
+2027-12-04|Napoli|Palapartenope||T:alfa-tempo-al-tempo-tour-teatro-palapartenope-22152578
+2027-12-06|Roma|Palazzo dello Sport||T:alfa-tempo-al-tempo-tour-palazzo-dello-sport-22152580
+2027-12-13|Torino|Inalpi Arena||T:alfa-tempo-al-tempo-tour-inalpi-arena-22153631
+@Alessandra Amoroso | C
+2026-12-31|Cosenza|||
+@Angelina Mango | C
+2026-12-31|Napoli|Piazza del Plebiscito||
+@ANNA | A:anna-summer-break-2027-rho-biglietti
+2026-12-31|Olbia|Molo Brin||C
+2027-06-11|Rho|Fiera Milano Live||T:anna-summer-break-fiera-milano-live-22525921
+2027-07-18|Roma|Ippodromo delle Capannelle||T:anna-summer-break-ippodromo-le-capannelle-22560181
+@Anna Tatangelo | C
+2026-12-31|Lamezia Terme|||
+@Ariete | C
+2027-01-01|Roma|Mattatoio||
+@Artie 5ive | A:artie-5ive-tour-2027
+2027-10-05|Genova|Palateknoship||
+2027-10-11|Assago|Unipol Forum||
+2027-10-17|Casalecchio di Reno|Unipol Arena||
+2027-10-22|Roma|Palazzo dello Sport||
+2027-10-26|Napoli|Palapartenope||
+@Astro | https://www.ticketone.it/event/astro-fabrique-22330590/
+2027-09-18|Milano|Fabrique||T:astro-fabrique-22330590
+@Birthh | https://www.gemmaconcerti.com/categoria-evento/senza-fiato-la-festa/
+2027-01-28|Milano|Arci Bellezza||https://link.dice.fm/Jf72530836eb
+2027-01-30|Prato|Capanno 17||https://xceed.me/it/prato/event/300127-birthh-live-capanno17/245550/channel/capanno-black-out
+2027-02-05|Terlizzi|MAT Laboratorio Urbano||https://link.dice.fm/C520b35451a9
+2027-02-09|Bologna|Locomotiv Club||https://link.dice.fm/ldca18ca580a
+@Bresh | A:bresh-concerti-2027
+2026-12-30|Lamezia Terme|Corso Numistrano||C
+2026-12-31|Iglesias|Piazza Sella||C
+2027-09-11|Milano|Ippodromo SNAI San Siro||https://www.ticketone.it/artist/bresh/
+@Carl Brave | A:carl-brave-tour-2027
+2027-04-08|Montecatini Terme|Teatro Verdi||
+2027-04-13|Roma|Auditorium Conciliazione||
+2027-04-19|Firenze|Teatro Verdi||
+2027-04-21|Bari|Teatro Team||
+2027-04-22|Avellino|Teatro Gesualdo||
+2027-04-27|Catania|Teatro Metropolitan||
+2027-04-28|Palermo|Teatro Golden||
+2027-05-13|Torino|Teatro Colosseo||
+2027-05-14|Milano|Teatro degli Arcimboldi||
+2027-05-16|Padova|Gran Teatro Geox||
+@centomilacarie | A:centomilacarie-tour-2027-benedetto-live
+2027-04-02|Padova|Hall||T:centomilacarie-hall-22110961
+2027-04-07|Bologna|Estragon||T:centomilacarie-estragon-22111092
+2027-04-08|Roma|Largo Venue||T:centomilacarie-largo-venue-22111179
+2027-04-15|Milano|Fabrique||T:centomilacarie-fabrique-22111281
+@Cesare Cremonini | A:cesare-cremonini-amatour-2027-date-biglietti
+2027-03-28|Livorno|Modigliani Forum|x|
+2027-04-02|Pesaro|Vitrifrigo Arena|x|
+2027-04-03|Pesaro|Vitrifrigo Arena||T:cesare-cremonini-amatour-live-indoor-2027-vitrifrigo-arena-22562601
+2027-04-07|Firenze|Nelson Mandela Forum||T:cesare-cremonini-amatour-live-indoor-2027-nelson-mandela-forum-22521935
+2027-04-09|Firenze|Nelson Mandela Forum||T:cesare-cremonini-amatour-live-indoor-2027-nelson-mandela-forum-22548047
+2027-04-10|Firenze|Nelson Mandela Forum||T:cesare-cremonini-amatour-live-indoor-2027-nelson-mandela-forum-22566132
+2027-04-14|Eboli|PalaSele||T:cesare-cremonini-amatour-live-indoor-2027-palasele-22539818
+2027-04-15|Eboli|PalaSele||T:cesare-cremonini-amatour-live-indoor-2027-palasele-22553993
+2027-04-17|Eboli|PalaSele||V:cesare-cremonini-amatour-live-indoor-2027/329258
+2027-04-22|Venezia|Venice Arena|x|
+2027-04-24|Venezia|Venice Arena||V:cesare-cremonini-amatour-live-indoor-2027/329202
+2027-04-27|Casalecchio di Reno|Unipol Arena||V:cesare-cremonini-amatour-live-indoor-2027/329245
+@Chiara Galiazzo | A:chiara-galiazzo-tour-2026-date-biglietti
+2027-02-12|Piangipane|Teatro Socjale||https://linktr.ee/ChiaraGaliazzo_Tour
+2027-02-21|Altamura|Teatro Mercadante||https://linktr.ee/ChiaraGaliazzo_Tour
+@Clara | C
+2026-12-30|Riccione|Lungomare Music Arena||
+@Coez | A:coez-circo-massimo-2027
+2027-07-10|Roma|Circo Massimo||T:coez-circo-massimo-22531596
+@Dargen D'Amico | C
+2026-12-31|Ragusa|Piazza Libertà||
+@Ditonellapiaga | C
+2026-12-31|Torino|Inalpi Arena||
+@Eddie Brock | C
+2026-12-31|Grosseto|Piazza Dante||
+@Emma Nolde | A:mi-ami-2027-lineup-date-biglietti
+2027-05-29|Segrate|MI AMI Festival, Idroscalo||https://dice.fm/event/6ad616d6ebc77100012213ac
+@Enrico Nigiotti | A:enrico-nigiotti-sold-out-livorno-a-casa
+2027-03-14|Bassano del Grappa|Palaubroker||T:enrico-nigiotti-tour-teatri-2027-palabassano-22252407
+2027-04-02|Varese|Teatro Intred||T:enrico-nigiotti-tour-teatri-2027-teatro-intred-22282407
+2027-04-06|Torino|Teatro Colosseo||T:enrico-nigiotti-tour-teatri-2027-teatro-colosseo-22274651
+2027-04-07|Assago|Teatro Repower|x|
+2027-04-09|Trieste|Politeama Rossetti||T:enrico-nigiotti-tour-teatri-2027-politeama-rossetti-22252119
+2027-04-15|Udine|Teatro Nuovo Giovanni da Udine||T:enrico-nigiotti-tour-teatri-2027-teatro-giovanni-da-udine-22252120
+2027-04-16|Bergamo|ChorusLife Arena||T:enrico-nigiotti-tour-teatri-2027-choruslife-arena-22251175
+2027-04-17|Cremona|Teatro Infinity 1||T:enrico-nigiotti-tour-teatri-2027-arena-infinity-1-22250939
+2027-04-21|Ancona|Teatro delle Muse||T:enrico-nigiotti-tour-teatri-2027-teatro-delle-muse-22275500
+2027-05-03|Napoli|Teatro Bellini||T:enrico-nigiotti-tour-teatri-2027-teatro-bellini-22277011
+2027-05-05|Bari|Teatro Team||T:enrico-nigiotti-tour-teatri-2027-teatro-team-22276445
+2027-05-07|Mestre|Teatro Corso||T:enrico-nigiotti-tour-teatri-2027-teatro-corso-22251666
+2027-05-13|Roma|Teatro Brancaccio|x|
+2027-05-15|Montecatini Terme|Teatro Verdi||T:enrico-nigiotti-tour-teatri-2027-teatro-verdi-22260381
+2027-05-20|Lugano|Palazzo dei Congressi||
+2027-05-21|Bologna|Teatro Duse||T:enrico-nigiotti-tour-teatri-2027-teatro-duse-22251914
+2027-05-22|Firenze|Teatro Cartiere Carrara||T:enrico-nigiotti-tour-teatri-2027-teatro-cartiere-carrara-extuscanyhall-22256443
+@eroCaddeo | C
+2026-12-31|Bosa|Via delle Conce||
+@Eugenio in Via Di Gioia | A:eugenio-via-gioia-club-tour-2026-date
+2026-12-31|Savona|Piazza Sisto IV||C
+2027-05-05|Assago|Unipol Forum||T:eugenio-in-via-di-gioia-tutti-dentro-unipol-forum-21508539
+@Fabio Rovazzi | C
+2026-12-31|Viterbo|Piazza della Rocca||
+2027-01-01|Agropoli|Piazza Vittorio Veneto||
+@Fast Animals and Slow Kids | A:fast-animals-and-slow-kids-milano-2026
+2027-04-16|Bologna|Estragon|x|
+2027-04-17|Padova|Gran Teatro Geox||T:fask-fast-animals-and-slow-kids-gran-teatro-geox-22321909
+2027-04-20|Milano|Alcatraz||T:fask-fast-animals-and-slow-kids-alcatraz-22321911
+2027-04-24|Venaria Reale|Teatro della Concordia||T:fask-fast-animals-and-slow-kids-teatro-della-concordia-22321912
+2027-04-27|Napoli|Casa della Musica||T:fask-fast-animals-and-slow-kids-casa-della-musica-federico-i-22322002
+2027-04-28|Roma|Atlantico||T:fask-fast-animals-and-slow-kids-atlantico-22322000
+2027-04-30|Firenze|Teatro Cartiere Carrara||T:fask-fast-animals-and-slow-kids-teatro-cartiere-carrara-extuscanyhall-22322001
+@Flaco G | A:flaco-g-tour-2027
+2027-10-14|Padova|Hall||
+2027-10-15|Venaria Reale|Teatro della Concordia||
+2027-10-17|Firenze|Viper Theatre||
+2027-10-23|Roma|Atlantico||
+2027-10-29|Milano|Fabrique||
+@Frah Quintale | A:frah-quintale-mi-ami-2027
+2026-12-31|Pescara|Area di risulta||C
+2027-05-28|Segrate|MI AMI Festival, Idroscalo||https://dice.fm/event/6ad616ccd3317b0001f92a64
+@Francesca Michielin | A:francesca-michielin-strega-comanda-summer-tour-2026-date
+2026-12-31|Matera|Piazza Vittorio Veneto||C
+2027-04-21|Venaria Reale|Teatro della Concordia||T:francesca-michielin-teatro-della-concordia-22571362
+2027-04-23|Milano|Teatro Nazionale||T:francesca-michielin-teatro-nazionale-italiana-assicurazioni-22549659
+2027-04-25|Roma|Teatro Brancaccio||T:francesca-michielin-teatro-brancaccio-22549151
+2027-04-27|Bologna|Teatro Celebrazioni||T:francesca-michielin-teatro-celebrazioni-22549407
+2027-04-29|Venaria Reale|Teatro della Concordia||T:francesca-michielin-teatro-della-concordia-22549543
+2027-04-30|Genova|Teatro Ivo Chiesa||T:francesca-michielin-teatro-della-corte-22549546
+2027-05-02|Milano|Teatro Nazionale||T:francesca-michielin-teatro-nazionale-italiana-assicurazioni-22571365
+2027-05-04|Vicenza|Teatro Comunale||T:francesca-michielin-teatro-comunale-di-vicenza-22549616
+2027-05-05|Vicenza|Teatro Comunale||T:francesca-michielin-teatro-comunale-di-vicenza-22571364
+2027-05-06|Brescia|Teatro Clerici||T:francesca-michielin-teatro-clerici-22549968
+@Gaia Morelli | https://www.panicoconcerti.com/tour/
+2027-01-13|Milano|Arci Bellezza||
+2027-01-22|Berlino|Hennwack||
+2027-01-23|Lipsia|Noch Besser Leben||
+2027-02-03|Bruxelles|La Fleur en Papier Doré||
+2027-02-06|Mendrisio|Bar Bellini||
+2027-02-11|Roma|Wishlist Club||
+2027-02-20|Bologna|Covo Club||
+2027-02-27|Firenze|ExFila||
+2027-04-09|Trieste|Casa delle Culture||
+2027-04-10|San Vito al Tagliamento|Arci Cral||
+@Gazzelle | A:gazzelle-tour-2027
+2026-12-31|Corigliano-Rossano|||C
+2027-04-03|Milano|Unipol Dome||T:gazzelle-unipol-dome-arena-milano-22251051
+2027-04-04|Milano|Unipol Dome||T:gazzelle-unipol-dome-arena-milano-22313587
+2027-04-06|Torino|Inalpi Arena||T:gazzelle-inalpi-arena-22251667
+2027-04-08|Padova|Fiera di Padova||T:gazzelle-arena-spettacoli-fiera-di-padova-22252410
+2027-04-10|Roma|Palazzo dello Sport|x|
+2027-04-11|Roma|Palazzo dello Sport|x|
+2027-04-13|Roma|Palazzo dello Sport||T:gazzelle-palazzo-dello-sport-22288366
+2027-04-14|Roma|Palazzo dello Sport||T:gazzelle-palazzo-dello-sport-22310398
+2027-04-18|Casalecchio di Reno|Unipol Arena||T:gazzelle-unipol-arena-22251180
+2027-04-23|Bari|PalaFlorio||T:gazzelle-palaflorio-22252153
+2027-04-25|Eboli|PalaSele||T:gazzelle-palasele-22252305
+2027-04-29|Firenze|Nelson Mandela Forum||T:gazzelle-nelson-mandela-forum-22252680
+@Gemitaiz | C
+2027-01-01|Roma|Mattatoio||
+@Geolier | A:geolier-napoli-e-casa-tua-2027
+2027-05-21|Essen|Grugahalle||https://www.eventim.de/event/geolier-live-tour-2027-grugahalle-22321805/
+2027-05-22|Francoforte|Jahrhunderthalle||https://www.eventim.de/event/geolier-live-tour-2027-myticket-jahrhunderthalle-frankfurt-22321712/
+2027-05-23|Ludwigsburg|MHP Arena||https://www.eventim.de/event/geolier-live-tour-2027-mhparena-ludwigsburg-22321711/
+2027-05-24|Zurigo|The Hall||https://www.ticketcorner.ch/event/geolier-live-tour-2027-the-hall-22323429/
+2027-06-09|Napoli|Stadio Maradona|x|
+2027-06-10|Napoli|Stadio Maradona|x|
+2027-06-11|Napoli|Stadio Maradona|x|
+2027-06-13|Napoli|Stadio Maradona|x|
+2027-06-14|Napoli|Stadio Maradona|x|
+2027-06-15|Napoli|Stadio Maradona|x|
+@Gioia Lucia | A:mi-ami-2027-lineup-date-biglietti
+2027-05-29|Segrate|MI AMI Festival, Idroscalo||https://dice.fm/event/6ad616d6ebc77100012213ac
+@Giovanni Truppi | C
+2027-01-01|Roma|Palazzo Esposizioni||
+@Glocky | A:glocky-freestyle-tour-2027
+2027-01-12|Padova|Hall||https://www.ticketsms.it/event/Freestyle-Glocky-Live-Padova-Hall-12-01-2027
+2027-01-14|Venaria Reale|Teatro della Concordia||https://www.ticketsms.it/event/Freestyle-Glocky-Live-Torino-Teatro-Della-Concordia-To-14-01-2027
+2027-01-20|Firenze|Teatro Cartiere Carrara||https://www.ticketsms.it/event/Freestyle-Glocky-Live-Firenze-Teatro-Cartiere-Carrara-20-01-2027
+2027-01-22|Roma|Atlantico||https://www.ticketsms.it/event/Freestyle-Glocky-Live-Roma-Atlantico-Roma-22-01-2027
+2027-01-24|Milano|Fabrique||https://www.ticketsms.it/event/Freestyle-Glocky-Live-Milano-Fabrique-24-01-2027
+@Guè | A:gue-tour-2027-date-biglietti-concerti
+2027-05-01|Jesolo|Palazzo del Turismo||T:gue-rudeboy-live-2027-il-guercio-nei-palasport-palazzo-del-turismo-22104496
+2027-05-07|Assago|Unipol Forum||T:gue-rudeboy-live-2027-il-guercio-nei-palasport-unipol-forum-22104688
+2027-05-13|Napoli|Palapartenope||T:gue-rudeboy-live-2027-il-guercio-nei-palasport-teatro-palapartenope-22110978
+2027-05-15|Roma|Palazzo dello Sport||T:gue-rudeboy-live-2027-il-guercio-nei-palasport-palazzo-dello-sport-22104924
+2027-05-19|Bari|PalaFlorio||T:gue-rudeboy-live-2027-il-guercio-nei-palasport-palaflorio-22110939
+2027-05-22|Firenze|Nelson Mandela Forum||T:gue-rudeboy-live-2027-il-guercio-nei-palasport-nelson-mandela-forum-22110977
+@Il Pagante | C
+2026-12-31|Uta|Arena Andrea Parodi||
+@Immanuel Casto | https://songkick.com/pt/concerts/43133491-immanuel-casto-at-teatro-puccini
+2027-03-23|Firenze|Teatro Puccini||https://songkick.com/pt/concerts/43133491-immanuel-casto-at-teatro-puccini
+2027-04-10|Torino|Teatro Superga||
+2027-04-13|Bologna|Teatro Celebrazioni||https://songkick.com/pt/concerts/43133495-immanuel-casto-at-teatro-celebrazioni
+2027-04-14|Roma|Teatro Ghione||https://www.songkick.com/concerts/43133497-immanuel-casto-at-teatro-ghione
+@Irama | A:irama-arena-di-verona-2027-data-biglietti
+2026-12-31|Olbia|Molo Brin||C
+2027-09-06|Verona|Arena di Verona||T:irama-arena-di-verona-2027-arena-di-verona-22561012
+2027-09-07|Verona|Arena di Verona|x|
+@Jacopo Sol | https://musicadalpalco.com/2026/12/14/jacopo-sol-un-live-speciale-a-milano/
+2027-01-27|Segrate|Circolo Magnolia||
+@Ketama126 | https://spettacolo.eu/lovegang126-rock-in-roma-2027-biglietti/
+2027-06-12|Roma|Ippodromo delle Capannelle, con la Lovegang126||
+@Kid Yugi | A:kid-yugi-la-resa-dei-conti-2027
+2026-12-29|Sestola|Palasport, Cimone Festival||C
+2027-06-19|Rho|Fiera Milano Live||T:kid-yugi-la-resa-dei-conti-2027-fiera-milano-live-22217013
+@Laila Al Habash | C
+2026-12-31|Perugia|Piazza IV Novembre||
+@Latrelle | https://www.clubber.agency/concerti/padova/
+2027-03-07|Padova|Hall||
+@Lazza | A:lazza-j2-tour-2027-date-biglietti
+2027-04-23|Pesaro|Vitrifrigo Arena||T:lazza-vitrifrigo-arena-22528017
+2027-04-29|Casalecchio di Reno|Unipol Arena||T:lazza-unipol-arena-22527515
+2027-05-02|Torino|Inalpi Arena||T:lazza-inalpi-arena-22529049
+2027-05-07|Venezia|Venice Arena||T:lazza-venice-arena-22527829
+2027-05-09|Roma|Palazzo dello Sport|x|
+2027-05-10|Roma|Palazzo dello Sport||T:lazza-palazzo-dello-sport-22547477
+2027-05-14|Milano|Unipol Dome|x|
+2027-05-15|Milano|Unipol Dome|x|
+2027-05-16|Milano|Unipol Dome||T:lazza-unipol-dome-milano-santa-giulia-22547428
+@LDA | C
+2026-12-31|Alghero|Banchina Dogana||
+@Leon Faun | A:leon-faun-concerti-2026-date-fase-rem-tour
+2027-01-24|Roma|Largo Venue||
+2027-01-27|Torino|Hiroshima Mon Amour||T:leon-faun-hiroshima-mon-amour-21656721
+2027-01-28|Milano|Magazzini Generali||
+2027-02-01|Bologna|Locomotiv Club||
+@L'Officina della Camomilla | A:lofficina-della-camomilla-tour-2026-date-biglietti
+2027-02-13|Brescia|Der Mast||https://link.dice.fm/A459fe28c53e
+2027-03-05|Roma|Largo Venue||https://dice.fm/event/6aaa6f000751ff0001409cb2
+2027-03-06|Caserta|Lizard Club||https://link.dice.fm/d6547856d9be
+2027-03-11|Firenze|CdP Grassina||https://link.dice.fm/vceb3d9e18e0
+2027-03-12|Genova|Crazy Bull||https://link.dice.fm/Ee5b4b00d318
+2027-03-24|Bologna|Locomotiv Club||https://link.dice.fm/M940dc034ffe
+2027-03-31|Torino|Hiroshima Mon Amour||T:lofficina-della-camomilla-officina-della-camomilla-hiroshima-mon-amour-22135221
+@Ludwig | C
+2026-12-31|Sestola|Palasport, Cimone Festival||
+@MACE | A:mace-out-of-body-experience-part-3-2028-date-biglietti
+2028-01-20|Roma|Palazzo dello Sport||T:mace-palazzo-dello-sport-22529609
+2028-01-26|Assago|Unipol Forum||T:mace-unipol-forum-22528827
+2028-01-29|Venezia|Venice Arena||https://www.happyticket.com/venezia/acquista-biglietti/1-328817-a.htm
+@Madame | A:madame-tour-2027-palasport
+2026-12-31|Cosenza|||C
+2027-10-30|Assago|Unipol Forum||T:madame-live-2027-palasport-unipol-forum-22507801
+2027-11-06|Bari|PalaFlorio||
+2027-11-13|Roma|Palazzo dello Sport||T:madame-live-2027-palasport-palazzo-dello-sport-22507787
+@MadMan | A:madman-tour-2027-date-biglietti
+2027-01-18|Milano|Fabrique|x|
+2027-01-21|Firenze|Viper al Tenax||T:madman-mm-anthology-live-tour-tenax-21881883
+2027-01-22|Padova|Hall|x|
+2027-01-27|Roma|Atlantico|x|
+2027-01-28|Pozzuoli|Duel Club|x|
+@Marco Mengoni | A:marco-mengoni-allo-sbagliato-2027-date-biglietti
+2026-12-31|Napoli|Piazza del Plebiscito||C
+*2027-03-13 03-16 03-18 03-20 03-23 03-25 03-27 03-30 04-01 04-03 04-06 04-08 04-10 04-13 04-15 04-17 04-20 04-22 04-24 04-27 04-29|Milano|Teatro Principe||https://www.livenation.it/allosbagliato
+@Marracash | A:marracash-tour-2027-date-biglietti
+2027-09-28|Jesolo|Palazzo del Turismo||T:marracash-palasport-tour-2027-palazzo-del-turismo-22406411
+2027-10-01|Firenze|Nelson Mandela Forum||T:marracash-palasport-tour-2027-nelson-mandela-forum-22311868
+2027-10-05|Torino|Inalpi Arena||T:marracash-palasport-tour-2027-inalpi-arena-22405960
+2027-10-08|Milano|Unipol Dome||T:marracash-palasport-tour-2027-unipol-dome-arena-milano-22404426
+2027-10-09|Milano|Unipol Dome||T:marracash-palasport-tour-2027-unipol-dome-arena-milano-22493473
+2027-10-15|Roma|Palazzo dello Sport||T:marracash-palasport-tour-2027-palazzo-dello-sport-22405622
+2027-10-16|Roma|Palazzo dello Sport||T:marracash-palasport-tour-2027-palazzo-dello-sport-22502512
+2027-10-21|Casalecchio di Reno|Unipol Arena||T:marracash-palasport-tour-2027-unipol-arena-22405992
+2027-10-25|Eboli|PalaSele||T:marracash-palasport-tour-2027-palasele-22493078
+@Marta Del Grandi | https://www.panicoconcerti.com/tour/
+2027-02-05|Palermo|Sponde Sonore||
+@Massimo Pericolo | https://www.ticketone.it/artist/massimo-pericolo/
+2027-03-20|Assago|Unipol Forum||https://www.ticketone.it/artist/massimo-pericolo/
+2027-03-23|Roma|Palazzo dello Sport||https://www.ticketone.it/artist/massimo-pericolo/
+@Melancholia | https://www.rockol.it/concerto-melancholia-covo-club-bologna-21-gennaio-2027-c-67e7yzl9leq
+2027-01-21|Bologna|Covo Club||
+@Michele Bravi | A:michele-bravi-commedia-musicale-tour-biglietti-date
+2027-01-12|Roma|Teatro Brancaccio||T:michele-bravi-teatri-2026-teatro-brancaccio-21867405
+2027-01-15|Bologna|Teatro EuropAuditorium||T:michele-bravi-teatri-2026-teatro-europauditorium-21859699
+2027-01-17|Pescara|Teatro Massimo||T:michele-bravi-teatri-2026-teatro-massimo-21859519
+2027-01-20|Genova|Teatro Ivo Chiesa||T:michele-bravi-teatri-2026-teatro-della-corte-21867030
+2027-01-22|Padova|Gran Teatro Geox||T:michele-bravi-teatri-2026-gran-teatro-geox-21863681
+@Mille | https://www.mentelocale.it/milano/148591-mille-concerto-mille-superclub.htm
+2027-04-14|Milano|Alcatraz||
+@Mr.Rain | C
+2026-12-31|Dorgali|||
+@Naska | A:naska-club-tour-2027-date-biglietti-2
+2027-04-02|Venaria Reale|Teatro della Concordia||T:naska-club-tour-2027-teatro-della-concordia-22092549
+2027-04-04|Padova|Gran Teatro Geox||T:naska-club-tour-2027-gran-teatro-geox-22092602
+2027-04-07|Milano|Alcatraz||T:naska-club-tour-2027-alcatraz-22092601
+2027-04-09|Napoli|Casa della Musica||T:naska-club-tour-2027-casa-della-musica-federico-i-22092597
+2027-04-10|Molfetta|Eremo Club||T:naska-club-tour-2027-eremo-club-22092599
+2027-04-14|Roma|Atlantico||T:naska-club-tour-2027-atlantico-22092603
+2027-04-15|Firenze|Teatro Cartiere Carrara||T:naska-club-tour-2027-teatro-cartiere-carrara-extuscanyhall-22092600
+2027-04-19|Bologna|Estragon||T:naska-club-tour-2027-estragon-22092598
+@Nayt | C
+2026-12-31|Verona|Piazza Bra||
+@Night Skinny | C
+2026-12-29|Sestola|Palasport, Cimone Festival||
+@Noyz Narcos | A:noyz-narcos-rock-in-roma-2027
+2027-07-16|Roma|Ippodromo delle Capannelle||T:noyz-narcos-ippodromo-le-capannelle-22476284
+@Olly | A:olly-tour-stadi-2027-date-biglietti
+2027-06-11|Trieste|Stadio Nereo Rocco||T:olly-stadi-2027-stadio-nereo-rocco-21853046
+2027-06-16|Torino|Allianz Stadium|x|
+2027-06-19|Bologna|Stadio Dall'Ara|x|
+2027-06-23|Milano|Stadio San Siro|x|
+2027-06-25|Milano|Stadio San Siro||T:olly-stadi-2027-stadio-san-siro-22351176
+2027-06-28|Roma|Stadio Olimpico||T:olly-stadi-2027-stadio-olimpico-21854701
+2027-07-03|Bari|Stadio San Nicola||T:olly-stadi-2027-stadio-s-nicola-21855954
+2027-07-06|Messina|Stadio Franco Scoglio||T:olly-stadi-2027-stadio-franco-scoglio-21877259
+2027-07-10|Padova|Stadio Euganeo||T:olly-stadi-2027-stadio-euganeo-21854703
+@Pinguini Tattici Nucleari | A:pinguini-tattici-nucleari-concerti-tour
+2026-12-31|Arzachena|Stadio Biagio Pirina||C
+2027-06-04|Bibione|Stadio Comunale||T:pinguini-tattici-nucleari-stadio-comunale-21413112
+2027-06-08|Bologna|Stadio Dall'Ara|x|
+2027-06-12|Torino|Allianz Stadium|x|
+2027-06-13|Torino|Allianz Stadium||T:pinguini-tattici-nucleari-allianz-stadium-21739124
+2027-06-17|Milano|Stadio San Siro||T:pinguini-tattici-nucleari-replay-tour-stadi-2027-stadio-san-siro-21413142
+2027-06-18|Milano|Stadio San Siro||T:pinguini-tattici-nucleari-stadio-san-siro-21739125
+2027-06-21|Padova|Stadio Euganeo||T:pinguini-tattici-nucleari-stadio-euganeo-21413144
+2027-06-24|Bari|Stadio San Nicola||T:pinguini-tattici-nucleari-stadio-s-nicola-21413678
+2027-06-27|Napoli|Stadio Maradona||T:pinguini-tattici-nucleari-stadio-armando-maradona-21413679
+2027-07-03|Messina|Stadio Franco Scoglio||T:pinguini-tattici-nucleari-stadio-franco-scoglio-21413673
+2027-07-08|Roma|Stadio Olimpico||T:pinguini-tattici-nucleari-stadio-olimpico-21413535
+@Rancore | https://dice.fm/event/pgyakl-rancore-4th-mar-locomotiv-club-bologna-tickets
+2027-03-04|Bologna|Locomotiv Club||https://dice.fm/event/pgyakl-rancore-4th-mar-locomotiv-club-bologna-tickets
+2027-03-11|Torino|Hiroshima Mon Amour||https://oazis.app/en/event/rancore-torino
+@Rkomi | A:rkomi-tour-2027-date-biglietti
+2026-12-31|Milano|Piazza Duomo||C
+2027-05-04|Nonantola|Vox Club||V:rkomi/326705
+2027-05-05|Brescia|Teatro Dis_Play||T:rkomi-live-2027-teatro-dis-play-co-brixia-forum-22461294
+2027-05-08|Milano|Fabrique||T:rkomi-live-2027-fabrique-22445221
+2027-05-14|Bologna|Estragon||T:rkomi-live-2027-estragon-22450376
+2027-05-15|Venaria Reale|Teatro della Concordia||T:rkomi-live-2027-teatro-della-concordia-22452739
+2027-05-17|Firenze|Teatro Cartiere Carrara||T:rkomi-live-2027-teatro-cartiere-carrara-extuscanyhall-22436380
+2027-05-18|Napoli|Casa della Musica||T:rkomi-live-2027-casa-della-musica-federico-i-22452376
+2027-05-22|Roma|Atlantico||T:rkomi-live-2027-atlantico-22448550
+2027-05-27|Padova|Gran Teatro Geox||T:rkomi-live-2027-gran-teatro-geox-22436811
+@Salmo | A:salmo-lebonski-park-2027
+2026-12-31|Sassari|Piazzale Segni||C
+2027-05-29|Rho|Fiera Milano Live||T:salmo-fiera-milano-live-22531693
+@Samurai Jay | A:samurai-jay-concerti-2026-date-biglietti-tour
+2026-12-29|Lamezia Terme|Corso Numistrano||C
+2026-12-31|Alghero|Banchina Dogana||C
+2027-05-15|Milano|Fabrique||T:samurai-jay-amatore-in-concerto-fabrique-21659444
+2027-05-20|Napoli|Casa della Musica||T:samurai-jay-amatore-in-concerto-casa-della-musica-federico-i-21659998
+@Santi Francesi | A:santi-francesi-tour-2027-date-biglietti
+2027-03-17|Torino|Hiroshima Mon Amour||
+2027-03-24|Roma|Monk||https://xceed.me/it/roma/event/santi-francesi/252483
+2027-04-01|Milano|Magazzini Generali||https://www.magazzinigenerali.org/event/santi-francesi/
+@Sarah Toscano | A:sarah-toscano-tour-2027-date-biglietti
+2026-12-31|Alghero|Banchina Dogana||C
+2027-11-05|Milano|Fabrique||
+2027-11-12|Roma|Atlantico||
+@Sayf | https://imusicfun.it/top-news/sayf-ha-annunciato-il-ritorno-nel-2027-del-santissima-fest/
+2026-12-31|Napoli|Piazza del Plebiscito||C
+2027-07-16|Genova|Arena del Mare, Santissima Fest||
+@Senza Cri | A:senza-cri-concerti-2027
+2027-11-25|Roma|Largo Venue||
+2027-11-26|Milano|Santeria Toscana 31||
+@Settembre | A:settembre-tour-2027-date-biglietti-scaletta
+2027-03-02|Londra|The Grace||
+2027-03-09|Pozzuoli|Duel Beat||T:settembre-duel-beat-22288187
+2027-03-15|Roma|Largo Venue||T:settembre-largo-venue-22288356
+2027-03-20|Milano|Magazzini Generali||T:settembre-magazzini-generali-22288364
+@Sfera Ebbasta | A:sfera-ebbasta-live-tour-2027-date-biglietti
+2027-01-27|Jesolo|Palazzo del Turismo||https://www.ticketone.it/artist/sfera-ebbasta/sfera-ebbasta-palasport-2027-4200022/
+2027-01-30|Torino|Inalpi Arena||T:sfera-ebbasta-palasport-2027-inalpi-arena-21931775
+2027-02-02|Roma|Palazzo dello Sport|x|
+2027-02-03|Roma|Palazzo dello Sport|x|
+2027-02-05|Milano|Unipol Dome|x|
+2027-02-06|Milano|Unipol Dome|x|
+2027-02-07|Milano|Unipol Dome||T:sfera-ebbasta-palasport-2027-unipol-dome-arena-milano-21948256
+2027-02-13|Casalecchio di Reno|Unipol Arena||T:sfera-ebbasta-palasport-2027-unipol-arena-21931274
+2027-03-05|Roma|Palazzo dello Sport||https://www.ticketone.it/artist/sfera-ebbasta/sfera-ebbasta-palasport-2027-4200022/
+2027-06-17|Napoli|Stadio Maradona||https://www.ticketone.it/artist/sfera-ebbasta/sfera-ebbasta-stadi-2027-4291778/
+2027-07-16|Milano|Stadio San Siro||https://www.ticketone.it/artist/sfera-ebbasta/sfera-ebbasta-stadi-2027-4291778/
+@Shiva | A:shiva-san-siro-2027-concerto
+2027-07-12|Roma|Stadio Olimpico||T:shiva-stadi-2027-stadio-olimpico-22523867
+2027-07-18|Milano|Stadio San Siro||T:shiva-san-siro-stadio-san-siro-22485845
+@Silent Bob & Sick Budd | https://vareseguida.com/concerti-rapper-italiani-e-internazionali/
+2027-02-25|Parma|Campus Industry||T:silent-bob-sick-budd-club-tour-2027-campus-industry-22103847
+2027-03-04|Padova|Hall||
+2027-03-05|Padova|Hall||
+2027-03-10|Milano|Fabrique||
+2027-03-11|Milano|Fabrique||
+2027-03-13|Napoli|Casa della Musica||
+2027-03-14|Molfetta|Eremo Club||T:silent-bob-sick-budd-club-tour-2027-eremo-club-22103946
+2027-03-16|Firenze|Teatro Cartiere Carrara||
+2027-03-17|Roma|Atlantico||
+2027-03-24|Venaria Reale|Teatro della Concordia||
+2027-06-19|Perugia|Barton Park||
+2027-06-26|Bologna|BOnsai||
+2027-07-12|Genova|Arena del Mare||
+2027-07-31|Riccione|Piazzale Roma||
+2027-08-01|Pescara|Porto Turistico||
+2027-09-05|Roma|Cavea, Auditorium Parco della Musica||
+@Talco | https://songkick.com/artists/118305-talco/calendar
+2027-01-09|Amburgo|Grosse Freiheit 36||
+2027-01-15|Monaco di Baviera|Backstage Werk||
+2027-01-16|Wiesbaden|Schlachthof||
+2027-02-05|Vienna|Arena Wien||
+2027-02-19|Colonia|Live Music Hall||
+2027-02-20|Berlino|Astra Kulturhaus||
+2027-02-27|Madrid|La Riviera||
+2027-03-12|Santiago de Compostela|Sala Capitol||
+2027-03-13|Bilbao|Santana 27||
+2027-04-02|Roma|Hacienda||
+2027-04-09|Torino|Hiroshima Mon Amour||
+2027-04-10|Segrate|Circolo Magnolia||
+2027-04-22|Saragozza|Teatro de las Esquinas||
+2027-04-23|Barcellona|Razzmatazz||
+2027-04-24|Villava|Sala Totem||
+2027-05-15|Lussemburgo|Den Atelier||
+2027-07-03|Norimberga|||
+@Tananai | A:tananai-tour-2027
+2027-05-21|Verona|Arena di Verona||T:tananai-arena-di-verona-2027-arena-di-verona-22380618
+2027-10-08|Ancona|PalaRossini||T:tananai-palasport-2027-palarossini-22375469
+2027-10-10|Casalecchio di Reno|Unipol Arena||T:tananai-palasport-2027-unipol-arena-22386807
+2027-10-12|Torino|Inalpi Arena||T:tananai-palasport-2027-inalpi-arena-22385146
+2027-10-14|Firenze|Nelson Mandela Forum||T:tananai-palasport-2027-nelson-mandela-forum-22358079
+2027-10-19|Roma|Palazzo dello Sport||T:tananai-palasport-2027-palazzo-dello-sport-22381173
+2027-10-24|Napoli|Palapartenope||T:tananai-palasport-2027-teatro-palapartenope-22382076
+2027-10-28|Milano|Unipol Dome||T:tananai-palasport-2027-unipol-dome-arena-milano-22382529
+@Tedua | A:tedua-tour-2027-date-biglietti
+2027-01-21|Jesolo|Palazzo del Turismo||T:tedua-ted-ryan-tour-palazzo-del-turismo-21727445
+2027-01-23|Casalecchio di Reno|Unipol Arena||V:tedua/303616
+2027-01-26|Torino|Inalpi Arena||V:tedua/303689
+2027-01-28|Roma|Palazzo dello Sport||T:tedua-ted-ryan-tour-palazzo-dello-sport-21719762
+2027-01-31|Assago|Unipol Forum||T:tedua-ted-ryan-tour-unipol-forum-21727742
+@Tommaso Primo | A:tommaso-primo-tour-2027-date-biglietti
+2027-03-04|Milano|Santeria Toscana 31||https://dice.fm/event/v35ynd-tommaso-primo-4th-mar-santeria-toscana-31-milano-tickets
+2027-03-12|Napoli|Casa della Musica||V:tommaso-primo/320185
+2027-03-31|Roma|Auditorium Parco della Musica||T:tommaso-primo-auditorium-parco-della-musica-ennio-morricone-21951796
+@Tony Effe | C
+2026-12-30|Sestola|Palasport, Cimone Festival||
+2026-12-31|Lamezia Terme|||
+@TonyPitony | A:tonypitony-tour-2027-date-biglietti
+2027-07-02|Bologna|Arena Joe Strummer, Parco Nord||T:tony-pitony-estatony-2-arena-parco-nord-22521937
+2027-07-06|Arezzo|Mengo Fest||T:tony-pitony-estatony-2-parco-il-prato-22549404
+2027-07-07|Forte dei Marmi|Villa Bertelli||T:tony-pitony-estatony-2-villa-bertelli-22551334
+2027-07-09|Villafranca di Verona|Castello Scaligero||T:tony-pitony-estatony-2-castello-di-villafranca-22549615
+2027-07-10|Collegno|Flowers Festival||T:tony-pitony-estatony-2-parco-certosa-reale-22552200
+2027-07-11|Legnano|Rugby Sound||T:tony-pitony-estatony-2-isola-del-castello-22539843
+2027-07-21|Genova|Balena Festival, Arena del Mare||T:tony-pitony-estatony-2-arena-mare-area-porto-antico-22550963
+2027-07-23|Majano|Festival di Majano||T:tony-pitony-estatony-2-arena-concerti-festival-22549544
+2027-07-24|Riccione|Piazzale Roma||T:tony-pitony-estatony-2-piazzale-roma-22550101
+2027-07-27|Baia Domizia|Arena dei Pini||T:tony-pitony-estatony-2-arena-dei-pini-22541376
+2027-07-29|Taormina|Teatro Antico||https://www.ticketone.it/artist/tony-pitony/
+2027-07-30|Palermo|Velodromo||T:tony-pitony-estatony-2-velodromo-borsellino-22547243
+2027-08-07|Follonica|Summer Nights, Parco Centrale||T:tony-pitony-estatony-2-parco-centrale-22550585
+2027-08-09|Alghero|Anfiteatro Ivan Graziani||T:tony-pitony-estatony-2-anfiteatro-maria-pia-22540022
+2027-08-13|Gallipoli|Parco Gondar||https://www.vivaticket.com/it/ticket/tony-pitony-estatony-2/329075
+@Ultimo | A:ultimo-tour-stadi-2027-date-biglietti
+2027-06-10|Lignano Sabbiadoro|Stadio Teghil||T:ultimo-stadi-2027-la-favola-continua-stadio-comunale-g-teghil-21862086
+2027-06-13|Bologna|Stadio Dall'Ara|x|
+2027-06-14|Bologna|Stadio Dall'Ara||T:ultimo-stadi-2027-la-favola-continua-stadio-dallara-21920151
+2027-06-17|Padova|Stadio Euganeo||T:ultimo-stadi-2027-la-favola-continua-stadio-euganeo-21859518
+2027-06-20|Milano|Stadio San Siro|x|
+2027-06-21|Milano|Stadio San Siro||T:ultimo-stadi-2027-la-favola-continua-stadio-san-siro-21920159
+2027-06-24|Napoli|Stadio Maradona|x|
+2027-06-25|Napoli|Stadio Maradona||T:ultimo-stadi-2027-la-favola-continua-stadio-armando-maradona-21920157
+2027-06-28|Messina|Stadio Franco Scoglio|x|
+2027-06-29|Messina|Stadio Franco Scoglio||T:ultimo-stadi-2027-la-favola-continua-stadio-franco-scoglio-21920156
+2027-07-03|Reggio Calabria|Stadio Oreste Granillo|x|
+2027-07-06|Bari|Stadio San Nicola|x|
+2027-07-07|Bari|Stadio San Nicola||T:ultimo-stadi-2027-la-favola-continua-stadio-s-nicola-21920154
+2027-07-10|Firenze|Ippodromo del Visarno||T:ultimo-stadi-2027-la-favola-continua-ippodromo-del-visarno-21861978
+2027-07-16|Torino|Allianz Stadium|x|
+2027-07-17|Torino|Allianz Stadium||T:ultimo-stadi-2027-la-favola-continua-allianz-stadium-21920158
+2027-07-24|Olbia|Olbia Arena||T:ultimo-stadi-2027-la-favola-continua-olbia-arena-21866028
+@Willie Peyote | A:willie-peyote-concerti-2027
+2027-07-06|Collegno|Flowers Festival||
+2027-07-07|Padova|Sherwood Festival||
+@Renzo Rubino | A:renzo-rubino-gran-piano-bar-rubino-tour
+2026-12-30|Taranto|Spazioporto||https://linktr.ee/renzorubino_tour
+2027-01-08|Milano|Blue Note||https://linktr.ee/renzorubino_tour
+2027-01-14|Bologna|Bravo Caffè||https://linktr.ee/renzorubino_tour

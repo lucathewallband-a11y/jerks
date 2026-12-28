@@ -11,8 +11,7 @@ from cryptography.hazmat.primitives.asymmetric import ec, utils
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 from cryptography.hazmat.primitives.kdf.hkdf import HKDF
 
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from aggiorna import ROMA, attacca, esclusi, leggi, norm, testo
+from comune import ROMA, attacca, esclusi, leggi, norm
 
 PROGETTO = os.environ.get("AVVISI_PROGETTO", "jerks-app")
 EMULATORE = os.environ.get("FIRESTORE_EMULATOR_HOST", "")
@@ -367,7 +366,7 @@ def main():
     if veloce:
         return segui(db, posta, adesso)
 
-    vietato, oggi = esclusi(testo("index.html")), adesso.date()
+    vietato, oggi = esclusi(), adesso.date()
     brani = [x for x in leggi("contenuti.json") if not vietato(x["artista"] + ", " + x["titolo"])]
     di = {x["link"][-11:]: x for x in brani}
     recenti = {i: x for i, x in di.items() if x["uscita"] >= (oggi - datetime.timedelta(days=10)).isoformat()}
