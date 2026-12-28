@@ -28,6 +28,7 @@ jobs:
     timeout-minutes: 15
     env:
       AVVISI_FORNITORE: projects/983334589149/locations/global/workloadIdentityPools/github/providers/drp-avvisi
+      AVVISI_SUBITO: https://drp-subito.lucathewallband.workers.dev
     steps:
       - uses: actions/checkout@v5
         with:

@@ -351,7 +351,7 @@ def main():
     posta = Postino(stato["priv"], max(600, int((fine - adesso).total_seconds())))   # dopo le 22 l'avviso non consegnato si butta
     # L'app trova qui la chiave pubblica e l'indirizzo del servizio immediato (w), che riceve la chiave segreta solo da questo giro.
     pubblico = {"k": posta.pub}
-    if not veloce and not prova and subito(chiave=stato["priv"]) is not None:
+    if not prova and subito(chiave=stato["priv"]) is not None:
         pubblico["w"] = os.environ["AVVISI_SUBITO"]
     c_era = db.uno("pubblico/avvisi") or {}
     if (veloce or prova) and "w" in c_era:
