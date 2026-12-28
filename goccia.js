@@ -69,10 +69,12 @@ const POSTI=[ /* [come lo chiamano, dove, cosa dice Drop] */
 [/under ?(30|trenta)|sotto i (30|trenta)/,()=>vai("#under30"),"Sotto i trenta e già certificati."],
 [/nuove proposte|emergent|sconosciut|esordient/,()=>vai("#nuove"),"Segnati i nomi adesso, poi dici che li conoscevi prima."],
 [/\b(uscit[aeio]|uscite|esce|escono|novita|droppat[aeio]?)\b.*\b(oggi|ieri|stanotte)\b|\boggi\b.*\b(uscit[aeio]|esce|novita)\b|\b(uscit[aeio]|esce|escono|novita)\b.*\bsettimana\b|\bsettimana\b.*\b(uscit[aeio]|esce|novita)\b|36 ore|ultime ore|ultimi (7|sette) giorni/,()=>vai("#s-settimana"),"Usciti negli ultimi sette giorni."],
+[/(\blive\b|concert|dal vivo).*\bmese\b|\bmese\b.*(\blive\b|concert|dal vivo)/,()=>vai("#s-livemese"),"Sudore fresco di questo mese."],
 [/questo mese|ultimo mese|ultimi 30/,()=>vai("#s-mese"),"Freschi di questo mese."],
 [/chi ha piu (gold|carte)|classifica (gold|carte)/,()=>casa("scout"),"I più svegli in circolazione."],
 [/documentar|speciali|dietro le quinte/,()=>vai("#s-story"),"Mettiti comodo, qui si va lunghi."],
 [/podcast|intervist|chiacchier/,()=>vai("#s-talk"),"Microfoni accesi."],
+[/archivio (drop|personale)|(miei|mio) drop|drop(pat[oi])? (che ho|da me)/,()=>vai("#mieidrop"),"Tutto quello che hai droppato."],
 [/\blive\b|concert|dal vivo/,()=>vai("#s-live"),"Senza trucco e senza autotune. Quasi."],
 [/archivio|tutti i video/,()=>vai("#s-mv"),"Tutto l'anno, in fila."],
 [/\budg\b|underground|(musica|roba) di nicchia/,()=>casa("udg"),"Quella che non passa in radio."],
@@ -91,7 +93,7 @@ const POSTI=[ /* [come lo chiamano, dove, cosa dice Drop] */
 const COME=[ /* domande su come si fa: [riconosci, risposta, tasti] */
 [/gold drop|(vinc|funzion|prend).*cart|carta d oro|carte d oro|\bgold\b|puntat|puntar|scommett/,()=>({t:"Droppa un pezzo, poi nel Diary tocca Gold Drop e punta su chi sta per esplodere. Hai 20 minuti per ripensarci. Se in settimana ci credono in tanti, la carta è tua.",b:[["Vai al Diary",()=>vai("#diary")],["Vedi l'album",()=>vai("#gold"),1]],look:"oro"})],
 [/(come|cosa|che).*(dropp)|tasto droppa|droppare/,()=>({t:"Apri DRP e tocca la goccia su un pezzo che ti gasa. Finisce nel tuo drop della settimana, nel Diary.",b:[["Apri DRP",()=>dentro("#drop")]]})],
-[/figurin/,()=>({t:"Le figurine stanno nel Diary. Scegli i tuoi artisti e attaccali.",b:[["Vai al Diary",()=>vai("#diary")]]})],
+[/figurin|artisti preferit/,()=>({t:"Gli artisti preferiti stanno nel Diary. Tocca Modifica e scegli i tuoi.",b:[["Vai al Diary",()=>vai("#diary")]]})],
 [/mi piace|cuore|preferit|salvat|salvar|salvo/,()=>({t:"Tocca Salva sotto a un video, o il cuore dentro DRP. Li ritrovi nel Diary.",b:[["I miei mi piace",()=>vai("#diary")]]})],
 [/install|icona|scaric.*app|app.*(telefono|store)|schermata/,()=>({t:/iP(hone|ad|od)/.test(navigator.userAgent)?"In Safari tocca Condividi, poi Aggiungi alla schermata Home.":"Apri il menu del browser e tocca Installa app, o Aggiungi a schermata Home."})],
 [/audio|volume|non si sente|\bmuto\b/,()=>({t:"Se parte muto, tocca il tasto dell'audio in alto. Poi controlla che il telefono non sia in silenzioso."})],
@@ -187,13 +189,13 @@ const lookPagina=()=>location.hash==="#gold"?"oro":location.hash.startsWith("#s-
 
 /* ---------- il giro dell'app ---------- */
 let giroN=0,luce=null;const spegni=()=>{if(luce){luce.classList.remove("gc-luce");luce=null}};const giroVia=()=>{spegni();giroN=0};
-const GIRO=[[".dropgo","Il cuore è qui. Tocchi, parte un pezzo. Non ti gasa? Scorri.",".dropgo"],["#t10","I dieci del momento. Se ti manca uno, recupera."],["#apd","I più amati. Tienili d'occhio."],["#feat","Usciti da poco, coi videoclip fatti bene."],["#shop","Il merch vero, dai negozi degli artisti."],['nav.tab a[href="#diary"]',"E questo è il Diary. Mi piace, figurine, Gold Drop: tutta roba tua."]];
+const GIRO=[[".dropgo","Il cuore è qui. Tocchi, parte un pezzo. Non ti gasa? Scorri.",".dropgo"],["#t10","I dieci del momento. Se ti manca uno, recupera."],["#apd","I più amati. Tienili d'occhio."],["#feat","Usciti da poco, coi videoclip fatti bene."],["#shop","Il merch vero, dai negozi degli artisti."],['nav.tab a[href="#diary"]',"E questo è il Diary. Mi piace, artisti preferiti, Gold Drop: tutta roba tua."]];
 const giro=()=>{vai("#home");setTimeout(()=>tappa(1),location.hash==="#home"?80:200)};
 const tappa=k=>{spegni();while(k<=GIRO.length){const e=document.querySelector(GIRO[k-1][0]);if(e&&!e.hidden&&e.offsetHeight)break;k++}if(k>GIRO.length)return fine();giroN=k;const [s,t]=GIRO[k-1],e=document.querySelector(s);luce=e;e.classList.add("gc-luce");if(!e.closest(".dock")){scrollTo({top:e.getBoundingClientRect().top+scrollY-84,behavior:fermo?"auto":"smooth"})}look("");const u=k===GIRO.length;parla({t,min:1,b:[[u?"Fatto":"Avanti",()=>u?fine():tappa(k+1)],...(u?[["Apri il Diary",()=>{chiudi();vai("#diary")},1]]:[["Basta così",chiudi,1]])]});giroN=k;spinta(4,-1)};
 const fine=()=>{giroVia();scrollTo({top:0,behavior:fermo?"auto":"smooth"});parla({t:"Il resto scoprilo tu. Se ti perdi, toccami.",u:"felice",b:[["Apri DRP",()=>dentro("#drop")],["Consigliami un pezzo","consigliami un pezzo",1]]})};
 
 /* ---------- si accende solo col tasto in Home (Luca: "non fallo partire in automatico"), resta finché l'app è aperta ---------- */
-const QUI={"#gold":["Ti mancano delle carte? Ti dico come si vincono.",[["Come si vincono?","cosa sono le gold drop"]]],"#diary":["Casa tua. Ti spiego dove metto le cose?",[["Le figurine","figurine"],["Le Gold Drop","cosa sono le gold drop",1]]],"#registi":["Qui c'è chi sta dietro la camera. Dimmi un artista e ti dico chi lo gira.",[]],"#s-mv":["Cerchi un pezzo? Ti do una mano.",[["Consigliami un pezzo","consigliami un pezzo"],["Poche views","poche views",1]]]};
+const QUI={"#gold":["Ti mancano delle carte? Ti dico come si vincono.",[["Come si vincono?","cosa sono le gold drop"]]],"#diary":["Casa tua. Ti spiego dove metto le cose?",[["Gli artisti preferiti","artisti preferiti"],["Le Gold Drop","cosa sono le gold drop",1]]],"#registi":["Qui c'è chi sta dietro la camera. Dimmi un artista e ti dico chi lo gira.",[]],"#s-mv":["Cerchi un pezzo? Ti do una mano.",[["Consigliami un pezzo","consigliami un pezzo"],["Poche views","poche views",1]]]};
 addEventListener("hashchange",()=>{if(!acceso)return;look("");if(giroN)giroVia();if(aperto&&!q("#gcf.min")&&!q("#gcq")?.value)chiudi()});
 const SS="jerks-gc-on",tasto=document.getElementById("gcon");
 const stato=on=>{acceso=on;gc.classList.toggle("su",on);try{on?sessionStorage.setItem(SS,"1"):sessionStorage.removeItem(SS)}catch(_){}if(!tasto)return;tasto.classList.toggle("su",on);tasto.querySelector("b").textContent=on?"Drop è con te":"Hai bisogno di aiuto?";tasto.querySelector(".gn-p").textContent=on?"Spegni Drop":"Attiva Drop"};
