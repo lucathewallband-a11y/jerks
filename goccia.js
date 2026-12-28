@@ -322,6 +322,7 @@
     ],
     [/top ?(5|cinque) regist|regist[ai]|videomaker/, () => vai("#registi"), "Quelli dietro la camera. Finalmente un nome."],
     [/artisti piu droppati|piu droppat|in crescita|esploden/, () => vai("#droppati"), "Eccoli, i più amati."],
+    [/(invi|scriv|mand)\w* .*articol|(mio|tuo) articolo/, () => vai("#magazine/invia"), "365 caratteri, un video e la tua firma."],
     [/magazine|recension|articol|archivio storico|critica/, () => vai("#magazine"), "Drop Magazine: chi manca da troppo e chi ha lasciato il segno."],
     [/under ?(30|trenta)|sotto i (30|trenta)/, () => vai("#under30"), "Sotto i trenta e già certificati."],
     [/nuove proposte|emergent|sconosciut|esordient/, () => vai("#nuove"), "Segnati i nomi adesso, poi dici che li conoscevi prima."],

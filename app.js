@@ -2131,8 +2131,306 @@
     };
     va(0);
   };
+  /* Invia il tuo articolo (Luca, 28 dic 2026): chi è entrato scrive nello stesso formato, 365 caratteri, una foto (quella del video che incolla) e il link. Esce nel Magazine, in "Scritti da voi", solo quando Luca lo pubblica dalla Redazione. L'invio, la lettura e la Redazione parlano con Firestore da account.js (window.zapArt); qui c'è tutto quello che si vede. Un articolo = {v id YouTube, p e z = taglio della foto, c = colore, a artista, i titolo, x testo, n nickname, s 0 in attesa / 1 online}. */
+  const MGT = [
+      ["#b18cff", "#120a26"],
+      ["#dbe86a", "#0a170b"],
+      ["#ff9447", "#1c0b0d"],
+      ["#a8f0c2", "#06140e"],
+      ["#ff8fb8", "#1d0814"],
+      ["#ffc64a", "#17100f"],
+      ["#6fe3ea", "#04161a"],
+      ["#ff7a66", "#1b0706"]
+    ],
+    MGX = 365,
+    mgVuoto = () => ({ v: "", p: 50, z: 120, c: 0, a: "", i: "", x: "" });
+  let MGU = [],
+    mgB = null;
+  const mgDa = (id, d) => {
+    const t = MGT[d.c] || MGT[0],
+      q = [+d.p, 50, +d.z / 100];
+    return {
+      id: "u-" + id,
+      cat: "Scritti da voi",
+      artista: d.a,
+      titolo: d.i,
+      testo: d.x,
+      foto: d.v,
+      p: q,
+      l: q,
+      tinta: t[0],
+      notte: t[1],
+      opera: d.n ? "Di " + d.n : "",
+      link: { id: d.v, titolo: "Guarda il video", con: d.a, nota: d.n ? "Lo consiglia " + d.n + "." : "" }
+    };
+  };
+  const mgYt = s => {
+    const m = /(?:youtu\.be\/|[?&]v=|\/(?:shorts|embed|live|v)\/)([\w-]{11})(?![\w-])/.exec(s);
+    return m ? m[1] : "";
+  };
+  const mgSalva = () => {
+    try {
+      localStorage.setItem("jerks-art", JSON.stringify(mgB));
+    } catch (_) {}
+  };
+  /* Il video esiste? YouTube per gli id finti risponde con una miniatura da 120 pixel */
+  const mgC2 = id =>
+    new Promise(z => {
+      if (!EMBED) return z(true);
+      const i = new Image();
+      i.onload = () => z(i.naturalWidth > 120);
+      i.onerror = () => z(false);
+      i.src = `https://i.ytimg.com/vi/${id}/hqdefault.jpg`;
+    });
+  const mgTesta = (t, h) => {
+    const b = $("mgback");
+    b.textContent = t;
+    b.setAttribute("href", h);
+    $("mgp").classList.add("art");
+  };
+  const mgScrivi = () => {
+    const B = $("mgbox");
+    mgTesta("← Magazine", "#magazine");
+    if (!mgB) {
+      try {
+        mgB = { ...mgVuoto(), ...JSON.parse(localStorage.getItem("jerks-art") || "{}") };
+      } catch (_) {
+        mgB = mgVuoto();
+      }
+    }
+    B.innerHTML = `<div class="mgy"><h1>Invia il tuo articolo</h1><div class="mgyc"><div class="mgc"><span class="mgi"></span><span class="mgf mgt" aria-hidden="true">Drop Magazine</span><div class="mgb"><span class="mgf mgn" data-max="52"></span><h3></h3></div></div></div><form class="mgyf" novalidate><label>Il video dell'artista<input name="l" inputmode="url" autocomplete="off" placeholder="Incolla il link di YouTube"></label><div class="mgyt" hidden><label>Sposta la foto<input type="range" name="p" min="0" max="100"></label><label>Avvicina<input type="range" name="z" min="100" max="220"></label></div><fieldset><legend>Il colore</legend>${MGT.map((t, i) => `<button type="button" data-c="${i}" style="--t:${t[0]}" aria-label="Colore ${i + 1}"></button>`).join("")}</fieldset><label>Artista<input name="a" maxlength="30" autocomplete="off" autocapitalize="words" placeholder="Di chi parli?"></label><label>Titolo<input name="i" maxlength="50" autocomplete="off" placeholder="Una frase che resta"></label><label>Il tuo articolo<textarea name="x" maxlength="${MGX}" rows="7" placeholder="Di' quello che pensi. Hai ${MGX} caratteri."></textarea></label><p class="mgd"><b></b><span>caratteri ancora tuoi</span></p><p class="mgym" role="status"></p><button class="btn mgyb" type="submit">Manda in redazione</button><div class="mgye" hidden><button class="btn mgyb" type="button">Entra con Google</button><small>Serve per firmare l'articolo col tuo nickname. Entrando confermi di avere almeno 14 anni e di aver letto la <a href="privacy.html">privacy</a>.</small></div></form><div class="mgyo"></div></div>`;
+    const F = B.querySelector("form"),
+      E = F.elements,
+      C = B.querySelector(".mgc"),
+      D = s => B.querySelector(s),
+      dico = (t, ok) => {
+        D(".mgym").textContent = t;
+        D(".mgym").classList.toggle("ok", !!ok);
+      };
+    const disegna = foto => {
+      const r = mgDa("", mgB);
+      $("mgp").setAttribute("style", mgS(r));
+      C.setAttribute("style", mgS(r));
+      if (foto) D(".mgi").outerHTML = mgB.v ? mgI(r, 1) : '<span class="mgi"></span>';
+      C.classList.toggle("vuota", !mgB.v);
+      D(".mgyt").hidden = !mgB.v;
+      D(".mgn").textContent = mgB.a.trim() || "Chi manca?";
+      D("h3").textContent = mgB.i.trim() || "Il tuo titolo";
+      D(".mgd b").textContent = MGX - mgB.x.length;
+      F.querySelectorAll("[data-c]").forEach(b => b.setAttribute("aria-pressed", +b.dataset.c === mgB.c));
+      mgFit(B);
+    };
+    E.l.value = mgB.v ? "https://youtu.be/" + mgB.v : "";
+    for (const k of ["p", "z", "a", "i", "x"]) E[k].value = mgB[k];
+    disegna(1);
+    F.addEventListener("input", async e => {
+      const k = e.target.name;
+      dico("");
+      if (k !== "l") {
+        mgB[k] = k === "p" || k === "z" ? +e.target.value : e.target.value;
+        mgSalva();
+        return disegna();
+      }
+      const v = mgYt(E.l.value.trim());
+      if (v === mgB.v) return;
+      if (!v) {
+        if (E.l.value.trim().length > 15) dico("Questo non è un link di YouTube.");
+        mgB.v = "";
+        mgSalva();
+        return disegna(1);
+      }
+      const c = await mgC2(v);
+      if (mgYt(E.l.value.trim()) !== v) return;
+      if (!c) return dico("Questo video non si trova.");
+      mgB.v = v;
+      mgSalva();
+      disegna(1);
+    });
+    F.addEventListener("click", e => {
+      const b = e.target.closest("[data-c]");
+      if (b) {
+        mgB.c = +b.dataset.c;
+        mgSalva();
+        disegna();
+      }
+    });
+    F.addEventListener("submit", async e => {
+      e.preventDefault();
+      const t = {
+        ...mgB,
+        a: mgB.a.trim().replace(/\s+/g, " "),
+        i: mgB.i.trim().replace(/\s+/g, " "),
+        x: mgB.x.trim().replace(/\s*\n\s*/g, " ")
+      };
+      const manca = !t.v
+        ? ["l", "Manca il video dell'artista."]
+        : t.a.length < 2
+          ? ["a", "Manca l'artista."]
+          : t.i.length < 3
+            ? ["i", "Manca il titolo."]
+            : t.x.length < 60
+              ? ["x", "Troppo corto, dicci qualcosa in più."]
+              : FUORI.test(t.a)
+                ? ["a", "Questo artista su DRP non c'è."]
+                : null;
+      if (manca) {
+        dico(manca[1]);
+        E[manca[0]].focus();
+        return;
+      }
+      if (!window.zapArt) return dico("Un attimo, riprova tra poco.");
+      if (!window.zapArt.io()) {
+        F.querySelector("[type=submit]").hidden = true;
+        D(".mgye").hidden = false;
+        return;
+      }
+      const S = F.querySelector("[type=submit]");
+      S.disabled = true;
+      dico("Mando…");
+      const q = await window.zapArt.invia(t);
+      S.disabled = false;
+      if (q !== "ok") return dico(q);
+      mgB = mgVuoto();
+      mgSalva();
+      if (location.hash !== "#magazine/invia") return;
+      F.innerHTML =
+        '<div class="mgyk"><h2>È in redazione</h2><p>Se passa, esce su Drop Magazine con la tua firma.</p><button type="button" class="btn mgyb">Scrivine un altro</button></div>';
+      F.querySelector(".btn").onclick = () => {
+        mgScrivi();
+        $("mgp").scrollTop = 0;
+      };
+      F.scrollIntoView({ block: "center" });
+      mgMiei();
+    });
+    D(".mgye .btn").onclick = () => $("gin").click();
+    mgMiei();
+  };
+  /* Dopo l'accesso: si torna al tasto per mandare, con quello che si era scritto ancora lì */
+  const mgEntrato = () => {
+    const e = $("mgbox").querySelector(".mgye");
+    if (e && window.zapArt.io()) {
+      e.hidden = true;
+      $("mgbox").querySelector("[type=submit]").hidden = false;
+    }
+    if (location.hash === "#magazine/invia") mgMiei();
+    if (location.hash === "#magazine/redazione") mgRed();
+    if (location.hash === "#magazine") mgCapo();
+  };
+  /* Un tasto che chiede conferma con un secondo tocco */
+  const mgDue = (b, t, f) => {
+    b.textContent = t;
+    b.onclick = async () => {
+      if (!b.dataset.s) {
+        b.dataset.s = 1;
+        b.textContent = "Tocca ancora";
+        setTimeout(() => {
+          if (b.dataset.s === "1") {
+            b.dataset.s = "";
+            b.textContent = t;
+          }
+        }, 4000);
+        return;
+      }
+      b.disabled = true;
+      if (!(await f())) {
+        b.disabled = false;
+        b.dataset.s = "";
+        b.textContent = "Riprova";
+      }
+    };
+  };
+  const mgMiei = async () => {
+    if (!window.zapArt || !window.zapArt.io()) return;
+    const L = await window.zapArt.miei(),
+      O = $("mgbox").querySelector(".mgyo");
+    if (!O || !L) return;
+    O.innerHTML = L.length
+      ? `<h2>I tuoi articoli</h2><div class="mgr">${L.map(r => `<div class="mgyz"><div class="mgc" style="${mgS(mgDa(r.id, r))}">${mgI(mgDa(r.id, r))}<div class="mgb">${mgN(mgDa(r.id, r), 50)}<h3>${esc(r.i)}</h3></div></div><p>${r.s ? `<a href="#magazine/u-${esc(r.id)}">Online, aprilo ›</a>` : "In redazione"}</p><button type="button" data-k="${esc(r.id)}"></button></div>`).join("")}</div>`
+      : "";
+    O.querySelectorAll("[data-k]").forEach(b =>
+      mgDue(b, "Togli", async () => {
+        const ok = await window.zapArt.togli(b.dataset.k);
+        if (ok) {
+          MGU = MGU.filter(r => r.id !== "u-" + b.dataset.k);
+          mgMiei();
+        }
+        return ok;
+      })
+    );
+    mgFit(O);
+  };
+  const mgRed = async () => {
+    const B = $("mgbox");
+    mgTesta("← Magazine", "#magazine");
+    $("mgp").setAttribute("style", "");
+    B.innerHTML = '<div class="mgy red"><h1>Redazione</h1><p class="mgym">Apro…</p></div>';
+    if (!window.zapArt || !window.zapArt.capo()) {
+      B.querySelector(".mgym").textContent = "Qui entra solo chi fa DRP.";
+      return;
+    }
+    const L = await window.zapArt.tutti();
+    if (location.hash !== "#magazine/redazione") return;
+    if (!L) {
+      B.querySelector(".mgym").textContent = "Non si leggono. Riprova tra poco.";
+      return;
+    }
+    const A = L.filter(r => !r.s),
+      O = L.filter(r => r.s),
+      riga = r => {
+        const m = mgDa(r.id, r);
+        return `<article class="mgyr" style="${mgS(m)}" data-r="${esc(r.id)}"><div class="mgc">${mgI(m)}<div class="mgb">${mgN(m, 50)}<h3>${esc(r.i)}</h3></div></div><div><p class="mgz">${esc(r.x)}</p><p class="mgo">Di ${esc(r.n)} · <a href="${yt(r.v)}" data-id="${esc(r.v)}">guarda il video</a></p>${r.s ? "" : '<button type="button" class="btn mgyb pubb">Pubblica</button>'}<button type="button" class="btn k scar"></button></div></article>`;
+      };
+    MGR = L.map(r => mgDa(r.id, r));
+    B.innerHTML = `<div class="mgy red"><h1>Redazione</h1>${A.length ? "<h2>Da leggere</h2>" + A.map(riga).join("") : '<p class="mgym">Niente da leggere, per ora.</p>'}${O.length ? "<h2>Già online</h2>" + O.map(riga).join("") : ""}</div>`;
+    B.querySelectorAll("[data-r]").forEach(e => {
+      const id = e.dataset.r,
+        s = e.querySelector(".pubb"),
+        fatto = async ok => {
+          if (ok) {
+            await window.zapArt.leggi(1);
+            mgRed();
+          }
+          return ok;
+        };
+      if (s)
+        s.onclick = async () => {
+          s.disabled = true;
+          if (!(await fatto(await window.zapArt.pubblica(id)))) {
+            s.disabled = false;
+            s.textContent = "Riprova";
+          }
+        };
+      mgDue(e.querySelector(".scar"), s ? "Scarta" : "Togli dal Magazine", async () => fatto(await window.zapArt.togli(id)));
+    });
+    mgFit(B);
+  };
+  let MGR = [];
+  const mgCapo = async () => {
+    const b = $("mgbox").querySelector(".mgjr");
+    if (!b || !window.zapArt || !window.zapArt.capo()) return;
+    b.hidden = false;
+    const L = await window.zapArt.tutti();
+    if (L) {
+      const n = L.filter(r => !r.s).length;
+      b.textContent = n ? `Redazione, da leggere ${n}` : "Redazione";
+    }
+  };
+  window.DRPM = {
+    entrato: () => mgEntrato(),
+    scritti: L => {
+      MGU = L.filter(r => MGT[r.c] && !FUORI.test(r.a)).map(r => mgDa(r.id, r));
+      if (MG.length && /^#magazine(\/u-.*)?$/.test(location.hash) && (MGU.length || location.hash !== "#magazine")) {
+        const y = $("mgp").scrollTop;
+        mgApri(location.hash.split("/")[1] || undefined);
+        $("mgp").scrollTop = y;
+      }
+    }
+  };
   const mgApri = id => {
-    const r = MG.find(x => x.id === id),
+    if (window.zapArt) window.zapArt.leggi();
+    if (id === "invia") return mgScrivi();
+    if (id === "redazione") return mgRed();
+    const r = MG.concat(MGU).find(x => x.id === id),
       b = $("mgback"),
       B = $("mgbox");
     clearTimeout(mgT);
@@ -2159,12 +2457,17 @@
                 .join("")}</div></section>`
           )
           .join("");
+      B.insertAdjacentHTML(
+        "beforeend",
+        `${MGU.length ? `<section class="mgq"><h2>Scritti da voi</h2><div class="mgr">${MGU.map(x => mgL(x)).join("")}</div></section>` : ""}<section class="mgq"><a class="mgj" href="#magazine/invia"><div><span class="mgf" data-max="24">Invia il tuo articolo</span></div><p>Un artista, un video, ${MGX} caratteri.</p><span class="btn">Scrivi</span></a><a class="btn k mgjr" href="#magazine/redazione" hidden>Redazione</a></section>`
+      );
+      mgCapo();
       mgFit(B);
       mgGiro();
       return;
     }
     const k = r.link || {},
-      n = MG[(MG.indexOf(r) + 1) % MG.length],
+      n = MG.concat(MGU)[(MG.concat(MGU).indexOf(r) + 1) % (MG.length + MGU.length)],
       g = mgG(r);
     B.innerHTML = `<article class="mga"><div class="mgg">${mgI(r, 1)}${mgN(r, 46)}</div><div class="mgw"><h2>${esc(r.titolo)}</h2><p class="mgz">${esc(r.testo)}</p>${r.da ? `<p class="mgd"><b>${g}</b><span>${esc(r.conta)}</span></p>` : r.opera ? `<p class="mgo">${esc(r.opera)}</p>` : ""}${k.id || k.url ? `<a class="mgx" ${k.id ? `href="${yt(k.id)}" data-id="${esc(k.id)}"` : `href="${esc(k.url)}" target="_blank" rel="noopener"`}>${mgI({ ...r, foto: k.id || r.foto })}<span><b>${esc(k.titolo)}</b><small>${esc(k.nota)}</small><em><svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d="M8 4.5l12 7.500-12 7.500z" fill="currentColor"/></svg></em></span></a>` : ""}</div>${n !== r ? `<a class="mgv" style="${mgS(n)};--prima:${esc(r.notte)}" href="#magazine/${esc(n.id)}">${mgI(n)}<div class="mgb"><p>Gira pagina</p>${mgN(n, 34)}<h3>${esc(n.titolo)}</h3></div></a>` : ""}</article>`;
     mgFit(B);
@@ -2209,7 +2512,7 @@
   };
   /* I video del Magazine possono avere più di un anno: qui titolo e artista per la finestra */ const mgV =
     id => {
-      const r = MG.find(x => x.link && x.link.id === id);
+      const r = MG.concat(MGU, MGR).find(x => x.link && x.link.id === id);
       return r ? [id, r.link.titolo, r.link.con] : null;
     };
   const mgDraw = () => {
