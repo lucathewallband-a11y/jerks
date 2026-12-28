@@ -74,7 +74,7 @@ const nuova = async (env, r) => {
   if (detto) return { esito: "già detto" };
   if (!suoi || !chiave || !suoi.k.includes("a")) return { esito: "dopo" };
   const p = await leggi(env, g, "profiles/" + u, "?mask.fieldPaths=n"), n = p && p.n || "Qualcuno";
-  const m = tipo === "r" ? { t: (n + " vuole seguirti").slice(0, 80), b: "Apri il Diary per rispondere.", u: "#diary" } : { t: (n + " ti ha accettato").slice(0, 80), b: "Ora vedi cosa droppa.", u: "#diary" };
+  const m = tipo === "r" ? { t: (n + " vuole seguirti").slice(0, 80), b: "Apri il Diary per rispondere.", u: "#diary" } : { t: (n + " ti ha accettato").slice(0, 80), b: "Ora vi seguite a vicenda.", u: "#diary" };
   const T = Object.entries(suoi.d).slice(0, 5), E = await Promise.all(T.map(([, d]) => manda(env, chiave, d, m, (ALLE - ora) * 3600)));
   if (E.includes("via")) await env.KV.put("s:" + a, JSON.stringify({ k: suoi.k, d: Object.fromEntries(T.filter((_, i) => E[i] !== "via")) }), { expirationTtl: 60 * GIORNO });
   if (!E.includes("ok")) return { esito: "dopo" };
