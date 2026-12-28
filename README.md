@@ -1,0 +1,79 @@
+# DRP
+
+La musica italiana degli ultimi 365 giorni. Dopo un anno, scade.
+App web (si installa dalla schermata Home), online su https://lucathewallband-a11y.github.io/jerks/
+
+HTML, CSS e JavaScript senza framework e senza build: quello che c'è su `main` è quello che va online, con GitHub Pages. Non c'è un server nostro da tenere acceso.
+
+## Dove stanno i dati degli utenti
+
+Su **Firebase** (progetto `jerks-app`), mai su GitHub. Accesso con Google, dati su Firestore.
+
+| Chi | Dove sono i suoi dati | Se cancella e reinstalla l'app |
+| --- | --- | --- |
+| Entra con Google | Firestore, con una copia sul telefono | Rientra con lo stesso account e ritrova tutto. Gli avvisi vanno riaccesi |
+| Non entra | Solo sul telefono (`localStorage`, chiavi `jerks-...`) | Li perde |
+
+| Raccolta | Cosa contiene |
+| --- | --- |
+| `users/{uid}` | Preferiti e brani droppati (privati) |
+| `profiles/{uid}` | Diary: nickname, foto, artisti preferiti |
+| `follow`, `blocchi` | Chi segue chi, chi ha bloccato chi |
+| `gold` | Puntate settimanali di Gold Drop |
+| `board` | Chi droppa di più |
+| `avvisi/{uid}` | Avvisi accesi, città, telefoni |
+| `proposte`, `reports` | Cassetta dei suggerimenti, segnalazioni |
+| `stato`, `pubblico` | Servizio: chiave degli avvisi (segreta) e chiave pubblica |
+
+Chi può leggere e scrivere cosa lo decide [`firestore.rules`](firestore.rules). Il file nel repo è una copia: dopo una modifica va pubblicato dalla console di Firebase. La configurazione Firebase che si legge nella pagina è pubblica per natura, non è una chiave.
+
+## A cosa servono i workflow
+
+Sono il nostro back-end: lavori a orario su GitHub Actions, gratis, senza chiavi e senza intelligenza artificiale.
+
+| Workflow | Quando | Cosa fa |
+| --- | --- | --- |
+| [`aggiorna.yml`](.github/workflows/aggiorna.yml) | Due volte l'ora | Musica nuova dai feed ufficiali, mi piace, video spariti, link da condividere, concerti |
+| [`avvisi.yml`](.github/workflows/avvisi.yml) | Due volte al giorno; ogni 5 minuti per le richieste di seguirsi | Notifiche push. Entra in Firestore con un permesso temporaneo di Google (Workload Identity Federation). **Non rinominare il file:** il permesso vale solo per lui |
+| [`tour.yml`](.github/workflows/tour.yml) | Una volta al giorno | Segna in `tour.json` quali pagine di concerti sono cambiate |
+| [`amano.yml`](.github/workflows/amano.yml) | Quando serve | I comandi per chi gestisce DRP |
+
+GitHub può ritardare o saltare un giro: il successivo recupera. Se un giro fallisce diventa rosso nella scheda Actions.
+
+`subito/` è un piccolo servizio su Cloudflare Workers che manda subito gli avvisi delle richieste. Se non risponde ci pensa `avvisi.yml`.
+
+## Gestire DRP dal telefono
+
+**Actions > DRP: comandi a mano > Run workflow**: togli un video, segui un artista, escludi un artista.
+
+**Concerti:** modifica [`aggiorna/concerti.txt`](aggiorna/concerti.txt) (matita su GitHub). Il formato è in cima al file. L'app si aggiorna da sola; se una riga è sbagliata il giro diventa rosso, dice quale, e online resta la versione di prima.
+
+**Brani in dubbio:** sono elencati in cima alla pagina di ogni lancio di "DRP si aggiorna da sola".
+
+## Cosa c'è nel repo
+
+| File | Cosa |
+| --- | --- |
+| `index.html` | L'app |
+| `goccia.js`, `goccia.css` | Droppino, l'assistente |
+| `sw.js` | Copia sul telefono e notifiche |
+| `contenuti.json` | Tutti i video (`uscita` decide quando scadono) |
+| `mipiace.json` | Mi piace e visualizzazioni: danno l'ordine alle file |
+| `concerti.json`, `v/` | Generati dai workflow, non modificarli a mano |
+| altri `.json` | Sezioni curate a mano: registi, recensioni, Under 30, trap, shop... |
+| `aggiorna/` | Gli script dei workflow |
+
+| Script | Cosa |
+| --- | --- |
+| `aggiorna.py` | Il giro della musica. Prova senza scrivere: `python3 -B aggiorna/aggiorna.py --prova` |
+| `youtube.py`, `titoli.py`, `comune.py` | Feed di YouTube, lettura dei titoli, pezzi condivisi |
+| `concerti.py`, `link.py`, `tour.py`, `avvisi.py`, `amano.py` | Uno per lavoro |
+| `salva.sh` | Commit su `main` e pubblicazione, usato dai workflow |
+| `canali.json`, `salta.json` | Artisti seguiti, video da non far rientrare |
+
+## Regole da sapere prima di modificare
+
+- **Versione:** se cambia un `.json` dell'app vanno alzati insieme `VER` in `index.html` e `version.json`, altrimenti chi ha già l'app vede i dati vecchi. Negli script lo fa `alza_versione()`.
+- **`main` si muove da solo:** ripartire sempre dall'ultima versione.
+- **Provarla sul computer:** `python3 -m http.server` nella cartella, poi http://localhost:8000
+- **YouTube:** solo player ufficiale, feed pubblici e oembed. Niente lettura automatica delle pagine.

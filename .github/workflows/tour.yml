@@ -1,4 +1,4 @@
-# Una volta al giorno segna quali pagine di tour sono nuove o cambiate (aggiorna/tour.py). Non tocca l'app né il sito.
+# Tour: una volta al giorno segna in aggiorna/tour.json quali pagine di concerti sono nuove o cambiate. Non tocca l'app né il sito.
 # Per fermarla: scheda Actions > "DRP guarda i tour" > "Disable workflow".
 name: DRP guarda i tour
 on:
@@ -20,11 +20,4 @@ jobs:
       - uses: actions/checkout@v5
         with:
           ref: main
-      - run: python3 -B aggiorna/tour.py
-      - name: Salva l'elenco se è cambiato
-        run: |
-          git add aggiorna/tour.json
-          git diff --cached --quiet && exit 0
-          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -qm "Tour da guardare"
-          for n in 1 2 3; do git pull -q --rebase origin main && git push -q origin HEAD:main && exit 0; sleep 10; done
-          exit 1
+      - run: aggiorna/salva.sh "Tour da guardare" "python3 -B aggiorna/tour.py"

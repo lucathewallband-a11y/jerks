@@ -1,5 +1,6 @@
-# DRP si aggiorna da sola: ogni mezz'ora aggiunge la musica appena uscita sui canali ufficiali degli artisti (aggiorna/aggiorna.py).
-# Per lanciarla a mano: scheda Actions > "DRP si aggiorna da sola" > Run workflow. Per fermarla: stesso posto, "Disable workflow".
+# Musica e concerti: due volte l'ora aggiunge i pezzi appena usciti sui canali ufficiali, rilegge i mi piace, toglie i video spariti
+# e rifà concerti.json da aggiorna/concerti.txt. Non serve nessuna chiave.
+# A mano: scheda Actions > "DRP si aggiorna da sola" > Run workflow. Per fermarla: stesso posto, "Disable workflow".
 name: DRP si aggiorna da sola
 on:
   schedule:
@@ -10,9 +11,12 @@ on:
     paths: ["aggiorna/**", "contenuti.json", ".github/workflows/aggiorna.yml"]
 permissions:
   contents: write
-  pages: write   # i commit fatti da qui non fanno ripartire il sito da soli: la pubblicazione va chiesta
+  pages: write
 concurrency:
   group: aggiorna
+env:
+  GH_TOKEN: ${{ github.token }}
+  PUBBLICA: si
 jobs:
   aggiorna:
     runs-on: ubuntu-latest
@@ -22,28 +26,8 @@ jobs:
         with:
           ref: main
       - run: python3 -m venv /tmp/py && /tmp/py/bin/pip install -q pillow==12.0.0
-      - name: Cerca e aggiungi i pezzi nuovi
-        id: giro
-        run: |
-          # Se intanto main è cambiato si riparte da lì, senza sovrascrivere il lavoro di nessuno
-          for n in 1 2 3; do
-            git fetch -q origin main && git reset -q --hard origin/main
-            : > /tmp/esito
-            GITHUB_OUTPUT=/tmp/esito /tmp/py/bin/python -B aggiorna/aggiorna.py
-            /tmp/py/bin/python -B aggiorna/link.py
-            git add contenuti.json mipiace.json index.html version.json aggiorna/fatti.json aggiorna/silenti.json v
-            git diff --cached --quiet && exit 0
-            sed 's/^nuovi=//' /tmp/esito > /tmp/messaggio
-            [ -s /tmp/messaggio ] || echo "Link da condividere aggiornati" > /tmp/messaggio
-            git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -qF /tmp/messaggio
-            if git push -q origin HEAD:main; then echo "pubblica=si" >> "$GITHUB_OUTPUT"; exit 0; fi
-            sleep 10
-          done
-          exit 1
-      - name: Chiedi la pubblicazione del sito
-        if: steps.giro.outputs.pubblica == 'si'
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          for n in 1 2 3; do gh api -X POST "repos/$GITHUB_REPOSITORY/pages/builds" && exit 0; sleep 15; done
-          exit 1
+      - name: Musica nuova, mi piace e link da condividere
+        run: aggiorna/salva.sh "Link da condividere aggiornati" "/tmp/py/bin/python -B aggiorna/aggiorna.py" "/tmp/py/bin/python -B aggiorna/link.py"
+      - name: Concerti
+        if: always()   # uno sbaglio nella musica non deve fermare i concerti, e viceversa
+        run: aggiorna/salva.sh "Concerti aggiornati" "python3 -B aggiorna/concerti.py"

@@ -1,11 +1,11 @@
 # Quali pagine di tour sono nuove o cambiate negli ultimi 8 giorni, per gli artisti di DRP. La lancia GitHub una volta al giorno (.github/workflows/tour.yml).
 # Legge solo la mappa pubblica del sito (sitemap, dal robots.txt di allmusicitalia.it): niente testi, niente chiavi, niente AI.
-# Scrive aggiorna/tour.json = {indirizzo: data di modifica}. Le date dei concerti le scrive poi il giro quotidiano, che apre solo queste pagine.
+# Scrive aggiorna/tour.json = {indirizzo: data di modifica}. Le date poi si scrivono a mano in concerti.txt: leggerle da sole dai testi rischia di sbagliarle.
 import datetime, json, os, re, sys, time, unicodedata, urllib.request
 import xml.etree.ElementTree as X
 
-QUI = os.path.dirname(os.path.abspath(__file__))
-REPO = os.path.dirname(QUI)
+from comune import QUI, leggi
+
 MAPPA = "https://www.allmusicitalia.it/sitemap_index.xml"
 GIORNI = 8
 NS = {"s": "http://www.sitemaps.org/schemas/sitemap/0.9"}
@@ -21,11 +21,6 @@ def mappa(url):
 def slug(s):
     s = "".join(c for c in unicodedata.normalize("NFKD", s.lower()) if not unicodedata.combining(c))
     return re.sub(r"[^a-z0-9]+", "-", s.replace("'", "-")).strip("-")
-
-
-def leggi(nome):
-    with open(os.path.join(REPO, nome), encoding="utf8") as f:
-        return json.load(f)
 
 
 def nostra(pagina, nomi):
