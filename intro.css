@@ -1,0 +1,112 @@
+/* intro d'apertura (Luca, 25 dic 2026): Drop attraversa lo schermo sulla sua onda, poi il logo dal centro, poi la goccia si apre sulla Home */
+#in {
+  position: fixed;
+  inset: 0;
+  z-index: 95;
+  overflow: hidden;
+  cursor: pointer;
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+  --w: min(84vw, 44vh, 440px);
+  --l: min(74vw, 560px);
+}
+#in i,
+#in b {
+  position: absolute;
+  display: block;
+}
+#in .n-b,
+#in .n-r {
+  inset: 0;
+  background: #0a0d0c;
+}
+#in .n-r {
+  background: #17a85c;
+  visibility: hidden;
+}
+#in .n-l {
+  inset: 0;
+  background: radial-gradient(circle at 50% 52%, #0f3a26, rgba(12, 24, 19, 0.6) 42%, transparent 72%);
+  opacity: 0;
+}
+#in .n-c {
+  left: 50%;
+  top: 50%;
+  width: var(--w);
+  height: calc(var(--w) * 1.2);
+  margin: calc(var(--w) * -0.66) 0 0 calc(var(--w) / -2);
+  opacity: 0;
+}
+#in .n-d {
+  inset: 0;
+  transform-origin: 50% 90%;
+}
+#in .n-f {
+  inset: 0;
+  overflow: hidden;
+}
+#in .n-f b {
+  left: 0;
+  top: 0;
+  width: 900%;
+  height: 100%;
+  background: 0 0/100% 100% no-repeat;
+}
+#in .n-o {
+  left: calc(50% - var(--w) * 4.258);
+  top: calc(var(--w) * 0.423);
+  width: calc(var(--w) * 5.226);
+  height: calc(var(--w) * 0.999);
+  background: 0 0/100% 100% no-repeat;
+}
+#in .n-g {
+  left: 50%;
+  top: 50%;
+  width: 92px;
+  height: 110px;
+  margin: -55px 0 0 -46px;
+  background: 50% / contain no-repeat;
+  opacity: 0;
+}
+#in .n-a {
+  left: 50%;
+  top: 50%;
+  width: var(--l);
+  height: var(--l);
+  margin: calc(var(--l) / -2) 0 0 calc(var(--l) / -2);
+  border-radius: 50%;
+  border: 2px solid #21e27c;
+  opacity: 0;
+}
+#in .n-s {
+  left: 50%;
+  top: 50%;
+  width: 14px;
+  height: 14px;
+  margin: -7px 0 0 -7px;
+  border-radius: 50%;
+  background: #21e27c;
+  opacity: 0;
+}
+#in svg {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  overflow: visible;
+  fill: #21e27c;
+  width: var(--l);
+  height: calc(var(--l) * 0.2412);
+  margin: calc(var(--l) * -0.1206) 0 0 calc(var(--l) / -2);
+}
+#in svg g {
+  opacity: 0;
+  transform-box: view-box;
+  transform-origin: 50% 50%;
+}
+#in svg g:nth-child(5) {
+  transform-origin: 421.2px 89.7px;
+}
+#in .n-t {
+  fill: #fff;
+}

@@ -1,11 +1,11 @@
 # Pezzi usati da tutti gli script di questa cartella: file del repo, confronto dei nomi, artisti esclusi, versione dell'app.
-import json, os, re, sys, unicodedata
+import hashlib, json, os, re, sys, unicodedata
 from zoneinfo import ZoneInfo
 
 QUI = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.dirname(QUI)
 ROMA = ZoneInfo("Europe/Rome")
-PAGINA = "index.html"   # dove stanno la versione (VER) e gli artisti esclusi
+CODICE = "app.js"   # dove stanno gli artisti esclusi
 
 
 def leggi(nome):
@@ -33,15 +33,15 @@ def attacca(s):
     return norm(s).replace(" ", "")
 
 
-# L'unico elenco degli esclusi è quello dentro index.html (MAI, VIA, SOLOPARLA).
+# L'unico elenco degli esclusi è quello dentro app.js (MAI, VIA, SOLOPARLA).
 def esclusi():
     """-> funzione che dice se in un testo c'è un artista escluso da Luca."""
-    pagina = testo(PAGINA)
-    mai = re.search(r'const MAI\s*=\s*new Set\(\s*"([^"]+)"', pagina)
-    via = re.search(r"const VIA\s*=\s*/(.+?)/i;", pagina)
-    parla = re.search(r"SOLOPARLA\s*=\s*/(.+?)/i", pagina)
+    codice = testo(CODICE)
+    mai = re.search(r'const MAI\s*=\s*new Set\(\s*"([^"]+)"', codice)
+    via = re.search(r"const VIA\s*=\s*/(.+?)/i;", codice)
+    parla = re.search(r"SOLOPARLA\s*=\s*/(.+?)/i", codice)
     if not (mai and via and parla) or len(mai[1].split("|")) < 50:
-        sys.exit(f"Non trovo gli artisti esclusi in {PAGINA}: non aggiungo niente")
+        sys.exit(f"Non trovo gli artisti esclusi in {CODICE}: non aggiungo niente")
     nomi = mai[1].split("|")
     rx = [re.compile(via[1], re.I), re.compile(parla[1], re.I)]
 
@@ -56,10 +56,12 @@ def scrivi_contenuti(D):
 
 
 def alza_versione():
-    """Da chiamare quando cambia qualunque .json dell'app: chi ha già DRP sul telefono scarica i dati nuovi solo se la versione sale."""
-    pagina = testo(PAGINA)
+    """Da chiamare quando cambia qualcosa nell'app: chi ha già DRP sul telefono scarica il nuovo solo se la versione sale.
+    I .json si chiedono con la versione. I file .js e .css con la loro impronta (?v=...), così si riscaricano solo se sono cambiati davvero."""
+    pagina = testo("index.html")
+    pagina = re.sub(r'((?:src|href)="([\w-]+\.(?:js|css))\?v=)\w+"', lambda m: f'{m[1]}{hashlib.sha256(testo(m[2]).encode()).hexdigest()[:8]}"', pagina)
     v = int(re.search(r'const VER="(\d+)"', pagina)[1]) + 1
-    scrivi(PAGINA, re.sub(r'const VER="\d+"', f'const VER="{v}"', pagina, count=1))
+    scrivi("index.html", re.sub(r'const VER="\d+"', f'const VER="{v}"', pagina, count=1))
     scrivi("version.json", json.dumps({"v": str(v)}) + "\n")
     return v
 

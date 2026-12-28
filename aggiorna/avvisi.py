@@ -124,7 +124,7 @@ class Dati:
                 return
 
     def seguiti(self, uid):
-        """Il legame vale nei due sensi: basta una riga accettata, o due richieste incrociate (come soAmico in index.html)."""
+        """Il legame vale nei due sensi: basta una riga accettata, o due richieste incrociate (come soAmico in account.js)."""
         righe = {}
         for mio, altro in ("f", "o"), ("o", "f"):
             r = chiedi(BASE + ":runQuery", {"structuredQuery": {"from": [{"collectionId": "follow"}], "limit": SEGUITI, "where": {

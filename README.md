@@ -54,7 +54,10 @@ GitHub può ritardare o saltare un giro: il successivo recupera. Se un giro fall
 
 | File | Cosa |
 | --- | --- |
-| `index.html` | L'app |
+| `index.html` | La pagina: struttura, versione, richiesta dei dati |
+| `app.js`, `stile.css` | L'app: Home, DROP, ricerca, Diary, player. Qui stanno gli artisti esclusi (`MAI`, `VIA`, `SOLOPARLA`) |
+| `account.js` | Tutto quello che parla con Firebase: accesso, preferiti, profili, amici, avvisi |
+| `intro.js`, `intro.css` | L'animazione di apertura |
 | `goccia.js`, `goccia.css` | Droppino, l'assistente |
 | `sw.js` | Copia sul telefono e notifiche |
 | `contenuti.json` | Tutti i video (`uscita` decide quando scadono) |
@@ -68,12 +71,13 @@ GitHub può ritardare o saltare un giro: il successivo recupera. Se un giro fall
 | `aggiorna.py` | Il giro della musica. Prova senza scrivere: `python3 -B aggiorna/aggiorna.py --prova` |
 | `youtube.py`, `titoli.py`, `comune.py` | Feed di YouTube, lettura dei titoli, pezzi condivisi |
 | `concerti.py`, `link.py`, `tour.py`, `avvisi.py`, `amano.py` | Uno per lavoro |
+| `versione.py` | Alza la versione dell'app |
 | `salva.sh` | Commit su `main` e pubblicazione, usato dai workflow |
 | `canali.json`, `salta.json` | Artisti seguiti, video da non far rientrare |
 
 ## Regole da sapere prima di modificare
 
-- **Versione:** se cambia un `.json` dell'app vanno alzati insieme `VER` in `index.html` e `version.json`, altrimenti chi ha già l'app vede i dati vecchi. Negli script lo fa `alza_versione()`.
+- **Versione:** dopo ogni modifica all'app (codice o `.json`) lanciare `python3 -B aggiorna/versione.py`, altrimenti chi ha già l'app resta alla versione vecchia. I workflow lo fanno da soli.
 - **`main` si muove da solo:** ripartire sempre dall'ultima versione.
 - **Provarla sul computer:** `python3 -m http.server` nella cartella, poi http://localhost:8000
 - **YouTube:** solo player ufficiale, feed pubblici e oembed. Niente lettura automatica delle pagine.
