@@ -28,5 +28,5 @@ jobs:
         with:
           ref: main
           persist-credentials: false
-      - run: python3 -m venv /tmp/py && /tmp/py/bin/pip install -q --only-binary :all: cryptography==50.0.1
+      - run: python3 -m venv /tmp/py && /tmp/py/bin/pip install -q --only-binary=cryptography,cffi cryptography==50.0.1
       - run: /tmp/py/bin/python -B aggiorna/avvisi.py ${{ inputs.prova && '--prova' || '' }}
