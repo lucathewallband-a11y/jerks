@@ -1,5 +1,6 @@
 # Avvisi personali: due volte al giorno dice a chi li ha accesi cosa c'è di nuovo. Al massimo un avviso per giro, tutto insieme.
 # Lo lancia GitHub (.github/workflows/avvisi.yml). A mano: python3 aggiorna/avvisi.py [--prova = un avviso di prova al solo account di DRP]
+#   --segui = giro veloce, il più spesso possibile: solo "vuole seguirti" e "ti ha accettato", a chi ha acceso gli avvisi sugli amici (a)
 #   u = uscito un pezzo di un suo artista preferito, c = data nuova di un suo artista nella sua città, a = un amico che segue ha droppato
 # Nessuna chiave nel repo: GitHub si fa riconoscere da Google (Workload Identity Federation) e la chiave degli avvisi,
 # creata da sola al primo giro, sta in Firestore in "stato/avvisi", che dall'app non si può leggere.
@@ -22,6 +23,7 @@ CAPO = "sOysWpSYUITi2WzErwbY1SjX8lC3"
 # Solo i veri servizi di avvisi dei browser: l'indirizzo lo scrive il telefono dell'utente, qui non ci si fida.
 SERVIZI = re.compile(r"^https://(fcm\.googleapis\.com|[\w.-]+\.push\.apple\.com|updates\.push\.services\.mozilla\.com|[\w.-]+\.notify\.windows\.com)/[^\s]+$")
 DALLE, ALLE = 9, 21
+ATTESE = 2000   # richieste ancora senza risposta tenute d'occhio
 SEGUITI = 100
 LETTURE = 20000   # il piano gratuito ne dà 50.000 al giorno a tutta l'app
 
@@ -115,6 +117,25 @@ class Dati:
         L = [da({"mapValue": x["document"]})["o"] for x in r if "document" in x]
         self.letture += max(1, len(L))
         return L
+
+    def richieste(self, dopo=None):
+        """[(id, chi segue, chi è seguito, stato, quando)]: le nuove dopo quel momento, oppure tutte quelle in attesa."""
+        f = {"field": {"fieldPath": "t"}, "op": "GREATER_THAN", "value": {"timestampValue": dopo}} if dopo else {"field": {"fieldPath": "s"}, "op": "EQUAL", "value": a(0)}
+        q = {"from": [{"collectionId": "follow"}], "where": {"fieldFilter": f}, "limit": ATTESE}
+        if dopo:
+            q["orderBy"] = [{"field": {"fieldPath": "t"}}]
+        r = chiedi(BASE + ":runQuery", {"structuredQuery": q}, testata=self.t)
+        L = [(x["document"]["name"].rsplit("/", 1)[1], da({"mapValue": x["document"]})) for x in r if "document" in x]
+        self.letture += max(1, len(L))
+        return [(i, x["f"], x["o"], x["s"], x["t"]) for i, x in L]
+
+    def in_attesa(self):
+        """Quante richieste aspettano risposta. Contarle costa una lettura ogni mille."""
+        r = chiedi(BASE + ":runAggregationQuery", {"structuredAggregationQuery": {"aggregations": [{"alias": "n", "count": {}}], "structuredQuery": {
+            "from": [{"collectionId": "follow"}], "where": {"fieldFilter": {"field": {"fieldPath": "s"}, "op": "EQUAL", "value": a(0)}}}}}, testata=self.t)
+        n = int(r[0]["result"]["aggregateFields"]["n"]["integerValue"])
+        self.letture += 1 + n // 1000
+        return n
 
     def scrivi(self, via, d):
         chiedi(f"{BASE}/{via}", {"fields": a(d)["mapValue"]["fields"]}, "PATCH", self.t)
@@ -231,9 +252,66 @@ def componi(uscite, date, amici):
     return {"t": parti[0][0][:80], "b": "\n".join([parti[0][1], *(p[0] for p in parti[1:])])[:240], "u": parti[0][2]}
 
 
+def saluta(chiedono, accettano):
+    """Nickname di chi chiede di seguirti e di chi ti ha accettato -> un avviso solo"""
+    parti = []
+    if chiedono:
+        parti.append((f"{chiedono[0]} vuole seguirti", "Apri il Diary per rispondere.") if len(chiedono) == 1 else (f"{len(chiedono)} persone vogliono seguirti", elenco(chiedono)))
+    if accettano:
+        parti.append((f"{accettano[0]} ti ha accettato", "Ora vedi cosa droppa.") if len(accettano) == 1 else (f"{len(accettano)} persone ti hanno accettato", elenco(accettano)))
+    return {"t": parti[0][0][:80], "b": (parti[1][0] if len(parti) > 1 else parti[0][1])[:240], "u": "#diary"}
+
+
+def segui(db, posta, adesso):
+    """Richieste di seguirsi appena arrivate o appena accettate. Senza novità costa tre letture."""
+    vecchio = db.uno("stato/segui")
+    if not vecchio:   # la prima volta si prende solo nota
+        attesa = db.richieste()
+        db.scrivi("stato/segui", {"t": adesso.astimezone(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"), "p": [i for i, *_ in attesa], "g": {}})
+        return print("Richieste: primo giro,", len(attesa), "in attesa")
+    nuove, prima = db.richieste(vecchio["t"]), vecchio.get("p", [])
+    ids = {i for i, *_ in nuove}
+    prima = [i for i in prima if i not in ids]
+    eventi = [("a" if s else "r", f, o) for _, f, o, s, _ in nuove]
+    attesa = [i for i, _, _, s, _ in nuove if not s]
+    if db.in_attesa() != len(prima) + len(attesa):   # qualcuno ha risposto o ha annullato
+        for via, x in db.molti(["follow/" + i for i in prima], ["f", "o", "s"]).items():
+            if x and x["s"]:
+                eventi.append(("a", x["f"], x["o"]))
+            elif x:
+                attesa.append(via[7:])
+    else:
+        attesa += prima
+    # La stessa cosa fra le stesse persone si dice una volta al giorno: chiedere e annullare di continuo non deve disturbare.
+    ora = int(adesso.timestamp())
+    detti = {k: v for k, v in vecchio.get("g", {}).items() if v > ora - 86400}
+    per = {}
+    for tipo, f, o in dict.fromkeys(eventi):
+        k = "k" + hashlib.sha256(f"{tipo}|{f}|{o}".encode()).hexdigest()[:16]
+        if k not in detti:
+            detti[k] = ora
+            chi, altro = (o, f) if tipo == "r" else (f, o)
+            per.setdefault(chi, {"r": [], "a": []})[tipo].append(altro)
+    if not eventi and attesa == vecchio.get("p", []):
+        return print(f"Richieste: niente di nuovo, {db.letture} letture")
+    db.scrivi("stato/segui", {"t": nuove[-1][4] if nuove else vecchio["t"], "p": attesa[-ATTESE:], "g": detti})
+    iscritti = db.molti(["avvisi/" + u for u in per], ["k", "d"])
+    per = {u: x for u, x in per.items() if "a" in (iscritti.get("avvisi/" + u) or {}).get("k", [])}
+    nomi = db.molti(["profiles/" + o for x in per.values() for o in x["r"] + x["a"]], ["n"])
+    esiti = []
+    for u, x in per.items():
+        n = {t: [(nomi.get("profiles/" + o) or {}).get("n") or "Qualcuno" for o in x[t]] for t in x}
+        for t, d in list(iscritti["avvisi/" + u].get("d", {}).items())[:5]:
+            e = posta.manda(d, saluta(n["r"], n["a"]))
+            esiti.append(e)
+            if e == "via" and re.fullmatch(r"[0-9a-f]{16}", t):
+                db.spegni(u, t)
+    print(f"Richieste: {len(eventi)} novità, {len(per)} avvisati, {esiti.count('ok')} consegnati, {esiti.count('ko')} falliti, {esiti.count('via')} telefoni tolti, {db.letture} letture")
+
+
 def main():
-    adesso, prova = datetime.datetime.now(ROMA), "--prova" in sys.argv
-    if not EMULATORE and not prova and not DALLE <= adesso.hour < ALLE:
+    adesso, prova, veloce = datetime.datetime.now(ROMA), "--prova" in sys.argv, "--segui" in sys.argv
+    if not EMULATORE and not prova and not DALLE <= adesso.hour < ALLE + veloce:
         return print("È tardi: niente avvisi fino al prossimo giro")
     db = Dati()
     stato = db.uno("stato/avvisi")
@@ -251,6 +329,9 @@ def main():
         x = db.uno("avvisi/" + CAPO) or {}
         esiti = [posta.manda(d, {"t": "Prova", "b": "Gli avvisi di DRP funzionano.", "u": "#diary"}) for d in x.get("d", {}).values()]
         return print("Prova:", len(esiti), "telefoni,", esiti.count("ok"), "consegnati")
+
+    if veloce:
+        return segui(db, posta, adesso)
 
     vietato, oggi = esclusi(testo("index.html")), adesso.date()
     brani = [x for x in leggi("contenuti.json") if not vietato(x["artista"] + ", " + x["titolo"])]
