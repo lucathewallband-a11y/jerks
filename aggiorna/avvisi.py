@@ -125,12 +125,16 @@ class Dati:
                 return
 
     def seguiti(self, uid):
-        uguale = lambda c, v: {"fieldFilter": {"field": {"fieldPath": c}, "op": "EQUAL", "value": a(v)}}
-        r = chiedi(BASE + ":runQuery", {"structuredQuery": {"from": [{"collectionId": "follow"}], "limit": SEGUITI, "where": {
-            "compositeFilter": {"op": "AND", "filters": [uguale("f", uid), uguale("s", 1)]}}}}, testata=self.t)
-        L = [da({"mapValue": x["document"]})["o"] for x in r if "document" in x]
-        self.letture += max(1, len(L))
-        return L
+        """Il legame vale nei due sensi: basta una riga accettata, o due richieste incrociate (come soAmico in index.html)."""
+        righe = {}
+        for mio, altro in ("f", "o"), ("o", "f"):
+            r = chiedi(BASE + ":runQuery", {"structuredQuery": {"from": [{"collectionId": "follow"}], "limit": SEGUITI, "where": {
+                "fieldFilter": {"field": {"fieldPath": mio}, "op": "EQUAL", "value": a(uid)}}}}, testata=self.t)
+            L = [da({"mapValue": x["document"]}) for x in r if "document" in x]
+            self.letture += max(1, len(L))
+            for x in L:
+                righe.setdefault(x[altro], []).append(x["s"])
+        return [u for u, s in righe.items() if 1 in s or len(s) == 2]
 
     def richieste(self, dopo=None):
         """[(id, chi segue, chi è seguito, stato, quando)]: le nuove dopo quel momento, oppure tutte quelle in attesa."""
@@ -275,7 +279,7 @@ def saluta(chiedono, accettano):
     if chiedono:
         parti.append((f"{chiedono[0]} vuole seguirti", "Apri il Diary per rispondere.") if len(chiedono) == 1 else (f"{len(chiedono)} persone vogliono seguirti", elenco(chiedono)))
     if accettano:
-        parti.append((f"{accettano[0]} ti ha accettato", "Ora vedi cosa droppa.") if len(accettano) == 1 else (f"{len(accettano)} persone ti hanno accettato", elenco(accettano)))
+        parti.append((f"{accettano[0]} ti ha accettato", "Ora vi seguite a vicenda.") if len(accettano) == 1 else (f"{len(accettano)} persone ti hanno accettato", elenco(accettano)))
     return {"t": parti[0][0][:80], "b": (parti[1][0] if len(parti) > 1 else parti[0][1])[:240], "u": "#diary"}
 
 
