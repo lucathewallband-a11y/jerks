@@ -1,6 +1,6 @@
 {
   const RIT = {};
-  /* id -> ultima uscita prima del ritorno, per Drop News */ const ORA = {};
+  /* id -> [ultima uscita prima del ritorno, chi è tornato se non è l'artista del pezzo], per Drop News */ const ORA = {};
   /* id -> momento esatto di uscita, per "Usciti questa settimana" */ let V = [],
     VA = [],
     VN = [],
@@ -307,7 +307,7 @@
       d.forEach(x => {
         const o = Date.parse(x.ora || "");
         if (o) ORA[idOf(x.link)] = o;
-        if (/^\d{4}(-\d\d){0,2}$/.test(x.ritorno || "")) RIT[idOf(x.link)] = x.ritorno;
+        if (/^\d{4}(-\d\d){0,2}$/.test(x.ritorno || "")) RIT[idOf(x.link)] = [x.ritorno, x.torna || ""];
       });
       U30 = Array.isArray(m) ? m : [];
       B = Array.isArray(b) ? b : [];
@@ -743,16 +743,23 @@
       const [y, m] = d.split("-");
       return (m ? MESI[+m - 1] + " " : "") + y;
     };
+    /* Nome di chi è tornato: se era in un feat o in un duetto sta nel campo "torna", e gli altri vanno sulla riga "Con ..." */
+    const chiTorna = v => RIT[v[0]][1] || v[2],
+      conChi = v =>
+        v[2]
+          .split(/, | & /)
+          .filter(n => n !== chiTorna(v))
+          .join(", ");
     const drawNews = () => {
       const el = $("dnw"),
         S = new Set(),
         L = DV.filter(v => RIT[v[0]] && !v[19] && diSette(v))
           .sort(piu)
-          .filter(v => !S.has(v[2]) && S.add(v[2]))
+          .filter(v => !S.has(chiTorna(v)) && S.add(chiTorna(v)))
           .slice(0, FILA);
       el.hidden = !L.length;
       el.innerHTML = L.length
-        ? `<h2>Drop News</h2><div class="mor${L.length > 1 ? "" : " sola"}">${L.map(v => `<a class="mc" href="${yt(v[0])}" data-id="${v[0]}"><div class="im">${thumb(v[0])}<span class="ago">${oreTxt(v)}</span><span class="du">${v[4]}</span></div><b>${esc(v[2])}</b><h3>${esc(v[1])}</h3><div class="m">Ultima uscita: ${ritTxt(RIT[v[0]])}</div>${cont(v)}</a>`).join("")}</div>`
+        ? `<h2>Drop News</h2><div class="mor${L.length > 1 ? "" : " sola"}">${L.map(v => `<a class="mc" href="${yt(v[0])}" data-id="${v[0]}"><div class="im">${thumb(v[0])}<span class="ago">${oreTxt(v)}</span><span class="du">${v[4]}</span></div><b>${esc(chiTorna(v))}</b><h3>${esc(v[1])}</h3><div class="m">${RIT[v[0]][1] ? `Con ${esc(conChi(v))}<br>` : ""}Ultima uscita: ${ritTxt(RIT[v[0]][0])}</div>${cont(v)}</a>`).join("")}</div>`
         : "";
     };
     /* "Usciti questa settimana" (Luca, 28 dic 2026; prima era "Usciti oggi", 36 ore): tutte le uscite degli ultimi 7 giorni. Videoclip, brani e live, anche con immagine ferma; niente Short, interviste e documentari. Conta il campo "ora" di contenuti.json (momento esatto dell'uscita, ISO con fuso); chi non ce l'ha vale dalla mezzanotte di "uscita". Per mi piace come ogni elenco. Dopo 7 giorni un pezzo esce da solo; senza uscite la fila sparisce. */

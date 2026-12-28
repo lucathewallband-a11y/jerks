@@ -4,8 +4,9 @@
 # Canale nuovo in canali.json: entrano i videoclip dell'ultimo anno che stanno nei suoi feed, una volta sola (poi il canale va in fatti.json).
 # Ogni 6 ore rilegge dai feed i mi piace dei brani recenti, e una volta al giorno toglie i video che non esistono più.
 # Non usa chiavi: i feed danno 15 video per canale, quindi i mi piace dei pezzi più vecchi restano fermi all'ultima lettura.
-# DROP NEWS: silenti.json = {artista: data dell'ultima uscita} di chi è fermo da più di un anno. Quando uno di loro torna, il suo primo pezzo
-#   prende "ritorno": quella data, l'app lo mette in cima alla Home per 7 giorni e il nome esce dall'elenco. Chi sta già su DRP e si ferma ci entra da solo.
+# DROP NEWS: silenti.json = {artista: data dell'ultima uscita} di chi è fermo da più di un anno. Quando uno di loro torna,
+#   con un brano suo o come ospite di un altro (feat.), quel pezzo prende "ritorno": la data di prima, e "torna": il nome se non è chiaro dall'artista.
+#   L'app lo mette in cima alla Home per 7 giorni e il nome esce dall'elenco. Chi sta già su DRP e si ferma ci entra da solo.
 # salta.json = id da non far rientrare mai: metterci ogni video tolto o scartato di proposito negli ultimi giorni.
 import collections, concurrent.futures, datetime, json, re, sys
 
@@ -29,29 +30,39 @@ def giorno(s):
     return datetime.date(a[0] + m // 12, m % 12 + 1, 1) - datetime.timedelta(days=1)
 
 
+def nomi(p):
+    """Tutti quelli che cantano nel pezzo: prima gli artisti, poi gli ospiti."""
+    return re.split(r", | & ", p["artista"].replace(" feat. ", ", ")) + (p["titolo"].split(", feat. ", 1)[1].split(", ") if ", feat. " in p["titolo"] else [])
+
+
+def segna(p, ultime):
+    """Il pezzo diventa l'ultima uscita di chi ci canta, ospiti compresi."""
+    for n in nomi(p):
+        k = attacca(n)
+        if k not in ultime or giorno(ultime[k]) < giorno(p["uscita"]):
+            ultime[k] = p["uscita"]
+
+
 def ultime_uscite(D, silenti):
-    """{nome attaccato: data dell'ultima uscita conosciuta}. Contano solo i brani suoi: chi è ospite di un altro (feat.) resta silente."""
-    o = {attacca(n): d for n, d in silenti.items()}
+    """{nome attaccato: data dell'ultima uscita conosciuta}. Per chi sta in silenti.json vale la data scritta lì, anche se su DRP c'è già un suo feat."""
+    o = {}
     for x in D:
         if x["sezione"] in ("mv", "sanremo"):
-            for n in re.split(r", | & ", x["artista"].split(" feat. ")[0]):
-                k = attacca(n)
-                if k not in o or giorno(o[k]) < giorno(x["uscita"]):
-                    o[k] = x["uscita"]
-    return o
+            segna(x, o)
+    return {**o, **{attacca(n): d for n, d in silenti.items()}}
 
 
 def ritorno(p, e, ultime, suoi):
-    """Data dell'ultima uscita se il pezzo riporta fuori un artista fermo da più di 365 giorni, sennò None.
+    """(data dell'ultima uscita, nome) se il pezzo riporta fuori un artista fermo da più di 365 giorni, sennò None.
     suoi(nome attaccato) = quando sono usciti i suoi brani, dai feed: se lì c'è altra musica nell'ultimo anno, non è un ritorno."""
     if p["sezione"] != "mv" or RISTAMPA.search(e["titolo"]):
         return None
     quando, prime = datetime.date.fromisoformat(p["uscita"]), []
-    for n in p["artista"].split(", "):
+    for n in nomi(p):
         k = attacca(n)
         if k in ultime and (quando - giorno(ultime[k])).days > 365 and not any(30 < (e["quando"] - q).days <= 365 for q in suoi(k)):
-            prime.append(ultime[k])
-    return min(prime, key=giorno) if prime else None
+            prime.append((ultime[k], n))
+    return min(prime, key=lambda x: giorno(x[0])) if prime else None
 
 
 # ---------- Giudizio su un caricamento ----------
@@ -205,18 +216,21 @@ def main():
                 fermo = ritorno(p, e, ultime, suoi)
                 if v:   # c'era solo l'audio: arriva il videoclip e prende il suo posto
                     tolti.append(v)
-                    fermo = fermo or v.get("ritorno")
+                    fermo = fermo or v.get("ritorno") and (v["ritorno"], v.get("torna", v["artista"]))
                 if fermo:
-                    p["ritorno"] = fermo
+                    p["ritorno"] = fermo[0]
+                    if fermo[1] != p["artista"]:
+                        p["torna"] = fermo[1]
                 chiavi[k] = p
         if no:
             print("NO ", i, e["nome"], "|", e["titolo"], "->", no)
             continue
         nuovi.append(p)
         numeri[i] = e
-        ultime = ultime_uscite([p], ultime)
+        if p["sezione"] == "mv" and not e.get("vecchio") and not RISTAMPA.search(e["titolo"]):
+            segna(p, ultime)
         if p.get("ritorno"):
-            print("DROP NEWS", p["artista"], "ultima uscita", p["ritorno"])
+            print("DROP NEWS", p.get("torna", p["artista"]), "ultima uscita", p["ritorno"])
         print("SI ", i, p["uscita"], p["artista"], "-", p["titolo"], "|", p["genere"], p["sezione"], "senza riprese" if p.get("girato") is False else "")
 
     via = {x["link"][-11:] for x in tolti}
@@ -227,7 +241,6 @@ def main():
 
     # Chi seguiamo e non esce da più di un anno diventa silente, chi è tornato non lo è più
     fine = adesso.date() - datetime.timedelta(days=365)
-    ultime = ultime_uscite(D, silenti)
     seguiti = {attacca(a["nome"]): a["nome"] for a in canali}
     fermi = {n: ultime[k] for k, n in sorted({**{attacca(n): n for n in silenti}, **seguiti}.items(), key=lambda x: x[1].lower())
              if k in ultime and giorno(ultime[k]) < fine and not any(q.date() >= fine for q in suoi(k))}
