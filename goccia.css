@@ -28,7 +28,7 @@ svg.gc-s{overflow:visible;filter:drop-shadow(0 0 5px rgba(255,255,255,.35))}
 .gc-sp{position:absolute;left:50%;bottom:8px;width:7px;height:7px;border-radius:50%;background:var(--b);pointer-events:none;animation:gcsp .62s cubic-bezier(.2,.7,.5,1) both}
 @keyframes gcsp{0%{transform:translate(-50%,0) scale(1)}60%{opacity:1}100%{transform:translate(calc(-50% + var(--x)),var(--y)) scale(.3);opacity:0}}
 /* fumetto: scuro, coi tasti e le copertine in fila (Luca, 25 dic 2026: "in stile più netflixiano") */
-#gcf{position:fixed;left:12px;bottom:calc(var(--navh) + 28px + var(--sab));width:min(380px,calc(100vw - 24px));max-height:min(max(66vh,414px),520px,calc(100dvh - var(--navh) - 60px - var(--sab) - var(--sat)));display:flex;flex-direction:column;gap:14px;padding:18px 16px 16px;border-radius:12px;background:#181818;color:#fff;box-shadow:0 0 0 1px rgba(255,255,255,.13),0 26px 80px 10px rgba(0,0,0,.85);transform-origin:var(--tx,44px) calc(100% + 14px);animation:gcf .3s var(--ease)}
+#gcf{position:fixed;left:12px;bottom:calc(var(--navh) + 28px + var(--sab));width:min(380px,calc(100vw - 24px));max-height:min(max(70vh,450px),540px,calc(100dvh - var(--navh) - 60px - var(--sab) - var(--sat)));display:flex;flex-direction:column;gap:14px;padding:18px 16px 16px;border-radius:12px;background:#181818;color:#fff;box-shadow:0 0 0 1px rgba(255,255,255,.13),0 26px 80px 10px rgba(0,0,0,.85);transform-origin:var(--tx,44px) calc(100% + 14px);animation:gcf .3s var(--ease)}
 @keyframes gcf{0%{opacity:0;transform:scale(.7)}100%{opacity:1;transform:none}}
 #gcf::after{content:"";position:absolute;left:calc(var(--tx,44px) - 10px);bottom:-10px;width:20px;height:11px;background:#181818;clip-path:polygon(0 0,100% 0,50% 100%)}
 #gcf>*{flex:none}
@@ -44,6 +44,10 @@ svg.gc-s{overflow:visible;filter:drop-shadow(0 0 5px rgba(255,255,255,.35))}
 #gcc{display:flex;flex-wrap:wrap;gap:8px}
 #gcc button{flex:1 1 40%;min-height:46px;padding:0 14px;border-radius:4px;border:0;background:rgba(109,109,110,.7);color:#fff;font-weight:750;font-size:15px;line-height:1.15;transition:background .2s,transform .2s var(--ease)}
 #gcc button:first-child{background:#fff;color:#0a0a0b}#gcc button:first-child:nth-last-child(n+3){flex-basis:100%}#gcc button:active{transform:scale(.97)}
+/* sotto ai video i tasti stanno in una riga che scorre, così resta posto per le copertine */
+#gcl:not(:empty)+#gcc{flex-wrap:nowrap;margin:0 -16px;padding:0 16px;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none}#gcl:not(:empty)+#gcc::-webkit-scrollbar{display:none}
+#gcl:not(:empty)+#gcc button{flex:1 0 auto;min-height:44px;padding:0 15px;font-size:14.500px;white-space:nowrap}
+#gct.lu{min-height:63px}
 @media(hover:hover){#gcc button:hover{background:rgba(109,109,110,.45)}#gcc button:first-child:hover{background:rgba(255,255,255,.78)}.gcv:hover .hi{transform:scale(1.03)}}
 #gcm{display:flex;gap:8px;margin:0}
 #gcq{flex:1;min-width:0;height:46px;padding:0 14px;border:1px solid rgba(255,255,255,.28);border-radius:4px;background:#0f0f0f;color:#fff;font-size:16px;outline:none}
