@@ -77,6 +77,7 @@ I pesi sono tutti in cima a [`gusti.js`](gusti.js), in `PESI`. L'ispirazione è 
 | `account.js` | Tutto quello che parla con Firebase: accesso, preferiti, profili, amici, avvisi |
 | `intro.js`, `intro.css` | L'animazione di apertura |
 | `goccia.js`, `goccia.css` | Droppino, l'assistente |
+| `inchiostro.js` | Le animazioni di Drop Magazine: l'entrata con la goccia e quelle di Ultimo, Olly e 22simba |
 | `sw.js` | Copia sul telefono e notifiche |
 | `contenuti.json` | Tutti i video (`uscita` decide quando scadono) |
 | `mipiace.json` | Mi piace e visualizzazioni: danno l'ordine alle file |
