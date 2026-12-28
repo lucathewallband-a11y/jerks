@@ -381,7 +381,10 @@ document.addEventListener("pointerdown",e=>{if(aperto&&!giroN&&!gc.contains(e.ta
 addEventListener("wheel",e=>{if(aperto&&!giroN&&!gc.contains(e.target)&&!q("#gcq")?.value)chiudi()},{passive:true});
 addEventListener("keydown",e=>{if(e.key==="Escape"&&aperto&&visibile()){chiudi();btn.focus()}});
 look("");try{if(sessionStorage.getItem(SS))stato(true)}catch(_){}
-window.zapGoccia={nuovo:()=>{CT=null;detti.clear();coda=[]},rispondi,parla,umore,look,chiudi,entra,congeda};
+/* "DRP consiglia" a fine video: un pezzo vicino a quello appena visto, sui gusti di chi guarda. no(id) = da saltare */
+const dopo=(id,no)=>{const v=X.byId(id);if(!v)return null;const io=chiSei(),A=nomiDi(v).map(k=>NOMI().get(k)).filter(Boolean),c=F=>cerne(F,io).find(x=>!no(x[0])&&!/suicid/i.test(x[1])),S={art:A,sim:1,no:[]};
+return (/^(Pop-Punk|Indietano)$/.test(v[10])&&c({...S,gen:v[10]}))||c(S)||c({art:[],no:[]})||null};
+window.zapGoccia={dopo,nuovo:()=>{CT=null;detti.clear();coda=[]},rispondi,parla,umore,look,chiudi,entra,congeda};
 /* tasto toccato prima che arrivasse questo file */
 if(window.DRPA){window.DRPA=0;entra()}
 })();
