@@ -80,9 +80,9 @@ const POSTI=[ /* [come lo chiamano, dove, cosa dice Drop] */
 [/\blive\b|concert|dal vivo/,()=>vai("#s-live"),"Senza trucco e senza autotune. Quasi."],
 [/archivio|tutti i video/,()=>vai("#s-mv"),"Tutto l'anno, in fila."],
 [/\budg\b|underground|(musica|roba) di nicchia/,()=>casa("udg"),"Quella che non passa in radio."],
-[/(sezione|pagina|zona|tutt[oiae]|mostra).*\blava\b|(cantanti|artisti|rapper) (napoletan|di napoli)|neomelodic/,()=>vai("#s-lava"),"Tutta Napoli, in fila."],
-[/drop (indietan|lava)|drp (indietan|lava)|^lava$/,()=>X.enterDrop("#indietano"),""],
-[/indietan|indie (napoletan|di napoli)|medaglie d ?oro|discomoneta|psicologi|tripolare|thru collected|scumma ?do ?mar|specchio ?paura|lucky lapolo/,()=>vai("#s-indietano"),"Una birra a Medaglie d'Oro, idealmente."],
+[/(sezione|pagina|zona|tutt[oiae]|mostra).*\blava\b(?! music)|(cantanti|artisti|rapper) (napoletan|di napoli)|neomelodic/,()=>vai("#s-lava"),"Tutta Napoli, in fila."],
+[/drop (indietan|lava)(?! music)|drp (indietan|lava)(?! music)|^lava$/,()=>X.enterDrop("#indietano"),""],
+[/indietan|lava music|indie (napoletan|di napoli)|medaglie d ?oro|discomoneta|psicologi|tripolare|thru collected|scumma ?do ?mar|specchio ?paura|lucky lapolo/,()=>vai("#s-indietano"),"Una birra a Medaglie d'Oro, idealmente."],
 [/drop ?trap|trap ?drop|drp ?trap/,()=>X.enterDrop("#trap"),""],
 [/trap ?zone|zona trap|sezione trap|^(la )?trap$/,()=>vai("#s-trap"),"Bassi alti, finestrini giù."],
 [/pop ?punk italy|sezione (pop )?punk/,()=>vai("#s-punk"),"Qui si poga."],
@@ -136,7 +136,7 @@ const quasi=(a,b)=>a.length>4&&b.length>3&&a[0]===b[0]&&dist(a,b)<=(a.length>7?2
 /* nomi che sono anche parole di tutti i giorni: valgono solo se scritti da soli o dopo "di" */
 const COMUNI=new Set("alfa ultimo settembre promessa cosmo petit clara emma settimana luna blanco astro gaia plant".split(" "));
 let nomi=null,nomiN=-1;const NOMI=()=>{const L=tutti();if(nomi&&nomiN===L.length)return nomi;nomiN=L.length;const m=new Map();L.forEach(v=>v[2].split(/\s*(?:,|&|\+|\bfeat\.?)\s*/).forEach(a=>{const k=nz(a);if(k.length>1){if(!m.has(k))m.set(k,{n:a,v:[]});m.get(k).v.push(v)}}));return nomi=m};
-const tutti=()=>X.V().concat(X.VA()),perMi=L=>[...new Set(L)].sort(X.piu),veri=L=>X.girati(L).filter(v=>v[5]!=="short");
+const tutti=()=>X.DV().concat(X.VA()),perMi=L=>[...new Set(L)].sort(X.piu),veri=L=>X.girati(L).filter(v=>v[5]!=="short");
 const artisti=n=>{const s=" "+n+" ",out=[];/* "22 simba", "kidyugi" */const u=n.replace(/ /g,"");if(u.length>4&&!NOMI().has(n))for(const [k,o] of NOMI())if(k.replace(/ /g,"")===u)return [o];
 /* "usciti a settembre" è il mese, non il cantante */if(MESE.test(n))return [];let r=s;[...NOMI().entries()].sort((a,b)=>b[0].length-a[0].length).forEach(([k,o])=>{const i=r.indexOf(" "+k+" ");if(i<0)return;if((COMUNI.has(k)||VUOTE.has(k))&&n!==k&&!new RegExp("(^| )(di|da|con|artista|cantante|metti|apri|cerca) "+k+"( |$)").test(n))return;out.push(o);r=r.slice(0,i)+" | "+r.slice(i+k.length+2)});if(out.length)return out;
 const W=n.split(" ").filter(w=>!VUOTE.has(w)),c=W.join(" ");if(c.length<4)return [];let best=null,bd=9;NOMI().forEach((o,k)=>{for(const p of new Set([c,...W])){if(!quasi(p,k))continue;const d=dist(p,k);if(d<bd||(d===bd&&o.v.length>best.v.length)){bd=d;best=o}}});return best?[Object.assign({quasi:true},best)]:[]};
@@ -169,7 +169,7 @@ const UM=[["P",/\bpog\w*|fare casino|urlare|sfogar|spaccare tutto|saltare/,["Qui
 ["F",/\bfest[ae]\b|ballar|\bballo|discotec|\bparty|aperitiv|\bserata\b|stasera|sabato|\bamici\b|scatenar|compleanno|capodanno|casa di/,["Sposta il tavolo.","Con questi non si sta seduti."],"da festa"],
 ["S",/allegr|\bfelic|\bsole\b|solare|\bestat|estiv|\bmare\b|spiagg|buon ?umore|svegli|mattin|\bdoccia\b|positiv|spensierat|vacanz|leggerezza/,["Da cantare a voce alta.","Finestre aperte, si parte."],"allegri"],
 ["C",/cattiv|incazz|arrabbi|\brabbia|\bcaric|palestra|allena|\bpesi\b|gasa(r|t|nt)|adrenalin|\bcorr(o|endo|ere)\b|\bcorsa\b|motivaz|aggressiv|pesant[ei]|\bcattiv|partita|\benergi/,["Alza.","Questi ti fanno fare un'altra serie.","Zero carezze."],"cattivi"]];
-const GEN=[["Pop-Punk",/pop ?punk|\bpunk\b|\bemo\b/,"Qui si poga."],["Rap",/\brap\b|\brapper\b|\btrap\b|\bdrill\b|hip ?hop/,"Alza."],["Dance",/\bdance\b|elettronic|\bhouse\b|\btechno\b/,"Sposta il tavolo."],["Indietano",/indietan/,"Una birra a Medaglie d'Oro, idealmente."],["Indie",/\bindie\b/,"Tranquilli, ma non troppo."],["Cantautori",/cantautor|\bpoetic/,"Luci basse."],["Rock",/\brock\b|chitarr/,"Chitarre vere."],["Pop",/\bpop\b/,"Da cantare in macchina."]];
+const GEN=[["Pop-Punk",/pop ?punk|\bpunk\b|\bemo\b/,"Qui si poga."],["Rap",/\brap\b|\brapper\b|\btrap\b|\bdrill\b|hip ?hop/,"Alza."],["Dance",/\bdance\b|elettronic|\bhouse\b|\btechno\b/,"Sposta il tavolo."],["Indietano",/indietan|lava music/,"Una birra a Medaglie d'Oro, idealmente."],["Indie",/\bindie\b/,"Tranquilli, ma non troppo."],["Cantautori",/cantautor|\bpoetic/,"Luci basse."],["Rock",/\brock\b|chitarr/,"Chitarre vere."],["Pop",/\bpop\b/,"Da cantare in macchina."]];
 /* domande sull'app: non sono richieste di musica */
 const GUIDA=/condivid|mandar|install|\bscaric|account|\blogin|\bgold\b|gold drop|droppar|sponsor|\bshop|merch|negozio|magliett|vinil|felp|funzion|come (si|faccio|posso)|non (si )?(carica|sente|va|parte)|barzellett|nickname|foto profilo|privacy|chi ha piu|nuove proposte|drp|drop ?punk|quanti|cassetta|figurin|testo di|regist|girato|diretto/;
 const nomiDi=v=>v[2].split(/\s*(?:,|&|\+|\bfeat\.?)\s*/).map(nz).filter(Boolean),GG=v=>(Date.now()-new Date(v[15]+"T00:00"))/864e5;
@@ -239,13 +239,13 @@ const N=nomiDi(v);s+=Math.min(5,Math.max(...N.map(k=>io.a[k]||0)))+Math.max(-2,M
 if(X.CUORE.test(v[2]))s+=1.2;s+=Math.max(0,1-GG(v)/365)*(F.gg?2:1);s+=Math.log10(1+(v[11]||0))*(F.famosi?1.3:F.poche?0:.22);if(v[16])s+=1;
 if(window.zapSeenHas&&window.zapSeenHas(v[0]))s-=2.5;if(detti.has(v[0]))s-=3;if(io.miei.has(v[0]))s-=2;return s};
 const TAPPO=2;/* mai più di due pezzi dello stesso artista in un consiglio */
-const cerne=(F,io)=>{const c={},uno=F.art.length&&!F.sim;return (F.tipo||uno?X.V():veri(X.V())).filter(v=>passa(v,F)&&(!F.miei||nomiDi(v).some(k=>io.a[k]>=1.4))).map(v=>[v,punti(v,F,io)]).sort((a,b)=>b[1]-a[1]).map(x=>x[0]).filter(v=>uno||(c[nz(X.primo(v))]=(c[nz(X.primo(v))]||0)+1)<=TAPPO)};
+const cerne=(F,io)=>{const c={},uno=F.art.length&&!F.sim;return (P=>F.tipo||uno?P:veri(P))(uno||F.nap||F.gen==="Indietano"?X.DV():X.V()).filter(v=>passa(v,F)&&(!F.miei||nomiDi(v).some(k=>io.a[k]>=1.4))).map(v=>[v,punti(v,F,io)]).sort((a,b)=>b[1]-a[1]).map(x=>x[0]).filter(v=>uno||(c[nz(X.primo(v))]=(c[nz(X.primo(v))]||0)+1)<=TAPPO)};
 /* quello che ha capito, detto in poche parole */
-const detto=F=>{const um=F.um&&[...F.um].map(u=>UM.find(x=>x[0]===u)[3]).join(" e "),l=[];const testa=F.sim?"Simili a "+F.art.map(a=>a.n).join(" e "):F.art.length?F.art.map(a=>a.n).join(" e "):F.gen||(F.nap?"Napoli":"");if(testa)l.push(testa);if(F.sim&&F.gen)l.push(F.gen.toLowerCase());if(um)l.push(um);if(F.nap&&testa!=="Napoli")l.push("di Napoli");
+const gT=g=>g==="Indietano"?"Lava Music":g;const detto=F=>{const um=F.um&&[...F.um].map(u=>UM.find(x=>x[0]===u)[3]).join(" e "),l=[];const testa=F.sim?"Simili a "+F.art.map(a=>a.n).join(" e "):F.art.length?F.art.map(a=>a.n).join(" e "):gT(F.gen)||(F.nap?"Napoli":"");if(testa)l.push(testa);if(F.sim&&F.gen)l.push(gT(F.gen).toLowerCase());if(um)l.push(um);if(F.nap&&testa!=="Napoli")l.push("di Napoli");
 if(F.duo)l.push("in coppia");if(F.corti)l.push("corti");if(F.lunghi)l.push("lunghi");if(F.tipo)l.push(F.tipo==="live"?"dal vivo":"a parole");if(F.poche)l.push("poche views");if(F.famosi)l.push("i più amati");if(F.mai)l.push("mai visti");
 if(F.gg)l.push(F.gg===7?"questa settimana":F.gg===30?"questo mese":"usciti da poco");if(F.vecchi)l.push("non proprio di ieri");if(F.mese!=null)l.push("usciti a "+MES[F.mese]);if(F.stag)l.push("usciti in "+F.stag);
-const no=F.no.filter(x=>x[0]!=="u").map(x=>x[0]==="g"?x[1].toLowerCase():x[1]);if(no.length)l.push("senza "+no.join(" e "));const t=l.join(", ");return t?t[0].toUpperCase()+t.slice(1)+".":""};
-const nomeA=k=>(NOMI().get(k)||{}).n,DEB={Rap:"il rap",Pop:"il pop",Indie:"l'indie",Cantautori:"i cantautori",Rock:"il rock",Dance:"la dance","Pop-Punk":"il pop punk",Indietano:"l'indietano"};
+const no=F.no.filter(x=>x[0]!=="u").map(x=>x[0]==="g"?gT(x[1]).toLowerCase():x[1]);if(no.length)l.push("senza "+no.join(" e "));const t=l.join(", ");return t?t[0].toUpperCase()+t.slice(1)+".":""};
+const nomeA=k=>(NOMI().get(k)||{}).n,DEB={Rap:"il rap",Pop:"il pop",Indie:"l'indie",Cantautori:"i cantautori",Rock:"il rock",Dance:"la dance","Pop-Punk":"il pop punk",Indietano:"la Lava Music"};
 /* i primi che ti piacciono e che c'entrano coi pezzi scelti */
 const perche=(L,io)=>{const N=io.A.filter(a=>nomeA(a)&&L.some(v=>{const l=legami().get(a)||{};return nomiDi(v).some(k=>k===a||l[k]>=2)})).slice(0,2).map(nomeA);return N.length?"Ti piace "+N.join(" e ")+", quindi questi.":io.G[0]&&DEB[io.G[0]]?"Hai un debole per "+DEB[io.G[0]]+".":""};
 const suona=()=>{const l=coda.slice();if(!l.length)return;chiudi();X.suona(l)};
