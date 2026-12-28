@@ -2063,8 +2063,7 @@
     rgAt = a ? +a.dataset.rg : -1;
   });
   /* Drop Magazine (Luca, 28 dic 2026: "il mio magazine"): magazine.json = [{id, cat, artista, titolo, testo (massimo 365 caratteri), foto = id YouTube, p e l = taglio verticale e orizzontale [x%, y%, ingrandimento], tinta, notte, link:{id YouTube oppure url, titolo, con, nota}, e per i silenzi da, fine, conta}]. Qui la regola dei 365 giorni NON vale; vale FUORI. Niente voti. Home (#dmg), pagina #magazine, articolo #magazine/ID; i vecchi link #recensioni portano qui. L'ordine è quello del file. */
-  let MG = [],
-    mgT = 0;
+  let MG = [];
   const mgNow = () => {
       const o = new Date();
       return dayN(o.getFullYear(), o.getMonth() + 1, o.getDate());
@@ -2078,59 +2077,171 @@
       `--t:${esc(r.tinta)};--n:${esc(r.notte)};--px:${+r.p[0]}%;--py:${+r.p[1]}%;--pz:${+r.p[2]};--lx:${+r.l[0]}%;--ly:${+r.l[1]}%;--lz:${+r.l[2]}${r.luce ? `;--lu:${+r.luce}` : ""}`,
     mgI = (r, k) =>
       `<span class="mgi">${EMBED ? `<img alt="" ${k ? "" : 'loading="lazy" '}decoding="async" src="https://i.ytimg.com/vi/${esc(r.foto)}/maxresdefault.jpg" data-fb="https://i.ytimg.com/vi/${esc(r.foto)}/hqdefault.jpg">` : ""}</span>`,
-    mgN = (r, m) => `<span class="mgf mgn" data-max="${m}">${esc(r.artista)}</span>`,
+    mgN = r => `<span class="mgf mgn">${esc(r.artista)}</span>`,
     mgP = r => (r.da ? `<p><b>${mgG(r)}</b> ${esc(r.conta)}</p>` : r.opera ? `<p>${esc(r.opera)}</p>` : "");
-  /* Il nome riempie la riga: si misura e si ingrandisce, mai oltre data-max (in centesimi della larghezza) */
+  /* I nomi stanno su una riga: si stringono solo se non ci stanno (Luca: "più figa non significa più grande") */
   const mgFit = b =>
     b.querySelectorAll(".mgf").forEach(e => {
-      const g = e.parentElement.classList.contains("mgg"),
-        w =
-          (e.parentElement.clientWidth - (e.classList.contains("mgt") ? 32 : 0) - (g ? 2 * e.offsetLeft : 0)) *
-          (g && innerWidth >= 900 ? 0.56 : 1);
-      if (w <= 0) return;
-      e.style.fontSize = "100px";
-      const m = e.offsetWidth;
-      if (m) e.style.fontSize = Math.min((w / m) * 98.5, (w * (+e.dataset.max || 40)) / 100) + "px";
+      e.style.fontSize = "";
+      const w = e.parentElement.clientWidth - 2 * (e.closest(".mgg") ? e.offsetLeft : 0),
+        m = e.offsetWidth;
+      if (w > 0 && m > w) e.style.fontSize = ((parseFloat(getComputedStyle(e).fontSize) * w) / m) * 0.985 + "px";
     });
   const mgC = r =>
-      `<a class="mgc" style="${mgS(r)}" href="#magazine/${esc(r.id)}">${mgI(r)}<span class="mgf mgt" aria-hidden="true">Drop Magazine</span><div class="mgb">${mgN(r, 52)}<h3>${esc(r.titolo)}</h3>${mgP(r)}</div></a>`,
-    mgL = (r, w) =>
-      `<a class="mgc${w ? " w" : ""}" style="${mgS(r)}" href="#magazine/${esc(r.id)}">${mgI(r)}<div class="mgb">${mgN(r, 50)}<h3>${esc(r.titolo)}</h3>${mgP(r)}</div></a>`;
+      `<a class="mgc" style="${mgS(r)}" href="#magazine/${esc(r.id)}">${mgI(r)}<div class="mgb">${mgN(r)}<h3>${esc(r.titolo)}</h3>${mgP(r)}</div></a>`,
+    mgL = r =>
+      `<a class="mgu" style="${mgS(r)}" href="#magazine/${esc(r.id)}">${mgI(r)}<div>${mgN(r)}<h3>${esc(r.titolo)}</h3></div></a>`;
+  /* Le tacche sul muro: un segno per ogni giorno di silenzio, a gruppi di cinque, con la mano un po' storta */
+  const mgTac = n => {
+    let s = 77,
+      d = "";
+    const g = () => ((s = (s * 16807) % 2147483647) / 2147483647 - 0.5) * 1.7;
+    for (let i = 0; i < n; i++) {
+      const k = Math.floor(i / 5),
+        c = i % 5,
+        x = (k % 19) * 18 + 1,
+        y = Math.floor(k / 19) * 21.3 + 2;
+      d +=
+        c < 4
+          ? `M${(x + c * 3.1 + 2 + g()).toFixed(1)} ${(y + g()).toFixed(1)}L${(x + c * 3.1 + 2 + g()).toFixed(1)} ${(y + 14 + g()).toFixed(1)}`
+          : `M${(x + g()).toFixed(1)} ${(y + 11 + g()).toFixed(1)}L${(x + 14 + g()).toFixed(1)} ${(y + 3 + g()).toFixed(1)}`;
+    }
+    return `<svg class="mgta" viewBox="0 0 342 ${Math.ceil(Math.ceil(n / 5) / 19) * 21.3}" aria-hidden="true"><path d="${d}"/></svg>`;
+  };
+  /* Le copertine a goccia: si sfogliano col dito, coi tasti o toccando quella di lato, e tutta la pagina prende il colore di quella davanti. mgAt = quale, resta tornando da un articolo */
+  let mgAt = 0;
   const mgGiro = () => {
-    clearTimeout(mgT);
     const h = $("mgbox").querySelector(".mgh");
     if (!h) return;
-    const S = [...h.querySelectorAll(".mgs")],
-      K = [...h.querySelectorAll(".mgk button")],
-      fermo = matchMedia("(prefers-reduced-motion:reduce)").matches;
-    h.querySelector(".mgk").classList.toggle("fermo", fermo);
-    let at = 0;
-    const va = i => {
-      clearTimeout(mgT);
-      at = i;
-      S.forEach((s, j) => s.classList.toggle("on", j === i));
-      K.forEach((k, j) => {
-        k.classList.toggle("on", j === i);
+    const P = $("mgp"),
+      S = [...h.querySelectorAll(".mgs")],
+      T = [...h.querySelectorAll(".mgsc")],
+      n = S.length,
+      fermo = matchMedia("(prefers-reduced-motion:reduce)").matches,
+      giusto = i => ((i % n) + n) % n,
+      vivo = () => h.isConnected && P.classList.contains("on");
+    let at = giusto(mgAt),
+      giro = 0;
+    const passo = () => S[0].offsetWidth * (innerWidth < 700 ? 0.76 : 0.92);
+    const metti = f => {
+      const i = Math.floor(f),
+        q = f - i,
+        a = MG[giusto(i)].tinta,
+        b = MG[giusto(i + 1)].tinta,
+        z = 130 - q * 160,
+        p = passo(),
+        lati = innerWidth < 700 ? 1.6 : Math.min(3.4, n / 2 - 0.4);
+      P.style.setProperty("--w", q < 0.001 ? `linear-gradient(${a},${a})` : `linear-gradient(100deg,${a} ${z}%,${b} ${z}%)`);
+      /* quello che si muove dietro la copertina svanisce appena si sfoglia */
+      h.querySelector(".mgfx").style.opacity = Math.max(0, 1 - Math.abs(f - Math.round(f)) * 7);
+      S.forEach((s, k) => {
+        const d = giusto(k - f + n / 2) - n / 2,
+          m = Math.abs(d);
+        s.style.transform = `translate(${d * p}px,${Math.min(m, 1.6) * p * 0.16 + Math.max(0, m - 1.6) * p * 0.2}px) rotate(${d * 8}deg) scale(${1 - Math.min(1, m) * 0.3})`;
+        s.style.visibility = m > lati ? "hidden" : "";
+        s.style.zIndex = 9 - Math.round(m);
+        s.classList.toggle("qui", m < 0.5);
+        s.classList.toggle("lato", m >= 0.5 && m < 1.5);
+        T[k].style.opacity = Math.max(0, 1 - m * 2.6);
+        T[k].style.transform = `translateX(${Math.max(-1, Math.min(1, d)) * 110}px)`;
+        T[k].style.visibility = m > 0.4 ? "hidden" : "";
       });
-      if (!fermo)
-        mgT = setTimeout(function giro() {
-          if (!$("mgp").classList.contains("on")) return;
-          if (document.hidden || $("modal").classList.contains("on")) {
-            mgT = setTimeout(giro, 1500);
-            return;
-          }
-          va((at + 1) % S.length);
-        }, 7000);
     };
-    K.forEach((k, i) => (k.onclick = () => va(i)));
-    let x0 = null;
-    h.ontouchstart = e => (x0 = e.touches[0].clientX);
-    h.ontouchend = e => {
-      const d = e.changedTouches[0].clientX - x0;
-      if (Math.abs(d) > 50) va((at + (d < 0 ? 1 : S.length - 1)) % S.length);
+    const posa = () => {
+      const r = MG[giusto(at)],
+        c = h.querySelector(".mgfx"),
+        s = S[giusto(at)];
+      h.querySelector(".mgle").href = "#magazine/" + r.id;
+      if (window.DRPI)
+        window.DRPI.sfondo(c, r, { x: (h.clientWidth - s.offsetWidth) / 2, y: s.parentElement.offsetTop, w: s.offsetWidth, h: s.offsetHeight }, () => vivo() && giusto(at) === MG.indexOf(r));
     };
-    va(0);
+    const va = (i, ms = 460) => {
+      cancelAnimationFrame(giro);
+      const da = at,
+        t0 = performance.now();
+      mgAt = giusto(i);
+      const f = () => {
+        if (!vivo()) return;
+        const q = fermo ? 1 : Math.min(1, (performance.now() - t0) / ms);
+        at = da + (i - da) * (1 - Math.pow(1 - q, 3));
+        if (q < 1) {
+          metti(at);
+          giro = requestAnimationFrame(f);
+        } else {
+          at = mgAt;
+          metti(at);
+          posa();
+        }
+      };
+      f();
+    };
+    const vicino = k => Math.round(at) + (giusto(k - Math.round(at) + Math.floor(n / 2)) - Math.floor(n / 2));
+    let g = null,
+      mosso = 0;
+    h.onpointerdown = e => {
+      if (e.button) return;
+      mosso = 0;
+      g = { x: e.clientX, at, t: performance.now(), id: e.pointerId };
+    };
+    h.onpointermove = e => {
+      if (!g || e.pointerId !== g.id) return;
+      const d = e.clientX - g.x;
+      if (!mosso && Math.abs(d) > 8) {
+        mosso = 1;
+        cancelAnimationFrame(giro);
+        g.at = at;
+        try {
+          h.setPointerCapture(e.pointerId);
+        } catch (_) {}
+      }
+      if (mosso) metti((at = g.at - d / passo()));
+    };
+    h.onpointerup = h.onpointercancel = e => {
+      if (!g) return;
+      const d = e.clientX - g.x,
+        v = d / Math.max(1, performance.now() - g.t),
+        da = Math.round(g.at);
+      g = null;
+      if (mosso) va(Math.abs(v) > 0.35 && Math.round(at) === da ? da - Math.sign(d) : Math.round(at));
+    };
+    h.ondragstart = () => false;
+    h.addEventListener(
+      "click",
+      e => {
+        const k = S.indexOf(e.target.closest(".mgs"));
+        if (mosso) e.preventDefault();
+        else if (k >= 0 && k !== mgAt) {
+          e.preventDefault();
+          va(vicino(k));
+        }
+        if (e.defaultPrevented) e.stopPropagation();
+        mosso = 0;
+      },
+      true
+    );
+    S.forEach((s, k) => (s.onfocus = () => s.matches(":focus-visible") && k !== mgAt && va(vicino(k))));
+    h.onkeydown = e => {
+      const d = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;
+      if (d) va(mgAt + d);
+    };
+    metti(at);
+    h.posa = () => {
+      metti(at);
+      posa();
+    };
+    if (!mgPrimo) posa();
   };
+  /* Da dove si è toccato: da lì si apre il colore dell'articolo. mgDentro = si era già nel Magazine */
+  let mgPt = null,
+    mgDentro = false,
+    mgPrimo = false;
+  addEventListener(
+    "click",
+    e => {
+      mgPt = e.clientX || e.clientY ? [e.clientX, e.clientY, performance.now()] : null;
+    },
+    true
+  );
   /* Invia il tuo articolo (Luca, 28 dic 2026): chi è entrato scrive nello stesso formato, 365 caratteri, una foto (quella del video che incolla) e il link. Esce nel Magazine, in "Scritti da voi", solo quando Luca lo pubblica dalla Redazione. L'invio, la lettura e la Redazione parlano con Firestore da account.js (window.zapArt); qui c'è tutto quello che si vede. Un articolo = {v id YouTube, p e z = taglio della foto, c = colore, a artista, i titolo, x testo, n nickname, s 0 in attesa / 1 online}. */
   const MGT = [
       ["#b18cff", "#120a26"],
@@ -2198,7 +2309,7 @@
         mgB = mgVuoto();
       }
     }
-    B.innerHTML = `<div class="mgy"><h1>Invia il tuo articolo</h1><div class="mgyc"><div class="mgc"><span class="mgi"></span><span class="mgf mgt" aria-hidden="true">Drop Magazine</span><div class="mgb"><span class="mgf mgn" data-max="52"></span><h3></h3></div></div></div><form class="mgyf" novalidate><label>Il video dell'artista<input name="l" inputmode="url" autocomplete="off" placeholder="Incolla il link di YouTube"></label><div class="mgyt" hidden><label>Sposta la foto<input type="range" name="p" min="0" max="100"></label><label>Avvicina<input type="range" name="z" min="100" max="220"></label></div><fieldset><legend>Il colore</legend>${MGT.map((t, i) => `<button type="button" data-c="${i}" style="--t:${t[0]}" aria-label="Colore ${i + 1}"></button>`).join("")}</fieldset><label>Artista<input name="a" maxlength="30" autocomplete="off" autocapitalize="words" placeholder="Di chi parli?"></label><label>Titolo<input name="i" maxlength="50" autocomplete="off" placeholder="Una frase che resta"></label><label>Il tuo articolo<textarea name="x" maxlength="${MGX}" rows="7" placeholder="Di' quello che pensi. Hai ${MGX} caratteri."></textarea></label><p class="mgd"><b></b><span>caratteri ancora tuoi</span></p><p class="mgym" role="status"></p><button class="btn mgyb" type="submit">Manda in redazione</button><div class="mgye" hidden><button class="btn mgyb" type="button">Entra con Google</button><small>Serve per firmare l'articolo col tuo nickname. Entrando confermi di avere almeno 14 anni e di aver letto la <a href="privacy.html">privacy</a>.</small></div></form><div class="mgyo"></div></div>`;
+    B.innerHTML = `<div class="mgy"><h1>Invia il tuo articolo</h1><div class="mgyc"><div class="mgc"><span class="mgi"></span><div class="mgb"><span class="mgf mgn"></span><h3></h3></div></div></div><form class="mgyf" novalidate><label>Il video dell'artista<input name="l" inputmode="url" autocomplete="off" placeholder="Incolla il link di YouTube"></label><div class="mgyt" hidden><label>Sposta la foto<input type="range" name="p" min="0" max="100"></label><label>Avvicina<input type="range" name="z" min="100" max="220"></label></div><fieldset><legend>Il colore</legend>${MGT.map((t, i) => `<button type="button" data-c="${i}" style="--t:${t[0]}" aria-label="Colore ${i + 1}"></button>`).join("")}</fieldset><label>Artista<input name="a" maxlength="30" autocomplete="off" autocapitalize="words" placeholder="Di chi parli?"></label><label>Titolo<input name="i" maxlength="50" autocomplete="off" placeholder="Una frase che resta"></label><label>Il tuo articolo<textarea name="x" maxlength="${MGX}" rows="7" placeholder="Di' quello che pensi. Hai ${MGX} caratteri."></textarea></label><p class="mgd"><b></b><span>caratteri ancora tuoi</span></p><p class="mgym" role="status"></p><button class="btn mgyb" type="submit">Manda in redazione</button><div class="mgye" hidden><button class="btn mgyb" type="button">Entra con Google</button><small>Serve per firmare l'articolo col tuo nickname. Entrando confermi di avere almeno 14 anni e di aver letto la <a href="privacy.html">privacy</a>.</small></div></form><div class="mgyo"></div></div>`;
     const F = B.querySelector("form"),
       E = F.elements,
       C = B.querySelector(".mgc"),
@@ -2345,7 +2456,7 @@
       O = $("mgbox").querySelector(".mgyo");
     if (!O || !L) return;
     O.innerHTML = L.length
-      ? `<h2>I tuoi articoli</h2><div class="mgr">${L.map(r => `<div class="mgyz"><div class="mgc" style="${mgS(mgDa(r.id, r))}">${mgI(mgDa(r.id, r))}<div class="mgb">${mgN(mgDa(r.id, r), 50)}<h3>${esc(r.i)}</h3></div></div><p>${r.s ? `<a href="#magazine/u-${esc(r.id)}">Online, aprilo ›</a>` : "In redazione"}</p><button type="button" data-k="${esc(r.id)}"></button></div>`).join("")}</div>`
+      ? `<h2>I tuoi articoli</h2><div class="mgr">${L.map(r => `<div class="mgyz"><div class="mgc" style="${mgS(mgDa(r.id, r))}">${mgI(mgDa(r.id, r))}<div class="mgb">${mgN(mgDa(r.id, r))}<h3>${esc(r.i)}</h3></div></div><p>${r.s ? `<a href="#magazine/u-${esc(r.id)}">Online, aprilo ›</a>` : "In redazione"}</p><button type="button" data-k="${esc(r.id)}"></button></div>`).join("")}</div>`
       : "";
     O.querySelectorAll("[data-k]").forEach(b =>
       mgDue(b, "Togli", async () => {
@@ -2378,7 +2489,7 @@
       O = L.filter(r => r.s),
       riga = r => {
         const m = mgDa(r.id, r);
-        return `<article class="mgyr" style="${mgS(m)}" data-r="${esc(r.id)}"><div class="mgc">${mgI(m)}<div class="mgb">${mgN(m, 50)}<h3>${esc(r.i)}</h3></div></div><div><p class="mgz">${esc(r.x)}</p><p class="mgo">Di ${esc(r.n)} · <a href="${yt(r.v)}" data-id="${esc(r.v)}">guarda il video</a></p>${r.s ? "" : '<button type="button" class="btn mgyb pubb">Pubblica</button>'}<button type="button" class="btn k scar"></button></div></article>`;
+        return `<article class="mgyr" style="${mgS(m)}" data-r="${esc(r.id)}"><div class="mgc">${mgI(m)}<div class="mgb">${mgN(m)}<h3>${esc(r.i)}</h3></div></div><div><p class="mgz">${esc(r.x)}</p><p class="mgo">Di ${esc(r.n)} · <a href="${yt(r.v)}" data-id="${esc(r.v)}">guarda il video</a></p>${r.s ? "" : '<button type="button" class="btn mgyb pubb">Pubblica</button>'}<button type="button" class="btn k scar"></button></div></article>`;
       };
     MGR = L.map(r => mgDa(r.id, r));
     B.innerHTML = `<div class="mgy red"><h1>Redazione</h1>${A.length ? "<h2>Da leggere</h2>" + A.map(riga).join("") : '<p class="mgym">Niente da leggere, per ora.</p>'}${O.length ? "<h2>Già online</h2>" + O.map(riga).join("") : ""}</div>`;
@@ -2420,20 +2531,40 @@
     scritti: L => {
       MGU = L.filter(r => MGT[r.c] && !FUORI.test(r.a)).map(r => mgDa(r.id, r));
       if (MG.length && /^#magazine(\/u-.*)?$/.test(location.hash) && (MGU.length || location.hash !== "#magazine")) {
-        const y = $("mgp").scrollTop;
-        mgApri(location.hash.split("/")[1] || undefined);
-        $("mgp").scrollTop = y;
+        const rifai = () => {
+          if (!/^#magazine(\/u-.*)?$/.test(location.hash)) return;
+          const y = $("mgp").scrollTop;
+          mgApri(location.hash.split("/")[1] || undefined, 1);
+          $("mgp").scrollTop = y;
+        };
+        const c = window.DRPI && window.DRPI.corsa();
+        c ? c.finally(() => setTimeout(rifai, 1100)) : rifai();
       }
     }
   };
-  const mgApri = id => {
+  const mgApri = (id, zitto) => {
     if (window.zapArt) window.zapArt.leggi();
+    const P = $("mgp"),
+      eri = mgDentro,
+      punto = mgPt && performance.now() - mgPt[2] < 1200 ? mgPt : null;
+    if (MG.length || id === "invia" || id === "redazione") mgDentro = true;
+    P.querySelectorAll(".mgold").forEach(e => e.remove());
     if (id === "invia") return mgScrivi();
     if (id === "redazione") return mgRed();
     const r = MG.concat(MGU).find(x => x.id === id),
       b = $("mgback"),
       B = $("mgbox");
-    clearTimeout(mgT);
+    /* La pagina di prima resta sotto, ferma, mentre il cerchio di colore la copre */
+    let v = null;
+    if (r && eri && punto && !zitto && !matchMedia("(prefers-reduced-motion:reduce)").matches) {
+      v = document.createElement("div");
+      v.className = "mgold";
+      v.setAttribute("style", P.getAttribute("style") || "");
+      const c = B.cloneNode(true);
+      c.removeAttribute("id");
+      c.style.transform = `translateY(${-P.scrollTop}px)`;
+      v.append(c);
+    }
     b.textContent = r ? "← Magazine" : "← Home";
     b.setAttribute("href", r ? "#magazine" : "#home");
     $("mgp").classList.toggle("art", !!r);
@@ -2444,70 +2575,65 @@
         return;
       }
       const cat = [...new Set(MG.map(x => x.cat))],
-        T = MG.filter(x => x.cat === cat[0]).slice(0, 5);
+        fila = (t, L) => `<section class="mgq"><h2>${esc(t)}</h2><div>${L.map(mgL).join("")}</div></section>`;
       B.innerHTML =
-        `<div class="mgh" style="--giro:7s"><h1 class="mgm" aria-label="Drop Magazine"><span class="mgf">Drop Magazine</span></h1>${T.map((x, i) => `<a class="mgs" style="${mgS(x)}" href="#magazine/${esc(x.id)}">${mgI(x, !i)}<div class="mgb">${mgN(x, 40)}<h2>${esc(x.titolo)}</h2><span class="btn">Leggi</span></div></a>`).join("")}<div class="mgk">${T.map(x => `<button type="button" aria-label="${esc(x.artista)}"><i></i></button>`).join("")}</div></div>` +
-        cat
-          .map(
-            (c, i) =>
-              `<section class="mgq"><h2>${esc(c)}</h2><div class="mgr${i ? " due" : ""}">${MG.filter(
-                x => x.cat === c
-              )
-                .map(x => mgL(x, i))
-                .join("")}</div></section>`
-          )
-          .join("");
-      B.insertAdjacentHTML(
-        "beforeend",
-        `${MGU.length ? `<section class="mgq"><h2>Scritti da voi</h2><div class="mgr">${MGU.map(x => mgL(x)).join("")}</div></section>` : ""}<section class="mgq"><a class="mgj" href="#magazine/invia"><div><span class="mgf" data-max="24">Invia il tuo articolo</span></div><p>Un artista, un video, ${MGX} caratteri.</p><span class="btn">Scrivi</span></a><a class="btn k mgjr" href="#magazine/redazione" hidden>Redazione</a></section>`
-      );
+        `<div class="mgh"><h1 class="mgm" aria-label="Drop Magazine">${[..."Drop Magazine"].map(c => `<span aria-hidden="true">${c}</span>`).join("")}</h1><div class="mgln"></div><canvas class="mgfx" aria-hidden="true"></canvas><div class="mgcv">${MG.map(x => `<a class="mgs" style="${mgS(x)}" href="#magazine/${esc(x.id)}" aria-label="${esc(x.artista)}, ${esc(x.titolo)}">${mgI(x, 1)}</a>`).join("")}</div><div class="mgst">${MG.map(x => `<div class="mgsc">${mgN(x)}<h2>${esc(x.titolo)}</h2>${mgP(x)}</div>`).join("")}</div><a class="btn mgle" href="#magazine">Leggi</a></div>` +
+        cat.map(c => fila(c, MG.filter(x => x.cat === c))).join("") +
+        (MGU.length ? fila("Scritti da voi", MGU) : "") +
+        `<section class="mgq mgqj"><a class="mgj" href="#magazine/invia"><span class="mgf">Invia il tuo articolo</span><p>Un artista, un video, ${MGX} caratteri.</p><span class="btn">Scrivi</span></a><a class="btn mgjr" href="#magazine/redazione" hidden>Redazione</a></section>`;
       mgCapo();
       mgFit(B);
+      mgPrimo = !eri && !zitto;
       mgGiro();
+      if (mgPrimo) {
+        mgPrimo = false;
+        const h = B.querySelector(".mgh"),
+          posa = () => h.isConnected && h.posa();
+        window.DRPI
+          ? window.DRPI.entra(P, MG[mgAt].tinta, () => location.hash === "#magazine" && h.isConnected).then(posa, posa)
+          : posa();
+      }
       return;
     }
     const k = r.link || {},
       n = MG.concat(MGU)[(MG.concat(MGU).indexOf(r) + 1) % (MG.length + MGU.length)],
       g = mgG(r);
-    B.innerHTML = `<article class="mga"><div class="mgg">${mgI(r, 1)}${mgN(r, 46)}</div><div class="mgw"><h2>${esc(r.titolo)}</h2><p class="mgz">${esc(r.testo)}</p>${r.da ? `<p class="mgd"><b>${g}</b><span>${esc(r.conta)}</span></p>` : r.opera ? `<p class="mgo">${esc(r.opera)}</p>` : ""}${k.id || k.url ? `<a class="mgx" ${k.id ? `href="${yt(k.id)}" data-id="${esc(k.id)}"` : `href="${esc(k.url)}" target="_blank" rel="noopener"`}>${mgI({ ...r, foto: k.id || r.foto })}<span><b>${esc(k.titolo)}</b><small>${esc(k.nota)}</small><em><svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d="M8 4.5l12 7.500-12 7.500z" fill="currentColor"/></svg></em></span></a>` : ""}</div>${n !== r ? `<a class="mgv" style="${mgS(n)};--prima:${esc(r.notte)}" href="#magazine/${esc(n.id)}">${mgI(n)}<div class="mgb"><p>Gira pagina</p>${mgN(n, 34)}<h3>${esc(n.titolo)}</h3></div></a>` : ""}</article>`;
+    B.innerHTML = `<article class="mga"><div class="mgg">${mgI(r, 1)}</div><div class="mgw">${mgN(r)}<h2>${esc(r.titolo)}</h2><p class="mgz">${esc(r.testo)}</p>${r.da ? `<p class="mgd"><b>${g}</b> ${esc(r.conta)}</p>${mgTac(g)}` : r.opera ? `<p class="mgo">${esc(r.opera)}</p>` : ""}${k.id || k.url ? `<a class="mgx" ${k.id ? `href="${yt(k.id)}" data-id="${esc(k.id)}"` : `href="${esc(k.url)}" target="_blank" rel="noopener"`}><span class="mgxf">${mgI({ ...r, foto: k.id || r.foto }) + mgI({ ...r, foto: k.id || r.foto }).replace('"mgi"', '"mgi vero"')}</span><em><svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d="M8 4.5l12 7.500-12 7.500z" fill="currentColor"/></svg></em><b>${esc(k.titolo)}</b><small>${esc(k.nota)}</small></a>` : ""}</div>${n !== r ? `<a class="mgv" style="${mgS(n)}" href="#magazine/${esc(n.id)}">${mgI(n)}<div><p>Gira pagina</p>${mgN(n)}<h3>${esc(n.titolo)}</h3></div></a>` : ""}</article>`;
+    if (v) P.prepend(v);
+    if (!zitto && window.DRPI) {
+      const via = () => v && v.remove();
+      window.DRPI.articolo(r, eri ? B : null, P, punto, () => location.hash === "#magazine/" + r.id).then(via, via);
+    } else if (v) v.remove();
+    if (MG.includes(r)) mgAt = MG.indexOf(r);
     mgFit(B);
     const c = B.querySelector(".mgd b");
     if (c && !matchMedia("(prefers-reduced-motion:reduce)").matches) {
       const o = new IntersectionObserver(L => {
         if (!L[0].isIntersecting) return;
         o.disconnect();
-        const t = performance.now();
+        const t = performance.now(),
+          k = B.querySelector(".mgta");
         const f = a => {
           if (!c.isConnected) return;
-          const q = Math.min(1, (a - t) / 1400);
-          c.textContent = Math.round(g * (1 - Math.pow(1 - q, 4)));
+          const q = Math.max(0, Math.min(1, (a - t) / 1500));
+          c.textContent = Math.round(g * q);
+          k.style.clipPath = q < 1 ? `inset(0 0 ${100 - 100 * q}% 0)` : "";
           if (q < 1) requestAnimationFrame(f);
-          else c.textContent = g;
         };
         requestAnimationFrame(f);
       });
       o.observe(c);
     }
-    /* La scheda del link si inclina sotto il dito o il mouse */ const x = B.querySelector(".mgx");
+    /* Sotto il dito o il mouse la foto stampata torna a colori */
+    const x = B.querySelector(".mgx");
     if (x) {
-      x.onpointermove = e => {
-        const q = x.getBoundingClientRect(),
-          a = (e.clientX - q.left) / q.width,
-          d = (e.clientY - q.top) / q.height;
-        for (const [k, v] of [
-          ["--mx", a * 100 + "%"],
-          ["--my", d * 100 + "%"],
-          ["--ry", (a - 0.5) * 9 + "deg"],
-          ["--rx", (0.5 - d) * 7 + "deg"],
-          ["--sx", (0.5 - a) * 18 + "px"],
-          ["--sy", (0.5 - d) * 14 + "px"]
-        ])
-          x.style.setProperty(k, v);
+      x.onpointermove = x.onpointerdown = e => {
+        const q = x.firstChild.getBoundingClientRect();
+        x.style.setProperty("--mx", e.clientX - q.left + "px");
+        x.style.setProperty("--my", e.clientY - q.top + "px");
+        x.classList.add("tocco");
       };
-      x.onpointerleave =
-        x.onpointerup =
-        x.onpointercancel =
-          () => ["--mx", "--my", "--ry", "--rx", "--sx", "--sy"].forEach(k => x.style.removeProperty(k));
+      x.onpointerleave = x.onpointercancel = () => x.classList.remove("tocco");
     }
   };
   /* I video del Magazine possono avere più di un anno: qui titolo e artista per la finestra */ const mgV =
@@ -2525,8 +2651,16 @@
     const m = /^#magazine(?:\/([\w-]+))?$/.exec(location.hash);
     if (m) mgApri(m[1]);
   };
-  dati("magazine")
-    .then(L => {
+  Promise.all([
+    dati("magazine"),
+    new Promise(z => {
+      const s = document.createElement("script");
+      s.src = "inchiostro.js?v=" + VER;
+      s.onload = s.onerror = z;
+      document.head.append(s);
+    })
+  ])
+    .then(([L]) => {
       MG = (Array.isArray(L) ? L : []).filter(
         r =>
           r && r.id && r.testo && r.foto && Array.isArray(r.p) && Array.isArray(r.l) && !FUORI.test(r.artista)
@@ -2543,6 +2677,8 @@
         q = requestAnimationFrame(() => {
           mgFit($("dmg"));
           mgFit($("mgbox"));
+          const h = $("mgbox").querySelector(".mgh");
+          if (h && $("mgp").classList.contains("on") && !(window.DRPI && window.DRPI.corsa())) h.posa();
         });
       });
     })
@@ -2910,7 +3046,7 @@
       if (m) {
         mgApri(m[1]);
         c.scrollTop = 0;
-      } else clearTimeout(mgT);
+      } else mgDentro = false;
     }
     {
       const m = cnRotta(h);
