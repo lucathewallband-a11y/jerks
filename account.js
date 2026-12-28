@@ -931,6 +931,72 @@ if (!FB) {
     $("sgl").hidden = false;
     sgLeggi();
   });
+  // Drop Magazine, "Invia il tuo articolo": "articoli/{utente_AAAA-MM-GG_1..3}" = {u,n,v,p,z,c,a,i,x,s,t}. s 0 = in redazione, 1 = online (lo mette solo FOND). Quelli online li legge chiunque, gli altri solo chi li ha scritti e FOND. Se le regole Firestore non ci sono ancora, non si vede niente e l'invio dice di riprovare.
+  let arT = 0;
+  const arL = q =>
+      q.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => ((b.t && b.t.seconds) || 9e12) - ((a.t && a.t.seconds) || 9e12)),
+    arV = p =>
+      p.then(
+        () => true,
+        e => {
+          console.warn("jerks art", e);
+          return false;
+        }
+      ),
+    arQ = async (...w) => {
+      try {
+        return arL(await getDocs(query(collection(db, "articoli"), ...w, limit(200))));
+      } catch (e) {
+        console.warn("jerks art", e);
+        return null;
+      }
+    };
+  window.zapArt = {
+    io: () => !!me,
+    capo: () => !!me && me.uid === FOND,
+    leggi: async forza => {
+      if (!forza && Date.now() - arT < 3e5) return;
+      arT = Date.now();
+      const L = await arQ(where("s", "==", 1));
+      if (L) window.DRPM && window.DRPM.scritti(L);
+      else arT = 0;
+    },
+    miei: () => arQ(where("u", "==", me.uid)),
+    tutti: () => arQ(),
+    pubblica: id => arV(updateDoc(doc(db, "articoli", id), { s: 1 })),
+    togli: id => arV(deleteDoc(doc(db, "articoli", id))),
+    invia: async o => {
+      const u = me.uid,
+        g = new Date().toISOString().slice(0, 10);
+      try {
+        const n = ((await avOf(u)) || {}).n || (prof && prof.n);
+        if (!n) return "Prima scegli il tuo nickname nel Diary.";
+        for (let i = 1; i < 4; i++) {
+          const d = doc(db, "articoli", u + "_" + g + "_" + i);
+          if ((await getDoc(d)).exists()) continue;
+          await setDoc(d, {
+            u,
+            n,
+            v: o.v,
+            p: Math.round(o.p),
+            z: Math.round(o.z),
+            c: o.c,
+            a: o.a,
+            i: o.i,
+            x: o.x,
+            s: 0,
+            t: serverTimestamp()
+          });
+          return "ok";
+        }
+        return "Per oggi basta così. Torna domani.";
+      } catch (e) {
+        console.warn("jerks art", e);
+        return "Non è partito. Riprova.";
+      }
+    }
+  };
+  if (location.hash.startsWith("#magazine")) window.zapArt.leggi();
   // Seguirsi: chi vuole seguire manda una richiesta, l'altro accetta o rifiuta. "follow/{chi_segue}_{seguito}" = {f,o,s,t}, s 0 = in attesa, 1 = accettata. Il legame vale nei due sensi (Luca, 28 dic 2026: "biunivoca"): basta una riga accettata, in una direzione qualsiasi, e i due si seguono a vicenda. Se si sono chiesti a vicenda, è come accettato. "blocchi/{chi_blocca}_{bloccato}" = {u,b,t}, lo vede solo chi blocca.
   // Se le regole Firestore non ci sono ancora la prima lettura fallisce e di tutto questo non si vede niente.
   const soF = new Map(),
@@ -1441,6 +1507,7 @@ if (!FB) {
     window.zapOspite = !u;
     if (u) $("inv").hidden = true;
     sgEntra(u);
+    window.DRPM && window.DRPM.entrato();
     soEntra(u);
     avEntra(u);
     drOk = false;
