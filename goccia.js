@@ -311,6 +311,11 @@
     /* [come lo chiamano, dove, cosa dice Drop] */
     [/^(a |il |la )?home$|pagina iniziale|torna (a casa|all? inizio)/, () => vai("#home"), "Casa."],
     [
+      /premium|senza (la )?(pubblicit|spot)|(togli|toglier|salt|elimin|blocc|tropp).*(pubblicit|spot)/,
+      () => casa("ytp", e => e && e.click()),
+      "Se hai YouTube Premium, si fa da qui."
+    ],
+    [
       /top ?(50|cinquanta|10|ten|dieci)|classifica(?! (gold|carte))|piu (amat|piaciut)[aei] dell ?anno/,
       () => vai("#top50"),
       "I cinquanta videoclip più amati dell'anno."

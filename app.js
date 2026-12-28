@@ -1816,7 +1816,7 @@
     };
   const secondo = () => {
     Q = new YT.Player("tvq", {
-      host: "https://www.youtube-nocookie.com",
+      host: ytCasa(),
       width: "100%",
       height: "100%",
       playerVars: { autoplay: 0, mute: 1, playsinline: 1, controls: 1, rel: 0, modestbranding: 1, iv_load_policy: 3 },
@@ -1843,7 +1843,7 @@
     apiLoaded = true;
     window.onYouTubeIframeAPIReady = () => {
       P = new YT.Player("tvp", {
-        host: "https://www.youtube-nocookie.com",
+        host: ytCasa(),
         width: "100%",
         height: "100%",
         playerVars: { autoplay: 1, mute: 1, playsinline: 1, controls: 1, rel: 0, modestbranding: 1, iv_load_policy: 3 },
@@ -3982,6 +3982,49 @@
   // video; altrove parte con l'audio e, se il telefono lo blocca, si passa al muto. La copertina va via da sola: se i messaggi
   // di YouTube non arrivano, sotto c'è comunque il suo player.
   const IOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  // YouTube Premium (Luca, 28 dic 2026). I player di DRP stanno su youtube-nocookie.com, che non riceve mai l'accesso a YouTube: lì chi paga
+  // Premium vede la pubblicità. Chi accende il tasto in Home ("jerks-ytp") passa ai player di youtube.com, che riconoscono il suo account se il
+  // browser lascia passare i cookie. DRP non sa chi ha Premium e non vede l'account. Vale per questo browser, quindi non si salva nell'account
+  // DRP. iPhone, Safari e Firefox bloccano quei cookie: lì il tasto dice cosa fare invece.
+  const YTM = IOS ? "ios" : /Firefox\//.test(navigator.userAgent) || !/Chrom(e|ium)\//.test(navigator.userAgent) ? "no" : "si";
+  const ytOn = () => {
+    try {
+      return YTM === "si" && localStorage.getItem("jerks-ytp") === "1";
+    } catch (_) {
+      return false;
+    }
+  };
+  const ytCasa = altra => "https://www.youtube" + (ytOn() !== !!altra ? "" : "-nocookie") + ".com";
+  const ytDi = () => {
+    const on = ytOn();
+    $("ytp").classList.toggle("on", on);
+    $("ytpt").textContent = on ? "YouTube Premium acceso" : "Migliora la tua esperienza su DRP con YouTube Premium";
+    $("ytpb").textContent = on ? "Gestisci" : YTM === "si" ? "Collegalo ai video" : "Scopri come";
+    ["si", "ios", "no"].forEach(k => ($("yt-" + k).hidden = k !== YTM));
+    $("ytp2").textContent = on ? "Acceso su questo dispositivo." : "Torna qui e accendi.";
+    $("ytpa").textContent = on ? "Spegni" : "Accendi su DRP";
+    $("ytpa").classList.toggle("k", on);
+    $("ytps").hidden = !on;
+  };
+  ytDi();
+  if (sessionStorage.getItem("jerks-ytf")) {
+    sessionStorage.removeItem("jerks-ytf");
+    $("ytf").hidden = false;
+  }
+  $("ytp").addEventListener("click", () => {
+    ytDi();
+    $("ytf").hidden = false;
+  });
+  $("ytpa").addEventListener("click", () => {
+    try {
+      localStorage.setItem("jerks-ytp", ytOn() ? "0" : "1");
+    } catch (_) {}
+    ytDi();
+    /* il player del DROP nasce già con la Home, sull'altro indirizzo: si ricarica e la finestra si riapre da sola */ if (!apiLoaded)
+      return;
+    sessionStorage.setItem("jerks-ytf", "1");
+    location.reload();
+  });
   const mp = { f: null, id: null, st: 0, alt: false, vivo: false, carico: false, stato: -1, parti: false, muto: false, n: 0, T: [] };
   const mpSay = (func, ...args) => {
     try {
@@ -4046,7 +4089,7 @@
     f.allowFullscreen = true;
     f.referrerPolicy = "strict-origin-when-cross-origin";
     f.src =
-      (alt ? "https://www.youtube.com" : "https://www.youtube-nocookie.com") +
+      ytCasa(alt) +
       "/embed/" +
       id +
       "?autoplay=1" +
@@ -4093,11 +4136,7 @@
     f.setAttribute("aria-hidden", "true");
     f.referrerPolicy = "strict-origin-when-cross-origin";
     f.style.cssText = "position:fixed;left:0;top:0;width:200px;height:200px;border:0;opacity:0;pointer-events:none;z-index:-1";
-    f.src =
-      "https://www.youtube-nocookie.com/embed/" +
-      v[0] +
-      "?playsinline=1&mute=1&rel=0&enablejsapi=1&origin=" +
-      encodeURIComponent(location.origin);
+    f.src = ytCasa() + "/embed/" + v[0] + "?playsinline=1&mute=1&rel=0&enablejsapi=1&origin=" + encodeURIComponent(location.origin);
     const via = () => f.remove();
     f.addEventListener("load", () => setTimeout(via, 2500));
     setTimeout(via, 20000);
