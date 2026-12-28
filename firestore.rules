@@ -135,6 +135,21 @@ service cloud.firestore {
         && request.resource.data.t == request.time;
     }
 
+    // Avvisi personali: tipi accesi (u uscite, a amici, c concerti), città e telefoni. Li vede e li cambia solo il proprietario.
+    // Li legge anche aggiorna/avvisi.py, che non passa da queste regole. "stato/avvisi" (la chiave segreta) resta vietato a tutti.
+    match /avvisi/{uid} {
+      allow read, delete: if mio(uid);
+      allow create, update: if mio(uid)
+        && request.resource.data.keys().hasOnly(['k', 'c', 'd', 't']) && request.resource.data.keys().hasAll(['k', 'd', 't'])
+        && request.resource.data.k is list && request.resource.data.k.size() <= 3 && request.resource.data.k.hasOnly(['u', 'a', 'c'])
+        && (!('c' in request.resource.data) || (request.resource.data.c is string && request.resource.data.c.size() <= 40))
+        && request.resource.data.d is map && request.resource.data.d.size() <= 5
+        && request.resource.data.t == request.time;
+    }
+    match /pubblico/avvisi {
+      allow get: if true;
+    }
+
     // Segnalazioni: si mandano, non si leggono dall'app.
     match /reports/{id} {
       allow create: if dentro()
