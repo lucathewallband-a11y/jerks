@@ -1,19 +1,5 @@
 [
  {
-  "nome": "YouNuts!",
-  "chi": "Antonio Usbergo e Niccolò Celaia",
-  "video": [
-   "hKGKDsAIb38",
-   "67YwQz2n_Gc",
-   "VZSkFxDQSlY",
-   "KjUDagsLjjg",
-   "EUCyAXPxgVE",
-   "YCE0pAVBtiw"
-  ],
-  "foto": "67YwQz2n_Gc",
-  "pos": 66
- },
- {
   "nome": "Giulio Cocco",
   "chi": "",
   "video": [
@@ -33,50 +19,28 @@
   "pos": 56
  },
  {
-  "nome": "Cesare Cesarano",
-  "chi": "",
-  "video": [
-   "XgTSQwZcHH8",
-   "yrOxUvlywCA",
-   "wr9-WV3bDhw",
-   "ceMm8PeUiZc"
-  ],
-  "foto": "XgTSQwZcHH8",
-  "pos": 45
- },
- {
   "nome": "Fabrizio Conte",
   "chi": "",
   "video": [
    "kqTEc17L2Os",
-   "OL-THM31KZs",
    "AppF9JD3TM4",
    "JePzyfLK-Lk",
-   "-llpE6s4nM0",
    "2h5c6f63hs4"
   ],
   "foto": "kqTEc17L2Os",
   "pos": 55
  },
  {
-  "nome": "Lorenzo Silvestri",
-  "chi": "",
+  "nome": "Fratelli Brasilia",
+  "chi": "Edoardo Boccale e Lorenzo Balestriere",
   "video": [
-   "BeZNrFK-NkA",
-   "R_wffwSove0",
-   "03kcdKbTCNw",
-   "5OLL0YkRBWE",
-   "iEea4jLAIbU",
-   "R837ylOhhDg",
-   "qrPgJqmbp60",
-   "S_CUjb1yfF0",
-   "t2gaZhq2-8I",
-   "-1B9LbkJUF8",
-   "qcfjy7QJYCI",
-   "O6Wu6WcBEL4"
+   "od6g_9QnufI",
+   "HH3EPKwaCgQ",
+   "3xv0zfUd-yk",
+   "_i29foffVK8"
   ],
-  "foto": "R_wffwSove0",
-  "pos": 58
+  "foto": "od6g_9QnufI",
+  "pos": 50
  },
  {
   "nome": "Reyken",
@@ -86,37 +50,52 @@
    "PshqcQwshdU",
    "Q1U3KSpMNSc"
   ],
-  "foto": "aq6SzOp-vlY",
+  "foto": "PshqcQwshdU",
   "pos": 78
  },
  {
-  "nome": "Peter Marvu",
+  "nome": "Cesare Cesarano",
   "chi": "",
   "video": [
-   "mdxwZ1wQ9RY",
-   "-YkQD_N6uF4",
-   "vUN7uMXrqps",
-   "VN4dskPPdwg",
-   "TM8LLEBnUQk",
-   "eJeqdP4a3jM",
-   "dc0p2dLm9ZY",
-   "e4t-b0EFlpc",
-   "GUgwPyd7Yx4",
-   "_p7e8OmGtmA",
-   "frWVNdwHuGM",
-   "he31IVIoLGU",
-   "VQduGNqQe14",
-   "RReZ01EwcHI",
-   "BCKfsAT5spc",
-   "VRCRYfOkiQ0",
-   "Zkgc6heAOSo",
-   "jrDlNIEAEDU",
-   "atHEVvN6dyY",
-   "YkEDxH0GiDo",
-   "R7VoZpiKkXY"
+   "yrOxUvlywCA",
+   "wr9-WV3bDhw",
+   "ceMm8PeUiZc"
   ],
-  "foto": "mdxwZ1wQ9RY",
-  "pos": 45
+  "foto": "yrOxUvlywCA",
+  "pos": 50
+ },
+ {
+  "nome": "YouNuts!",
+  "chi": "Antonio Usbergo e Niccolò Celaia",
+  "video": [
+   "hKGKDsAIb38",
+   "67YwQz2n_Gc",
+   "YCE0pAVBtiw"
+  ],
+  "foto": "67YwQz2n_Gc",
+  "pos": 66
+ },
+ {
+  "nome": "Lorenzo Sorbini",
+  "chi": "",
+  "video": [
+   "_JlE7I2V6do",
+   "JHSeO_0J5rY",
+   "fUnOZt_A4MY"
+  ],
+  "foto": "_JlE7I2V6do",
+  "pos": 58
+ },
+ {
+  "nome": "Silvia Violante Rouge",
+  "chi": "",
+  "video": [
+   "dkBsCOJlPm4",
+   "8HmFzxJ_a3I",
+   "pN30HxF_WbA"
+  ],
+  "foto": "dkBsCOJlPm4",
+  "pos": 42
  },
  {
   "nome": "Jacopo Farina",
@@ -133,52 +112,50 @@
   "pos": 60
  },
  {
-  "nome": "Simone Mariano",
+  "nome": "Lorenzo Silvestri",
   "chi": "",
   "video": [
-   "-ZwDJaZ2coY",
-   "mciQg7fhrQQ",
-   "_l6Q4hvGQAQ",
-   "zBhImltlNpA",
-   "OYIwQoyRtEo",
-   "OYjp-0enrbw"
+   "BeZNrFK-NkA",
+   "R_wffwSove0",
+   "5OLL0YkRBWE",
+   "iEea4jLAIbU",
+   "R837ylOhhDg",
+   "qrPgJqmbp60",
+   "S_CUjb1yfF0",
+   "t2gaZhq2-8I",
+   "-1B9LbkJUF8",
+   "qcfjy7QJYCI"
   ],
-  "foto": "-ZwDJaZ2coY",
-  "pos": 52
- },
- {
-  "nome": "Lorenzo Sorbini",
-  "chi": "",
-  "video": [
-   "_JlE7I2V6do",
-   "JHSeO_0J5rY",
-   "fUnOZt_A4MY"
-  ],
-  "foto": "_JlE7I2V6do",
+  "foto": "R_wffwSove0",
   "pos": 58
  },
  {
-  "nome": "Giulio Rosati",
+  "nome": "Peter Marvu",
   "chi": "",
   "video": [
-   "mtOp9xlc6zM",
-   "YPEY0DliIEA",
-   "pzvhHsEqMzo"
+   "mdxwZ1wQ9RY",
+   "-YkQD_N6uF4",
+   "vUN7uMXrqps",
+   "VN4dskPPdwg",
+   "TM8LLEBnUQk",
+   "eJeqdP4a3jM",
+   "dc0p2dLm9ZY",
+   "e4t-b0EFlpc",
+   "GUgwPyd7Yx4",
+   "_p7e8OmGtmA",
+   "he31IVIoLGU",
+   "VQduGNqQe14",
+   "RReZ01EwcHI",
+   "BCKfsAT5spc",
+   "VRCRYfOkiQ0",
+   "Zkgc6heAOSo",
+   "jrDlNIEAEDU",
+   "atHEVvN6dyY",
+   "YkEDxH0GiDo",
+   "R7VoZpiKkXY"
   ],
-  "foto": "YPEY0DliIEA",
-  "pos": 53
- },
- {
-  "nome": "Fratelli Brasilia",
-  "chi": "Edoardo Boccale e Lorenzo Balestriere",
-  "video": [
-   "od6g_9QnufI",
-   "HH3EPKwaCgQ",
-   "3xv0zfUd-yk",
-   "_i29foffVK8"
-  ],
-  "foto": "od6g_9QnufI",
-  "pos": 50
+  "foto": "mdxwZ1wQ9RY",
+  "pos": 45
  },
  {
   "nome": "Marco Trentin",
@@ -207,6 +184,16 @@
   "pos": 36
  },
  {
+  "nome": "Giulio Rosati",
+  "chi": "",
+  "video": [
+   "mtOp9xlc6zM",
+   "pzvhHsEqMzo"
+  ],
+  "foto": "mtOp9xlc6zM",
+  "pos": 53
+ },
+ {
   "nome": "Angelo Ricciardi",
   "chi": "",
   "video": [
@@ -224,59 +211,10 @@
   "video": [
    "BXpM2nzD7es",
    "uqTGWevMeIk",
-   "HVTloBPOpQ0"
+   "8ezd-WSIC-s"
   ],
   "foto": "BXpM2nzD7es",
   "pos": 50
- },
- {
-  "nome": "Silvia Violante Rouge",
-  "chi": "",
-  "video": [
-   "dkBsCOJlPm4",
-   "8HmFzxJ_a3I",
-   "pN30HxF_WbA"
-  ],
-  "foto": "dkBsCOJlPm4",
-  "pos": 42
- },
- {
-  "nome": "Filiberto Signorello",
-  "chi": "",
-  "video": [
-   "mV7VJsktRtU",
-   "Ei_NudAE898",
-   "4Yty-uZlQOE",
-   "R837ylOhhDg",
-   "VpBBgWObCEU"
-  ],
-  "foto": "mV7VJsktRtU",
-  "pos": 53
- },
- {
-  "nome": "Gabriele Savino",
-  "chi": "xPuro",
-  "video": [
-   "2UumgxYjoMU",
-   "KXcZSbZCgy0",
-   "PZlUEGu-Zfo",
-   "E_KgQL15HRA"
-  ],
-  "foto": "2UumgxYjoMU",
-  "pos": 50
- },
- {
-  "nome": "Marco Braia",
-  "chi": "",
-  "video": [
-   "Mks3tkSMPhI",
-   "lxO2_G58vPs",
-   "X3VnPGI2mEQ",
-   "mYMG2XK-74c",
-   "o-rFiM7QUE8"
-  ],
-  "foto": "o-rFiM7QUE8",
-  "pos": 62
  },
  {
   "nome": "Daniele Tofani",
@@ -287,24 +225,33 @@
    "xZvKH1Ody0s",
    "H1rbbkuKAeU",
    "UmEEUsPYfCU",
-   "LiM_0IYP4Qk",
-   "qJFy9lUSHn0"
+   "LiM_0IYP4Qk"
   ],
   "foto": "kqIlYvI6dHU",
   "pos": 36
  },
  {
-  "nome": "Domenico Fanelli",
+  "nome": "Simone Mariano",
   "chi": "",
   "video": [
-   "6mX3cFvRHek",
-   "nKCoCw5IgrA",
-   "lcAlzJw2SVg",
-   "t36eSVmtXgc",
-   "6oVn-Q35HEg",
-   "F3YqePPBCQ8"
+   "-ZwDJaZ2coY",
+   "mciQg7fhrQQ",
+   "zBhImltlNpA",
+   "OYIwQoyRtEo",
+   "OYjp-0enrbw"
   ],
-  "foto": "6mX3cFvRHek",
+  "foto": "-ZwDJaZ2coY",
+  "pos": 52
+ },
+ {
+  "nome": "Dopoesco",
+  "chi": "",
+  "video": [
+   "Big-BL1JG74",
+   "0DvrIfy-dvk",
+   "77mNN2-d3Jw"
+  ],
+  "foto": "0DvrIfy-dvk",
   "pos": 50
  },
  {
@@ -320,25 +267,48 @@
   "pos": 45
  },
  {
-  "nome": "Nicholas Baldini",
+  "nome": "Tommaso Ottomano",
   "chi": "",
   "video": [
-   "lcAhQNBIr8I",
-   "A3km0zrBKSg",
-   "wvVZTxcjUMo"
+   "mGQ5bD635Ug",
+   "fDl9tC1xgMs",
+   "ffanlW6rVTk"
   ],
-  "foto": "lcAhQNBIr8I",
+  "foto": "mGQ5bD635Ug",
   "pos": 50
  },
  {
-  "nome": "Dopoesco",
+  "nome": "Davide Dilorenzo",
   "chi": "",
   "video": [
-   "Big-BL1JG74",
-   "0DvrIfy-dvk",
-   "77mNN2-d3Jw"
+   "z1m4mtFbsBo",
+   "X6WZP5DMXJM",
+   "SfQdHSeIi2w",
+   "ayvxhXBrNR4",
+   "RudLlkAaYBk",
+   "fICpqMxaBFM"
   ],
-  "foto": "0DvrIfy-dvk",
+  "foto": "z1m4mtFbsBo",
+  "pos": 45
+ },
+ {
+  "nome": "Marco Braia",
+  "chi": "",
+  "video": [
+   "Mks3tkSMPhI",
+   "X3VnPGI2mEQ"
+  ],
+  "foto": "Mks3tkSMPhI",
+  "pos": 62
+ },
+ {
+  "nome": "Attilio Cusani",
+  "chi": "",
+  "video": [
+   "V-6nxzNXEZ0",
+   "5nKpnYT-wB8"
+  ],
+  "foto": "V-6nxzNXEZ0",
   "pos": 50
  },
  {
@@ -359,8 +329,56 @@
    "_g3ZfX5v9ok",
    "9cqCdl0xqQs"
   ],
-  "foto": "Dzc7ROPYsv0",
+  "foto": "LtCkma9QzUI",
   "pos": 60
+ },
+ {
+  "nome": "Nicholas Baldini",
+  "chi": "",
+  "video": [
+   "lcAhQNBIr8I",
+   "A3km0zrBKSg",
+   "wvVZTxcjUMo"
+  ],
+  "foto": "lcAhQNBIr8I",
+  "pos": 50
+ },
+ {
+  "nome": "Martina Cordi",
+  "chi": "",
+  "video": [
+   "p5_SD88i4U4",
+   "AS4pmorKQOs",
+   "Kw9J5IqifQs"
+  ],
+  "foto": "AS4pmorKQOs",
+  "pos": 64
+ },
+ {
+  "nome": "Mirko Bordone",
+  "chi": "",
+  "video": [
+   "5nKpnYT-wB8",
+   "H35QGhKtw34",
+   "zjNq7hcj92I"
+  ],
+  "foto": "H35QGhKtw34",
+  "pos": 50
+ },
+ {
+  "nome": "Domenico Fanelli",
+  "chi": "",
+  "video": [
+   "nKCoCw5IgrA",
+   "lcAlzJw2SVg",
+   "6oVn-Q35HEg",
+   "F3YqePPBCQ8",
+   "SG-cW21YXFQ",
+   "IynuxZtexDA",
+   "jix_G-k7u8A"
+  ],
+  "foto": "nKCoCw5IgrA",
+  "pos": 50
  },
  {
   "nome": "Paolo Hanzo",
@@ -373,43 +391,31 @@
    "i5voOy7VwIY",
    "3SmgDomZn5Q"
   ],
-  "foto": "AKPuwzK_dqw",
+  "foto": "3SmgDomZn5Q",
   "pos": 50
  },
  {
-  "nome": "Matteo Maggi",
+  "nome": "Tony Becherovka",
   "chi": "",
   "video": [
-   "0l7rmBFzAk8",
-   "6kJH24qqUj4",
-   "5ENdeiHcyFo"
+   "7kBYTWLxSxM",
+   "CMq4JxkZdsE",
+   "vr49cf60wgk",
+   "LVrKZrB31Jk"
   ],
-  "foto": "0l7rmBFzAk8",
-  "pos": 45
+  "foto": "7kBYTWLxSxM",
+  "pos": 50
  },
  {
-  "nome": "ENT.TV",
+  "nome": "Filippo Marullo",
   "chi": "",
   "video": [
-   "miJc_-aUMz0",
-   "_rc1ZAqmz_M",
-   "lEFNwk8vdWI",
-   "UEqcSaQ-0Uc",
-   "sg2keJbACj4",
-   "VUWOONAfEFg"
+   "8Sdn3y20xRU",
+   "-gG07qnkEVA",
+   "_U-ZmzekYvA",
+   "3Tuc3BsoFak"
   ],
-  "foto": "lEFNwk8vdWI",
-  "pos": 55
- },
- {
-  "nome": "Tommaso Ottomano",
-  "chi": "",
-  "video": [
-   "mGQ5bD635Ug",
-   "fDl9tC1xgMs",
-   "ffanlW6rVTk"
-  ],
-  "foto": "mGQ5bD635Ug",
+  "foto": "3Tuc3BsoFak",
   "pos": 50
  },
  {
@@ -425,57 +431,6 @@
   "pos": 80
  },
  {
-  "nome": "Leonardo Del Vecchio",
-  "chi": "",
-  "video": [
-   "gh93jM8DnKA",
-   "tL9InMH_YQQ",
-   "RReZ01EwcHI",
-   "mMa_szIf1kw",
-   "os3ED4lh9ko",
-   "uqA4Jle82sI",
-   "Ss0e2XtnLe4"
-  ],
-  "foto": "gh93jM8DnKA",
-  "pos": 50
- },
- {
-  "nome": "Davide Dilorenzo",
-  "chi": "",
-  "video": [
-   "z1m4mtFbsBo",
-   "X6WZP5DMXJM",
-   "SfQdHSeIi2w",
-   "ayvxhXBrNR4",
-   "RudLlkAaYBk",
-   "fICpqMxaBFM"
-  ],
-  "foto": "z1m4mtFbsBo",
-  "pos": 45
- },
- {
-  "nome": "Attilio Cusani",
-  "chi": "",
-  "video": [
-   "V-6nxzNXEZ0",
-   "5nKpnYT-wB8",
-   "cSkANHlW97g"
-  ],
-  "foto": "V-6nxzNXEZ0",
-  "pos": 50
- },
- {
-  "nome": "Martina Cordi",
-  "chi": "",
-  "video": [
-   "p5_SD88i4U4",
-   "AS4pmorKQOs",
-   "Kw9J5IqifQs"
-  ],
-  "foto": "AS4pmorKQOs",
-  "pos": 64
- },
- {
   "nome": "Samuele D'Onghia",
   "chi": "",
   "video": [
@@ -488,15 +443,31 @@
   "pos": 47
  },
  {
-  "nome": "Mirko Bordone",
+  "nome": "Leonardo Del Vecchio",
   "chi": "",
   "video": [
-   "5nKpnYT-wB8",
-   "H35QGhKtw34",
-   "zjNq7hcj92I"
+   "gh93jM8DnKA",
+   "tL9InMH_YQQ",
+   "RReZ01EwcHI",
+   "mMa_szIf1kw",
+   "os3ED4lh9ko",
+   "uqA4Jle82sI",
+   "Ss0e2XtnLe4",
+   "WkGRuHj1keQ"
   ],
-  "foto": "H35QGhKtw34",
+  "foto": "gh93jM8DnKA",
   "pos": 50
+ },
+ {
+  "nome": "Filiberto Signorello",
+  "chi": "",
+  "video": [
+   "4Yty-uZlQOE",
+   "R837ylOhhDg",
+   "VpBBgWObCEU"
+  ],
+  "foto": "4Yty-uZlQOE",
+  "pos": 53
  },
  {
   "nome": "Ruben Cantù Rajnoldi",
@@ -511,15 +482,37 @@
   "pos": 50
  },
  {
-  "nome": "Claudio Zagarini",
+  "nome": "ENT.TV",
   "chi": "",
   "video": [
-   "SIWqKjRlSmQ",
-   "dLylRTfYJ3Q",
-   "jC67TtiHtxE"
+   "miJc_-aUMz0",
+   "_rc1ZAqmz_M",
+   "lEFNwk8vdWI",
+   "UEqcSaQ-0Uc",
+   "sg2keJbACj4",
+   "VUWOONAfEFg"
   ],
-  "foto": "jC67TtiHtxE",
+  "foto": "VUWOONAfEFg",
+  "pos": 55
+ },
+ {
+  "nome": "Gabriele Savino",
+  "chi": "xPuro",
+  "video": [
+   "KXcZSbZCgy0"
+  ],
+  "foto": "KXcZSbZCgy0",
   "pos": 50
+ },
+ {
+  "nome": "Matteo Maggi",
+  "chi": "",
+  "video": [
+   "6kJH24qqUj4",
+   "5ENdeiHcyFo"
+  ],
+  "foto": "6kJH24qqUj4",
+  "pos": 45
  },
  {
   "nome": "Mauro Russo",
@@ -527,23 +520,18 @@
   "video": [
    "RDQhYoIoBtY",
    "AfP_6UvGJ0c",
-   "hxm2B2oEvZE",
-   "AAyr64NQPy8"
+   "hxm2B2oEvZE"
   ],
-  "foto": "hxm2B2oEvZE",
+  "foto": "RDQhYoIoBtY",
   "pos": 25
  },
  {
-  "nome": "Gaetano Morbioli",
+  "nome": "Claudio Zagarini",
   "chi": "",
   "video": [
-   "HRHO7iYvqE4",
-   "_N5gbGYi3lE",
-   "FhZC8RzFchU",
-   "IEq_Rb1QqRw",
-   "5JoAkNjmHHA"
+   "SIWqKjRlSmQ"
   ],
-  "foto": "HRHO7iYvqE4",
+  "foto": "SIWqKjRlSmQ",
   "pos": 50
  },
  {
