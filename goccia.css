@@ -408,14 +408,14 @@ svg.gc-s {
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
-  gap: 16px 22px;
-  padding: 8px 4px 10px;
+  gap: 18px 20px;
+  padding: 14px 4px 16px;
 }
 #gcc button {
   position: relative;
   flex: none;
-  width: min(25.5%, 92px);
-  aspect-ratio: 100/118;
+  width: min(28%, 102px);
+  aspect-ratio: 1;
   margin: 0;
   padding: 0;
   border: 0;
@@ -446,22 +446,18 @@ svg.gc-s {
 }
 #gcc .a {
   fill: var(--b);
-}
-#gcc .o {
-  display: none;
-}
-#gcc .l {
-  fill: none;
-  stroke: rgba(255, 255, 255, 0.72);
-  stroke-width: 5;
+  stroke: var(--b);
   stroke-linecap: round;
+}
+#gcc .a circle {
+  stroke: none;
 }
 #gcc span {
   position: absolute;
-  inset: 36% 9% 8%;
+  inset: 14%;
   display: grid;
   place-items: center;
-  font-size: min(17px, calc(172cqw / var(--n, 8)));
+  font-size: min(17px, calc(152cqw / var(--n, 8)));
   font-weight: 650;
   font-stretch: 75%;
   line-height: 1.02;
@@ -487,7 +483,7 @@ svg.gc-s {
   display: none;
 }
 #gcl:not(:empty) + #gcc button {
-  width: 78px;
+  width: 84px;
 }
 .gc-liq {
   position: absolute;
@@ -511,13 +507,13 @@ svg.gc-s {
 }
 @media (max-height: 620px) {
   #gcc {
-    gap: 10px 14px;
+    gap: 8px 14px;
   }
   #gcc button {
     width: min(28%, 86px);
   }
   #gcl:not(:empty) + #gcc button {
-    width: 68px;
+    width: 76px;
   }
   #gct {
     font-size: 21px;
