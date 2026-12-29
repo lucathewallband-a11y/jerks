@@ -114,7 +114,10 @@ window.DRPC = (() => {
         if (d.occ) return;
         d.occ = true;
         gira();
-        if (!(await C().cuore(d, d.m))) gira();
+        if (await C().cuore(d, d.m)) {
+        piaQ = 0;
+        if (!$("cmp").hidden) piaciuti();
+      } else gira();
         d.occ = false;
       });
       return b;
@@ -446,6 +449,7 @@ window.DRPC = (() => {
     else {
       box.replaceChildren();
       delete box.dataset.k;
+      /* si torna sul Diary: lì intanto può essere cambiato qualcosa */ if ($("tu").classList.contains("on")) diary();
     }
   };
   /* sta scrivendo o leggendo i commenti sotto al video: il prossimo non parte da solo */ const occupato = () => {
@@ -460,6 +464,30 @@ window.DRPC = (() => {
     RI = null,
     SC = null,
     vistoPrima = -1;
+  /* una riga dell'attività: chi (se non sono io), cosa ha fatto, il commento, il post. Toccandola si va al post */ const voce = (d, suo, cosa) => {
+    const p = window.DRPX.posto(d.k),
+      r = el("div", "cat" + (suo ? "" : " io")),
+      [a, n] = persona(d),
+      t = el("button", "cab"),
+      h = el("span", "cah");
+    h.append(suo ? n : "", el("span", "", cosa), el("time", "", C().ago(d.t)));
+    if (suo) {
+      /* il tasto grande apre il post, il nome non serve due volte */ const s = el("b", "", n.textContent);
+      n.replaceWith(s);
+      C()
+        .chi(d.u)
+        .then(q => (s.textContent = (q && q.n) || "Chi non c'è più"));
+    }
+    t.append(h, el("q", "", d.x), el("small", "", p ? p.t : "Il post non c'è più"));
+    t.disabled = !p;
+    t.addEventListener("click", () => {
+      /* si torna sul post, e si vedono subito i commenti */ delete CA[d.k];
+      p.apri();
+      if (d.k[0] !== "c") setTimeout(() => porta(d.k), 700);
+    });
+    r.append(a, t);
+    return r;
+  };
   const attivita = () => {
     const B = $("cma"),
       z = $("dp-commenti");
@@ -470,30 +498,8 @@ window.DRPC = (() => {
       L = [...(RI || []).map(d => [d, true]), ...(SC || []).map(d => [d, false])].filter(x => vero(x[0])).sort((a, b) => ora(b[0]) - ora(a[0]));
     if (!L.length) return void B.replaceChildren(el("p", "empty", "Qui trovi quello che scrivi e chi ti risponde. Apri un video e di' la tua."));
     const N = L.slice(0, diaryN).map(([d, suo]) => {
-      const p = window.DRPX.posto(d.k),
-        r = el("div", "cat" + (suo ? "" : " io")),
-        [a, n] = persona(d),
-        t = el("button", "cab"),
-        h = el("span", "cah"),
-        cosa = suo ? (d.r ? " ti ha risposto" : d.k[0] === "c" ? " sulla tua recensione" : " sul tuo articolo") : d.r ? "Hai risposto" : "Hai scritto";
-      h.append(suo ? n : "", el("span", "", cosa), el("time", "", C().ago(d.t)));
-      if (suo) {
-        /* il tasto grande apre il post, il nome non serve due volte */ const s = el("b", "", n.textContent);
-        n.replaceWith(s);
-        C()
-          .chi(d.u)
-          .then(q => (s.textContent = (q && q.n) || "Chi non c'è più"));
-      }
-      t.append(h, el("q", "", d.x));
-      const s = el("small", "", p ? p.t : "Il post non c'è più");
-      t.append(s);
-      t.disabled = !p;
-      t.addEventListener("click", () => {
-        /* si torna sul post, e si vedono subito i commenti */ delete CA[d.k];
-        p.apri();
-        if (d.k[0] !== "c") setTimeout(() => porta(d.k), 700);
-      });
-      r.append(a, t);
+      const cosa = suo ? (d.r ? " ti ha risposto" : d.k[0] === "c" ? " sulla tua recensione" : " sul tuo articolo") : d.r ? "Hai risposto" : "Hai scritto",
+        r = voce(d, suo, cosa);
       if (suo && ora(d) > vistoPrima) r.append(el("em", "", "Nuovo"));
       return r;
     });
@@ -507,6 +513,41 @@ window.DRPC = (() => {
     }
     B.replaceChildren(...N);
   };
+  /* i commenti a cui ho messo il cuore: chiusi, si leggono solo aprendoli, così il Diary resta leggero (Luca, 29 dic 2026) */ let piaQ = 0,
+    piaN = 6;
+  const piaciuti = async () => {
+    const B = $("cmp"),
+      io = C().io();
+    if (fresco(piaQ)) return;
+    piaQ = Date.now();
+    if (!B.firstChild) B.replaceChildren(el("p", "empty", "Un attimo…"));
+    const L = await C().piaciuti();
+    if (!dentro() || io !== C().io()) return;
+    if (!L) {
+      piaQ = 0;
+      return void B.replaceChildren(el("p", "empty", "Non si caricano. Chiudi e riprova."));
+    }
+    const V = L.filter(vero),
+      mostra = () => {
+        const N = V.slice(0, piaN).map(d => voce(d, true, ""));
+        if (V.length > piaN) {
+          const b = el("button", "sos", "Mostra altri");
+          b.addEventListener("click", () => {
+            piaN += 12;
+            mostra();
+          });
+          N.push(b);
+        }
+        B.replaceChildren(...(N.length ? N : [el("p", "empty", "Ancora niente. Metti un cuore a un commento e lo ritrovi qui.")]));
+      };
+    mostra();
+  };
+  const apriPia = si => {
+    $("cmp").hidden = !si;
+    $("cmu").setAttribute("aria-expanded", String(si));
+    if (si) piaciuti();
+  };
+  $("cmu").addEventListener("click", () => apriPia($("cmp").hidden));
   const porta = k => {
     const b = [...BOX].find(b => b.isConnected && b.dataset.k === k && b.id !== "cfog" && b.offsetHeight);
     if (b) b.scrollIntoView({ block: "start", behavior: matchMedia("(prefers-reduced-motion:reduce)").matches ? "auto" : "smooth" });
@@ -520,6 +561,7 @@ window.DRPC = (() => {
   const diary = async () => {
     if (!dentro()) return;
     attivita();
+    if (!$("cmp").hidden) piaciuti();
     if (fresco(diaryQ)) return;
     diaryQ = Date.now();
     const io = C().io(),
@@ -585,7 +627,10 @@ window.DRPC = (() => {
       Object.keys(NC).forEach(k => delete NC[k]);
       RI = SC = null;
       vistoPrima = -1;
-      diaryQ = 0;
+      diaryQ = piaQ = 0;
+      piaN = 6;
+      $("cmp").replaceChildren();
+      apriPia(false);
       $("cms").hidden = true;
       dropK = "";
       $("zcn").textContent = "";

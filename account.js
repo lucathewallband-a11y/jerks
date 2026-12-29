@@ -528,6 +528,16 @@ if (!FB) {
       b.update(doc(db, "commenti", d.id), { h: increment(si ? 1 : -1) });
       return arV(b.commit());
     },
+    /* gli ultimi a cui ho messo il cuore; quelli tolti nel frattempo non tornano */ piaciuti: async () => {
+      try {
+        const S = await getDocs(query(collection(db, "cuori"), where("u", "==", me.uid), limit(30))),
+          L = await Promise.all(S.docs.map(c => getDoc(doc(db, "commenti", c.data().c)).then(s => s.exists() && { id: s.id, ...s.data(), q: c.data().t })));
+        return L.filter(Boolean).sort((a, b) => b.q.toMillis() - a.q.toMillis());
+      } catch (e) {
+        console.warn("jerks cuori", e);
+        return null;
+      }
+    },
     conta: async k => {
       try {
         return (await getCountFromServer(cmQ("k", k, 300))).data().count;

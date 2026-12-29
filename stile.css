@@ -9674,6 +9674,7 @@ b.von {
 }
 /* Diary: l'attività, come messaggi appuntati */
 #cma,
+#cmp,
 #cms {
   display: grid;
   gap: 18px;
@@ -9685,6 +9686,37 @@ b.von {
   margin: 0;
   font-size: 17px;
 }
+#cmu {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 48px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font: 700 15px Archivo, system-ui, sans-serif;
+  text-align: left;
+}
+#cmu svg {
+  width: 18px;
+  height: 18px;
+  fill: currentColor;
+}
+#cmu i {
+  margin-left: auto;
+  font-size: 22px;
+  font-style: normal;
+  transition: rotate 0.2s;
+}
+#cmu[aria-expanded="true"] i {
+  rotate: 90deg;
+}
+#cmp:not([hidden]) {
+  margin-top: 12px;
+}
+#cmp > .sos,
 #cma > .sos {
   justify-self: start;
 }
