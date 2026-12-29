@@ -1415,6 +1415,7 @@ if (!FB) {
       R = soLista(soChiede),
       S = soLista(soAmico);
     $("sow").hidden = !soOn;
+    if (!soOn) window.zapAmici(null);
     $("sob").hidden = !R.length;
     $("sob").textContent = R.length > 9 ? "9+" : R.length || "";
     $("sob").setAttribute("aria-label", R.length === 1 ? "1 richiesta" : R.length + " richieste");
@@ -1435,8 +1436,59 @@ if (!FB) {
         return b;
       })
     );
+    window.zapAmici(L.map(({ i, p }) => ({ id: i, p })));
     if (!L.length) $("sol").innerHTML = '<p class="empty">Trova i tuoi amici e guarda cosa droppano.</p>';
   };
+  // Chi riapre il Diary dopo qualche minuto vede i drop di adesso, non quelli di quando è entrato.
+  let soQ = Date.now();
+  window.zapAmiciRileggi = () => {
+    if (!me || !soOn || Date.now() - soQ < 3e5) return;
+    soQ = Date.now();
+    [...soF.keys(), ...soD.keys()].forEach(i => delete avc[i]);
+    soDraw();
+  };
+  // Link al proprio Diary: "#u-CODICE". Lo apre solo chi è entrato, come tutti i Diary; chi non lo è trova prima l'accesso.
+  let uAtt = "";
+  const uLink = async () => {
+    const m = /^#u-([\w-]{6,128})$/.exec(location.hash);
+    if (m) {
+      uAtt = m[1];
+      /* così "Indietro" torna in Home e non riapre il link */ history.replaceState(null, "", "#home");
+      if (!me) {
+        location.hash = "#diary";
+        if (auth.currentUser === null) $("accm").textContent = "Entra per vedere il Diary del tuo amico e seguirlo.";
+      }
+    }
+    if (!uAtt || !me) return;
+    const id = uAtt;
+    uAtt = "";
+    try {
+      const s = await getDoc(doc(db, "profiles", id));
+      if (s.exists() && me) soApri(id, s.data());
+    } catch (e) {
+      console.warn("jerks link", e);
+    }
+  };
+  addEventListener("hashchange", uLink);
+  $("dsh").addEventListener("click", async e => {
+    if (!me) return;
+    const b = e.currentTarget,
+      url = new URL("./#u-" + me.uid, location.href).href,
+      text = "Il mio Diary su DRP. Seguimi e vedi cosa droppo.";
+    if (navigator.share) {
+      try {
+        await navigator.share({ title: "DRP", text, url });
+      } catch (_) {}
+      return;
+    }
+    try {
+      await navigator.clipboard.writeText(text + " " + url);
+      b.textContent = "Link copiato";
+      setTimeout(() => (b.textContent = "Condividi il tuo Diary"), 1800);
+    } catch (_) {
+      prompt("Copia il link", url);
+    }
+  });
   // Finestra: cerca per nickname (Firestore distingue le maiuscole, quindi si provano le grafie più comuni), oppure chi hai bloccato.
   const geCerca = async q => {
     const c = x => x.charAt(0).toUpperCase() + x.slice(1),
@@ -1501,6 +1553,7 @@ if (!FB) {
     clearTimeout(geT);
     geT = setTimeout(geDraw, 350);
   });
+  if (location.hash.startsWith("#u-")) uLink();
   getRedirectResult(auth).catch(() => {});
   $("gin").addEventListener("click", async () => {
     try {
@@ -1743,6 +1796,7 @@ if (!FB) {
     mt = 0;
     clearTimeout(dt);
     $("drw").hidden = !u;
+    window.zapDiary(u);
     const L = $("login");
     $("acc").hidden = !!u;
     $("gout").hidden = !u;
@@ -1796,6 +1850,7 @@ if (!FB) {
           saveSoon();
         }
         paint();
+        uLink();
         if (window.zapAp) {
           if (prof.ap && typeof prof.ap === "object") window.zapAp.set(prof.ap);
           else {

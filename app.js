@@ -3064,12 +3064,15 @@
     kcHo = d => KC.some(x => !x.x && kcK(x) === kcK(d)),
     /* mette o toglie; false se l'elenco è pieno */ kcSegna = (d, via) => {
       const n = via ? { g: d.g, a: d.a, x: 1 } : { g: d.g, a: d.a.slice(0, 60), c: (d.c || "").slice(0, 40), l: (d.l || "").slice(0, 60) };
+      /* rimettere un concerto già raccontato non cancella il racconto */ const o = !via && KC.find(x => !x.x && kcK(x) === kcK(n));
+      if (o && o.v) Object.assign(n, { r: o.r, v: o.v, w: o.w });
       n.t = Date.now();
       const vivi = [...KC.filter(x => !x.x && kcK(x) !== kcK(n)), n];
       if (!via && kcPieno(vivi)) return false;
       kcMetti(kcUnisci(KC, [n]));
       memo();
       drawKc();
+      drawDv();
       return true;
     },
     kcGiorno = g =>
@@ -3090,7 +3093,97 @@
         (pr.length ? `<h4>C'ero</h4><ul class="cnl">${pv.map(riga).join("")}</ul>` : "") +
         (pr.length > pv.length ? '<button type="button" class="catb" id="ktut">Mostra tutti ›</button>' : "")
       : '<p class="empty">Segna i concerti a cui vai e quelli a cui sei stato.</p>';
+    drawKr();
   };
+  /* "Raccontaci il tuo ultimo concerto" (Luca, 29 dic 2026): poche righe e tre voti da 1 a 5. L'ultimo raccontato sta in testa, tutti gli altri
+     sotto in "Ricordi dei concerti". Il racconto sta nel concerto stesso (r testo, v voti, w quando è stato scritto), quindi nell'account insieme
+     agli altri, e lo legge solo chi l'ha scritto. */
+  const KRMAX = 360,
+    KRV = ["Performance", "Organizzazione", "Location"],
+    krStelle = n => `<span class="krs" role="img" aria-label="${n} su 5">${"★".repeat(n)}<i>${"★".repeat(5 - n)}</i></span>`,
+    krL = () => KC.filter(d => !d.x && d.v).sort((a, b) => (b.w || 0) - (a.w || 0)),
+    krCarta = d => `<article class="krd"><b>${esc(d.a)}</b><span>${[+d.g.slice(8) + " " + MESI[+d.g.slice(5, 7) - 1] + " " + d.g.slice(0, 4), kcDove(d)].filter(Boolean).join(" · ")}</span><p>${esc(d.r || "")}</p><dl>${KRV.map((k, i) => `<div><dt>${k}</dt><dd>${krStelle(Math.min(5, Math.max(1, +d.v[i] || 1)))}</dd></div>`).join("")}</dl><button type="button" class="catb" data-kr="${esc(kcK(d))}" aria-label="Modifica ${esc(d.a)}">Modifica ›</button></article>`,
+    /* k = concerto da modificare, "" = uno nuovo, già compilato con l'ultimo a cui è stato e che non ha ancora raccontato */ krModulo = k => {
+      const d =
+        KC.find(x => !x.x && (k ? kcK(x) === k : false)) ||
+        (k ? null : KC.filter(x => !x.x && !x.v && x.g <= kcOggi()).sort((a, b) => b.g.localeCompare(a.g))[0]) ||
+        {};
+      return `<form class="krd" id="krf" data-k="${esc(k)}">${
+        k
+          ? `<b>${esc(d.a)}</b><span>${kcDove(d)}</span>`
+          : `<label>Artista<input id="kra1" class="sq" maxlength="60" autocomplete="off" required value="${esc(d.a || "")}"></label><div class="kr2"><label>Data<input id="kra2" class="sq" type="date" min="1950-01-01" max="${kcOggi()}" required value="${d.g || ""}"></label><label>Dove<input id="kra3" class="sq" maxlength="40" autocomplete="off" placeholder="Città o locale" value="${esc(d.c || "")}"></label></div>`
+      }<label>Com'è stato?<textarea id="krt" class="sq" rows="4" maxlength="${KRMAX}">${esc(d.r || "")}</textarea></label><small id="krc"></small>${KRV.map(
+        (n, i) =>
+          `<div class="krr" role="radiogroup" aria-label="${n}"><b>${n}</b><div class="krv">${[5, 4, 3, 2, 1].map(s => `<input type="radio" name="kv${i}" id="kv${i}${s}" value="${s}"${d.v && d.v[i] === s ? " checked" : ""}><label for="kv${i}${s}" aria-label="${s} su 5">★</label>`).join("")}</div></div>`
+      ).join("")}<p id="krp" role="status"></p><button type="submit" class="btn full">Salva</button>${krL().length ? '<button type="button" class="catb" id="krx">Annulla</button>' : ""}<small>Lo leggi solo tu.</small></form>`;
+    },
+    /* k: undefined = si ridisegna la pagina, null = chiudi il modulo, stringa = aprilo */ drawKr = k => {
+      const q = $("kra"),
+        f = $("krf"),
+        L = krL();
+      /* chi sta scrivendo non perde niente se la pagina si ridisegna */
+      if (
+        k === undefined &&
+        f &&
+        (f.contains(document.activeElement) || f.dataset.o || [...f.elements].some(e => (e.type === "radio" ? e.checked !== e.defaultChecked : "defaultValue" in e && e.value !== e.defaultValue)))
+      )
+        return;
+      const ap = typeof k === "string" ? k : L.length ? null : "",
+        altri = L.slice(1);
+      q.innerHTML =
+        `<h3 class="hand">${ap === null ? "Il tuo ultimo concerto" : ap ? "Modifica il ricordo" : "Raccontaci il tuo ultimo concerto"}</h3>` +
+        (ap === null ? krCarta(L[0]) + '<button type="button" class="btn full" id="krn">Racconta un altro concerto</button>' : krModulo(ap)) +
+        (altri.length
+          ? `<h3 class="hand">Ricordi dei concerti</h3><div class="krg">${(krTutti ? altri : altri.slice(0, 3)).map(krCarta).join("")}</div>` +
+            (altri.length > 3 && !krTutti ? '<button type="button" class="catb" id="krt3">Mostra tutti ›</button>' : "")
+          : "");
+      /* aperto apposta: resta finché non si salva o si annulla */ if (typeof k === "string") $("krf").dataset.o = 1;
+      krConta();
+    },
+    krConta = () => {
+      const x = $("krt");
+      if (x) $("krc").textContent = x.value.length + "/" + KRMAX;
+    };
+  let krTutti = false;
+  $("kra").addEventListener("input", () => {
+    krConta();
+    if ($("krp")) $("krp").textContent = "";
+  });
+  /* la barra in basso ricompare quando un campo perde il fuoco e finirebbe sotto al dito: stelle e tasti non lo tolgono */
+  $("kra").addEventListener("mousedown", e => e.target.closest(".krv, button") && e.preventDefault());
+  $("kra").addEventListener("click", e => {
+    const m = e.target.closest("[data-kr]");
+    if (m || e.target.closest("#krn")) {
+      drawKr(m ? m.dataset.kr : "");
+      $("kra").firstElementChild.scrollIntoView({ block: "start" });
+    } else if (e.target.closest("#krx")) drawKr(null);
+    else if (e.target.closest("#krt3")) {
+      krTutti = true;
+      drawKr();
+    }
+  });
+  $("kra").addEventListener("submit", e => {
+    e.preventDefault();
+    const k = e.target.dataset.k,
+      no = t => void ($("krp").textContent = t),
+      d = k ? KC.find(x => !x.x && kcK(x) === k) : { g: $("kra2").value, a: $("kra1").value.trim().slice(0, 60), c: $("kra3").value.trim().slice(0, 40) },
+      v = KRV.map((_, i) => +(e.target.querySelector(`[name=kv${i}]:checked`)?.value || 0));
+    if (!d || !kcOk(d) || !cnS(d.a).replace(/-/g, "")) return no("Servono artista e data.");
+    if (d.g > kcOggi()) return no("Questo deve ancora arrivare: raccontalo dopo.");
+    if (!v.every(Boolean)) return no("Mancano le stelle: dalle a tutte e tre.");
+    const o = KC.find(x => !x.x && kcK(x) === kcK(d));
+    if (!k && o && o.v) return no("Questo l'hai già raccontato: lo trovi nei ricordi.");
+    const t = Date.now(),
+      n = { ...o, ...d, r: $("krt").value.trim().slice(0, KRMAX), v, w: (o && o.w) || t, t };
+    if (kcPieno([...KC.filter(x => !x.x && x !== o), n])) return no("Non c'è più spazio: togli un vecchio concerto.");
+    kcMetti(kcUnisci(KC, [n]));
+    memo();
+    document.activeElement?.blur();
+    drawKr(null);
+    drawKc();
+    drawDv();
+    $("kra").firstElementChild.scrollIntoView({ block: "start" });
+  });
   const kcLista = () => {
     const q = cnS($("kq").value.trim()).replace(/^-|-$/g, ""),
       L = CN.filter(d => !q || cnS([d.a.artista, d.c, d.z || "", d.l || ""].join(" ")).includes(q));
@@ -3150,7 +3243,13 @@
     }
     const b = e.target.closest("[data-kc]"),
       d = b && KC.find(x => kcK(x) === b.dataset.kc);
-    if (d) kcSegna(d, true);
+    if (!d) return;
+    /* con un racconto dentro si chiede prima */ if (d.v && !b.classList.contains("si")) {
+      b.classList.add("si");
+      b.textContent = "Togli anche il ricordo?";
+      return;
+    }
+    kcSegna(d, true);
   });
   dati("concerti")
     .then(L => {
@@ -3434,7 +3533,17 @@
       h = "#diary";
     }
     if (h !== "#u") $("pub").classList.remove("on");
+    {
+      /* #diary/io apre il Diary su quella scheda */ const m = /^#diary\/(te|drop|carte|io|set)$/.exec(h);
+      if (m) {
+        dvVai(m[1], true);
+        dvK = true;
+        history.replaceState(null, "", "#diary");
+        h = "#diary";
+      }
+    }
     const tu = h === "#diary";
+    if (tu && !$("tu").classList.contains("on")) dvApri();
     $("tu").classList.toggle("on", tu);
     {
       if (h === "#mv") {
@@ -3873,7 +3982,10 @@
     /* tolto il drop entro i 20 minuti cade anche la puntata; dopo, la puntata resta */ dr = a.slice(0, 500);
     localStorage.setItem("jerks-dr", JSON.stringify(dr));
     syncDr();
-    if (cardF && $("tu").classList.contains("on")) drawDr();
+    if (cardF && $("tu").classList.contains("on")) {
+      drawDr();
+      drawDv();
+    }
   };
   window.zapDr = { get: () => dr.slice(), set: a => drSalva(a, 1), ora: drOra, carte: drCarte };
   let drT = 0,
@@ -4599,7 +4711,224 @@
     drawSong();
     drawDr();
     drawKc();
+    drawDv();
   };
+  /* IL DIARY COME PROFILO (Luca, 29 dic 2026: "farla diventare un profilo utente"). In cima chi sei, i tuoi numeri e il livello; sotto quattro
+     schede. Livello, serie e traguardi si calcolano solo da quello che l'utente sceglie (drop, artisti, concerti, amici), mai dai video guardati:
+     YouTube vieta di premiare chi guarda. Niente di nuovo da salvare: tutto viene da dati che stanno già nell'account. */
+  let dvS = "te",
+    dvK = false,
+    dvA = [];
+  const DVL = [
+    [0, "Nuovo in giro"],
+    [5, "Orecchio fino"],
+    [20, "Digger"],
+    [50, "Talent scout"],
+    [100, "Fuoriclasse"],
+    [250, "Leggenda"]
+  ];
+  const dvVai = (s, su) => {
+    dvS = s;
+    ["te", "drop", "carte", "io", "set"].forEach(k => ($("dp-" + k).hidden = k !== s));
+    $("dtb")
+      .querySelectorAll("button")
+      .forEach(b => {
+        const on = b.dataset.dv === s;
+        b.classList.toggle("on", on);
+        b.setAttribute("aria-selected", on);
+        b.tabIndex = on || (s === "set" && b.dataset.dv === "te") ? 0 : -1;
+      });
+    $("dset").classList.toggle("on", s === "set");
+    if (su) {
+      /* se le schede sono già attaccate in cima si riparte dall'inizio della nuova */ const y = $("dtb").offsetTop;
+      if ($("tu").scrollTop > y || s === "set") $("tu").scrollTop = y;
+    }
+  };
+  const dvApri = () => {
+    /* si riapre dov'eri, non nelle impostazioni; con #diary/... la scheda l'ha già scelta il link */
+    if (!dvK && dvS === "set") dvS = "te";
+    if (!dvK) dvVai(dvS);
+    dvK = false;
+    window.zapAmiciRileggi && window.zapAmiciRileggi();
+  };
+  const dvPezzi = () => [...new Set(dr.filter(x => x[10] === ":").map(x => x.slice(11)))],
+    /* settimane di fila con almeno un drop; quella in corso conta solo se c'è già */ dvSerie = () => {
+      const W = new Set(dr.filter(x => x[10] === ":").map(x => x.slice(0, 10))),
+        qui = W.has(drSett());
+      let s = qui ? drSett() : setPiu(drSett(), -7),
+        n = 0;
+      while (W.has(s)) {
+        n++;
+        s = setPiu(s, -7);
+      }
+      return { n, qui };
+    },
+    dvGen = v => (v[10] === "Indietano" || v[19] ? "Lava Music" : v[10]),
+    dvConta = L => {
+      const m = new Map();
+      L.filter(Boolean).forEach(x => m.set(x, (m.get(x) || 0) + 1));
+      return [...m].sort((a, b) => b[1] - a[1]);
+    },
+    dvGiorni = g => Math.round((Date.parse(g + "T12:00") - Date.parse(kcOggi() + "T12:00")) / 864e5),
+    dvTra = g => {
+      const n = dvGiorni(g);
+      return n === 0 ? "Oggi" : n === 1 ? "Domani" : n < 0 ? (n === -1 ? "Ieri" : -n + " giorni fa") : "Tra " + n + " giorni";
+    };
+  const dvLivello = () => {
+    const n = dvPezzi().length,
+      i = DVL.findLastIndex(x => n >= x[0]),
+      p = DVL[i + 1],
+      s = dvSerie(),
+      da = DVL[i][0];
+    $("dsd").textContent = n;
+    $("dsdl").textContent = n === 1 ? "droppato" : "droppati";
+    $("dsg").textContent = mieOro().length;
+    $("dlv").innerHTML =
+      `<div class="dlr"><b>${DVL[i][1]}</b><span>${p ? `${p[0] - n === 1 ? "Un drop" : p[0] - n + " drop"} e sei ${p[1]}` : "Più su non si va"}</span></div>` +
+      `<div class="dlb" role="img" aria-label="Livello ${i + 1} di ${DVL.length}"><i style="width:${p ? Math.max(3, Math.round(((n - da) / (p[0] - da)) * 100)) : 100}%"></i></div>` +
+      (s.n > 1 || (s.n && !s.qui)
+        ? `<p>${s.n === 1 ? "Hai droppato la settimana scorsa." : `Droppi da ${s.n} settimane di fila.`}${s.qui ? "" : " Questa è ancora vuota."}</p>`
+        : "");
+  };
+  const dvNov = () => {
+    const N = [],
+      oggi = kcOggi(),
+      miei = new Set(dvPezzi()),
+      riga = (h, im, t, s, q, nuovo) =>
+        `<a class="dn" href="${h}"${/^https/.test(h) ? ` data-id="${q}"` : ""}><span class="dni">${im}</span><span class="dnt"><b>${esc(t)}</b><span>${esc(s)}</span></span>${nuovo ? "<em>Nuovo</em>" : ""}</a>`;
+    /* i concerti segnati, nelle due settimane prima */
+    KC.filter(d => !d.x && d.g >= oggi && dvGiorni(d.g) < 15)
+      .sort((a, b) => a.g.localeCompare(b.g))
+      .slice(0, 2)
+      .forEach(d => {
+        const c = CNA.find(a => a.s === cnS(d.a));
+        N.push([0, riga(c ? "#concerti/artisti/" + c.s : "#diary/io", c ? cnImg(c) : "", dvTra(d.g) + " vai a sentire " + d.a, [d.c, d.l].filter(Boolean).join(" · "))]);
+      });
+    /* cosa droppano gli amici: un pezzo a testa, il più piaciuto, meglio se non l'hai già droppato */
+    dvA.forEach(a => {
+      const L = drVid(drOra(a.p.dr)),
+        v = L.find(v => !miei.has(v[0])) || L[0];
+      if (v)
+        N.push([
+          1,
+          riga(yt(v[0]), thumb(v[0]), (a.p.n || "Un amico") + " ha droppato " + v[1], v[2] + (L.length > 1 ? ` · e ${L.length === 2 ? "un altro" : "altri " + (L.length - 1)}` : ""), v[0])
+        ]);
+    });
+    /* uscite dei tuoi artisti: quelli scelti, più quelli che hai droppato almeno due volte */
+    const suoi = new Set([
+        ...alb,
+        ...dvConta(dvPezzi().map(byId).filter(Boolean).flatMap(nomiV))
+          .filter(x => x[1] > 1)
+          .map(x => x[0])
+      ]),
+      visti = new Set();
+    DV.filter(v => (v[5] === "mv" || v[5] === "live" || v[5] === "sanremo") && dvGiorni(v[15]) > -15 && nomiV(v).some(n => suoi.has(n)))
+      .sort((a, b) => b[15].localeCompare(a[15]) || piu(a, b))
+      .forEach(v => {
+        const n = nomiV(v).find(n => suoi.has(n));
+        if (visti.has(n) || visti.size > 5) return;
+        visti.add(n);
+        N.push([2, riga(yt(v[0]), thumb(v[0]), v[2] + " – " + v[1], dvGiorni(v[15]) ? "Uscito " + dvTra(v[15]).toLowerCase() : "Uscito oggi", v[0], dvGiorni(v[15]) > -3)]);
+      });
+    /* date dei tuoi artisti che non hai segnato */
+    const date = new Set();
+    CN.filter(d => alb.includes(d.a.artista) && d.g >= oggi && dvGiorni(d.g) < 61 && !d.x && !KC.some(k => !k.x && k.g >= oggi && cnS(k.a) === d.a.s)).forEach(d => {
+      if (date.has(d.a) || date.size > 1) return;
+      date.add(d.a);
+      N.push([3, riga("#concerti/artisti/" + d.a.s, cnImg(d.a), d.a.artista + " suona a " + d.c, dvTra(d.g) + (d.l ? " · " + d.l : ""))]);
+    });
+    const g = GDMAX - punti(drSett()).length;
+    if (drOra(dr).length && g > 0 && !$("drw").hidden)
+      N.push([4, riga("#diary/drop", GOC, g === 1 ? "Hai ancora un Gold Drop" : `Hai ancora ${g} Gold Drop`, "Punta su un pezzo della tua settimana. Vale fino a giovedì.")]);
+    $("dnl").innerHTML =
+      N.sort((a, b) => a[0] - b[0])
+        .slice(0, 10)
+        .map(x => x[1])
+        .join("") +
+      (alb.length < 3
+        ? `<button type="button" class="dn" data-add="1"><span class="dni">${GOC}</span><span class="dnt"><b>Scegli i tuoi artisti</b><span>Quando esce qualcosa di loro lo trovi qui.</span></span></button>`
+        : N.length
+          ? ""
+          : '<p class="empty">Per ora tutto tranquillo. Il venerdì è giorno di uscite.</p>');
+  };
+  const dvSuono = () => {
+    const D = dvPezzi().map(byId).filter(Boolean),
+      F = fav.map(byId).filter(Boolean),
+      L = [...new Set([...D, ...F])],
+      G = dvConta(L.map(dvGen)).slice(0, 4),
+      tot = G.reduce((a, x) => a + x[1], 0),
+      A = dvConta(D.flatMap(nomiV)).slice(0, 3);
+    $("dgu").innerHTML =
+      L.length < 5
+        ? '<p class="empty">Droppa o salva cinque pezzi e qui esce il tuo suono.</p>'
+        : `<div class="dgs">${G.map(([g, n]) => `<div><span>${esc(g)}</span><i><u style="width:${Math.max(4, Math.round((n / G[0][1]) * 100))}%"></u></i><b>${Math.round((n / tot) * 100)}%</b></div>`).join("")}</div>` +
+          (A.length > 1 && A[0][1] > 1 ? `<p class="dga">Droppi soprattutto <b>${A.map(x => esc(x[0])).join(", ")}</b>.</p>` : "");
+  };
+  const dvTrag = () => {
+    const n = dvPezzi().length,
+      gen = new Set(dvPezzi().map(byId).filter(Boolean).map(dvGen)).size,
+      T = [
+        ["Primo drop", n, 1, "Droppa un pezzo"],
+        ["Dieci su dieci", n, 10, "Droppa 10 pezzi"],
+        ["Cinquantino", n, 50, "Droppa 50 pezzi"],
+        ["Costante", dvSerie().n, 4, "Droppa per 4 settimane di fila"],
+        ["Onnivoro", gen, 5, "Droppa 5 generi diversi"],
+        ["Ci avevo visto giusto", mieOro().length, 1, "Vinci una Gold Card"],
+        ["La mia gente", alb.length, 5, "Scegli 5 artisti preferiti"],
+        ["In buona compagnia", dvA.length, 3, "Fatti 3 amici su DRP"],
+        ["Sotto palco", krL().length, 1, "Racconta un concerto"]
+      ].sort((a, b) => (b[1] >= b[2]) - (a[1] >= a[2])),
+      k = T.filter(x => x[1] >= x[2]).length;
+    $("dtn").textContent = k + "/" + T.length;
+    $("dtr").innerHTML = T.map(
+      ([t, x, y, c]) =>
+        `<li class="${x >= y ? "si" : ""}"><i aria-hidden="true">${x >= y ? GOC : ""}</i><div><b>${t}</b><span>${c}</span></div><em>${x >= y ? "Fatto" : y > 1 ? x + "/" + y : ""}</em></li>`
+    ).join("");
+  };
+  const drawDv = () => {
+    if (!cardF || !$("tu").classList.contains("on")) return;
+    dvLivello();
+    dvNov();
+    dvSuono();
+    dvTrag();
+    const dentro = !$("drw").hidden;
+    $("ddv").hidden = dentro;
+    $("dsv").hidden = $("dsh").hidden = !dentro;
+    $("dsv").hidden = dentro;
+  };
+  let dvU = false;
+  /* chi esce non lascia a metà un racconto sullo schermo di chi entra dopo */ window.zapDiary = u => {
+    if (dvU && !u) drawKr(null);
+    dvU = !!u;
+    drawDv();
+  };
+  /* gli amici li porta account.js: [{id, p: profilo}], null se non è entrato nessuno */
+  window.zapAmici = L => {
+    dvA = L || [];
+    $("dsa").hidden = !L;
+    $("dsan").textContent = dvA.length;
+    $("dsal").textContent = dvA.length === 1 ? "amico" : "amici";
+    drawDv();
+  };
+  $("tu").addEventListener("click", e => {
+    const b = e.target.closest("[data-dv]");
+    if (b) dvVai(b.dataset.dv, true);
+  });
+  $("dtb").addEventListener("keydown", e => {
+    const T = [...$("dtb").children],
+      i = T.indexOf(e.target),
+      n = { ArrowRight: i + 1, ArrowLeft: i - 1 }[e.key];
+    if (n == null) return;
+    e.preventDefault();
+    const b = T[(n + T.length) % T.length];
+    dvVai(b.dataset.dv, true);
+    b.focus();
+  });
+  $("dset").addEventListener("click", () => dvVai(dvS === "set" ? "te" : "set", true));
+  $("dsx").addEventListener("click", () => {
+    dvVai("te");
+    $("tu").scrollTop = 0;
+  });
   let alb = [];
   try {
     alb = JSON.parse(localStorage.getItem("jerks-al") || "[]");
@@ -4672,6 +5001,7 @@
     alb = a.slice(0, 20);
     localStorage.setItem("jerks-al", JSON.stringify(alb));
     drawAlb();
+    drawDv();
     if (!quiet) daSalvare("al");
     if (!quiet && window.zapAlbumChanged) window.zapAlbumChanged(alb);
   };
