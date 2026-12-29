@@ -329,7 +329,7 @@
     [/curiosit|gossip|aneddot|pettegolezz/, () => X.enterDrop("#curiosity"), "Gli artisti quando non cantano."],
     [/\bcontest\b|give ?away|concors[oi]\b|\bin palio\b|estrazion/, () => vai("#contest"), "Quello che c'è in palio sta qui. Dura venti giorni, poi si chiude."],
     [/magazine|recension|articol|archivio storico|critica/, () => vai("#magazine"), "Drop Magazine: chi manca da troppo e chi ha lasciato il segno."],
-    [/under ?(30|trenta)|sotto i (30|trenta)/, () => vai("#under30"), "Sotto i trenta e già certificati."],
+    [/under ?(25|venticinque)|sotto i (25|venticinque)/, () => vai("#under25"), "Sotto i venticinque e già certificati."],
     [/nuove proposte|emergent|sconosciut|esordient/, () => vai("#nuove"), "Segnati i nomi adesso, poi dici che li conoscevi prima."],
     [
       /\b(uscit[aeio]|uscite|esce|escono|novita|droppat[aeio]?)\b.*\b(oggi|ieri|stanotte)\b|\boggi\b.*\b(uscit[aeio]|esce|novita)\b|\b(uscit[aeio]|esce|escono|novita)\b.*\bsettimana\b|\bsettimana\b.*\b(uscit[aeio]|esce|novita)\b|36 ore|ultime ore|ultimi (7|sette) giorni/,
