@@ -5057,8 +5057,8 @@
   const ytDi = () => {
     const on = ytAtt();
     $("ytp").classList.toggle("on", on);
-    $("ytpt").textContent = on ? "Modalità Premium attiva" : "Migliora la tua esperienza con DRP collegando il tuo YouTube Premium";
-    $("ytpb").textContent = on ? "Gestisci" : "Scopri come";
+    $("ytpt").textContent = on ? "Modalità Premium" : "Migliora la tua esperienza con DRP";
+    $("ytpb").textContent = on ? "Attiva" : "collegando il tuo YouTube Premium";
     $("ytft").textContent = on ? "Modalità Premium attiva" : "Utilizza al meglio DRP collegando il tuo account YouTube Premium";
     $("ytpd").textContent = YTM ? "I tuoi video su DRP, senza pubblicità." : "I video che tocchi si aprono su YouTube, senza pubblicità.";
     $("ytpa").textContent = on ? "Disattiva" : "Attiva";
