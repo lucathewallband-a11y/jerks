@@ -384,7 +384,7 @@
     [/drop ?punk|drp ?punk/, () => X.enterDrop("#punk"), ""],
     [
       /appena droppat|novita|nuov[ei] uscit|appena uscit|ultime uscite|\bnuov[aie]\b|cosa c e di nuovo|freschi/,
-      () => vai("#s-new"),
+      () => vai("#s-settimana"),
       "Ancora caldi."
     ],
     [
@@ -1855,13 +1855,6 @@
       [
         ["Gli artisti preferiti", "artisti preferiti"],
         ["Le Gold Drop", "cosa sono le gold drop", 1]
-      ]
-    ],
-    "#s-new": [
-      "Troppa roba? Scelgo io.",
-      [
-        ["Nuovi per me", "novita per me"],
-        ["Nuovi e nascosti", "nuovi con poche views", 1]
       ]
     ],
     "#s-settimana": ["Ti dico quali non perderti.", [["Quelli per me", "usciti questa settimana per me"]]],
