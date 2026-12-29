@@ -87,7 +87,7 @@ I pesi sono tutti in cima a [`gusti.js`](gusti.js), in `PESI`. L'ispirazione è 
 | `contest.json` | Contest e giveaway (pagina `#contest`). `[]` = nessuno attivo. Campi scritti in `app.js`, sopra a `ctNotte` |
 | `curiosity.json` | DROP CURIOSITY e pagina `#curiosity-tutte`: clip sugli artisti, non sui brani, fino a 4 anni fa. Restano fuori da DROP normale, classifiche, gusti e ricerca. Le nuove le aggiunge `aggiorna/curiosity.py`; si può correggere a mano |
 | `concerti.json`, `v/` | Generati dai workflow, non modificarli a mano |
-| altri `.json` | Sezioni curate a mano: registi, magazine, Under 30, trap, shop... |
+| altri `.json` | Sezioni curate a mano: registi, magazine, Under 25, trap, shop... |
 | `aggiorna/` | Gli script dei workflow |
 
 | Script | Cosa |

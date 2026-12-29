@@ -7,7 +7,7 @@
     DV = [],
     /* CZ = clip di DROP CURIOSITY, DZ = DV + CZ: solo il motore del DROP legge DZ, così le clip non entrano in classifiche, gusti, ricerca e DROP normale */ CZ = [],
     DZ = [],
-    U30 = [],
+    U25 = [],
     NUO = [];
   /* VA = solo Archivio (Luca, 25 dic 2026: "in archivio buttaci tutto"): chi ha compiuto 48 anni. Si vede nella pagina Archivio e nella ricerca, mai in Home o DROP. VN = i pezzi che stanno SOLO in Drop Lava (soloLava). DV = quello che possono suonare i DROP: V e in coda VN, stessi posti di V */ const byId =
     id => DV.find(v => v[0] === id) || VA.find(v => v[0] === id);
@@ -340,7 +340,7 @@
   Promise.all([
     dati("catalogo"),
     dati("banner").catch(() => []),
-    dati("under30").catch(() => []),
+    dati("under25").catch(() => []),
     dati("nuove").catch(() => []),
     naP,
     indP,
@@ -357,7 +357,7 @@
         if (o) ORA[idOf(x.link)] = o;
         if (/^\d{4}(-\d\d){0,2}$/.test(x.ritorno || "")) RIT[idOf(x.link)] = [x.ritorno, x.torna || ""];
       });
-      U30 = Array.isArray(m) ? m : [];
+      U25 = Array.isArray(m) ? m : [];
       B = Array.isArray(b) ? b : [];
       {
         const riga = x => [
@@ -691,7 +691,7 @@
       el.hidden = false;
     };
   /* In Home un video sta in una fila sola (Luca, 29 dic 2026: "ridondanti"): ogni fila salta quelli già usciti nelle file sopra, nell'ordine di CASA. Se ne resterebbero meno di 10 si vede com'è. Nelle pagine "Vedi tutto" ci sono sempre tutti. */
-  const CASA = ["sette", "t10", "mese", "livemese", "u30", "nuo", "trap", "mv", "live", "story", "talk"],
+  const CASA = ["sette", "t10", "mese", "livemese", "u25", "nuo", "trap", "mv", "live", "story", "talk"],
     inCasa = {};
   const nuoviIn = (k, L) => {
     const S = new Set(CASA.slice(0, CASA.indexOf(k)).flatMap(x => inCasa[x] || [])),
@@ -744,16 +744,16 @@
         $("dgr").innerHTML = `<div class="dgt">${t + t}</div>`;
       }
     }
-    /* "Under 30" (Luca, 25 dic 2026, al posto di "Mica di Milano"): under30.json = [{artista, nato, fimi, id}]. Dentro chi ha meno di 30 anni e un disco certificato FIMI nel 2026; fimi = la certificazione più alta dell'anno. L'età sta sotto al nome (niente numeroni, Luca): a 30 anni escono da soli. "nato" col solo anno conta da metà anno. Se il video scade prende il più visto dell'artista. */
+    /* "Under 25" (Luca, 29 dic 2026, al posto di "Under 30"): under25.json = [{artista, nato, fimi, id}]. Dentro chi ha meno di 25 anni e un disco certificato FIMI nel 2026; fimi = la certificazione più alta dell'anno. L'età sta sotto al nome (niente numeroni, Luca): a 25 anni escono da soli. "nato" col solo anno conta da metà anno. Se il video scade prende il più visto dell'artista. */
     const anni = n => {
       const [y, m = 7, d = 1] = n.split("-").map(Number),
         o = new Date();
       return o.getFullYear() - y - (o.getMonth() + 1 < m || (o.getMonth() + 1 === m && o.getDate() < d) ? 1 : 0);
     };
-    const drawU30 = () => {
-      const el = $("u30"),
+    const drawU25 = () => {
+      const el = $("u25"),
         G = girati(V).filter(v => v[5] !== "short"),
-        L = U30.filter(m => anni(m.nato) < 30)
+        L = U25.filter(m => anni(m.nato) < 25)
           .map(m => {
             const v =
               G.find(v => v[0] === m.id) ||
@@ -770,16 +770,16 @@
         ({ v, artista, nato, fimi }) =>
           `<a class="t1" href="${yt(v[0])}" data-id="${v[0]}"><div class="b"><div class="im">${thumb(v[0])}<span class="ago">${esc(fimi)}</span><span class="du">${v[4]}</span></div><h3>${esc(artista)}</h3><div class="m">${anni(nato)} anni · ${esc(v[1])}</div>${cont(v, "<br>")}</div></a>`
       );
-      inCasa.u30 = L.slice(0, FILA).map(m => m.v[0]);
+      inCasa.u25 = L.slice(0, FILA).map(m => m.v[0]);
       $("u3grid").innerHTML = C.join("");
-      el.innerHTML = capo("Under 30", "#under30") + `<div class="t10r">${C.slice(0, FILA).join("")}${fin("#under30", "t1", "im")}</div>`;
+      el.innerHTML = capo("Under 25", "#under25") + `<div class="t10r">${C.slice(0, FILA).join("")}${fin("#under25", "t1", "im")}</div>`;
       el.hidden = false;
     };
-    /* "Nuove proposte" (Luca, 25 dic 2026): nuove.json = [{artista, id, fonte}]. Artisti emergenti segnalati nell'anno (Spotify RADAR, Rockit CBCR, finalisti di Sanremo Giovani...), un video a testa; "fonte" non si vede nell'app. Chi è già in Under 30 resta solo lì. Se il video scade prende il più visto dell'artista. */
+    /* "Nuove proposte" (Luca, 25 dic 2026): nuove.json = [{artista, id, fonte}]. Artisti emergenti segnalati nell'anno (Spotify RADAR, Rockit CBCR, finalisti di Sanremo Giovani...), un video a testa; "fonte" non si vede nell'app. Chi è già in Under 25 resta solo lì. Se il video scade prende il più visto dell'artista. */
     const drawNuo = () => {
       const el = $("nuo"),
         G = girati(V).filter(v => vm(v)),
-        L = NUO.filter(m => !U30.some(u => u.artista === m.artista))
+        L = NUO.filter(m => !U25.some(u => u.artista === m.artista))
           .map(m => {
             const v = G.find(v => v[0] === m.id) || G.filter(v => v[2].split(/, | & /).includes(m.artista)).sort(piu)[0];
             return v && { artista: m.artista, v };
@@ -902,7 +902,7 @@
     drawSette();
     drawLast();
     drawLiveM();
-    drawU30();
+    drawU25();
     drawNuo();
     drawCW();
     const COL = {
@@ -3477,7 +3477,7 @@
       if (np && !$("nup").classList.contains("on")) $("nup").scrollTop = 0;
       $("nup").classList.toggle("on", np);
     }
-    ["top50:t5p", "under30:u3p", "droppati:dpp", "mieidrop:mdp", "curiosity-tutte:cup"].forEach(x => {
+    ["top50:t5p", "under25:u3p", "droppati:dpp", "mieidrop:mdp", "curiosity-tutte:cup"].forEach(x => {
       const [a, i] = x.split(":"),
         o = h === "#" + a;
       if (o && a === "mieidrop") drawMiei();
@@ -3545,7 +3545,7 @@
         h.startsWith("#concerti") ||
         h === "#registi" ||
         h === "#nuove" ||
-        h === "#under30" ||
+        h === "#under25" ||
         h === "#top50" ||
         h === "#droppati" ||
         h === "#merch" ||
@@ -3564,7 +3564,7 @@
         h.startsWith("#concerti") ||
         h === "#registi" ||
         h === "#nuove" ||
-        h === "#under30" ||
+        h === "#under25" ||
         h === "#top50" ||
         h === "#droppati" ||
         h === "#merch"

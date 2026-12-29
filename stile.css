@@ -2814,7 +2814,7 @@ body.zapping .wrap svg * {
 .t1.ten .n {
   width: 116px;
 }
-#u30 .t1,
+#u25 .t1,
 #nuo .t1 {
   flex-basis: min(62%, 280px);
 }
@@ -4075,7 +4075,7 @@ nav.tab a.on .gr {
 #feat .rowh,
 #livm .rowh,
 #con .rowh,
-#u30 .rowh,
+#u25 .rowh,
 #apd .rowh,
 #apk .rowh,
 #apn .rowh {
@@ -4085,7 +4085,7 @@ nav.tab a.on .gr {
 #feat .rowh h2,
 #livm .rowh h2,
 #con .rowh h2,
-#u30 .rowh h2,
+#u25 .rowh h2,
 #apd .rowh h2,
 #apk .rowh h2,
 #apn .rowh h2 {
