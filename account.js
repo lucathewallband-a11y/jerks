@@ -703,19 +703,64 @@ if (!FB) {
   };
   /* Dona una carta (Luca, 29 dic 2026): solo l'account di DRP, solo a chi è tra i suoi amici, quante ne vuole. "doni/{chi riceve}_{video}" = {u,a,i,t}. Le regole Firestore controllano le stesse cose. */
   let doPub = [],
-    doC = null;
-  const doDraw = () => {
-    const ha = new Set([...(oroU.get(pick) || []), ...doPub].map(c => c.a));
-    $("dol").innerHTML = window.zapOro.scelta($("doq").value, ha) || '<p class="mvno">Nessuna carta con questo nome.</p>';
+    doC = null,
+    doU = null /* a chi: null = si sta scegliendo l'amico */,
+    doHa = [] /* le carte donate che ha già */,
+    doAm = [];
+  const doPrep = t => {
     doC = null;
     $("dov").hidden = true;
-  };
-  const doApri = () => {
-    $("dot").textContent = "Dona una carta a " + $("pname").textContent;
+    $("dot").textContent = t;
     $("doq").value = "";
+    $("doq").placeholder = doU ? "Cerca una carta" : "Cerca un amico";
+    $("doq").setAttribute("aria-label", $("doq").placeholder);
+    $("dob").hidden = !doU || !doAm.length;
+  };
+  const doDraw = () => {
+    const q = $("doq").value.trim().toLowerCase();
+    doC = null;
+    $("dov").hidden = true;
+    $("dol").classList.toggle("am", !doU);
+    if (!doU) {
+      const L = doAm.filter(([, p]) => (p.n || "Drop").toLowerCase().includes(q));
+      $("dol").replaceChildren(
+        ...L.map(([i, p]) => {
+          const r = soRiga(i, p),
+            b = r.querySelector("button").cloneNode(true);
+          b.addEventListener("click", () => doCarte(i, p.n || "Drop"));
+          r.replaceChildren(b);
+          return r;
+        })
+      );
+      if (!L.length) $("dol").innerHTML = '<p class="mvno">Nessun amico con questo nome.</p>';
+      return;
+    }
+    const ha = new Set([...(oroU.get(doU) || []), ...doHa].map(c => c.a));
+    $("dol").innerHTML = window.zapOro.scelta($("doq").value, ha) || '<p class="mvno">Nessuna carta con questo nome.</p>';
+  };
+  const doCarte = async (u, n) => {
+    doU = u;
+    doHa = [];
+    doPrep("Dona una carta a " + n);
+    doDraw();
+    $("dona").hidden = false;
+    try {
+      const D = (await getDocs(query(collection(db, "doni"), where("u", "==", u)))).docs.map(d => d.data());
+      if (doU !== u) return;
+      doHa = D;
+      if (!doC) doDraw();
+    } catch (_) {}
+  };
+  const doAmici = async () => {
+    doU = null;
+    doAm = await soProf(soLista(soAmico));
+    doAm.sort((a, b) => (a[1].n || "").localeCompare(b[1].n || ""));
+    doPrep("A chi la doni?");
     doDraw();
     $("dona").hidden = false;
   };
+  $("dog").addEventListener("click", doAmici);
+  $("dob").addEventListener("click", doAmici);
   $("doq").addEventListener("input", doDraw);
   $("dol").addEventListener("click", e => {
     const b = e.target.closest("[data-dona]");
@@ -730,7 +775,7 @@ if (!FB) {
   });
   $("dov").addEventListener("click", async () => {
     const c = doC,
-      u = pick;
+      u = doU;
     if (!c || !me || !u) return;
     const b = $("dov");
     b.disabled = true;
@@ -738,7 +783,8 @@ if (!FB) {
     try {
       await setDoc(doc(db, "doni", u + "_" + c.i), { u, a: c.a, i: c.i, t: serverTimestamp() });
       navigator.vibrate && navigator.vibrate([20, 60, 60]);
-      if (pick === u) {
+      if (doU === u) doHa = [...doHa, c];
+      if (pick === u && $("pub").classList.contains("on")) {
         doPub = [...doPub, c];
         window.zapOro.mostra(oroU.get(u), doPub);
       }
@@ -1586,7 +1632,10 @@ if (!FB) {
       g.type = "button";
       g.className = "sos dono";
       g.textContent = "Dona una carta";
-      g.addEventListener("click", doApri);
+      g.addEventListener("click", () => {
+        doAm = [];
+        doCarte(id, $("pname").textContent);
+      });
       D.appendChild(g);
     }
     p.setAttribute("role", "status");
@@ -1647,6 +1696,7 @@ if (!FB) {
     sobDraw();
     if (!R.length) $("sor").hidden = true;
     $("sov").hidden = !soB.size;
+    $("dog").hidden = !me || me.uid !== FOND || !S.length;
     if ($("pub").classList.contains("on")) soPub();
     if (!$("gente").hidden) geDraw();
     if (!soOn) return;
@@ -2141,6 +2191,8 @@ if (!FB) {
           if (n.length < 2) n = "Drop" + Math.floor(1000 + Math.random() * 9000);
           prof = { n };
           await setDoc(doc(db, "profiles", u.uid), prof);
+          /* chi si iscrive diventa subito amico di Luca (Luca, 29 dic 2026); può smettere quando vuole */
+          if (u.uid !== FOND) setDoc(soId(u.uid, FOND), { f: u.uid, o: FOND, s: 1, t: serverTimestamp() }).catch(() => {});
         }
         const pd = us === u.uid ? (localStorage.getItem("jerks-pd") || "").split(",").map(x => x.split(":")[0]) : [];
         if (pd.includes("al")) prof.al = window.zapAlbum.get();
