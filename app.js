@@ -857,15 +857,15 @@
         drawNews();
       }
     }, 6e5);
-    // "Usciti questo mese" (Luca): SOLO videoclip ufficiali girati, ultimi 30 giorni, dal più al meno piaciuto su YouTube (Luca, 25 dic 2026): i primi in Home, tutti in #s-mese. Se non è uscito niente la fila sparisce.
+    // "Novità" (Luca, 29 dic 2026; prima era "Usciti questo mese", 30 giorni): SOLO videoclip ufficiali girati, ultimi 3 mesi, dal più al meno piaciuto su YouTube (Luca, 25 dic 2026): i primi in Home, tutti in #s-mese. Se non è uscito niente la fila sparisce.
     const daysOut = u => {
         const n = new Date();
         return dayN(n.getFullYear(), n.getMonth() + 1, n.getDate()) - dayN(+u.slice(0, 4), +u.slice(5, 7), +u.slice(8));
       },
-      outTxt = n => (n === 0 ? "oggi" : n === 1 ? "ieri" : n + " giorni fa");
-    const delMese = v => v[5] === "mv" && !v[17] && daysOut(v[15]) >= 0 && daysOut(v[15]) <= 30;
+      outTxt = n => (n === 0 ? "oggi" : n === 1 ? "ieri" : n <= 30 ? n + " giorni fa" : n < 60 ? "1 mese fa" : Math.floor(n / 30) + " mesi fa");
+    const novita = v => v[5] === "mv" && !v[17] && daysOut(v[15]) >= 0 && daysOut(v[15]) <= 92;
     const drawLast = () => {
-      const L = V.filter(delMese).sort(piu);
+      const L = V.filter(novita).sort(piu);
       const el = $("feat");
       if (!L.length) {
         el.hidden = true;
@@ -874,7 +874,7 @@
       el.hidden = false;
       el.className = "mo";
       el.innerHTML =
-        capo("Usciti questo mese", "#s-mese") +
+        capo("Novità", "#s-mese") +
         `<div class="mor">${nuoviIn("mese", L)
           .map(
             v =>
@@ -882,7 +882,7 @@
           )
           .join("")}${fin("#s-mese", "mc", "im")}</div>`;
     };
-    /* "Live di questo mese" (Luca, 28 dic 2026): i live usciti negli ultimi 30 giorni, per mi piace, sotto "Usciti questo mese". Poi restano in "Archivio live" fino a un anno. Senza live la fila sparisce. */
+    /* "Live di questo mese" (Luca, 28 dic 2026): i live usciti negli ultimi 30 giorni, per mi piace, sotto "Novità". Poi restano in "Archivio live" fino a un anno. Senza live la fila sparisce. */
     const liveMese = v => v[5] === "live" && !v[17] && daysOut(v[15]) >= 0 && daysOut(v[15]) <= 30;
     const drawLiveM = () => {
       const el = $("livm"),
@@ -940,7 +940,7 @@
     SK.punk = ["punk", "Pop-Punk Italy", v => v[5] !== "short" && punk(v)];
     SK.trap = ["trap", "Trap Zone", v => v[5] !== "short" && trap(v)];
     SK.lava = ["lava", "Lava Music", v => v[5] !== "short" && lava(v)];
-    SK.mese = ["mese", "Usciti questo mese", delMese];
+    SK.mese = ["mese", "Novità", novita];
     SK.livemese = ["livemese", "Live di questo mese", liveMese];
     SK.settimana = ["settimana", "Usciti questa settimana", diSette];
     SK.sanremo = [
@@ -955,7 +955,7 @@
         { trap, lava, punk },
       NEO = "Neomelodici",
       GIRO = "Il giro di Medaglie d'Oro",
-      TRPL = { "Usciti questa settimana": diSette, "Usciti questo mese": delMese, "Top 50 dell'anno": (v, k) => top50Z(k).includes(v) },
+      TRPL = { "Usciti questa settimana": diSette, "Novità": novita, "Top 50 dell'anno": (v, k) => top50Z(k).includes(v) },
       /* File per stile, solo videoclip e live (Luca, 29 dic 2026: "un po' più di struttura netflixiana sia a Lava Music sia a pop punk") */ STILI = {
         punk: ["Pop punk", "Emo punk", "Emo trap"],
         lava: ["Rap e trap", "Pop", "Cantautori", "Indie", "Dance"]
@@ -988,7 +988,7 @@
           : ZONE[k]
             ? [...(STILI[k] || []), ...Object.keys(TRPL), ...TIPL, ...(k === "lava" ? [GIRO, NEO, ...IND.giro.map(g => g.nome)] : [])]
             : TIPL,
-      slug = t => t.toLowerCase().replace(/[^a-z0-9]+/g, "-");
+      slug = t => t.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "-");
     const gensOf = k => {
       const L = base(k);
       return grpL(k).filter(g => L.some(v => inG(k, v, g)));
@@ -1191,8 +1191,8 @@
             `<div class="rail${cl}">${x.slice(0, FILA).map(card).join("")}${h ? fin(h, "c", "th") : ""}</div>`
           );
         },
-        /* le novità non si ripetono: se in una settimana sono usciti meno di tre pezzi, basta la fila del mese */ poche = t =>
-          STILI[k] && t === "Usciti questa settimana" && L.filter(v => inFila(k, v, t)).length < 3 && L.some(v => delMese(v) && !v[19]),
+        /* le novità non si ripetono: se in una settimana sono usciti meno di tre pezzi, basta la fila Novità */ poche = t =>
+          STILI[k] && t === "Usciti questa settimana" && L.filter(v => inFila(k, v, t)).length < 3 && L.some(v => novita(v) && !v[19]),
         testa = ZONE[k]
           ? Object.keys(TRPL)
               .map(t => {
@@ -1238,7 +1238,7 @@
             .filter(t => t !== T)
             .map(t => {
               const x = L.filter(v => inFila(k, v, t));
-              if (t === "Usciti questo mese" && x.length < 3 && fOf(k).y === "Tutti")
+              if (t === "Novità" && x.length < 3 && fOf(k).y === "Tutti")
                 return fila(
                   "Novità",
                   girati(L)
