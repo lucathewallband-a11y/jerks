@@ -13,10 +13,10 @@
 <meta name="apple-mobile-web-app-title" content="DRP">
 <link rel="preconnect" href="https://www.youtube-nocookie.com"><link rel="preconnect" href="https://i.ytimg.com"><link rel="preconnect" href="https://www.youtube.com"><link rel="dns-prefetch" href="https://rr1---sn-hpa7kn7s.googlevideo.com">
 <link rel="preload" as="font" type="font/woff2" crossorigin href="font/archivo.woff2">
-<link rel="preload" as="script" href="gusti.js?v=c6314d00"><link rel="preload" as="script" href="app.js?v=7b0807ea">
+<link rel="preload" as="script" href="gusti.js?v=c6314d00"><link rel="preload" as="script" href="app.js?v=1f03b9f3">
 <script>/* Versione e dati partono subito, mentre il resto della pagina sta ancora arrivando. IMP = impronta di ogni file (la fa aggiorna/versione.py): cambia solo se cambia il file, così si riscarica solo quello. */
-const VER="197",IMP={"banner.json":"37517e5f","catalogo.json":"b9eda202","concerti.json":"891197e9","indietano.json":"47908a3f","magazine.json":"3a56a3a9","merch.json":"feea73a1","napoli.json":"962e803c","nascite.json":"3dfbc378","nuove.json":"824e83e3","oro.json":"e9de5225","punk.json":"0b74863c","registi.json":"f56630d1","shop.json":"3b07f7d9","trap.json":"cc2c90b8","under30.json":"54393c60","inchiostro.js":"51f3db81","goccia.css":"c28669fa","goccia.js":"b3082132"},DATI={},con=f=>f+"?v="+(IMP[f]||VER),dati=n=>DATI[n]||((DATI[n]=fetch(con(n+".json")).then(r=>{if(!r.ok)throw Error(n);return r.json()})).catch(()=>{}),DATI[n]);"catalogo banner under30 nuove nascite indietano trap napoli".split(" ").forEach(dati)</script>
-<link rel="stylesheet" href="stile.css?v=fb65596c">
+const VER="198",IMP={"banner.json":"37517e5f","catalogo.json":"b9eda202","concerti.json":"891197e9","contest.json":"37517e5f","indietano.json":"47908a3f","magazine.json":"3a56a3a9","merch.json":"feea73a1","napoli.json":"962e803c","nascite.json":"3dfbc378","nuove.json":"824e83e3","oro.json":"e9de5225","punk.json":"0b74863c","registi.json":"f56630d1","shop.json":"3b07f7d9","trap.json":"cc2c90b8","under30.json":"54393c60","inchiostro.js":"51f3db81","goccia.css":"c28669fa","goccia.js":"f4fdc91a"},DATI={},con=f=>f+"?v="+(IMP[f]||VER),dati=n=>DATI[n]||((DATI[n]=fetch(con(n+".json")).then(r=>{if(!r.ok)throw Error(n);return r.json()})).catch(()=>{}),DATI[n]);"catalogo banner under30 nuove nascite indietano trap napoli".split(" ").forEach(dati)</script>
+<link rel="stylesheet" href="stile.css?v=30f2a932">
 <link rel="stylesheet" href="intro.css?v=f37d44af">
 </head>
 <body>
@@ -52,6 +52,7 @@ const VER="197",IMP={"banner.json":"37517e5f","catalogo.json":"b9eda202","concer
  <div class="lvz" id="lvz"><div class="rowh"><h3>Lava Music</h3></div>
  <div class="mvhero bill" id="b-lava"></div><div class="t10" id="apn" hidden></div></div></section>
  <section class="dmg" id="dmg" aria-label="Drop Magazine" hidden></section>
+ <a class="cts" id="cts" href="#contest"><b>Contest e giveaway</b><span>Nessuno attivo</span></a>
  <section class="sug" id="sug"><h2>Cassetta dei suggerimenti</h2>
   <div class="sgk"><div class="sgw" id="sgw" aria-hidden="true"></div><label for="sga">Chi manca su DRP?</label>
   <form class="sg-f" id="sgf" novalidate><input id="sga" maxlength="60" placeholder="Nome dell'artista" autocomplete="off" autocapitalize="words" enterkeyhint="send"><button class="btn" id="sgb" type="submit">Imbuca</button></form>
@@ -149,6 +150,7 @@ const VER="197",IMP={"banner.json":"37517e5f","catalogo.json":"b9eda202","concer
 <div id="dpp" class="mvp" aria-label="Artisti più droppati"><div class="mvtop"><a href="#home" class="hbtn">← Home</a><h1 class="lu">Artisti più droppati</h1></div><div class="mvgrid" id="dpa" style="--c:#21e27c"></div><h2 id="dpt">Punk più droppati</h2><div class="mvgrid" id="dpk" style="--c:#ff4f9a"></div><h2 id="dpu" hidden>Lava Music più droppati</h2><div class="mvgrid" id="dpz" style="--c:#35b6f7"></div></div>
 <div id="gdp2" class="mvp" aria-label="Gold Drop"><div class="mvtop"><a href="#diary" class="hbtn">← Diary</a><h1>Gold Drop</h1></div><div class="gdg" id="gdg"></div><h2 class="gdt">Pop-Punk</h2><div class="gdg" id="gdk"></div><h2 class="gdt azh">Lava Music</h2><div class="gdg" id="gdz"></div></div>
 <div id="cop" class="mvp" aria-label="Concerti in programmazione"><div class="mvtop"><a href="#home" class="hbtn" id="coback">← Home</a><h1 id="cotit">Concerti</h1></div><div id="cobox"></div></div>
+<div id="ctp" class="mvp" aria-label="Contest e giveaway"><div class="mvtop"><a href="#home" class="hbtn">← Home</a><h1 class="lu">Contest e giveaway</h1></div><div id="ctbox"></div></div>
 <div id="mgp" class="mvp" aria-label="Drop Magazine"><div class="mvtop"><a href="#home" class="hbtn" id="mgback">← Home</a></div><div id="mgbox"></div></div>
 <div id="rgp" class="mvp" aria-label="Registi"><div class="mvtop"><a href="#home" class="hbtn">← Home</a><h1>Registi</h1></div><div id="rgrows"></div></div>
 <div id="mvp" class="mvp" aria-label="Archivio"><div class="mvtop"><a href="#home" class="hbtn" id="mvback">← Home</a><h1 id="mvtitle">Archivio</h1></div><div class="mvhero" id="mvhero"></div><div id="mvad"></div><div class="mvf" id="mvf"></div><div id="mvrows"></div></div>
@@ -160,7 +162,7 @@ const VER="197",IMP={"banner.json":"37517e5f","catalogo.json":"b9eda202","concer
 </div>
 
 <script src="gusti.js?v=c6314d00"></script>
-<script src="app.js?v=7b0807ea"></script>
+<script src="app.js?v=1f03b9f3"></script>
 <script type="module" src="account.js?v=9eee9550"></script>
 </body>
 </html>

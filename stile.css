@@ -6896,3 +6896,116 @@ nav.tab a[href="#diary"] {
     min-height: 420px;
   }
 }
+/* Contest e giveaway: una riga discreta in Home, tutto il resto nella sua pagina */
+.cts {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 52px;
+  margin: 34px 0 0;
+  padding: 8px 14px;
+  border-radius: 16px;
+  background: var(--s1);
+  color: var(--ink);
+  text-decoration: none;
+}
+.cts:active {
+  transform: scale(0.975);
+}
+.cts b {
+  font-size: 16px;
+  font-weight: 650;
+}
+.cts span {
+  flex: none;
+  color: var(--mut);
+  font-size: 14px;
+}
+.cts.on span {
+  color: var(--y);
+  font-weight: 750;
+}
+#ctp .mvtop {
+  background: var(--bg);
+}
+#ctbox {
+  max-width: 620px;
+  margin: 0 auto;
+  padding: 8px 16px 0;
+}
+#ctbox section {
+  margin-bottom: 34px;
+}
+#ctbox h2 {
+  margin-bottom: 12px;
+  font-size: 24px;
+}
+.ctv {
+  margin: 0 0 12px;
+  padding: 26px 18px;
+  border-radius: 18px;
+  background: var(--s1);
+  color: var(--mut);
+  font-size: 16px;
+  text-align: center;
+}
+.ctc {
+  margin-bottom: 14px;
+  padding: 20px 18px;
+  border-radius: 18px;
+  background: var(--s1);
+  font-size: 16px;
+  line-height: 1.45;
+}
+.ctc.via {
+  color: var(--mut);
+}
+.ctc p,
+.ctc ol {
+  margin: 0 0 14px;
+}
+.ctc h3 {
+  margin: 0 0 12px;
+  font-size: 28px;
+  line-height: 1.08;
+  text-wrap: balance;
+}
+.ctc .ctt {
+  margin-bottom: 8px;
+  color: var(--y);
+  font-size: 15px;
+}
+.ctc.via .ctt {
+  color: var(--mut);
+}
+.ctx small {
+  display: block;
+  color: var(--mut);
+  font-size: 14px;
+}
+.ctx {
+  font-weight: 650;
+}
+.ctc ol,
+.ctc ul {
+  padding-left: 22px;
+}
+.ctc li {
+  margin-bottom: 6px;
+}
+.ctc .ctf {
+  margin: 12px 0 0;
+  color: var(--mut);
+  font-size: 14px;
+  text-align: center;
+}
+.ctc details {
+  margin-top: 14px;
+  color: var(--mut);
+  font-size: 14px;
+}
+.ctc summary {
+  min-height: 32px;
+  cursor: pointer;
+}
