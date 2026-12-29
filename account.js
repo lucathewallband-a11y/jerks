@@ -101,34 +101,39 @@ if (!FB) {
   const pushOro = () => {
     if (!me) return;
     clearTimeout(ot);
-    ot = setTimeout(async () => {
-      if (!me || !drOk) return;
-      const u = me.uid,
-        w = window.zapOro.sett(),
-        v = window.zapOro.ids(),
-        k = u + w + v.join(),
-        old = localStorage.getItem("jerks-gdk") || "";
-      if (old === k || (!v.length && !old.startsWith(u + w))) return;
-      const D = doc(db, "gold", w + "_" + u);
-      try {
-        const x = await getDoc(D),
-          q0 = (x.exists() && x.data().q) || {},
-          q = {};
-        v.forEach(i => (q[i] = q0[i] || serverTimestamp()));
-        try {
-          await setDoc(D, { u, w, v, q, t: serverTimestamp() });
-        } catch (e) {
-          /* tolta dopo i 20 minuti: vale quella salvata */ if (e.code !== "permission-denied" || !x.exists() || !x.data().q) throw e;
-          window.zapOro.fissa(x.data().v);
-          pushDr();
-          localStorage.setItem("jerks-gdk", u + w + x.data().v.join());
-          return;
-        }
-        localStorage.setItem("jerks-gdk", k);
-      } catch (e) {
-        console.warn("jerks gold", e);
-      }
+    ot = setTimeout(() => {
+      puntate("gold", "*", "jerks-gdk");
+      puntate("curio", "+", "jerks-cuk");
     }, 700);
+  };
+  /* c = raccolta (gold, oppure curio per le carte Curiosity: stesse regole), z = segno dentro a dr, m = ultima già salvata */
+  const puntate = async (c, z, m) => {
+    if (!me || !drOk) return;
+    const u = me.uid,
+      w = window.zapOro.sett(),
+      v = window.zapOro.ids(z),
+      k = u + w + v.join(),
+      old = localStorage.getItem(m) || "";
+    if (old === k || (!v.length && !old.startsWith(u + w))) return;
+    const D = doc(db, c, w + "_" + u);
+    try {
+      const x = await getDoc(D),
+        q0 = (x.exists() && x.data().q) || {},
+        q = {};
+      v.forEach(i => (q[i] = q0[i] || serverTimestamp()));
+      try {
+        await setDoc(D, { u, w, v, q, t: serverTimestamp() });
+      } catch (e) {
+        /* tolta dopo i 20 minuti: vale quella salvata */ if (e.code !== "permission-denied" || !x.exists() || !x.data().q) throw e;
+        window.zapOro.fissa(x.data().v, z);
+        pushDr();
+        localStorage.setItem(m, u + w + x.data().v.join());
+        return;
+      }
+      localStorage.setItem(m, k);
+    } catch (e) {
+      console.warn("jerks " + c, e);
+    }
   };
   // Vincitori: di ogni settimana chiusa si leggono le puntate di tutti, una volta sola per telefono, in ordine (serve la settimana prima). Se una lettura fallisce ci si ferma lì e si riprova alla prossima apertura.
   // FOND = l'account di chi ha fatto DRP: sul suo telefono ha tutto l'album (Luca, 25 dic 2026). In classifica parte con tre carte, il massimo di una settimana: le puntate della prima settimana valgono vinte, se mancano si completano con le più piaciute. Poi vale come per tutti e chi ne ha di più lo supera.
@@ -151,9 +156,26 @@ if (!FB) {
     };
   let oroU = new Map(),
     scO = false;
+  /* Curiosity: come sotto, sulla raccolta curio. A parte, così se qui va male le Gold non se ne accorgono */
+  const scoutCu = async () => {
+    try {
+      const C = await window.zapOro.cuVoti();
+      for (const s of window.zapOro.chiuse()) {
+        if (C[s]) continue;
+        const D = (await getDocs(query(collection(db, "curio"), where("w", "==", s)))).docs.map(d => d.data());
+        window.zapOro.cuChiudi(
+          s,
+          D.filter(x => Array.isArray(x.v) && typeof x.u === "string")
+        );
+      }
+    } catch (e) {
+      console.warn("jerks curio", e);
+    }
+  };
   const scout = async () => {
     if (!me || scO) return;
     scO = true;
+    scoutCu();
     try {
       const G = await window.zapOro.voti();
       for (const s of window.zapOro.chiuse()) {
@@ -684,6 +706,7 @@ if (!FB) {
     $("pdrl").innerHTML = window.zapDr ? window.zapDr.carte(p.dr) : "";
     doPub = [];
     window.zapOro.mostra(oroU.get(id));
+    window.zapOro.cuMostra(id);
     getDocs(query(collection(db, "doni"), where("u", "==", id)))
       .then(s => {
         if (pick !== id) return;

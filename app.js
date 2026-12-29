@@ -4467,6 +4467,7 @@
     b.lastElementChild.textContent = f ? "Droppata" : "Droppa";
   };
   // La puntata si può cambiare solo nei primi 20 minuti, poi è fissa (Luca, 25 dic 2026). L'ora sta in jerks-gdt; se manca (altro telefono) la puntata è già fissa. Lo stesso limite è nelle regole Firestore di gold.
+  /* le due puntate, segno dentro a dr: "*" Gold Drop, "+" Curiosity ("&" = fusione creata) */ const GK = { "*": "Gold Drop", "+": "Curiosity" };
   const GDT = 20 * 6e4;
   let gdt = {};
   try {
@@ -4488,12 +4489,18 @@
   const drSalva = (a, forza) => {
     {
       const s = drSett();
-      a = a.filter(x => x[10] !== "*" || x.slice(0, 10) !== s || !gdA(x) || a.includes(s + ":" + x.slice(11)));
+      a = a.filter(x => !GK[x[10]] || x.slice(0, 10) !== s || !gdA(x) || a.includes(s + ":" + x.slice(11)));
       dr.forEach(x => {
-        if (x[10] === "*" && x.startsWith(s) && !gdA(x) && forza !== 1 && !a.includes(x)) a = [x, ...a];
+        if (GK[x[10]] && x.startsWith(s) && !gdA(x) && forza !== 1 && !a.includes(x)) a = [x, ...a];
       });
     }
-    /* tolto il drop entro i 20 minuti cade anche la puntata; dopo, la puntata resta */ dr = a.slice(0, 500);
+    /* tolto il drop entro i 20 minuti cade anche la puntata; dopo, la puntata resta */ /* oltre i 500 (limite delle regole) escono i drop più vecchi, mai le puntate e le fusioni: da lì nascono le carte */
+    if (a.length > 500) {
+      const G = a.filter(x => x[10] !== ":").length;
+      let n = 500 - G;
+      a = a.filter(x => x[10] !== ":" || n-- > 0);
+    }
+    dr = a.slice(0, 500);
     localStorage.setItem("jerks-dr", JSON.stringify(dr));
     syncDr();
     if (cardF && $("tu").classList.contains("on")) {
@@ -4610,18 +4617,24 @@
         return [s, o];
       })
     );
-  let GDV = {};
+  /* carte Curiosity: stesso verdetto dei Gold Drop, contato sulla raccolta "curio" (Luca, 29 dic 2026: "sono due carte staccate", "stesso sistema della gold card") */
+  let GDV = {},
+    CUV = {},
+    CUW = {};
+  try {
+    CUV = JSON.parse(localStorage.getItem("jerks-cuv") || "{}") || {};
+  } catch (_) {}
   try {
     GDV = JSON.parse(localStorage.getItem("jerks-gdv") || "{}") || {};
   } catch (_) {}
-  const punti = s => {
+  const punti = (s, k = "*") => {
     const a = [],
       L = [];
-    dr.filter(x => x[10] === "*" && x.startsWith(s))
+    dr.filter(x => x[10] === k && x.startsWith(s))
       .reverse()
       .forEach(x => {
         const i = x.slice(11),
-          w = CRE.vinti && CRE.vinti[s],
+          w = (k === "*" ? CRE.vinti : CUW)[s],
           v = byId(i),
           n = w && w[i] ? w[i][0] : v ? primo(v) : null;
         if (n && !a.includes(n) && a.length < GDMAX) {
@@ -4793,7 +4806,71 @@
     ALBUM.forEach(x => {
       $(x[4]).innerHTML = g(T.filter(a => tipo(a) === x[0]));
     });
+    $("gdu").innerHTML = cuAlbum();
   };
+/* CARTE CURIOSITY (Luca, 29 dic 2026): "meno FIFA, più drop", poi "la vorrei tenere così, con l'arancione di Droppina". Carta a forma di goccia (oro/c-*.svg), foto a colori, il pezzo più amato. Solo da collezione. c = {a artista} */
+  const GEN = { Indietano: "Lava Music", "Pop-Punk": "Pop-Punk" };
+  const ccFoto = (a, sx, k = 112) => {
+    const A = CA[a];
+    if (!EMBED || !A || !A.length) return `<div class="cgo">${GOC}</div>`;
+    if (A.length < 4) return `<div class="cin">${fotoI(A)}</div>`;
+    return ritaglio(a, k, Math.min(36 - A[8] * k, 34), sx, 1);
+  };
+  const ccNome = (t, m = 13.5) => `style="font-size:${Math.min(m, 100 / t.length).toFixed(1)}cqw"`;
+  const cuH = c => {
+    const v = (posti().find(p => p[0] === c.a) || [])[1],
+      t = v ? v[1] : "";
+    return `<div class="cc"><img class="f" alt="" src="oro/c-fondo.svg"><div class="ct">${ccFoto(c.a, 51)}</div><img class="f" alt="" src="oro/c-luce.svg"><div class="cg">${esc(v ? GEN[v[10]] || v[10] : "")}</div><div class="cn" ${ccNome(c.a)}>${esc(c.a)}</div>${v ? `<div class="cq"><span><b>${oroN(MI[v[0]] || 0)}</b>mi piace</span><span><b${t.length > 9 ? ` style="font-size:${Math.max(3.9, 58 / t.length).toFixed(1)}cqw"` : ""}>${esc(t)}</b>il più amato</span></div>` : ""}</div>`;
+  };
+  const cuCop = (a, t) =>
+    `<div class="cc co"><img class="f" alt="" loading="lazy" src="oro/c-coperta.svg"><div class="ct">${CA[a] && CA[a].length > 3 ? ccFoto(a, 51).replace(/<img[^>]*>/, "") : `<div class="cgo">${GOC}</div>`}</div><div class="cn" ${ccNome(a)}>${esc(a)}</div>${t ? `<div class="cs">${t}</div>` : ""}</div>`;
+  const cuVinte = () => {
+    const o = new Map();
+    setts().forEach(s => CUW[s] && punti(s, "+").forEach(p => CUW[s][p.id] && !o.has(p.a) && o.set(p.a, { a: p.a, id: p.id, s, cu: 1 })));
+    if (zero) posti().forEach(([a, v]) => o.has(a) || o.set(a, { a, id: v[0], s: "", cu: 1 }));
+    return [...o.values()];
+  };
+  const cuAlbum = max => {
+    const L = cuVinte(),
+      H = new Set(L.map(c => c.a)),
+      S = setts()
+        .filter(s => !CUW[s])
+        .flatMap(s => punti(s, "+"))
+        .filter(p => !H.has(p.a)),
+      G = new Set(S.map(p => p.a)),
+      R = posti()
+        .map(x => x[0])
+        .filter(a => !H.has(a) && !G.has(a));
+    return (
+      L.slice(0, max || 999)
+        .map((c, i) => `<button type="button" data-cuo="${i}" data-oa="c:${esc(c.a)}" aria-label="Curiosity: ${esc(c.a)}">${cuH(c)}</button>`)
+        .join("") +
+      S.map(p => `<div>${cuCop(p.a, "si apre venerdì")}</div>`).join("") +
+      R.slice(0, max ? Math.max(0, 8 - L.length - S.length) : 999)
+        .map(a => `<div>${cuCop(a)}</div>`)
+        .join("")
+    );
+  };
+  const drawCu = () => {
+    $("oru").innerHTML = cuAlbum(12);
+    if ($("gdp2").classList.contains("on")) $("gdu").innerHTML = cuAlbum();
+  };
+  /* nella pagina delle carte: Gold o Curiosity */
+  const gdTab = t => {
+    $("gdp2").dataset.t = t;
+    $("gdtab")
+      .querySelectorAll("button")
+      .forEach(b => b.setAttribute("aria-pressed", b.dataset.t === t));
+  };
+  $("gdtab").addEventListener("click", e => {
+    const b = e.target.closest("button");
+    if (b) gdTab(b.dataset.t);
+  });
+  $("dp-carte").addEventListener("click", e => {
+    const a = e.target.closest(".seeall");
+    if (a) gdTab(a.dataset.t || "oro");
+  });
+  const oroK = c => (c.cu ? "c:" : "") + c.a;
   let oroL = [],
     oroI = 0;
   const oroVia = () => {
@@ -4802,8 +4879,8 @@
     o.hidden = true;
     o.innerHTML = "";
     if (o.dataset.ap && oroL[oroI]) {
-      const g = $($("gdp2").classList.contains("on") ? "gdp2" : "orw"),
-        b = [...g.querySelectorAll("[data-oa]")].find(b => b.dataset.oa === oroL[oroI].a);
+      const g = $($("gdp2").classList.contains("on") ? "gdp2" : "dp-carte"),
+        b = [...g.querySelectorAll("[data-oa]")].find(b => b.dataset.oa === oroK(oroL[oroI]));
       if (b) {
         b.scrollIntoView({ block: "center", inline: "center" });
         b.classList.remove("nuo");
@@ -4818,8 +4895,8 @@
     oroI = i;
     const c = L[i],
       o = $("oro");
-    o.className = "";
-    o.innerHTML = `<div class="rg"></div>${ap ? Array.from({ length: 26 }, (_, k) => `<i class="sc" style="--a:${k * 13.8 + Math.random() * 9}deg;--q:${28 + Math.random() * 50}vmax"></i>`).join("") : ""}<div class="gi"><div class="dv0"><div class="gt"><i class="al"></i>${oroH(c)}</div></div><div class="dr"><img alt="" src="oro/${pk(c.a)}retro.webp"></div></div><div class="lu"></div><div class="ob"><button type="button" class="btn">${ap && i < L.length - 1 ? "La prossima" : "Chiudi"}</button></div>`;
+    o.className = c.cu ? "cu" : "";
+    o.innerHTML = `<div class="rg"></div>${ap ? Array.from({ length: 26 }, (_, k) => `<i class="sc" style="--a:${k * 13.8 + Math.random() * 9}deg;--q:${28 + Math.random() * 50}vmax"></i>`).join("") : ""}<div class="gi"><div class="dv0"><div class="gt">${c.cu ? cuH(c) : `<i class="al"></i>${oroH(c)}`}</div></div><div class="dr"><img alt="" src="oro/${c.cu ? "c-retro.svg" : pk(c.a) + "retro.webp"}"></div></div><div class="lu"></div><div class="ob"><button type="button" class="btn">${ap && i < L.length - 1 ? "La prossima" : "Chiudi"}</button></div>`;
     o.hidden = false;
     void o.offsetWidth;
     if (ap) {
@@ -4828,7 +4905,7 @@
     }
     o.dataset.ap = ap ? 1 : "";
     o.querySelector(".btn").focus({ preventScroll: true });
-    localStorage.setItem("jerks-orov", JSON.stringify([...new Set([...oroVis(), ...L.slice(0, i + 1).map(x => x.a)])].slice(-400)));
+    localStorage.setItem("jerks-orov", JSON.stringify([...new Set([...oroVis(), ...L.slice(0, i + 1).map(oroK)])].slice(-400)));
     memo();
   };
   window.zapMem = {
@@ -4905,7 +4982,7 @@
   const oroNuove = () => {
     if (!$("tu").classList.contains("on") || !$("oro").hidden) return;
     const v = oroVis(),
-      L = mieOro().filter(c => !v.includes(c.a));
+      L = [...mieOro(), ...cuVinte()].filter(c => !v.includes(oroK(c)));
     if (L.length && !zero) oroApri(L, 0, true);
   };
   const drawOro = () => {
@@ -4916,7 +4993,10 @@
     $("gdp").innerHTML = Array.from({ length: GDMAX }, (_, i) =>
       GOC.replace("<svg", `<svg class="${i < GDMAX - P.length ? "on" : ""}"`)
     ).join("");
-    $("gdp").setAttribute("aria-label", GDMAX - P.length + " Gold Drop da usare");
+    const PC = punti(s, "+").length;
+    $("gdp").innerHTML += "<i></i>" + Array.from({ length: GDMAX }, (_, i) => GOC.replace("<svg", `<svg class="cu${i < GDMAX - PC ? " on" : ""}"`)).join("");
+    $("gdp").setAttribute("aria-label", `${GDMAX - P.length} Gold Drop e ${GDMAX - PC} Curiosity da usare`);
+    drawCu();
     const G = new Set([...L.map(c => c.a), ...S.map(p => p.a)]),
       C = posti()
         .map(x => x[0])
@@ -4943,7 +5023,7 @@
   setInterval(() => {
     if (document.hidden) return;
     document.querySelectorAll("#drl .gdb.on:not(.fix)").forEach(b => {
-      const m = gdA(drSett() + "*" + b.dataset.gd),
+      const m = gdA(drSett() + b.dataset.gk + b.dataset.gd),
         t = b.querySelector("small");
       if (m) {
         if (t) t.textContent = m + " min";
@@ -4955,19 +5035,22 @@
     });
   }, 5000);
   const drRiga = () => {
-    const P = punti(drSett()),
-      A = P.map(p => p.a);
-    return [...drOra(dr).map(x => x.slice(11)), ...P.map(p => p.id)]
+    const s = drSett(),
+      PP = Object.keys(GK).map(k => [k, punti(s, k)]);
+    return [...drOra(dr).map(x => x.slice(11)), ...PP.flatMap(([, P]) => P.map(p => p.id))]
       .filter((x, i, a) => a.indexOf(x) === i)
       .map(byId)
       .filter(Boolean)
       .sort(piu)
-      .map(v => {
-        const on = P.some(p => p.id === v[0]),
-          no = !on && (A.includes(primo(v)) || P.length >= GDMAX),
-          m = on ? gdA(drSett() + "*" + v[0]) : 0;
-        return `<div class="pw">${cardF(v)}<button type="button" class="gdb${on ? " on" : ""}${on && !m ? " fix" : ""}" data-gd="${v[0]}" aria-pressed="${on}"${no || (on && !m) ? " disabled" : ""}>${on && !m ? LUC : GOC}${on ? `Ci credo${m ? `<small>${m} min</small>` : ""}` : "Gold Drop"}</button></div>`;
-      })
+      .map(
+        v =>
+          `<div class="pw">${cardF(v)}<div class="gdd">${PP.map(([k, P]) => {
+            const on = P.some(p => p.id === v[0]),
+              no = !on && (P.some(p => p.a === primo(v)) || P.length >= GDMAX),
+              m = on ? gdA(s + k + v[0]) : 0;
+            return `<button type="button" class="gdb${k === "+" ? " cu" : ""}${on ? " on" : ""}${on && !m ? " fix" : ""}" data-gd="${v[0]}" data-gk="${k}" aria-pressed="${on}"${no || (on && !m) ? " disabled" : ""}>${on && !m ? LUC : GOC}${on ? `Ci credo${m ? `<small>${m} min</small>` : ""}` : GK[k]}</button>`;
+          }).join("")}</div></div>`
+      )
       .join("");
   };
   document.addEventListener("click", e => {
@@ -4975,9 +5058,10 @@
     if (g) {
       e.preventDefault();
       const id = g.dataset.gd,
-        k = drSett() + "*" + id,
+        z = g.dataset.gk,
+        k = drSett() + z + id,
         su = !dr.includes(k);
-      if (su ? punti(drSett()).length >= GDMAX : !gdA(k)) {
+      if (su ? punti(drSett(), z).length >= GDMAX : !gdA(k)) {
         drawDr();
         return;
       }
@@ -4996,6 +5080,13 @@
       oroApri(mieOro(), +o.dataset.oro);
       return;
     }
+    const u = e.target.closest("[data-cuo]");
+    if (u) {
+      oroApri(cuVinte(), +u.dataset.cuo);
+      return;
+    }
+    const w = e.target.closest("[data-cup]");
+    if (w) oroApri(pubC, +w.dataset.cup);
     const q = e.target.closest("[data-orp]");
     if (q) oroApri(pubO, +q.dataset.orp);
   });
@@ -5075,18 +5166,37 @@
   // Gold Top: la puntata di ogni settimana sta anche in gold/{settimana_utente}, che le regole Firestore chiudono quando la settimana finisce. Chi ha vinto si ricava da lì, contando le puntate: nessuno se lo può scrivere da solo.
   let datiSi;
   const datiP = new Promise(z => (datiSi = z));
-  let pubO = [];
+  let pubO = [],
+    pubC = [];
   window.zapOro = {
     via: () => {
       gdt = {};
       localStorage.removeItem("jerks-gdt");
     },
-    fissa: v => {
+    fissa: (v, k = "*") => {
       const s = drSett();
-      drSalva([...v.map(i => s + "*" + i), ...dr.filter(x => !(x[10] === "*" && x.startsWith(s)))], 1);
+      drSalva([...v.map(i => s + k + i), ...dr.filter(x => !(x[10] === k && x.startsWith(s)))], 1);
     },
     sett: drSett,
-    ids: () => punti(drSett()).map(p => p.id),
+    ids: k => punti(drSett(), k).map(p => p.id),
+    /* Curiosity: verdetti che mancano, chiusura di una settimana, carte di un altro utente */
+    cuVoti: () => datiP.then(() => CUV),
+    cuChiudi: (s, D) => {
+      CUV[s] = verdetto(D, (CUV[setPiu(s, -7)] || {}).n || {});
+      localStorage.setItem("jerks-cuv", JSON.stringify(CUV));
+      CUW = vintiDa(CUV);
+      if ($("gdp2").classList.contains("on")) drawGold();
+      if ($("tu").classList.contains("on")) {
+        drawDr();
+        oroNuove();
+      }
+    },
+    cuMostra: u => {
+      const A = [...new Set(Object.values(CUV).flatMap(g => (g.u[u] || []).map(artDi)))].filter(Boolean);
+      pubC = A.map(a => ({ a, cu: 1 }));
+      $("pogu").innerHTML = pubC.map((c, i) => `<button type="button" data-cup="${i}" aria-label="Curiosity: ${esc(c.a)}">${cuH(c)}</button>`).join("");
+      $("pog4").hidden = !pubC.length;
+    },
     voti: () => datiP.then(() => GDV),
     chiuse,
     chiudi: (s, D) => {
@@ -5171,6 +5281,7 @@
   addEventListener("jerks-dati", () =>
     oroP.then(k => {
       CRE.vinti = vintiDa(GDV);
+      CUW = vintiDa(CUV);
       CA = k;
       drawAp();
       datiSi();
