@@ -43,6 +43,9 @@ jobs:
       - name: Video accettati da Proponiti a DRP
         if: always()
         run: aggiorna/salva.sh "Proposte accettate" "/tmp/py/bin/python -B aggiorna/proposti.py" "/tmp/py/bin/python -B aggiorna/link.py"
+      - name: Curiosity
+        if: always()
+        run: aggiorna/salva.sh "Curiosity aggiornata" "/tmp/py/bin/python -B aggiorna/curiosity.py"
       - name: Concerti
         if: always()   # uno sbaglio nella musica non deve fermare i concerti, e viceversa
         run: aggiorna/salva.sh "Concerti aggiornati" "python3 -B aggiorna/concerti.py"
