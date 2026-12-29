@@ -218,7 +218,7 @@
       f.id = "gcf";
       f.setAttribute("role", "dialog");
       f.setAttribute("aria-label", "Droppino");
-      f.innerHTML = `<button type="button" id="gco"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M12 3v9M6.600 6.800a8 8 0 1 0 10.800 0" fill="none" stroke="currentColor" stroke-width="2.600" stroke-linecap="round"/></svg>Spegni</button><button type="button" id="gcx" aria-label="Chiudi"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.600" stroke-linecap="round"/></svg></button><div id="gcp" aria-hidden="true"></div><p id="gct" aria-live="polite"></p><div id="gcl"></div><div id="gcc"></div><form id="gcm"><input id="gcq" maxlength="200" autocomplete="off" enterkeyhint="send" placeholder="Chiedi a Droppino" aria-label="Chiedi a Droppino"><button type="submit" aria-label="Manda"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M12 19V5M5.500 11.500L12 5l6.500 6.500" fill="none" stroke="currentColor" stroke-width="2.800" stroke-linecap="round" stroke-linejoin="round"/></svg></button></form>`;
+      f.innerHTML = `<button type="button" id="gco"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M12 3v9M6.600 6.800a8 8 0 1 0 10.800 0" fill="none" stroke="currentColor" stroke-width="2.600" stroke-linecap="round"/></svg>Spegni Droppino</button><button type="button" id="gcx" aria-label="Chiudi"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.600" stroke-linecap="round"/></svg></button><p id="gct" aria-live="polite"></p><div id="gcl"></div><div id="gcc"></div><form id="gcm"><input id="gcq" maxlength="200" autocomplete="off" enterkeyhint="send" placeholder="Chiedi a Droppino" aria-label="Chiedi a Droppino"><button type="submit" aria-label="Manda"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M12 19V5M5.500 11.500L12 5l6.500 6.500" fill="none" stroke="currentColor" stroke-width="2.800" stroke-linecap="round" stroke-linejoin="round"/></svg></button></form>`;
       gc.prepend(f);
       f.querySelector("#gcx").addEventListener("click", chiudi);
       f.querySelector("#gco").addEventListener("click", () => congeda());
@@ -236,12 +236,9 @@
     gc.classList.add("ap");
     btn.setAttribute("aria-expanded", "true");
     f.classList.toggle("min", !!r.min);
-    q("#gcp").innerHTML = r.passo ? Array.from({ length: r.passo[1] }, (_, i) => `<i class="${i < r.passo[0] ? "si" : ""}"></i>`).join("") : "";
-    if (r.passo && !fermo && q("#gct").animate)
-      q("#gct").animate([{ opacity: 0, transform: "translateX(26px)" }, { opacity: 1, transform: "none" }], { duration: 320, easing: "cubic-bezier(.2,.8,.3,1)" });
     /* parla davvero: le parole escono una alla volta e gli occhi vanno a tempo */
     clearTimeout(vocT);
-    if (fermo) q("#gct").textContent = r.t;
+    if (fermo || r.serio) q("#gct").textContent = r.t;
     else {
       const P = r.t.split(" "),
         d = Math.min(46, 1300 / P.length);
@@ -264,15 +261,24 @@
     q("#gcl").scrollLeft = 0;
     const c = q("#gcc");
     c.innerHTML = "";
-    (r.b || []).forEach(([t, a, s]) => {
+    c.classList.remove("gl");
+    if (liq) {
+      liq.giro++;
+      liq.c.remove();
+    }
+    (r.b || []).forEach(([t, a]) => {
       const b = document.createElement("button");
       b.type = "button";
-      b.textContent = t;
-      if (s) b.className = "s";
-      b.addEventListener("click", () => (typeof a === "function" ? a() : chiedi(a, 1)));
+      b.style.setProperty("--n", Math.max(6, ...t.split(" ").map(w => w.length)));
+      b.innerHTML = OPZ + `<span>${esc(t)}</span>`;
+      b.addEventListener("click", () => {
+        scoppia(b);
+        typeof a === "function" ? a() : chiedi(a, 1);
+      });
       c.appendChild(b);
     });
     posto();
+    if (!r.serio) sgorga();
     umore(r.u || "", r.u === "felice" ? 2600 : 0);
     if (r.u === "felice") salta();
     if (r.tac)
@@ -280,7 +286,214 @@
         if (!gc.matches(":hover") && !q("#gcq")?.value) chiudi();
       }, r.tac);
   };
-  /* il fumetto sta sopra alla barra, con la punta verso di lui */
+  /* le opzioni sono gocce del suo colore (Luca, 30 dic 2026: "invece dell'interfaccia in quadrati, a gocce"): escono da lui e, toccate, scoppiano */
+  const OPZ =
+    '<svg viewBox="0 0 100 118" aria-hidden="true"><path class="a" d="M50 2C60 25 96 43 96 74A46 43 0 0 1 4 74C4 43 40 25 50 2z"/><path class="o" d="M50 2C60 25 96 43 96 74A46 43 0 0 1 4 74C4 43 40 25 50 2z"/><path class="l" d="M17 66Q20 49 36 38" /></svg>';
+  /* ...e sono di liquido vero, in WebGL: partono da lui (o dalla goccia appena toccata) come una goccia sola, si staccano, tremano, scappano dal dito.
+     Se il telefono non regge restano le gocce disegnate, con la stessa uscita. */
+  const VS = "attribute vec2 a;void main(){gl_Position=vec4(a,0.,1.);}";
+  const FS = `precision highp float;uniform vec2 R;uniform float D,T;uniform vec3 C;uniform vec4 P[8];uniform vec2 V[8];uniform vec3 S[5];
+float gocc(vec2 p,float r){float h=1.5*r,b=.62;p.x=abs(p.x);p.y=-p.y;float a=sqrt(1.-b*b),k=dot(p,vec2(-b,a));if(k<0.)return length(p)-r;if(k>a*h)return length(p-vec2(0.,h))-r*.07;return dot(p,vec2(a,b))-r;}
+float unisci(float a,float b,float k){float h=max(k-abs(a-b),0.)/k;return min(a,b)-h*h*k*.25;}
+float campo(vec2 p){float d=1e4;for(int i=0;i<8;i++){vec4 g=P[i];if(g.z<1.)continue;vec2 q=p-g.xy,v=V[i];float l=length(v);if(l>.01){vec2 u=v/l;q-=u*dot(q,u)*(1.-1./(1.+l));q*=1.+l*.35;}
+float n=atan(q.y,q.x);q*=1.+.016*sin(n*3.+T*2.1+g.w)+.012*sin(n*5.-T*3.+g.w*2.);d=unisci(d,gocc(q,g.z),15.);}
+for(int i=0;i<5;i++){if(S[i].z>.5)d=unisci(d,length(p-S[i].xy)-S[i].z,20.);}return d;}
+void main(){vec2 p=vec2(gl_FragCoord.x,R.y-gl_FragCoord.y)/D;float d=campo(p);if(d>1.5){gl_FragColor=vec4(0.);return;}
+vec2 g=vec2(campo(p+vec2(1.,0.))-d,campo(p+vec2(0.,1.))-d);float z=clamp(-d/24.,0.,1.),o=1.-z;vec3 N=normalize(vec3(g*o*1.5,.35+z));
+vec3 c=C*(.86+.2*z);c=mix(c,C*.42,pow(o,3.)*smoothstep(-.2,.9,g.y)*.95);c+=C*.35*pow(o,2.)*smoothstep(.1,1.,-g.y);
+float s=pow(max(dot(N,normalize(vec3(-.55,-.62,.62))),0.),46.);c+=s*.95;float s2=pow(max(dot(N,normalize(vec3(.6,.62,.5))),0.),22.);c+=mix(C,vec3(1.),.6)*s2*.55;
+float a=smoothstep(1.,-.6,d);gl_FragColor=vec4(min(c,1.)*a,a);}`;
+  let liq = null,
+    natoDa = null;
+  const liquida = L => {
+    /* una tela sola, riusata: i telefoni ne reggono poche */
+    if (liq === false) return false;
+    if (!liq)
+      try {
+        const c = document.createElement("canvas"),
+          w = c.getContext("webgl", { alpha: true, premultipliedAlpha: true, antialias: false }),
+          k = w.createProgram();
+        [
+          [w.VERTEX_SHADER, VS],
+          [w.FRAGMENT_SHADER, FS]
+        ].forEach(([t, z]) => {
+          const h = w.createShader(t);
+          w.shaderSource(h, z);
+          w.compileShader(h);
+          if (!w.getShaderParameter(h, w.COMPILE_STATUS)) throw new Error(w.getShaderInfoLog(h));
+          w.attachShader(k, h);
+        });
+        w.linkProgram(k);
+        w.useProgram(k);
+        w.bindBuffer(w.ARRAY_BUFFER, w.createBuffer());
+        w.bufferData(w.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), w.STATIC_DRAW);
+        w.enableVertexAttribArray(0);
+        w.bindAttribLocation(k, 0, "a");
+        w.vertexAttribPointer(w.getAttribLocation(k, "a"), 2, w.FLOAT, false, 0, 0);
+        c.className = "gc-liq";
+        c.setAttribute("aria-hidden", "true");
+        c.addEventListener("webglcontextlost", () => {
+          c.remove();
+          q("#gcc")?.classList.remove("gl");
+          liq = false;
+        });
+        liq = { c, w, u: n => w.getUniformLocation(k, n) };
+        ["R", "D", "T", "C", "P", "V", "S"].forEach(n => (liq[n] = liq.u(n)));
+      } catch (_) {
+        liq = false;
+        return false;
+      }
+    if (L.length > 8) return false;
+    const { c, w } = liq,
+      G = q("#gcc"),
+      f = q("#gcf"),
+      dito = { x: -999, y: -999 },
+      d = btn.getBoundingClientRect(),
+      da = natoDa || [d.left + d.width / 2, d.top + 4],
+      B = L.map((b, i) => ({ b, t: b.querySelector("span"), x: da[0], y: da[1], vx: 0, vy: 0, r: 6, vr: 0, i })),
+      n0 = performance.now(),
+      giro = (liq.giro = (liq.giro || 0) + 1),
+      P = new Float32Array(32),
+      V = new Float32Array(16),
+      S = new Float32Array(15);
+    natoDa = null;
+    G.classList.add("gl");
+    f.prepend(c);
+    const tocca = e => {
+      dito.x = e.clientX;
+      dito.y = e.clientY;
+    };
+    f.onpointermove = f.onpointerdown = tocca;
+    f.onpointerleave = f.onpointerup = f.onpointercancel = () => (dito.x = -999);
+    let ult = n0,
+      lar = 0,
+      alt = 0;
+    const passo = ora => {
+      if (giro !== liq.giro || !c.isConnected) return;
+      requestAnimationFrame(passo);
+      if (document.hidden) return;
+      const F = f.getBoundingClientRect(),
+        K = G.getBoundingClientRect(),
+        x0 = Math.max(0, F.left - 14),
+        y0 = K.top - 46,
+        W = Math.min(innerWidth, F.right + 14) - x0,
+        H = Math.max(d.top + 26, K.bottom + 10) - y0,
+        D = Math.min(1.75, devicePixelRatio || 1),
+        T = Math.max(0, ora - n0) / 1000;
+      if (Math.abs(W - lar) > 1 || Math.abs(H - alt) > 1) {
+        lar = W;
+        alt = H;
+        c.width = W * D;
+        c.height = H * D;
+        c.style.width = W + "px";
+        c.style.height = H + "px";
+        w.viewport(0, 0, c.width, c.height);
+      }
+      c.style.left = x0 - F.left + "px";
+      c.style.top = y0 - F.top + "px";
+      /* molle: passi corti e uguali, così non esplodono se il telefono rallenta */
+      let dt = Math.max(0, Math.min(0.05, (ora - ult) / 1000));
+      ult = ora;
+      const N = Math.max(1, Math.ceil(dt / 0.008));
+      dt /= N;
+      P.fill(0);
+      B.forEach(o => {
+        const r = o.b.getBoundingClientRect(),
+          tx = r.left + r.width / 2,
+          ty = r.top + r.height * 0.6 + Math.sin(T * 1.5 + o.i * 1.9) * 2.2,
+          R = r.width * 0.452,
+          via = T > 0.1 + o.i * 0.075;
+        for (let k = 0; k < N; k++) {
+          const dx = o.x - dito.x,
+            dy = o.y - dito.y,
+            di = Math.hypot(dx, dy) || 1,
+            sp = di < 95 && di > 2 ? ((95 - di) / 95) * 900 : 0;
+          if (via) {
+            o.vx += ((tx - o.x) * 130 - o.vx * 13 + (dx / di) * sp) * dt;
+            o.vy += ((ty - o.y) * 130 - o.vy * 13 + (dy / di) * sp) * dt;
+            o.vr += ((R - o.r) * 190 - o.vr * 13) * dt;
+          } else o.vr += ((13 + 5 * Math.sin(T * 40) - o.r) * 190 - o.vr * 12) * dt;
+          o.x += o.vx * dt;
+          o.y += o.vy * dt;
+          o.r += o.vr * dt;
+        }
+        P.set([o.x - x0, o.y - y0, Math.max(1, o.r), o.i * 2.3], o.i * 4);
+        const v = Math.hypot(o.vx, o.vy),
+          m = Math.min(0.55, v / 1500) / (v || 1);
+        V[o.i * 2] = o.vx * m;
+        V[o.i * 2 + 1] = o.vy * m;
+        o.t.style.transform = `translate(${(o.x - tx).toFixed(1)}px,${(o.y - r.top - r.height * 0.6).toFixed(1)}px) scale(${Math.min(1.12, o.r / R).toFixed(3)})`;
+        o.t.style.opacity = Math.max(0, Math.min(1, (o.r / R - 0.55) * 3, 1.5 - v / 260));
+      });
+      /* goccioline che salgono da lui, si attaccano e si staccano */
+      for (let i = 0; i < 5; i++) {
+        const u = (T * (0.17 + i * 0.021) + i * 0.23) % 1,
+          a = B[(i * 2 + Math.floor(T * 0.17 + i * 0.23)) % B.length];
+        S[i * 3] = da[0] + (a.x - da[0]) * u + Math.sin(u * 7 + i) * 16 - x0;
+        S[i * 3 + 1] = Math.max(da[1], K.bottom) + (a.y + 20 - Math.max(da[1], K.bottom)) * u - y0;
+        S[i * 3 + 2] = T < 0.7 ? 0 : (3 + (i % 3) * 1.8) * Math.sin(u * Math.PI);
+      }
+      const m = getComputedStyle(gc).getPropertyValue("--b").trim(),
+        h = parseInt(m.slice(1), 16);
+      w.uniform2f(liq.R, c.width, c.height);
+      w.uniform1f(liq.D, D);
+      w.uniform1f(liq.T, T);
+      w.uniform3f(liq.C, ((h >> 16) & 255) / 255, ((h >> 8) & 255) / 255, (h & 255) / 255);
+      w.uniform4fv(liq.P, P);
+      w.uniform2fv(liq.V, V);
+      w.uniform3fv(liq.S, S);
+      w.drawArrays(w.TRIANGLES, 0, 3);
+    };
+    requestAnimationFrame(passo);
+    return true;
+  };
+  const sgorga = () => {
+    const L = [...gc.querySelectorAll("#gcc button")];
+    if (fermo || !L[0]?.animate) return;
+    if (liquida(L)) return;
+    const d = btn.getBoundingClientRect(),
+      fila = !!q("#gcl").innerHTML;
+    L.forEach((b, i) => {
+      const r = b.getBoundingClientRect(),
+        x = fila ? 0 : d.left + d.width / 2 - r.left - r.width / 2,
+        y = fila ? 40 : d.top - r.top - r.height / 2;
+      b.animate(
+        [
+          { transform: `translate(${x}px,${y}px) scale(.12)`, opacity: 0 },
+          { transform: `translate(${x * 0.55}px,${y * 0.2}px) scale(.62,.9)`, opacity: 1, offset: 0.45 },
+          { transform: "translate(0,-9px) scale(1.12,.9)", offset: 0.72 },
+          { transform: "scale(.95,1.06)", offset: 0.87 },
+          { transform: "none" }
+        ],
+        { duration: 620, delay: 90 + i * 60, easing: "ease-out", fill: "backwards" }
+      );
+    });
+  };
+  const scoppia = b => {
+    navigator.vibrate && navigator.vibrate(12);
+    if (fermo || !b.animate) return;
+    const r = b.getBoundingClientRect();
+    natoDa = [r.left + r.width / 2, r.top + r.height * 0.6];
+    setTimeout(() => (natoDa = null), 1500);
+    const col = getComputedStyle(gc).getPropertyValue("--b");
+    for (let i = 0; i < 14; i++) {
+      const s = document.createElement("i"),
+        a = (i / 14) * 6.28 + Math.random() * 0.4,
+        d = 46 + Math.random() * 62,
+        g = 7 + Math.random() * 15;
+      s.className = "gc-sb";
+      s.style.cssText = `left:${r.left + r.width / 2}px;top:${r.top + r.height * 0.62}px;width:${g}px;height:${g}px;background:${col}`;
+      document.body.appendChild(s);
+      s.animate(
+        [
+          { transform: `translate(-50%,-50%) translate(${Math.cos(a) * 26}px,${Math.sin(a) * 26}px)`, opacity: 1 },
+          { transform: `translate(-50%,-50%) translate(${Math.cos(a) * d}px,${Math.sin(a) * d + 26}px) scale(.15)`, opacity: 0.9 }
+        ],
+        { duration: 430 + Math.random() * 160, easing: "cubic-bezier(.1,.7,.4,1)" }
+      ).onfinish = () => s.remove();
+    }
+  };
+  /* le parole stanno sopra alla barra, vicino a lui */
   const posto = () => {
     const f = q("#gcf");
     if (!f) return;
@@ -1512,6 +1725,7 @@
     /* qualcuno potrebbe star male davvero: niente battute, i numeri giusti (controllati il 25 dic 2026) */
     if (AIUTO.test(n))
       return con({
+        serio: 1 /* tutto subito, senza giochi */,
         t: "Se stai male davvero, non restare in silenzio. Telefono Azzurro risponde sempre al 19696, Telefono Amico allo 02 2327 2327. In pericolo chiama il 112. Parlane anche con qualcuno di cui ti fidi.",
         v: tutti().filter(v => nz(v[1]) === n),
         u: "boh",
