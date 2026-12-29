@@ -4330,8 +4330,9 @@ nav.tab a.on .gr {
 
 /* Diary */
 .dv {
-  --skc: #14573a;
-  --tin: #7fdcaa;
+  /* lo stesso verde del tasto DROP (Luca, 29 dic 2026), mai un altro: lo scuro è quel verde sul nero */
+  --skc: color-mix(in srgb, var(--y) 36%, #000);
+  --tin: var(--y);
 }
 .dv.sk1 {
   --skc: #1f3bb0;
@@ -5899,7 +5900,7 @@ nav.tab a.on .gr {
   content: "";
   position: absolute;
   inset: -4px -6px -6px -4px;
-  background: var(--skc);
+  background: var(--tin);
   -webkit-mask: var(--cerchio) center/100% 100% no-repeat;
   mask: var(--cerchio) center/100% 100% no-repeat;
 }
@@ -9068,8 +9069,9 @@ button.prp::after {
 }
 /* I vostri concerti (Luca, 29 dic 2026) */
 #vop {
-  --skc: #14573a;
-  --tin: #7fdcaa;
+  /* lo stesso verde del tasto DROP (Luca, 29 dic 2026), mai un altro: lo scuro è quel verde sul nero */
+  --skc: color-mix(in srgb, var(--y) 36%, #000);
+  --tin: var(--y);
 }
 #vobox .empty {
   margin: 28px 16px;
