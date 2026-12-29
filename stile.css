@@ -5025,6 +5025,18 @@ nav.tab a.on .gr {
   font-weight: 700;
   font-size: 15px;
 }
+/* nome e stelle sempre sulla stessa riga, in tutte e tre le righe: se lo spazio è poco le stelle si stringono, e sotto i 280 vanno tutte sotto al nome
+   (Luca, 29 dic 2026: su un Android andavano a capo solo quelle di Organizzazione) */
+.krr {
+  display: grid;
+  font-size: 15px;
+  /* 7.5em = "Organizzazione" più un po' d'aria: le colonne delle stelle cadono tutte allo stesso punto */
+  grid-template-columns: minmax(0, 1fr) min(206px, calc(100% - 7.5em));
+  gap: 0;
+}
+#krf {
+  container-type: inline-size;
+}
 /* le stelle sono scritte dalla quinta alla prima e girate: così si accendono anche tutte quelle prima */
 .krv {
   display: flex;
@@ -5040,7 +5052,8 @@ nav.tab a.on .gr {
 .krv label {
   display: grid;
   place-items: center;
-  width: 40px;
+  flex: 1;
+  min-width: 0;
   height: 46px;
   font-size: 28px;
   line-height: 1;
@@ -5890,7 +5903,30 @@ nav.tab a.on .gr {
   --mut: #55555c;
   background: var(--carta);
   color: var(--ink);
+  color-scheme: light;
   border-radius: 0;
+}
+/* la data intera, gg/mm/aaaa, anche sugli schermi stretti */
+.dv #krf .kr2 {
+  grid-template-columns: 1.15fr 1fr;
+  gap: 10px;
+}
+.dv #krf .kr2 .sq {
+  padding-inline: 10px;
+}
+@container (max-width: 279px) {
+  .krr {
+    grid-template-columns: minmax(0, 220px);
+    justify-content: start;
+    margin-top: 8px;
+  }
+  .krv {
+    margin-left: -6px;
+  }
+  .dv #krf .kr2 {
+    grid-template-columns: 1fr;
+    gap: 0;
+  }
 }
 .dv #krf .sq {
   border: 0;
