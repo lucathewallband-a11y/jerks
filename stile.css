@@ -38,6 +38,7 @@
   --bg: #141414;
   --s1: #1f1f21;
   --s2: #2b2b2e;
+  --tasto: #2b2b2e;
   --ink: #f6f6f7;
   --mut: #a3a3aa;
   --line: rgba(255, 255, 255, 0.1);
@@ -152,7 +153,7 @@ img {
   padding: 0 16px;
   border-radius: 999px;
   border: 0;
-  background: var(--s2);
+  background: var(--tasto);
   color: var(--ink);
   font-weight: 700;
   font-size: 15px;
@@ -4357,9 +4358,6 @@ nav.tab a.on .gr {
 .dtop {
   padding: calc(10px + var(--sat)) 0 0;
 }
-.dv .hbtn {
-  background: rgba(10, 10, 11, 0.4);
-}
 .me {
   display: flex;
   align-items: center;
@@ -5117,8 +5115,8 @@ nav.tab a.on .gr {
   position: relative;
   isolation: isolate;
 }
-/* spigoli vivi su tutto */
-.dv :is(.hbtn, .btn, .sos, .cd, .ced, .gdb, .krd, .acc, .aff, .empty, .cas, .rl, .th, .dni, .av, .avb, .sq, #nick, #sor, #avc, .afa button, .slot, .du, .fi, .fi img) {
+/* spigoli vivi su tutto, tranne i tasti in alto (.hbtn): quelli sono gli stessi in tutta l'app (Luca, 29 dic 2026) */
+.dv :is(.btn, .sos, .cd, .ced, .gdb, .krd, .acc, .aff, .empty, .cas, .rl, .th, .dni, .av, .avb, .sq, #nick, #sor, #avc, .afa button, .slot, .du, .fi, .fi img) {
   border-radius: 2px;
 }
 .dv :is(.btn, .cd, .sos, .gdb) {
@@ -5187,9 +5185,6 @@ nav.tab a.on .gr {
 .dv .dtop {
   display: flex;
   gap: 8px;
-}
-.dv .dtop .hbtn {
-  background: rgba(8, 8, 9, 0.7);
 }
 .dtop > :first-child {
   margin-right: auto;
