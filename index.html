@@ -14,8 +14,8 @@
 <link rel="preconnect" href="https://www.youtube-nocookie.com"><link rel="preconnect" href="https://i.ytimg.com"><link rel="preconnect" href="https://www.youtube.com"><link rel="dns-prefetch" href="https://rr1---sn-hpa7kn7s.googlevideo.com">
 <link rel="preload" as="font" type="font/woff2" crossorigin href="font/archivo.woff2">
 <script>/* Versione e dati partono subito, mentre il resto della pagina sta ancora arrivando. ?v= cambia a ogni versione: dati sempre giusti, senza riscaricarli ogni volta. */
-const VER="171",DATI={},dati=n=>DATI[n]||((DATI[n]=fetch(n+".json?v="+VER).then(r=>{if(!r.ok)throw Error(n);return r.json()})).catch(()=>{}),DATI[n]);"contenuti mipiace banner under30 nuove nascite indietano trap napoli".split(" ").forEach(dati)</script>
-<link rel="stylesheet" href="stile.css?v=e53fc10b">
+const VER="172",DATI={},dati=n=>DATI[n]||((DATI[n]=fetch(n+".json?v="+VER).then(r=>{if(!r.ok)throw Error(n);return r.json()})).catch(()=>{}),DATI[n]);"contenuti mipiace banner under30 nuove nascite indietano trap napoli".split(" ").forEach(dati)</script>
+<link rel="stylesheet" href="stile.css?v=9fe5b8e5">
 <link rel="stylesheet" href="intro.css?v=f37d44af">
 </head>
 <body>
@@ -83,6 +83,7 @@ const VER="171",DATI={},dati=n=>DATI[n]||((DATI[n]=fetch(n+".json?v="+VER).then(
  <div id="favs"></div>
  <h3 class="hand">Artisti preferiti <small id="alc">0/20</small> <button type="button" class="catb" data-add="1">Modifica ›</button></h3>
  <div class="album" id="album"></div>
+ <div id="kcw"><h3 class="hand">I miei concerti <button type="button" class="catb" id="kadd">Aggiungi ›</button></h3><div id="kcb"></div></div>
  <div id="avw" hidden><h3 class="hand">Avvisi</h3><p id="avt" role="status"></p><button type="button" class="sos si" id="avb1" hidden>Accendi gli avvisi</button><div id="avo" hidden><button type="button" class="avr" role="switch" data-av="u">Uscite dei tuoi artisti<i></i></button><button type="button" class="avr" role="switch" data-av="a">Amici: richieste e drop<i></i></button><button type="button" class="avr" role="switch" data-av="c">Concerti nella tua città<i></i></button><select id="avc" aria-label="La tua città" hidden></select><button type="button" class="gout" id="avx">Spegni su questo telefono</button></div></div>
  <div class="pedit" id="pedit" hidden><h3 class="hand">Profilo</h3><input id="nick" maxlength="20" autocomplete="off" aria-label="Nickname" placeholder="nickname"><button class="btn" id="nsave" type="button">Salva</button><p id="pmsg"></p></div>
  <div class="cust" id="cust" hidden><span class="cl2">Colore</span><div class="sks" id="sks"><button type="button" data-k="0" style="--c:#1d6b46" aria-label="Verde"></button><button type="button" data-k="1" style="--c:#2c4fd8" aria-label="Blu"></button><button type="button" data-k="2" style="--c:#c23a78" aria-label="Rosa"></button><button type="button" data-k="3" style="--c:#6b7d3a" aria-label="Oliva"></button><button type="button" data-k="4" style="--c:#7a45d6" aria-label="Viola"></button></div><button type="button" id="gout" class="gout" hidden>Esci</button></div>
@@ -103,6 +104,10 @@ const VER="171",DATI={},dati=n=>DATI[n]||((DATI[n]=fetch(n+".json?v="+VER).then(
 <div class="sheet" id="csheet" hidden><div class="sbox tall csbox"><div class="shd"><b>Commenti <small id="ccnt"></small></b><button type="button" class="sx" data-close="csheet" aria-label="Chiudi">×</button></div><div id="clist" class="clist"></div><form id="cform" class="cform" hidden><input id="cin" maxlength="300" placeholder="Aggiungi un commento…" autocomplete="off" aria-label="Commento"><button class="btn" type="submit">Invia</button></form><button type="button" id="cgo" class="btn full" hidden>Entra per commentare</button></div></div>
 <div class="sheet" id="spick" hidden><div class="sbox tall pkbox"><div class="shd"><b>La mia canzone</b><button type="button" class="sx" data-close="spick" aria-label="Chiudi">×</button></div><input id="sq" class="sq" placeholder="Cerca artista o canzone" autocomplete="off" aria-label="Cerca"><div id="slist" class="slist"></div></div></div>
 <div class="sheet" id="apick" hidden><div class="sbox tall pkbox"><div class="shd"><b>Artisti preferiti <small id="acat"></small></b><button type="button" class="sx" data-close="apick" aria-label="Chiudi">×</button></div><input id="aq" class="sq" placeholder="Cerca" autocomplete="off" aria-label="Cerca artista"><div class="album cat" id="alist"></div><button type="button" class="btn full adone" data-close="apick">Fatto</button></div></div>
+<div class="sheet" id="kpick" role="dialog" aria-modal="true" aria-labelledby="kpt" hidden><div class="sbox tall pkbox"><div class="shd"><b id="kpt">I miei concerti</b><button type="button" class="sx" data-close="kpick" aria-label="Chiudi">×</button></div>
+ <div id="kcer"><input id="kq" class="sq" placeholder="Cerca artista o città" autocomplete="off" aria-label="Cerca un concerto"><button type="button" class="catb" id="kman">Già passato o non c'è? Scrivilo tu ›</button></div><div id="klist" class="slist"></div>
+ <form id="kform" hidden><label>Artista<input id="kfa" class="sq" maxlength="60" autocomplete="off" required></label><label>Data<input id="kfd" class="sq" type="date" min="1950-01-01" required></label><label>Dove<input id="kfc" class="sq" maxlength="40" autocomplete="off" placeholder="Città o locale"></label><button type="submit" class="btn full">Salva</button><button type="button" class="btn k full" id="kind">Torna all'elenco</button></form>
+ <p id="kmsg" role="status"></p><button type="button" class="btn full adone" id="kfat" data-close="kpick">Fatto</button></div></div>
 <div class="sheet" id="fpick" hidden><div class="sbox tall pkbox"><div class="shd"><b>Cambia faccia</b><button type="button" class="sx" data-close="fpick" aria-label="Chiudi">×</button></div><div class="fsub"><div class="av" id="fav0"></div><button type="button" class="btn" id="fpic">Metti una foto</button><button type="button" class="btn k" id="fvia">Togli</button></div><input type="file" id="pic" accept="image/*" hidden><p id="fmsg" role="status"></p><input id="fq" class="sq" placeholder="O scegli un artista" autocomplete="off" aria-label="Cerca artista"><div class="album cat" id="flist"></div></div></div>
 <div class="sheet" id="gente" hidden><div class="sbox tall pkbox"><div class="shd"><b id="get">Trova gente</b><button type="button" class="sx" data-close="gente" aria-label="Chiudi">×</button></div><input id="geq" class="sq" placeholder="Cerca un nickname" maxlength="20" autocomplete="off" autocapitalize="off" aria-label="Cerca un nickname"><div id="gel"></div></div></div>
 <div class="sheet" id="inv" role="dialog" aria-modal="true" aria-labelledby="invt" hidden><div class="sbox"><div class="shd"><b id="invt">Entra, così non li perdi</b><button type="button" class="sx" data-close="inv" aria-label="Chiudi">×</button></div><p>Per ora i tuoi preferiti stanno solo qui: se cancelli DRP, spariscono. Entra e li ritrovi sempre.</p><button type="button" class="btn" id="invg">Entra con Google</button><button type="button" class="btn k" data-close="inv">Non ora</button><p class="invp" id="invm" role="status">Entrando confermi di avere almeno 14 anni e di aver letto la <a href="privacy.html">privacy</a>.</p></div></div>
@@ -159,7 +164,7 @@ const VER="171",DATI={},dati=n=>DATI[n]||((DATI[n]=fetch(n+".json?v="+VER).then(
 </div>
 
 <script src="gusti.js?v=c6314d00"></script>
-<script src="app.js?v=a9c8b66e"></script>
-<script type="module" src="account.js?v=545394c8"></script>
+<script src="app.js?v=7971c48f"></script>
+<script type="module" src="account.js?v=9eee9550"></script>
 </body>
 </html>

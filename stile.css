@@ -4985,6 +4985,133 @@ nav.tab a[href="#diary"] {
   display: none;
 }
 
+/* "I miei concerti" nel Diary */
+#kcb h4 {
+  margin: 14px 0 0;
+  font-size: 15px;
+  color: var(--mut);
+}
+#kcb .cnl {
+  padding: 0;
+  max-width: none;
+}
+#kcb .cnl li {
+  padding: 10px 0;
+}
+.kvia {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  margin-right: -12px;
+  border: 0;
+  background: none;
+  color: var(--mut);
+  font-size: 24px;
+  line-height: 1;
+}
+#kman {
+  margin: 4px 0 0;
+}
+#kpick [hidden] {
+  display: none !important;
+}
+.kcr {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  min-height: 64px;
+  padding: 8px 0;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  background: none;
+  color: var(--ink);
+  text-align: left;
+}
+.kcr time {
+  flex: none;
+  width: 46px;
+  text-align: center;
+  font-size: 12px;
+  line-height: 1.25;
+  color: var(--mut);
+}
+.kcr time b {
+  display: block;
+  font-size: 22px;
+  line-height: 1;
+  font-weight: 850;
+  color: var(--ink);
+}
+.kcr span {
+  flex: 1;
+  min-width: 0;
+  font-size: 14px;
+  line-height: 1.35;
+  color: var(--mut);
+}
+.kcr span b {
+  display: block;
+  font-size: 16px;
+  color: var(--ink);
+}
+.kcr i {
+  flex: none;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  border: 2px solid var(--mut);
+  display: grid;
+  place-items: center;
+}
+.kcr i::before {
+  content: "+";
+  font: 700 18px/1 system-ui;
+  color: var(--ink);
+}
+.kcr[aria-pressed="true"] i {
+  background: var(--y);
+  border-color: var(--y);
+}
+.kcr[aria-pressed="true"] i::before {
+  content: "✓";
+  font-size: 15px;
+  color: #000;
+}
+#kform label {
+  display: block;
+  margin-bottom: 14px;
+  font-size: 14px;
+  color: var(--mut);
+}
+#kform .sq {
+  display: block;
+  box-sizing: border-box;
+  min-width: 0;
+  margin-top: 6px;
+}
+#kfd {
+  line-height: 22px;
+  padding-block: 15px;
+  -webkit-appearance: none;
+  appearance: none;
+  text-align: left;
+  color-scheme: dark;
+}
+#kfd::-webkit-date-and-time-value {
+  text-align: left;
+}
+#kform .btn {
+  margin-top: 8px;
+}
+#kmsg {
+  margin: 0;
+  font-size: 14px;
+}
+#kmsg:not(:empty) {
+  margin-top: 12px;
+}
+
 /* finestre */
 .sheet {
   position: fixed;
@@ -5046,12 +5173,14 @@ nav.tab a[href="#diary"] {
 /* finestre con ricerca: titolo e barra fermi, scorre solo l'elenco; --vt/--vb = parte di schermo libera dalla tastiera */
 #spick,
 #apick,
+#kpick,
 #fpick {
   top: var(--vt, 0px);
   bottom: var(--vb, 0px);
 }
 #spick::before,
 #apick::before,
+#kpick::before,
 #fpick::before {
   content: "";
   position: fixed;
@@ -5061,6 +5190,7 @@ nav.tab a[href="#diary"] {
 }
 #spick,
 #apick,
+#kpick,
 #fpick {
   background: none;
 }

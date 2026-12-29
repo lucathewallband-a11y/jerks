@@ -335,6 +335,11 @@
       "Usciti negli ultimi sette giorni."
     ],
     [
+      /\b(miei|mio) concert|concert\w* (a cui|dove) (vado|sono|andr)|(segn|salv|aggiung)\w* .*concert/,
+      () => vai("#diary"),
+      "Scendi fino a I miei concerti: ci metti dove vai e dove eri."
+    ],
+    [
       /(\blive\b|concert|dal vivo).*\bmese\b|\bmese\b.*(\blive\b|concert|dal vivo)/,
       () => vai("#s-livemese"),
       "Sudore fresco di questo mese."
