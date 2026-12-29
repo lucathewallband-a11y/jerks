@@ -3164,6 +3164,7 @@
     },
     /* Il contest dal Diary (Luca, 29 dic 2026): recensione e voti partono come articolo in attesa (account.js, "articoli"), quindi li legge solo chi fa
        DRP. Nel titolo ci sta quello che serve alla giuria: "Nome del contest 543 2026-07-12 Città" (i tre voti attaccati). krMie = quelle già mandate. */
+    krAnno = d => (Date.parse(kcOggi()) - Date.parse(d.g)) / 864e5 <= 365,
     krGara = d => {
       const c = ctAperto(),
         k = kcK(d);
@@ -3173,6 +3174,7 @@
         return cnS(m.a) === cnS(d.a.slice(0, 30)) && m.i.includes(d.g)
           ? `<div class="krq"><b>Sei in gara con questa</b><small>Se la modifichi qui, alla giuria resta quella mandata.</small><button type="button" class="catb" data-kvia="${esc(m.id)}">Togli dal contest</button></div>`
           : "";
+      if (!krAnno(d)) return d === krL()[0] ? '<div class="krq"><small>Per il contest valgono i concerti dell\'ultimo anno.</small></div>' : "";
       return krSi === k
         ? `<div class="krq"><label><input type="checkbox" id="krok"><span>La giuria può leggere questa recensione e i voti. Può uscire su Drop Magazine col mio nickname, anche se non vinco. Ho letto il <a href="${/^[\w-]+\.html$/.test(c.regolamento || "") ? c.regolamento : "regolamento.html"}">regolamento</a> e ho almeno 14 anni.</span></label><button type="button" class="btn full" data-kman="${esc(k)}">Manda la recensione</button><button type="button" class="catb" data-kno>Non ora</button><p role="status"></p></div>`
         : `<div class="krq"><button type="button" class="btn full" data-kgara="${esc(k)}">Partecipa al contest</button><p role="status"></p></div>`;
@@ -3187,6 +3189,7 @@
           if (q) q.disabled = false;
         };
       if (!d || !c) return drawKr();
+      if (!krAnno(d)) return no("Valgono i concerti dell'ultimo anno.");
       if (!$("krok").checked) return no("Prima metti la spunta.");
       const x = (d.r || "").trim().replace(/\s*\n\s*/g, " ");
       if (x.length < 60) return no("Troppo corta: servono almeno 60 caratteri. Tocca Modifica.");
