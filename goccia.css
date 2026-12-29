@@ -243,45 +243,37 @@ svg.gc-s {
     opacity: 0;
   }
 }
-/* fumetto: scuro, coi tasti e le copertine in fila (Luca, 25 dic 2026: "in stile più netflixiano") */
+/* niente riquadro (Luca, 30 dic 2026: "quell'interfaccia fatta in quadrati"): la pagina si fa buia e restano lui, le parole e le gocce */
+#gc::before {
+  content: "";
+  position: fixed;
+  z-index: -1;
+  inset: 0 0 calc(var(--navh) + var(--sab));
+  background: linear-gradient(to top, #0a0a0b, rgba(10, 10, 11, 0.95) 66%, rgba(10, 10, 11, 0.72));
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.3s;
+}
+#gc.ap::before {
+  opacity: 1;
+}
 #gcf {
   position: fixed;
   left: 12px;
-  bottom: calc(var(--navh) + 28px + var(--sab));
-  width: min(380px, calc(100vw - 24px));
-  max-height: min(max(70vh, 450px), 540px, calc(100dvh - var(--navh) - 60px - var(--sab) - var(--sat)));
+  bottom: calc(var(--navh) + 18px + var(--sab));
+  width: min(400px, calc(100vw - 24px));
+  max-height: min(640px, calc(100dvh - var(--navh) - 34px - var(--sab) - var(--sat)));
   display: flex;
   flex-direction: column;
   gap: 14px;
-  padding: 18px 16px 16px;
-  border-radius: 12px;
-  background: #181818;
+  padding: 10px 8px 0;
   color: #fff;
-  box-shadow:
-    0 0 0 1px rgba(255, 255, 255, 0.13),
-    0 26px 80px 10px rgba(0, 0, 0, 0.85);
-  transform-origin: var(--tx, 44px) calc(100% + 14px);
   animation: gcf 0.3s var(--ease);
 }
 @keyframes gcf {
-  0% {
+  from {
     opacity: 0;
-    transform: scale(0.7);
   }
-  100% {
-    opacity: 1;
-    transform: none;
-  }
-}
-#gcf::after {
-  content: "";
-  position: absolute;
-  left: calc(var(--tx, 44px) - 10px);
-  bottom: -10px;
-  width: 20px;
-  height: 11px;
-  background: #181818;
-  clip-path: polygon(0 0, 100% 0, 50% 100%);
 }
 #gcf > * {
   flex: none;
@@ -292,38 +284,36 @@ svg.gc-s {
   overflow-y: auto;
   margin: 0;
   font-weight: 850;
-  font-size: 21px;
-  line-height: 1.18;
-  letter-spacing: -0.4px;
+  font-size: clamp(24px, 7vw, 29px);
+  line-height: 1.1;
+  letter-spacing: -0.5px;
   text-wrap: pretty;
 }
 #gct.lu {
-  font-size: 15px;
-  font-weight: 600;
-  line-height: 1.4;
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1.32;
   letter-spacing: 0;
   color: #e5e5e5;
 }
+/* uscita sempre in vista (Luca, 30 dic 2026: "devi capire facilmente come spegnerla") */
 #gco {
   align-self: flex-start;
   display: inline-flex;
   align-items: center;
-  gap: 7px;
+  gap: 9px;
   min-height: 44px;
-  margin: -8px 0 -6px -12px;
-  padding: 0 12px;
+  margin: 0 0 4px;
+  padding: 0 18px 0 14px;
   border: 0;
-  border-radius: 4px;
-  background: none;
-  color: #b3b3b3;
-  font-weight: 700;
-  font-size: 14px;
-}
-#gco svg {
-  color: var(--p);
+  border-radius: 22px;
+  background: #fff;
+  color: #0a0a0b;
+  font-weight: 800;
+  font-size: 15px;
 }
 #gco:active {
-  color: #fff;
+  background: #d5d5d5;
 }
 #gcx {
   position: absolute;
@@ -351,12 +341,12 @@ svg.gc-s {
 #gcl {
   display: flex;
   gap: 10px;
-  margin: 0 -16px;
-  padding: 0 16px;
+  margin: 0 -8px;
+  padding: 0 8px;
   overflow-x: auto;
   overscroll-behavior-x: contain;
   scroll-snap-type: x proximity;
-  scroll-padding: 0 16px;
+  scroll-padding: 0 8px;
   scrollbar-width: none;
 }
 #gcl::-webkit-scrollbar {
@@ -379,7 +369,7 @@ svg.gc-s {
   aspect-ratio: 16/9;
   height: auto;
   background: #2a2a2a;
-  border-radius: 4px;
+  border-radius: 18px;
   overflow: hidden;
   transition: transform 0.25s var(--ease);
 }
@@ -417,38 +407,82 @@ svg.gc-s {
 #gcc {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  justify-content: center;
+  gap: 0 6px;
+  padding-top: 4px;
 }
 #gcc button {
-  flex: 1 1 40%;
-  min-height: 46px;
-  padding: 0 14px;
-  border-radius: 4px;
+  position: relative;
+  flex: none;
+  width: min(31.4%, 122px);
+  aspect-ratio: 100/118;
+  margin: 0 0 -4px;
+  padding: 0;
   border: 0;
-  background: rgba(109, 109, 110, 0.7);
-  color: #fff;
-  font-weight: 750;
-  font-size: 15px;
-  line-height: 1.15;
-  transition:
-    background 0.2s,
-    transform 0.2s var(--ease);
+  background: none;
+  color: #07130c;
+  container-type: inline-size;
+  touch-action: manipulation;
 }
-#gcc button:first-child {
-  background: #fff;
-  color: #0a0a0b;
+#gcc svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  transform-origin: 50% 100%;
+  animation: gco 3.4s ease-in-out infinite;
 }
-#gcc button:first-child:nth-last-child(n + 3) {
-  flex-basis: 100%;
+#gcc button:nth-child(2n) svg {
+  animation-delay: -1.3s;
 }
-#gcc button:active {
-  transform: scale(0.97);
+#gcc button:nth-child(3n) svg {
+  animation-delay: -2.3s;
 }
-/* sotto ai video i tasti stanno in una riga che scorre, così resta posto per le copertine */
+@keyframes gco {
+  50% {
+    transform: scale(0.97, 1.035);
+  }
+}
+#gcc .a {
+  fill: var(--b);
+}
+/* ombra in basso e riflesso, come la goccia del tasto DROP */
+#gcc .o {
+  fill: none;
+  stroke: rgba(0, 0, 0, 0.2);
+  stroke-width: 5;
+  stroke-dasharray: 118 400;
+  stroke-dashoffset: -92;
+  transform: translate(3px, 3px) scale(0.94);
+}
+#gcc .l {
+  fill: none;
+  stroke: rgba(255, 255, 255, 0.72);
+  stroke-width: 5;
+  stroke-linecap: round;
+}
+#gcc span {
+  position: absolute;
+  inset: 37% 10% 9%;
+  display: grid;
+  place-items: center;
+  font-size: min(15px, calc(132cqw / var(--n, 8)));
+  font-weight: 800;
+  line-height: 1.08;
+  letter-spacing: -0.2px;
+  text-align: center;
+}
+#gcc button:active svg {
+  transform: scale(1.1, 0.88);
+  animation: none;
+}
+/* sotto ai video le gocce stanno in una riga che scorre, più piccole */
 #gcl:not(:empty) + #gcc {
   flex-wrap: nowrap;
-  margin: 0 -16px;
-  padding: 0 16px;
+  justify-content: flex-start;
+  margin: 0 -8px;
+  padding: 2px 8px 0;
   overflow-x: auto;
   overscroll-behavior-x: contain;
   scrollbar-width: none;
@@ -457,21 +491,52 @@ svg.gc-s {
   display: none;
 }
 #gcl:not(:empty) + #gcc button {
-  flex: 1 0 auto;
-  min-height: 44px;
-  padding: 0 15px;
-  font-size: 14.5px;
-  white-space: nowrap;
+  width: 88px;
+  margin-bottom: 2px;
+}
+.gc-liq {
+  position: absolute;
+  z-index: -1;
+  pointer-events: none;
+}
+#gcc.gl {
+  overflow-y: visible;
+}
+#gcc.gl svg {
+  visibility: hidden;
+}
+#gcc.gl span {
+  opacity: 0;
+}
+.gc-sb {
+  position: fixed;
+  z-index: 60;
+  border-radius: 50%;
+  pointer-events: none;
+}
+@media (max-height: 620px) {
+  #gcc button {
+    width: min(29%, 90px);
+  }
+  #gcl:not(:empty) + #gcc button {
+    width: 74px;
+  }
+  #gct {
+    font-size: 21px;
+  }
+  #gct.lu {
+    font-size: 16px;
+  }
+  #gcf {
+    gap: 8px;
+  }
 }
 #gct.lu {
   min-height: 63px;
 }
 @media (hover: hover) {
-  #gcc button:hover {
-    background: rgba(109, 109, 110, 0.45);
-  }
-  #gcc button:first-child:hover {
-    background: rgba(255, 255, 255, 0.78);
+  #gcc button:hover .a {
+    fill: color-mix(in srgb, var(--b) 78%, #fff);
   }
   .gcv:hover .hi {
     transform: scale(1.03);
@@ -488,7 +553,7 @@ svg.gc-s {
   height: 46px;
   padding: 0 14px;
   border: 1px solid rgba(255, 255, 255, 0.28);
-  border-radius: 4px;
+  border-radius: 23px;
   background: #0f0f0f;
   color: #fff;
   font-size: 16px;
@@ -506,8 +571,10 @@ svg.gc-s {
   width: 46px;
   height: 46px;
   border: 0;
-  border-radius: 4px;
-  background: #21e27c;
+  border-radius: 50% 0 50% 50%;
+  rotate: -45deg;
+  scale: 0.86;
+  background: var(--b);
   color: #0a0a0b;
   display: grid;
   place-items: center;
@@ -523,27 +590,8 @@ svg.gc-s {
   bottom: calc(var(--vb, 0px) + 10px);
   max-height: calc(100dvh - var(--vt, 0px) - var(--vb, 0px) - 24px - var(--sat));
 }
-.kb #gc.ap:has(#gcq:focus) #gcf::after,
 .kb #gc.ap:has(#gcq:focus) #gcc {
   display: none;
-}
-/* giro dell'app */
-#gcp {
-  display: flex;
-  gap: 5px;
-  margin-right: 44px;
-}
-#gcp:empty {
-  display: none;
-}
-#gcp i {
-  flex: 1;
-  height: 4px;
-  border-radius: 2px;
-  background: rgba(255, 255, 255, 0.22);
-}
-#gcp .si {
-  background: #21e27c;
 }
 /* la frase che appare dove colpisce la goccia: sta in fila con le sezioni, il posto c'è già da prima */
 .gd {
@@ -964,5 +1012,10 @@ svg.gc-s {
 @media (prefers-reduced-motion: reduce) {
   #gc * {
     animation: none !important;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #gcc svg {
+    animation: none;
   }
 }
