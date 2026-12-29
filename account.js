@@ -186,14 +186,16 @@ if (!FB) {
             .catch(() => null),
         P = await Promise.all(L.map(([u]) => Promise.all([leggi("profiles", u), leggi("board", "all", "z", u)])));
       if (!me) return;
-      const R = $("scr");
-      R.innerHTML = "";
-      let n = 0;
-      L.forEach(([u, c], i) => {
-        const [p, b] = P[i];
-        if (p) R.appendChild(riga(u, p, ++n, c.length + " Gold Card", (b && b.ws) || 0));
+      const R = $("scr"),
+        X = L.map(([u, c], i) => ({ u, c, p: P[i][0], ws: (P[i][1] && P[i][1].ws) || 0 }))
+          .filter(x => x.p)
+          .slice(0, 10);
+      R.innerHTML = window.zapOro.top(X.map(x => ({ n: x.p.n || "Drop", c: x.c, mio: x.u === me.uid })));
+      R.querySelectorAll("button").forEach((b, i) => {
+        const { u, p, ws } = X[i];
+        face(b.querySelector(".gta"), p.a, p.n);
+        b.addEventListener("click", () => openPub(u, p, ws));
       });
-      R.insertAdjacentHTML("beforeend", window.zapOro.li(n, 3));
       $("scout").hidden = false;
     } catch (e) {
       console.warn("jerks scout", e);

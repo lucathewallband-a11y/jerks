@@ -375,7 +375,7 @@
       "Se torna qualcuno che non usciva da più di un anno lo trovi in cima alla Home. Sennò, le uscite della settimana."
     ],
     [/questo mese|ultimo mese|ultimi 30|(ultimi|ultime|negli) (3|tre)( mesi)?\b|novita/, () => vai("#s-mese"), "Gli ultimi tre mesi, i più piaciuti in cima."],
-    [/chi ha piu (gold|carte)|classifica (gold|carte)/, () => casa("scout"), "I più svegli in circolazione."],
+    [/gold top|chi ha piu (gold|carte)|classifica (gold|carte)/, () => casa("scout"), "I più svegli in circolazione."],
     [/documentar|speciali|dietro le quinte/, () => vai("#s-story"), "Mettiti comodo, qui si va lunghi."],
     [/podcast|intervist|chiacchier/, () => vai("#s-talk"), "Microfoni accesi."],
     [/archivio (drop|personale)|(miei|mio) drop|drop(pat[oi])? (che ho|da me)/, () => vai("#mieidrop"), "Tutto quello che hai droppato."],
@@ -1768,7 +1768,7 @@
       const L = veri(X.V()).filter(v => +v[15].slice(5, 7) === m + 1 && (v[5] === "mv" || v[5] === "sanremo"));
       if (L.length) return con(elenco("Usciti a " + MES[m] + ".", L));
     }
-    if (/chi ha piu (gold|cart)/.test(n)) return { t: "I più svegli in circolazione.", fai: () => casa("scout"), min: 1, tac: 4500 };
+    if (/gold top|chi ha piu (gold|cart)/.test(n)) return { t: "I più svegli in circolazione.", fai: () => casa("scout"), min: 1, tac: 4500 };
     if (
       /\b(proponiti|propormi|mi propongo|candidar|(sono|faccio) (un |una )?(artista|cantante|rapper|musicista|musica|band)|(mio|nostro|nostra|mia) (video|pezzo|brano|canzone|singolo|musica|band)( su| in| sull|$)|(entrare|stare|finire|esserci) (su|in) (drp|drop))\b/.test(
         n

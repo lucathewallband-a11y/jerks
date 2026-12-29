@@ -5065,7 +5065,7 @@
     const n = $("apn");
     if (n) riga(n, "Lava Music più droppati", dei("az"), "#35b6f7", "dpz", "#droppati/lava");
   };
-  // Chi ha più Gold Card: la puntata di ogni settimana sta anche in gold/{settimana_utente}, che le regole Firestore chiudono quando la settimana finisce. Chi ha vinto si ricava da lì, contando le puntate: nessuno se lo può scrivere da solo.
+  // Gold Top: la puntata di ogni settimana sta anche in gold/{settimana_utente}, che le regole Firestore chiudono quando la settimana finisce. Chi ha vinto si ricava da lì, contando le puntate: nessuno se lo può scrivere da solo.
   let datiSi;
   const datiP = new Promise(z => (datiSi = z));
   let pubO = [];
@@ -5111,11 +5111,20 @@
     const v = byId(i);
     return v ? daV(v, "") : null;
   };
-  window.zapOro.li = (da, a) =>
-    Array.from(
-      { length: Math.max(0, a - da) },
-      (_, i) => `<div class="zu li"><div class="zav">${GOC}<span class="rk">${da + i + 1}</span></div><span class="zn">Libero</span></div>`
-    ).join("");
+  /* Gold Top (Luca, 29 dic 2026: "gold top perfetto", la vecchia classifica coi tondini "fa schifo"): il primo in grande con le sue carte vere, gli altri in elenco. L = [{n: nickname, c: carte, mio}] */
+  window.zapOro.top = L => {
+    const q = c => `<b>${c.length}</b> Gold Card`;
+    return (
+      L.map(({ n, c, mio }, i) =>
+        i
+          ? `<button type="button" class="gtr${mio ? " mio" : ""}"><i>${i + 1}</i><span class="gta"></span><strong>${esc(n)}</strong><small>${q(c)}</small></button>`
+          : `<button type="button" class="gt1"><i aria-hidden="true">1</i><span class="gtv" aria-hidden="true">${c
+              .slice(0, 3)
+              .map((x, k) => `<span>${oroH(x, k)}</span>`)
+              .join("")}</span><span class="gtn"><span class="gta"></span><span><strong>${esc(n)}</strong><small>${q(c)}</small></span></span></button>`
+      ).join("") + (L.length < 2 ? `<a class="gtr lib" href="#gold"><i>2</i><strong>Questo posto è libero</strong><small>Prendilo ›</small></a>` : "")
+    );
+  };
   window.zapOro.accendi = () => {
     if (zero) return;
     zero = true;
