@@ -15,7 +15,7 @@
 <link rel="preload" as="font" type="font/woff2" crossorigin href="font/archivo.woff2">
 <link rel="preload" as="script" href="gusti.js?v=c6314d00"><link rel="preload" as="script" href="affinita.js?v=66b8add3"><link rel="preload" as="script" href="app.js?v=3e532d17">
 <script>/* Versione e dati partono subito, mentre il resto della pagina sta ancora arrivando. IMP = impronta di ogni file (la fa aggiorna/versione.py): cambia solo se cambia il file, così si riscarica solo quello. */
-const VER="288",IMP={"banner.json":"37517e5f","catalogo.json":"75413673","concerti.json":"180e56ec","contest.json":"6c2a9c23","curiosity.json":"0e0d8450","indietano.json":"47908a3f","magazine.json":"3a56a3a9","merch.json":"feea73a1","napoli.json":"962e803c","nascite.json":"3dfbc378","nuove.json":"824e83e3","oro.json":"e9de5225","punk.json":"0b74863c","registi.json":"f56630d1","shop.json":"3b07f7d9","trap.json":"cc2c90b8","under25.json":"7907d9e7","inchiostro.js":"51f3db81","droppina.css":"38147e1b","droppina.js":"ab4f9172","goccia.css":"ed8201dd","goccia.js":"a79c42e6","sapere.js":"b405d668"},DATI={},con=f=>f+"?v="+(IMP[f]||VER),dati=n=>DATI[n]||((DATI[n]=fetch(con(n+".json")).then(r=>{if(!r.ok)throw Error(n);return r.json()})).catch(()=>{}),DATI[n]);"catalogo banner under25 nuove nascite indietano trap napoli".split(" ").forEach(dati)</script>
+const VER="289",IMP={"banner.json":"37517e5f","catalogo.json":"75413673","concerti.json":"180e56ec","contest.json":"6c2a9c23","curiosity.json":"0e0d8450","indietano.json":"47908a3f","magazine.json":"3a56a3a9","merch.json":"feea73a1","napoli.json":"962e803c","nascite.json":"3dfbc378","nuove.json":"824e83e3","oro.json":"e9de5225","punk.json":"0b74863c","registi.json":"f56630d1","shop.json":"3b07f7d9","trap.json":"cc2c90b8","under25.json":"7907d9e7","inchiostro.js":"51f3db81","droppina.css":"38147e1b","droppina.js":"ab4f9172","goccia.css":"ed8201dd","goccia.js":"a79c42e6","sapere.js":"b405d668"},DATI={},con=f=>f+"?v="+(IMP[f]||VER),dati=n=>DATI[n]||((DATI[n]=fetch(con(n+".json")).then(r=>{if(!r.ok)throw Error(n);return r.json()})).catch(()=>{}),DATI[n]);"catalogo banner under25 nuove nascite indietano trap napoli".split(" ").forEach(dati)</script>
 <link rel="stylesheet" href="stile.css?v=811d0e8f">
 <link rel="stylesheet" href="intro.css?v=f37d44af">
 </head>
@@ -39,7 +39,7 @@ const VER="288",IMP={"banner.json":"37517e5f","catalogo.json":"75413673","concer
  <div class="t10" id="t10" hidden></div>
  <a class="ctk" id="ctk" href="#contest" hidden></a>
  <div class="t10" id="apd" hidden></div>
- <div id="scout" hidden><h2>Chi ha più Gold Card</h2><div class="zrail" id="scr"></div></div>
+ <div id="scout" hidden><h2>Gold Top</h2><div id="scr"></div></div>
  <div class="mo" id="sette" hidden></div>
  <div class="mo" id="livm" hidden></div>
  <div class="mo" id="con" hidden></div>
