@@ -30,6 +30,7 @@ if (!FB) {
     orderBy,
     limit,
     getDocs,
+    getDocsFromServer,
     where,
     serverTimestamp,
     getCountFromServer,
@@ -456,7 +457,7 @@ if (!FB) {
       const s = await getDoc(doc(db, "profiles", u));
       avc[u] = s.exists() ? s.data() : null;
     } catch (_) {
-      avc[u] = null;
+      /* rete assente: non è detto che non ci sia, si richiede la prossima volta */ return undefined;
     }
     return avc[u];
   };
@@ -478,7 +479,8 @@ if (!FB) {
     cmL = q => q.docs.map(d => ({ id: d.id, ...d.data() })),
     cmLeggi = async (campo, v, n) => {
       try {
-        return cmL(await getDocs(cmQ(campo, v, n))).filter(d => !soB.has(d.u));
+        // Solo dal server: con la rete che va e viene getDocs risponde "niente" dalla memoria, e i commenti sembravano spariti (Luca, 29 dic 2026).
+        return cmL(await getDocsFromServer(cmQ(campo, v, n))).filter(d => !soB.has(d.u));
       } catch (e) {
         console.warn("jerks commenti", e);
         return null;
@@ -505,19 +507,15 @@ if (!FB) {
     faccia: (el, p) => face(el, p && p.a, (p && p.n) || "Drop"),
     apri: u => (me && u === me.uid ? (location.hash = "#diary") : window.zapVos.apri(u)),
     bloccato: u => soB.has(u),
-    /* h = quanti cuori ha, m = c'è anche il mio */ leggi: async k => {
-      const u = me;
-      const [L, M] = await Promise.all([
-        cmLeggi("k", k, 300),
-        getDocs(query(collection(db, "cuori"), where("u", "==", u.uid), where("k", "==", k), limit(300))).catch(e =>
-          console.warn("jerks cuori", e)
-        )
-      ]);
-      if (L && M) {
-        const S = new Set(M.docs.map(d => d.data().c));
-        L.forEach(d => (d.m = S.has(d.id)));
+    /* h = quanti cuori ha */ leggi: k => cmLeggi("k", k, 300),
+    /* i commenti di k a cui ho messo il cuore. A parte, così i commenti non aspettano */ miei: async k => {
+      try {
+        const S = await getDocsFromServer(query(collection(db, "cuori"), where("u", "==", me.uid), where("k", "==", k), limit(300)));
+        return new Set(S.docs.map(d => d.data().c));
+      } catch (e) {
+        console.warn("jerks cuori", e);
+        return null;
       }
-      return L;
     },
     /* il cuore e il numero sul commento partono insieme: le regole accettano solo tutti e due */ cuore: async (d, si) => {
       if (!me || !navigator.onLine) return false;
@@ -530,7 +528,7 @@ if (!FB) {
     },
     /* gli ultimi a cui ho messo il cuore; quelli tolti nel frattempo non tornano */ piaciuti: async () => {
       try {
-        const S = await getDocs(query(collection(db, "cuori"), where("u", "==", me.uid), limit(30))),
+        const S = await getDocsFromServer(query(collection(db, "cuori"), where("u", "==", me.uid), limit(30))),
           L = await Promise.all(S.docs.map(c => getDoc(doc(db, "commenti", c.data().c)).then(s => s.exists() && { id: s.id, ...s.data(), q: c.data().t })));
         return L.filter(Boolean).sort((a, b) => b.q.toMillis() - a.q.toMillis());
       } catch (e) {

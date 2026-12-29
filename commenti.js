@@ -12,6 +12,7 @@ window.DRPC = (() => {
     CA = {}, // commenti già letti: k -> {L, q quando}
     NC = {}, // quanti: k -> [n, quando]
     BZ = {}, // testi lasciati a metà: k -> {x, r}
+    MI = {}, // i miei cuori, in arrivo: k -> promessa
     APERTI = new Set(), // risposte aperte
     C = () => window.zapCm,
     dentro = () => window.zapOspite === false && !!C(),
@@ -32,6 +33,50 @@ window.DRPC = (() => {
     let n = 0;
     const g = () => ($("modal").classList.contains("on") && n++ < 20 ? setTimeout(g, 60) : f());
     setTimeout(g, 60);
+  };
+  // Gli ultimi commenti letti restano sul telefono: riaprendo si vedono subito, e intanto si chiedono quelli nuovi (Luca, 29 dic 2026: "è apparso dopo un poco").
+  // {io, P: {k: [quando, commenti]}, N: {utente: nickname}}. Si butta quando si esce o si cambia account.
+  const TIENI = "jerks-cm";
+  let TE = null;
+  const tenuti = () => {
+    const io = C().io();
+    if (!TE)
+      try {
+        TE = JSON.parse(localStorage.getItem(TIENI));
+      } catch (_) {}
+    if (!TE || TE.io !== io || !TE.P || !TE.N) {
+      localStorage.removeItem(TIENI);
+      TE = { io, P: {}, N: {} };
+    }
+    return TE;
+  };
+  let teT = 0;
+  const scrivi = () => {
+    clearTimeout(teT);
+    teT = setTimeout(() => {
+      if (TE && dentro())
+        try {
+          localStorage.setItem(TIENI, JSON.stringify(TE));
+        } catch (_) {}
+    }, 300);
+  };
+  const conserva = k => {
+    const t = tenuti();
+    t.P[k] = [
+      Date.now(),
+      CA[k].L.slice(0, 60).map(({ id, u, x, t, r, a, h, m }) => ({ id, u, x, t: t ? t.toMillis() : Date.now(), r, a, h, m }))
+    ];
+    const P = Object.entries(t.P)
+        .sort((a, b) => b[1][0] - a[1][0])
+        .slice(0, 40),
+      U = new Set(P.flatMap(([, x]) => x[1].map(d => d.u)));
+    t.P = Object.fromEntries(P);
+    t.N = Object.fromEntries(Object.entries(t.N).filter(([u]) => U.has(u)));
+    scrivi();
+  };
+  const ripesca = k => {
+    const p = tenuti().P[k];
+    if (p && !CA[k]) CA[k] = { L: p[1].map(d => ({ ...d, k, t: { toMillis: () => d.t, toDate: () => new Date(d.t) } })), q: 0 };
   };
   /* un tasto che vuole due tocchi */ const due = (b, chiedi, fa) => {
     const testo = b.textContent;
@@ -58,12 +103,17 @@ window.DRPC = (() => {
     const a = el("button", "cmav" + (cls || ""));
     a.setAttribute("aria-hidden", "true");
     a.tabIndex = -1;
-    const n = el("button", "cmn", "…");
+    const n = el("button", "cmn", tenuti().N[d.u] || "…");
     C().faccia(a, null);
     C()
       .chi(d.u)
       .then(p => {
+        /* senza rete non si sa: resta il nome di prima */ if (p === undefined) return;
         n.textContent = (p && p.n) || "Chi non c'è più";
+        if (p && p.n && dentro() && tenuti().N[d.u] !== p.n) {
+          tenuti().N[d.u] = p.n;
+          scrivi();
+        }
         C().faccia(a, p);
         if (!p) n.disabled = a.disabled = true;
       });
@@ -113,11 +163,16 @@ window.DRPC = (() => {
       b.addEventListener("click", async () => {
         if (d.occ) return;
         d.occ = true;
+        /* i miei cuori stanno ancora arrivando: prima si guarda se c'è già */ if (d.m == null && MI[d.k]) {
+          const S = await MI[d.k];
+          d.m = !!S && S.has(d.id);
+        }
         gira();
         if (await C().cuore(d, d.m)) {
-        piaQ = 0;
-        if (!$("cmp").hidden) piaciuti();
-      } else gira();
+          piaQ = 0;
+          if (CA[d.k]) conserva(d.k);
+          if (!$("cmp").hidden) piaciuti();
+        } else gira();
         d.occ = false;
       });
       return b;
@@ -155,7 +210,10 @@ window.DRPC = (() => {
       const m = el("button", "cmp", "⋯"),
         tg = due(el("button", "", "Togli"), "Tocca ancora per toglierlo", async () => {
           if (!(await C().togli(d.id))) return false;
-          if (CA[k]) CA[k].L = CA[k].L.filter(x => x.id !== d.id);
+          if (CA[k]) {
+            CA[k].L = CA[k].L.filter(x => x.id !== d.id);
+            conserva(k);
+          }
           disegna(k);
           diaryQ = 0;
           return true;
@@ -313,7 +371,10 @@ window.DRPC = (() => {
       alta();
       risposta(box);
       if (!CA[k]) CA[k] = { L: [], q: 0 };
+      d.m = false;
+      d.nuovo = true;
       CA[k].L.unshift(d);
+      conserva(k);
       if (d.r) {
         let c = d;
         while (c && c.r) c = cerca(k, c.r);
@@ -355,14 +416,42 @@ window.DRPC = (() => {
     const L = el("div", "cml");
     L.append(el("p", "cme", "Un attimo…"));
     box.replaceChildren(h, modulo(box), L);
+    ripesca(k);
     if (CA[k]) {
       lista(box);
       risposta(box);
       numeri(k);
       if (fresco(CA[k].q)) return;
     }
-    const D = await C().leggi(k);
-    if (D) CA[k] = { L: D, q: Date.now() };
+    const cuori = (MI[k] = C().miei(k));
+    let D = null;
+    /* se la rete manca si riprova da soli; quello che c'era resta dov'è */ for (const s of [0, 2, 5, 10]) {
+      if (s) await new Promise(r => setTimeout(r, s * 1000));
+      if (box.dataset.k !== k || box.dataset.io !== io || !L.isConnected) return;
+      if ((D = await C().leggi(k))) break;
+      if (!s && !CA[k]) L.replaceChildren(el("p", "cme", "La rete è lenta, ci riprovo…"));
+    }
+    if (!dentro() || C().io() !== io) return;
+    if (D) {
+      /* quello appena scritto resta anche se il server aveva già risposto; i miei cuori noti restano accesi mentre si ricontrollano */ const V = CA[k] ? CA[k].L : [],
+        prima = new Map(V.map(d => [d.id, d])),
+        ci = new Set(D.map(d => d.id));
+      D.forEach(d => prima.has(d.id) && (d.m = prima.get(d.id).m));
+      CA[k] = { L: [...V.filter(d => d.nuovo && !ci.has(d.id)), ...D], q: Date.now() };
+      conserva(k);
+      cuori.then(S => {
+        if (!S || !CA[k] || !dentro() || C().io() !== io) return;
+        let cambia = false;
+        CA[k].L.forEach(d => {
+          if (d.occ) return;
+          const si = S.has(d.id);
+          cambia = cambia || !!d.m !== si;
+          d.m = si;
+        });
+        conserva(k);
+        if (cambia) disegna(k);
+      });
+    }
     if (box.dataset.k !== k) return;
     if (!D && !CA[k]) {
       const b = el("button", "cma2", "Riprova");
@@ -476,7 +565,7 @@ window.DRPC = (() => {
       n.replaceWith(s);
       C()
         .chi(d.u)
-        .then(q => (s.textContent = (q && q.n) || "Chi non c'è più"));
+        .then(q => q !== undefined && (s.textContent = (q && q.n) || "Chi non c'è più"));
     }
     t.append(h, el("q", "", d.x), el("small", "", p ? p.t : "Il post non c'è più"));
     t.disabled = !p;
@@ -623,6 +712,9 @@ window.DRPC = (() => {
       attivita();
     },
     /* è entrato o uscito qualcuno */ entrato: si => {
+      TE = null;
+      if (!si) localStorage.removeItem(TIENI);
+      BOX.forEach(b => delete b.dataset.io);
       Object.keys(CA).forEach(k => delete CA[k]);
       Object.keys(NC).forEach(k => delete NC[k]);
       RI = SC = null;
