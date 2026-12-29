@@ -98,6 +98,7 @@ I pesi sono tutti in cima a [`gusti.js`](gusti.js), in `PESI`. L'ispirazione è 
 | `ufficiale.py` | YouTube Data API con un permesso temporaneo di Google, senza chiavi. Il permesso vale solo per `aggiorna.yml` su `main`: **non rinominare il file**. Fa anche da riserva quando YouTube non dà i feed ai computer di GitHub. Se manca si usano solo i feed |
 | `concerti.py`, `link.py`, `tour.py`, `avvisi.py`, `amano.py` | Uno per lavoro |
 | `proposti.py` | "Proponiti a DRP": mette nell'app i video accettati da Luca e scrive in `proposti.json` com'è andata |
+| `controllo.py` | L'allarme: lancio rosso, una o due volte al giorno, se la musica è ferma da un giorno o il giro totale da due |
 | `versione.py` | Alza la versione dell'app, rifà `catalogo.json` e le impronte dei file: dal telefono si riscarica solo quello che è cambiato |
 | `salva.sh` | Commit su `main` e pubblicazione, usato dai workflow |
 | `canali.json`, `salta.json` | Artisti seguiti, video da non far rientrare |
@@ -106,6 +107,7 @@ I pesi sono tutti in cima a [`gusti.js`](gusti.js), in `PESI`. L'ispirazione è 
 
 - **Versione:** dopo ogni modifica all'app (codice o `.json`) lanciare `python3 -B aggiorna/versione.py`, altrimenti chi ha già l'app resta alla versione vecchia. I workflow lo fanno da soli.
 - **Contest con un premio che vale soldi:** mai senza controllo. In Italia può farli solo chi è iscritto al Registro delle imprese (DPR 430/2001 e FAQ 3 del Ministero), con comunicazione, cauzione e notaio; i buoni TicketOne in un contest vogliono un accordo scritto con TicketOne. Mai premi per chi guarda, mette mi piace o si iscrive su YouTube.
+- **Lanci rossi:** su Actions un lancio diventa rosso (e GitHub manda una mail) solo se c'è qualcosa da sistemare. Se YouTube, Google o la rete non rispondono, resta un avviso giallo e ci riprova il lancio dopo.
 - **`main` si muove da solo:** ripartire sempre dall'ultima versione.
 - **Provarla sul computer:** `python3 -m http.server` nella cartella, poi http://localhost:8000
 - **YouTube:** solo player ufficiale, feed pubblici, oembed e Data API. Niente lettura automatica delle pagine.

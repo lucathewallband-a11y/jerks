@@ -5,7 +5,7 @@
 # Nessuna chiave nel repo: GitHub si fa riconoscere da Google (Workload Identity Federation) e la chiave degli avvisi,
 # creata da sola al primo giro, sta in Firestore in "stato/avvisi", che dall'app non si può leggere.
 # Il registro su GitHub è pubblico: qui si stampano SOLO numeri, mai nomi, codici utente o indirizzi.
-import base64, datetime, hashlib, json, os, re, struct, sys, time, urllib.error, urllib.parse, urllib.request
+import base64, datetime, hashlib, http.client, json, os, re, struct, sys, time, urllib.error, urllib.parse, urllib.request
 from cryptography.hazmat.primitives import hashes, serialization
 from cryptography.hazmat.primitives.asymmetric import ec, utils
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
@@ -33,11 +33,21 @@ deb64 = lambda s: base64.urlsafe_b64decode(s + "=" * (-len(s) % 4))
 
 
 # ---------- Google ----------
-def chiedi(u, corpo=None, metodo=None, testata=None):
+def chiedi(u, corpo=None, metodo=None, testata=None, prove=3):
+    """Se Google o la rete inciampano si riprova: chiedere o scrivere due volte la stessa cosa non cambia niente."""
     r = urllib.request.Request(u, data=None if corpo is None else json.dumps(corpo).encode(), method=metodo,
                                headers={"Content-Type": "application/json", **(testata or {})})
-    with urllib.request.urlopen(r, timeout=30) as x:
-        return json.loads(x.read() or b"{}")
+    for k in range(1, prove + 1):
+        try:
+            with urllib.request.urlopen(r, timeout=30) as x:
+                return json.loads(x.read() or b"{}")
+        except urllib.error.HTTPError as e:
+            if e.code < 500 or k == prove:
+                raise
+        except (OSError, http.client.HTTPException) as e:
+            if k == prove:
+                raise OSError(type(e).__name__) from None
+        time.sleep(4 * k)
 
 
 def entra():
@@ -61,7 +71,7 @@ def subito(**corpo):
     try:
         g = os.environ.get("AVVISI_GETTONE") or chiedi(os.environ["ACTIONS_ID_TOKEN_REQUEST_URL"] + "&audience=drp-subito", testata={
             "Authorization": "Bearer " + os.environ["ACTIONS_ID_TOKEN_REQUEST_TOKEN"]})["value"]
-        return chiedi(casa + "/bot", corpo, testata={"Authorization": "Bearer " + g, "User-Agent": "drp-avvisi"})
+        return chiedi(casa + "/bot", corpo, testata={"Authorization": "Bearer " + g, "User-Agent": "drp-avvisi"}, prove=1)
     except (OSError, ValueError) as e:
         print("::warning::Il servizio immediato non risponde:", getattr(e, "code", type(e).__name__))
 
@@ -442,4 +452,9 @@ if __name__ == "__main__":
     try:
         main()
     except urllib.error.HTTPError as e:   # l'indirizzo può contenere un codice utente: non si stampa
+        if e.code == 429 or e.code >= 500:   # passa da solo: niente lancio rosso
+            print("::warning::Google non risponde, ci riprova il prossimo lancio:", e.code)
+            sys.exit()
         sys.exit(f"Risposta {e.code} da {urllib.parse.urlsplit(e.url).netloc}: " + re.sub(r"/documents/\S+", "/documents/…", e.read().decode("utf8", "ignore"))[:400])
+    except OSError as e:
+        print("::warning::Rete caduta, ci riprova il prossimo lancio:", type(e).__name__)
