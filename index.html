@@ -15,8 +15,8 @@
 <link rel="preload" as="font" type="font/woff2" crossorigin href="font/archivo.woff2">
 <link rel="preload" as="script" href="gusti.js?v=c6314d00"><link rel="preload" as="script" href="affinita.js?v=66b8add3"><link rel="preload" as="script" href="app.js?v=c42c00be">
 <script>/* Versione e dati partono subito, mentre il resto della pagina sta ancora arrivando. IMP = impronta di ogni file (la fa aggiorna/versione.py): cambia solo se cambia il file, così si riscarica solo quello. */
-const VER="273",IMP={"banner.json":"37517e5f","catalogo.json":"a1ac2745","concerti.json":"180e56ec","contest.json":"6c2a9c23","curiosity.json":"0e0d8450","indietano.json":"47908a3f","magazine.json":"3a56a3a9","merch.json":"feea73a1","napoli.json":"962e803c","nascite.json":"3dfbc378","nuove.json":"824e83e3","oro.json":"e9de5225","punk.json":"0b74863c","registi.json":"f56630d1","shop.json":"3b07f7d9","trap.json":"cc2c90b8","under25.json":"7907d9e7","inchiostro.js":"51f3db81","goccia.css":"c28669fa","goccia.js":"5e8a50a3"},DATI={},con=f=>f+"?v="+(IMP[f]||VER),dati=n=>DATI[n]||((DATI[n]=fetch(con(n+".json")).then(r=>{if(!r.ok)throw Error(n);return r.json()})).catch(()=>{}),DATI[n]);"catalogo banner under25 nuove nascite indietano trap napoli".split(" ").forEach(dati)</script>
-<link rel="stylesheet" href="stile.css?v=6d58092c">
+const VER="275",IMP={"banner.json":"37517e5f","catalogo.json":"a1ac2745","concerti.json":"180e56ec","contest.json":"6c2a9c23","curiosity.json":"0e0d8450","indietano.json":"47908a3f","magazine.json":"3a56a3a9","merch.json":"feea73a1","napoli.json":"962e803c","nascite.json":"3dfbc378","nuove.json":"824e83e3","oro.json":"e9de5225","punk.json":"0b74863c","registi.json":"f56630d1","shop.json":"3b07f7d9","trap.json":"cc2c90b8","under25.json":"7907d9e7","inchiostro.js":"51f3db81","goccia.css":"c28669fa","goccia.js":"5e8a50a3"},DATI={},con=f=>f+"?v="+(IMP[f]||VER),dati=n=>DATI[n]||((DATI[n]=fetch(con(n+".json")).then(r=>{if(!r.ok)throw Error(n);return r.json()})).catch(()=>{}),DATI[n]);"catalogo banner under25 nuove nascite indietano trap napoli".split(" ").forEach(dati)</script>
+<link rel="stylesheet" href="stile.css?v=b3cbf00b">
 <link rel="stylesheet" href="intro.css?v=f37d44af">
 </head>
 <body>
@@ -105,7 +105,7 @@ const VER="273",IMP={"banner.json":"37517e5f","catalogo.json":"a1ac2745","concer
  <div id="sow" hidden><h3 class="hand">Amici <button type="button" class="catb" id="sog">Trova gente ›</button></h3><div class="zrail" id="sol"></div><button type="button" id="sov">Bloccati ›</button></div>
  <div id="siw" hidden><h3 class="hand">Chi ti somiglia</h3><div id="sil"></div></div>
  </div>
- <div class="dp" id="dp-commenti" hidden><h3 class="hand">Commenti</h3><div id="cma"></div><button id="cmu" type="button" aria-expanded="false" aria-controls="cmp"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5S3.5 15.6 3.5 9.4A4.6 4.6 0 0 1 12 7a4.6 4.6 0 0 1 8.5 2.4C20.5 15.6 12 20.5 12 20.5z"/></svg>Quelli che ti sono piaciuti<i aria-hidden="true">›</i></button><div id="cmp" hidden></div><div id="cms" hidden></div></div>
+ <div class="dp" id="dp-commenti" hidden><h3 class="hand">Commenti</h3><div id="cma"></div><button class="cmu" id="cmub" type="button" aria-expanded="false" aria-controls="cmb"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4.5h16v11.5h-8.5L7 20.5V16H4z"/></svg>I miei commenti<i aria-hidden="true">›</i></button><div id="cmb" hidden></div><button class="cmu" id="cmu" type="button" aria-expanded="false" aria-controls="cmp"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5S3.5 15.6 3.5 9.4A4.6 4.6 0 0 1 12 7a4.6 4.6 0 0 1 8.5 2.4C20.5 15.6 12 20.5 12 20.5z"/></svg>Quelli che ti sono piaciuti<i aria-hidden="true">›</i></button><div id="cmp" hidden></div><button class="cmu" id="cmua" type="button" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h18v5H3zM4.5 10.5h15V20h-15zM9 13v2h6v-2z" fill-rule="evenodd"/></svg>Archivio<i aria-hidden="true">›</i></button><div id="cms" hidden></div></div>
  <div class="dp" id="dp-drop">
  <button class="cd" id="myzap" type="button"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M7 4.5l13 7.5-13 7.5z" fill="currentColor"/></svg>Il mio DRP</button>
  <div id="drw" hidden><h3 class="hand gdh">Il drop della settimana <span class="gdp" id="gdp" role="img"></span></h3><div class="drl" id="drl"></div><div id="draw" hidden><h3 class="hand">Archivio drop <small>lo vedi solo tu</small><a class="seeall" href="#mieidrop">Mostra tutti ›</a></h3><div class="drl" id="dral"></div></div></div>
@@ -144,6 +144,7 @@ const VER="273",IMP={"banner.json":"37517e5f","catalogo.json":"a1ac2745","concer
  <div class="cust"><button class="gout" id="pbl" type="button" hidden>Blocca</button><button class="gout" id="prep" type="button">Segnala</button></div>
 </div></div>
 <div class="sheet" id="csheet" role="dialog" aria-modal="true" aria-label="Commenti" hidden><div class="sbox tall pkbox csbox"><div class="shd"><b>Commenti <small id="ccnt"></small></b><button type="button" class="sx" data-close="csheet" aria-label="Chiudi">×</button></div><section class="cm" id="cfog"></section></div></div>
+<div class="sheet" id="carch" role="dialog" aria-modal="true" aria-label="Archivio commenti" hidden><div class="sbox tall pkbox"><div class="shd"><b>Archivio commenti</b><button type="button" class="sx" data-close="carch" aria-label="Chiudi">×</button></div><div class="slist" id="carl"></div></div></div>
 <div class="sheet" id="spick" hidden><div class="sbox tall pkbox"><div class="shd"><b>La mia canzone</b><button type="button" class="sx" data-close="spick" aria-label="Chiudi">×</button></div><input id="sq" class="sq" placeholder="Cerca artista o canzone" autocomplete="off" aria-label="Cerca"><div id="slist" class="slist"></div></div></div>
 <div class="sheet" id="apick" hidden><div class="sbox tall pkbox"><div class="shd"><b>Artisti preferiti <small id="acat"></small></b><button type="button" class="sx" data-close="apick" aria-label="Chiudi">×</button></div><input id="aq" class="sq" placeholder="Cerca" autocomplete="off" aria-label="Cerca artista"><div class="album cat" id="alist"></div><button type="button" class="btn full adone" data-close="apick">Fatto</button></div></div>
 <div class="sheet" id="kpick" role="dialog" aria-modal="true" aria-labelledby="kpt" hidden><div class="sbox tall pkbox"><div class="shd"><b id="kpt">I miei concerti</b><button type="button" class="sx" data-close="kpick" aria-label="Chiudi">×</button></div>
@@ -210,7 +211,7 @@ const VER="273",IMP={"banner.json":"37517e5f","catalogo.json":"a1ac2745","concer
 <script src="gusti.js?v=c6314d00"></script>
 <script src="affinita.js?v=66b8add3"></script>
 <script src="app.js?v=c42c00be"></script>
-<script src="commenti.js?v=e18a3664"></script>
-<script type="module" src="account.js?v=0089361c"></script>
+<script src="commenti.js?v=8ced4e73"></script>
+<script type="module" src="account.js?v=9be598e3"></script>
 </body>
 </html>
