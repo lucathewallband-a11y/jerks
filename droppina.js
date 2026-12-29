@@ -179,7 +179,7 @@
   foglio.setAttribute("role", "dialog");
   foglio.setAttribute("aria-modal", "true");
   foglio.setAttribute("aria-label", "Droppina");
-  foglio.innerHTML = `<div class="sbox dpbox"><div class="dph"><span class="dpf"><span class="dpt">${FACCIA}</span></span><b>Droppina</b><button type="button" class="sx" id="dpx" aria-label="Chiudi">×</button></div><p id="dpq" aria-live="polite"></p><div id="dpl"></div><div id="dpc"></div><form id="dpm"><input id="dpi" placeholder="Un nome, un fatto…" autocomplete="off" enterkeyhint="send" aria-label="Chiedi a Droppina"><button aria-label="Chiedi"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M5 12h13M12.500 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.600" stroke-linecap="round" stroke-linejoin="round"/></svg></button></form></div>`;
+  foglio.innerHTML = `<div class="sbox dpbox"><div class="dph"><span class="dpf"><span class="dpt">${FACCIA}</span></span><b>Droppina</b><button type="button" class="dpoff" data-dpoff>Spegni</button><button type="button" class="sx" id="dpx" aria-label="Chiudi">×</button></div><p id="dpq" aria-live="polite"></p><div id="dpl"></div><div id="dpc"></div><form id="dpm"><input id="dpi" placeholder="Un nome, un fatto…" autocomplete="off" enterkeyhint="send" aria-label="Chiedi a Droppina"><button aria-label="Chiedi"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M5 12h13M12.500 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.600" stroke-linecap="round" stroke-linejoin="round"/></svg></button></form></div>`;
   document.body.appendChild(foglio);
   let mostrate = [],
     da = null;
@@ -283,6 +283,47 @@
   const z = tasto("zdp");
   z.className = "zbtn";
   $("zap").insertBefore(z, $("zfav"));
+  /* SPEGNI (Luca, 29 dic 2026: "bello visibile perché lei è ovunque, devi capire facilmente come spegnerla"): sotto a lei in DROP CURIOSITY, in cima alla pagina Curiosity e nel suo foglio. Resta spenta finché non la richiami da lì o da "Fatti" in Home. */
+  const zx = document.createElement("button");
+  zx.type = "button";
+  zx.id = "zdpx";
+  zx.className = "dpoff";
+  zx.dataset.dpoff = "";
+  zx.textContent = "Spegni";
+  zx.setAttribute("aria-label", "Spegni Droppina");
+  z.after(zx);
+  const cima = document.createElement("button");
+  cima.type = "button";
+  cima.id = "dptop";
+  cima.className = "dpoff";
+  document.querySelector("#cup .mvtop").append(cima);
+  const accesa = si => {
+    document.body.classList.toggle("dpno", !si);
+    si ? localStorage.removeItem("jerks-dpno") : localStorage.setItem("jerks-dpno", "1");
+    cima.innerHTML = (si ? "Spegni" : "Accendi") + "<span> Droppina</span>";
+    cima.setAttribute("aria-label", cima.textContent);
+    cima.toggleAttribute("data-dpoff", si);
+  };
+  const saluta = () => {
+    navigator.vibrate && navigator.vibrate([12, 40, 22]);
+    chiudi();
+    spegni();
+    document.body.classList.add("dpciao");
+    setTimeout(() => {
+      document.body.classList.remove("dpciao");
+      accesa(false);
+    }, 420);
+  };
+  document.addEventListener("click", e => {
+    if (e.target.closest("[data-dpoff]")) {
+      e.stopPropagation();
+      saluta();
+    } else if (e.target.closest("#dptop")) {
+      accesa(true);
+      apri();
+    }
+  });
+  accesa(!localStorage.getItem("jerks-dpno"));
   window.DRPINAprova = rispondi;
 
   /* ---------- l'entrata: la scena di liquido di Droppino, che qui allaga lo schermo e si apre su DROP CURIOSITY ---------- */
@@ -290,6 +331,7 @@
   let scena = null;
   window.DRPINAentra = vai => {
     if (scena) return;
+    accesa(true);
     navigator.vibrate && navigator.vibrate(8);
     const arriva = () => {
       vai();
