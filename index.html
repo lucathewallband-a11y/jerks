@@ -13,10 +13,10 @@
 <meta name="apple-mobile-web-app-title" content="DRP">
 <link rel="preconnect" href="https://www.youtube-nocookie.com"><link rel="preconnect" href="https://i.ytimg.com"><link rel="preconnect" href="https://www.youtube.com"><link rel="dns-prefetch" href="https://rr1---sn-hpa7kn7s.googlevideo.com">
 <link rel="preload" as="font" type="font/woff2" crossorigin href="font/archivo.woff2">
-<link rel="preload" as="script" href="gusti.js?v=c6314d00"><link rel="preload" as="script" href="affinita.js?v=66b8add3"><link rel="preload" as="script" href="app.js?v=3e532d17">
+<link rel="preload" as="script" href="gusti.js?v=c6314d00"><link rel="preload" as="script" href="affinita.js?v=66b8add3"><link rel="preload" as="script" href="app.js?v=9b6d35cd">
 <script>/* Versione e dati partono subito, mentre il resto della pagina sta ancora arrivando. IMP = impronta di ogni file (la fa aggiorna/versione.py): cambia solo se cambia il file, così si riscarica solo quello. */
-const VER="289",IMP={"banner.json":"37517e5f","catalogo.json":"75413673","concerti.json":"180e56ec","contest.json":"6c2a9c23","curiosity.json":"0e0d8450","indietano.json":"47908a3f","magazine.json":"3a56a3a9","merch.json":"feea73a1","napoli.json":"962e803c","nascite.json":"3dfbc378","nuove.json":"824e83e3","oro.json":"e9de5225","punk.json":"0b74863c","registi.json":"f56630d1","shop.json":"3b07f7d9","trap.json":"cc2c90b8","under25.json":"7907d9e7","inchiostro.js":"51f3db81","droppina.css":"38147e1b","droppina.js":"ab4f9172","goccia.css":"ed8201dd","goccia.js":"a79c42e6","sapere.js":"b405d668"},DATI={},con=f=>f+"?v="+(IMP[f]||VER),dati=n=>DATI[n]||((DATI[n]=fetch(con(n+".json")).then(r=>{if(!r.ok)throw Error(n);return r.json()})).catch(()=>{}),DATI[n]);"catalogo banner under25 nuove nascite indietano trap napoli".split(" ").forEach(dati)</script>
-<link rel="stylesheet" href="stile.css?v=811d0e8f">
+const VER="290",IMP={"banner.json":"37517e5f","catalogo.json":"75413673","concerti.json":"180e56ec","contest.json":"6c2a9c23","curiosity.json":"0e0d8450","indietano.json":"47908a3f","magazine.json":"3a56a3a9","merch.json":"feea73a1","napoli.json":"962e803c","nascite.json":"3dfbc378","nuove.json":"824e83e3","oro.json":"e9de5225","punk.json":"0b74863c","registi.json":"f56630d1","shop.json":"3b07f7d9","trap.json":"cc2c90b8","under25.json":"7907d9e7","inchiostro.js":"51f3db81","droppina.css":"38147e1b","droppina.js":"ab4f9172","goccia.css":"ed8201dd","goccia.js":"a79c42e6","sapere.js":"b405d668"},DATI={},con=f=>f+"?v="+(IMP[f]||VER),dati=n=>DATI[n]||((DATI[n]=fetch(con(n+".json")).then(r=>{if(!r.ok)throw Error(n);return r.json()})).catch(()=>{}),DATI[n]);"catalogo banner under25 nuove nascite indietano trap napoli".split(" ").forEach(dati)</script>
+<link rel="stylesheet" href="stile.css?v=91bca94b">
 <link rel="stylesheet" href="intro.css?v=f37d44af">
 </head>
 <body>
@@ -157,6 +157,7 @@ const VER="289",IMP={"banner.json":"37517e5f","catalogo.json":"75413673","concer
  <p id="kmsg" role="status"></p><button type="button" class="btn full adone" id="kfat" data-close="kpick">Fatto</button></div></div>
 <datalist id="artl"></datalist>
 <div class="sheet" id="fpick" hidden><div class="sbox tall pkbox"><div class="shd"><b>Cambia faccia</b><button type="button" class="sx" data-close="fpick" aria-label="Chiudi">×</button></div><div class="fsub"><div class="av" id="fav0"></div><button type="button" class="btn" id="fpic">Metti una foto</button><button type="button" class="btn k" id="fvia">Togli</button></div><input type="file" id="pic" accept="image/*" hidden><p id="fmsg" role="status"></p><input id="fq" class="sq" placeholder="O scegli un artista" autocomplete="off" aria-label="Cerca artista"><div class="album cat" id="flist"></div></div></div>
+<div class="sheet" id="dona" hidden><div class="sbox tall pkbox"><div class="shd"><b id="dot">Dona una carta</b><button type="button" class="sx" data-close="dona" aria-label="Chiudi">×</button></div><input id="doq" class="sq" placeholder="Cerca una carta" maxlength="30" autocomplete="off" autocapitalize="off" aria-label="Cerca una carta"><div id="dol"></div><button type="button" class="btn" id="dov" hidden></button></div></div>
 <div class="sheet" id="gente" hidden><div class="sbox tall pkbox"><div class="shd"><b id="get">Trova gente</b><button type="button" class="sx" data-close="gente" aria-label="Chiudi">×</button></div><input id="geq" class="sq" placeholder="Cerca un nickname" maxlength="20" autocomplete="off" autocapitalize="off" aria-label="Cerca un nickname"><div id="gel"></div></div></div>
 <div class="sheet" id="inv" role="dialog" aria-modal="true" aria-labelledby="invt" hidden><div class="sbox"><div class="shd"><b id="invt">Entra, così non li perdi</b><button type="button" class="sx" data-close="inv" aria-label="Chiudi">×</button></div><p>Per ora i tuoi preferiti stanno solo qui: se cancelli DRP, spariscono. Entra e li ritrovi sempre.</p><button type="button" class="btn" id="invg">Entra con Google</button><button type="button" class="btn k" data-close="inv">Non ora</button><p class="invp" id="invm" role="status">Entrando confermi di avere almeno 14 anni e di aver letto la <a href="privacy.html">privacy</a>.</p></div></div>
 <div class="sheet" id="ytf" role="dialog" aria-modal="true" aria-labelledby="ytft" hidden><div class="sbox"><div class="shd"><b id="ytft">Utilizza al meglio DRP collegando il tuo account YouTube Premium</b><button type="button" class="sx" data-close="ytf" aria-label="Chiudi">×</button></div>
@@ -214,8 +215,8 @@ const VER="289",IMP={"banner.json":"37517e5f","catalogo.json":"75413673","concer
 
 <script src="gusti.js?v=c6314d00"></script>
 <script src="affinita.js?v=66b8add3"></script>
-<script src="app.js?v=3e532d17"></script>
+<script src="app.js?v=9b6d35cd"></script>
 <script src="commenti.js?v=8ced4e73"></script>
-<script type="module" src="account.js?v=b8562324"></script>
+<script type="module" src="account.js?v=bd6897b5"></script>
 </body>
 </html>

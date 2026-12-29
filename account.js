@@ -682,7 +682,15 @@ if (!FB) {
     $("pch").textContent = pad(sc);
     $("pvis").textContent = (p.v || 0) + 1 + (p.v ? " visite" : " visita");
     $("pdrl").innerHTML = window.zapDr ? window.zapDr.carte(p.dr) : "";
+    doPub = [];
     window.zapOro.mostra(oroU.get(id));
+    getDocs(query(collection(db, "doni"), where("u", "==", id)))
+      .then(s => {
+        if (pick !== id) return;
+        doPub = s.docs.map(d => d.data());
+        window.zapOro.mostra(oroU.get(id), doPub);
+      })
+      .catch(() => {});
     window.zapAlbumPub && window.zapAlbumPub(p.al, $("palbum"), p.ap);
     window.zapAff.scheda(p);
     skin($("pub"), p.sk || 0);
@@ -693,6 +701,63 @@ if (!FB) {
     if (location.hash !== "#u") location.hash = "#u";
     updateDoc(doc(db, "profiles", id), { v: increment(1) }).catch(() => {});
   };
+  /* Dona una carta (Luca, 29 dic 2026): solo l'account di DRP, solo a chi è tra i suoi amici, quante ne vuole. "doni/{chi riceve}_{video}" = {u,a,i,t}. Le regole Firestore controllano le stesse cose. */
+  let doPub = [],
+    doC = null;
+  const doDraw = () => {
+    const ha = new Set([...(oroU.get(pick) || []), ...doPub].map(c => c.a));
+    $("dol").innerHTML = window.zapOro.scelta($("doq").value, ha) || '<p class="mvno">Nessuna carta con questo nome.</p>';
+    doC = null;
+    $("dov").hidden = true;
+  };
+  const doApri = () => {
+    $("dot").textContent = "Dona una carta a " + $("pname").textContent;
+    $("doq").value = "";
+    doDraw();
+    $("dona").hidden = false;
+  };
+  $("doq").addEventListener("input", doDraw);
+  $("dol").addEventListener("click", e => {
+    const b = e.target.closest("[data-dona]");
+    if (!b || b.disabled) return;
+    $("dol")
+      .querySelectorAll(".si")
+      .forEach(x => x.classList.remove("si"));
+    b.classList.add("si");
+    doC = { i: b.dataset.dona, a: b.dataset.a };
+    $("dov").textContent = "Dona " + doC.a;
+    $("dov").hidden = false;
+  });
+  $("dov").addEventListener("click", async () => {
+    const c = doC,
+      u = pick;
+    if (!c || !me || !u) return;
+    const b = $("dov");
+    b.disabled = true;
+    b.textContent = "Un attimo…";
+    try {
+      await setDoc(doc(db, "doni", u + "_" + c.i), { u, a: c.a, i: c.i, t: serverTimestamp() });
+      navigator.vibrate && navigator.vibrate([20, 60, 60]);
+      if (pick === u) {
+        doPub = [...doPub, c];
+        window.zapOro.mostra(oroU.get(u), doPub);
+      }
+      const x = [...$("dol").querySelectorAll("[data-dona]")].find(x => x.dataset.dona === c.i);
+      if (x) {
+        x.disabled = true;
+        x.classList.remove("si");
+      }
+      doC = null;
+      b.textContent = c.a + " donata";
+      setTimeout(() => {
+        if (!doC) b.hidden = true;
+      }, 1600);
+    } catch (e) {
+      console.warn("jerks doni", e);
+      b.textContent = "Non è andata. Riprova";
+    }
+    b.disabled = false;
+  });
   const closePub = () => {
     $("pub").classList.remove("on");
     document.body.classList.remove("tuing");
@@ -1387,7 +1452,8 @@ if (!FB) {
     soG = [];
     siL = [];
     siK = "";
-    $("gente").hidden = true;
+    $("gente").hidden = $("dona").hidden = true;
+    window.zapOro.doni([]);
     soDraw();
   };
   const soEntra = u => {
@@ -1415,6 +1481,13 @@ if (!FB) {
             e => console.warn("jerks segui", e)
           )
         );
+    soU.push(
+      onSnapshot(
+        query(collection(db, "doni"), where("u", "==", u.uid)),
+        s => me && me.uid === u.uid && window.zapOro.doni(s.docs.map(d => d.data())),
+        e => console.warn("jerks doni", e)
+      )
+    );
     ascolta(soF, "follow", "f", "o");
     ascolta(soD, "follow", "o", "f");
     ascolta(soB, "blocchi", "u", "b");
@@ -1508,6 +1581,14 @@ if (!FB) {
       d = soChiede(id);
     D.appendChild(soStato(id));
     if (d) D.appendChild(soTasto("Rifiuta", "smetti", id));
+    if (me.uid === FOND && soAmico(id)) {
+      const g = document.createElement("button");
+      g.type = "button";
+      g.className = "sos dono";
+      g.textContent = "Dona una carta";
+      g.addEventListener("click", doApri);
+      D.appendChild(g);
+    }
     p.setAttribute("role", "status");
     p.textContent = soM || (soB.has(id) ? "Non può più chiederti di seguirti." : d ? "Vuole seguirti" : "");
     D[d ? "prepend" : "append"](p);
