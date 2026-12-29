@@ -8597,3 +8597,6 @@ b.von {
 .kpu[aria-pressed="true"] {
   color: var(--y);
 }
+#krf > small:not(#krc) {
+  margin-bottom: 14px;
+}
