@@ -63,7 +63,7 @@ def video(ids):
             sec = sum(int(a or 0) * b for a, b in zip(m.groups(), (86400, 3600, 60, 1))) if m else 0
             z = c.get("regionRestriction", {})
             s = x["snippet"]
-            o[x["id"]] = dict(titolo=s["title"], nome=s.get("channelTitle", ""), desc=s.get("description", ""),
+            o[x["id"]] = dict(titolo=s["title"], canale=s["channelId"], nome=s.get("channelTitle", ""), desc=s.get("description", ""),
                               quando=datetime.datetime.fromisoformat(s["publishedAt"]).astimezone(ROMA), sec=sec, durata=f"{sec // 3600}:{sec % 3600 // 60:02d}:{sec % 60:02d}" if sec >= 3600 else f"{sec // 60}:{sec % 60:02d}",
                               mi=int(n.get("likeCount", 0)), v=int(n.get("viewCount", 0)),
                               attesa=x["snippet"].get("liveBroadcastContent", "none") != "none",   # première o diretta non ancora finita

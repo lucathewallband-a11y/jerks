@@ -101,7 +101,7 @@ I pesi sono tutti in cima a [`gusti.js`](gusti.js), in `PESI`. L'ispirazione è 
 | `controllo.py` | L'allarme: lancio rosso, una o due volte al giorno, se la musica è ferma da un giorno o il giro totale da due |
 | `versione.py` | Alza la versione dell'app, rifà `catalogo.json` e le impronte dei file: dal telefono si riscarica solo quello che è cambiato |
 | `salva.sh` | Commit su `main` e pubblicazione, usato dai workflow |
-| `canali.json`, `salta.json` | Artisti seguiti, video da non far rientrare |
+| `canali.json`, `etichette.json`, `salta.json` | Artisti seguiti e canali di etichette e produzioni (si allungano da soli nel giro totale), video e canali da non far entrare |
 
 ## Regole da sapere prima di modificare
 
