@@ -669,6 +669,10 @@ float a=smoothstep(1.,-.6,d);gl_FragColor=vec4(min(c,1.)*a,a);}`;
   const COME = [
     /* domande su come si fa: [riconosci, risposta, tasti] */
     [
+      /regolament|\bregol[ae]\b|\bbibbia\b/,
+      () => ({ t: "C'è un libro. Dentro c'è tutto. Carte, drop, amici.", b: [["Apri il regolamento", () => (location.href = "regole.html")]] })
+    ],
+    [
       /gold drop|(vinc|funzion|prend).*cart|carta d oro|carte d oro|\bgold\b|puntat|puntar|scommett/,
       () => ({
         t: "Tre mosse. Droppi un pezzo. Nel Diary tocchi Gold Drop. Punti su chi sta per esplodere. Se in settimana ci credono in tanti, la carta è tua. Per ripensarci hai 20 minuti.",
