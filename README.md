@@ -41,13 +41,13 @@ Sono il nostro back-end: lavori a orario su GitHub Actions, gratis, senza chiavi
 | Workflow | Quando | Cosa fa |
 | --- | --- | --- |
 | [`aggiorna.yml`](.github/workflows/aggiorna.yml) | Due volte l'ora | Musica nuova dai feed ufficiali, link da condividere, concerti. Il primo lancio dalle 15:14 fa anche il giro totale (a mano: **Run workflow** con la spunta): mi piace di tutti i brani, durate, video spariti |
-| [`avvisi.yml`](.github/workflows/avvisi.yml) | Due volte al giorno; ogni 5 minuti per le richieste di seguirsi | Notifiche push. Entra in Firestore con un permesso temporaneo di Google (Workload Identity Federation). **Non rinominare il file:** il permesso vale solo per lui |
+| [`avvisi.yml`](.github/workflows/avvisi.yml) | Due volte al giorno; ogni 5 minuti per le richieste di seguirsi e le risposte ai commenti | Notifiche push. Entra in Firestore con un permesso temporaneo di Google (Workload Identity Federation). **Non rinominare il file:** il permesso vale solo per lui |
 | [`tour.yml`](.github/workflows/tour.yml) | Una volta al giorno | Segna in `tour.json` quali pagine di concerti sono cambiate |
 | [`amano.yml`](.github/workflows/amano.yml) | Quando serve | I comandi per chi gestisce DRP |
 
 GitHub può ritardare o saltare un giro: il successivo recupera. Se un giro fallisce diventa rosso nella scheda Actions.
 
-`subito/` è un piccolo servizio su Cloudflare Workers che manda subito gli avvisi delle richieste. Se non risponde ci pensa `avvisi.yml`.
+`subito/` è un piccolo servizio su Cloudflare Workers che manda subito gli avvisi delle richieste e delle risposte ai commenti. Non si aggiorna da solo: se `subito.js` cambia va ripubblicato. Se non risponde ci pensa `avvisi.yml`.
 
 ## Gestire DRP dal telefono
 

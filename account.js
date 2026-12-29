@@ -597,6 +597,7 @@ if (!FB) {
         b.set(doc(db, "commenti", id), d);
         b.set(R, { t: serverTimestamp(), c: id, i: oggi ? v.i : serverTimestamp(), q: oggi ? v.q + 1 : 1 }, { merge: true });
         await b.commit();
+        /* avviso immediato a chi viene risposto; se non parte ci pensa GitHub più tardi */ if (d.r && d.a) avDi("risposta", { id });
         return { id, ...d, t: null };
       } catch (e) {
         console.warn("jerks commenti", e);
@@ -1760,7 +1761,7 @@ if (!FB) {
       else $("accm").textContent = $("invm").textContent = "Non è andata. Riprova.";
     }
   });
-  // Avvisi personali: "avvisi/{utente}" = {k tipi accesi: u uscite, a amici, c concerti; c città; d telefoni {impronta: {e,p,a,t}}; t}. Li manda GitHub due volte al giorno (aggiorna/avvisi.py).
+  // Avvisi personali: "avvisi/{utente}" = {k tipi accesi: u uscite, a amici e risposte ai commenti, c concerti; c città; d telefoni {impronta: {e,p,a,t}}; t}. Li manda GitHub due volte al giorno (aggiorna/avvisi.py).
   // Il permesso si chiede solo toccando "Accendi". Finché "pubblico/avvisi" non c'è, qui non si vede niente. Su iPhone vanno solo con DRP nella schermata Home.
   const AVCITTA =
     "Alessandria,Ancona,Arezzo,Avellino,Bari,Benevento,Bergamo,Bologna,Bolzano,Brescia,Cagliari,Campobasso,Caserta,Catania,Catanzaro,Como,Cosenza,Cremona,Ferrara,Firenze,Foggia,Forlì,Genova,La Spezia,L'Aquila,Lecce,Livorno,Lucca,Messina,Milano,Modena,Monza,Napoli,Novara,Padova,Palermo,Parma,Pavia,Perugia,Pesaro,Pescara,Piacenza,Pisa,Potenza,Prato,Ravenna,Reggio Calabria,Reggio Emilia,Rimini,Roma,Salerno,Sassari,Siena,Siracusa,Taranto,Terni,Torino,Trento,Treviso,Trieste,Udine,Varese,Venezia,Verona,Vicenza".split(
@@ -1815,10 +1816,10 @@ if (!FB) {
               ? avD.k.some(x => x !== "a") && prof && !(prof.al || []).length
                 ? "Scegli i tuoi artisti preferiti qui sopra, così sappiamo di chi avvisarti."
                 : ""
-              : "Musica e drop al massimo due volte al giorno. Mai di notte.")
+              : "Musica e drop al massimo due volte al giorno, le risposte subito. Mai di notte.")
     );
   };
-  // Servizio immediato (subito/subito.js): "nuova" = ho appena chiesto o accettato, avvisa l'altro; "io" = rileggi i miei avvisi. Se non risponde ci pensa GitHub più tardi.
+  // Servizio immediato (subito/subito.js): "nuova" = ho appena chiesto o accettato, avvisa l'altro; "risposta" = ho risposto a un commento; "io" = rileggi i miei avvisi. Se non risponde ci pensa GitHub più tardi.
   const avDi = async (via, c) => {
     if (!avW || !me) return false;
     try {

@@ -1,7 +1,8 @@
-// Avvisi immediati per le richieste di seguirsi. L'app chiama qui appena uno chiede o accetta; se qualcosa non va ci pensa più tardi aggiorna/avvisi.py --segui.
+// Avvisi immediati per le richieste di seguirsi e le risposte ai commenti. L'app chiama qui appena uno chiede, accetta o risponde; se qualcosa non va ci pensa più tardi aggiorna/avvisi.py --segui.
 // Non ha chiavi per leggere Firestore: usa il gettone di chi chiama, quindi vede solo quello che le regole permettono a lui.
 //   POST /io             chi chiama ha cambiato i suoi avvisi: si rilegge "avvisi/{lui}" e se ne tiene copia (60 giorni)
 //   POST /nuova {id}     id = "{chi segue}_{seguito}": se chi chiama ha davvero chiesto o accettato, parte l'avviso all'altro
+//   POST /risposta {id}  id = commento appena scritto da chi chiama, in risposta a un altro: parte l'avviso a chi viene risposto
 //   POST /bot {...}      solo GitHub (avvisi.yml su main): porta la chiave degli avvisi, chiede cosa è già stato detto, toglie gli account spariti
 const DB = "https://firestore.googleapis.com/v1/projects/jerks-app/databases/(default)/documents/";
 const GH = "https://token.actions.githubusercontent.com", REPO = "1509192336", FILE = "lucathewallband-a11y/jerks/.github/workflows/avvisi.yml@refs/heads/main";
@@ -53,7 +54,7 @@ const manda = async (env, chiave, d, messaggio, ttl) => {
   return r && r.ok ? "ok" : r && (r.status === 404 || r.status === 410) ? "via" : "ko";
 };
 
-// ---------- Le tre porte ----------
+// ---------- Le quattro porte ----------
 const io = async (env, r) => {
   const [g, u] = chi(r), x = await leggi(env, g, "avvisi/" + u);
   if (!x || !Object.keys(x.d || {}).length) { await env.KV.delete("s:" + u); return { tenuto: 0 } }
@@ -67,15 +68,29 @@ const nuova = async (env, r) => {
   if (!x || id !== x.f + "_" + x.o) throw new No(404, "richiesta");
   const tipo = u === x.f && x.s === 0 ? "r" : u === x.o && x.s === 1 ? "a" : null;
   if (!tipo) throw new No(403, "non tua");
+  const m = tipo === "r" ? n => ({ t: n + " vuole seguirti", b: "Apri il Diary per rispondere.", u: "#diary" }) : n => ({ t: n + " ti ha accettato", b: "Ora vi seguite a vicenda.", u: "#diary" });
+  return avvisa(env, g, u, tipo === "r" ? x.o : x.f, `${tipo}|${x.f}|${x.o}`, m);
+};
+const risposta = async (env, r) => {
+  const [g, u] = chi(r), { id } = await r.json();
+  if (typeof id !== "string" || !/^\d{13}-[a-z0-9]{8}$/.test(id)) throw new No(400, "id");
+  const x = await leggi(env, g, "commenti/" + id);
+  if (!x) throw new No(404, "commento");
+  if (x.u !== u || !x.r || !x.a || x.a === u) throw new No(403, "non tua");
+  if (Math.abs(Date.now() - Date.parse(x.t)) > 36e5) throw new No(403, "vecchia");
+  return avvisa(env, g, u, x.a, "m|" + id, n => ({ t: n + " ti ha risposto", b: x.x.replace(/\s+/g, " ").slice(0, 200), u: "#diary/commenti" }));
+};
+// L'avviso ad a da parte di u, una volta sola per cosa. m = dal nickname al messaggio
+const avvisa = async (env, g, u, a, cosa, m) => {
   const ora = env.ORA ? +env.ORA : +new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/Rome", hour: "2-digit", hourCycle: "h23" }).format(new Date());
   if (ora < DALLE || ora >= ALLE) return { esito: "notte" };   // ci pensa GitHub al mattino
-  const k = await impronta(`${tipo}|${x.f}|${x.o}`), a = tipo === "r" ? x.o : x.f;
+  const k = await impronta(cosa);
   const [detto, suoi, chiave] = await Promise.all([env.KV.get("d:" + k), env.KV.get("s:" + a, "json"), env.KV.get("chiave")]);
   if (detto) return { esito: "già detto" };
   if (!suoi || !chiave || !suoi.k.includes("a")) return { esito: "dopo" };
-  const p = await leggi(env, g, "profiles/" + u, "?mask.fieldPaths=n"), n = p && p.n || "Qualcuno";
-  const m = tipo === "r" ? { t: (n + " vuole seguirti").slice(0, 80), b: "Apri il Diary per rispondere.", u: "#diary" } : { t: (n + " ti ha accettato").slice(0, 80), b: "Ora vi seguite a vicenda.", u: "#diary" };
-  const T = Object.entries(suoi.d).slice(0, 5), E = await Promise.all(T.map(([, d]) => manda(env, chiave, d, m, (ALLE - ora) * 3600)));
+  const p = await leggi(env, g, "profiles/" + u, "?mask.fieldPaths=n"), M = m(p && p.n || "Qualcuno");
+  M.t = M.t.slice(0, 80);
+  const T = Object.entries(suoi.d).slice(0, 5), E = await Promise.all(T.map(([, d]) => manda(env, chiave, d, M, (ALLE - ora) * 3600)));
   if (E.includes("via")) await env.KV.put("s:" + a, JSON.stringify({ k: suoi.k, d: Object.fromEntries(T.filter((_, i) => E[i] !== "via")) }), { expirationTtl: 60 * GIORNO });
   if (!E.includes("ok")) return { esito: "dopo" };
   await env.KV.put("d:" + k, "1", { expirationTtl: GIORNO });
@@ -98,7 +113,7 @@ export default {
   async fetch(r, env) {
     const testata = { "Access-Control-Allow-Origin": env.ORIGINE || "https://lucathewallband-a11y.github.io", "Access-Control-Allow-Headers": "authorization,content-type", "Access-Control-Max-Age": "86400", Vary: "Origin" };
     if (r.method === "OPTIONS") return new Response(null, { status: 204, headers: testata });
-    const fa = { "/io": io, "/nuova": nuova, "/bot": bot }[new URL(r.url).pathname];
+    const fa = { "/io": io, "/nuova": nuova, "/risposta": risposta, "/bot": bot }[new URL(r.url).pathname];
     if (!fa || r.method !== "POST") return new Response("DRP", { status: fa ? 405 : r.method === "GET" ? 200 : 404 });
     try { return Response.json(await fa(env, r), { headers: testata }) }
     catch (e) { return Response.json({ errore: e instanceof No ? e.message : "interno" }, { status: e instanceof No ? e.s : 500, headers: testata }) }
