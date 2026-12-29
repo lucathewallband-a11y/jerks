@@ -266,10 +266,10 @@
       liq.giro++;
       liq.c.remove();
     }
+    /* stesso carattere in tutte: lo decide la parola più lunga */ c.style.setProperty("--n", Math.max(9, ...(r.b || []).flatMap(([t]) => t.split(" ").map(w => w.length))));
     (r.b || []).forEach(([t, a]) => {
       const b = document.createElement("button");
       b.type = "button";
-      b.style.setProperty("--n", Math.max(6, ...t.split(" ").map(w => w.length)));
       b.innerHTML = OPZ + `<span>${esc(t)}</span>`;
       b.addEventListener("click", () => {
         scoppia(b);
@@ -292,16 +292,16 @@
   /* ...e sono di liquido vero, in WebGL: partono da lui (o dalla goccia appena toccata) come una goccia sola, si staccano, tremano, scappano dal dito.
      Se il telefono non regge restano le gocce disegnate, con la stessa uscita. */
   const VS = "attribute vec2 a;void main(){gl_Position=vec4(a,0.,1.);}";
-  const FS = `precision highp float;uniform vec2 R;uniform float D,T;uniform vec3 C;uniform vec4 P[8];uniform vec2 V[8];uniform vec3 S[5];
+  const FS = `precision highp float;uniform vec2 R;uniform float D,T,K;uniform vec3 C;uniform vec4 P[8];uniform vec2 V[8];uniform vec3 S[5];
 float gocc(vec2 p,float r){float h=1.5*r,b=.62;p.x=abs(p.x);p.y=-p.y;float a=sqrt(1.-b*b),k=dot(p,vec2(-b,a));if(k<0.)return length(p)-r;if(k>a*h)return length(p-vec2(0.,h))-r*.07;return dot(p,vec2(a,b))-r;}
 float unisci(float a,float b,float k){float h=max(k-abs(a-b),0.)/k;return min(a,b)-h*h*k*.25;}
 float campo(vec2 p){float d=1e4;for(int i=0;i<8;i++){vec4 g=P[i];if(g.z<1.)continue;vec2 q=p-g.xy,v=V[i];float l=length(v);if(l>.01){vec2 u=v/l;q-=u*dot(q,u)*(1.-1./(1.+l));q*=1.+l*.35;}
-float n=atan(q.y,q.x);q*=1.+.016*sin(n*3.+T*2.1+g.w)+.012*sin(n*5.-T*3.+g.w*2.);d=unisci(d,gocc(q,g.z),15.);}
-for(int i=0;i<5;i++){if(S[i].z>.5)d=unisci(d,length(p-S[i].xy)-S[i].z,20.);}return d;}
+float n=atan(q.y,q.x);q*=1.+.009*sin(n*2.+T*1.7+g.w)+.006*sin(n*3.-T*2.3+g.w*2.);d=unisci(d,gocc(q,g.z),K);}
+for(int i=0;i<5;i++){if(S[i].z>.5)d=unisci(d,length(p-S[i].xy)-S[i].z,min(K,9.));}return d;}
 void main(){vec2 p=vec2(gl_FragCoord.x,R.y-gl_FragCoord.y)/D;float d=campo(p);if(d>1.5){gl_FragColor=vec4(0.);return;}
-vec2 g=vec2(campo(p+vec2(1.,0.))-d,campo(p+vec2(0.,1.))-d);float z=clamp(-d/24.,0.,1.),o=1.-z;vec3 N=normalize(vec3(g*o*1.5,.35+z));
-vec3 c=C*(.86+.2*z);c=mix(c,C*.42,pow(o,3.)*smoothstep(-.2,.9,g.y)*.95);c+=C*.35*pow(o,2.)*smoothstep(.1,1.,-g.y);
-float s=pow(max(dot(N,normalize(vec3(-.55,-.62,.62))),0.),46.);c+=s*.95;float s2=pow(max(dot(N,normalize(vec3(.6,.62,.5))),0.),22.);c+=mix(C,vec3(1.),.6)*s2*.55;
+vec2 g=vec2(campo(p+vec2(1.,0.))-d,campo(p+vec2(0.,1.))-d);float z=clamp(-d/20.,0.,1.),o=1.-z;vec3 N=normalize(vec3(g*o*1.2,.5+z));
+vec3 c=C*(1.+.1*z);c=mix(c,C*.72,o*o*smoothstep(.1,1.,g.y)*.7);
+float s=pow(max(dot(N,normalize(vec3(-.6,-.6,.75))),0.),60.);c+=s*.6;
 float a=smoothstep(1.,-.6,d);gl_FragColor=vec4(min(c,1.)*a,a);}`;
   let liq = null,
     natoDa = null;
@@ -338,7 +338,7 @@ float a=smoothstep(1.,-.6,d);gl_FragColor=vec4(min(c,1.)*a,a);}`;
           liq = false;
         });
         liq = { c, w, u: n => w.getUniformLocation(k, n) };
-        ["R", "D", "T", "C", "P", "V", "S"].forEach(n => (liq[n] = liq.u(n)));
+        ["R", "D", "T", "K", "C", "P", "V", "S"].forEach(n => (liq[n] = liq.u(n)));
       } catch (_) {
         liq = false;
         return false;
@@ -401,7 +401,7 @@ float a=smoothstep(1.,-.6,d);gl_FragColor=vec4(min(c,1.)*a,a);}`;
         const r = o.b.getBoundingClientRect(),
           tx = r.left + r.width / 2,
           ty = r.top + r.height * 0.6 + Math.sin(T * 1.5 + o.i * 1.9) * 2.2,
-          R = r.width * 0.452,
+          R = r.width * 0.45,
           via = T > 0.1 + o.i * 0.075;
         for (let k = 0; k < N; k++) {
           const dx = o.x - dito.x,
@@ -438,6 +438,7 @@ float a=smoothstep(1.,-.6,d);gl_FragColor=vec4(min(c,1.)*a,a);}`;
       w.uniform2f(liq.R, c.width, c.height);
       w.uniform1f(liq.D, D);
       w.uniform1f(liq.T, T);
+      /* appiccicose mentre escono, poi ognuna per conto suo */ w.uniform1f(liq.K, 2 + 16 * Math.max(0, 1 - Math.max(0, T - 0.35) / 0.7));
       w.uniform3f(liq.C, ((h >> 16) & 255) / 255, ((h >> 8) & 255) / 255, (h & 255) / 255);
       w.uniform4fv(liq.P, P);
       w.uniform2fv(liq.V, V);
