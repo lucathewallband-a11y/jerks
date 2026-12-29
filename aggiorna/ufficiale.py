@@ -3,7 +3,7 @@
 # Il permesso vale solo per .github/workflows/aggiorna.yml sul ramo main: rinominarlo lo spegne.
 # Se il permesso manca, attivo() dice False e il giro va avanti con i feed pubblici (youtube.py).
 # Prove sul proprio computer: YT_KEY=una-chiave python3 -B aggiorna/aggiorna.py --prova
-import datetime, functools, json, os, re, time, urllib.error, urllib.parse, urllib.request
+import datetime, functools, http.client, json, os, re, time, urllib.error, urllib.parse, urllib.request
 
 from comune import ROMA
 
@@ -27,7 +27,7 @@ def chiedi(u, corpo=None, testata=None):
             if e.code < 500:
                 m = re.search(r'"(?:message|error_description)":\s*"([^"]+)', e.read().decode("utf8", "ignore"))
                 raise SenzaDati(f"{urllib.parse.urlsplit(u).hostname} risponde {e.code}: {m[1] if m else ''}") from None
-        except OSError:
+        except (OSError, http.client.HTTPException, ValueError):   # rete caduta, o risposta arrivata a metà
             pass
         time.sleep(2 + 4 * k)
     raise SenzaDati(f"{urllib.parse.urlsplit(u).hostname} non risponde")

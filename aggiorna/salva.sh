@@ -8,7 +8,7 @@ export ESITO=/tmp/esito   # qui gli script scrivono il messaggio del commit (esi
 
 giro() {
   local riserva=$1; shift
-  for n in 1 2 3; do
+  for n in 1 2 3 4 5; do
     git fetch -q origin main && git reset -q --hard origin/main
     : > $ESITO
     for comando in "$@"; do $comando; done
@@ -17,7 +17,7 @@ giro() {
     [ -s $ESITO ] || echo "$riserva" > $ESITO
     git -c user.name="$BOT" -c user.email="41898282+$BOT@users.noreply.github.com" commit -qF $ESITO
     if git push -q origin HEAD:main; then pubblica; return; fi
-    sleep 10
+    sleep $((n * 10))
   done
   return 1
 }
@@ -25,7 +25,7 @@ giro() {
 # I commit fatti da un workflow non fanno ripartire GitHub Pages da soli: la pubblicazione va chiesta.
 pubblica() {
   [ "$PUBBLICA" = si ] || return 0
-  for n in 1 2 3; do gh api -X POST "repos/$GITHUB_REPOSITORY/pages/builds" && return; sleep 15; done
+  for n in 1 2 3 4 5; do gh api -X POST "repos/$GITHUB_REPOSITORY/pages/builds" && return; sleep $((n * 15)); done
   return 1
 }
 
