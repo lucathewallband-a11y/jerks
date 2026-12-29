@@ -199,6 +199,8 @@ window.DRPC = (() => {
       if (c === d) R.push(d);
       else F.has(c.id) ? F.get(c.id).push(d) : F.set(c.id, [d]);
     });
+    /* prima chi ha più cuori, a pari cuori il più nuovo (Luca, 29 dic 2026). Quello appena scritto sta in cima finché non si rilegge.
+       Le risposte restano in ordine di tempo, se no il discorso non si segue */ R.sort((a, b) => !a.t - !b.t ? !b.t - !a.t : (b.h || 0) - (a.h || 0));
     const N = [],
       quanti = +box.dataset.n || PASSO;
     R.slice(0, quanti).forEach(d => {
