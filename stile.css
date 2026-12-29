@@ -6557,10 +6557,12 @@ nav.tab a[href="#diary"] {
 #zap.lar #zshare {
   right: 88px;
 }
+/* A destra, sotto i tasti: al centro finiva sopra le visualizzazioni */
 #zap .hint {
+  right: max(28px, calc(50% - 270px));
   bottom: calc(var(--navh) + 2px + var(--sab));
   flex-direction: row;
-  justify-content: center;
+  justify-content: flex-end;
   font-size: 12px;
 }
 #zap .hint svg {
