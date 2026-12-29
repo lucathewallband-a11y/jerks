@@ -85,7 +85,7 @@ I pesi sono tutti in cima a [`gusti.js`](gusti.js), in `PESI`. L'ispirazione è 
 | `contenuti.json` | Tutti i video (`uscita` decide quando scadono) |
 | `mipiace.json` | Mi piace e visualizzazioni: danno l'ordine alle file |
 | `catalogo.json` | I due file sopra messi per colonne: è quello che scarica l'app e pesa quasi la metà. Lo rifà `versione.py`, mai a mano |
-| `contest.json` | Contest e giveaway (pagina `#contest`). `[]` = nessuno attivo. Campi scritti in `app.js`, sopra a `ctNotte`. Il testo intero delle regole sta in `regolamento.html` |
+| `contest.json` | Contest e giveaway (pagina `#contest`). `[]` = nessuno attivo. Senza `inizio` il contest è "In arrivo" e nessuno può partecipare: per dare il via si scrive la data (`"inizio": "AAAA-MM-GG"`) e basta, poi dura 20 giorni e si chiude da solo. Campi scritti in `app.js`, sopra a `ctNotte`. Il testo intero delle regole sta in `regolamento.html` |
 | `curiosity.json` | DROP CURIOSITY e pagina `#curiosity-tutte`: clip sugli artisti, non sui brani, fino a 4 anni fa. Restano fuori da DROP normale, classifiche, gusti e ricerca. Le nuove le aggiunge `aggiorna/curiosity.py`; si può correggere a mano |
 | `concerti.json`, `v/` | Generati dai workflow, non modificarli a mano |
 | altri `.json` | Sezioni curate a mano: registi, magazine, Under 25, trap, shop... |

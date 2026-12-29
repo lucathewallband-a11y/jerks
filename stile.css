@@ -7778,10 +7778,6 @@ nav.tab a[href="#diary"] {
   color: var(--mut);
   font-size: 14px;
 }
-.cts.on span {
-  color: var(--y);
-  font-weight: 750;
-}
 #ctp .mvtop {
   background: var(--bg);
 }
@@ -8314,4 +8310,93 @@ button.prp::after {
   color: var(--ink);
   font-size: 15px;
   font-weight: 650;
+}
+/* La carta del contest in Home: il titolo sul palco, la folla sotto (contest/folla.svg, sagome disegnate a codice) */
+.ctk {
+  display: block;
+  margin: 34px 0 6px;
+  border-radius: 28px;
+  overflow: hidden;
+  background: #0b0b0c;
+  color: var(--ink);
+  text-decoration: none;
+}
+.ctk:active {
+  transform: scale(0.985);
+}
+.ctp {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  padding: 18px 18px 132px;
+  background:
+    conic-gradient(from 151deg at 12% -12%, transparent 0 1deg, rgba(255, 79, 154, 0.62) 9deg 15deg, transparent 25deg),
+    conic-gradient(from 184deg at 88% -12%, transparent 0 1deg, rgba(255, 79, 154, 0.62) 10deg 16deg, transparent 25deg),
+    conic-gradient(from 166deg at 50% -30%, transparent 0 1deg, rgba(255, 214, 232, 0.3) 14deg, transparent 27deg),
+    radial-gradient(90% 60% at 50% 100%, rgba(255, 79, 154, 0.5), transparent 75%),
+    #1c0813;
+}
+.ctp p {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin: 0;
+  font-size: 15px;
+  font-weight: 750;
+}
+.ctp p span {
+  padding: 6px 13px;
+  border-radius: 99px;
+  background: #ff4f9a;
+  color: #14060d;
+  font-weight: 850;
+}
+.ctp em {
+  font-style: normal;
+}
+.ctp h2 {
+  margin: 30px 0 0;
+  font-size: clamp(56px, 18.5vw, 84px);
+  font-weight: 900;
+  font-stretch: 112%;
+  line-height: 0.86;
+  letter-spacing: -2.5px;
+  text-align: center;
+  text-wrap: balance;
+}
+.ctp i {
+  position: absolute;
+  z-index: -1;
+  inset: auto 0 -1px;
+  height: 150px;
+  background: url(contest/folla.svg) 50% 100% / auto 150px repeat-x;
+}
+.ctd {
+  padding: 10px 20px 20px;
+}
+.ctd p {
+  margin: 0 0 14px;
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1.25;
+}
+.ctd .ctx {
+  font-size: 17px;
+}
+.ctd small {
+  color: #ff8fbd;
+}
+@media (min-width: 800px) {
+  .ctk {
+    display: grid;
+    grid-template-columns: 1.5fr 1fr;
+  }
+  .ctp h2 {
+    font-size: clamp(76px, 8vw, 104px);
+  }
+  .ctd {
+    align-self: center;
+    padding: 28px 34px;
+  }
 }

@@ -3383,7 +3383,7 @@
       if (location.hash === "#curiosity" && V.length) route();
     })
     .catch(() => {});
-  /* Contest e giveaway (Luca, 29 dic 2026): contest.json = [{id, tipo "giveaway" o "contest", titolo, premio, testo, come:[passi], inizio "AAAA-MM-GG",
+  /* Contest e giveaway (Luca, 29 dic 2026): contest.json = [{id, tipo "giveaway" o "contest", titolo, premio, testo, breve e vinci = le due frasi corte della carta in Home, come:[passi], inizio "AAAA-MM-GG" (senza, il contest è "In arrivo": si legge tutto ma non si partecipa. Il via lo dà Luca: si scrive la data e basta),
      giorni (se manca 20), link e tasto = dove si partecipa, regole:[righe], regolamento = pagina col testo intero, vincitore = da scrivere quando c'è}]. Compare il giorno d'inizio, si chiude da solo a
      mezzanotte (ora italiana) dell'ultimo giorno e resta altri 14 giorni come chiuso. Prima di metterne uno: le regole sui premi sono nel README. */
   const CTG = 864e5,
@@ -3403,11 +3403,12 @@
   const ctUno = c => {
     const via = Date.now() >= c.al,
       link = /^(https:\/\/|#[a-z])/.test(c.link || "") ? c.link : "",
-      ult = new Date(c.al - 36e5 * 12);
-    return `<article class="ctc${via ? " via" : ""}"><p class="ctt">${via ? "Chiuso" : `Ancora <b>${ctManca(c.al - Date.now())}</b>`}</p><h3>${esc(c.titolo)}</h3>${c.premio ? `<p class="ctx"><small>In palio</small>${esc(c.premio)}</p>` : ""}${
+      ult = new Date(c.al - 36e5 * 12),
+      pr = !c.inizio;
+    return `<article class="ctc${via ? " via" : ""}"><p class="ctt">${pr ? "<b>In arrivo</b>" : via ? "Chiuso" : `Ancora <b>${ctManca(c.al - Date.now())}</b>`}</p><h3>${esc(c.titolo)}</h3>${c.premio ? `<p class="ctx"><small>In palio</small>${esc(c.premio)}</p>` : ""}${
       via
         ? `<p>${c.vincitore ? `Ha vinto <b>${esc(c.vincitore)}</b>.` : "Stiamo scegliendo chi vince."}</p>`
-        : `${c.testo ? `<p>${esc(c.testo)}</p>` : ""}${(c.come || []).length ? `<ol>${c.come.map(x => `<li>${esc(x)}</li>`).join("")}</ol>` : ""}${link ? `<a class="btn full" data-ct="${esc(c.titolo)}" href="${esc(link)}"${link[0] === "#" ? "" : ' target="_blank" rel="noopener"'}>${esc(c.tasto || "Partecipa")}</a>` : ""}<p class="ctf">Si chiude il ${ult.getDate()} ${MESI[ult.getMonth()]} a mezzanotte.</p>`
+        : `${c.testo ? `<p>${esc(c.testo)}</p>` : ""}${(c.come || []).length ? `<ol>${c.come.map(x => `<li>${esc(x)}</li>`).join("")}</ol>` : ""}${link && !pr ? `<a class="btn full" data-ct="${esc(c.titolo)}" href="${esc(link)}"${link[0] === "#" ? "" : ' target="_blank" rel="noopener"'}>${esc(c.tasto || "Partecipa")}</a>` : ""}<p class="ctf">${pr ? `Il giorno del via lo trovi qui. Da lì hai ${c.giorni || 20} giorni.` : `Si chiude il ${ult.getDate()} ${MESI[ult.getMonth()]} a mezzanotte.`}</p>`
     }${(c.regole || []).length ? `<details><summary>Regole</summary><ul>${c.regole.map(x => `<li>${esc(x)}</li>`).join("")}</ul></details>` : ""}${/^[\w-]+\.html$/.test(c.regolamento || "") ? `<a class="ctr" href="${c.regolamento}">Regolamento completo ›</a>` : ""}</article>`;
   };
   const ctDraw = () => {
@@ -3415,12 +3416,18 @@
       L = CT.filter(c => o >= c.dal && o < c.al + 14 * CTG).sort((a, b) => (o >= a.al) - (o >= b.al) || a.al - b.al),
       A = L.filter(c => o < c.al),
       /* si riscrive solo se è cambiato qualcosa: così le regole aperte restano aperte */
-      k = JSON.stringify(L.map(c => [c.id, o < c.al]));
-    const r = $("cts");
-    r.classList.toggle("on", !!A.length);
-    r.innerHTML = A.length
-      ? `<b>${esc(A[0].titolo)}</b><span>${A.length > 1 ? A.length + " attivi" : ctManca(A[0].al - o)}</span>`
-      : "<b>Contest e giveaway</b><span>Nessuno attivo</span>";
+      k = JSON.stringify(L.map(c => [c.id, o < c.al, c.inizio]));
+    /* In Home: con un contest attivo la carta grafica sotto alla Top 50, senza niente la riga piccola più in basso (Luca, 29 dic 2026) */
+    const a = A[0],
+      K = $("ctk");
+    $("cts").hidden = !!a;
+    K.hidden = !a;
+    if (!a) K.dataset.k = "";
+    else if (K.dataset.k !== a.id + a.inizio) {
+      K.dataset.k = a.id + a.inizio;
+      K.innerHTML = `<div class="ctp"><p><span>${a.tipo === "contest" ? "Contest" : "Giveaway"}</span><em></em></p><h2>${esc(a.titolo)}</h2><i aria-hidden="true"></i></div><div class="ctd"><p>${esc(a.breve || a.testo || "")}</p>${a.vinci || a.premio ? `<p class="ctx"><small>Cosa vinci</small>${esc(a.vinci || a.premio)}</p>` : ""}<span class="btn full">${a.inizio ? "Partecipa" : "Come funziona"}</span></div>`;
+    }
+    if (a) K.querySelector("em").textContent = a.inizio ? "Ancora " + ctManca(a.al - o).replace(/ e .*/, "") : "In arrivo";
     if (k !== ctOra || !$("ctbox").firstChild) {
       ctOra = k;
       $("ctbox").innerHTML = [
@@ -3455,8 +3462,8 @@
   dati("contest")
     .then(L => {
       CT = (Array.isArray(L) ? L : [])
-        .filter(c => c && c.id && c.titolo && /^(giveaway|contest)$/.test(c.tipo) && /^\d{4}-\d\d-\d\d$/.test(c.inizio))
-        .map(c => ({ ...c, dal: ctNotte(c.inizio, 0), al: ctNotte(c.inizio, c.giorni || 20) }));
+        .filter(c => c && c.id && c.titolo && /^(giveaway|contest)$/.test(c.tipo) && (!c.inizio || /^\d{4}-\d\d-\d\d$/.test(c.inizio)))
+        .map(c => (c.inizio ? { ...c, dal: ctNotte(c.inizio, 0), al: ctNotte(c.inizio, c.giorni || 20) } : { ...c, inizio: "", dal: 0, al: 864e13 }));
       ctDraw();
     })
     .catch(() => {});
