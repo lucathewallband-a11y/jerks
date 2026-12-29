@@ -217,7 +217,7 @@
       f.id = "gcf";
       f.setAttribute("role", "dialog");
       f.setAttribute("aria-label", "Droppino");
-      f.innerHTML = `<button type="button" id="gco"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M12 3v9M6.600 6.800a8 8 0 1 0 10.800 0" fill="none" stroke="currentColor" stroke-width="2.600" stroke-linecap="round"/></svg>Spegni</button><button type="button" id="gcx" aria-label="Chiudi"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.600" stroke-linecap="round"/></svg></button><p id="gct" aria-live="polite"></p><div id="gcl"></div><div id="gcc"></div><form id="gcm"><input id="gcq" maxlength="120" autocomplete="off" enterkeyhint="send" placeholder="Chiedi a Droppino" aria-label="Chiedi a Droppino"><button type="submit" aria-label="Manda"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M12 19V5M5.500 11.500L12 5l6.500 6.500" fill="none" stroke="currentColor" stroke-width="2.800" stroke-linecap="round" stroke-linejoin="round"/></svg></button></form>`;
+      f.innerHTML = `<button type="button" id="gco"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M12 3v9M6.600 6.800a8 8 0 1 0 10.800 0" fill="none" stroke="currentColor" stroke-width="2.600" stroke-linecap="round"/></svg>Spegni</button><button type="button" id="gcx" aria-label="Chiudi"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.600" stroke-linecap="round"/></svg></button><div id="gcp" aria-hidden="true"></div><p id="gct" aria-live="polite"></p><div id="gcl"></div><div id="gcc"></div><form id="gcm"><input id="gcq" maxlength="120" autocomplete="off" enterkeyhint="send" placeholder="Chiedi a Droppino" aria-label="Chiedi a Droppino"><button type="submit" aria-label="Manda"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M12 19V5M5.500 11.500L12 5l6.500 6.500" fill="none" stroke="currentColor" stroke-width="2.800" stroke-linecap="round" stroke-linejoin="round"/></svg></button></form>`;
       gc.prepend(f);
       f.querySelector("#gcx").addEventListener("click", chiudi);
       f.querySelector("#gco").addEventListener("click", () => congeda());
@@ -235,6 +235,9 @@
     gc.classList.add("ap");
     btn.setAttribute("aria-expanded", "true");
     f.classList.toggle("min", !!r.min);
+    q("#gcp").innerHTML = r.passo ? Array.from({ length: r.passo[1] }, (_, i) => `<i class="${i < r.passo[0] ? "si" : ""}"></i>`).join("") : "";
+    if (r.passo && !fermo && q("#gct").animate)
+      q("#gct").animate([{ opacity: 0, transform: "translateX(26px)" }, { opacity: 1, transform: "none" }], { duration: 320, easing: "cubic-bezier(.2,.8,.3,1)" });
     q("#gct").textContent = r.t;
     q("#gct").classList.toggle("lu", r.t.length > (r.v && r.v.length ? 100 : 140));
     q("#gcl").innerHTML = (r.v || []).map(riga).join("");
@@ -499,9 +502,9 @@
     [
       /(cos e|cosa e|che cos e|a cosa serve|come funziona) (drp|drop|quest app|l app|questa app|qui)|come funziona$|che musica c e|cosa c e qui/,
       () => ({
-        t: "Un anno di musica italiana, da guardare. Scorri, droppi quello che ti gasa e ti fai il tuo Diary.",
+        t: "La musica italiana degli ultimi 365 giorni, da guardare. Scorri, droppi quello che ti gasa e ti fai il tuo Diary.",
         b: [
-          ["Fammi fare un giro", giro],
+          ["Spiegamelo", giro],
           ["Apri DRP", () => dentro("#drop"), 1]
         ]
       })
@@ -1770,6 +1773,7 @@
 
   /* ---------- il giro dell'app ---------- */
   let giroN = 0,
+    inGiro = false,
     luce = null;
   const spegni = () => {
     if (luce) {
@@ -1781,63 +1785,60 @@
     spegni();
     giroN = 0;
   };
+  /* La presentazione (Luca, 29 dic 2026: "dinamica, non rendiamola pesante"): [cosa illumina, cosa dice, felpa, pagina] */
   const GIRO = [
-    [".dropgo", "Il cuore è qui. Tocchi, parte un pezzo. Non ti gasa? Scorri.", ".dropgo"],
-    ["#t10", "La Top 50 dell'anno. Se te ne manca uno, recupera."],
-    ["#apd", "I più amati. Tienili d'occhio."],
-    ["#feat", "Usciti da poco, coi videoclip fatti bene."],
-    ["#shop", "Il merch vero, dai negozi degli artisti."],
-    ['nav.tab a[href="#diary"]', "E questo è il Diary. Mi piace, artisti preferiti, Gold Drop: tutta roba tua."]
+    ["", "DRP è la musica italiana degli ultimi 365 giorni. Da guardare. Al giorno 366 un pezzo esce e fa spazio."],
+    [".dropgo", "Il cuore è questo. Tocchi e parte un video. Ti gasa? Lo droppi. Se no, scorri."],
+    ["#dmg", "Drop Magazine. Recensioni vere, senza peli sulla lingua."],
+    ["#t10", "La Top 50 dell'anno. Più giù trovi le uscite della settimana, i live e i concerti."],
+    [".ud2", "Ogni genere ha il suo tasto DROP. Rosa per il punk, azzurro per la Campania. C'è pure quello trap.", "rosa"],
+    ['nav.tab a[href="#diary"]', "Il Diary è casa tua: i pezzi che droppi, i mi piace, i tuoi artisti."],
+    ["", "E queste sono le carte. Droppi un pezzo, punti sull'artista e se in settimana ci credono in tanti la carta è tua.", "oro", "#gold"]
   ];
   const giro = () => {
     vai("#home");
     setTimeout(() => tappa(1), location.hash === "#home" ? 80 : 200);
   };
+  /* il cambio di pagina lo fa il giro, quindi non lo interrompe */
+  const cambia = h => {
+    if (location.hash === h) return;
+    inGiro = true;
+    vai(h);
+  };
+  const ceTappa = ([s]) => {
+    const e = s && document.querySelector(s);
+    return !s || (e && !e.hidden && e.offsetHeight);
+  };
   const tappa = k => {
     spegni();
-    while (k <= GIRO.length) {
-      const e = document.querySelector(GIRO[k - 1][0]);
-      if (e && !e.hidden && e.offsetHeight) break;
-      k++;
-    }
+    while (k <= GIRO.length && !ceTappa(GIRO[k - 1])) k++;
     if (k > GIRO.length) return fine();
-    giroN = k;
-    const [s, t] = GIRO[k - 1],
-      e = document.querySelector(s);
-    luce = e;
-    e.classList.add("gc-luce");
-    if (!e.closest(".dock")) {
-      scrollTo({ top: e.getBoundingClientRect().top + scrollY - 84, behavior: fermo ? "auto" : "smooth" });
+    const [s, t, l, h] = GIRO[k - 1],
+      e = s && document.querySelector(s),
+      u = k === GIRO.length;
+    if (h) cambia(h);
+    if (e) {
+      luce = e;
+      e.classList.add("gc-luce");
     }
-    look("");
-    const u = k === GIRO.length;
+    if (e ? !e.closest(".dock") : !h) scrollTo({ top: e ? e.getBoundingClientRect().top + scrollY - 84 : 0, behavior: fermo ? "auto" : "smooth" });
     parla({
       t,
       min: 1,
-      b: [
-        [u ? "Fatto" : "Avanti", () => (u ? fine() : tappa(k + 1))],
-        ...(u
-          ? [
-              [
-                "Apri il Diary",
-                () => {
-                  chiudi();
-                  vai("#diary");
-                },
-                1
-              ]
-            ]
-          : [["Basta così", chiudi, 1]])
-      ]
+      passo: [k, GIRO.length],
+      b: [[u ? "Ci sono" : "Avanti", () => (u ? fine() : tappa(k + 1))], ...(u ? [] : [["Basta così", chiudi, 1]])]
     });
+    look(l || "");
     giroN = k;
     spinta(4, -1);
   };
   const fine = () => {
     giroVia();
+    look("");
+    cambia("#home");
     scrollTo({ top: 0, behavior: fermo ? "auto" : "smooth" });
     parla({
-      t: "Il resto scoprilo tu. Se ti perdi, toccami.",
+      t: "Tutto qui. Il resto scoprilo tu, e se ti perdi toccami.",
       u: "felice",
       b: [
         ["Apri DRP", () => dentro("#drop")],
@@ -1890,6 +1891,10 @@
   addEventListener("hashchange", () => {
     if (!acceso) return;
     look("");
+    if (inGiro) {
+      inGiro = false;
+      return;
+    }
     if (giroN) giroVia();
     if (aperto && !q("#gcf.min") && !q("#gcq")?.value) chiudi();
   });
@@ -1984,16 +1989,23 @@
       fine_();
     });
   };
+  /* La prima volta chiede se vuoi la presentazione (Luca, 29 dic 2026). Lo chiede una volta sola, anche a chi lo usava già. */
   const saluta = () => {
-    const primo = !M.ok;
-    M.ok = 1;
+    const primo = !M.pr;
+    M.ok = M.pr = 1;
     salva();
     sveglia();
-    parla({
-      t: primo ? "Bella, sono Droppino. Dimmi come stai e ci penso io." : scegli(["Rieccomi. Che ti serve?", "Eccomi. Che cerchiamo?"]),
-      u: "felice",
-      b: primo ? [["Trovami il pezzo giusto", () => passo1()], ORA(), ["Fammi fare un giro", giro]] : BASE()
-    });
+    if (primo)
+      return parla({
+        t: "Bella, sono Droppino. Ti spiego DRP in trenta secondi?",
+        u: "felice",
+        min: 1,
+        b: [
+          ["Sì, vai", giro],
+          ["No, faccio da solo", () => parla({ t: "Grande. Allora dimmi come stai e ci penso io.", u: "felice", b: BASE() }), 1]
+        ]
+      });
+    parla({ t: scegli(["Rieccomi. Che ti serve?", "Eccomi. Che cerchiamo?"]), u: "felice", b: BASE() });
   };
   /* Entrata in scena: la goccia cade, si apre una pozza, dalla pozza esce lui, apre gli occhi e va a sedersi nella barra. Un tocco la salta. */
   const entra = () => {
