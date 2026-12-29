@@ -822,6 +822,90 @@ svg.gc-s {
 .va .gs-f {
   animation: none;
 }
+/* parole una alla volta, occhi a tempo, anello di liquido mentre pensa */
+.gc-pa {
+  display: inline-block;
+  animation: gcpa 0.34s cubic-bezier(0.2, 1.4, 0.4, 1) both;
+}
+@keyframes gcpa {
+  from {
+    opacity: 0;
+    transform: translateY(0.5em) scale(0.8);
+  }
+}
+#gc.voce .gc-o {
+  animation: gcvo 0.26s ease-in-out infinite alternate;
+}
+@keyframes gcvo {
+  from {
+    transform: scale(1.04, 0.72);
+  }
+  to {
+    transform: scale(1, 1.16);
+  }
+}
+#gcb::after {
+  content: "";
+  position: absolute;
+  inset: -5px;
+  border-radius: 50%;
+  opacity: 0;
+  pointer-events: none;
+  background: conic-gradient(transparent 8%, var(--b) 40%, #fff 49%, transparent 51%, transparent 58%, var(--b) 90%, #fff 99%, transparent);
+  -webkit-mask: radial-gradient(closest-side, transparent 88%, #000 90%);
+  mask: radial-gradient(closest-side, transparent 88%, #000 90%);
+  transition: opacity 0.2s;
+}
+#gc.pensa #gcb::after,
+#gc.voce #gcb::after {
+  opacity: 1;
+  animation: gcan 0.8s linear infinite;
+}
+#gc.voce #gcb::after {
+  animation-duration: 1.8s;
+}
+@keyframes gcan {
+  to {
+    transform: rotate(360deg);
+  }
+}
+/* scena di liquido: disegna tutto il canvas, qui sotto resta solo lui quando vola */
+.gs-l {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.liq .gs-b,
+.liq .gs-t,
+.liq .gs-g,
+.liq .gs-p {
+  display: none;
+}
+.liq .gs-m {
+  bottom: var(--fl);
+}
+.liq .gs-f {
+  opacity: 0;
+}
+.liq.va .gs-f,
+.liq.arriva .gs-f {
+  opacity: 1;
+}
+.liq.la .gs-f {
+  opacity: 0;
+}
+.liq .gs-f img {
+  -webkit-mask: linear-gradient(#000 88%, transparent 99%);
+  mask: linear-gradient(#000 88%, transparent 99%);
+}
+.liq .gs-l {
+  transition: opacity 0.4s;
+}
+.liq.va .gs-l,
+.liq.vuoto .gs-l {
+  opacity: 0;
+}
 @media (prefers-reduced-motion: reduce) {
   #gc * {
     animation: none !important;

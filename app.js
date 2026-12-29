@@ -6598,6 +6598,10 @@
         const k = document.createElement("script");
         k.src = con("sapere.js");
         k.onload = k.onerror = () => document.body.appendChild(s);
+        const z = document.createElement("script");
+        z.src = con("goccia-liquido.js");
+        z.onload = () => DRPL.pronta();
+        document.body.appendChild(z);
         document.body.appendChild(k);
       };
       document.head.appendChild(l);

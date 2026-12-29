@@ -197,7 +197,8 @@
   let aperto = false,
     resto = null,
     ulArt = null,
-    tacT = 0;
+    tacT = 0,
+    vocT = 0;
   const chiudi = () => {
     clearTimeout(tacT);
     aperto = false;
@@ -238,7 +239,24 @@
     q("#gcp").innerHTML = r.passo ? Array.from({ length: r.passo[1] }, (_, i) => `<i class="${i < r.passo[0] ? "si" : ""}"></i>`).join("") : "";
     if (r.passo && !fermo && q("#gct").animate)
       q("#gct").animate([{ opacity: 0, transform: "translateX(26px)" }, { opacity: 1, transform: "none" }], { duration: 320, easing: "cubic-bezier(.2,.8,.3,1)" });
-    q("#gct").textContent = r.t;
+    /* parla davvero: le parole escono una alla volta e gli occhi vanno a tempo */
+    clearTimeout(vocT);
+    if (fermo) q("#gct").textContent = r.t;
+    else {
+      const P = r.t.split(" "),
+        d = Math.min(46, 1500 / P.length);
+      q("#gct").replaceChildren(
+        ...P.flatMap((w, i) => {
+          const s = document.createElement("span");
+          s.className = "gc-pa";
+          s.style.animationDelay = Math.round(i * d) + "ms";
+          s.textContent = w;
+          return i ? [" ", s] : [s];
+        })
+      );
+      gc.classList.add("voce");
+      vocT = setTimeout(() => gc.classList.remove("voce"), P.length * d + 250);
+    }
     q("#gct").classList.toggle("lu", r.t.length > (r.v && r.v.length ? 100 : 140));
     q("#gcl").innerHTML = (r.v || []).map(riga).join("");
     q("#gcl").scrollLeft = 0;
@@ -1987,6 +2005,27 @@
       }
     };
   };
+  /* La scena di liquido (goccia-liquido.js). Se il telefono non ce la fa, o ci mette troppo, resta quella semplice: poi(si o no) */
+  const liquido = (o, scritta, esce, poi) => {
+    if (!window.DRPL) return poi(false);
+    let deciso = false,
+      ferma = null;
+    const d = f => {
+      if (deciso) return f && f();
+      deciso = true;
+      ferma = f;
+      o.classList.toggle("liq", !!f);
+      if (o.isConnected) poi(!!f);
+    };
+    o.classList.add("liq");
+    setTimeout(d, 900);
+    DRPL.avvia(o, o.querySelector(".gs-f img").src, scritta, OC, esce).then(d, () => d());
+    new MutationObserver((_, m) => {
+      if (o.isConnected) return;
+      m.disconnect();
+      ferma && ferma();
+    }).observe(document.body, { childList: true });
+  };
   /* da dove sta in grande a dove sta nella barra */
   const versoBarra = f => {
     const a = f.getBoundingClientRect(),
@@ -2016,25 +2055,35 @@
       [{ transform: da }, { transform: "translateY(-30px) scale(1.03)", offset: 0.8, easing: "ease-in-out" }, { transform: "none" }],
       { duration: 620, easing: VOLA }
     );
-    fra(630, () => o.classList.add("qui"));
-    fra(760, () => occhi("felice"));
-    fra(1380, () => occhi("dorme"));
-    fra(1500, () => {
-      f.animate(
-        [
-          { transform: "none" },
-          { transform: "translateY(-5%) scale(.97,1.04)", offset: 0.32, easing: "cubic-bezier(.6,0,.9,.5)" },
-          { transform: "translateY(108%) scale(.88,1.1)" }
-        ],
-        { duration: 560, easing: "ease-out", fill: "forwards" }
-      );
+    liquido(o, "CIAO", true, si => {
+      if (si) {
+        o.classList.add("arriva");
+        fra(640, () => o.classList.add("la"));
+        fra(2060, () => navigator.vibrate && navigator.vibrate([12, 40, 22]));
+        fra(2560, () => o.classList.add("vuoto"));
+        fra(2800, fine_);
+        return;
+      }
+      fra(630, () => o.classList.add("qui"));
+      fra(760, () => occhi("felice"));
+      fra(1380, () => occhi("dorme"));
+      fra(1500, () => {
+        f.animate(
+          [
+            { transform: "none" },
+            { transform: "translateY(-5%) scale(.97,1.04)", offset: 0.32, easing: "cubic-bezier(.6,0,.9,.5)" },
+            { transform: "translateY(108%) scale(.88,1.1)" }
+          ],
+          { duration: 560, easing: "ease-out", fill: "forwards" }
+        );
+      });
+      fra(1960, () => {
+        navigator.vibrate && navigator.vibrate([12, 40, 22]);
+        o.classList.add("tuffo");
+      });
+      fra(2720, fine_);
+      fra(4200, fine_);
     });
-    fra(1960, () => {
-      navigator.vibrate && navigator.vibrate([12, 40, 22]);
-      o.classList.add("tuffo");
-    });
-    fra(2720, fine_);
-    fra(4200, fine_);
     o.addEventListener("pointerdown", e => {
       e.preventDefault();
       fine_();
@@ -2080,6 +2129,7 @@
       saluta();
     };
     const vola = () => {
+      if (o.classList.contains("va") || finita) return;
       stato(true);
       gc.style.visibility = "hidden";
       const a = versoBarra(f);
@@ -2090,19 +2140,32 @@
         fill: "forwards"
       }).onfinish = via;
     };
-    fra(470, () => {
-      o.classList.add("ton");
-      navigator.vibrate && navigator.vibrate([22, 40, 12]);
+    liquido(o, "DROPPINO", false, si => {
+      const botto = () => navigator.vibrate && navigator.vibrate([22, 40, 12]);
+      if (si) {
+        fra(470, botto);
+        fra(2080, () => navigator.vibrate && navigator.vibrate(14));
+        fra(3380, () => {
+          occhi("");
+          vola();
+        });
+        fra(5200, via);
+        return;
+      }
+      fra(470, () => {
+        o.classList.add("ton");
+        botto();
+      });
+      fra(1450, () => {
+        occhi("");
+        o.classList.add("apre");
+      });
+      fra(1880, () => occhi("felice"));
+      fra(2420, () => occhi(""));
+      fra(2560, vola);
+      /* se la pagina resta indietro, entra lo stesso */
+      fra(4200, via);
     });
-    fra(1450, () => {
-      occhi("");
-      o.classList.add("apre");
-    });
-    fra(1880, () => occhi("felice"));
-    fra(2420, () => occhi(""));
-    fra(2560, vola);
-    /* se la pagina resta indietro, entra lo stesso */
-    fra(4200, via);
     o.addEventListener("pointerdown", e => {
       e.preventDefault();
       via();
