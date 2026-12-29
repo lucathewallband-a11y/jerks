@@ -84,6 +84,8 @@ def alza_versione():
     scrivi("catalogo.json", catalogo())
     impronta = lambda f: hashlib.sha256(testo(f).encode()).hexdigest()[:8]
     pagina = testo("index.html")
+    if not re.search(r"\bIMP=\{", pagina):
+        sys.exit("In index.html manca IMP con le impronte: è finita la riga vecchia unendo due rami. Rimettere quella di main.")
     pagina = re.sub(r'((?:src|href)="([\w-]+\.(?:js|css))\?v=)\w+"', lambda m: f'{m[1]}{impronta(m[2])}"', pagina)
     dopo = sorted(set(re.findall(r'\bdati\("(\w+)"\)', testo(CODICE))) | set(re.search(r'"([\w ]+)"\.split\(" "\)\.forEach\(dati\)', pagina)[1].split()))
     file = [f + ".json" for f in dopo] + re.findall(r'\bcon\("([\w.]+)"\)', testo(CODICE))
