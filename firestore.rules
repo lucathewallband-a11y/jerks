@@ -87,6 +87,26 @@ service cloud.firestore {
         && toglie(resource.data, request.resource.data, 0) && toglie(resource.data, request.resource.data, 1) && toglie(resource.data, request.resource.data, 2);
     }
 
+    // Carte donate: solo l'account di DRP, solo a chi è tra i suoi amici. id = chi riceve + "_" + video. Le vede chi ha fatto l'accesso
+    // (sono nell'album pubblico); le toglie l'account di DRP o chi le ha ricevute. Non contano in Gold Top.
+    match /doni/{id} {
+      function capo() { return mio('sOysWpSYUITi2WzErwbY1SjX8lC3'); }
+      function riga(a, b) { return /databases/$(database)/documents/follow/$(a + '_' + b); }
+      function amico(o) {
+        let c = request.auth.uid;
+        return exists(riga(c, o)) && (get(riga(c, o)).data.s == 1 || exists(riga(o, c)))
+          || exists(riga(o, c)) && get(riga(o, c)).data.s == 1;
+      }
+      allow read: if dentro();
+      allow delete: if capo() || mio(resource.data.u);
+      allow create, update: if capo()
+        && request.resource.data.keys().hasOnly(['u', 'a', 'i', 't']) && request.resource.data.t == request.time
+        && request.resource.data.u is string && request.resource.data.u != request.auth.uid && amico(request.resource.data.u)
+        && request.resource.data.i is string && request.resource.data.i.matches('((tt|dm):)?[A-Za-z0-9_-]{5,25}')
+        && id == request.resource.data.u + '_' + request.resource.data.i
+        && request.resource.data.a is string && request.resource.data.a.size() >= 1 && request.resource.data.a.size() <= 60;
+    }
+
     // Cassetta dei suggerimenti: chi è entrato propone un artista, al massimo tre al giorno (il giorno e il numero stanno
     // nell'id: utente_AAAA-MM-GG_1..3). Le legge e le toglie solo l'account di DRP; ognuno può vedere solo le sue.
     match /proposte/{id} {

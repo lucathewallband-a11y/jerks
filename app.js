@@ -4704,6 +4704,12 @@
       });
     return [...o];
   };
+  /* Carte donate da Luca (29 dic 2026): stanno in Firestore "doni", nell'album si vedono come le altre con scritto "dono di Luca". Non contano in Gold Top, dove valgono solo quelle vinte. */
+  let DONI = [];
+  const daDono = x => {
+    const v = byId(x.i) || (posti().find(p => p[0] === x.a) || [])[1];
+    return { ...(v ? daV(v, "") : { id: x.i, t: "", mi: 0, w: 0, s: "" }), a: x.a, d: 1 };
+  };
   const mieOro = () => {
     const o = new Map();
     setts().forEach(s => {
@@ -4714,6 +4720,7 @@
           if (q && !o.has(q[0])) o.set(q[0], { a: q[0], x: q[1], t: q[2], mi: q[3], w: q[4], id: p.id, s });
         });
     });
+    DONI.forEach(c => o.has(c.a) || o.set(c.a, c));
     if (zero)
       posti().forEach(([a, v]) => {
         if (!o.has(a)) o.set(a, daV(v, ""));
@@ -4760,7 +4767,7 @@
       y1 = A && A.length > 3 ? A[10] : 1,
       k = A && A[11] ? 126 : 134,
       t = ritaglio(c.a, k, Math.max(A && A[11] ? 17 - A[8] * k : -3, Math.min(14, 95 - y1 * k)), 53, i > 1);
-    return `<div class="oc${pc(c.a)}" style="--z:${z.toFixed(1)}cqw;--s:${n > 10 ? 78 : 92}%;--d:${-i * 1.3}s"><img class="f" alt="" src="oro/${pk(c.a)}fondo.webp"><div class="h"></div>${t ? `<div class="t">${t}</div>` : `<div class="r2${A && A.length && EMBED ? "" : " go"}">${A && A.length && EMBED ? fotoI(A) : GOC}</div>`}<img class="d" alt="" src="oro/${pk(c.a)}cornice.webp"><div class="h k"></div><div class="v">${GOC}<small>${{ pk: "PUNK", az: "LAVA MUSIC" }[tipo(c.a)] || "GOLD"}</small></div><div class="n">${esc(c.a)}</div><div class="q"><span><b>${oroN(c.mi)}</b><i>mi piace</i></span><span><b>${oroN(c.w)}</b><i>views</i></span>${c.x ? `<span><b>${c.x}</b><i>ci credono</i></span>` : ""}</div><div class="p">${esc(c.t)}</div><div class="l"></div></div>`;
+    return `<div class="oc${pc(c.a)}" style="--z:${z.toFixed(1)}cqw;--s:${n > 10 ? 78 : 92}%;--d:${-i * 1.3}s"><img class="f" alt="" src="oro/${pk(c.a)}fondo.webp"><div class="h"></div>${t ? `<div class="t">${t}</div>` : `<div class="r2${A && A.length && EMBED ? "" : " go"}">${A && A.length && EMBED ? fotoI(A) : GOC}</div>`}<img class="d" alt="" src="oro/${pk(c.a)}cornice.webp"><div class="h k"></div><div class="v">${GOC}<small>${{ pk: "PUNK", az: "LAVA MUSIC" }[tipo(c.a)] || "GOLD"}</small></div><div class="n">${esc(c.a)}</div><div class="q"><span><b>${oroN(c.mi)}</b><i>mi piace</i></span><span><b>${oroN(c.w)}</b><i>views</i></span>${c.d ? "<span><b>Dono</b><i>di Luca</i></span>" : c.x ? `<span><b>${c.x}</b><i>ci credono</i></span>` : ""}</div><div class="p">${esc(c.t)}</div><div class="l"></div></div>`;
   };
   const sigH = (a, t) =>
     `<div class="oc sg${pc(a)}"><img class="f" alt="" src="oro/${pk(a)}retro.webp">${a ? `<div class="n" style="--s:${a.length > 10 ? 78 : 92}%;--z:${Math.min(10, (a.length > 10 ? 125 : 105) / a.length).toFixed(1)}cqw">${esc(a)}</div>` : ""}<div class="p">${t}</div></div>`;
@@ -5093,8 +5100,33 @@
       }
     },
     vinti: () => datiP.then(() => CRE.vinti || {}),
-    mostra: L => {
-      pubO = L || [];
+    /* le mie carte ricevute: se sono nuove si aprono da sole nel Diary, come quelle vinte */
+    doni: L => {
+      const k = L.map(x => x.a).join();
+      if (k === DONI.map(c => c.a).join()) return;
+      DONI = L.map(daDono);
+      if ($("gdp2").classList.contains("on")) drawGold();
+      if ($("tu").classList.contains("on")) {
+        drawOro();
+        oroNuove();
+      }
+    },
+    /* quelle da regalare: tutte, coi doppioni segnati */
+    scelta: (t, ha) => {
+      const n = s => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim(),
+        q = n(t);
+      return mieOro()
+        .filter(c => !q || n(c.a).includes(q))
+        .map(
+          (c, i) =>
+            `<button type="button" data-dona="${esc(c.id)}" data-a="${esc(c.a)}"${ha.has(c.a) ? ' disabled aria-label="' + esc(c.a) + ', ce l\'ha già"' : ' aria-label="' + esc(c.a) + '"'}>${oroH({ ...c, d: 0 }, i)}</button>`
+        )
+        .join("");
+    },
+    mostra: (V, D) => {
+      const L = [...(V || [])];
+      (D || []).forEach(x => L.some(c => c.a === x.a) || L.push(daDono(x)));
+      pubO = L;
       $("pogw").hidden = !pubO.length;
       ALBUM.forEach(([z, , id, w]) => {
         const f = a => tipo(a) === z;
