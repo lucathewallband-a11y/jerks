@@ -1,4 +1,4 @@
-# Avvisi personali: due giri al giorno per la musica, più uno veloce per le richieste di seguirsi (aggiorna/avvisi.py). Per fermarli: scheda Actions > "DRP manda gli avvisi" > "Disable workflow".
+# Avvisi personali: due giri al giorno per la musica, più uno veloce per le richieste di seguirsi e le risposte ai commenti (aggiorna/avvisi.py). Per fermarli: scheda Actions > "DRP manda gli avvisi" > "Disable workflow".
 # Google riconosce solo questo file sul ramo main: rinominarlo ferma gli avvisi. Nessuna chiave da custodire.
 name: DRP manda gli avvisi
 on:

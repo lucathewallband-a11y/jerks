@@ -1,6 +1,6 @@
 # Avvisi personali: due volte al giorno dice a chi li ha accesi cosa c'è di nuovo. Al massimo un avviso per giro, tutto insieme.
 # Lo lancia GitHub (.github/workflows/avvisi.yml). A mano: python3 aggiorna/avvisi.py [--prova = un avviso di prova al solo account di DRP]
-#   --segui = giro veloce, il più spesso possibile: solo "vuole seguirti" e "ti ha accettato", a chi ha acceso gli avvisi sugli amici (a)
+#   --segui = giro veloce, il più spesso possibile: "vuole seguirti", "ti ha accettato" e le risposte ai commenti, a chi ha acceso gli avvisi sugli amici (a)
 #   u = uscito un pezzo di un suo artista preferito, c = data nuova di un suo artista nella sua città, a = un amico che segue ha droppato
 # Nessuna chiave nel repo: GitHub si fa riconoscere da Google (Workload Identity Federation) e la chiave degli avvisi,
 # creata da sola al primo giro, sta in Firestore in "stato/avvisi", che dall'app non si può leggere.
@@ -158,6 +158,17 @@ class Dati:
         L = [(x["document"]["name"].rsplit("/", 1)[1], da({"mapValue": x["document"]})) for x in r if "document" in x]
         self.letture += max(1, len(L))
         return [(i, x["f"], x["o"], x["s"], x["t"]) for i, x in L]
+
+    def risposte(self, dopo):
+        """[(id, chi risponde, a chi, testo, quando)] dei commenti nuovi, più il momento dell'ultimo letto. Le risposte freschissime si lasciano al servizio immediato."""
+        prima = (datetime.datetime.now(datetime.timezone.utc) - datetime.timedelta(seconds=RITARDO)).strftime("%Y-%m-%dT%H:%M:%SZ")
+        filtro = lambda op, v: {"fieldFilter": {"field": {"fieldPath": "t"}, "op": op, "value": {"timestampValue": v}}}
+        r = chiedi(BASE + ":runQuery", {"structuredQuery": {
+            "from": [{"collectionId": "commenti"}], "orderBy": [{"field": {"fieldPath": "t"}}], "limit": ATTESE,
+            "where": {"compositeFilter": {"op": "AND", "filters": [filtro("GREATER_THAN", dopo), filtro("LESS_THAN_OR_EQUAL", prima)]}}}}, testata=self.t)
+        L = [(x["document"]["name"].rsplit("/", 1)[1], da({"mapValue": x["document"]})) for x in r if "document" in x]
+        self.letture += max(1, len(L))
+        return [(i, x["u"], x["a"], x["x"], x["t"]) for i, x in L if x.get("r") and x.get("a") and x["a"] != x["u"]], L[-1][1]["t"] if L else dopo
 
     def in_attesa(self):
         """Quante richieste aspettano risposta. Contarle costa una lettura ogni mille."""
@@ -345,6 +356,46 @@ def segui(db, posta, adesso):
     print(f"Richieste: {len(eventi)} novità, {len(per)} avvisati, {esiti.count('ok')} consegnati, {esiti.count('ko')} falliti, {esiti.count('via')} telefoni tolti, {db.letture} letture")
 
 
+def replica(chi, testo):
+    """Nickname di chi ha risposto, dal più vecchio, e l'ultima risposta -> un avviso solo"""
+    if len(chi) == 1:
+        return {"t": f"{chi[0]} ti ha risposto"[:80], "b": " ".join(testo.split())[:200], "u": "#diary/commenti"}
+    return {"t": f"{len(chi)} risposte ai tuoi commenti", "b": elenco(chi)[:240], "u": "#diary/commenti"}
+
+
+def rispondi(db, posta, adesso):
+    """Risposte ai commenti che il servizio immediato non ha già detto (notte, o servizio fermo). Senza novità costa due letture."""
+    vecchio = db.uno("stato/commenti")
+    if not vecchio:   # la prima volta si prende solo nota
+        db.scrivi("stato/commenti", {"t": adesso.astimezone(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")})
+        return print("Risposte: primo giro")
+    prima = db.letture
+    nuove, fin = db.risposte(vecchio["t"])
+    if fin == vecchio["t"]:
+        return print("Risposte: niente di nuovo")
+    sigla = lambda i: "k" + hashlib.sha256(f"m|{i}".encode()).hexdigest()[:16]
+    gia = set()
+    for i in range(0, len(nuove), 40):
+        gia |= set((subito(detti=[sigla(x[0]) for x in nuove[i:i + 40]]) or {}).get("detti", []))
+    db.scrivi("stato/commenti", {"t": fin})   # prima si segna, poi si manda: meglio un avviso perso che due uguali
+    per = {}
+    for i, u, chi, testo, _ in nuove:
+        if sigla(i) not in gia:
+            per.setdefault(chi, []).append((u, testo))
+    iscritti = db.molti(["avvisi/" + u for u in per], ["k", "d"])
+    per = {u: L for u, L in per.items() if "a" in (iscritti.get("avvisi/" + u) or {}).get("k", [])}
+    nomi = db.molti(["profiles/" + o for L in per.values() for o, _ in L], ["n"])
+    esiti = []
+    for u, L in per.items():
+        msg = replica([(nomi.get("profiles/" + o) or {}).get("n") or "Qualcuno" for o, _ in L], L[-1][1])
+        for t, d in list(iscritti["avvisi/" + u].get("d", {}).items())[:5]:
+            e = posta.manda(d, msg)
+            esiti.append(e)
+            if e == "via" and re.fullmatch(r"[0-9a-f]{16}", t):
+                db.spegni(u, t)
+    print(f"Risposte: {len(nuove)} nuove, {len(gia)} già dette, {len(per)} avvisati, {esiti.count('ok')} consegnati, {esiti.count('ko')} falliti, {db.letture - prima} letture")
+
+
 def main():
     adesso, prova, veloce = datetime.datetime.now(ROMA), "--prova" in sys.argv, "--segui" in sys.argv
     if not EMULATORE and not prova and not DALLE <= adesso.hour < ALLE + veloce:
@@ -374,7 +425,8 @@ def main():
         return print("Prova:", len(esiti), "telefoni,", esiti.count("ok"), "consegnati")
 
     if veloce:
-        return segui(db, posta, adesso)
+        segui(db, posta, adesso)
+        return rispondi(db, posta, adesso)
 
     vietato, oggi = esclusi(), adesso.date()
     brani = [x for x in leggi("contenuti.json") if not vietato(x["artista"] + ", " + x["titolo"])]
