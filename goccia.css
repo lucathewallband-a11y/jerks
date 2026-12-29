@@ -528,6 +528,23 @@ svg.gc-s {
   display: none;
 }
 /* giro dell'app */
+#gcp {
+  display: flex;
+  gap: 5px;
+  margin-right: 44px;
+}
+#gcp:empty {
+  display: none;
+}
+#gcp i {
+  flex: 1;
+  height: 4px;
+  border-radius: 2px;
+  background: rgba(255, 255, 255, 0.22);
+}
+#gcp .si {
+  background: #21e27c;
+}
 .gc-luce {
   position: relative;
   z-index: 1;
