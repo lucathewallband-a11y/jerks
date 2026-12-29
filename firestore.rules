@@ -87,6 +87,36 @@ service cloud.firestore {
         && toglie(resource.data, request.resource.data, 0) && toglie(resource.data, request.resource.data, 1) && toglie(resource.data, request.resource.data, 2);
     }
 
+    // Carte Curiosity: stesse regole di gold, raccolta a parte (le due carte sono staccate).
+    match /curio/{id} {
+      function inizio(w) { return timestamp.date(int(w[0:4]), int(w[5:7]), int(w[8:10])); }
+      function mette(p, n, i) {
+        return n.v.size() <= i || n.q[n.v[i]] == (n.v[i] in p.get('q', {}) ? p.q[n.v[i]] : request.time);
+      }
+      function toglie(p, n, i) {
+        return p.v.size() <= i || p.v[i] in n.v 
+          || p.v[i] in p.get('q', {}) && request.time < p.q[p.v[i]] + duration.value(21, 'm');
+      }
+      function rigaOk(n) {
+        return n.keys().hasOnly(['u', 'w', 'v', 'q', 't'])
+          && n.u == request.auth.uid
+          && n.w is string && n.w.matches('20[0-9]{2}-[0-9]{2}-[0-9]{2}')
+          && id == n.w + '_' + request.auth.uid
+          && n.v is list && n.v.size() <= 3
+          && n.q is map && n.q.keys().hasOnly(n.v) && n.q.keys().hasAll(n.v) && n.q.size() == n.v.size()
+          && n.t == request.time
+          && inizio(n.w).dayOfWeek() == 5
+          && request.time >= inizio(n.w) - duration.value(14, 'h')
+          && request.time < inizio(n.w) + duration.value(7, 'd');
+      }
+      allow read: if dentro();
+      allow create: if dentro() && rigaOk(request.resource.data)
+        && mette({'q': {}}, request.resource.data, 0) && mette({'q': {}}, request.resource.data, 1) && mette({'q': {}}, request.resource.data, 2);
+      allow update: if dentro() && rigaOk(request.resource.data)
+        && mette(resource.data, request.resource.data, 0) && mette(resource.data, request.resource.data, 1) && mette(resource.data, request.resource.data, 2)
+        && toglie(resource.data, request.resource.data, 0) && toglie(resource.data, request.resource.data, 1) && toglie(resource.data, request.resource.data, 2);
+    }
+
     // Carte donate: solo l'account di DRP, solo a chi è tra i suoi amici. id = chi riceve + "_" + video. Le vede chi ha fatto l'accesso
     // (sono nell'album pubblico); le toglie l'account di DRP o chi le ha ricevute. Non contano in Gold Top.
     match /doni/{id} {

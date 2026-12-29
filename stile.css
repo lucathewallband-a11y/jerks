@@ -10056,3 +10056,191 @@ b.von {
   background: linear-gradient(177deg, #fff0b5, #f0bb44 55%, #d4952a);
   color: #221500;
 }
+
+/* carte Curiosity: a forma di goccia, con l'arancione di Droppina (oro/c-*.svg) */
+.cc {
+  position: relative;
+  display: block;
+  width: 100%;
+  aspect-ratio: 800/1184;
+  container-type: inline-size;
+  color: #2a1500;
+  text-align: center;
+  -webkit-user-select: none;
+  user-select: none;
+}
+.cc > * {
+  position: absolute;
+}
+.cc .f {
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.cc .ct {
+  inset: 0;
+  overflow: hidden;
+  -webkit-mask: url(oro/c-sagoma.svg) 0 0/100% 100%, linear-gradient(#0000 27cqw, #000 37cqw, #000 86cqw, #0000 101cqw);
+  -webkit-mask-composite: source-in;
+  mask: url(oro/c-sagoma.svg) 0 0/100% 100%, linear-gradient(#0000 27cqw, #000 37cqw, #000 86cqw, #0000 101cqw);
+  mask-composite: intersect;
+}
+.cc .r {
+  position: absolute;
+  overflow: hidden;
+  -webkit-mask: var(--m) 0 0/100% 100% no-repeat;
+  mask: var(--m) 0 0/100% 100% no-repeat;
+}
+.cc .r img {
+  position: absolute;
+  max-width: none;
+  display: block;
+  filter: brightness(1.05) saturate(1.05);
+}
+.cc .cin {
+  position: absolute;
+  inset: 34cqw 14cqw 48cqw;
+  overflow: hidden;
+  border-radius: 50%;
+}
+.cc .cin img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.cc .cgo {
+  position: absolute;
+  inset: 0;
+}
+.cc .cgo svg {
+  position: absolute;
+  left: 32cqw;
+  top: 42cqw;
+  width: 36cqw;
+  fill: #2a1500;
+}
+.cc .cg {
+  left: 0;
+  right: 0;
+  top: 25cqw;
+  font-weight: 850;
+  font-size: 6.4cqw;
+  line-height: 1;
+}
+.cc .cn {
+  left: 0;
+  right: 0;
+  top: 99cqw;
+  font-weight: 850;
+  line-height: 14cqw;
+  letter-spacing: -0.015em;
+  white-space: nowrap;
+  text-transform: uppercase;
+}
+.cc .cq {
+  left: 14cqw;
+  right: 14cqw;
+  top: 114.5cqw;
+  display: flex;
+  font-size: 4cqw;
+  font-weight: 650;
+}
+.cc .cq span {
+  flex: 1 1 0;
+  min-width: 0;
+}
+.cc .cq span + span {
+  border-left: 0.4cqw solid rgba(42, 21, 0, 0.4);
+  padding-left: 1.5cqw;
+}
+.cc .cq b {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 850;
+  font-size: 6.4cqw;
+  line-height: 8cqw;
+}
+.cc.co {
+  color: #a08a58;
+}
+.cc.co .r {
+  background: #0d0b07;
+}
+.cc.co .cgo svg {
+  fill: #0d0b07;
+}
+.cc .cs {
+  left: 0;
+  right: 0;
+  top: 115cqw;
+  color: #ffc21a;
+  font-weight: 700;
+  font-size: 5.4cqw;
+}
+.hand.cuo {
+  width: fit-content;
+  background: linear-gradient(177deg, #ffe27a, #ffb81f 55%, #ee8a0c);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.gdp svg.cu.on {
+  fill: #ff9d14;
+}
+.gdp i {
+  width: 5px;
+}
+.gdh {
+  flex-wrap: wrap;
+  row-gap: 8px;
+}
+.gdh .gdp {
+  margin-left: 0;
+}
+.gdd {
+  display: grid;
+  gap: 8px;
+  margin-top: auto;
+}
+.gdd .gdb {
+  margin: 0;
+}
+.gdb.cu {
+  border-color: #ee8a0c;
+  color: #ffb547;
+}
+.gdb.cu.on {
+  background: linear-gradient(177deg, #ffd65c, #ffb81f 50%, #ee8a0c);
+  color: #2a1500;
+}
+.gdtab {
+  display: flex;
+  gap: 8px;
+  padding: 6px 16px 0;
+}
+.gdtab button {
+  min-height: 44px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: 4px;
+  background: rgba(109, 109, 110, 0.5);
+  color: #fff;
+  font: inherit;
+  font-weight: 750;
+}
+.gdtab button[aria-pressed="true"] {
+  background: #fff;
+  color: #0a0a0b;
+}
+#gdp2[data-t="oro"] #gdu,
+#gdp2[data-t="cu"] :is(#gdg, #gdk, #gdz, .gdt) {
+  display: none;
+}
+#oro.cu .gt {
+  overflow: visible;
+}

@@ -25,6 +25,7 @@ Su **Firebase** (progetto `jerks-app`), mai su GitHub. Accesso con Google, dati 
 | `ritmo/{uid}` | Freno contro lo spam dei commenti (uno ogni 5 secondi, 100 al giorno) e quando uno ha letto le risposte |
 | `follow`, `blocchi` | Chi segue chi, chi ha bloccato chi |
 | `gold` | Puntate settimanali di Gold Drop |
+| `curio` | Puntate settimanali delle carte Curiosity: stesse regole di `gold`, raccolta a parte |
 | `board` | Chi droppa di più |
 | `avvisi/{uid}` | Avvisi accesi, città, telefoni |
 | `proposte`, `reports` | Cassetta dei suggerimenti, segnalazioni |
