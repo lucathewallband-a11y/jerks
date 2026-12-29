@@ -6849,7 +6849,7 @@ nav.tab a[href="#diary"] {
   --zc: 178, 186, 200;
   --za: 0.64;
 }
-/* Pop-Punk Italy e Lava Music come Netflix (Luca, 29 dic 2026): vetrina in Home, Top 10 coi numeri, file in grande per live e documentari */
+/* Pop-Punk Italy e Lava Music come Netflix (Luca, 29 dic 2026): pezzo in evidenza in Home, file in grande per live e documentari */
 .mvhero.bill {
   margin: 0;
   min-height: 300px;
@@ -6881,14 +6881,6 @@ nav.tab a[href="#diary"] {
 .hp.hs {
   background: rgba(110, 110, 114, 0.72);
   color: #fff;
-}
-.nov {
-  margin: 26px 0 12px;
-  font-size: 22px;
-  line-height: 1.1;
-  font-weight: 900;
-  font-stretch: 125%;
-  letter-spacing: -0.5px;
 }
 .rail.gr .c {
   flex-basis: min(76%, 380px);

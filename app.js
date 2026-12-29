@@ -1124,16 +1124,12 @@
         d = new Date(Date.now() - 6e1 * 864e5).toISOString().slice(0, 10);
       return L.find(v => v[15].slice(0, 10) >= d && (MI[v[0]] || 0) >= (MI[(L[9] || L[0])[0]] || 0) / 2) || L[0];
     };
-    /* La vetrina in Home di Pop-Punk Italy e Lava Music: il pezzo in evidenza, la Top 10 coi numeri, poi le novità */
+    /* La vetrina in Home di Pop-Punk Italy e Lava Music: solo il pezzo in evidenza (Luca, 29 dic 2026: Top 10 e Novità qui sono ridondanti, stanno nella pagina) */
     const vetrina = k => {
-      const h = evid(k),
-        T = top50Z(k).slice(0, FILA);
+      const h = evid(k);
       if (!h || !$("b-" + k)) return;
       $("b-" + k).innerHTML =
         `<div class="hb">${EMBED ? heroImg(h[0]) : ""}</div><div class="hx"><span class="hg">In evidenza</span><h4>${esc(h[1])}</h4><b>${esc(h[2])}</b><div class="ha"><a class="hp" href="${yt(h[0])}" data-id="${h[0]}">▶ Guarda</a><a class="hp hs" href="#s-${k}">Esplora</a></div></div>`;
-      $("t-" + k).innerHTML =
-        capo("Top 10", `#s-${k}/${slug("Top 50 dell'anno")}`, "Top 50") + `<div class="t10r">${T.map(top50C).join("")}</div>`;
-      $("t-" + k).hidden = T.length < 3;
     };
     const rowDraw = k => {
       sSync(k);
@@ -1141,12 +1137,7 @@
       const r = $("r-" + k);
       if (!r) return;
       const G = girati(base(k)).filter(v => !v[18] && !v[19]),
-        N = STILI[k]
-          ? G.filter(vm)
-              .sort((a, b) => b[15].localeCompare(a[15]))
-              .slice(0, FILA)
-          : G,
-        L = N.sort(piu).slice(0, FILA);
+        L = G.sort(piu).slice(0, FILA);
       r.innerHTML = L.length ? L.map(card).join("") + fin("#s-" + k, "c", "th") : '<p class="mvno">Niente qui. Prova un altro filtro.</p>';
       r.scrollLeft = 0;
     };
