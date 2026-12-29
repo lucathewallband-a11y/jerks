@@ -4840,12 +4840,24 @@ nav.tab a.on .gr {
   width: 48px;
   padding: 0;
 }
-#dset.on {
-  background: var(--ink);
-  color: var(--k);
-}
 #tu .me {
   padding-bottom: 18px;
+}
+.dci {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 8px 0 0;
+  border: 0;
+  background: none;
+  color: #e9e9ec;
+  font-size: 15px;
+  text-align: left;
+}
+.dns {
+  font-size: 26px !important;
+  color: var(--y);
 }
 .dst {
   display: flex;
@@ -4910,41 +4922,6 @@ nav.tab a.on .gr {
 .dsh {
   margin-top: 16px;
 }
-.dtb {
-  position: sticky;
-  top: 0;
-  z-index: 4;
-  display: flex;
-  margin: 18px -16px 0;
-  padding: var(--sat) 8px 0;
-  background: var(--bg);
-  border-bottom: 1px solid var(--line);
-}
-.dtb button {
-  position: relative;
-  flex: 1;
-  min-height: 50px;
-  padding: 0 4px;
-  border: 0;
-  background: none;
-  color: var(--mut);
-  font-weight: 700;
-  font-size: 15px;
-}
-.dtb button.on {
-  color: var(--ink);
-}
-.dtb button.on::after {
-  content: "";
-  position: absolute;
-  inset: auto 14px -1px;
-  height: 3px;
-  border-radius: 3px 3px 0 0;
-  background: var(--y);
-}
-.dp {
-  min-height: 60vh;
-}
 .dp > .hand:first-child,
 .dp > :first-child:not([hidden]) > .hand:first-child,
 .dp > [hidden]:first-child + div > .hand:first-child {
@@ -4952,9 +4929,6 @@ nav.tab a.on .gr {
 }
 .dp > .cnt {
   margin: 28px 0 22px;
-}
-.dvu {
-  margin-top: 24px !important;
 }
 .dn {
   display: flex;
@@ -5139,16 +5113,35 @@ nav.tab a.on .gr {
   font-size: 13px;
   font-weight: 700;
 }
-#tu .hand {
-  scroll-margin-top: calc(76px + var(--sat));
+#tu .hand,
+#tu .dp {
+  scroll-margin-top: calc(16px + var(--sat));
 }
 #kra > .btn,
 #kra > .catb {
   margin-top: 14px;
 }
 .krg {
-  display: grid;
+  display: flex;
   gap: 12px;
+  margin: 0 -16px;
+  padding: 0 16px;
+  overflow-x: auto;
+  scroll-snap-type: x proximity;
+  scroll-padding: 16px;
+}
+.krg .krd {
+  flex: 0 0 280px;
+  scroll-snap-align: start;
+}
+.kri {
+  background: linear-gradient(150deg, #0a0a0b 35%, #14532f);
+}
+.krd.kri .krs {
+  font-size: 26px;
+}
+.kri p {
+  margin-bottom: 16px;
 }
 .krd > label,
 .kr2 label {
@@ -5274,9 +5267,6 @@ nav.tab a.on .gr {
   #dsh {
     width: auto;
     padding-inline: 28px;
-  }
-  .dtb button {
-    flex: 0 0 120px;
   }
   .dgs {
     max-width: 640px;

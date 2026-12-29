@@ -410,7 +410,7 @@
     [
       /gold drop|(vinc|funzion|prend).*cart|carta d oro|carte d oro|\bgold\b|puntat|puntar|scommett/,
       () => ({
-        t: "Droppa un pezzo, poi nel Diary, sotto Drop, tocca Gold Drop e punta su chi sta per esplodere. Hai 20 minuti per ripensarci. Se in settimana ci credono in tanti, la carta è tua.",
+        t: "Droppa un pezzo, poi nel Diary tocca Gold Drop e punta su chi sta per esplodere. Hai 20 minuti per ripensarci. Se in settimana ci credono in tanti, la carta è tua.",
         b: [
           ["Vai al Diary", () => vai("#diary")],
           ["Vedi l'album", () => vai("#gold"), 1]
@@ -421,7 +421,7 @@
     [
       /(come|cosa|che).*(dropp)|tasto droppa|droppare/,
       () => ({
-        t: "Apri DRP e tocca la goccia su un pezzo che ti gasa. Finisce nel tuo drop della settimana, nel Diary sotto Drop.",
+        t: "Apri DRP e tocca la goccia su un pezzo che ti gasa. Finisce nel tuo drop della settimana, nel Diary.",
         b: [["Apri DRP", () => dentro("#drop")]]
       })
     ],
@@ -434,12 +434,12 @@
     ],
     [
       /figurin|artisti preferit/,
-      () => ({ t: "Gli artisti preferiti stanno nel Diary, sotto Io. Tocca Modifica e scegli i tuoi.", b: [["Vai al Diary", () => vai("#diary/io")]] })
+      () => ({ t: "Gli artisti preferiti stanno nel Diary. Tocca Modifica e scegli i tuoi.", b: [["Vai al Diary", () => vai("#diary/io")]] })
     ],
     [
       /mi piace|cuore|preferit|salvat|salvar|salvo/,
       () => ({
-        t: "Tocca Salva sotto a un video, o il cuore dentro DRP. Li ritrovi nel Diary, sotto Drop.",
+        t: "Tocca Salva sotto a un video, o il cuore dentro DRP. Li ritrovi nel Diary.",
         b: [["I miei mi piace", () => vai("#diary/drop")]]
       })
     ],

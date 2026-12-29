@@ -3057,6 +3057,37 @@
   try {
     KC = kcUnisci(JSON.parse(localStorage.getItem("jerks-kc") || "[]"));
   } catch (_) {}
+  /* La tua città (Luca, 29 dic 2026): "jerks-ci" = {c città, t quando}. Nell'account sta in "memoria" come i concerti, e la vede solo il proprietario. */
+  let CI = {};
+  try {
+    CI = JSON.parse(localStorage.getItem("jerks-ci") || "{}") || {};
+  } catch (_) {}
+  const ciMetti = o => {
+      CI = o && typeof o.c === "string" ? { c: o.c.slice(0, 40), t: +o.t || 0 } : {};
+      CI.t ? localStorage.setItem("jerks-ci", JSON.stringify(CI)) : localStorage.removeItem("jerks-ci");
+      ciDraw();
+    },
+    ciDraw = () => {
+      $("dcit").textContent = CI.c || "Aggiungi la tua città";
+      if (document.activeElement !== $("cii")) $("cii").value = CI.c || "";
+    };
+  ciDraw();
+  $("dci").addEventListener("click", () => {
+    $("cil").innerHTML = [...new Set(CN.map(d => d.c))]
+      .sort((a, b) => a.localeCompare(b, "it"))
+      .map(c => `<option value="${esc(c)}">`)
+      .join("");
+    dvVai("set");
+    $("cii").focus({ preventScroll: true });
+  });
+  $("cif").addEventListener("submit", e => {
+    e.preventDefault();
+    ciMetti({ c: $("cii").value.trim(), t: Date.now() });
+    $("cip").textContent = CI.c ? "Salvata." : "Tolta.";
+    $("cii").blur();
+    memo();
+    drawDv();
+  });
   const kcMetti = L => {
       KC = L;
       localStorage.setItem("jerks-kc", JSON.stringify(KC));
@@ -3115,7 +3146,7 @@
       }<label>Com'è stato?<textarea id="krt" class="sq" rows="4" maxlength="${KRMAX}">${esc(d.r || "")}</textarea></label><small id="krc"></small>${KRV.map(
         (n, i) =>
           `<div class="krr" role="radiogroup" aria-label="${n}"><b>${n}</b><div class="krv">${[5, 4, 3, 2, 1].map(s => `<input type="radio" name="kv${i}" id="kv${i}${s}" value="${s}"${d.v && d.v[i] === s ? " checked" : ""}><label for="kv${i}${s}" aria-label="${s} su 5">★</label>`).join("")}</div></div>`
-      ).join("")}<p id="krp" role="status"></p><button type="submit" class="btn full">Salva</button>${krL().length ? '<button type="button" class="catb" id="krx">Annulla</button>' : ""}<small>Lo leggi solo tu.</small></form>`;
+      ).join("")}<p id="krp" role="status"></p><button type="submit" class="btn full">Salva</button><button type="button" class="catb" id="krx">Annulla</button><small>Lo leggi solo tu.</small></form>`;
     },
     /* k: undefined = si ridisegna la pagina, null = chiudi il modulo, stringa = aprilo */ drawKr = k => {
       const q = $("kra"),
@@ -3128,14 +3159,17 @@
         (f.contains(document.activeElement) || f.dataset.o || [...f.elements].some(e => (e.type === "radio" ? e.checked !== e.defaultChecked : "defaultValue" in e && e.value !== e.defaultValue)))
       )
         return;
-      const ap = typeof k === "string" ? k : L.length ? null : "",
+      const ap = typeof k === "string" ? k : null,
         altri = L.slice(1);
       q.innerHTML =
-        `<h3 class="hand">${ap === null ? "Il tuo ultimo concerto" : ap ? "Modifica il ricordo" : "Raccontaci il tuo ultimo concerto"}</h3>` +
-        (ap === null ? krCarta(L[0]) + '<button type="button" class="btn full" id="krn">Racconta un altro concerto</button>' : krModulo(ap)) +
+        `<h3 class="hand">${ap === null && L.length ? "Il tuo ultimo concerto" : ap ? "Modifica il ricordo" : "Raccontaci il tuo ultimo concerto"}</h3>` +
+        (ap !== null
+          ? krModulo(ap)
+          : L.length
+            ? krCarta(L[0]) + '<button type="button" class="btn full" id="krn">Racconta un altro concerto</button>'
+            : '<div class="krd kri"><span class="krs" aria-hidden="true">★★★★★</span><p>Due righe, poi le stelle a performance, organizzazione e location.</p><button type="button" class="btn full" id="krn">Racconta</button></div>') +
         (altri.length
-          ? `<h3 class="hand">Ricordi dei concerti</h3><div class="krg">${(krTutti ? altri : altri.slice(0, 3)).map(krCarta).join("")}</div>` +
-            (altri.length > 3 && !krTutti ? '<button type="button" class="catb" id="krt3">Mostra tutti ›</button>' : "")
+          ? `<h3 class="hand">Ricordi dei concerti</h3><div class="krg">${altri.map(krCarta).join("")}</div>`
           : "");
       /* aperto apposta: resta finché non si salva o si annulla */ if (typeof k === "string") $("krf").dataset.o = 1;
       krConta();
@@ -3144,7 +3178,6 @@
       const x = $("krt");
       if (x) $("krc").textContent = x.value.length + "/" + KRMAX;
     };
-  let krTutti = false;
   $("kra").addEventListener("input", () => {
     krConta();
     if ($("krp")) $("krp").textContent = "";
@@ -3157,10 +3190,7 @@
       drawKr(m ? m.dataset.kr : "");
       $("kra").firstElementChild.scrollIntoView({ block: "start" });
     } else if (e.target.closest("#krx")) drawKr(null);
-    else if (e.target.closest("#krt3")) {
-      krTutti = true;
-      drawKr();
-    }
+   
   });
   $("kra").addEventListener("submit", e => {
     e.preventDefault();
@@ -3534,11 +3564,10 @@
     }
     if (h !== "#u") $("pub").classList.remove("on");
     {
-      /* #diary/io apre il Diary su quella scheda */ const m = /^#diary\/(te|drop|carte|io|set)$/.exec(h);
+      /* #diary/io apre il Diary in quel punto */ const m = /^#diary\/(te|drop|carte|concerti|io|set)$/.exec(h);
       if (m) {
-        dvVai(m[1], true);
-        dvK = true;
         history.replaceState(null, "", "#diary");
+        /* prima si apre e si disegna */ setTimeout(() => dvVai(m[1]), 60);
         h = "#diary";
       }
     }
@@ -4317,7 +4346,7 @@
       try {
         p = JSON.parse(localStorage.getItem("jerks-gc") || "{}") || {};
       } catch (_) {}
-      return { g: { ...taste }, c: cw, p, o: oroVis(), v: window.zapSeenTutti(), k: KC };
+      return { g: { ...taste }, c: cw, p, o: oroVis(), v: window.zapSeenTutti(), k: KC, ci: CI };
     },
     set: m => {
       taste = m.g;
@@ -4326,6 +4355,7 @@
       localStorage.setItem("jerks-gc", JSON.stringify(m.p));
       localStorage.setItem("jerks-orov", JSON.stringify(m.o));
       kcMetti(kcUnisci(m.k));
+      ciMetti(m.ci);
       if (cw) localStorage.setItem(CWK, JSON.stringify(cw));
       else localStorage.removeItem(CWK);
       window.zapSeenMetti(m.v);
@@ -4713,12 +4743,10 @@
     drawKc();
     drawDv();
   };
-  /* IL DIARY COME PROFILO (Luca, 29 dic 2026: "farla diventare un profilo utente"). In cima chi sei, i tuoi numeri e il livello; sotto quattro
-     schede. Livello, serie e traguardi si calcolano solo da quello che l'utente sceglie (drop, artisti, concerti, amici), mai dai video guardati:
+  /* IL DIARY COME PROFILO (Luca, 29 dic 2026: "farla diventare un profilo utente"). In cima chi sei, i tuoi numeri e il livello; sotto
+     una pagina sola da scorrere: le schede le ha provate e non gli piacciono. Livello, serie e traguardi si calcolano solo da quello che l'utente sceglie (drop, artisti, concerti, amici), mai dai video guardati:
      YouTube vieta di premiare chi guarda. Niente di nuovo da salvare: tutto viene da dati che stanno già nell'account. */
-  let dvS = "te",
-    dvK = false,
-    dvA = [];
+  let dvA = [];
   const DVL = [
     [0, "Nuovo in giro"],
     [5, "Orecchio fino"],
@@ -4727,30 +4755,9 @@
     [100, "Fuoriclasse"],
     [250, "Leggenda"]
   ];
-  const dvVai = (s, su) => {
-    dvS = s;
-    ["te", "drop", "carte", "io", "set"].forEach(k => ($("dp-" + k).hidden = k !== s));
-    $("dtb")
-      .querySelectorAll("button")
-      .forEach(b => {
-        const on = b.dataset.dv === s;
-        b.classList.toggle("on", on);
-        b.setAttribute("aria-selected", on);
-        b.tabIndex = on || (s === "set" && b.dataset.dv === "te") ? 0 : -1;
-      });
-    $("dset").classList.toggle("on", s === "set");
-    if (su) {
-      /* se le schede sono già attaccate in cima si riparte dall'inizio della nuova */ const y = $("dtb").offsetTop;
-      if ($("tu").scrollTop > y || s === "set") $("tu").scrollTop = y;
-    }
-  };
-  const dvApri = () => {
-    /* si riapre dov'eri, non nelle impostazioni; con #diary/... la scheda l'ha già scelta il link */
-    if (!dvK && dvS === "set") dvS = "te";
-    if (!dvK) dvVai(dvS);
-    dvK = false;
-    window.zapAmiciRileggi && window.zapAmiciRileggi();
-  };
+  /* porta a un punto della pagina: concerti, te, drop, carte, io, set */ const dvVai = (s, piano) =>
+      $("dp-" + s).scrollIntoView({ block: "start", behavior: piano && !matchMedia("(prefers-reduced-motion:reduce)").matches ? "smooth" : "auto" }),
+    dvApri = () => window.zapAmiciRileggi && window.zapAmiciRileggi();
   const dvPezzi = () => [...new Set(dr.filter(x => x[10] === ":").map(x => x.slice(11)))],
     /* settimane di fila con almeno un drop; quella in corso conta solo se c'è già */ dvSerie = () => {
       const W = new Set(dr.filter(x => x[10] === ":").map(x => x.slice(0, 10))),
@@ -4802,7 +4809,7 @@
       .slice(0, 2)
       .forEach(d => {
         const c = CNA.find(a => a.s === cnS(d.a));
-        N.push([0, riga(c ? "#concerti/artisti/" + c.s : "#diary/io", c ? cnImg(c) : "", dvTra(d.g) + " vai a sentire " + d.a, [d.c, d.l].filter(Boolean).join(" · "))]);
+        N.push([0, riga(c ? "#concerti/artisti/" + c.s : "#diary/concerti", c ? cnImg(c) : GOC, dvTra(d.g) + " vai a sentire " + d.a, [d.c, d.l].filter(Boolean).join(" · "))]);
       });
     /* cosa droppano gli amici: un pezzo a testa, il più piaciuto, meglio se non l'hai già droppato */
     dvA.forEach(a => {
@@ -4837,12 +4844,25 @@
       date.add(d.a);
       N.push([3, riga("#concerti/artisti/" + d.a.s, cnImg(d.a), d.a.artista + " suona a " + d.c, dvTra(d.g) + (d.l ? " · " + d.l : ""))]);
     });
+    /* chi suona nella tua città, nei prossimi 30 giorni */ const qui = CI.c && cnS(CI.c),
+      gia = new Set([...date].map(a => a.s));
+    let nq = 0;
+    if (qui)
+      CN.filter(d => cnS(d.c) === qui && d.g >= oggi && dvGiorni(d.g) < 31 && !d.x).forEach(d => {
+        if (nq > 2 || gia.has(d.a.s) || kcHo({ g: d.g, a: d.a.artista })) return;
+        gia.add(d.a.s);
+        nq++;
+        N.push([4, riga("#concerti/artisti/" + d.a.s, cnImg(d.a), d.a.artista + " suona nella tua città", dvTra(d.g) + (d.l ? " · " + d.l : ""))]);
+      });
+    /* il racconto: dopo un concerto segnato */ const ra = KC.filter(d => !d.x && !d.v && d.g <= oggi && dvGiorni(d.g) > -31).sort((a, b) => b.g.localeCompare(a.g))[0];
+    if (ra)
+      N.push([0.5, riga("#diary/concerti", '<b class="dns">★</b>', "Com'è andato " + ra.a + "?", "Due righe e le stelle, resta nei tuoi ricordi.")]);
     const g = GDMAX - punti(drSett()).length;
     if (drOra(dr).length && g > 0 && !$("drw").hidden)
-      N.push([4, riga("#diary/drop", GOC, g === 1 ? "Hai ancora un Gold Drop" : `Hai ancora ${g} Gold Drop`, "Punta su un pezzo della tua settimana. Vale fino a giovedì.")]);
+      N.push([5, riga("#diary/drop", GOC, g === 1 ? "Hai ancora un Gold Drop" : `Hai ancora ${g} Gold Drop`, "Punta su un pezzo della tua settimana. Vale fino a giovedì.")]);
     $("dnl").innerHTML =
       N.sort((a, b) => a[0] - b[0])
-        .slice(0, 10)
+        .slice(0, 12)
         .map(x => x[1])
         .join("") +
       (alb.length < 3
@@ -4891,10 +4911,7 @@
     dvNov();
     dvSuono();
     dvTrag();
-    const dentro = !$("drw").hidden;
-    $("ddv").hidden = dentro;
-    $("dsv").hidden = $("dsh").hidden = !dentro;
-    $("dsv").hidden = dentro;
+    $("dsh").hidden = $("drw").hidden;
   };
   let dvU = false;
   /* chi esce non lascia a metà un racconto sullo schermo di chi entra dopo */ window.zapDiary = u => {
@@ -4914,21 +4931,7 @@
     const b = e.target.closest("[data-dv]");
     if (b) dvVai(b.dataset.dv, true);
   });
-  $("dtb").addEventListener("keydown", e => {
-    const T = [...$("dtb").children],
-      i = T.indexOf(e.target),
-      n = { ArrowRight: i + 1, ArrowLeft: i - 1 }[e.key];
-    if (n == null) return;
-    e.preventDefault();
-    const b = T[(n + T.length) % T.length];
-    dvVai(b.dataset.dv, true);
-    b.focus();
-  });
-  $("dset").addEventListener("click", () => dvVai(dvS === "set" ? "te" : "set", true));
-  $("dsx").addEventListener("click", () => {
-    dvVai("te");
-    $("tu").scrollTop = 0;
-  });
+  $("dset").addEventListener("click", () => dvVai("set", true));
   let alb = [];
   try {
     alb = JSON.parse(localStorage.getItem("jerks-al") || "[]");
