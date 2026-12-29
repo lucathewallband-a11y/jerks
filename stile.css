@@ -7029,8 +7029,10 @@ nav.tab a[href="#diary"] {
   align-items: flex-end;
   padding: 20px;
   overflow: hidden;
-  background: var(--y);
-  color: var(--k);
+  /* dal nero del riquadro al verde (Luca, 29 dic 2026: il verde pieno era troppo pesante); tappe curve, così non si vedono righe */
+  --pv: #0b0b0c 4%, #0b120f 20%, #0c2418 36%, #0e4529 54%, #137542 70%, #1aad5f 86%, #21e27c 100%;
+  background: linear-gradient(0deg, var(--pv));
+  color: #fff;
 }
 .prc span {
   font-weight: 900;
@@ -7222,6 +7224,7 @@ button.prp::after {
     height: 100%;
     min-height: 340px;
     aspect-ratio: auto;
+    background: linear-gradient(315deg, var(--pv));
   }
   .prd {
     padding: 28px 36px;
