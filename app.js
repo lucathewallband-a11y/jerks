@@ -6509,6 +6509,39 @@
     if (document.activeElement) document.activeElement.blur();
     if ((await window.zapPro.manda({ v: prV, a, b })) === "ok") prVuoto();
   });
+  /* Droppina, l'assistente di DROP CURIOSITY (droppina.js): si carica solo quando si entra lì. Dalla Home (#gcona) apre la pagina e si presenta. Gli occhi sono disegnati sopra all'immagine, così sbatte le palpebre. */
+  const DPO = "M-24-1C-21-13-9-19 4-18C16-17 24-12 33-9C28-4 26 0 24 4C19 13 10 17 0 17C-14 17-24 10-24-1z";
+  window.DRPINA = `<span class="dpv" aria-hidden="true"><img src="goccia/droppina.webp?v=1" alt="" width="440" height="528"><svg viewBox="0 0 460 552"><g transform="translate(187 280) scale(-1 1)"><path d="${DPO}"/></g><g transform="translate(273 280)"><path d="${DPO}"/></g></svg></span>`;
+  let dpQui = null;
+  const dpina = () =>
+    (dpQui =
+      dpQui ||
+      new Promise((si, no) => {
+        const l = document.createElement("link");
+        l.rel = "stylesheet";
+        l.href = con("droppina.css");
+        l.onload = () => {
+          const s = document.createElement("script");
+          s.src = con("droppina.js");
+          s.onload = si;
+          s.onerror = no;
+          document.body.appendChild(s);
+        };
+        l.onerror = no;
+        document.head.appendChild(l);
+      }).catch(() => {
+        dpQui = null;
+      }));
+  const dpDove = () => {
+    document.body.classList.toggle("cupag", location.hash === "#curiosity-tutte");
+    if (location.hash.startsWith("#curiosity")) dpina();
+  };
+  addEventListener("hashchange", dpDove);
+  setTimeout(dpDove);
+  $("gcona").addEventListener("click", () => {
+    location.hash = "#curiosity-tutte";
+    dpina().then(() => window.DRPINAapri && setTimeout(() => location.hash === "#curiosity-tutte" && window.DRPINAapri(), 350));
+  });
   /* Droppino, la goccia assistente: sta in goccia.js e goccia.css e si carica a Home già pronta. Qui le si passano solo i dati. Parte SOLO dal tasto #gcon in Home. */
   document.getElementById("gcon").addEventListener("click", () => {
     if (!window.zapGoccia) window.DRPA = 1;
@@ -6549,8 +6582,29 @@
     };
   };
   /* i commenti nel DROP: il video si fa piccolo in alto e il foglio sta sotto, mai sopra al player */ const piega = () => cur >= 0 && $("zap").classList.contains("on") && place(cur);
+  /* le clip scelte con Droppina vanno subito dopo quella in corso, poi DROP CURIOSITY continua da solo */ const cuDopo = ids => {
+    const da = Math.max(cur, 0) + 1,
+      ks = ids.map(id => DZ.findIndex(v => v[0] === id)).filter(i => i >= DV.length);
+    if (!ks.length) return;
+    $("feed")
+      .querySelectorAll(".sl")
+      .forEach(el => {
+        if (+el.dataset.i >= da) el.remove();
+      });
+    order.length = da;
+    order.push(...ks);
+    const altri = batch()
+      .filter(k => !ks.includes(k))
+      .slice(0, 40);
+    order.push(...altri);
+    addSlides([...ks, ...altri], da);
+    goTo(da);
+  };
   window.DRPX = {
     posto,
+    CU: () => CU,
+    cuApri,
+    cuDopo,
     piega,
     CN: () => CNA,
     V: () => V,
