@@ -1351,8 +1351,10 @@
         HE = STILI[k] && f.g === "Tutti" && !f.all && f.y === "Tutti" && evid(k),
         HT = HE ? [HE] : (girati(HB).length ? girati(HB) : HB.length ? HB : [...L]).sort(piu);
       const h = HT[0] || null;
+      /* il tasto DROP di genere accanto a Guarda: uguale in Trap Zone, Pop-Punk Italy e Lava Music */
+      const tasto = (HE || (k === "trap" && f.g === "Tutti")) && { trap: ["#trap", "TRAP DROP"], punk: ["#punk", "DROP PUNK"], lava: ["#indietano", "DROP LAVA"] }[k];
       $("mvhero").innerHTML = h
-        ? `<div class="hb">${EMBED ? heroImg(h[0]) : ""}</div><div class="hx"><span class="hg">${esc(k === "trap" ? "Trap" : HE ? "In evidenza" : k === "lava" ? (h[19] ? NEO : "Lava Music") : gT(h[10]) || SK[k][1])} · ${esc(h[3])}</span><h2>${esc(h[1])}</h2><b>${esc([h[2], ...conti(h).map(x => x.replace(/ /g, "\u00a0"))].join(" · "))}</b><div class="ha"><a class="hp" href="${yt(h[0])}" data-id="${h[0]}">▶ Guarda</a>${HE ? `<a class="hp hs" href="${k === "lava" ? "#indietano" : "#punk"}">${k === "lava" ? "DROP LAVA" : "DROP PUNK"}</a>` : ""}${
+        ? `<div class="hb">${EMBED ? heroImg(h[0]) : ""}</div><div class="hx"><span class="hg">${esc(k === "trap" ? "Trap" : HE ? "In evidenza" : k === "lava" ? (h[19] ? NEO : "Lava Music") : gT(h[10]) || SK[k][1])} · ${esc(h[3])}</span><h2>${esc(h[1])}</h2><b>${esc([h[2], ...conti(h).map(x => x.replace(/ /g, "\u00a0"))].join(" · "))}</b><div class="ha"><a class="hp" href="${yt(h[0])}" data-id="${h[0]}">▶ Guarda</a>${tasto ? `<a class="hp hs" href="${tasto[0]}">${tasto[1]}</a>` : ""}${
             k === "lava"
               ? IND.giro
                   .filter(g => g.nome === f.g)
