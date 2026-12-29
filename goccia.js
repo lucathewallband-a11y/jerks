@@ -355,7 +355,7 @@
       },
       "Se torna qualcuno che non usciva da più di un anno lo trovi in cima alla Home. Sennò, le uscite della settimana."
     ],
-    [/questo mese|ultimo mese|ultimi 30/, () => vai("#s-mese"), "Freschi di questo mese."],
+    [/questo mese|ultimo mese|ultimi 30|(ultimi|ultime|negli) (3|tre)( mesi)?\b|novita/, () => vai("#s-mese"), "Gli ultimi tre mesi, i più piaciuti in cima."],
     [/chi ha piu (gold|carte)|classifica (gold|carte)/, () => casa("scout"), "I più svegli in circolazione."],
     [/documentar|speciali|dietro le quinte/, () => vai("#s-story"), "Mettiti comodo, qui si va lunghi."],
     [/podcast|intervist|chiacchier/, () => vai("#s-talk"), "Microfoni accesi."],
@@ -385,7 +385,7 @@
     [/pop ?punk italy|(mostra|tutt[oiae]|sezione|pagina|archivio).*(\bemo\b|punk)/, () => vai("#s-punk"), "Qui si poga."],
     [/drop ?punk|drp ?punk/, () => X.enterDrop("#punk"), ""],
     [
-      /appena droppat|novita|nuov[ei] uscit|appena uscit|ultime uscite|\bnuov[aie]\b|cosa c e di nuovo|freschi/,
+      /appena droppat|nuov[ei] uscit|appena uscit|ultime uscite|\bnuov[aie]\b|cosa c e di nuovo|freschi/,
       () => vai("#s-settimana"),
       "Ancora caldi."
     ],
