@@ -13,10 +13,10 @@
 <meta name="apple-mobile-web-app-title" content="DRP">
 <link rel="preconnect" href="https://www.youtube-nocookie.com"><link rel="preconnect" href="https://i.ytimg.com"><link rel="preconnect" href="https://www.youtube.com"><link rel="dns-prefetch" href="https://rr1---sn-hpa7kn7s.googlevideo.com">
 <link rel="preload" as="font" type="font/woff2" crossorigin href="font/archivo.woff2">
-<link rel="preload" as="script" href="gusti.js?v=c6314d00"><link rel="preload" as="script" href="app.js?v=d5ea70e8">
+<link rel="preload" as="script" href="gusti.js?v=c6314d00"><link rel="preload" as="script" href="app.js?v=9a3114e3">
 <script>/* Versione e dati partono subito, mentre il resto della pagina sta ancora arrivando. IMP = impronta di ogni file (la fa aggiorna/versione.py): cambia solo se cambia il file, così si riscarica solo quello. */
-const VER="193",IMP={"banner.json":"37517e5f","catalogo.json":"b9eda202","concerti.json":"891197e9","indietano.json":"47908a3f","magazine.json":"3a56a3a9","merch.json":"feea73a1","napoli.json":"962e803c","nascite.json":"3dfbc378","nuove.json":"824e83e3","oro.json":"e9de5225","punk.json":"1f2ea896","registi.json":"f56630d1","shop.json":"3b07f7d9","trap.json":"cc2c90b8","under30.json":"54393c60","inchiostro.js":"51f3db81","goccia.css":"c28669fa","goccia.js":"b3082132"},DATI={},con=f=>f+"?v="+(IMP[f]||VER),dati=n=>DATI[n]||((DATI[n]=fetch(con(n+".json")).then(r=>{if(!r.ok)throw Error(n);return r.json()})).catch(()=>{}),DATI[n]);"catalogo banner under30 nuove nascite indietano trap napoli".split(" ").forEach(dati)</script>
-<link rel="stylesheet" href="stile.css?v=a0a292b0">
+const VER="194",IMP={"banner.json":"37517e5f","catalogo.json":"b9eda202","concerti.json":"891197e9","indietano.json":"47908a3f","magazine.json":"3a56a3a9","merch.json":"feea73a1","napoli.json":"962e803c","nascite.json":"3dfbc378","nuove.json":"824e83e3","oro.json":"e9de5225","punk.json":"1f2ea896","registi.json":"f56630d1","shop.json":"3b07f7d9","trap.json":"cc2c90b8","under30.json":"54393c60","inchiostro.js":"51f3db81","goccia.css":"c28669fa","goccia.js":"b3082132"},DATI={},con=f=>f+"?v="+(IMP[f]||VER),dati=n=>DATI[n]||((DATI[n]=fetch(con(n+".json")).then(r=>{if(!r.ok)throw Error(n);return r.json()})).catch(()=>{}),DATI[n]);"catalogo banner under30 nuove nascite indietano trap napoli".split(" ").forEach(dati)</script>
+<link rel="stylesheet" href="stile.css?v=9c2c3cba">
 <link rel="stylesheet" href="intro.css?v=f37d44af">
 </head>
 <body>
@@ -112,14 +112,9 @@ const VER="193",IMP={"banner.json":"37517e5f","catalogo.json":"b9eda202","concer
 <div class="sheet" id="fpick" hidden><div class="sbox tall pkbox"><div class="shd"><b>Cambia faccia</b><button type="button" class="sx" data-close="fpick" aria-label="Chiudi">×</button></div><div class="fsub"><div class="av" id="fav0"></div><button type="button" class="btn" id="fpic">Metti una foto</button><button type="button" class="btn k" id="fvia">Togli</button></div><input type="file" id="pic" accept="image/*" hidden><p id="fmsg" role="status"></p><input id="fq" class="sq" placeholder="O scegli un artista" autocomplete="off" aria-label="Cerca artista"><div class="album cat" id="flist"></div></div></div>
 <div class="sheet" id="gente" hidden><div class="sbox tall pkbox"><div class="shd"><b id="get">Trova gente</b><button type="button" class="sx" data-close="gente" aria-label="Chiudi">×</button></div><input id="geq" class="sq" placeholder="Cerca un nickname" maxlength="20" autocomplete="off" autocapitalize="off" aria-label="Cerca un nickname"><div id="gel"></div></div></div>
 <div class="sheet" id="inv" role="dialog" aria-modal="true" aria-labelledby="invt" hidden><div class="sbox"><div class="shd"><b id="invt">Entra, così non li perdi</b><button type="button" class="sx" data-close="inv" aria-label="Chiudi">×</button></div><p>Per ora i tuoi preferiti stanno solo qui: se cancelli DRP, spariscono. Entra e li ritrovi sempre.</p><button type="button" class="btn" id="invg">Entra con Google</button><button type="button" class="btn k" data-close="inv">Non ora</button><p class="invp" id="invm" role="status">Entrando confermi di avere almeno 14 anni e di aver letto la <a href="privacy.html">privacy</a>.</p></div></div>
-<div class="sheet" id="ytf" role="dialog" aria-modal="true" aria-labelledby="ytft" hidden><div class="sbox"><div class="shd"><b id="ytft">Hai YouTube Premium?</b><button type="button" class="sx" data-close="ytf" aria-label="Chiudi">×</button></div>
- <div id="yt-si"><p>Accendilo e i video qui partono senza pubblicità.</p>
-  <ol><li><p>Entra su YouTube in questo browser, con l'account che ha Premium. Se ci sei già, salta.</p><a class="btn k" id="ytpe" href="https://accounts.google.com/ServiceLogin?service=youtube&amp;hl=it&amp;continue=https%3A%2F%2Fwww.youtube.com%2Fsignin%3Faction_handle_signin%3Dtrue%26next%3D%252F" target="_blank" rel="noopener">Entra su YouTube</a></li><li><p id="ytp2">Torna qui e accendi.</p><button type="button" class="btn" id="ytpa">Accendi su DRP</button></li></ol>
-  <p id="ytps" role="status" hidden>Se vedi ancora pubblicità, controlla l'account su YouTube e che il browser non blocchi i cookie.</p>
-  <p class="invp">DRP non vede il tuo account né la password. Da acceso, YouTube usa i suoi cookie nei video. Vale solo su questo dispositivo.</p></div>
- <div id="yt-ios" hidden><p>Su iPhone e iPad il tuo Premium non arriva ai video dentro DRP: Apple blocca il passaggio. Nell'app di YouTube invece funziona.</p><p><strong>Apri un video e tocca "Apri su YouTube".</strong> Parte lì, senza pubblicità.</p><button type="button" class="btn full" data-close="ytf">Ho capito</button></div>
- <div id="yt-no" hidden><p>Questo browser non fa arrivare il tuo Premium ai video dentro DRP.</p><p><strong>Apri DRP con Chrome o Edge</strong>, oppure tocca "Apri su YouTube" sotto al video.</p><button type="button" class="btn full" data-close="ytf">Ho capito</button></div>
- <p class="invp">DRP non è affiliata a YouTube.</p></div></div>
+<div class="sheet" id="ytf" role="dialog" aria-modal="true" aria-labelledby="ytft" hidden><div class="sbox"><div class="shd"><b id="ytft">Utilizza al meglio DRP collegando il tuo account YouTube Premium</b><button type="button" class="sx" data-close="ytf" aria-label="Chiudi">×</button></div>
+ <p id="ytpd"></p><button type="button" class="btn" id="ytpa">Attiva</button><a class="btn k" id="ytpe" href="https://accounts.google.com/ServiceLogin?service=youtube&amp;hl=it&amp;continue=https%3A%2F%2Fwww.youtube.com%2Fsignin%3Faction_handle_signin%3Dtrue%26next%3D%252F" target="_blank" rel="noopener" hidden>Entra su YouTube</a>
+ <p class="invp">DRP non è affiliata a YouTube. <a href="privacy.html">Privacy</a></p></div></div>
 <div class="sheet" id="sgl" hidden><div class="sbox tall"><div class="shd"><b>Proposte</b><button type="button" class="sx" data-close="sgl" aria-label="Chiudi">×</button></div><div id="sgi"></div></div></div>
 <div class="sheet" id="asheet" hidden><div class="sbox"><div class="shd"><b id="asn"></b><button type="button" class="sx" data-close="asheet" aria-label="Chiudi">×</button></div><div id="asv"></div><button class="btn" id="aadd" type="button" hidden>Aggiungi ai preferiti</button><button class="btn k" id="arem" type="button" hidden>Togli dai preferiti</button></div></div>
 <div id="zap" data-z="" aria-label="DRP">
@@ -165,7 +160,7 @@ const VER="193",IMP={"banner.json":"37517e5f","catalogo.json":"b9eda202","concer
 </div>
 
 <script src="gusti.js?v=c6314d00"></script>
-<script src="app.js?v=d5ea70e8"></script>
+<script src="app.js?v=9a3114e3"></script>
 <script type="module" src="account.js?v=9eee9550"></script>
 </body>
 </html>
