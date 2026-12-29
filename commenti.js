@@ -549,7 +549,7 @@ window.DRPC = (() => {
 
   // ---- Diary: l'attività ----
   let diaryQ = 0,
-    diaryN = 6,
+    diaryN = 3,
     RI = null,
     SC = null,
     vistoPrima = -1;
@@ -571,36 +571,102 @@ window.DRPC = (() => {
     t.disabled = !p;
     t.addEventListener("click", () => {
       /* si torna sul post, e si vedono subito i commenti */ delete CA[d.k];
+      $("carch").hidden = true;
       p.apri();
       if (d.k[0] !== "c") setTimeout(() => porta(d.k), 700);
     });
     r.append(a, t);
     return r;
   };
-  const attivita = () => {
+  const ora = d => (d.t && d.t.toMillis ? d.t.toMillis() : Date.now()),
+    dice = (d, suo) => (suo ? (d.r ? " ti ha risposto" : d.k[0] === "c" ? " sulla tua recensione" : " sul tuo articolo") : d.r ? "Hai risposto" : "Hai scritto"),
+    altri = fa => {
+      const b = el("button", "sos", "Mostra altri");
+      b.addEventListener("click", fa);
+      return b;
+    };
+  /* in vista solo chi mi scrive; i miei, i piaciuti e l'archivio stanno chiusi sotto (Luca, 29 dic 2026) */ const attivita = () => {
     const B = $("cma"),
       z = $("dp-commenti");
     z.hidden = !dentro();
     if (z.hidden) return;
     if (!RI && !SC) return void B.replaceChildren(el("p", "empty", "Un attimo…"));
-    const ora = d => (d.t && d.t.toMillis ? d.t.toMillis() : Date.now()),
-      L = [...(RI || []).map(d => [d, true]), ...(SC || []).map(d => [d, false])].filter(x => vero(x[0])).sort((a, b) => ora(b[0]) - ora(a[0]));
-    if (!L.length) return void B.replaceChildren(el("p", "empty", "Qui trovi quello che scrivi e chi ti risponde. Apri un video e di' la tua."));
-    const N = L.slice(0, diaryN).map(([d, suo]) => {
-      const cosa = suo ? (d.r ? " ti ha risposto" : d.k[0] === "c" ? " sulla tua recensione" : " sul tuo articolo") : d.r ? "Hai risposto" : "Hai scritto",
-        r = voce(d, suo, cosa);
-      if (suo && ora(d) > vistoPrima) r.append(el("em", "", "Nuovo"));
-      return r;
-    });
-    if (L.length > diaryN) {
-      const b = el("button", "sos", "Mostra altri");
-      b.addEventListener("click", () => {
-        diaryN += 12;
-        attivita();
+    const L = (RI || []).filter(vero),
+      N = L.slice(0, diaryN).map(d => {
+        const r = voce(d, true, dice(d, true));
+        if (ora(d) > vistoPrima) r.append(el("em", "", "Nuovo"));
+        return r;
       });
-      N.push(b);
-    }
+    if (L.length > diaryN)
+      N.push(
+        altri(() => {
+          diaryN += 12;
+          attivita();
+        })
+      );
+    if (!N.length) N.push(el("p", "empty", "Qui trovi chi ti risponde. Apri un video e di' la tua."));
     B.replaceChildren(...N);
+    const M = (SC || []).slice(0, 6).map(d => voce(d, false, dice(d, false)));
+    if (SC && SC.length > 6) {
+      const b = el("button", "sos", "Vedi tutti");
+      b.addEventListener("click", archivio);
+      M.push(b);
+    }
+    $("cmb").replaceChildren(...(M.length ? M : [el("p", "empty", SC ? "Non hai ancora scritto niente." : "Un attimo…")]));
+  };
+  /* Archivio: tutto quello che ho scritto e che mi hanno scritto, dal più nuovo, diviso per mese. Si legge a pezzi */ let arN = 0;
+  const archivio = async () => {
+    const B = $("carl"),
+      io = C().io(),
+      n = ++arN,
+      qui = () => n === arN && dentro() && io === C().io() && !$("carch").hidden,
+      F = { u: { L: [], fine: false }, a: { L: [], fine: false } },
+      carica = async () => {
+        const R = await Promise.all(
+          Object.entries(F).map(async ([campo, f]) => {
+            if (f.fine) return true;
+            const p = await C().archivio(campo, f.L.length ? f.L[f.L.length - 1].id : "");
+            if (!p) return false;
+            f.L.push(...p.L);
+            f.fine = p.fine;
+            return true;
+          })
+        );
+        return R.every(Boolean);
+      },
+      mostra = async () => {
+        const bene = await carica();
+        if (!qui()) return;
+        /* le due file arrivano a pezzi: si mostra solo fin dove sono complete tutte e due */ const fin = Object.values(F)
+            .filter(f => !f.fine)
+            .map(f => (f.L.length ? f.L[f.L.length - 1].id : ""))
+            .sort()[0],
+          V = [...F.u.L.map(d => [d, false]), ...F.a.L.filter(vero).map(d => [d, true])]
+            .filter(x => fin === undefined || x[0].id <= fin)
+            .sort((a, b) => (a[0].id < b[0].id ? -1 : 1)),
+          N = [];
+        let mese = "";
+        V.forEach(([d, suo]) => {
+          const m = new Date(ora(d)).toLocaleDateString("it-IT", { month: "long", year: "numeric" });
+          if (m !== mese) N.push(el("h4", "", (mese = m)));
+          N.push(voce(d, suo, dice(d, suo)));
+        });
+        if (!bene) N.push(el("p", "empty", "La rete non risponde."));
+        if (!bene || fin !== undefined) {
+          const b = altri(() => {
+            b.disabled = true;
+            mostra();
+          });
+          if (!bene) b.textContent = "Riprova";
+          N.push(b);
+        }
+        if (!N.length) N.push(el("p", "empty", "Ancora vuoto. Qui resta tutto quello che scrivi e chi ti risponde."));
+        B.replaceChildren(...N);
+      };
+    B.replaceChildren(el("p", "empty", "Un attimo…"));
+    B.scrollTop = 0;
+    $("carch").hidden = false;
+    mostra();
   };
   /* i commenti a cui ho messo il cuore: chiusi, si leggono solo aprendoli, così il Diary resta leggero (Luca, 29 dic 2026) */ let piaQ = 0,
     piaN = 6;
@@ -619,24 +685,28 @@ window.DRPC = (() => {
     const V = L.filter(vero),
       mostra = () => {
         const N = V.slice(0, piaN).map(d => voce(d, true, ""));
-        if (V.length > piaN) {
-          const b = el("button", "sos", "Mostra altri");
-          b.addEventListener("click", () => {
-            piaN += 12;
-            mostra();
-          });
-          N.push(b);
-        }
+        if (V.length > piaN)
+          N.push(
+            altri(() => {
+              piaN += 12;
+              mostra();
+            })
+          );
         B.replaceChildren(...(N.length ? N : [el("p", "empty", "Ancora niente. Metti un cuore a un commento e lo ritrovi qui.")]));
       };
     mostra();
   };
-  const apriPia = si => {
-    $("cmp").hidden = !si;
-    $("cmu").setAttribute("aria-expanded", String(si));
-    if (si) piaciuti();
-  };
+  const apriRiga = (tasto, riquadro, si) => {
+      $(riquadro).hidden = !si;
+      $(tasto).setAttribute("aria-expanded", String(si));
+    },
+    apriPia = si => {
+      apriRiga("cmu", "cmp", si);
+      if (si) piaciuti();
+    };
   $("cmu").addEventListener("click", () => apriPia($("cmp").hidden));
+  $("cmub").addEventListener("click", () => apriRiga("cmub", "cmb", $("cmb").hidden));
+  $("cmua").addEventListener("click", archivio);
   const porta = k => {
     const b = [...BOX].find(b => b.isConnected && b.dataset.k === k && b.id !== "cfog" && b.offsetHeight);
     if (b) b.scrollIntoView({ block: "start", behavior: matchMedia("(prefers-reduced-motion:reduce)").matches ? "auto" : "smooth" });
@@ -723,6 +793,8 @@ window.DRPC = (() => {
       piaN = 6;
       $("cmp").replaceChildren();
       apriPia(false);
+      apriRiga("cmub", "cmb", false);
+      $("carch").hidden = true;
       $("cms").hidden = true;
       dropK = "";
       $("zcn").textContent = "";

@@ -31,6 +31,8 @@ if (!FB) {
     limit,
     getDocs,
     getDocsFromServer,
+    documentId,
+    startAfter,
     where,
     serverTimestamp,
     getCountFromServer,
@@ -474,7 +476,8 @@ if (!FB) {
   // al contrario: cercando per k, u o a arrivano prima i più nuovi, senza indici da creare. "ritmo/{utente}" = {t,i,q,c,l} è il freno contro lo spam e
   // l = l'ultima volta che uno ha guardato chi gli ha scritto. Qui solo i dati: la grafica sta in commenti.js.
   // I cuori: "cuori/{commento}_{utente}" = {u,c il commento,k,t}, uno a testa; il totale è h dentro al commento.
-  const cmCol = collection(db, "commenti"),
+  const cmPezzo = 40,
+    cmCol = collection(db, "commenti"),
     cmQ = (campo, v, n) => query(cmCol, where(campo, "==", v), limit(n)),
     cmL = q => q.docs.map(d => ({ id: d.id, ...d.data() })),
     cmLeggi = async (campo, v, n) => {
@@ -541,6 +544,17 @@ if (!FB) {
         return (await getCountFromServer(cmQ("k", k, 300))).data().count;
       } catch (_) {
         return 0;
+      }
+    },
+    /* un pezzo d'archivio: campo u = scritti da me, a = arrivati a me; dopo = l'ultimo id già letto */ archivio: async (campo, dopo) => {
+      try {
+        const S = await getDocsFromServer(
+          query(cmCol, where(campo, "==", me.uid), orderBy(documentId()), ...(dopo ? [startAfter(dopo)] : []), limit(cmPezzo))
+        );
+        return { L: cmL(S), fine: S.size < cmPezzo };
+      } catch (e) {
+        console.warn("jerks commenti", e);
+        return null;
       }
     },
     scritti: () => cmLeggi("u", me.uid, 30),

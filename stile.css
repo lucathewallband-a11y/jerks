@@ -9674,6 +9674,7 @@ b.von {
 }
 /* Diary: l'attività, come messaggi appuntati */
 #cma,
+#cmb,
 #cmp,
 #cms {
   display: grid;
@@ -9686,7 +9687,7 @@ b.von {
   margin: 0;
   font-size: 17px;
 }
-#cmu {
+.cmu {
   display: flex;
   align-items: center;
   gap: 8px;
@@ -9699,23 +9700,40 @@ b.von {
   font: 700 15px Archivo, system-ui, sans-serif;
   text-align: left;
 }
-#cmu svg {
+.cmu svg {
   width: 18px;
   height: 18px;
   fill: currentColor;
 }
-#cmu i {
+.cmu i {
   margin-left: auto;
   font-size: 22px;
   font-style: normal;
   transition: rotate 0.2s;
 }
-#cmu[aria-expanded="true"] i {
+.cmu[aria-expanded="true"] i {
   rotate: 90deg;
 }
-#cmp:not([hidden]) {
-  margin-top: 12px;
+#cma {
+  margin-bottom: 14px;
 }
+:is(#cmb, #cmp):not([hidden]) {
+  margin: 12px 0;
+}
+#carl h4 {
+  margin: 10px 0 0;
+  font-size: 17px;
+}
+#carl h4::first-letter {
+  text-transform: uppercase;
+}
+#carl {
+  display: grid;
+  gap: 18px;
+  padding-bottom: calc(18px + var(--sab));
+}
+#carl > .sos,
+#cmb > .sos,
 #cmp > .sos,
 #cma > .sos {
   justify-self: start;
