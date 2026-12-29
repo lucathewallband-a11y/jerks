@@ -223,6 +223,26 @@ if (!FB) {
       el.appendChild(im);
     } else el.textContent = (n || "?")[0].toUpperCase();
   };
+  /* Il nome grande del Diary: si misura quanto è largo davvero (la M non è la I), così una parola non va mai a capo a metà. --n = nome intero, --l = parola più lunga, in em */
+  const nomone = (h, t) => {
+    h.textContent = t;
+    const misura = () => {
+      if (h.textContent !== t) return;
+      const s = document.createElement("span"),
+        largo = x => ((s.textContent = x), s.getBoundingClientRect().width / 100);
+      s.className = "nmis";
+      s.setAttribute("aria-hidden", "true");
+      document.body.append(s);
+      const n = largo(t),
+        l = Math.max(...t.split(/\s+/).map(largo));
+      s.remove();
+      if (!n || !l) return;
+      h.style.setProperty("--n", (n * 1.02).toFixed(3));
+      h.style.setProperty("--l", (l * 1.02).toFixed(3));
+    };
+    misura();
+    document.fonts && document.fonts.ready.then(misura);
+  };
   const paint = () => {
     if (!prof) return;
     if (prof.song) localStorage.setItem("jerks-song", prof.song);
@@ -236,8 +256,7 @@ if (!FB) {
     window.zapSongDraw && window.zapSongDraw();
     face($("tav"), prof.a, prof.n);
     face($("login"), prof.a, prof.n);
-    $("tname").textContent = prof.n;
-    $("tname").style.setProperty("--n", prof.n.length);
+    nomone($("tname"), prof.n);
     $("nick").value = prof.n;
     skin($("tu"), prof.sk || 0);
     document.querySelectorAll("#sks button").forEach(b => b.classList.toggle("on", +b.dataset.k === (prof.sk || 0)));
@@ -646,8 +665,7 @@ if (!FB) {
     $("psg").dataset.s = "";
     soPub();
     face($("pav"), p.a, p.n);
-    $("pname").textContent = p.n || "Drop";
-    $("pname").style.setProperty("--n", (p.n || "Drop").length);
+    nomone($("pname"), p.n || "Drop");
     window.zapFondo($("php"), p);
     $("pmood").textContent = p.m || "";
     {
@@ -2113,7 +2131,7 @@ if (!FB) {
       $("svis").hidden = true;
       skin($("tu"), 0);
       $("tav").textContent = "?";
-      $("tname").textContent = "Diary";
+      nomone($("tname"), "Diary");
       L.textContent = "Entra";
       L.setAttribute("aria-label", "Accedi");
     }

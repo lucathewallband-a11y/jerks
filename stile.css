@@ -5234,17 +5234,30 @@ nav.tab a.on .gr {
   line-height: 1.25;
   color: #e9e9ec;
 }
-/* il nome riempie la riga: più è corto più è grande */
+/* il nome riempie la riga: più è corto più è grande. Se intero verrebbe sotto i 52px va a capo tra le parole, mai a metà parola (misure: nomone in account.js) */
 .dv .who :is(#tname, #pname) {
   margin: 0;
   font-weight: 900;
   font-stretch: 62%;
-  font-size: clamp(52px, calc((100vw - 32px) / (var(--n, 5) * 0.475)), 116px);
+  font-size: min(116px, max(calc((100vw - 32px) / var(--n, 2.4)), min(52px, calc((100vw - 32px) / var(--l, 2.4)))));
   line-height: 0.84;
   letter-spacing: -0.015em;
   word-spacing: 0.06em;
   text-transform: uppercase;
   overflow-wrap: anywhere;
+}
+.nmis {
+  position: absolute;
+  top: 0;
+  left: 0;
+  visibility: hidden;
+  white-space: nowrap;
+  font-size: 100px;
+  font-weight: 900;
+  font-stretch: 62%;
+  letter-spacing: -0.015em;
+  word-spacing: 0.06em;
+  text-transform: uppercase;
 }
 .dv .mood {
   margin-top: 14px;
@@ -5611,7 +5624,7 @@ nav.tab a.on .gr {
     max-width: 640px;
   }
   .dv .who :is(#tname, #pname) {
-    font-size: 136px;
+    font-size: min(136px, calc((min(100vw, 1240px) - 32px) / var(--l, 2.4)));
   }
   .dtr {
     grid-template-columns: repeat(3, 1fr);
@@ -6340,7 +6353,7 @@ nav.tab a.on .gr {
   margin-left: 0;
 }
 /* avvisi personali (Luca, 28 dic 2026) */
-#avw .sos.si {
+:is(#avw, #insw) .sos.si {
   min-height: 48px;
   padding: 0 22px;
   font-size: 15px;
