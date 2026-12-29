@@ -4919,6 +4919,7 @@
     dvSuono();
     dvTrag();
     $("dsh").hidden = $("drw").hidden;
+    window.zapSimili && window.zapSimili();
   };
   let dvU = false;
   /* chi esce non lascia a metà un racconto sullo schermo di chi entra dopo */ window.zapDiary = u => {
@@ -5016,13 +5017,36 @@
     if (!quiet && window.zapAlbumChanged) window.zapAlbumChanged(alb);
   };
   window.zapAlbum = { get: () => alb.slice(), set: a => setAlb(a, true) };
-  window.zapAlbumPub = (list, elA, elP, pap) => {
+  /* AFFINITÀ (Luca, 29 dic 2026): i conti stanno in affinita.js. Entrano solo artisti preferiti e drop della settimana, che nel Diary si vedono già. */
+  const afGen = a => (dvConta((ARTS().get(a) || []).map(dvGen))[0] || [""])[0],
+    afDi = p => {
+      const L = k => (p && Array.isArray(p[k]) ? p[k] : []).filter(x => typeof x === "string");
+      return AFFINITA.confronta({ artisti: alb, drop: drVid(drOra(dr)).map(v => v[0]) }, { artisti: L("al"), drop: drVid(drOra(L("dr"))).map(v => v[0]) }, afGen);
+    },
+    afNomi = (L, n) => (L.length > n ? L.slice(0, n).join(", ") + (L.length === n + 1 ? " e un altro" : " e altri " + (L.length - n)) : L.join(", ").replace(/, ([^,]*)$/, " e $1"));
+  /* la scheda nel Diary degli altri; niente scheda se uno dei due non ha ancora scelto artisti */
+  const afScheda = p => {
+    const el = $("paf"),
+      r = afDi(p),
+      ok = alb.length > 0 && Array.isArray(p.al) && p.al.length > 0 && !window.zapOspite;
+    el.hidden = !ok;
+    if (!ok) return;
+    const tasti = L => `<div class="afa">${L.map(a => `<button type="button" data-art="${esc(a)}"><span class="fi">${figImg(a, ARTS().get(a) || []) || esc(a[0])}</span>${esc(a)}</button>`).join("")}</div>`,
+      nuovi = r.nuovi.filter(a => ARTS().has(a)).slice(0, 3),
+      pezzi = r.drop.map(byId).filter(Boolean).map(v => v[1]);
+    el.innerHTML =
+      `<div class="afh"><b class="afn">${r.perc}%</b><div><h3>Affinità</h3><p>${r.parole}</p></div></div>` +
+      `<div class="dlb" aria-hidden="true"><i style="width:${r.perc}%"></i></div>` +
+      (r.artisti.length ? `<h4>Piacciono a tutti e due</h4>${tasti(r.artisti.slice(0, 6))}` : "") +
+      (pezzi.length ? `<h4>Droppati da tutti e due</h4><p>${esc(afNomi(pezzi, 3))}</p>` : "") +
+      (nuovi.length ? `<h4>Da scoprire</h4>${tasti(nuovi)}` : "");
+  };
+  window.zapAff = { di: afDi, scheda: afScheda, nomi: afNomi };
+  window.zapAlbumPub = (list, elA, pap) => {
     pubAp = pap && typeof pap === "object" ? pap : {};
     list = (list || []).filter(a => typeof a === "string");
     const mine = new Set(alb);
     elA.innerHTML = list.length ? list.map((a, i) => figH(a, i, mine.has(a))).join("") : "";
-    const sh = list.filter(a => mine.has(a)).length;
-    elP.textContent = list.length && alb.length ? "Affinità " + Math.round((sh / Math.min(list.length, alb.length)) * 100) + "%" : "";
   };
   let shArt = null,
     shOwn = false,
