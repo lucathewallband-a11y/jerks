@@ -12,7 +12,7 @@
 import collections, concurrent.futures, datetime, json, os, re, sys
 
 from comune import ROMA, alza_versione, attacca, esclusi, esito, leggi, riepilogo, scrivi, scrivi_contenuti, testo
-from titoli import CHIACCHIERE, COMPARE, DALVIVO, FATTO_AI, FERMO, chiave, spezza
+from titoli import CHIACCHIERE, COMPARE, DALVIVO, FATTO_AI, FERMO, OSPITI, chiave, spezza
 from youtube import feed, incorporabile, si_muove
 import ufficiale
 
@@ -96,6 +96,48 @@ def giudica(e, artisti, noti, vietato):
     return p, None
 
 
+# ---------- I silenti su tutto YouTube, una volta al giorno: i feat che escono su canali che non seguiamo ----------
+def giudica_altrove(e, silente, genere, noti, vietato):
+    """-> (pezzo, None) oppure (None, motivo). Il canale può essere di chiunque: passa solo se è dell'artista che firma il pezzo
+    e se nel pezzo, oltre al silente, c'è qualcuno che DRP conosce. Così non entrano omonimi e ricaricamenti."""
+    di_chi = re.sub(r"\s*(- Topic|VEVO|\bofficial\b|\bufficiale\b)\s*$", "", e["nome"], flags=re.I).strip()
+    if e["nome"].endswith(" - Topic"):   # canale automatico dei distributori: chi canta sta nella descrizione, "Titolo · Uno · Due"
+        m = re.search(re.escape(e["titolo"]) + r" · (.+?)(?:\s*℗|\s*\.\.\.|\n|$)", e["desc"])
+        altri = [n for n in (m[1].split(" · ") if m else []) if attacca(n) != attacca(di_chi)]
+        e = {**e, "nome": di_chi, "titolo": f"{di_chi} - {OSPITI.sub(' ', e['titolo']).strip()}" + (f" (feat. {', '.join(altri)})" if altri else "")}
+    p, no = giudica(e, [{"nome": di_chi, "genere": genere}], noti, vietato)
+    if not p:
+        return None, no
+    chi = {attacca(n) for n in nomi(p)}
+    if attacca(silente) not in chi:
+        return None, "il silente non c'entra"
+    if not (chi - {attacca(silente)}) & set(noti):
+        return None, "a mano: forse è un omonimo"
+    return p, None
+
+
+def cerca_silenti(silenti, canali, noti, vietato, dal):
+    """-> [(voce, pezzo)] pronti, [righe da guardare a mano]. Una ricerca per silente."""
+    seguiti, generi = {c for a in canali for c in a["canali"]}, {attacca(a["nome"]): a["genere"] for a in canali}
+    trovati, a_mano = {}, []
+    for n in silenti:
+        for e in ufficiale.cerca(f'"{n}"', dal):
+            if e["canale"] in seguiti or e["id"] in trovati or attacca(n) not in attacca(e["titolo"] + e["desc"] + e["nome"]):
+                continue
+            p, no = giudica_altrove(e, n, generi.get(attacca(n), "Rap"), noti, vietato)
+            if p:
+                trovati[e["id"]] = e, p
+            elif no == "a mano: forse è un omonimo":
+                a_mano.append(f"{n}? {e['nome']} | {e['titolo']} https://youtu.be/{e['id']}")
+    T, pronti = ufficiale.video(trovati), []
+    for i, (e, p) in trovati.items():
+        t = T.get(i)
+        if t and t["ok"] and not t["attesa"] and t["sec"] >= 90:   # sotto è uno Short o un assaggio
+            pronti.append(({**e, "v": t["v"], "mi": t["mi"]}, {**p, "durata": t["durata"]}))
+    print(f"SILENTI: {len(silenti)} cercati su tutto YouTube, {len(pronti)} pezzi trovati")
+    return pronti, a_mano
+
+
 # ---------- Mi piace, durate e video spariti: -> (numeri, da salvare?, video che non si vedono più) ----------
 def giro_totale(D, M, oggi, ora):
     yt = {x["link"][-11:]: x for x in D if "youtu" in x["link"]}
@@ -108,7 +150,7 @@ def giro_totale(D, M, oggi, ora):
         if not yt[i]["durata"] and yt[i]["sezione"] != "short" and n["sec"]:
             yt[i]["durata"] = n["durata"]
     print(f"GIRO TOTALE: {len(T)} video riletti, {len(persi)} non si vedono più")
-    return {"data": oggi, "totale": ora, "visti": oggi, "feed": ora, "mi": {i: n["mi"] for i, n in T.items() if n["mi"]},
+    return {"data": oggi, "totale": ora, "visti": oggi, "silenti": M.get("silenti", ""), "feed": ora, "mi": {i: n["mi"] for i, n in T.items() if n["mi"]},
             "v": {i: n["v"] for i, n in T.items() if n["v"]}}, True, [yt[i] for i in persi]
 
 
@@ -221,6 +263,18 @@ def main():
                 a_mano.append(f"{e['nome']} | {e['titolo']} https://youtu.be/{i} ({no[8:]})")
             print("NO ", i, e["nome"], "|", e["titolo"], "->", no)
 
+    M = leggi("mipiace.json")
+    oggi, cercati = adesso.date().isoformat(), False
+    if ufficiale.attivo() and M.get("silenti", "") < oggi and f"{adesso:%H:%M}" >= GIRO_TOTALE:
+        try:
+            pronti, dubbi = cerca_silenti(silenti, canali, {**noti, **{attacca(n): n for n in silenti}}, vietato, dal)
+            visti = gia | salta | {x["id"] for x, _ in da_vedere}
+            da_vedere += [(e, p) for e, p in pronti if e["id"] not in visti and not (p["sezione"] == "live" and anziano(p["artista"] + ", " + p["titolo"]))]
+            riepilogo("Drop News: forse è tornato qualcuno", dubbi)
+            cercati = True
+        except ufficiale.SenzaDati as e:
+            print("::warning::Ricerca dei silenti non riuscita, ci riprova il prossimo lancio:", e)
+
     riepilogo("Da guardare: forse sono brani, ma non sono entrati da soli", a_mano)
 
     N = None   # durata, numeri e visibilità in Italia, se c'è l'accesso ufficiale
@@ -295,7 +349,6 @@ def main():
     fermi = {n: ultime[k] for k, n in sorted({**{attacca(n): n for n in silenti}, **seguiti}.items(), key=lambda x: x[1].lower())
              if k in ultime and giorno(ultime[k]) < fine and not any(q.date() >= fine for q in suoi(k))}
 
-    M = leggi("mipiace.json")
     for x in nuovi:
         e = numeri[x["link"][-11:]]
         if e["mi"]:
@@ -303,6 +356,8 @@ def main():
         M["v"][e["id"]] = e["v"]
 
     M, ripasso, spariti = aggiorna_numeri(D, M, adesso, letti, bool(nuovi))
+    if cercati:
+        M["silenti"], ripasso = oggi, True
     in_altre = [x for x in spariti if x["link"][-11:] in altrove]
     spariti = [x for x in spariti if x not in in_altre]
     for x in spariti + in_altre:

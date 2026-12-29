@@ -99,7 +99,7 @@ def caricamenti(canale, dal):
 def cerca(testo, dal):
     """Musica nuova su tutto YouTube, sui canali di chiunque: controllare sempre di chi è il canale. Al massimo 100 ricerche al giorno."""
     import html
-    r = api("search", part="snippet", type="video", q=testo, maxResults=25, order="date", regionCode="IT", videoCategoryId="10",
+    r = api("search", part="snippet", type="video", q=testo, maxResults=50, order="date", regionCode="IT", relevanceLanguage="it", videoCategoryId="10",
             publishedAfter=dal.astimezone(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"))
     return [_voce(x["id"]["videoId"], {**x["snippet"], "title": html.unescape(x["snippet"]["title"])}, x["snippet"]["channelId"],
                   datetime.datetime.fromisoformat(x["snippet"]["publishedAt"]).astimezone(ROMA)) for x in r.get("items", []) if "videoId" in x["id"]]
