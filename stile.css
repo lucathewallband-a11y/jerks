@@ -5103,6 +5103,12 @@ nav.tab a.on .gr {
   --line: rgba(255, 255, 255, 0.16);
   --filo: rgba(255, 255, 255, 0.24);
 }
+/* telefoni vecchi senza color-mix: sfondo nero come prima, mai trasparente */
+@supports not (color: color-mix(in srgb, red, #000)) {
+  .dv {
+    --bg: #080809;
+  }
+}
 .dv .pg {
   position: relative;
   isolation: isolate;
