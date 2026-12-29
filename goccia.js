@@ -270,7 +270,7 @@
     (r.b || []).forEach(([t, a]) => {
       const b = document.createElement("button");
       b.type = "button";
-      b.innerHTML = OPZ + `<span>${esc(t)}</span>`;
+      b.innerHTML = OPZ(c.children.length) + `<span>${esc(t)}</span>`;
       b.addEventListener("click", () => {
         scoppia(b);
         typeof a === "function" ? a() : chiedi(a, 1);
@@ -286,17 +286,31 @@
         if (!gc.matches(":hover") && !q("#gcq")?.value) chiudi();
       }, r.tac);
   };
-  /* le opzioni sono gocce del suo colore (Luca, 30 dic 2026: "invece dell'interfaccia in quadrati, a gocce"): escono da lui e, toccate, scoppiano */
-  const OPZ =
-    '<svg viewBox="0 0 100 118" aria-hidden="true"><path class="a" d="M50 2C60 25 96 43 96 74A46 43 0 0 1 4 74C4 43 40 25 50 2z"/><path class="o" d="M50 2C60 25 96 43 96 74A46 43 0 0 1 4 74C4 43 40 25 50 2z"/><path class="l" d="M17 66Q20 49 36 38" /></svg>';
+  /* le opzioni sono schizzi del suo colore (Luca, 30 dic 2026: "invece dell'interfaccia in quadrati, a gocce"; poi "schizzo più che goccia, stile nostro"): escono da lui e, toccate, scoppiano */
+  const OPZ = n => {
+    let p = "";
+    for (let i = 0; i < 11; i++) {
+      const h = (k => k - Math.floor(k))(Math.sin((i + n * 7.1) * 12.9898) * 43758.5),
+        a = (i + (h - 0.5) * 0.5) * 0.5712,
+        L = 39 + h * 11,
+        g = 2.5 + h * 3;
+      p += `<path d="M50 50L${50 + Math.cos(a) * L} ${50 + Math.sin(a) * L}" stroke-width="${g * 2}"/>`;
+    }
+    return `<svg viewBox="0 0 100 100" aria-hidden="true"><g class="a"><circle cx="50" cy="50" r="38"/>${p}</g></svg>`;
+  };
   /* ...e sono di liquido vero, in WebGL: partono da lui (o dalla goccia appena toccata) come una goccia sola, si staccano, tremano, scappano dal dito.
      Se il telefono non regge restano le gocce disegnate, con la stessa uscita. */
   const VS = "attribute vec2 a;void main(){gl_Position=vec4(a,0.,1.);}";
-  const FS = `precision highp float;uniform vec2 R;uniform float D,T,K;uniform vec3 C;uniform vec4 P[8];uniform vec2 V[8];uniform vec3 S[5];
-float gocc(vec2 p,float r){float h=1.5*r,b=.62;p.x=abs(p.x);p.y=-p.y;float a=sqrt(1.-b*b),k=dot(p,vec2(-b,a));if(k<0.)return length(p)-r;if(k>a*h)return length(p-vec2(0.,h))-r*.07;return dot(p,vec2(a,b))-r;}
+  const FS = `precision highp float;uniform vec2 R;uniform float D,T,K;uniform vec3 C;uniform vec4 P[8];uniform vec2 V[8];uniform vec3 S[5];uniform float A[8];
 float unisci(float a,float b,float k){float h=max(k-abs(a-b),0.)/k;return min(a,b)-h*h*k*.25;}
+float caso(float n){return fract(sin(n*12.9898)*43758.5453);}
+/* uno schizzo: la macchia, i bracci storti con la punta tonda, qualche goccia che si è staccata. e = quanto è spiaccicato; in basso cola */
+float schizzo(vec2 q,float r,float w,float e){float d=length(q)-r*(1.+.05*sin(atan(q.y,q.x)*2.+w*3.));if(e<.02)return d;float n=11.,u=6.28318/n,s=floor(atan(q.y,q.x)/u+.5);
+for(int i=-1;i<2;i++){float k=mod(s+float(i)+n,n),h=caso(k+w*7.1),h2=caso(k*3.7+w*2.3),a=(k+(h2-.5)*.55)*u;vec2 v=vec2(cos(a),sin(a));float giu=smoothstep(.75,1.,v.y);
+float L=r*(1.04+.42*h*h+giu*.16)*e,b=r*(.055+.075*h2),t=clamp(dot(q,v),0.,L);float m=length(q-v*t)-b*mix(1.7,.75,t/L);m=min(m,length(q-v*L)-b*1.35);d=unisci(d,m,r*.2);
+if(h2>.52)d=min(d,length(q-v*(L+r*(.2+.12*h)*e))-b*.85*e);}return d;}
 float campo(vec2 p){float d=1e4;for(int i=0;i<8;i++){vec4 g=P[i];if(g.z<1.)continue;vec2 q=p-g.xy,v=V[i];float l=length(v);if(l>.01){vec2 u=v/l;q-=u*dot(q,u)*(1.-1./(1.+l));q*=1.+l*.35;}
-float n=atan(q.y,q.x);q*=1.+.009*sin(n*2.+T*1.7+g.w)+.006*sin(n*3.-T*2.3+g.w*2.);d=unisci(d,gocc(q,g.z),K);}
+q*=1.+.012*sin(T*1.7+g.w);d=unisci(d,schizzo(q,g.z,g.w,A[i]),K);}
 for(int i=0;i<5;i++){if(S[i].z>.5)d=unisci(d,length(p-S[i].xy)-S[i].z,min(K,9.));}return d;}
 void main(){vec2 p=vec2(gl_FragCoord.x,R.y-gl_FragCoord.y)/D;float d=campo(p);if(d>1.5){gl_FragColor=vec4(0.);return;}
 vec2 g=vec2(campo(p+vec2(1.,0.))-d,campo(p+vec2(0.,1.))-d);float z=clamp(-d/20.,0.,1.),o=1.-z;vec3 N=normalize(vec3(g*o*1.2,.5+z));
@@ -338,7 +352,7 @@ float a=smoothstep(1.,-.6,d);gl_FragColor=vec4(min(c,1.)*a,a);}`;
           liq = false;
         });
         liq = { c, w, u: n => w.getUniformLocation(k, n) };
-        ["R", "D", "T", "K", "C", "P", "V", "S"].forEach(n => (liq[n] = liq.u(n)));
+        ["R", "D", "T", "K", "C", "P", "V", "S", "A"].forEach(n => (liq[n] = liq.u(n)));
       } catch (_) {
         liq = false;
         return false;
@@ -350,12 +364,13 @@ float a=smoothstep(1.,-.6,d);gl_FragColor=vec4(min(c,1.)*a,a);}`;
       dito = { x: -999, y: -999 },
       d = btn.getBoundingClientRect(),
       da = natoDa || [d.left + d.width / 2, d.top + 4],
-      B = L.map((b, i) => ({ b, t: b.querySelector("span"), x: da[0], y: da[1], vx: 0, vy: 0, r: 6, vr: 0, i })),
+      B = L.map((b, i) => ({ b, t: b.querySelector("span"), x: da[0], y: da[1], vx: 0, vy: 0, r: 6, vr: 0, e: 0, ve: 0, i })),
       n0 = performance.now(),
       giro = (liq.giro = (liq.giro || 0) + 1),
       P = new Float32Array(32),
       V = new Float32Array(16),
-      S = new Float32Array(15);
+      S = new Float32Array(15),
+      A = new Float32Array(8);
     natoDa = null;
     G.classList.add("gl");
     f.prepend(c);
@@ -366,6 +381,7 @@ float a=smoothstep(1.,-.6,d);gl_FragColor=vec4(min(c,1.)*a,a);}`;
     f.onpointermove = f.onpointerdown = tocca;
     f.onpointerleave = f.onpointerup = f.onpointercancel = () => (dito.x = -999);
     let ult = n0,
+      conta = 0,
       lar = 0,
       alt = 0;
     const passo = ora => {
@@ -378,7 +394,7 @@ float a=smoothstep(1.,-.6,d);gl_FragColor=vec4(min(c,1.)*a,a);}`;
         y0 = K.top - 46,
         W = Math.min(innerWidth, F.right + 14) - x0,
         H = Math.max(d.top + 26, K.bottom + 10) - y0,
-        D = Math.min(1.75, devicePixelRatio || 1),
+        D = Math.min(liq.lento ? 1 : 1.75, devicePixelRatio || 1),
         T = Math.max(0, ora - n0) / 1000;
       if (Math.abs(W - lar) > 1 || Math.abs(H - alt) > 1) {
         lar = W;
@@ -392,6 +408,11 @@ float a=smoothstep(1.,-.6,d);gl_FragColor=vec4(min(c,1.)*a,a);}`;
       c.style.left = x0 - F.left + "px";
       c.style.top = y0 - F.top + "px";
       /* molle: passi corti e uguali, così non esplodono se il telefono rallenta */
+      /* telefono in affanno: meno punti, stessa scena */
+      if (!liq.lento && ++conta === 45 && T > 1.4) {
+        liq.lento = 1;
+        lar = 0;
+      }
       let dt = Math.max(0, Math.min(0.05, (ora - ult) / 1000));
       ult = ora;
       const N = Math.max(1, Math.ceil(dt / 0.008));
@@ -400,8 +421,8 @@ float a=smoothstep(1.,-.6,d);gl_FragColor=vec4(min(c,1.)*a,a);}`;
       B.forEach(o => {
         const r = o.b.getBoundingClientRect(),
           tx = r.left + r.width / 2,
-          ty = r.top + r.height * 0.6 + Math.sin(T * 1.5 + o.i * 1.9) * 2.2,
-          R = r.width * 0.45,
+          ty = r.top + r.height / 2,
+          R = r.width * 0.355,
           via = T > 0.1 + o.i * 0.075;
         for (let k = 0; k < N; k++) {
           const dx = o.x - dito.x,
@@ -413,17 +434,22 @@ float a=smoothstep(1.,-.6,d);gl_FragColor=vec4(min(c,1.)*a,a);}`;
             o.vy += ((ty - o.y) * 130 - o.vy * 13 + (dy / di) * sp) * dt;
             o.vr += ((R - o.r) * 190 - o.vr * 13) * dt;
           } else o.vr += ((13 + 5 * Math.sin(T * 40) - o.r) * 190 - o.vr * 12) * dt;
+          /* quando arriva si spiaccica, con il contraccolpo */
+          const giunta = o.giu || (o.giu = via && Math.hypot(tx - o.x, ty - o.y) < 26);
+          o.ve += (((giunta ? 1 : 0) - o.e) * 320 - o.ve * 15) * dt;
+          o.e += o.ve * dt;
           o.x += o.vx * dt;
           o.y += o.vy * dt;
           o.r += o.vr * dt;
         }
         P.set([o.x - x0, o.y - y0, Math.max(1, o.r), o.i * 2.3], o.i * 4);
+        A[o.i] = Math.max(0, o.e);
         const v = Math.hypot(o.vx, o.vy),
           m = Math.min(0.55, v / 1500) / (v || 1);
         V[o.i * 2] = o.vx * m;
         V[o.i * 2 + 1] = o.vy * m;
-        o.t.style.transform = `translate(${(o.x - tx).toFixed(1)}px,${(o.y - r.top - r.height * 0.6).toFixed(1)}px) scale(${Math.min(1.12, o.r / R).toFixed(3)})`;
-        o.t.style.opacity = Math.max(0, Math.min(1, (o.r / R - 0.55) * 3, 1.5 - v / 260));
+        o.t.style.transform = `translate(${(o.x - tx).toFixed(1)}px,${(o.y - ty).toFixed(1)}px) scale(${Math.min(1.12, o.r / R).toFixed(3)})`;
+        o.t.style.opacity = Math.max(0, Math.min(1, (o.e - 0.4) * 2.5));
       });
       /* goccioline che salgono da lui, si attaccano e si staccano */
       for (let i = 0; i < 5; i++) {
@@ -443,6 +469,7 @@ float a=smoothstep(1.,-.6,d);gl_FragColor=vec4(min(c,1.)*a,a);}`;
       w.uniform4fv(liq.P, P);
       w.uniform2fv(liq.V, V);
       w.uniform3fv(liq.S, S);
+      w.uniform1fv(liq.A, A);
       w.drawArrays(w.TRIANGLES, 0, 3);
     };
     requestAnimationFrame(passo);
@@ -474,7 +501,7 @@ float a=smoothstep(1.,-.6,d);gl_FragColor=vec4(min(c,1.)*a,a);}`;
     navigator.vibrate && navigator.vibrate(12);
     if (fermo || !b.animate) return;
     const r = b.getBoundingClientRect();
-    natoDa = [r.left + r.width / 2, r.top + r.height * 0.6];
+    natoDa = [r.left + r.width / 2, r.top + r.height / 2];
     setTimeout(() => (natoDa = null), 1500);
     const col = getComputedStyle(gc).getPropertyValue("--b");
     for (let i = 0; i < 14; i++) {
@@ -483,7 +510,7 @@ float a=smoothstep(1.,-.6,d);gl_FragColor=vec4(min(c,1.)*a,a);}`;
         d = 46 + Math.random() * 62,
         g = 7 + Math.random() * 15;
       s.className = "gc-sb";
-      s.style.cssText = `left:${r.left + r.width / 2}px;top:${r.top + r.height * 0.62}px;width:${g}px;height:${g}px;background:${col}`;
+      s.style.cssText = `left:${r.left + r.width / 2}px;top:${r.top + r.height / 2}px;width:${g}px;height:${g}px;background:${col}`;
       document.body.appendChild(s);
       s.animate(
         [
