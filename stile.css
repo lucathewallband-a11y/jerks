@@ -4075,6 +4075,10 @@ nav.tab a.on .gr {
   line-height: 1;
   letter-spacing: -2px;
 }
+.t5g .t1.ten .n {
+  width: 50px;
+  font-size: 38px;
+}
 .t5g .b {
   min-width: 0;
   display: flex;
@@ -4092,7 +4096,9 @@ nav.tab a.on .gr {
 .t5g h3 {
   margin-top: 0;
 }
-#t5p .mvtop {
+#t5p .mvtop,
+#gdp2 .mvtop,
+#spn .mvtop {
   background: var(--bg);
 }
 #u3p .t1,
@@ -4103,6 +4109,10 @@ nav.tab a.on .gr {
 #nup .mvtop,
 #dpp .mvtop {
   background: var(--bg);
+}
+#dpp[data-z="punk"] :is(#dpa, #dpt, #dpu, #dpz),
+#dpp[data-z="lava"] :is(#dpa, #dpt, #dpk, #dpu) {
+  display: none;
 }
 #dpp .mvgrid .adr {
   width: 100%;

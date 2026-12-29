@@ -679,6 +679,7 @@
         el.hidden = true;
         return;
       }
+      inCasa.t10 = L.slice(0, FILA).map(v => v[0]);
       const C = L.map(top50C);
       $("t5grid").innerHTML = C.join("");
       el.innerHTML =
@@ -686,6 +687,16 @@
         `<div class="t10r">${C.slice(0, FILA).join("")}${fin("#top50", "t1", "im", "Mostra tutti")}</div>`;
       el.hidden = false;
     };
+  /* In Home un video sta in una fila sola (Luca, 29 dic 2026: "ridondanti"): ogni fila salta quelli già usciti nelle file sopra, nell'ordine di CASA. Se ne resterebbero meno di 10 si vede com'è. Nelle pagine "Vedi tutto" ci sono sempre tutti. */
+  const CASA = ["sette", "t10", "mese", "livemese", "u30", "nuo", "trap", "mv", "live", "story", "talk"],
+    inCasa = {};
+  const nuoviIn = (k, L) => {
+    const S = new Set(CASA.slice(0, CASA.indexOf(k)).flatMap(x => inCasa[x] || [])),
+      F = L.filter(v => !S.has(v[0])),
+      R = (F.length < FILA ? L : F).slice(0, FILA);
+    inCasa[k] = R.map(v => v[0]);
+    return R;
+  };
   let SF_via = () => {};
   const start = () => {
     $("spc").href = CONTATTO;
@@ -756,6 +767,7 @@
         ({ v, artista, nato, fimi }) =>
           `<a class="t1" href="${yt(v[0])}" data-id="${v[0]}"><div class="b"><div class="im">${thumb(v[0])}<span class="ago">${esc(fimi)}</span><span class="du">${v[4]}</span></div><h3>${esc(artista)}</h3><div class="m">${anni(nato)} anni · ${esc(v[1])}</div>${cont(v, "<br>")}</div></a>`
       );
+      inCasa.u30 = L.slice(0, FILA).map(m => m.v[0]);
       $("u3grid").innerHTML = C.join("");
       el.innerHTML = capo("Under 30", "#under30") + `<div class="t10r">${C.slice(0, FILA).join("")}${fin("#under30", "t1", "im")}</div>`;
       el.hidden = false;
@@ -779,6 +791,7 @@
         ({ v, artista }) =>
           `<a class="t1" href="${yt(v[0])}" data-id="${v[0]}"><div class="b"><div class="im">${thumb(v[0])}<span class="du">${v[4]}</span></div><h3>${esc(artista)}</h3><div class="m">${esc(v[1])}</div>${cont(v, "<br>")}</div></a>`
       );
+      inCasa.nuo = L.slice(0, FILA).map(m => m.v[0]);
       $("nugrid").innerHTML = C.join("");
       el.innerHTML = `<div class="rowh"><h2>Nuove proposte</h2><a class="seeall" href="#nuove">Vedi tutto ›</a></div><div class="t10r">${C.slice(0, FILA).join("")}${fin("#nuove", "t1", "im")}</div>`;
       el.hidden = false;
@@ -823,6 +836,7 @@
     const drawSette = () => {
       const el = $("sette"),
         L = V.filter(diSette).sort(piu);
+      inCasa.sette = L.slice(0, FILA).map(v => v[0]);
       el.hidden = !L.length;
       el.innerHTML = L.length
         ? capo("Usciti questa settimana", "#s-settimana") +
@@ -858,7 +872,7 @@
       el.className = "mo";
       el.innerHTML =
         capo("Usciti questo mese", "#s-mese") +
-        `<div class="mor">${L.slice(0, FILA)
+        `<div class="mor">${nuoviIn("mese", L)
           .map(
             v =>
               `<a class="mc" href="${yt(v[0])}" data-id="${v[0]}"><div class="im">${thumb(v[0])}<span class="ago">${outTxt(daysOut(v[15]))}</span><span class="du">${v[4]}</span></div><h3>${esc(v[1])}</h3><div class="m">${esc(v[2])}</div>${cont(v)}</a>`
@@ -873,7 +887,7 @@
       el.hidden = !L.length;
       el.innerHTML = L.length
         ? capo("Live di questo mese", "#s-livemese") +
-          `<div class="mor">${L.slice(0, FILA)
+          `<div class="mor">${nuoviIn("livemese", L)
             .map(
               v =>
                 `<a class="mc" href="${yt(v[0])}" data-id="${v[0]}"><div class="im">${thumb(v[0])}<span class="ago">${outTxt(daysOut(v[15]))}</span><span class="du">${v[4]}</span></div><h3>${esc(v[1])}</h3><div class="m">${esc(v[2])}</div>${cont(v)}</a>`
@@ -1136,8 +1150,8 @@
       if (STILI[k]) vetrina(k);
       const r = $("r-" + k);
       if (!r) return;
-      const G = girati(base(k)).filter(v => !v[18] && !v[19]),
-        L = G.sort(piu).slice(0, FILA);
+      /* in Trap Zone solo i brani: documentari e interviste hanno già la loro fila più giù */ const G = girati(base(k)).filter(v => !v[18] && !v[19] && (k !== "trap" || vm(v))),
+        L = nuoviIn(k, G.sort(piu));
       r.innerHTML = L.length ? L.map(card).join("") + fin("#s-" + k, "c", "th") : '<p class="mvno">Niente qui. Prova un altro filtro.</p>';
       r.scrollLeft = 0;
     };
@@ -1162,8 +1176,13 @@
           .filter(x => x[1].length < 3)
           .flatMap(x => x[1])
           .sort(piu);
-      const fila = (t, x, h, cl = "") => {
-          h = x.length > FILA && h ? `#s-${k}/${h}` : "";
+      /* togli = la fila salta i video già usciti nelle file sopra; "Vedi tutto" apre comunque l'elenco intero */ const visti = new Set(),
+        fila = (t, x, h, cl = "", togli = false) => {
+          const n = x.length;
+          if (togli) x = x.filter(v => !visti.has(v[0]));
+          if (!x.length) return "";
+          h = (n > FILA || x.length < n) && h ? `#s-${k}/${h}` : "";
+          x.slice(0, FILA).forEach(v => visti.add(v[0]));
           return (
             (h ? capo(t, h) : `<div class="rowh"><h2${t.length > 20 ? ' class="lu"' : ""}>${t}</h2></div>`) +
             `<div class="rail${cl}">${x.slice(0, FILA).map(card).join("")}${h ? fin(h, "c", "th") : ""}</div>`
@@ -1175,6 +1194,7 @@
           ? Object.keys(TRPL)
               .map(t => {
                 const x = L.filter(v => inFila(k, v, t));
+                if (x.length && t.startsWith("Top")) x.slice(0, FILA).forEach(v => visti.add(v[0]));
                 return !x.length || poche(t)
                   ? ""
                   : t.startsWith("Top")
@@ -1186,8 +1206,12 @@
           : fila("I più piaciuti", L, "tutti");
       if (STILI[k]) {
         /* Come Netflix: Top 10 coi numeri, novità, gli artisti, una fila per stile, live in grande, poi gli artisti con più pezzi */
-        const T = "Top 50 dell'anno",
-          S = STILI[k].map(g => fila(g, girati(L).filter(v => inStile(k, v, g) && v[5] === "mv" && !v[19]), slug(g))),
+        const T = "Top 50 dell'anno";
+        visti.clear();
+        L.filter(v => inFila(k, v, T))
+          .slice(0, FILA)
+          .forEach(v => visti.add(v[0]));
+        const S = STILI[k].map(g => fila(g, girati(L).filter(v => inStile(k, v, g) && v[5] === "mv" && !v[19]), slug(g), "", true)),
           art = new Map(),
           pd = $(k === "punk" ? "dpk" : "dpz").innerHTML,
           t50 = L.filter(v => inFila(k, v, T)),
@@ -1225,7 +1249,7 @@
             })
             .join("") +
           (pd && fOf(k).y === "Tutti"
-            ? capo(k === "punk" ? "Punk più droppati" : "Lava Music più droppati", "#droppati") +
+            ? capo(k === "punk" ? "Punk più droppati" : "Lava Music più droppati", "#droppati/" + k) +
               `<div class="t10r apz" style="--c:${k === "punk" ? "#ff4f9a" : "#35b6f7"}">${pd.split("</button>").slice(0, FILA).join("</button>")}</button></div>`
             : "") +
           piene.slice(0, 2).join("") +
@@ -1250,12 +1274,12 @@
                   ? giroH()
                   : ""
                 : m.has(t)
-                  ? fila(t, m.get(t), slug(t))
+                  ? fila(t, m.get(t), slug(t), "", true)
                   : ""
             )
             .join("")
         );
-      return testa + G.map(([g, x]) => fila(gT(g), x, slug(g))).join("") + (R.length ? fila("Altri generi", R, "") : "");
+      return testa + G.map(([g, x]) => fila(gT(g), x, slug(g), "", true)).join("") + (R.length ? fila("Altri generi", R, "", "", true) : "");
     };
     /* Gli artisti del giro: la foto porta ai loro pezzi, il nome sotto al loro profilo ufficiale (Luca, 25 dic 2026: "potremmo collegare ai loro account instagram?"). Solo il link: da Instagram non si prende nessuna foto. */
     const IGI =
@@ -1307,7 +1331,7 @@
         $("mvtitle").classList.toggle("lu", t.length > 20);
       }
       $("mvad").innerHTML = adSec(k);
-      $("mvf").innerHTML = (gensOf(k).length > 1 ? chipsG(k) : "") + (yrsOf(k).length > 1 ? chipsY(k) : "");
+      $("mvf").innerHTML = (gensOf(k).length > 1 ? chipsG(k) : "") + (yrsOf(k).length > 1 && !["settimana", "mese", "livemese"].includes(k) ? chipsY(k) : "");
       sSync(k);
       const f = fOf(k);
       const L = base(k)
@@ -1380,10 +1404,10 @@
         $("mvp").scrollTo({ top: 0 });
       }
     });
-    /* Le file sono sotto lo schermo: una per volta, così la Home risponde subito */ SECS.forEach((c, i) =>
+    /* Le file sono sotto lo schermo: una per volta, così la Home risponde subito. Trap Zone per prima: l'Archivio salta quello che c'è già lì */ rowDraw("trap");
+    SECS.forEach((c, i) =>
       i ? setTimeout(rowDraw, i * 12, c[0]) : rowDraw(c[0])
     );
-    setTimeout(rowDraw, 6, "trap");
     setTimeout(rowDraw, 7, "lava");
     setTimeout(rowDraw, 7, "punk");
   };
@@ -2154,7 +2178,7 @@
     rgFai = null;
   /* la pagina dei registi si scrive quando la apri */ const regMi = g => Math.max(0, ...g.v.map(v => MI[v[0]] || 0));
   const regCard = (g, i, t) =>
-    `<${t} class="rf" style="--fc:${SHK[i % 5]}"${t === "a" ? ` href="#registi" data-rg="${i}"` : ""}><img loading="lazy" alt="" style="object-position:${+g.pos || 50}% 50%" src="https://i.ytimg.com/vi/${esc(g.foto)}/maxresdefault.jpg" data-fb="https://i.ytimg.com/vi/${esc(g.foto)}/hqdefault.jpg"><i>${i + 1}</i><span><b>${esc(g.nome)}</b><small>gira per ${esc([...new Set(g.v.map(v => v[2]))].join(", "))}</small></span></${t}>`;
+    `<${t} class="rf" style="--fc:${SHK[i % 5]}"${t === "a" ? ` href="#registi" data-rg="${i}"` : ""}><img loading="lazy" alt="" style="object-position:${+g.pos || 50}% 50%" src="https://i.ytimg.com/vi/${esc(g.foto)}/maxresdefault.jpg" data-fb="https://i.ytimg.com/vi/${esc(g.foto)}/hqdefault.jpg"><i>${i + 1}</i><span><b>${esc(g.nome)}</b><small>gira per ${esc([...new Set(g.v.flatMap(v => v[2].split(/, | & /)))].join(", "))}</small></span></${t}>`;
   const regDraw = () => {
     const L = RG.map(g => ({
       ...g,
@@ -3189,6 +3213,15 @@
       h = h.replace("#recensioni", "#magazine");
       history.replaceState(null, "", h);
     }
+    /* "Punk più droppati" e "Lava Music più droppati" aprono solo la loro classifica; #droppati le ha tutte */
+    {
+      const m = /^#droppati(?:\/(punk|lava))?$/.exec(h);
+      if (m) {
+        h = "#droppati";
+        $("dpp").dataset.z = m[1] || "";
+        $("dpp").querySelector("h1").textContent = { punk: "Punk più droppati", lava: "Lava Music più droppati" }[m[1]] || "Artisti più droppati";
+      }
+    }
     /* "Appena droppati" tolta da Luca il 29 dic 2026: i vecchi link vanno alle uscite della settimana */
     if (/^#s-(oggi|new)\b/.test(h)) {
       history.replaceState(null, "", "#s-settimana");
@@ -3839,7 +3872,9 @@
     ];
   const posti = () => {
     const o = new Map();
-    V.filter(v => v[16] && !NODROP.test(v[2]))
+    /* gli artisti di Medaglie d'Oro stanno quasi tutti solo in Lava Music (VN): senza, le loro carte azzurre sparivano dall'album */
+    V.concat(VN.filter(v => v[10] === "Indietano" && !v[19]))
+      .filter(v => v[16] && !NODROP.test(v[2]))
       .sort(piu)
       .forEach(v => {
         const a = primo(v);
@@ -4185,7 +4220,7 @@
           .map(x => x[0])
           .filter(a => (z === "az" ? tipo(a) === z || NPL.a.has(nomeP(a)) : tipo(a) === z && (z || fuoriLava.has(a))))
           .slice(0, 30),
-      riga = (el, t, L, c, g) => {
+      riga = (el, t, L, c, g, h = "#droppati") => {
         L = L.filter(a => A.has(a) && !NODROP.test(a));
         const C = L.map((a, i) => copertina(a, A.get(a), i));
         $(g).innerHTML = C.join("");
@@ -4198,14 +4233,14 @@
           return;
         }
         el.innerHTML =
-          capo(t, "#droppati") + `<div class="t10r" style="--c:${c}">${C.slice(0, FILA).join("")}${fin("#droppati", "adr", "ai")}</div>`;
+          capo(t, h) + `<div class="t10r" style="--c:${c}">${C.slice(0, FILA).join("")}${fin(h, "adr", "ai")}</div>`;
         el.hidden = false;
       };
     riga($("apd"), "Artisti più droppati", dei(""), "#21e27c", "dpa");
     const p = $("apk");
-    if (p) riga(p, "Punk più droppati", dei("pk"), "#ff4f9a", "dpk");
+    if (p) riga(p, "Punk più droppati", dei("pk"), "#ff4f9a", "dpk", "#droppati/punk");
     const n = $("apn");
-    if (n) riga(n, "Lava Music più droppati", dei("az"), "#35b6f7", "dpz");
+    if (n) riga(n, "Lava Music più droppati", dei("az"), "#35b6f7", "dpz", "#droppati/lava");
   };
   // Chi ha più Gold Card: la puntata di ogni settimana sta anche in gold/{settimana_utente}, che le regole Firestore chiudono quando la settimana finisce. Chi ha vinto si ricava da lì, contando le puntate: nessuno se lo può scrivere da solo.
   let datiSi;
