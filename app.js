@@ -3151,7 +3151,7 @@
         (poi.length ? `<h4>Ci vado</h4><ul class="cnl">${poi.map(riga).join("")}</ul>` : "") +
         (pr.length ? `<h4>C'ero</h4><ul class="cnl">${pv.map(riga).join("")}</ul>` : "") +
         (pr.length > pv.length ? '<button type="button" class="catb" id="ktut">Mostra tutti ›</button>' : "")
-      : '<p class="empty">Segna i concerti a cui vai e quelli a cui sei stato.</p>';
+      : '<p class="empty">Segna i concerti dove vai e quelli dove sei stato. I biglietti si perdono, qui no.</p>';
     drawKr();
   };
   /* "I vostri concerti" (Luca, 29 dic 2026): quello che ognuno sceglie di mostrare dal Diary, diviso per artista. Fila in Home, pagina #vostri e
@@ -3290,7 +3290,7 @@
       $("votit").textContent = a.artista;
       return (
         (R.length
-          ? `<div class="krd voz"><span class="tim" role="img" aria-label="Media ${voMedia(R.map(d => d.v))} su 5"><b>${voMedia(R.map(d => d.v))}</b>★</span><dl>${KRV.map((k, i) => `<div><dt>${k}</dt><dd>${voMedia(R.map(d => d.v[i]))} ★</dd></div>`).join("")}</dl></div>`
+          ? `<div class="krd voz"><span class="tim" role="img" aria-label="Media ${voMedia(R.map(d => d.v))} su 5"><b>${voMedia(R.map(d => d.v))}</b></span><dl>${KRV.map((k, i) => `<div><dt>${k}</dt><dd>${voMedia(R.map(d => d.v[i]))} ★</dd></div>`).join("")}</dl></div>`
           : "") +
         `<div class="vof"><a class="btn" href="#diary/concerti" data-vor="${esc(a.artista)}">Racconta il tuo</a>${date ? `<a class="btn k" href="#concerti/artisti/${date.s}">Prossime date</a>` : ""}</div>` +
         (poi.length ? `<h2 class="voh">Ci andate</h2>${voRighe(poi, true)}` : "") +
@@ -3438,10 +3438,15 @@
     KRV = ["Performance", "Organizzazione", "Location"],
     krStelle = n => `<span class="krs" role="img" aria-label="${n} su 5">${"★".repeat(n)}<i>${"★".repeat(5 - n)}</i></span>`,
     krL = () => KC.filter(d => !d.x && d.v).sort((a, b) => (b.w || 0) - (a.w || 0)),
+    /* la foto sul biglietto: il video più visto di chi suonava, se su DRP c'è */ krFoto = a => {
+      const n = "-" + cnS(a) + "-",
+        v = EMBED && V.filter(v => ("-" + cnS(v[2]) + "-").includes(n)).sort((a, b) => (b[11] || 0) - (a[11] || 0))[0];
+      return v ? `<i class="tif" aria-hidden="true"><img alt="" loading="lazy" decoding="async" src="https://i.ytimg.com/vi/${v[0]}/mqdefault.jpg"></i>` : "";
+    },
     /* un biglietto: data e nome sulla matrice, racconto e voti sotto lo strappo. sotto = tasti in fondo */ krBiglietto = (d, sotto, chi = "") => {
       const v = KRV.map((_, i) => Math.min(5, Math.max(1, +d.v[i] || 1))),
         m = voMedia([v]);
-      return `<article class="krd tik"><div class="tih"><time datetime="${d.g}"><b>${+d.g.slice(8)}</b>${MESI[+d.g.slice(5, 7) - 1].slice(0, 3)} ${d.g.slice(0, 4)}</time><div><strong style="--n:${/* decide la parola più lunga */ Math.max(6, ...d.a.split(/\s+/).map(x => x.length))}">${esc(d.a)}</strong><span>${kcDove(d)}</span></div></div><div class="tib">${chi}${d.r ? `<p>${esc(d.r)}</p>` : ""}<div class="tiv"><span class="tim" role="img" aria-label="Media ${m} su 5"><b>${m}</b>★</span><dl>${KRV.map((k, i) => `<div><dt>${k}</dt><dd>${krStelle(v[i])}</dd></div>`).join("")}</dl></div>${sotto}</div></article>`;
+      return `<article class="krd tik"><div class="tih">${krFoto(d.a)}<time datetime="${d.g}">${d.g.split("-").reverse().join(".")}</time><strong style="--n:${/* decide la parola più lunga */ Math.max(6, ...d.a.split(/\s+/).map(x => x.length))}">${esc(d.a)}</strong><span>${kcDove(d)}</span></div><div class="tib">${chi}${d.r ? `<p>${esc(d.r)}</p>` : ""}<div class="tiv"><span class="tim" role="img" aria-label="Media ${m} su 5"><b>${m}</b></span><dl>${KRV.map((k, i) => `<div><dt>${k}</dt><dd>${krStelle(v[i])}</dd></div>`).join("")}</dl></div>${sotto}</div></article>`;
     },
     krCarta = d =>
       krBiglietto(
@@ -3545,7 +3550,7 @@
           ? krModulo(ap)
           : L.length
             ? krCarta(L[0]) + '<button type="button" class="btn full" id="krn">Racconta un altro concerto</button>'
-            : '<div class="krd tik"><div class="tih"><time aria-hidden="true"><b>?</b>la data</time><div><strong>Chi hai visto?</strong><span>Dove eri</span></div></div><div class="tib"><p>Due righe, poi le stelle a performance, organizzazione e location.</p><button type="button" class="btn full" id="krn">Racconta</button></div></div>') +
+            : '<div class="krd tik"><div class="tih"><time aria-hidden="true">Ultimo live</time><strong>Chi hai visto?</strong></div><div class="tib"><p>Com\'era il palco, chi c\'era con te, il pezzo che hai urlato. Poi dai le stelle.</p><button type="button" class="btn full" id="krn">Racconta</button></div></div>') +
         (altri.length
           ? `<h3 class="hand">Ricordi dei concerti</h3><div class="krg">${altri.map(krCarta).join("")}</div>`
           : "");
@@ -5208,12 +5213,12 @@
      YouTube vieta di premiare chi guarda. Niente di nuovo da salvare: tutto viene da dati che stanno già nell'account. */
   let dvA = [];
   const DVL = [
-    [0, "Nuovo in giro"],
-    [5, "Orecchio fino"],
-    [20, "Digger"],
-    [50, "Talent scout"],
-    [100, "Fuoriclasse"],
-    [250, "Leggenda"]
+    [0, "In fila"],
+    [5, "Sotto cassa"],
+    [20, "Backstage"],
+    [50, "Resident"],
+    [100, "Headliner"],
+    [250, "Hall of Fame"]
   ];
   /* porta a un punto della pagina: concerti, te, drop, carte, io, set */ const dvVai = (s, piano) =>
       $("dp-" + s).scrollIntoView({ block: "start", behavior: piano && !matchMedia("(prefers-reduced-motion:reduce)").matches ? "smooth" : "auto" }),
@@ -5241,19 +5246,19 @@
       const n = dvGiorni(g);
       return n === 0 ? "Oggi" : n === 1 ? "Domani" : n < 0 ? (n === -1 ? "Ieri" : -n + " giorni fa") : "Tra " + n + " giorni";
     };
-  /* La testata è una locandina: strisce coi propri pezzi (droppati, mi piace, artisti preferiti). A chi non ha ancora niente presta quelli del momento. */
+  /* La testata è una locandina: una foto sola, a tutta larghezza. La canzone scelta, o l'ultimo pezzo droppato, un mi piace, un artista preferito; a chi non ha ancora niente presta il pezzo del momento. */
   const dvDi = L =>
       (L || []).map(n => DV.filter(v => v[5] === "mv" && nomiV(v).includes(n)).sort(piu)[0]).filter(Boolean).map(v => v[0]),
     dvFondo = (q, L, riempi) => {
-      const I = [...new Set(L)].filter(i => /^[\w-]{11}$/.test(i) && byId(i)).slice(0, 4);
-      if (riempi && I.length < 4)
+      const I = [...new Set(L)].filter(i => /^[\w-]{11}$/.test(i) && byId(i)).slice(0, 1);
+      if (riempi && !I.length)
         DV.filter(v => v[5] === "mv" && dvGiorni(v[15]) > -30)
           .sort(piu)
-          .some(v => (I.includes(v[0]) || I.push(v[0]), I.length > 3));
-      const k = EMBED && I.length > 2 ? I.join() : "";
+          .some(v => I.push(v[0]));
+      const k = EMBED && I.length ? I.join() : "";
       if (q.dataset.k === k) return;
       q.dataset.k = k;
-      q.innerHTML = k ? I.map(i => `<i><img alt="" decoding="async" src="https://i.ytimg.com/vi/${i}/hq720.jpg"></i>`).join("") : "";
+      q.innerHTML = k ? `<img alt="" decoding="async" src="https://i.ytimg.com/vi/${k}/hq720.jpg">` : "";
       /* non tutti i video hanno la copertina grande */ q.querySelectorAll("img").forEach(m =>
         m.addEventListener("error", () => (m.src = m.src.replace("hq720", "mqdefault")), { once: true })
       );
@@ -5268,11 +5273,11 @@
     $("dsd").textContent = n;
     $("dsdl").textContent = n === 1 ? "droppato" : "droppati";
     $("dsg").textContent = mieOro().length;
-    /* l'anello attorno alla faccia si riempie fino al livello dopo */ $("avb").style.setProperty("--p", (p ? Math.max(4, Math.round(((n - da) / (p[0] - da)) * 100)) : 100) + "%");
+    /* la riga sotto al nome si riempie fino al livello dopo */ $("tu").style.setProperty("--lv", (p ? Math.max(3, Math.round(((n - da) / (p[0] - da)) * 100)) : 100) + "%");
     $("dlv").innerHTML =
       `<b>${DVL[i][1]}</b><span>${p ? `${p[0] - n === 1 ? "Un drop" : p[0] - n + " drop"} e sei ${p[1]}` : "Più su non si va"}</span>` +
       (s.n > 1 && s.qui ? `<span>${s.n} settimane di fila</span>` : "");
-    dvFondo($("dhp"), [...dvPezzi().reverse(), ...fav, ...dvDi(alb)], true);
+    dvFondo($("dhp"), [localStorage.getItem("jerks-song"), ...dvPezzi().reverse(), ...fav, ...dvDi(alb)], true);
   };
   const dvNov = () => {
     const N = [],
@@ -5357,29 +5362,29 @@
       A = dvConta(D.flatMap(nomiV)).slice(0, 3);
     $("dgu").innerHTML =
       L.length < 5
-        ? '<p class="empty">Droppa o salva cinque pezzi e qui esce il tuo suono.</p>'
-        : `<div class="dgs">${G.map(([g, n]) => `<div><span>${esc(g)}</span><i><u style="width:${Math.max(4, Math.round((n / G[0][1]) * 100))}%"></u></i><b>${Math.round((n / tot) * 100)}%</b></div>`).join("")}</div>` +
-          (A.length > 1 && A[0][1] > 1 ? `<p class="dga">Droppi soprattutto <b>${A.map(x => esc(x[0])).join(", ")}</b>.</p>` : "");
+        ? '<p class="empty">Droppa o salva cinque pezzi, poi ti diciamo che tipo sei.</p>'
+        : `<div class="dgs">${G.map(([g, n]) => `<div style="--q:${(n / G[0][1]).toFixed(2)}"><span>${esc(g)}</span><b>${Math.round((n / tot) * 100)}%</b></div>`).join("")}</div>` +
+          (A.length > 1 && A[0][1] > 1 ? `<p class="dga">Alla fine torni sempre da <b>${A.map(x => esc(x[0])).join(", ").replace(/, ([^,]+)$/, "</b> e <b>$1")}</b>.</p>` : "");
   };
   const dvTrag = () => {
     const n = dvPezzi().length,
       gen = new Set(dvPezzi().map(byId).filter(Boolean).map(dvGen)).size,
       T = [
-        ["Primo drop", n, 1, "Droppa un pezzo"],
-        ["Dieci su dieci", n, 10, "Droppa 10 pezzi"],
-        ["Cinquantino", n, 50, "Droppa 50 pezzi"],
-        ["Costante", dvSerie().n, 4, "Droppa per 4 settimane di fila"],
-        ["Onnivoro", gen, 5, "Droppa 5 generi diversi"],
-        ["Ci avevo visto giusto", mieOro().length, 1, "Vinci una Gold Card"],
-        ["La mia gente", alb.length, 5, "Scegli 5 artisti preferiti"],
-        ["In buona compagnia", dvA.length, 3, "Fatti 3 amici su DRP"],
-        ["Sotto palco", krL().length, 1, "Racconta un concerto"]
+        ["Primo drop", n, 1],
+        ["10 drop", n, 10],
+        ["50 drop", n, 50],
+        ["4 settimane di fila", dvSerie().n, 4],
+        ["5 generi droppati", gen, 5],
+        ["Prima Gold Card", mieOro().length, 1],
+        ["5 artisti preferiti", alb.length, 5],
+        ["3 amici su DRP", dvA.length, 3],
+        ["Primo live raccontato", krL().length, 1]
       ].sort((a, b) => (b[1] >= b[2]) - (a[1] >= a[2])),
       k = T.filter(x => x[1] >= x[2]).length;
     $("dtn").textContent = k + "/" + T.length;
     $("dtr").innerHTML = T.map(
-      ([t, x, y, c]) =>
-        `<li class="${x >= y ? "si" : ""}"><i style="--p:${Math.min(100, Math.round((x / y) * 100))}%"><u>${x >= y ? GOC : y > 1 ? x + "/" + y : ""}</u></i><b>${t}</b><span>${x >= y ? "Fatto" : c}</span></li>`
+      ([t, x, y]) =>
+        `<li${x >= y ? ' class="si"' : ""}><b>${t}</b>${x >= y ? "" : ` <small>${x}/${y}</small>`}</li>`
     ).join("");
   };
   const drawDv = () => {
