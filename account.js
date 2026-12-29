@@ -234,6 +234,7 @@ if (!FB) {
     face($("tav"), prof.a, prof.n);
     face($("login"), prof.a, prof.n);
     $("tname").textContent = prof.n;
+    $("tname").style.setProperty("--n", prof.n.length);
     $("nick").value = prof.n;
     skin($("tu"), prof.sk || 0);
     document.querySelectorAll("#sks button").forEach(b => b.classList.toggle("on", +b.dataset.k === (prof.sk || 0)));
@@ -606,6 +607,8 @@ if (!FB) {
     soPub();
     face($("pav"), p.a, p.n);
     $("pname").textContent = p.n || "Drop";
+    $("pname").style.setProperty("--n", (p.n || "Drop").length);
+    window.zapFondo($("php"), p);
     $("pmood").textContent = p.m || "";
     {
       const v = p.song && window.zapV ? window.zapV(p.song) : null;
@@ -1561,7 +1564,7 @@ if (!FB) {
     try {
       await navigator.clipboard.writeText(text + " " + url);
       b.textContent = "Link copiato";
-      setTimeout(() => (b.textContent = "Condividi il tuo Diary"), 1800);
+      setTimeout(() => (b.textContent = "Condividi"), 1800);
     } catch (_) {
       prompt("Copia il link", url);
     }

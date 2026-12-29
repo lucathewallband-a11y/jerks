@@ -4853,18 +4853,11 @@ nav.tab a.on .gr {
   margin-left: auto;
 }
 /* Il Diary come profilo (Luca, 29 dic 2026) */
-#tu .dtop {
-  display: flex;
-  justify-content: space-between;
-}
 #dset {
   display: grid;
   place-items: center;
   width: 48px;
   padding: 0;
-}
-#tu .me {
-  padding-bottom: 18px;
 }
 .dci {
   display: inline-flex;
@@ -4882,69 +4875,6 @@ nav.tab a.on .gr {
   font-size: 26px !important;
   color: var(--y);
 }
-.dst {
-  display: flex;
-  gap: 8px;
-}
-.dst button {
-  flex: 1;
-  min-width: 0;
-  min-height: 64px;
-  padding: 8px 4px;
-  border: 0;
-  border-radius: 16px;
-  background: rgba(10, 10, 11, 0.4);
-  color: var(--ink);
-}
-.dst b {
-  display: block;
-  font-weight: 850;
-  font-size: 24px;
-  line-height: 1.1;
-  font-variant-numeric: tabular-nums;
-}
-.dst span {
-  font-size: 13px;
-  color: #d0d0d5;
-}
-.dlv {
-  margin-top: 16px;
-}
-.dlr {
-  display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-  flex-wrap: wrap;
-  gap: 2px 12px;
-}
-.dlr b {
-  font-weight: 800;
-  font-size: 17px;
-}
-.dlr span,
-.dlv p {
-  font-size: 14px;
-  color: #d0d0d5;
-}
-.dlv p {
-  margin: 8px 0 0;
-}
-.dlb {
-  height: 8px;
-  margin-top: 8px;
-  border-radius: 99px;
-  background: rgba(255, 255, 255, 0.16);
-  overflow: hidden;
-}
-.dlb i {
-  display: block;
-  height: 100%;
-  border-radius: 99px;
-  background: var(--y);
-}
-.dsh {
-  margin-top: 16px;
-}
 .dp > .hand:first-child,
 .dp > :first-child:not([hidden]) > .hand:first-child,
 .dp > [hidden]:first-child + div > .hand:first-child {
@@ -4952,73 +4882,6 @@ nav.tab a.on .gr {
 }
 .dp > .cnt {
   margin: 28px 0 22px;
-}
-.dn {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  width: 100%;
-  min-height: 76px;
-  padding: 8px 0;
-  border: 0;
-  border-bottom: 1px solid var(--line);
-  background: none;
-  color: var(--ink);
-  text-align: left;
-  text-decoration: none;
-}
-.dn:last-child {
-  border-bottom: 0;
-}
-.dni {
-  flex: none;
-  display: grid;
-  place-items: center;
-  width: 92px;
-  aspect-ratio: 16/9;
-  border-radius: 10px;
-  overflow: hidden;
-  background: var(--s1);
-}
-.dni img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-.dni svg {
-  fill: var(--y);
-  width: 26px;
-  height: 26px;
-}
-.dnt {
-  flex: 1;
-  min-width: 0;
-}
-.dnt b,
-.dnt span {
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-}
-.dnt b {
-  font-size: 15px;
-  line-height: 1.3;
-}
-.dnt span {
-  margin-top: 2px;
-  font-size: 13px;
-  color: var(--mut);
-}
-.dn em {
-  flex: none;
-  padding: 3px 8px;
-  border-radius: 99px;
-  background: var(--y);
-  color: var(--k);
-  font-style: normal;
-  font-weight: 800;
-  font-size: 11px;
 }
 .dgs > div {
   display: grid;
@@ -5051,53 +4914,6 @@ nav.tab a.on .gr {
 }
 .dga b {
   color: var(--ink);
-}
-.dtr {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.dtr li {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  min-height: 64px;
-  border-bottom: 1px solid var(--line);
-}
-.dtr li:last-child {
-  border-bottom: 0;
-}
-.dtr i {
-  flex: none;
-  display: grid;
-  place-items: center;
-  width: 44px;
-  height: 44px;
-  border-radius: 50%;
-  border: 2px dashed var(--mut);
-  color: var(--k);
-}
-.dtr .si i {
-  border: 0;
-  background: var(--y);
-}
-.dtr svg {
-  width: 22px;
-  height: 22px;
-}
-.dtr div {
-  flex: 1;
-  min-width: 0;
-}
-.dtr div b,
-.dtr div span {
-  display: block;
-}
-.dtr div span,
-.dtr em {
-  font-size: 13px;
-  color: var(--mut);
-  font-style: normal;
 }
 .krd {
   padding: 16px;
@@ -5156,15 +4972,6 @@ nav.tab a.on .gr {
 .krg .krd {
   flex: 0 0 280px;
   scroll-snap-align: start;
-}
-.kri {
-  background: linear-gradient(150deg, #0a0a0b 35%, #14532f);
-}
-.krd.kri .krs {
-  font-size: 26px;
-}
-.kri p {
-  margin-bottom: 16px;
 }
 .krd > label,
 .kr2 label {
@@ -5277,27 +5084,481 @@ nav.tab a.on .gr {
   margin-top: 10px;
   text-align: center;
 }
+
+/* Diary meno piatto (Luca, 29 dic 2026: "qualche sfumatura"): testata a locandina, biglietti, medaglie. Tutto prende il colore scelto (--skc) */
+.dv .pg {
+  position: relative;
+  isolation: isolate;
+}
+.dhp {
+  position: absolute;
+  z-index: -1;
+  inset: 0 0 auto;
+  height: 330px;
+  display: flex;
+  overflow: hidden;
+}
+.dhp i {
+  flex: 1;
+  overflow: hidden;
+  transform: skewX(-8deg);
+  box-shadow: 6px 0 18px rgba(0, 0, 0, 0.5);
+}
+.dhp i:first-child {
+  margin-left: -26px;
+}
+.dhp i:last-child {
+  margin-right: -26px;
+}
+.dhp img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transform: skewX(8deg) scale(1.45);
+}
+.dhp:not(:empty)::before,
+.dhp:not(:empty)::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+}
+.dhp::before {
+  background: linear-gradient(200deg, transparent 20%, var(--skc) 95%);
+  opacity: 0.75;
+}
+.dhp::after {
+  background: linear-gradient(rgba(10, 10, 11, 0.45), rgba(20, 20, 20, 0.1) 32%, rgba(20, 20, 20, 0.72) 68%, var(--bg));
+}
+.dv .dtop {
+  display: flex;
+  gap: 8px;
+}
+.dv .dtop .hbtn {
+  background: rgba(10, 10, 11, 0.62);
+}
+.dtop > :first-child {
+  margin-right: auto;
+}
+.dv .me {
+  align-items: flex-end;
+  padding: 58px 0 14px;
+}
+.dv .av {
+  background: linear-gradient(140deg, var(--skc), #0a0a0b);
+}
+.me > .av,
+.avb .av {
+  width: 104px;
+  height: 104px;
+  font-size: 40px;
+  box-shadow: 0 0 0 4px var(--bg);
+}
+.avb {
+  --p: 0%;
+  padding: 8px;
+  background: conic-gradient(var(--y) var(--p), rgba(255, 255, 255, 0.22) 0);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+}
+.me > .av {
+  margin: 8px;
+}
+.avb i {
+  right: -2px;
+  bottom: -2px;
+  box-shadow: 0 0 0 4px var(--bg);
+}
+.dlv {
+  min-width: 0;
+  padding-bottom: 8px;
+  text-shadow: 0 1px 8px rgba(0, 0, 0, 0.7);
+}
+.dlv b {
+  display: block;
+  font-weight: 850;
+  font-stretch: 112%;
+  font-size: 21px;
+  line-height: 1.15;
+}
+.dlv span {
+  display: block;
+  margin-top: 3px;
+  font-size: 14px;
+  color: #e9e9ec;
+}
+/* il nome riempie la riga: più è corto più è grande */
+.dv .who :is(#tname, #pname) {
+  margin: 0;
+  font-weight: 900;
+  font-stretch: 125%;
+  font-size: clamp(32px, calc((100vw - 32px) / (var(--n, 5) * 0.86)), 60px);
+  line-height: 0.98;
+  letter-spacing: -0.02em;
+  text-transform: uppercase;
+  overflow-wrap: anywhere;
+}
+.dv .mood {
+  margin-top: 10px;
+}
+.dv #psg {
+  margin-top: 16px;
+}
+.dst {
+  display: flex;
+  margin: 8px 0 18px;
+}
+.dst button {
+  flex: 1;
+  min-width: 0;
+  padding: 4px 0 4px 16px;
+  border: 0;
+  border-left: 1px solid rgba(255, 255, 255, 0.18);
+  background: none;
+  color: var(--ink);
+  text-align: left;
+}
+.dst button:first-child {
+  padding-left: 0;
+  border: 0;
+}
+.dst b {
+  display: block;
+  font-weight: 900;
+  font-stretch: 115%;
+  font-size: 34px;
+  line-height: 1.05;
+  font-variant-numeric: tabular-nums;
+  background: linear-gradient(#fff 35%, #a9a9b2);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.dst span {
+  font-size: 13px;
+  color: #d0d0d5;
+}
+.dv .cas {
+  min-height: 92px;
+  background: linear-gradient(100deg, var(--skc), rgba(255, 255, 255, 0.07) 85%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14);
+}
+.dv .rl {
+  width: 72px;
+  height: 72px;
+  background: rgba(10, 10, 11, 0.4);
+}
+.dv .cl {
+  min-width: 0;
+}
+.dv .cl b {
+  color: #e9e9ec;
+}
+.dv .cas ~ .ced {
+  background: rgba(10, 10, 11, 0.55);
+}
+/* novità in fila, copertina grande e testo sotto */
+#dnl {
+  display: flex;
+  gap: 12px;
+  margin: 0 -16px;
+  padding: 0 16px;
+  overflow-x: auto;
+  scroll-snap-type: x proximity;
+  scroll-padding: 16px;
+}
+#dnl .empty {
+  flex: 1;
+}
+.dn {
+  position: relative;
+  flex: 0 0 232px;
+  scroll-snap-align: start;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  text-align: left;
+  text-decoration: none;
+}
+.dni {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 16/9;
+  border-radius: 16px;
+  overflow: hidden;
+  background: radial-gradient(circle at 75% 15%, var(--skc), #0a0a0b 85%);
+}
+.dni img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.dni svg {
+  fill: var(--y);
+  width: 44px;
+  height: 44px;
+}
+.dns {
+  font-size: 48px;
+  color: var(--y);
+}
+.dnt b,
+.dnt span {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.dnt b {
+  margin-top: 10px;
+  font-size: 15px;
+  line-height: 1.3;
+}
+.dnt span {
+  margin-top: 2px;
+  font-size: 13px;
+  color: var(--mut);
+}
+.dn em {
+  display: inline-block;
+  margin-top: 6px;
+  padding: 3px 8px;
+  border-radius: 99px;
+  background: var(--y);
+  color: var(--k);
+  font-style: normal;
+  font-weight: 800;
+  font-size: 11px;
+}
+/* biglietti dei concerti */
+.krd.tik {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+  overflow: hidden;
+  border-radius: 20px;
+  background: linear-gradient(170deg, #2a2a2e, #1a1a1c);
+}
+.tih {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-height: 116px;
+  padding: 16px 18px;
+  background:
+    radial-gradient(120% 160% at 100% 0, rgba(255, 255, 255, 0.24), transparent 55%), linear-gradient(115deg, var(--skc), #0a0a0b 150%);
+}
+.tih time {
+  flex: none;
+  min-width: 62px;
+  padding-right: 16px;
+  border-right: 1px solid rgba(255, 255, 255, 0.32);
+  font-size: 13px;
+  text-align: center;
+}
+.krd .tih time b {
+  font-weight: 900;
+  font-stretch: 115%;
+  font-size: 40px;
+  line-height: 1;
+}
+.tih div {
+  min-width: 0;
+}
+.tih strong {
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  font-weight: 900;
+  font-stretch: 118%;
+  font-size: clamp(15px, calc(205px / (var(--n, 8) * 0.86)), 27px);
+  line-height: 1.05;
+  letter-spacing: -0.01em;
+  text-transform: uppercase;
+}
+.krd .tih span {
+  margin-top: 6px;
+  color: #f1f1f3;
+}
+.tib {
+  position: relative;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  padding: 20px 18px 10px;
+  border-top: 2px dashed rgba(255, 255, 255, 0.28);
+}
+/* lo strappo: due tacche del colore della pagina */
+.tib::before,
+.tib::after {
+  content: "";
+  position: absolute;
+  top: -12px;
+  left: -12px;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--bg);
+}
+.tib::after {
+  left: auto;
+  right: -12px;
+}
+.tib p {
+  margin: 0 0 14px;
+}
+.tib .btn {
+  margin-bottom: 10px;
+}
+.tiv {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-top: auto;
+}
+.tiv dl {
+  flex: 1;
+  margin: 0;
+}
+.krd .tiv dl > div {
+  min-height: 27px;
+}
+.krd .tiv dl > div {
+  flex-wrap: nowrap;
+  gap: 6px;
+}
+.krd .tiv dt {
+  font-size: 13.5px;
+}
+.krd .tiv .krs {
+  font-size: 14px;
+  letter-spacing: 0;
+  white-space: nowrap;
+}
+.krd .tim {
+  flex: none;
+  min-width: 58px;
+  font-size: 18px;
+  text-align: center;
+  color: var(--y);
+}
+.krd .tim b {
+  font-weight: 900;
+  font-stretch: 115%;
+  font-size: 38px;
+  line-height: 1;
+  color: var(--ink);
+}
+.tib .catb {
+  align-self: flex-start;
+}
+.krg .krd {
+  flex-basis: 300px;
+}
+/* gusti e medaglie */
+.dgs > div:first-child {
+  grid-template-columns: 1fr auto;
+  row-gap: 8px;
+  margin-bottom: 10px;
+}
+.dgs > div:first-child span,
+.dgs > div:first-child b {
+  font-weight: 900;
+  font-stretch: 118%;
+  font-size: 30px;
+  line-height: 1;
+}
+.dgs > div:first-child i {
+  grid-area: 2 / 1 / 3 / 3;
+  height: 16px;
+}
+.dgs u {
+  background: linear-gradient(90deg, var(--skc), var(--y));
+}
+.dtr {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 22px 10px;
+  margin: 0;
+  padding: 4px 0 0;
+  list-style: none;
+  text-align: center;
+}
+.dtr i {
+  display: grid;
+  place-items: center;
+  width: 76px;
+  height: 76px;
+  margin: 0 auto 10px;
+  border-radius: 50%;
+  background: conic-gradient(var(--y) var(--p), rgba(255, 255, 255, 0.13) 0);
+  font-style: normal;
+}
+.dtr u {
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  background: linear-gradient(160deg, #2a2a2e, #161617);
+  font-weight: 800;
+  font-size: 15px;
+  color: #d0d0d5;
+  text-decoration: none;
+  font-variant-numeric: tabular-nums;
+}
+.dtr .si u {
+  background: radial-gradient(circle at 32% 24%, #b8ffd6, var(--y) 45%, #0d8f4c);
+}
+.dtr .si i {
+  box-shadow: 0 6px 22px rgba(34, 228, 122, 0.28);
+}
+.dtr svg {
+  width: 28px;
+  height: 28px;
+  color: var(--k);
+}
+.dtr b,
+.dtr span {
+  display: block;
+}
+.dtr b {
+  font-size: 14px;
+  line-height: 1.2;
+}
+.dtr span {
+  margin-top: 3px;
+  font-size: 12.5px;
+  line-height: 1.3;
+  color: var(--mut);
+}
+.dv .aff {
+  background: linear-gradient(150deg, var(--skc), #0a0a0b 130%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14);
+}
 @media (min-width: 900px) {
   #kra {
     max-width: 640px;
   }
-  .dst {
-    max-width: 520px;
+  .dhp {
+    height: 380px;
   }
-  .dlv {
-    max-width: 520px;
+  .dv .me {
+    padding-top: 130px;
   }
-  #dsh {
-    width: auto;
-    padding-inline: 28px;
-  }
-  .dgs {
+  .dst,
+  .dgs,
+  .dv .casw {
     max-width: 640px;
   }
+  .dv .who :is(#tname, #pname) {
+    font-size: 60px;
+  }
   .dtr {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    column-gap: 40px;
+    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
   }
 }
 

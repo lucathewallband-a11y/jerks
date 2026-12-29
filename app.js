@@ -3142,7 +3142,11 @@
     KRV = ["Performance", "Organizzazione", "Location"],
     krStelle = n => `<span class="krs" role="img" aria-label="${n} su 5">${"★".repeat(n)}<i>${"★".repeat(5 - n)}</i></span>`,
     krL = () => KC.filter(d => !d.x && d.v).sort((a, b) => (b.w || 0) - (a.w || 0)),
-    krCarta = d => `<article class="krd"><b>${esc(d.a)}</b><span>${[+d.g.slice(8) + " " + MESI[+d.g.slice(5, 7) - 1] + " " + d.g.slice(0, 4), kcDove(d)].filter(Boolean).join(" · ")}</span><p>${esc(d.r || "")}</p><dl>${KRV.map((k, i) => `<div><dt>${k}</dt><dd>${krStelle(Math.min(5, Math.max(1, +d.v[i] || 1)))}</dd></div>`).join("")}</dl><button type="button" class="catb" data-kr="${esc(kcK(d))}" aria-label="Modifica ${esc(d.a)}">Modifica ›</button></article>`,
+    /* un biglietto: data e nome sulla matrice, racconto e voti sotto lo strappo */ krCarta = d => {
+      const v = KRV.map((_, i) => Math.min(5, Math.max(1, +d.v[i] || 1))),
+        m = ((v[0] + v[1] + v[2]) / 3).toFixed(1).replace(".", ",").replace(",0", "");
+      return `<article class="krd tik"><div class="tih"><time datetime="${d.g}"><b>${+d.g.slice(8)}</b>${MESI[+d.g.slice(5, 7) - 1].slice(0, 3)} ${d.g.slice(0, 4)}</time><div><strong style="--n:${/* decide la parola più lunga */ Math.max(6, ...d.a.split(/\s+/).map(x => x.length))}">${esc(d.a)}</strong><span>${kcDove(d)}</span></div></div><div class="tib">${d.r ? `<p>${esc(d.r)}</p>` : ""}<div class="tiv"><span class="tim" role="img" aria-label="Media ${m} su 5"><b>${m}</b>★</span><dl>${KRV.map((k, i) => `<div><dt>${k}</dt><dd>${krStelle(v[i])}</dd></div>`).join("")}</dl></div><button type="button" class="catb" data-kr="${esc(kcK(d))}" aria-label="Modifica ${esc(d.a)}">Modifica ›</button></div></article>`;
+    },
     /* k = concerto da modificare, "" = uno nuovo, già compilato con l'ultimo a cui è stato e che non ha ancora raccontato */ krModulo = k => {
       const d =
         KC.find(x => !x.x && (k ? kcK(x) === k : false)) ||
@@ -3176,7 +3180,7 @@
           ? krModulo(ap)
           : L.length
             ? krCarta(L[0]) + '<button type="button" class="btn full" id="krn">Racconta un altro concerto</button>'
-            : '<div class="krd kri"><span class="krs" aria-hidden="true">★★★★★</span><p>Due righe, poi le stelle a performance, organizzazione e location.</p><button type="button" class="btn full" id="krn">Racconta</button></div>') +
+            : '<div class="krd tik"><div class="tih"><time aria-hidden="true"><b>?</b>la data</time><div><strong>Chi hai visto?</strong><span>Dove eri</span></div></div><div class="tib"><p>Due righe, poi le stelle a performance, organizzazione e location.</p><button type="button" class="btn full" id="krn">Racconta</button></div></div>') +
         (altri.length
           ? `<h3 class="hand">Ricordi dei concerti</h3><div class="krg">${altri.map(krCarta).join("")}</div>`
           : "");
@@ -4800,6 +4804,24 @@
       const n = dvGiorni(g);
       return n === 0 ? "Oggi" : n === 1 ? "Domani" : n < 0 ? (n === -1 ? "Ieri" : -n + " giorni fa") : "Tra " + n + " giorni";
     };
+  /* La testata è una locandina: strisce coi propri pezzi (droppati, mi piace, artisti preferiti). A chi non ha ancora niente presta quelli del momento. */
+  const dvDi = L =>
+      (L || []).map(n => DV.filter(v => v[5] === "mv" && nomiV(v).includes(n)).sort(piu)[0]).filter(Boolean).map(v => v[0]),
+    dvFondo = (q, L, riempi) => {
+      const I = [...new Set(L)].filter(i => /^[\w-]{11}$/.test(i) && byId(i)).slice(0, 4);
+      if (riempi && I.length < 4)
+        DV.filter(v => v[5] === "mv" && dvGiorni(v[15]) > -30)
+          .sort(piu)
+          .some(v => (I.includes(v[0]) || I.push(v[0]), I.length > 3));
+      const k = EMBED && I.length > 2 ? I.join() : "";
+      if (q.dataset.k === k) return;
+      q.dataset.k = k;
+      q.innerHTML = k ? I.map(i => `<i><img alt="" decoding="async" src="https://i.ytimg.com/vi/${i}/hq720.jpg"></i>`).join("") : "";
+      /* non tutti i video hanno la copertina grande */ q.querySelectorAll("img").forEach(m =>
+        m.addEventListener("error", () => (m.src = m.src.replace("hq720", "mqdefault")), { once: true })
+      );
+    };
+  window.zapFondo = (q, p) => dvFondo(q, [p.song, ...(p.dr || []).map(x => x.slice(11)), ...dvDi(p.al)].filter(Boolean));
   const dvLivello = () => {
     const n = dvPezzi().length,
       i = DVL.findLastIndex(x => n >= x[0]),
@@ -4809,12 +4831,11 @@
     $("dsd").textContent = n;
     $("dsdl").textContent = n === 1 ? "droppato" : "droppati";
     $("dsg").textContent = mieOro().length;
+    /* l'anello attorno alla faccia si riempie fino al livello dopo */ $("avb").style.setProperty("--p", (p ? Math.max(4, Math.round(((n - da) / (p[0] - da)) * 100)) : 100) + "%");
     $("dlv").innerHTML =
-      `<div class="dlr"><b>${DVL[i][1]}</b><span>${p ? `${p[0] - n === 1 ? "Un drop" : p[0] - n + " drop"} e sei ${p[1]}` : "Più su non si va"}</span></div>` +
-      `<div class="dlb" role="img" aria-label="Livello ${i + 1} di ${DVL.length}"><i style="width:${p ? Math.max(3, Math.round(((n - da) / (p[0] - da)) * 100)) : 100}%"></i></div>` +
-      (s.n > 1 || (s.n && !s.qui)
-        ? `<p>${s.n === 1 ? "Hai droppato la settimana scorsa." : `Droppi da ${s.n} settimane di fila.`}${s.qui ? "" : " Questa è ancora vuota."}</p>`
-        : "");
+      `<b>${DVL[i][1]}</b><span>${p ? `${p[0] - n === 1 ? "Un drop" : p[0] - n + " drop"} e sei ${p[1]}` : "Più su non si va"}</span>` +
+      (s.n > 1 && s.qui ? `<span>${s.n} settimane di fila</span>` : "");
+    dvFondo($("dhp"), [...dvPezzi().reverse(), ...fav, ...dvDi(alb)], true);
   };
   const dvNov = () => {
     const N = [],
@@ -4921,7 +4942,7 @@
     $("dtn").textContent = k + "/" + T.length;
     $("dtr").innerHTML = T.map(
       ([t, x, y, c]) =>
-        `<li class="${x >= y ? "si" : ""}"><i aria-hidden="true">${x >= y ? GOC : ""}</i><div><b>${t}</b><span>${c}</span></div><em>${x >= y ? "Fatto" : y > 1 ? x + "/" + y : ""}</em></li>`
+        `<li class="${x >= y ? "si" : ""}"><i style="--p:${Math.min(100, Math.round((x / y) * 100))}%"><u>${x >= y ? GOC : y > 1 ? x + "/" + y : ""}</u></i><b>${t}</b><span>${x >= y ? "Fatto" : c}</span></li>`
     ).join("");
   };
   const drawDv = () => {

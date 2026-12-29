@@ -13,10 +13,10 @@
 <meta name="apple-mobile-web-app-title" content="DRP">
 <link rel="preconnect" href="https://www.youtube-nocookie.com"><link rel="preconnect" href="https://i.ytimg.com"><link rel="preconnect" href="https://www.youtube.com"><link rel="dns-prefetch" href="https://rr1---sn-hpa7kn7s.googlevideo.com">
 <link rel="preload" as="font" type="font/woff2" crossorigin href="font/archivo.woff2">
-<link rel="preload" as="script" href="gusti.js?v=c6314d00"><link rel="preload" as="script" href="affinita.js?v=66b8add3"><link rel="preload" as="script" href="app.js?v=bb03fb88">
+<link rel="preload" as="script" href="gusti.js?v=c6314d00"><link rel="preload" as="script" href="affinita.js?v=66b8add3"><link rel="preload" as="script" href="app.js?v=673918e5">
 <script>/* Versione e dati partono subito, mentre il resto della pagina sta ancora arrivando. IMP = impronta di ogni file (la fa aggiorna/versione.py): cambia solo se cambia il file, così si riscarica solo quello. */
-const VER="238",IMP={"banner.json":"37517e5f","catalogo.json":"486d6f77","concerti.json":"891197e9","contest.json":"0839ffab","curiosity.json":"75f6e3c3","indietano.json":"47908a3f","magazine.json":"3a56a3a9","merch.json":"feea73a1","napoli.json":"962e803c","nascite.json":"3dfbc378","nuove.json":"824e83e3","oro.json":"e9de5225","punk.json":"0b74863c","registi.json":"f56630d1","shop.json":"3b07f7d9","trap.json":"cc2c90b8","under25.json":"7907d9e7","inchiostro.js":"51f3db81","goccia.css":"c28669fa","goccia.js":"741fdbec"},DATI={},con=f=>f+"?v="+(IMP[f]||VER),dati=n=>DATI[n]||((DATI[n]=fetch(con(n+".json")).then(r=>{if(!r.ok)throw Error(n);return r.json()})).catch(()=>{}),DATI[n]);"catalogo banner under25 nuove nascite indietano trap napoli".split(" ").forEach(dati)</script>
-<link rel="stylesheet" href="stile.css?v=ffde4920">
+const VER="243",IMP={"banner.json":"37517e5f","catalogo.json":"486d6f77","concerti.json":"891197e9","contest.json":"0839ffab","curiosity.json":"75f6e3c3","indietano.json":"47908a3f","magazine.json":"3a56a3a9","merch.json":"feea73a1","napoli.json":"962e803c","nascite.json":"3dfbc378","nuove.json":"824e83e3","oro.json":"e9de5225","punk.json":"0b74863c","registi.json":"f56630d1","shop.json":"3b07f7d9","trap.json":"cc2c90b8","under25.json":"7907d9e7","inchiostro.js":"51f3db81","goccia.css":"c28669fa","goccia.js":"741fdbec"},DATI={},con=f=>f+"?v="+(IMP[f]||VER),dati=n=>DATI[n]||((DATI[n]=fetch(con(n+".json")).then(r=>{if(!r.ok)throw Error(n);return r.json()})).catch(()=>{}),DATI[n]);"catalogo banner under25 nuove nascite indietano trap napoli".split(" ").forEach(dati)</script>
+<link rel="stylesheet" href="stile.css?v=1cb2daab">
 <link rel="stylesheet" href="intro.css?v=f37d44af">
 </head>
 <body>
@@ -85,18 +85,18 @@ const VER="238",IMP={"banner.json":"37517e5f","catalogo.json":"486d6f77","concer
 
 <div class="dock"><nav class="tab" aria-label="Menu"><a href="#home"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="pn" d="M4 10.5L12 4l8 6.5V20h-5.500v-6h-5v6H4z"/></svg>Home</a><a href="#cerca"><svg viewBox="0 0 24 24" aria-hidden="true"><g class="gr"><circle cx="10.5" cy="10.5" r="6.500"/><path d="M15.500 15.500L21 21"/></g></svg>Cerca</a><a href="#diary"><svg viewBox="0 0 24 24" aria-hidden="true"><circle class="pn" cx="12" cy="8.500" r="4"/><path class="pn" d="M4.500 20.500c1-4 4-5.500 7.500-5.500s6.500 1.500 7.500 5.500z"/></svg>Diary<i class="sob" id="sob" hidden></i></a></nav><a id="dropb" href="#drop" aria-label="DRP: un pezzo a caso"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1.8c3.6 4.6 7.4 8.6 7.4 13a7.4 7.4 0 0 1-14.8 0c0-4.4 3.8-8.4 7.4-13z" fill="currentColor"/><path d="M10 11.2l5.2 3.2-5.2 3.2z" fill="var(--y)"/></svg></a></div>
 
-<div id="tu" class="dv" aria-label="Diary"><div class="wrap pg">
- <div class="dtop"><a href="#home" class="hbtn">← Home</a><button type="button" class="hbtn" id="dset" aria-label="Impostazioni del profilo"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4 7h9M18 7h2M4 17h2M11 17h9" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><circle cx="15.500" cy="7" r="2.500" fill="none" stroke="currentColor" stroke-width="2.200"/><circle cx="8.500" cy="17" r="2.500" fill="none" stroke="currentColor" stroke-width="2.200"/></svg></button></div>
- <div class="me"><button type="button" class="avb" id="avb" aria-label="Cambia immagine del profilo" disabled><div class="av" id="tav">?</div><i aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3.500 8h4l1.600-2.500h5.800L16.500 8h4v11h-17z"/><circle cx="12" cy="13" r="3.300"/></svg></i></button><div class="who"><h2 id="tname">Diary</h2><p id="mood" class="mood" contenteditable="true" spellcheck="false" aria-label="Il tuo stato"></p><button type="button" class="dci" id="dci"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M12 21s7-6.200 7-11.500a7 7 0 0 0-14 0C5 14.800 12 21 12 21z" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="9.500" r="2.300" fill="currentColor"/></svg><span id="dcit">Aggiungi la tua città</span></button></div></div>
+<div id="tu" class="dv" aria-label="Diary"><div class="wrap pg"><div class="dhp" id="dhp" aria-hidden="true"></div>
+ <div class="dtop"><a href="#home" class="hbtn">← Home</a><button type="button" class="hbtn" id="dsh" hidden>Condividi</button><button type="button" class="hbtn" id="dset" aria-label="Impostazioni del profilo"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4 7h9M18 7h2M4 17h2M11 17h9" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><circle cx="15.500" cy="7" r="2.500" fill="none" stroke="currentColor" stroke-width="2.200"/><circle cx="8.500" cy="17" r="2.500" fill="none" stroke="currentColor" stroke-width="2.200"/></svg></button></div>
+ <div class="me"><button type="button" class="avb" id="avb" aria-label="Cambia immagine del profilo" disabled><div class="av" id="tav">?</div><i aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3.500 8h4l1.600-2.500h5.800L16.500 8h4v11h-17z"/><circle cx="12" cy="13" r="3.300"/></svg></i></button><div class="dlv" id="dlv"></div></div>
+ <div class="who"><h2 id="tname">Diary</h2><p id="mood" class="mood" contenteditable="true" spellcheck="false" aria-label="Il tuo stato"></p><button type="button" class="dci" id="dci"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M12 21s7-6.200 7-11.500a7 7 0 0 0-14 0C5 14.800 12 21 12 21z" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="9.500" r="2.300" fill="currentColor"/></svg><span id="dcit">Aggiungi la tua città</span></button></div>
  <div class="dst" id="dst"><button type="button" data-dv="drop"><b id="dsd">0</b><span id="dsdl">droppati</span></button><button type="button" data-dv="te" id="dsa" hidden><b id="dsan">0</b><span id="dsal">amici</span></button><button type="button" data-dv="carte"><b id="dsg">0</b><span>Gold Card</span></button></div>
- <div class="dlv" id="dlv"></div>
  <div class="acc" id="acc"><button class="btn" id="gin" type="button">Entra con Google</button>
   <p id="accm">Salvi i tuoi video su tutti i dispositivi. Entrando confermi di avere almeno 14 anni e di aver letto la <a href="privacy.html">privacy</a>.</p></div>
- <button type="button" class="btn full dsh" id="dsh" hidden>Condividi il tuo Diary</button>
  <div class="dp" id="dp-concerti">
  <div id="kra"></div>
  <div id="kcw"><h3 class="hand">I miei concerti <button type="button" class="catb" id="kadd">Aggiungi ›</button></h3><div id="kcb"></div></div>
  </div>
+ <div class="casw" id="mysongw"><button class="cas" id="mysong" type="button"><span class="rl" id="mysongc"></span><span class="cl"><b>La mia canzone</b><em id="mysongt">scegli…</em></span></button><button class="ced" id="songed" type="button" hidden aria-label="Cambia canzone">Cambia</button></div>
  <div class="dp" id="dp-te">
  <div id="sor" hidden><h3>Vogliono seguirti</h3><div id="sorl"></div></div>
  <div id="dnz"><h3 class="hand">Novità per te</h3><div id="dnl"></div></div>
@@ -113,7 +113,6 @@ const VER="238",IMP={"banner.json":"37517e5f","catalogo.json":"486d6f77","concer
  <div id="orw"><div class="ogh"><h3 class="hand go">Gold Drop</h3><a class="seeall" href="#gold">Vedi tutto ›</a></div><div class="ogr" id="ogr"></div><h3 class="hand pkh">Pop-Punk</h3><div class="ogr" id="ogk"></div><h3 class="hand azh">Lava Music</h3><div class="ogr" id="ogz"></div></div>
  </div>
  <div class="dp" id="dp-io">
- <div class="casw" id="mysongw"><button class="cas" id="mysong" type="button"><span class="rl" id="mysongc"></span><span class="cl"><b>La mia canzone</b><em id="mysongt">scegli…</em></span></button><button class="ced" id="songed" type="button" hidden aria-label="Cambia canzone">Cambia</button></div>
  <div id="dgw"><h3 class="hand">Il tuo suono</h3><div id="dgu"></div></div>
  <h3 class="hand">Artisti preferiti <small id="alc">0/20</small> <button type="button" class="catb" data-add="1">Modifica ›</button></h3>
  <div class="album" id="album"></div>
@@ -126,9 +125,10 @@ const VER="238",IMP={"banner.json":"37517e5f","catalogo.json":"486d6f77","concer
  <div id="avw" hidden><h3 class="hand">Avvisi</h3><p id="avt" role="status"></p><button type="button" class="sos si" id="avb1" hidden>Accendi gli avvisi</button><div id="avo" hidden><button type="button" class="avr" role="switch" data-av="u">Uscite dei tuoi artisti<i></i></button><button type="button" class="avr" role="switch" data-av="a">Amici: richieste e drop<i></i></button><button type="button" class="avr" role="switch" data-av="c">Concerti nella tua città<i></i></button><select id="avc" aria-label="La tua città" hidden></select><button type="button" class="gout" id="avx">Spegni su questo telefono</button></div></div>
  <div class="cnt"><span class="st"><span id="sch" class="dig">0</span><span class="lbl">visti</span></span><span class="st"><b id="sfav" class="dig">0</b><span class="lbl">mi piace</span></span><span class="vis" id="svis" hidden></span></div></div>
 </div></div>
-<div id="pub" class="dv" aria-label="Diary pubblico"><div class="wrap pg">
+<div id="pub" class="dv" aria-label="Diary pubblico"><div class="wrap pg"><div class="dhp" id="php" aria-hidden="true"></div>
  <div class="dtop"><button class="hbtn" id="pubx" type="button">← Indietro</button></div>
- <div class="me"><div class="av" id="pav">?</div><div class="who"><h2 class="pn" id="pname"></h2><p class="mood" id="pmood"></p></div></div>
+ <div class="me"><div class="av" id="pav">?</div></div>
+ <div class="who"><h2 class="pn" id="pname"></h2><p class="mood" id="pmood"></p></div>
  <div class="sow2" id="psg" hidden></div>
  <div class="aff" id="paf" hidden></div>
  <div class="cnt"><span class="st"><span id="pch" class="dig">0</span><span class="lbl">visti</span></span><span class="vis" id="pvis"></span></div>
@@ -203,7 +203,7 @@ const VER="238",IMP={"banner.json":"37517e5f","catalogo.json":"486d6f77","concer
 
 <script src="gusti.js?v=c6314d00"></script>
 <script src="affinita.js?v=66b8add3"></script>
-<script src="app.js?v=bb03fb88"></script>
-<script type="module" src="account.js?v=1f1f5adc"></script>
+<script src="app.js?v=673918e5"></script>
+<script type="module" src="account.js?v=5b58a80a"></script>
 </body>
 </html>
