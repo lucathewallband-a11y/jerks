@@ -2385,77 +2385,78 @@ body.zapping .wrap svg * {
   gap: 4px 18px;
   align-items: center;
 }
-/* Droppino viene dopo almeno tre sezioni della Home (Luca, 28 dic 2026: "in modo che la gente possa esplorare un minimo l'app"): "Usciti questa settimana", Top 50 e "Artisti più droppati" */
+/* Le due mascotte, subito dopo i tasti DROP (Luca, 29 dic 2026: "più in alto, belli in evidenza"): Droppino per la musica, Droppina per i fatti. Scritta e tasto di #gcon li cambia goccia.js */
+.masc {
+  margin: 0 0 32px;
+}
+.masc h2 {
+  margin: 0 0 12px;
+}
+.masc > div {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
 .gcon {
   position: relative;
   display: block;
-  width: 100%;
-  min-height: 112px;
-  margin: 0 0 32px;
-  padding: 16px 118px 16px 18px;
+  height: clamp(212px, 58vw, 300px);
+  padding: 16px 14px;
   border: 0;
   border-radius: 28px;
   overflow: hidden;
   isolation: isolate;
-  text-align: left;
+  text-align: center;
   font: inherit;
   color: #fff;
-  background: radial-gradient(circle at 84% 70%, #1b7a49, #123d28 48%, #17211c);
+  background: radial-gradient(circle at 50% 78%, #1f8f55, #123d28 56%, #17211c);
   transition: transform 0.25s var(--ease);
+}
+.gcon.ina {
+  background: radial-gradient(circle at 50% 78%, #a87808, #46340a 56%, #241e10);
 }
 .gcon:active {
   transform: scale(0.975);
 }
-.gcon b {
+.gn-x {
+  display: none;
+}
+.gn-t {
+  position: absolute;
+  top: 18px;
+  left: 6px;
+  right: 6px;
+  font-weight: 650;
+  font-size: 15px;
+  line-height: 1.3;
+}
+.gn-t strong {
   display: block;
   font-weight: 900;
   font-stretch: 112%;
-  font-size: clamp(18px, 5.3vw, 30px);
-  line-height: 1;
-  letter-spacing: -0.6px;
-  text-wrap: balance;
-  margin-bottom: 12px;
+  font-size: clamp(18px, 5.5vw, 28px);
+  line-height: 1.05;
+  letter-spacing: -0.5px;
 }
 .gn-p {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  min-height: 44px;
-  padding: 0 18px;
-  border-radius: 999px;
-  background: var(--y);
-  color: var(--k);
-  font-weight: 800;
-  font-size: 15px;
-  white-space: nowrap;
-}
-.gn-p::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  border: 2px solid var(--y);
-  animation: gnp 1.9s ease-out infinite;
-}
-@keyframes gnp {
-  0% {
-    opacity: 0.9;
-    transform: none;
-  }
-  70%,
-  100% {
-    opacity: 0;
-    transform: scale(1.22, 1.55);
-  }
+  display: none;
 }
 .gn-f {
   position: absolute;
   z-index: -1;
-  right: -2px;
-  top: 8px;
-  width: 118px;
+  left: 50%;
+  bottom: -26px;
+  width: min(84%, 212px);
   aspect-ratio: 460/552;
+  translate: -50% 0;
   animation: gnf 4.6s var(--ease) infinite;
+}
+.ina .gn-f {
+  animation-name: gnfa;
+  animation-delay: -2.1s;
+}
+.ina .gn-f path {
+  animation-delay: -2.1s;
 }
 @keyframes gnf {
   0%,
@@ -2466,6 +2467,17 @@ body.zapping .wrap svg * {
   66%,
   90% {
     transform: translateY(0) rotate(-5deg);
+  }
+}
+@keyframes gnfa {
+  0%,
+  58%,
+  100% {
+    transform: translateY(16px) rotate(0);
+  }
+  66%,
+  90% {
+    transform: translateY(0) rotate(5deg);
   }
 }
 .gn-f img,
@@ -2495,44 +2507,24 @@ body.zapping .wrap svg * {
     transform: scaleY(0.06);
   }
 }
-@media (max-width: 350px) {
-  .gcon {
-    padding-right: 100px;
-  }
-  .gn-f {
-    width: 104px;
-    top: 20px;
-    right: -6px;
-  }
-}
-.gcon.su {
-  min-height: 0;
-  background: var(--s1);
-}
-.gcon.su b {
-  font-size: 20px;
-  margin-bottom: 12px;
+/* Droppino acceso: è giù nella barra, qui resta il tasto per spegnerlo */
+.gcon.su .gn-f {
+  opacity: 0.25;
 }
 .gcon.su .gn-p {
-  background: var(--s2);
-  color: var(--ink);
-}
-.gcon.su .gn-p::after,
-.gcon.su .gn-f {
-  display: none;
-}
-@media (min-width: 700px) {
-  .gcon {
-    min-height: 132px;
-    padding: 22px 32px;
-  }
-  .gn-f {
-    right: 7%;
-    width: 150px;
-  }
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  bottom: 14px;
+  display: grid;
+  place-items: center;
+  min-height: 44px;
+  border-radius: 999px;
+  background: rgba(20, 20, 22, 0.72);
+  font-weight: 750;
+  font-size: 14px;
 }
 @media (prefers-reduced-motion: reduce) {
-  .gn-p::after,
   .gn-f,
   .gn-f path {
     animation: none;
