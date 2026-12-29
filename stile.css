@@ -1684,6 +1684,16 @@ footer a {
   font-size: 14px;
   font-weight: 750;
 }
+@media (max-width: 385px) {
+  .ytp {
+    padding: 8px 12px;
+  }
+  .ytp b,
+  .ytp span {
+    font-size: 13px;
+    letter-spacing: -0.2px;
+  }
+}
 #ytf p {
   margin: 0 0 12px;
   color: var(--mut);

@@ -4728,8 +4728,8 @@
   const ytDi = () => {
     const on = ytOn();
     $("ytp").classList.toggle("on", on);
-    $("ytpt").textContent = on ? "YouTube Premium acceso" : "Migliora DRP con YouTube Premium";
-    $("ytpb").textContent = on ? "Gestisci" : YTM === "si" ? "Collegalo ai video" : "Scopri come";
+    $("ytpt").textContent = on ? "YouTube Premium acceso" : "Migliora la tua esperienza con DRP collegando il tuo YouTube Premium";
+    $("ytpb").textContent = on ? "Gestisci" : "Scopri come";
     ["si", "ios", "no"].forEach(k => ($("yt-" + k).hidden = k !== YTM));
     $("ytp2").textContent = on ? "Acceso su questo dispositivo." : "Torna qui e accendi.";
     $("ytpa").textContent = on ? "Spegni" : "Accendi su DRP";
