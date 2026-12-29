@@ -449,19 +449,7 @@ if (!FB) {
       }
     };
   const pad = n => String(n || 0);
-  const cRef = v => collection(db, "comments", v, "c");
-  let cVid = null;
   const avc = {};
-  const kfmt = n => (n >= 1000 ? (n / 1000).toFixed(n >= 10000 ? 0 : 1).replace(".0", "") + "K" : String(n));
-  window.zapComTune = async v => {
-    const el = $("zcn");
-    el.textContent = "";
-    try {
-      const r = await getCountFromServer(cRef(v));
-      const n = r.data().count;
-      if (window.zapCurId() === v) el.textContent = n ? kfmt(n) : "";
-    } catch (_) {}
-  };
   const avOf = async u => {
     if (u in avc) return avc[u];
     try {
@@ -481,116 +469,122 @@ if (!FB) {
     if (d < 86400 * 30) return Math.floor(d / 86400) + " g";
     return t.toDate().toLocaleDateString("it-IT");
   };
-  const cRow = (id, c) => {
-    const r = document.createElement("div");
-    r.className = "crow";
-    const av = document.createElement("div");
-    av.className = "cav";
-    face(av, null, c.n);
-    avOf(c.u).then(p => {
-      if (p && p.a) face(av, p.a, p.n);
-    });
-    const b = document.createElement("div");
-    b.className = "cbd";
-    const h = document.createElement("div");
-    h.className = "chd";
-    const nm = document.createElement("b");
-    nm.textContent = c.n || "Drop";
-    const tm = document.createElement("span");
-    tm.textContent = ago(c.t);
-    h.append(nm, tm);
-    const x = document.createElement("p");
-    x.textContent = c.x || "";
-    b.append(h, x);
-    if (me) {
-      const a = document.createElement("button");
-      a.type = "button";
-      a.className = "cact";
-      if (c.u === me.uid) {
-        a.textContent = "Elimina";
-        a.addEventListener("click", async () => {
-          try {
-            await deleteDoc(doc(db, "comments", cVid, "c", id));
-            r.remove();
-            cNum(-1);
-          } catch (_) {
-            a.textContent = "Riprova";
-          }
-        });
-      } else {
-        a.textContent = "Segnala";
-        a.addEventListener("click", async () => {
-          try {
-            await addDoc(collection(db, "reports"), { u: ("c:" + cVid + "/" + id).slice(0, 63), by: me.uid, t: serverTimestamp() });
-            a.textContent = "Segnalato";
-            a.disabled = true;
-          } catch (_) {
-            a.textContent = "Riprova";
-          }
-        });
+  // Commenti (Luca, 29 dic 2026): "commenti/{id}" = {u chi, k sotto a cosa, x testo, t quando, r il commento a cui risponde, a a chi arriva}. L'id comincia col tempo
+  // al contrario: cercando per k, u o a arrivano prima i più nuovi, senza indici da creare. "ritmo/{utente}" = {t,i,q,c,l} è il freno contro lo spam e
+  // l = l'ultima volta che uno ha guardato chi gli ha scritto. Qui solo i dati: la grafica sta in commenti.js.
+  const cmCol = collection(db, "commenti"),
+    cmQ = (campo, v, n) => query(cmCol, where(campo, "==", v), limit(n)),
+    cmL = q => q.docs.map(d => ({ id: d.id, ...d.data() })),
+    cmLeggi = async (campo, v, n) => {
+      try {
+        return cmL(await getDocs(cmQ(campo, v, n))).filter(d => !soB.has(d.u));
+      } catch (e) {
+        console.warn("jerks commenti", e);
+        return null;
       }
-      b.appendChild(a);
-    }
-    r.append(av, b);
-    return r;
+    },
+    cmSuo = k => /^c:([^_]+)_/.exec(k) || /^m:u-([^_]+)_/.exec(k);
+  let cmV = 0,
+    cmN = 0;
+  /* il numero sul Diary in basso: richieste di seguirsi e commenti nuovi */ let sobR = 0;
+  const sobDraw = () => {
+    const n = sobR + cmN,
+      T = [];
+    if (sobR) T.push(sobR === 1 ? "1 richiesta" : sobR + " richieste");
+    if (cmN) T.push(cmN === 1 ? "1 commento nuovo" : cmN + " commenti nuovi");
+    $("sob").hidden = !n;
+    $("sob").textContent = n > 9 ? "9+" : n || "";
+    $("sob").setAttribute("aria-label", T.join(", "));
   };
-  let cN = 0;
-  const cNum = d => {
-    cN = Math.max(0, cN + d);
-    $("ccnt").textContent = cN || "";
-    $("zcn").textContent = cN ? kfmt(cN) : "";
-    if (!cN) $("clist").innerHTML = '<p class="cem">Ancora niente. Scrivi il primo.</p>';
-  };
-  const cLoad = async () => {
-    const L = $("clist");
-    L.innerHTML = '<p class="cem">…</p>';
-    try {
-      const q = await getDocs(query(cRef(cVid), orderBy("t", "desc"), limit(100)));
-      cN = q.size;
-      $("ccnt").textContent = cN || "";
-      L.innerHTML = "";
-      if (!cN) {
-        L.innerHTML = '<p class="cem">Ancora niente. Scrivi il primo.</p>';
-        return;
+  window.zapCm = {
+    io: () => (me ? me.uid : ""),
+    capo: () => !!me && me.uid === FOND,
+    ago,
+    chi: u => (me && u === me.uid && prof ? Promise.resolve(prof) : avOf(u)),
+    faccia: (el, p) => face(el, p && p.a, (p && p.n) || "Drop"),
+    apri: u => (me && u === me.uid ? (location.hash = "#diary") : window.zapVos.apri(u)),
+    bloccato: u => soB.has(u),
+    leggi: k => cmLeggi("k", k, 300),
+    conta: async k => {
+      try {
+        return (await getCountFromServer(cmQ("k", k, 300))).data().count;
+      } catch (_) {
+        return 0;
       }
-      q.docs.forEach(d => L.appendChild(cRow(d.id, d.data())));
-    } catch (e) {
-      console.warn("jerks com", e);
-      L.innerHTML = '<p class="cem">Commenti non disponibili.</p>';
-    }
+    },
+    scritti: () => cmLeggi("u", me.uid, 30),
+    /* chi mi ha scritto; v = l'ultima volta che ho guardato */ ricevuti: async () => {
+      const u = me;
+      if (!u) return null;
+      const [L, s] = await Promise.all([cmLeggi("a", u.uid, 30), getDoc(doc(db, "ritmo", u.uid)).catch(() => null)]);
+      if (!L || !s || me !== u) return null;
+      const l = s.exists() && s.data().l;
+      cmV = Math.max(cmV, l ? l.toMillis() : 0);
+      cmN = L.filter(d => d.t && d.t.toMillis() > cmV).length;
+      sobDraw();
+      return { L, v: cmV };
+    },
+    visto: () => {
+      if (!me || !cmN) return;
+      cmN = 0;
+      cmV = Date.now();
+      sobDraw();
+      setDoc(doc(db, "ritmo", me.uid), { l: serverTimestamp() }, { merge: true }).catch(e => console.warn("jerks commenti", e));
+    },
+    /* p = il commento a cui si risponde. Torna il commento, o la frase da mostrare */ manda: async (k, x, p) => {
+      if (!me) return "Entra col tuo account.";
+      if (!navigator.onLine) return "Sei senza rete. Riprova tra poco.";
+      const u = me.uid,
+        id = 9999999999999 - Date.now() + "-" + Array.from(crypto.getRandomValues(new Uint8Array(8)), n => (n % 36).toString(36)).join(""),
+        suo = p ? p.u : (cmSuo(k) || [])[1],
+        d = { u, k, x, t: serverTimestamp() },
+        R = doc(db, "ritmo", u);
+      if (p) d.r = p.id;
+      if (suo && suo !== u) d.a = suo;
+      try {
+        const s = await getDoc(R),
+          v = (s.exists() && s.data()) || {},
+          ora = Date.now();
+        if (v.t && ora - v.t.toMillis() < 5000) return "Piano, uno alla volta. Riprova tra qualche secondo.";
+        const oggi = v.i && ora - v.i.toMillis() < 864e5;
+        if (oggi && v.q >= 100) return "Per oggi hai scritto tanto. Ci rivediamo domani.";
+        const b = writeBatch(db);
+        b.set(doc(db, "commenti", id), d);
+        b.set(R, { t: serverTimestamp(), c: id, i: oggi ? v.i : serverTimestamp(), q: oggi ? v.q + 1 : 1 }, { merge: true });
+        await b.commit();
+        return { id, ...d, t: null };
+      } catch (e) {
+        console.warn("jerks commenti", e);
+        return e.code === "permission-denied" && (p || suo) ? "Non è partito. Forse quello a cui rispondi non c'è più." : "Non è partito. Riprova.";
+      }
+    },
+    togli: id => arV(deleteDoc(doc(db, "commenti", id))),
+    segnala: id => arV(addDoc(collection(db, "reports"), { u: "k:" + id, by: me.uid, t: serverTimestamp() })),
+    /* solo per l'account di DRP: i commenti segnalati, [{id, n quante volte, R le segnalazioni, d il commento}] */ segnalati: async () => {
+      try {
+        const m = new Map();
+        cmL(await getDocs(query(collection(db, "reports"), where("u", ">=", "k:"), where("u", "<", "k;"), limit(100)))).forEach(r => {
+          const i = r.u.slice(2);
+          m.has(i) ? m.get(i).push(r.id) : m.set(i, [r.id]);
+        });
+        return await Promise.all(
+          [...m].map(async ([id, R]) => {
+            const s = await getDoc(doc(db, "commenti", id));
+            return { id, R, n: R.length, d: s.exists() ? { id, ...s.data() } : null };
+          })
+        );
+      } catch (e) {
+        console.warn("jerks commenti", e);
+        return [];
+      }
+    },
+    chiudi: R => arV(Promise.all(R.map(i => deleteDoc(doc(db, "reports", i)))))
   };
-  window.zapComOpen = v => {
-    cVid = v;
-    $("cform").hidden = !me;
-    $("cgo").hidden = !!me;
-    $("csheet").hidden = false;
-    cLoad();
+  const cmEntra = u => {
+    cmV = cmN = 0;
+    sobDraw();
+    window.DRPC && window.DRPC.entrato(!!u);
   };
-  $("cgo").addEventListener("click", () => {
-    $("csheet").hidden = true;
-    location.hash = "#diary";
-  });
-  $("cform").addEventListener("submit", async e => {
-    e.preventDefault();
-    if (!me || !cVid) return;
-    const x = $("cin").value.trim().slice(0, 300);
-    if (!x) return;
-    const btn = e.target.querySelector("button");
-    btn.disabled = true;
-    try {
-      const c = { u: me.uid, n: (prof && prof.n) || "Drop", x, t: serverTimestamp() };
-      const r = await addDoc(cRef(cVid), c);
-      $("cin").value = "";
-      if (!cN) $("clist").innerHTML = "";
-      const row = cRow(r.id, { ...c, t: null });
-      $("clist").prepend(row);
-      cNum(1);
-    } catch (err) {
-      console.warn("jerks com", err);
-      $("cin").placeholder = "Non inviato, riprova";
-    }
-    btn.disabled = false;
-  });
   const skin = (el, k) => {
     for (let i = 1; i < 5; i++) el.classList.remove("sk" + i);
     if (k) el.classList.add("sk" + k);
@@ -1346,6 +1340,7 @@ if (!FB) {
                 M.set(x[altro], x);
               });
               P.add(M);
+              if (M === soB && window.DRPC) window.DRPC.blocchi();
               if (P.size === 3) {
                 soOn = true;
                 soDraw();
@@ -1499,9 +1494,8 @@ if (!FB) {
       S = soLista(soAmico);
     $("sow").hidden = !soOn;
     if (!soOn) window.zapAmici(null);
-    $("sob").hidden = !R.length;
-    $("sob").textContent = R.length > 9 ? "9+" : R.length || "";
-    $("sob").setAttribute("aria-label", R.length === 1 ? "1 richiesta" : R.length + " richieste");
+    sobR = R.length;
+    sobDraw();
     if (!R.length) $("sor").hidden = true;
     $("sov").hidden = !soB.size;
     if ($("pub").classList.contains("on")) soPub();
@@ -1947,6 +1941,7 @@ if (!FB) {
     window.DRPM && window.DRPM.entrato();
     soEntra(u);
     voEntra(u);
+    cmEntra(u);
     avEntra(u);
     drOk = false;
     memOk = "";
