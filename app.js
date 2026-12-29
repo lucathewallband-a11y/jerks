@@ -2844,7 +2844,133 @@
     if (CN.length) $("con").innerHTML = cnFila("Concerti in programmazione", "#concerti", CN);
     const m = cnRotta(location.hash);
     if (m) cnApri(m[1], m[2]);
+    drawKc();
   };
+  /* "I miei concerti" nel Diary (Luca, 29 dic 2026): quelli a cui vai e quelli a cui sei stato. Li vede solo il proprietario.
+     "jerks-kc" = [{g giorno, a artista, c città, l locale, t quando è cambiato, x = 1 tolto}]. I tolti restano segnati per un po', così un altro
+     telefono non li rimette. Nell'account stanno dentro "memoria" (account.js). */
+  const KCMAX = 14000,
+    kcK = d => d.g + "|" + cnS(d.a),
+    kcOk = d => d && typeof d.a === "string" && d.a && /^\d{4}-\d\d-\d\d$/.test(d.g),
+    kcPieno = L => JSON.stringify(L).length > KCMAX,
+    kcUnisci = (a, b) => {
+      const m = new Map();
+      [...(a || []), ...(b || [])].filter(kcOk).forEach(d => {
+        const o = m.get(kcK(d));
+        if (!o || (d.t || 0) > (o.t || 0)) m.set(kcK(d), d);
+      });
+      const L = [...m.values()].sort((x, y) => (x.t || 0) - (y.t || 0));
+      /* troppo lungo per l'account: via prima i segni dei tolti, dal più vecchio */
+      while (kcPieno(L)) {
+        const i = L.findIndex(d => d.x);
+        L.splice(i < 0 ? 0 : i, 1);
+      }
+      return L;
+    },
+    kcOggi = () => {
+      const o = new Date();
+      return o.getFullYear() + "-" + String(o.getMonth() + 1).padStart(2, "0") + "-" + String(o.getDate()).padStart(2, "0");
+    };
+  let KC = [],
+    kcTutti = false;
+  try {
+    KC = kcUnisci(JSON.parse(localStorage.getItem("jerks-kc") || "[]"));
+  } catch (_) {}
+  const kcMetti = L => {
+      KC = L;
+      localStorage.setItem("jerks-kc", JSON.stringify(KC));
+    },
+    kcHo = d => KC.some(x => !x.x && kcK(x) === kcK(d)),
+    /* mette o toglie; false se l'elenco è pieno */ kcSegna = (d, via) => {
+      const n = via ? { g: d.g, a: d.a, x: 1 } : { g: d.g, a: d.a.slice(0, 60), c: (d.c || "").slice(0, 40), l: (d.l || "").slice(0, 60) };
+      n.t = Date.now();
+      const vivi = [...KC.filter(x => !x.x && kcK(x) !== kcK(n)), n];
+      if (!via && kcPieno(vivi)) return false;
+      kcMetti(kcUnisci(KC, [n]));
+      memo();
+      drawKc();
+      return true;
+    },
+    kcGiorno = g =>
+      `<time datetime="${g}"><b>${+g.slice(8)}</b>${MESI[+g.slice(5, 7) - 1].slice(0, 3)}${g.slice(0, 4) === kcOggi().slice(0, 4) ? "" : " " + g.slice(0, 4)}</time>`,
+    kcDove = d => esc([d.c, d.l].filter(Boolean).join(" · "));
+  const drawKc = () => {
+    const o = kcOggi(),
+      L = KC.filter(d => !d.x),
+      riga = d => {
+        const c = d.g >= o && CNA.find(a => a.s === cnS(d.a));
+        return `<li>${kcGiorno(d.g)}<div><strong>${c ? `<a href="#concerti/artisti/${c.s}">${esc(d.a)}</a>` : esc(d.a)}</strong><span>${kcDove(d)}</span></div><button type="button" class="kvia" data-kc="${esc(kcK(d))}" aria-label="Togli ${esc(d.a)}">×</button></li>`;
+      },
+      poi = L.filter(d => d.g >= o).sort((x, y) => x.g.localeCompare(y.g)),
+      pr = L.filter(d => d.g < o).sort((x, y) => y.g.localeCompare(x.g)),
+      pv = kcTutti ? pr : pr.slice(0, 5);
+    $("kcb").innerHTML = L.length
+      ? (poi.length ? `<h4>Ci vado</h4><ul class="cnl">${poi.map(riga).join("")}</ul>` : "") +
+        (pr.length ? `<h4>C'ero</h4><ul class="cnl">${pv.map(riga).join("")}</ul>` : "") +
+        (pr.length > pv.length ? '<button type="button" class="catb" id="ktut">Mostra tutti ›</button>' : "")
+      : '<p class="empty">Segna i concerti a cui vai e quelli a cui sei stato.</p>';
+  };
+  const kcLista = () => {
+    const q = cnS($("kq").value.trim()).replace(/^-|-$/g, ""),
+      L = CN.filter(d => !q || cnS([d.a.artista, d.c, d.z || "", d.l || ""].join(" ")).includes(q));
+    $("klist").innerHTML = L.length
+      ? L.map(
+          d =>
+            `<button type="button" class="kcr" data-i="${CN.indexOf(d)}" aria-pressed="${kcHo({ g: d.g, a: d.a.artista })}">${kcGiorno(d.g)}<span><b>${esc(d.a.artista)}</b>${kcDove(d)}</span><i aria-hidden="true"></i></button>`
+        ).join("")
+      : '<p class="empty">Qui non c\'è. Scrivilo tu.</p>';
+  };
+  const kcVista = f => {
+    $("kform").hidden = !f;
+    $("kcer").hidden = $("klist").hidden = $("kfat").hidden = f;
+    $("kmsg").textContent = "";
+  };
+  const KCPIENO = "Elenco pieno: togline uno per aggiungerne altri.";
+  $("kadd").addEventListener("click", () => {
+    $("kq").value = "";
+    kcVista(false);
+    kcLista();
+    $("kpick").hidden = false;
+    $("klist").scrollTop = 0;
+  });
+  $("kq").addEventListener("input", () => {
+    kcLista();
+    $("klist").scrollTop = 0;
+  });
+  $("klist").addEventListener("click", e => {
+    const b = e.target.closest(".kcr"),
+      c = b && CN[+b.dataset.i];
+    if (!c) return;
+    const d = { g: c.g, a: c.a.artista, c: c.c, l: c.l };
+    $("kmsg").textContent = kcSegna(d, kcHo(d)) ? "" : KCPIENO;
+    b.setAttribute("aria-pressed", kcHo(d));
+  });
+  $("kman").addEventListener("click", () => {
+    $("kform").reset();
+    $("kfa").value = $("klist").querySelector(".kcr") ? "" : $("kq").value.trim().slice(0, 60);
+    $("kfd").max = new Date().getFullYear() + 3 + "-12-31";
+    kcVista(true);
+  });
+  $("kind").addEventListener("click", () => kcVista(false));
+  $("kform").addEventListener("submit", e => {
+    e.preventDefault();
+    const d = { g: $("kfd").value, a: $("kfa").value.trim(), c: $("kfc").value.trim() };
+    if (!cnS(d.a).replace(/-/g, "") || !kcOk(d)) {
+      $("kmsg").textContent = "Servono artista e data.";
+      return;
+    }
+    if (kcSegna(d)) $("kpick").hidden = true;
+    else $("kmsg").textContent = KCPIENO;
+  });
+  $("kcb").addEventListener("click", e => {
+    if (e.target.closest("#ktut")) {
+      kcTutti = true;
+      return drawKc();
+    }
+    const b = e.target.closest("[data-kc]"),
+      d = b && KC.find(x => kcK(x) === b.dataset.kc);
+    if (d) kcSegna(d, true);
+  });
   dati("concerti")
     .then(L => {
       CNT.L = (Array.isArray(L) ? L : []).filter(a => a && a.artista && a.genere && /^https:/.test(a.info || "") && Array.isArray(a.date));
@@ -3717,12 +3843,13 @@
     memo();
   };
   window.zapMem = {
+    unisciK: kcUnisci,
     get: () => {
       let p = {};
       try {
         p = JSON.parse(localStorage.getItem("jerks-gc") || "{}") || {};
       } catch (_) {}
-      return { g: { ...taste }, c: cw, p, o: oroVis(), v: window.zapSeenTutti() };
+      return { g: { ...taste }, c: cw, p, o: oroVis(), v: window.zapSeenTutti(), k: KC };
     },
     set: m => {
       taste = m.g;
@@ -3730,6 +3857,7 @@
       localStorage.setItem("jerks-tg", JSON.stringify(taste));
       localStorage.setItem("jerks-gc", JSON.stringify(m.p));
       localStorage.setItem("jerks-orov", JSON.stringify(m.o));
+      kcMetti(kcUnisci(m.k));
       if (cw) localStorage.setItem(CWK, JSON.stringify(cw));
       else localStorage.removeItem(CWK);
       window.zapSeenMetti(m.v);
@@ -4114,6 +4242,7 @@
     drawAlb();
     drawSong();
     drawDr();
+    drawKc();
   };
   let alb = [];
   try {
