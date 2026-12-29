@@ -7009,3 +7009,221 @@ nav.tab a[href="#diary"] {
   min-height: 32px;
   cursor: pointer;
 }
+/* Proponiti a DRP (Luca, 29 dic 2026): il riquadro è la copertina del tuo video, come starebbe nell'app */
+.pro {
+  margin: 34px 0;
+}
+.pro h2 {
+  font-size: 22px;
+  margin: 0 0 14px;
+}
+.prk {
+  overflow: hidden;
+  border-radius: 18px;
+  background: #0b0b0c;
+}
+.prc {
+  position: relative;
+  aspect-ratio: 16/9;
+  display: flex;
+  align-items: flex-end;
+  padding: 20px;
+  overflow: hidden;
+  background: var(--y);
+  color: var(--k);
+}
+.prc span {
+  font-weight: 900;
+  font-stretch: 118%;
+  font-size: clamp(32px, 10vw, 54px);
+  line-height: 0.98;
+  letter-spacing: -1px;
+}
+.prc img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.prd {
+  padding: 18px 20px 22px;
+}
+.prd p {
+  margin: 12px 0 0;
+  text-wrap: balance;
+  font-size: 14px;
+  line-height: 1.4;
+  color: #c9c9cf;
+}
+.prd p.prt {
+  margin: 0 0 16px;
+  font-size: 17px;
+  font-weight: 600;
+  color: #fff;
+}
+.prd p a {
+  color: #fff;
+}
+#prm:empty {
+  display: none;
+}
+#prm.ok {
+  font-size: 18px;
+  font-weight: 800;
+  color: var(--y);
+}
+#prf label {
+  display: block;
+  margin-top: 12px;
+  font-size: 14px;
+  font-weight: 700;
+}
+#prf input,
+.pry input,
+.pry select {
+  display: block;
+  width: 100%;
+  height: 52px;
+  margin-top: 6px;
+  padding: 0 14px;
+  border: 1px solid rgba(255, 255, 255, 0.42);
+  border-radius: 8px;
+  background: #1c1c1f;
+  color: #fff;
+  font-size: 16px;
+  font-weight: 600;
+  outline: 0;
+}
+#prf #prl {
+  margin-top: 0;
+}
+#prf input:focus,
+.pry input:focus,
+.pry select:focus {
+  border-color: #fff;
+  box-shadow: 0 0 0 1px #fff;
+}
+#prf input::placeholder {
+  color: #b9b9c0;
+  font-weight: 500;
+  opacity: 1;
+}
+#prf .btn,
+#pre .btn,
+#prq {
+  width: 100%;
+  margin-top: 14px;
+  border-radius: 8px;
+}
+#prf .btn {
+  height: 54px;
+  font-size: 17px;
+  background: var(--y);
+  color: var(--k);
+}
+.prx {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  margin-top: 14px;
+}
+.prx img {
+  flex: none;
+  width: 104px;
+  aspect-ratio: 16/9;
+  object-fit: cover;
+  border-radius: 6px;
+}
+.prx div {
+  min-width: 0;
+}
+.prx b,
+.prx span {
+  display: block;
+  overflow-wrap: anywhere;
+}
+.prx span {
+  margin-top: 2px;
+  font-size: 14px;
+  color: #c9c9cf;
+}
+.prx span.si {
+  font-weight: 700;
+  color: var(--y);
+}
+.pry {
+  padding: 0 0 22px;
+  margin-bottom: 22px;
+  border-bottom: 1px solid var(--line);
+}
+.pry p {
+  margin: 10px 0 0;
+  font-size: 14px;
+  color: var(--mut);
+}
+.pry .prer {
+  color: #ff8a7d;
+}
+.pry .prer:empty {
+  display: none;
+}
+.prp {
+  display: block;
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16/9;
+  padding: 0;
+  border: 0;
+  border-radius: 10px;
+  overflow: hidden;
+  background: #000;
+}
+.prp img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+button.prp::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  width: 0;
+  height: 0;
+  border: solid transparent;
+  border-width: 18px 0 18px 30px;
+  border-left-color: #fff;
+  filter: drop-shadow(0 0 10px rgba(0, 0, 0, 0.7));
+}
+#prz h3 {
+  margin: 26px 0 0;
+}
+.prdue {
+  display: flex;
+  gap: 10px;
+  margin-top: 14px;
+}
+.prdue .btn:first-child {
+  flex: 1;
+  background: var(--y);
+  color: var(--k);
+}
+@media (min-width: 700px) {
+  .pro h2 {
+    font-size: 25px;
+  }
+  .prk {
+    display: grid;
+    grid-template-columns: 1.15fr 1fr;
+    align-items: center;
+  }
+  .prc {
+    height: 100%;
+    min-height: 340px;
+    aspect-ratio: auto;
+  }
+  .prd {
+    padding: 28px 36px;
+  }
+}

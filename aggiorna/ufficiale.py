@@ -62,7 +62,9 @@ def video(ids):
             m = re.fullmatch(r"P(?:(\d+)D)?T?(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?", c.get("duration", ""))
             sec = sum(int(a or 0) * b for a, b in zip(m.groups(), (86400, 3600, 60, 1))) if m else 0
             z = c.get("regionRestriction", {})
-            o[x["id"]] = dict(sec=sec, durata=f"{sec // 3600}:{sec % 3600 // 60:02d}:{sec % 60:02d}" if sec >= 3600 else f"{sec // 60}:{sec % 60:02d}",
+            s = x["snippet"]
+            o[x["id"]] = dict(titolo=s["title"], nome=s.get("channelTitle", ""), desc=s.get("description", ""),
+                              quando=datetime.datetime.fromisoformat(s["publishedAt"]).astimezone(ROMA), sec=sec, durata=f"{sec // 3600}:{sec % 3600 // 60:02d}:{sec % 60:02d}" if sec >= 3600 else f"{sec // 60}:{sec % 60:02d}",
                               mi=int(n.get("likeCount", 0)), v=int(n.get("viewCount", 0)),
                               attesa=x["snippet"].get("liveBroadcastContent", "none") != "none",   # première o diretta non ancora finita
                               ok=st.get("embeddable", False) and st.get("privacyStatus") != "private"

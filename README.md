@@ -24,6 +24,8 @@ Su **Firebase** (progetto `jerks-app`), mai su GitHub. Accesso con Google, dati 
 | `board` | Chi droppa di più |
 | `avvisi/{uid}` | Avvisi accesi, città, telefoni |
 | `proposte`, `reports` | Cassetta dei suggerimenti, segnalazioni |
+| `candidati` | "Proponiti a DRP": video mandati dagli artisti, in attesa, accettati o no |
+| `accettati` | I video accettati, senza dati di chi li ha mandati. Pubblica: la legge `proposti.py` |
 | `stato`, `pubblico` | Servizio: chiave degli avvisi (segreta) e chiave pubblica |
 
 Chi può leggere e scrivere cosa lo decide [`firestore.rules`](firestore.rules). Il file nel repo è una copia: dopo una modifica va pubblicato dalla console di Firebase. La configurazione Firebase che si legge nella pagina è pubblica per natura, non è una chiave.
@@ -93,6 +95,7 @@ I pesi sono tutti in cima a [`gusti.js`](gusti.js), in `PESI`. L'ispirazione è 
 | `youtube.py`, `titoli.py`, `comune.py` | Feed di YouTube, lettura dei titoli, pezzi condivisi |
 | `ufficiale.py` | YouTube Data API con un permesso temporaneo di Google, senza chiavi. Il permesso vale solo per `aggiorna.yml` su `main`: **non rinominare il file**. Fa anche da riserva quando YouTube non dà i feed ai computer di GitHub. Se manca si usano solo i feed |
 | `concerti.py`, `link.py`, `tour.py`, `avvisi.py`, `amano.py` | Uno per lavoro |
+| `proposti.py` | "Proponiti a DRP": mette nell'app i video accettati da Luca e scrive in `proposti.json` com'è andata |
 | `versione.py` | Alza la versione dell'app, rifà `catalogo.json` e le impronte dei file: dal telefono si riscarica solo quello che è cambiato |
 | `salva.sh` | Commit su `main` e pubblicazione, usato dai workflow |
 | `canali.json`, `salta.json` | Artisti seguiti, video da non far rientrare |

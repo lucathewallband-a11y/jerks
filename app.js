@@ -5428,6 +5428,90 @@
     if (window.zapSug) window.zapSug();
     else $("sgm").textContent = "Non c'è rete. Riprova tra poco.";
   });
+  /* Proponiti a DRP (Luca, 29 dic 2026): chi fa musica incolla il link del suo video, Luca decide se entra. Invio, elenco e scelte stanno in account.js (window.zapPro); qui il modulo e l'anteprima della copertina. */
+  let prV = "",
+    prScritto = false;
+  const prM = (t, ok) => {
+      $("prm").textContent = t;
+      $("prm").classList.toggle("ok", !!ok);
+    },
+    prVuoto = () => {
+      prV = "";
+      prScritto = false;
+      $("prf").reset();
+      $("prn").hidden = true;
+      $("prc").innerHTML = "<span>Il prossimo<br>sei tu?</span>";
+    };
+  /* "Artista - Titolo (Official Video)" -> [artista, titolo]; senza trattino il nome è quello del canale */
+  const prLegge = (t, canale) => {
+    const pulito = t.replace(/\s*[([][^)\]]*(official|ufficiale|video|audio|visual|lyric|prod|remaster|\b4k\b|\bhd\b)[^)\]]*[)\]]/gi, "").trim(),
+      p = pulito.split(/\s+[-–—|]\s+/);
+    return p.length > 1 ? [p[0], p[1]] : [canale.replace(/\s*(- Topic|VEVO|Official|Ufficiale)\s*$/i, ""), pulito];
+  };
+  const prGuarda = async () => {
+    const s = $("prl").value.trim(),
+      v = mgYt(s);
+    if (v === prV && v) return true;
+    prM("");
+    if (!v) {
+      prV = "";
+      $("prn").hidden = true;
+      $("prc").innerHTML = "<span>Il prossimo<br>sei tu?</span>";
+      if (s.length > 15) prM("Questo non è il link di un video YouTube.");
+      return false;
+    }
+    if (!(await mgC2(v))) {
+      if (mgYt($("prl").value) === v) prM("Questo video non si trova.");
+      return false;
+    }
+    if (mgYt($("prl").value) !== v) return false;
+    prV = v;
+    $("prc").innerHTML = `<img alt="" src="https://i.ytimg.com/vi/${v}/hqdefault.jpg">`;
+    $("prn").hidden = false;
+    try {
+      const r = await (await fetch("https://www.youtube.com/oembed?format=json&url=https://www.youtube.com/watch?v=" + v)).json();
+      if (prV === v && !prScritto) {
+        const [a, b] = prLegge(r.title || "", r.author_name || "");
+        $("pra").value = a.slice(0, 60);
+        $("prb").value = b.slice(0, 80);
+      }
+    } catch (_) {}
+    return true;
+  };
+  window.zapProVuoto = prVuoto;
+  $("prl").addEventListener("input", prGuarda);
+  /* Lasciando il campo la barra in basso ricompare proprio sopra al tasto e il tocco andrebbe perso: il campo resta attivo fino all'invio */
+  $("prs").addEventListener("mousedown", e => e.preventDefault());
+  $("prn").addEventListener("input", () => {
+    prScritto = true;
+  });
+  $("prf").addEventListener("submit", async e => {
+    e.preventDefault();
+    if (!$("prl").value.trim()) {
+      prM("Incolla il link del tuo video.");
+      return $("prl").focus();
+    }
+    const prima = prV;
+    if (!(await prGuarda())) {
+      if (!$("prm").textContent) prM("Questo non è il link di un video YouTube.");
+      return;
+    }
+    /* invio premuto appena incollato il link: prima si controllano nome e titolo */
+    if (prima !== prV) return $("pra").focus();
+    const [a, b] = ["pra", "prb"].map(k => $(k).value.trim().replace(/\s+/g, " "));
+    if (a.length < 2) {
+      prM("Manca il tuo nome.");
+      return $("pra").focus();
+    }
+    if (!b) {
+      prM("Manca il titolo.");
+      return $("prb").focus();
+    }
+    if (byId(prV)) return prM("Questo video è già su DRP.");
+    if (!window.zapPro) return prM("Non c'è rete. Riprova tra poco.");
+    if (document.activeElement) document.activeElement.blur();
+    if ((await window.zapPro.manda({ v: prV, a, b })) === "ok") prVuoto();
+  });
   /* Droppino, la goccia assistente: sta in goccia.js e goccia.css e si carica a Home già pronta. Qui le si passano solo i dati. Parte SOLO dal tasto #gcon in Home. */
   document.getElementById("gcon").addEventListener("click", () => {
     if (!window.zapGoccia) window.DRPA = 1;
