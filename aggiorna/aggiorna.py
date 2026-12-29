@@ -213,8 +213,6 @@ def main():
     if riserva:
         ore_fa = lambda h: (adesso - datetime.timedelta(hours=h)).replace(tzinfo=None).isoformat(timespec="minutes")
         if not ufficiale.attivo() or M.get("riserva", "") > ore_fa(RISERVA):
-            if max(M.get("riserva", ""), M.get("feed", "")) < ore_fa(24):
-                sys.exit("YouTube non dà i feed da un giorno intero: va guardato")
             return print("::warning::YouTube non dà i feed dei canali: ci riprova il prossimo lancio")
         def di_riserva(c):
             try:

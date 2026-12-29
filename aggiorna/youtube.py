@@ -1,5 +1,5 @@
 # Tutto quello che si chiede a YouTube, senza chiavi e senza leggere le pagine: feed pubblici, incorporamento (oembed) e fotogrammi.
-import datetime, io, urllib.error, urllib.request
+import datetime, http.client, io, urllib.error, urllib.request
 import xml.etree.ElementTree as X
 
 from comune import ROMA
@@ -18,6 +18,9 @@ def apri(u, prove=3):
         except OSError:
             if k == prove - 1:
                 raise
+        except http.client.HTTPException as e:   # risposta arrivata a metà
+            if k == prove - 1:
+                raise OSError(repr(e)) from None
 
 
 def feed(canale, elenco=""):
