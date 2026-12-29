@@ -1708,6 +1708,12 @@
     }
     if (/chi ha piu (gold|cart)/.test(n)) return { t: "I più svegli in circolazione.", fai: () => casa("scout"), min: 1, tac: 4500 };
     if (
+      /\b(proponiti|propormi|mi propongo|candidar|(sono|faccio) (un |una )?(artista|cantante|rapper|musicista|musica|band)|(mio|nostro|nostra|mia) (video|pezzo|brano|canzone|singolo|musica|band)( su| in| sull|$)|(entrare|stare|finire|esserci) (su|in) (drp|drop))\b/.test(
+        n
+      )
+    )
+      return { t: "Fai musica? Incolla qui il tuo video.", fai: () => casa("pro"), min: 1, tac: 4500 };
+    if (
       /cassett|suggeriment|propo(rre|rvi|ngo|sta di un)|(suggerir|segnalar|consigliar)(e|vi) (un |una )?(artist|cantant|band|grupp|nom)/.test(
         n
       )

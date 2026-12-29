@@ -932,6 +932,231 @@ if (!FB) {
     $("sgl").hidden = false;
     sgLeggi();
   });
+  // Proponiti a DRP (Luca, 29 dic 2026): "candidati/{utente_AAAA-MM-GG_1..3}" = {u,v,a,b,s,t}, v = id YouTube, a = artista, b = titolo, s 0 = da guardare, 1 = sì, 2 = no.
+  // Il sì di FOND scrive anche "accettati/{v}" = {a,b,g,t}, che è pubblico e senza nomi di utenti: lo legge aggiorna/proposti.py, che mette il video nell'app da solo.
+  // Com'è andata a finire sta in aggiorna/proposti.json = {v: [t, motivo]}, motivo vuoto = è entrato.
+  const prK = "jerks-pro",
+    prGen = ["Pop", "Rap", "Indie", "Rock", "Pop-Punk", "Cantautori", "Dance", "Indietano"];
+  let prO = false;
+  const prM = (t, ok) => {
+      $("prm").textContent = t;
+      $("prm").classList.toggle("ok", !!ok);
+    },
+    prEl = (tag, cls, txt) => {
+      const e = document.createElement(tag);
+      if (cls) e.className = cls;
+      if (txt != null) e.textContent = txt;
+      return e;
+    },
+    prEsiti = async () => {
+      try {
+        return await (await fetch("aggiorna/proposti.json?t=" + Date.now(), { cache: "no-store" })).json();
+      } catch (_) {
+        return {};
+      }
+    },
+    prSec = x => (x.t && x.t.seconds) || 9e12,
+    prSu = v => !!window.DRPX.byId(v),
+    prStato = (x, E) =>
+      x.s === 2
+        ? "Stavolta no"
+        : !x.s
+          ? "La stiamo guardando"
+          : prSu(x.v)
+            ? "È su DRP"
+            : E[x.v] && E[x.v][1]
+              ? "Non è entrato: " + E[x.v][1]
+              : "Accettato, sta entrando",
+    prFoto = v => {
+      const i = prEl("img");
+      i.alt = "";
+      i.loading = "lazy";
+      i.src = `https://i.ytimg.com/vi/${v}/mqdefault.jpg`;
+      return i;
+    };
+  window.zapPro = {
+    manda: async o => {
+      if (prO) return;
+      if (!me) {
+        try {
+          sessionStorage.setItem(prK, JSON.stringify([o, Date.now()]));
+        } catch (_) {}
+        $("prs").hidden = true;
+        $("pre").hidden = false;
+        prM("");
+        return;
+      }
+      prO = true;
+      $("prs").disabled = true;
+      prM("Mando…");
+      const u = me.uid;
+      let esito = "";
+      try {
+        const mie = await getDocs(query(collection(db, "candidati"), where("u", "==", u), limit(200)));
+        if (mie.docs.some(d => d.data().v === o.v)) prM("Questo video ce l'hai già mandato.");
+        else {
+          const g = new Date().toISOString().slice(0, 10),
+            presi = new Set(mie.docs.map(d => d.id)),
+            id = [1, 2, 3].map(i => u + "_" + g + "_" + i).find(i => !presi.has(i));
+          if (!id) prM("Per oggi basta così. Torna domani.");
+          else {
+            await setDoc(doc(db, "candidati", id), { u, v: o.v, a: o.a, b: o.b, s: 0, t: serverTimestamp() });
+            esito = "ok";
+            prM("Ricevuto! Ora tocca a noi.", 1);
+            prMie();
+            if (u === FOND) prLeggi();
+          }
+        }
+      } catch (e) {
+        console.warn("jerks pro", e);
+        prM("Non è partito. Riprova.");
+      }
+      prO = false;
+      $("prs").disabled = false;
+      return esito;
+    }
+  };
+  $("prg").addEventListener("click", () => $("gin").click());
+  // Sotto al modulo: com'è messo quello che hai mandato
+  const prMie = async () => {
+    const u = me && me.uid;
+    if (!u) return;
+    try {
+      const q = await getDocs(query(collection(db, "candidati"), where("u", "==", u), limit(200))),
+        L = q.docs.map(d => d.data()).sort((a, b) => prSec(b) - prSec(a)),
+        E = L.some(x => x.s === 1 && !prSu(x.v)) ? await prEsiti() : {};
+      if (!me || me.uid !== u) return;
+      $("pri").replaceChildren(
+        ...L.slice(0, 3).map(x => {
+          const r = prEl("div", "prx"),
+            t = prEl("div");
+          t.append(prEl("b", "", x.b), prEl("span", x.s === 1 && prSu(x.v) ? "si" : "", prStato(x, E)));
+          r.append(prFoto(x.v), t);
+          return r;
+        })
+      );
+    } catch (e) {
+      console.warn("jerks pro", e);
+    }
+  };
+  // Solo FOND: guarda, corregge nome e titolo, sceglie il genere e decide
+  const prLeggi = async () => {
+    const Z = $("prz");
+    try {
+      const [q, E] = await Promise.all([getDocs(query(collection(db, "candidati"), orderBy("t", "desc"), limit(300))), prEsiti()]);
+      if (!me || me.uid !== FOND) return;
+      const L = q.docs.map(d => ({ ref: d.ref, ...d.data() })),
+        N = L.filter(x => !x.s),
+        F = L.filter(x => x.s).slice(0, 30);
+      $("prq").textContent = "Guarda chi si propone" + (N.length ? " (" + N.length + ")" : "");
+      Z.replaceChildren(...(N.length ? N.map(prCarta) : [prEl("p", "empty", "Nessuno da guardare.")]));
+      if (F.length) Z.append(prEl("h3", "", "Già decisi"));
+      F.forEach(x => {
+        const r = prEl("div", "prx"),
+          t = prEl("div");
+        t.append(
+          prEl("b", "", x.a + " - " + x.b),
+          prEl("span", x.s === 1 && prSu(x.v) ? "si" : "", x.s === 2 ? "Hai detto no" : prStato(x, E))
+        );
+        r.append(prFoto(x.v), t);
+        Z.append(r);
+      });
+    } catch (e) {
+      console.warn("jerks pro", e);
+      Z.replaceChildren(prEl("p", "empty", "Non si leggono. Riprova tra poco."));
+    }
+  };
+  const prCarta = x => {
+    const r = prEl("div", "pry"),
+      f = prEl("button", "prp"),
+      a = prEl("input"),
+      b = prEl("input"),
+      g = prEl("select"),
+      chi = prEl("p", "", ago(x.t)),
+      m = prEl("p", "prer"),
+      si = prEl("button", "btn", "Mettilo su DRP"),
+      no = prEl("button", "btn k", "No"),
+      due = prEl("div", "prdue");
+    f.type = si.type = no.type = "button";
+    f.setAttribute("aria-label", "Guarda il video");
+    f.append(prFoto(x.v));
+    f.addEventListener("click", () => {
+      const i = prEl("iframe", "prp");
+      i.src = `https://www.youtube-nocookie.com/embed/${x.v}?autoplay=1&playsinline=1`;
+      i.allow = "autoplay; encrypted-media; fullscreen";
+      i.title = "Video";
+      f.replaceWith(i);
+    });
+    a.value = x.a;
+    b.value = x.b;
+    a.maxLength = 60;
+    b.maxLength = 80;
+    a.setAttribute("aria-label", "Artista");
+    b.setAttribute("aria-label", "Titolo");
+    g.setAttribute("aria-label", "Genere");
+    g.append(new Option("Scegli il genere", ""), ...prGen.map(k => new Option(k === "Indietano" ? "Lava Music" : k, k)));
+    avOf(x.u).then(p => {
+      chi.textContent = "Da " + ((p && p.n) || "Drop") + " · " + ago(x.t);
+    });
+    const decidi = async s => {
+      const A = a.value.trim().replace(/\s+/g, " "),
+        B = b.value.trim().replace(/\s+/g, " ");
+      if (s === 1 && (A.length < 2 || !B)) return (m.textContent = "Servono nome e titolo.");
+      if (s === 1 && !g.value) {
+        m.textContent = "Scegli prima il genere.";
+        return g.focus();
+      }
+      si.disabled = no.disabled = true;
+      m.textContent = "";
+      try {
+        const w = writeBatch(db);
+        w.update(x.ref, { s });
+        if (s === 1) w.set(doc(db, "accettati", x.v), { a: A, b: B, g: g.value, t: serverTimestamp() });
+        await w.commit();
+        prLeggi();
+        prMie();
+      } catch (e) {
+        console.warn("jerks pro", e);
+        m.textContent = "Non è andata. Riprova.";
+        si.disabled = no.disabled = false;
+      }
+    };
+    si.addEventListener("click", () => decidi(1));
+    no.addEventListener("click", () => decidi(2));
+    due.append(si, no);
+    r.append(f, a, b, g, chi, m, due);
+    return r;
+  };
+  // Chiusa la finestra, il video che si stava guardando si ferma
+  new MutationObserver(() => {
+    if ($("prw").hidden) for (const i of $("prz").querySelectorAll("iframe")) i.remove();
+  }).observe($("prw"), { attributes: true, attributeFilter: ["hidden"] });
+  $("prq").addEventListener("click", () => {
+    $("prw").hidden = false;
+    prLeggi();
+  });
+  const prEntra = u => {
+    $("pre").hidden = true;
+    $("prs").hidden = false;
+    $("prq").hidden = !u || u.uid !== FOND;
+    $("pri").replaceChildren();
+    if (!u) {
+      $("prz").replaceChildren();
+      $("prw").hidden = true;
+      return;
+    }
+    prMie();
+    if (u.uid === FOND) prLeggi();
+    let p = null;
+    try {
+      p = JSON.parse(sessionStorage.getItem(prK));
+      sessionStorage.removeItem(prK);
+    } catch (_) {}
+    if (!Array.isArray(p) || Date.now() - p[1] > 6e5) return;
+    window.zapPro.manda(p[0]).then(ok => {
+      if (ok === "ok") window.zapProVuoto();
+    });
+  };
   // Drop Magazine, "Invia il tuo articolo": "articoli/{utente_AAAA-MM-GG_1..3}" = {u,n,v,p,z,c,a,i,x,s,t}. s 0 = in redazione, 1 = online (lo mette solo FOND). Quelli online li legge chiunque, gli altri solo chi li ha scritti e FOND. Se le regole Firestore non ci sono ancora, non si vede niente e l'invio dice di riprovare.
   let arT = 0;
   const arL = q =>
@@ -1508,6 +1733,7 @@ if (!FB) {
     window.zapOspite = !u;
     if (u) $("inv").hidden = true;
     sgEntra(u);
+    prEntra(u);
     window.DRPM && window.DRPM.entrato();
     soEntra(u);
     avEntra(u);

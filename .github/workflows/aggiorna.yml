@@ -40,6 +40,9 @@ jobs:
       - run: python3 -m venv /tmp/py && /tmp/py/bin/pip install -q pillow==12.0.0
       - name: Musica nuova, mi piace e link da condividere
         run: aggiorna/salva.sh "Link da condividere aggiornati" "/tmp/py/bin/python -B aggiorna/aggiorna.py" "/tmp/py/bin/python -B aggiorna/link.py"
+      - name: Video accettati da Proponiti a DRP
+        if: always()
+        run: aggiorna/salva.sh "Proposte accettate" "/tmp/py/bin/python -B aggiorna/proposti.py" "/tmp/py/bin/python -B aggiorna/link.py"
       - name: Concerti
         if: always()   # uno sbaglio nella musica non deve fermare i concerti, e viceversa
         run: aggiorna/salva.sh "Concerti aggiornati" "python3 -B aggiorna/concerti.py"
