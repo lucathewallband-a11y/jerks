@@ -420,6 +420,13 @@
       })
     ],
     [
+      /\bcomment(o|i|are|a|ato)\b/,
+      () => ({
+        t: "Sotto ai video, nel DROP col fumetto, negli articoli del Magazine e sulle recensioni dei concerti. Chi ti risponde lo ritrovi nel Diary.",
+        b: [["I tuoi commenti", () => vai("#diary/commenti")]]
+      })
+    ],
+    [
       /(come|cosa|che).*(dropp)|tasto droppa|droppare/,
       () => ({
         t: "Apri DRP e tocca la goccia su un pezzo che ti gasa. Finisce nel tuo drop della settimana, nel Diary.",

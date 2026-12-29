@@ -240,6 +240,68 @@ service cloud.firestore {
       allow delete: if capo() || mio(resource.data.u);
     }
 
+    // Commenti: una riga per commento. k = sotto a cosa sta (v:VIDEO, m:ARTICOLO, c:RECENSIONE di "I vostri concerti"), x = testo, r = il commento
+    // a cui risponde, a = a chi è diretto (chi viene risposto, o chi ha scritto la recensione o l'articolo). L'id comincia col tempo al
+    // contrario, così i primi letti sono i più nuovi. Niente link, niente modifiche. Li legge chi ha fatto l'accesso; li toglie chi li ha scritti o l'account di DRP.
+    match /commenti/{id} {
+      function capo() { return mio('sOysWpSYUITi2WzErwbY1SjX8lC3'); }
+      function commentoOk(d) {
+        return d.keys().hasOnly(['u', 'k', 'x', 't', 'r', 'a']) && d.keys().hasAll(['u', 'k', 'x', 't'])
+          && mio(d.u) && d.t == request.time
+          && id.matches('[0-9]{13}-[a-z0-9]{8}')
+          && math.abs(9999999999999 - int(id[0:13]) - request.time.toMillis()) < 86400000
+          && d.x is string && d.x.size() <= 300 && d.x.matches('(?s).*[^\\s].*') && !d.x.matches('(?is).*(https?:|www[.]).*')
+          && d.k is string && d.k.size() <= 90;
+      }
+      // a chi arriva: a se stessi niente, a chi ti ha bloccato non si scrive
+      function diretto(d, chi) {
+        return chi == d.u ? !('a' in d)
+          : d.a == chi && !exists(/databases/$(database)/documents/blocchi/$(chi + '_' + d.u));
+      }
+      function risposta(d) {
+        let p = get(/databases/$(database)/documents/commenti/$(d.r)).data;
+        return p.k == d.k && diretto(d, p.u);
+      }
+      function recensione(d) {
+        let p = get(/databases/$(database)/documents/vostri/$(d.k[2:])).data;
+        return 'v' in p && diretto(d, p.u);
+      }
+      function articolo(d) {
+        let p = get(/databases/$(database)/documents/articoli/$(d.k[4:])).data;
+        return p.s == 1 && diretto(d, p.u);
+      }
+      function posto(d) {
+        return 'r' in d ? d.r is string && d.r.matches('[0-9]{13}-[a-z0-9]{8}') && risposta(d)
+          : d.k.matches('c:[A-Za-z0-9_-]+') ? recensione(d)
+          : d.k.matches('m:u-[A-Za-z0-9_-]+') ? articolo(d)
+          : d.k.matches('v:((tt|dm):)?[A-Za-z0-9_-]{5,25}|m:[a-z0-9-]{1,60}') && !('a' in d);
+      }
+      allow get: if dentro();
+      allow list: if dentro() && request.query.limit <= 300;
+      allow create: if commentoOk(request.resource.data) && posto(request.resource.data)
+        && exists(/databases/$(database)/documents/profiles/$(request.auth.uid))
+        && getAfter(/databases/$(database)/documents/ritmo/$(request.auth.uid)).data.c == id
+        && getAfter(/databases/$(database)/documents/ritmo/$(request.auth.uid)).data.t == request.time;
+      allow delete: if capo() || mio(resource.data.u);
+    }
+
+    // Freno dei commenti: si scrive insieme a ogni commento (c = il suo id). Uno ogni 5 secondi, al massimo 100 al giorno
+    // (i = da quando si conta, q = quanti). l = l'ultima volta che uno ha guardato le risposte ricevute.
+    match /ritmo/{uid} {
+      function scrive(p, n) {
+        return n.keys().hasOnly(['t', 'i', 'q', 'c', 'l']) && n.t == request.time && n.c is string && n.c.size() <= 30
+          && n.get('l', null) == p.get('l', null)
+          && (!('t' in p) || request.time > p.t + duration.value(5, 's'))
+          && ('i' in p && request.time < p.i + duration.value(1, 'd')
+            ? n.i == p.i && n.q == p.q + 1 && n.q <= 100
+            : n.i == request.time && n.q == 1);
+      }
+      function guarda(p, n) { return n.l == request.time && n.diff(p).affectedKeys().hasOnly(['l']); }
+      allow get: if mio(uid);
+      allow create: if mio(uid) && (scrive({}, request.resource.data) || guarda({}, request.resource.data));
+      allow update: if mio(uid) && (scrive(resource.data, request.resource.data) || guarda(resource.data, request.resource.data));
+    }
+
     // Avvisi personali: tipi accesi (u uscite, a amici, c concerti), città e telefoni. Li vede e li cambia solo il proprietario.
     // Li legge anche aggiorna/avvisi.py, che non passa da queste regole. "stato/avvisi" (la chiave segreta) resta vietato a tutti.
     match /avvisi/{uid} {
@@ -255,8 +317,9 @@ service cloud.firestore {
       allow get: if true;
     }
 
-    // Segnalazioni: si mandano, non si leggono dall'app.
+    // Segnalazioni: le manda chi ha fatto l'accesso, le legge e le chiude solo l'account di DRP. Quelle dei commenti hanno u = "k:" + id.
     match /reports/{id} {
+      allow read, delete: if mio('sOysWpSYUITi2WzErwbY1SjX8lC3');
       allow create: if dentro()
         && request.resource.data.keys().hasOnly(['u', 'by', 't'])
         && request.resource.data.u is string && request.resource.data.u.size() <= 64
