@@ -2317,7 +2317,7 @@ body.zapping .wrap svg * {
   gap: 4px 18px;
   align-items: center;
 }
-/* Droppino viene dopo almeno tre sezioni della Home (Luca, 28 dic 2026: "in modo che la gente possa esplorare un minimo l'app"): Top 50, "Artisti più droppati" e "Usciti questa settimana" */
+/* Droppino viene dopo almeno tre sezioni della Home (Luca, 28 dic 2026: "in modo che la gente possa esplorare un minimo l'app"): "Usciti questa settimana", Top 50 e "Artisti più droppati" */
 .gcon {
   position: relative;
   display: block;
