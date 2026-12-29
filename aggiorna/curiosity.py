@@ -12,10 +12,11 @@ import ufficiale
 CANALI = {"UCDtv34ku6ohEd1g8y4TVMJA": "Rosso Live", "UC0Ku9Mx_Q6MYrnrLpv5R-KA": "BSMT", "UCY99TnBJ8xyat2lpeN_hcEA": "Pulp Podcast",
           "UCR34kAAMqN7wVdJ4hoo2qWg": "Poretcast", "UCv-fbonq0Rm1DDJsqUjNMaw": "Non lo faccio x moda", "UCXuc_HVyuWFoWQa1zyyuqJw": "One More Time",
           "UCuNnpwvG5E-hGKM2F-U5YRg": "Radio Deejay", "UC0TFalPRyuOWuOgVgm0Lg9Q": "esse", "UCjV4KvCCX8eFpNroQrSjZyA": "GQ Italia",
-          "UCZuwUdM1Xb8v79woZNHIP3g": "Billboard Italia", "UCpz0Ap0AGy95eIdCCbXBx_g": "Basement Café"}
+          "UCZuwUdM1Xb8v79woZNHIP3g": "Billboard Italia", "UCpz0Ap0AGy95eIdCCbXBx_g": "Basement Café",
+          "UCSAqfESzuGQuQIE-AFwLOpw": "Vanity Fair Italia", "UCfmCGVXfpAMSi4PP8kqWlbA": "Cronache di Spogliatoio"}
 GIORNI = 14      # quanto indietro guarda
 PER_ARTISTA = 2  # un podcast fa anche dieci clip dello stesso ospite: non più di queste al mese
-MASSIMO = 1000   # le più vecchie escono dal fondo
+MASSIMO = 3000   # le più vecchie escono dal fondo
 PESANTE = re.compile(r"\bmort[oaei]\b|\bmorire|lutto|funeral|scompars|addio|suicid|malat|malor|tumor|cancro|ospedal|ricover|operazion|intervento|sta male|dolore|depress|ansia|panico|disturb|"
                      r"aliment|\bdieta|anoress|bulimi|bulliz|bullism|\bpeso\b|corpo|forma fisica|dipenden|drog|cocain|eroina|canna|\bfum[oai]|overdose|terapi|psic[oh]|abort|incint|gravid|"
                      r"figli[oae]?\b|bambin|\bbimb|neonat|minorenn|\bmadre|\bpadre|\bmamm|\bpapà|genitor|nonn[oa]|stupr|violen|abus|molest|denunci|accus|indagat|inchiest|arrest|giustizia|"
@@ -26,7 +27,7 @@ MUSICA = re.compile(r"fuori ora|out now|\bprod\b|official|video ?clip|lyric|cove
                     r"compleanno|come (è nata|nasce)|\bhit\b|sanremo", re.I)
 # Nomi d'arte che sono anche parole o nomi di tutti: da soli in un titolo non provano niente
 OMONIMI = set("the flo piccolo sano occhi settembre ottobre marte quest sala ultimo anthony alessio primogenito napoleone dada fabiana alice gaia clara elisa fede patrizio principe christian "
-              "california danilo side mare luna nina sole venere bianca giorgia emma irene marco laura jack benji".split())
+              "california danilo side mare luna nina sole venere bianca giorgia emma irene marco laura jack benji random mostro motta mille moreno gioia promessa lens tokyo mary antonia".split())
 
 
 def pulito(t, artista):
