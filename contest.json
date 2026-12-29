@@ -1,1 +1,25 @@
-[]
+[
+  {
+    "id": "sotto-palco",
+    "tipo": "contest",
+    "titolo": "Sotto palco",
+    "premio": "La tua storia apre Drop Magazine per una settimana. E il prossimo articolo è su un artista che scegli tu.",
+    "testo": "Il concerto pop punk che racconti ancora, anche a chi non te l'ha chiesto.",
+    "come": [
+      "Scegli una band italiana, pop punk o giù di lì, che hai visto dal vivo.",
+      "Racconta quella sera in 365 caratteri: chi c'era, cosa hai perso, chi ti ha tirato su dal pogo.",
+      "Aggiungi il link di un video della band e manda. Il titolo comincia con \"Sotto palco\"."
+    ],
+    "inizio": "2026-12-29",
+    "giorni": 20,
+    "link": "#magazine/invia",
+    "tasto": "Scrivi la tua",
+    "regole": [
+      "Gratis, da 14 anni in su, con il tuo account DRP. Una storia a testa.",
+      "Sceglie una giuria di tre persone. Niente sorteggio.",
+      "Solo parole tue: niente AI, niente nomi e cognomi di altre persone.",
+      "Chi ha vinto lo trovi qui entro il 24 gennaio, col nickname."
+    ],
+    "regolamento": "regolamento.html"
+  }
+]

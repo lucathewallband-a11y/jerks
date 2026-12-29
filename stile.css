@@ -8046,3 +8046,11 @@ button.prp::after {
     height: 104px;
   }
 }
+.ctr {
+  display: block;
+  margin-top: 8px;
+  padding: 8px 0;
+  color: var(--ink);
+  font-size: 15px;
+  font-weight: 650;
+}
