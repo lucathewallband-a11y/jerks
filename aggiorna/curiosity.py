@@ -15,7 +15,7 @@ CANALI = {"UCDtv34ku6ohEd1g8y4TVMJA": "Rosso Live", "UC0Ku9Mx_Q6MYrnrLpv5R-KA": 
           "UCZuwUdM1Xb8v79woZNHIP3g": "Billboard Italia", "UCpz0Ap0AGy95eIdCCbXBx_g": "Basement Café"}
 GIORNI = 14      # quanto indietro guarda
 PER_ARTISTA = 2  # un podcast fa anche dieci clip dello stesso ospite: non più di queste al mese
-MASSIMO = 400    # le più vecchie escono dal fondo
+MASSIMO = 1000   # le più vecchie escono dal fondo
 PESANTE = re.compile(r"\bmort[oaei]\b|\bmorire|lutto|funeral|scompars|addio|suicid|malat|malor|tumor|cancro|ospedal|ricover|operazion|intervento|sta male|dolore|depress|ansia|panico|disturb|"
                      r"aliment|\bdieta|anoress|bulimi|bulliz|bullism|\bpeso\b|corpo|forma fisica|dipenden|drog|cocain|eroina|canna|\bfum[oai]|overdose|terapi|psic[oh]|abort|incint|gravid|"
                      r"figli[oae]?\b|bambin|\bbimb|neonat|minorenn|\bmadre|\bpadre|\bmamm|\bpapà|genitor|nonn[oa]|stupr|violen|abus|molest|denunci|accus|indagat|inchiest|arrest|giustizia|"

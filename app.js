@@ -3200,6 +3200,11 @@
   $("cuvi").addEventListener("click", () => cuApri(cuK - 1));
   $("cuvo").addEventListener("click", () => cuApri(cuK + 1));
   addEventListener("hashchange", cuVia);
+  /* la pagina si disegna solo quando si apre: in Home non pesa */
+  const cuPag = () => {
+    if (location.hash === "#curiosity-tutte" && !$("cug").firstChild) $("cug").innerHTML = CU.map(cuCard).join("");
+  };
+  addEventListener("hashchange", cuPag);
   addEventListener("keydown", e => {
     if (cuK < 0) return;
     if (e.key === "Escape") cuVia();
@@ -3217,7 +3222,7 @@
         ),
         x => x.artista
       );
-      $("cug").innerHTML = CU.map(cuCard).join("");
+      cuPag();
       $("cur").hidden = CU.length < 4;
       CZ = CU.map(x => {
         const v = [x.id, x.titolo, x.artista, x.data.slice(0, 7), 0, x.largo ? "mv" : "short", "", "", 0, "", "Curiosity", 0];
