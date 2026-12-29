@@ -33,21 +33,20 @@ def attacca(s):
     return norm(s).replace(" ", "")
 
 
-# L'unico elenco degli esclusi è quello dentro app.js (MAI, VIA, SOLOPARLA).
+# L'unico elenco degli esclusi è quello dentro app.js (MAI, VIA).
 def esclusi():
     """-> funzione che dice se in un testo c'è un artista escluso da Luca."""
     codice = testo(CODICE)
     mai = re.search(r'const MAI\s*=\s*new Set\(\s*"([^"]+)"', codice)
     via = re.search(r"const VIA\s*=\s*/(.+?)/i;", codice)
-    parla = re.search(r"SOLOPARLA\s*=\s*/(.+?)/i", codice)
-    if not (mai and via and parla) or len(mai[1].split("|")) < 50:
+    if not (mai and via) or len(mai[1].split("|")) < 50:
         sys.exit(f"Non trovo gli artisti esclusi in {CODICE}: non aggiungo niente")
     nomi = mai[1].split("|")
-    rx = [re.compile(via[1], re.I), re.compile(parla[1], re.I)]
+    rx = re.compile(via[1], re.I)
 
     def controlla(s):
         t = " " + re.sub(r"emma nolde|mina vagante", "", norm(s)) + " "
-        return any(r.search(s) for r in rx) or any(f" {n} " in t for n in nomi)
+        return bool(rx.search(s)) or any(f" {n} " in t for n in nomi)
     return controlla
 
 

@@ -182,7 +182,7 @@
   const VIA = /sal da vinci|gigi d.?alessio|brancale|bambole di pezza|santa ?marea|\brob\b|\blevante\b|margherita vicario|la ni[ñn]a\b/i;
   /* Mai più, duetti compresi (Luca, 27 dic 2026). Nome esatto: "Emma" esce, "Emma Nolde" resta. Lo leggono anche gli script in aggiorna/ */
   const MAI = new Set(
-      "achille lauro|aiello|alborosie|alessio bernabei|annalisa|baby k|bella espo|biagio antonacci|clementino|cosmo|cristiano malgioglio|delia|dj gruff|dolcenera|elettra lamborghini|emma|emma marrone|enzo avitabile|ermal meta|fabri fibra|francesco gabbani|gabbani|francesco renga|renga|gianna nannini|gio evan|giordana angi|giorgia|giusy ferreri|ivana spagna|spagna|ivan granatino|j ax|laura pausini|le vibrazioni|leo gassmann|ligabue|luciano ligabue|lina simons|low low|lowlow|lucariello|luk3|malika ayane|mannarino|marco masini|masini|maria antonietta|mina|mina mazzini|myss keta|miss keta|noemi|nu genea|orietta berti|ornella vanoni|paola iezzi|paola turci|patty pravo|planet funk|raf|rocco hunt|rose villain|subsonica|the kolors|the zen circus|zen circus|tiromancino|tiziano ferro|tommaso paradiso|tropico".split(
+      "achille lauro|aiello|alborosie|alessio bernabei|annalisa|baby k|bella espo|biagio antonacci|clementino|cosmo|cristiano malgioglio|delia|dj gruff|dolcenera|elettra lamborghini|emma|emma marrone|enzo avitabile|ermal meta|fabri fibra|francesco gabbani|fred de palma|fred depalma|gabbani|francesco renga|renga|gianna nannini|gio evan|giordana angi|giorgia|giusy ferreri|ivana spagna|spagna|ivan granatino|j ax|laura pausini|le vibrazioni|leo gassmann|ligabue|luciano ligabue|lina simons|low low|lowlow|lucariello|luk3|malika ayane|mannarino|marco masini|masini|maria antonietta|michele bravi|mina|mina mazzini|myss keta|miss keta|noemi|nu genea|orietta berti|ornella vanoni|paola iezzi|paola turci|patty pravo|planet funk|raf|rocco hunt|rose villain|subsonica|the kolors|the zen circus|zen circus|tiromancino|tiziano ferro|tommaso paradiso|tropico".split(
         "|"
       )
     ),
@@ -276,8 +276,6 @@
     })
     .catch(() => {});
   const CUOREPK = /\bWEL\b|sunset radio|last confidence|cara calma|millefiori|saphe/i;
-  // Questi solo quando parlano (documentari e interviste): niente musica e niente DROP.
-  const SOLOPARLA = /fred de ?palma/i;
   // Questi restano nel resto dell'app ma non escono in DROP.
   const NODROP =
     /annalisa|fedez|\barisa\b|pausini|tiziano ferro|mengoni|\blda\b|achille lauro|tommaso paradiso|amoroso|kolors|\bj-?ax\b|gabbani/i;
@@ -300,8 +298,7 @@
     return (
       VIA.test(t) ||
       maiPiu(x.artista, x.titolo) ||
-      (x.sezione === "short" && NODROP.test(t)) ||
-      (SOLOPARLA.test(t) && x.sezione !== "story" && x.sezione !== "talk")
+      (x.sezione === "short" && NODROP.test(t))
     );
   };
   /* "eta": true nei dati = eccezione di Luca ai 48 anni, solo per quel pezzo (Phantom con 50 Cent, 28 dic 2026) */ const vecchio = x =>
@@ -3040,7 +3037,7 @@
     const o = new Date(),
       oggi = o.getFullYear() + "-" + String(o.getMonth() + 1).padStart(2, "0") + "-" + String(o.getDate()).padStart(2, "0");
     CNA = CNT.L.map(a => ({ ...a, s: cnS(a.artista), date: a.date.filter(d => d.g >= oggi) })).filter(
-      a => a.date.length && !FUORI.test(a.artista) && !SOLOPARLA.test(a.artista) && !over48(a.artista)
+      a => a.date.length && !FUORI.test(a.artista) && !over48(a.artista)
     );
     CNA.forEach(a => (a.date = a.date.map(d => ({ ...d, a }))));
     voNomi.clear();
