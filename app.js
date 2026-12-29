@@ -5222,6 +5222,10 @@
       }
     },
     /* quelle da regalare: tutte, coi doppioni segnati */
+    /* una carta d'esempio, fronte: la gira Droppino (goccia.js) */ una: () => {
+      const p = posti()[0];
+      return p ? oroH({ ...daV(p[1], ""), a: p[0] }, 0) : "";
+    },
     scelta: (t, ha) => {
       const n = s => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim(),
         q = n(t);
