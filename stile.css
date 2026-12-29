@@ -8400,3 +8400,40 @@ button.prp::after {
     padding: 28px 34px;
   }
 }
+/* Il contest dentro al racconto del concerto */
+.krq {
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px solid rgba(255, 255, 255, 0.14);
+}
+.krq label {
+  display: flex;
+  gap: 12px;
+  margin-bottom: 14px;
+  font-size: 15px;
+  line-height: 1.45;
+}
+.krq [type="checkbox"] {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  margin: 0;
+  accent-color: #ff4f9a;
+}
+.krq label span {
+  font-size: 15px;
+  color: var(--ink);
+}
+.krq a {
+  color: inherit;
+  text-decoration: underline;
+}
+.krq > b,
+.krq > small {
+  display: block;
+  margin: 0 0 6px;
+  text-align: left;
+}
+.krq [role="status"]:empty {
+  display: none;
+}

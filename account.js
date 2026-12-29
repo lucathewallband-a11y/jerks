@@ -1195,6 +1195,15 @@ if (!FB) {
     tutti: () => arQ(),
     pubblica: id => arV(updateDoc(doc(db, "articoli", id), { s: 1 })),
     togli: id => arV(deleteDoc(doc(db, "articoli", id))),
+    // quanto è attivo chi partecipa a un contest: Gold Drop messi e droppati della settimana (li legge già chi ha fatto l'accesso)
+    attivo: async u => {
+      try {
+        const [G, p] = await Promise.all([getDocs(query(collection(db, "gold"), where("u", "==", u))), avOf(u)]);
+        return { g: G.docs.reduce((n, d) => n + d.data().v.length, 0), d: ((p && p.dr) || []).length };
+      } catch (_) {
+        return null;
+      }
+    },
     invia: async o => {
       const u = me.uid,
         g = new Date().toISOString().slice(0, 10);
