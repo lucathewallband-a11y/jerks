@@ -108,14 +108,14 @@ def giro_totale(D, M, oggi, ora):
         if not yt[i]["durata"] and yt[i]["sezione"] != "short" and n["sec"]:
             yt[i]["durata"] = n["durata"]
     print(f"GIRO TOTALE: {len(T)} video riletti, {len(persi)} non si vedono più")
-    return {"data": oggi, "visti": oggi, "feed": ora, "mi": {i: n["mi"] for i, n in T.items() if n["mi"]},
+    return {"data": oggi, "totale": ora, "visti": oggi, "feed": ora, "mi": {i: n["mi"] for i, n in T.items() if n["mi"]},
             "v": {i: n["v"] for i, n in T.items() if n["v"]}}, True, [yt[i] for i in persi]
 
 
 def aggiorna_numeri(D, M, adesso, letti, subito):
     """Ogni 6 ore i mi piace dei brani recenti, dai feed. Una volta al giorno il giro totale."""
     oggi, ora = adesso.date().isoformat(), adesso.replace(tzinfo=None).isoformat(timespec="minutes")
-    tocca = M.get("data", "") < oggi and f"{adesso:%H:%M}" >= GIRO_TOTALE
+    tocca = M.get("totale", "") < f"{oggi}T{GIRO_TOTALE}" <= ora   # un lancio a mano la mattina non salta quello delle 15:14
     if ufficiale.attivo() and (tocca or os.environ.get("TOTALE_ADESSO")):
         try:
             return giro_totale(D, M, oggi, ora)
