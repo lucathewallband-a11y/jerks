@@ -3822,12 +3822,11 @@ nav.tab a.on .gr {
   align-items: center;
   gap: 14px;
   padding: calc(10px + var(--sat)) 16px 10px;
+  /* fondo pieno per tutte le pagine: chi lo vuole diverso (Magazine, pagine con la foto in testa) lo cambia sotto */
+  background: var(--bg);
 }
 .mvtop h1 {
   font-size: 20px;
-}
-#srp .mvtop {
-  background: var(--bg);
 }
 #spg .mvtop,
 #mvp .mvtop {
@@ -3920,10 +3919,6 @@ nav.tab a.on .gr {
   padding: 14px 16px;
 }
 /* Concerti in programmazione (Luca, 28 dic 2026) */
-#cop .mvtop,
-#vop .mvtop {
-  background: var(--bg);
-}
 .cnf {
   display: flex;
   gap: 8px;
@@ -4050,9 +4045,9 @@ nav.tab a.on .gr {
   display: flex;
   align-items: center;
   min-height: 44px;
-  padding: 0 14px;
-  border-radius: 10px;
-  background: var(--s2);
+  padding: 0 16px;
+  border-radius: 999px;
+  background: var(--tasto);
   color: var(--ink);
   font-weight: 700;
   font-size: 14px;
@@ -4178,19 +4173,9 @@ nav.tab a.on .gr {
 .t5g h3 {
   margin-top: 0;
 }
-#t5p .mvtop,
-#gdp2 .mvtop,
-#spn .mvtop {
-  background: var(--bg);
-}
 #u3p .t1,
 #u3p .b {
   min-width: 0;
-}
-#u3p .mvtop,
-#nup .mvtop,
-#dpp .mvtop {
-  background: var(--bg);
 }
 #dpp[data-z="punk"] :is(#dpa, #dpt, #dpu, #dpz),
 #dpp[data-z="lava"] :is(#dpa, #dpt, #dpk, #dpu) {
@@ -4205,9 +4190,6 @@ nav.tab a.on .gr {
 }
 #merch .im img {
   background: none;
-}
-#mep .mvtop {
-  background: var(--bg);
 }
 .mei {
   color: #141414;
@@ -4283,6 +4265,10 @@ nav.tab a.on .gr {
   color: var(--mut);
   padding: 20px 16px;
   margin: 0;
+}
+.mvgrid .mvno {
+  grid-column: 1 / -1;
+  padding-inline: 0;
 }
 .sqbox {
   padding: 4px 16px 12px;
@@ -7980,7 +7966,7 @@ nav.tab a[href="#diary"] {
   height: 54px;
   padding: 0 16px;
   border: 1px solid rgba(255, 255, 255, 0.42);
-  border-radius: 8px;
+  border-radius: var(--r);
   background: rgba(20, 20, 22, 0.72);
   color: #fff;
   font-size: 17px;
@@ -7999,7 +7985,7 @@ nav.tab a[href="#diary"] {
 .sg-f .btn {
   flex: none;
   height: 54px;
-  border-radius: 8px;
+  border-radius: 999px;
   padding: 0 20px;
   font-size: 17px;
   background: var(--y);
@@ -8403,9 +8389,6 @@ nav.tab a[href="#diary"] {
   color: var(--mut);
   font-size: 14px;
 }
-#ctp .mvtop {
-  background: var(--bg);
-}
 #ctbox {
   max-width: 620px;
   margin: 0 auto;
@@ -8567,7 +8550,7 @@ nav.tab a[href="#diary"] {
   margin-top: 6px;
   padding: 0 14px;
   border: 1px solid rgba(255, 255, 255, 0.42);
-  border-radius: 8px;
+  border-radius: var(--r);
   background: #1c1c1f;
   color: #fff;
   font-size: 16px;
@@ -8593,7 +8576,7 @@ nav.tab a[href="#diary"] {
 #prq {
   width: 100%;
   margin-top: 14px;
-  border-radius: 8px;
+  border-radius: 999px;
 }
 #prf .btn {
   height: 54px;
