@@ -1700,30 +1700,26 @@ footer a {
   font-size: 16px;
   line-height: 1.45;
 }
-#ytf strong,
-#ytf #ytps {
-  color: var(--ink);
+#ytf .shd {
+  align-items: flex-start;
+}
+#ytf .shd b {
+  font-size: 24px;
+  line-height: 1.15;
+  text-wrap: balance;
 }
 #ytf .btn {
   width: 100%;
 }
-#ytf ol {
-  margin: 0 0 14px;
-  padding: 0 0 0 22px;
-  font-weight: 800;
-}
-#ytf li + li {
-  margin-top: 16px;
-}
-#ytf li p {
-  font-weight: 400;
-  color: var(--ink);
+#ytf .btn + .btn {
+  margin-top: 10px;
 }
 #ytf .invp {
+  margin: 14px 0 0;
   font-size: 13px;
 }
-#ytf .invp:last-child {
-  margin: 12px 0 0;
+#ytf a:not(.btn) {
+  color: var(--ink);
 }
 .dropgo {
   position: relative;

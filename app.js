@@ -3206,7 +3206,7 @@
       if (m && V.length) {
         history.replaceState(null, "", "#home");
         h = "#home";
-        if (byId(m[1])) setTimeout(() => window.zapOpen(m[1]), 0);
+        if (byId(m[1])) setTimeout(() => window.zapOpen(m[1], /* arrivato da un link: senza un tocco YouTube non si può aprire */ true), 0);
       }
     }
     if (h === "#zap") {
@@ -4690,10 +4690,10 @@
     if (isFav(id)) invita();
   };
   window.zapV = id => byId(id) || null;
-  window.zapOpen = id => {
+  window.zapOpen = (id, qui) => {
     const v = byId(id);
     if (!v) return;
-    openV(id, 0);
+    openV(id, 0, false, qui);
     $("myt").href = yt(id);
     $("myt").textContent = id.startsWith("tt:") ? "Apri su TikTok" : id.startsWith("dm:") ? "Apri su Dailymotion" : "Apri su YouTube";
   };
@@ -4787,8 +4787,9 @@
     t0 = 0,
     s0 = 0,
     gotT = false;
+  let inFuori = false;
   const saveCW = t => {
-    if (!curV) return;
+    /* aperto su YouTube: qui non si sa a che punto è arrivato */ if (!curV || inFuori) return;
     const v = V.find(x => x[0] === curV),
       d = v ? secs(v[4]) : 0;
     if (t < 20 || (d && t > d - 30)) {
@@ -4814,26 +4815,29 @@
   // YouTube Premium (Luca, 28 dic 2026). I player di DRP stanno su youtube-nocookie.com, che non riceve mai l'accesso a YouTube: lì chi paga
   // Premium vede la pubblicità. Chi accende il tasto in Home ("jerks-ytp") passa ai player di youtube.com, che riconoscono il suo account se il
   // browser lascia passare i cookie. DRP non sa chi ha Premium e non vede l'account. Vale per questo browser, quindi non si salva nell'account
-  // DRP. iPhone, Safari e Firefox bloccano quei cookie: lì il tasto dice cosa fare invece.
-  const YTM = IOS ? "ios" : /Firefox\//.test(navigator.userAgent) || !/Chrom(e|ium)\//.test(navigator.userAgent) ? "no" : "si";
-  const ytOn = () => {
+  // DRP. iPhone, Safari e Firefox bloccano quei cookie: lì lo stesso tasto fa aprire i video toccati su YouTube, dove il Premium vale (29 dic
+  // 2026). Il DROP resta sempre col player in DRP. Niente spiegazioni nella finestra: Luca la vuole invogliante.
+  const YTM = !IOS && !/Firefox\//.test(navigator.userAgent) && /Chrom(e|ium)\//.test(navigator.userAgent);
+  const ytAtt = () => {
     try {
-      return YTM === "si" && localStorage.getItem("jerks-ytp") === "1";
+      return localStorage.getItem("jerks-ytp") === "1";
     } catch (_) {
       return false;
     }
   };
+  const ytOn = () => YTM && ytAtt();
   const ytCasa = altra => "https://www.youtube" + (ytOn() !== !!altra ? "" : "-nocookie") + ".com";
+  const ytFuori = id => !YTM && !id.includes(":") && ytAtt();
   const ytDi = () => {
-    const on = ytOn();
+    const on = ytAtt();
     $("ytp").classList.toggle("on", on);
-    $("ytpt").textContent = on ? "YouTube Premium acceso" : "Migliora la tua esperienza con DRP collegando il tuo YouTube Premium";
+    $("ytpt").textContent = on ? "Modalità Premium attiva" : "Migliora la tua esperienza con DRP collegando il tuo YouTube Premium";
     $("ytpb").textContent = on ? "Gestisci" : "Scopri come";
-    ["si", "ios", "no"].forEach(k => ($("yt-" + k).hidden = k !== YTM));
-    $("ytp2").textContent = on ? "Acceso su questo dispositivo." : "Torna qui e accendi.";
-    $("ytpa").textContent = on ? "Spegni" : "Accendi su DRP";
+    $("ytft").textContent = on ? "Modalità Premium attiva" : "Utilizza al meglio DRP collegando il tuo account YouTube Premium";
+    $("ytpd").textContent = YTM ? "I tuoi video su DRP, senza pubblicità." : "I video che tocchi si aprono su YouTube, senza pubblicità.";
+    $("ytpa").textContent = on ? "Disattiva" : "Attiva";
     $("ytpa").classList.toggle("k", on);
-    $("ytps").hidden = !on;
+    $("ytpe").hidden = !YTM;
   };
   ytDi();
   if (sessionStorage.getItem("jerks-ytf")) {
@@ -4846,10 +4850,10 @@
   });
   $("ytpa").addEventListener("click", () => {
     try {
-      localStorage.setItem("jerks-ytp", ytOn() ? "0" : "1");
+      localStorage.setItem("jerks-ytp", ytAtt() ? "0" : "1");
     } catch (_) {}
     ytDi();
-    /* il player del DROP nasce già con la Home, sull'altro indirizzo: si ricarica e la finestra si riapre da sola */ if (!apiLoaded)
+    /* il player del DROP nasce già con la Home, sull'altro indirizzo: si ricarica e la finestra si riapre da sola */ if (!YTM || !apiLoaded)
       return;
     sessionStorage.setItem("jerks-ytf", "1");
     location.reload();
@@ -5147,19 +5151,39 @@
       }, 1500);
   });
   let seenT = 0;
-  const openV = (id, st, segue) => {
+  // Video aperto su YouTube: in DRP resta la sua scheda (Salva, Condividi). Vale come visto se si torna dopo almeno 15 secondi, come qui.
+  let fuoriV = null;
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden || !fuoriV) return;
+    if (Date.now() - fuoriV.t >= 15000) window.zapSeenAdd(fuoriV.id);
+    fuoriV = null;
+  });
+  const apriFuori = (id, st) => {
+    mpStop();
+    mp.id = id;
+    const u = yt(id) + (st ? "&t=" + Math.floor(st) + "s" : "");
+    mpCov("ko", `<a class="btn" target="_blank" rel="noopener" href="${u}">Guarda su YouTube</a>`);
+    const a = $("mcov").querySelector("a");
+    a.addEventListener("click", () => {
+      fuoriV = { id, t: Date.now() };
+    });
+    a.click();
+  };
+  const openV = (id, st, segue, qui) => {
+    const fuori = (inFuori = !segue && !qui && ytFuori(id));
     mnVia();
     clearTimeout(seenT);
-    seenT = setTimeout(() => {
-      if (curV === id) window.zapSeenAdd(id);
-    }, 15000);
+    if (!fuori)
+      seenT = setTimeout(() => {
+        if (curV === id) window.zapSeenAdd(id);
+      }, 15000);
     curV = id;
     s0 = st || 0;
     t0 = Date.now();
     gotT = false;
     lastT = s0;
     $("mscreen").classList.toggle("v", (byId(id) || [])[5] === "short");
-    segue ? mpCambia(id) : mpLoad(id, st);
+    fuori ? apriFuori(id, st) : segue ? mpCambia(id) : mpLoad(id, st);
     {
       const v = byId(id) || mgV(id) || [];
       $("mart").textContent = v[2] || "";
