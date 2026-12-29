@@ -3041,6 +3041,7 @@
       a => a.date.length && !FUORI.test(a.artista) && !SOLOPARLA.test(a.artista) && !over48(a.artista)
     );
     CNA.forEach(a => (a.date = a.date.map(d => ({ ...d, a }))));
+    voNomi.clear();
     CN = CNA.flatMap(a => a.date).sort((x, y) => x.g.localeCompare(y.g) || x.a.artista.localeCompare(y.a.artista, "it"));
     $("con").hidden = !CN.length;
     if (CN.length) $("con").innerHTML = cnFila("Concerti in programmazione", "#concerti", CN);
@@ -3122,6 +3123,7 @@
       /* rimettere un concerto già raccontato non cancella il racconto */ const o = !via && KC.find(x => !x.x && kcK(x) === kcK(n));
       if (o && o.v) Object.assign(n, { r: o.r, v: o.v, w: o.w });
       n.t = Date.now();
+      if (via && voMia(d)) window.zapVos.togli(voMia(d).id);
       const vivi = [...KC.filter(x => !x.x && kcK(x) !== kcK(n)), n];
       if (!via && kcPieno(vivi)) return false;
       kcMetti(kcUnisci(KC, [n]));
@@ -3138,18 +3140,297 @@
       L = KC.filter(d => !d.x),
       riga = d => {
         const c = d.g >= o && CNA.find(a => a.s === cnS(d.a));
-        return `<li>${kcGiorno(d.g)}<div><strong>${c ? `<a href="#concerti/artisti/${c.s}">${esc(d.a)}</a>` : esc(d.a)}</strong><span>${kcDove(d)}</span></div><button type="button" class="kvia" data-kc="${esc(kcK(d))}" aria-label="Togli ${esc(d.a)}">×</button></li>`;
+        return `<li>${kcGiorno(d.g)}<div><strong>${c ? `<a href="#concerti/artisti/${c.s}">${esc(d.a)}</a>` : esc(d.a)}</strong><span>${kcDove(d)}</span></div>${voOn ? `<button type="button" class="catb kpu" data-kp="${esc(kcK(d))}" aria-pressed="${!!voMia(d)}" aria-label="Mostra ${esc(d.a)} in I vostri concerti">${voMia(d) ? "Visibile" : "Mostra"}</button>` : ""}<button type="button" class="kvia" data-kc="${esc(kcK(d))}" aria-label="Togli ${esc(d.a)}">×</button></li>`;
       },
       poi = L.filter(d => d.g >= o).sort((x, y) => x.g.localeCompare(y.g)),
       pr = L.filter(d => d.g < o).sort((x, y) => y.g.localeCompare(x.g)),
+      voOn = window.zapVos && window.zapVos.miei(),
       pv = kcTutti ? pr : pr.slice(0, 5);
     $("kcb").innerHTML = L.length
-      ? (poi.length ? `<h4>Ci vado</h4><ul class="cnl">${poi.map(riga).join("")}</ul>` : "") +
+      ? (voOn ? '<p class="kpn" id="kpn" role="status">Con "Mostra" finisce in <a href="#vostri">I vostri concerti</a>, senza il tuo nome.</p>' : "") +
+        (poi.length ? `<h4>Ci vado</h4><ul class="cnl">${poi.map(riga).join("")}</ul>` : "") +
         (pr.length ? `<h4>C'ero</h4><ul class="cnl">${pv.map(riga).join("")}</ul>` : "") +
         (pr.length > pv.length ? '<button type="button" class="catb" id="ktut">Mostra tutti ›</button>' : "")
       : '<p class="empty">Segna i concerti a cui vai e quelli a cui sei stato.</p>';
     drawKr();
   };
+  /* "I vostri concerti" (Luca, 29 dic 2026): quello che ognuno sceglie di mostrare dal Diary, diviso per artista. Fila in Home, pagina #vostri e
+     #vostri/artista. Chi segna solo il concerto resta senza nome ("In 3 ci vanno"): dove sarà una persona non si scrive. Le recensioni hanno il
+     nickname. Le legge chi ha un account (raccolta "vostri", account.js). VO = quelle lette; undefined = non ancora, null = non si riesce. */
+  let VO,
+    voQ = "",
+    voT = "artisti",
+    voQui = "",
+    voTanti = 0,
+    voQuando = 0,
+    voDentro = false,
+    voSi = "",
+    voMsg = {};
+  const voArt = new Set(),
+    voS = a => cnS(a).replace(/^-+|-+$/g, "").slice(0, 24),
+    voMedia = L => {
+      const n = L.flat();
+      return (n.reduce((a, b) => a + b, 0) / n.length).toFixed(1).replace(".", ",").replace(",0", "");
+    },
+    voDoc = (d, rec) => ({ g: d.g, a: d.a, s: voS(d.a), c: d.c, l: d.l, ...(rec ? { v: d.v, r: d.r } : {}) }),
+    voMia = d => {
+      const M = window.zapVos && window.zapVos.miei();
+      return M && d.a ? M.get(window.zapVos.io() + "_" + d.g + "_" + voS(d.a)) : undefined;
+    },
+    /* dopo il salvataggio di un racconto: con la spunta si mostra (o si aggiorna), senza si toglie se c'era */ voSalva = async (d, si) => {
+      const m = voMia(d),
+        k = kcK(d);
+      voMsg = {};
+      if (!si && !(m && m.v)) return;
+      const q = si ? (FUORI.test(d.a) ? "Questo artista su DRP non c'è." : await window.zapVos.metti(voDoc(d, true))) : (await window.zapVos.togli(m.id)) ? "ok" : "Non è partito. Riprova.";
+      if (q !== "ok") voMsg = { k, t: q };
+      drawKr();
+    },
+    voTasto = d => {
+      if (!window.zapVos || !window.zapVos.miei()) return "";
+      const m = voMia(d),
+        k = kcK(d),
+        t = (f, x, c = "catb") => `<button type="button" class="${c}" data-vom="${f}" data-k="${esc(k)}">${x}</button>`;
+      return `<div class="vob">${
+        m && m.v
+          ? `<small>È in <a href="#vostri/${m.s}">I vostri concerti</a>, col tuo nickname.</small>${t("via", "Nascondi")}`
+          : voSi === k
+            ? `<small>La legge chi ha un account DRP, col tuo nickname. La nascondi quando vuoi.</small>${t("ok", "Mostrala", "btn full")}${t("no", "Non ora")}`
+            : t("si", "Mostra in I vostri concerti ›")
+      }<p role="status">${voMsg.k === k ? esc(voMsg.t) : ""}</p></div>`;
+    };
+  /* i nomi di DRP mentre si scrive l'artista: così "kid yugi" e "Kid Yugi" finiscono insieme */ const voElenco = () => {
+    if (!$("artl").childElementCount)
+      $("artl").innerHTML = [...voIdx().values()]
+        .map(a => a.artista)
+        .sort((a, b) => a.localeCompare(b, "it"))
+        .map(a => `<option value="${esc(a)}">`)
+        .join("");
+  };
+  /* il nome scritto bene è quello di DRP, se l'artista c'è */ const voNomi = new Map(),
+    voIdx = () => {
+      if (!voNomi.size) {
+        V.forEach(v => voNomi.set(voS(v[2]), { s: voS(v[2]), artista: v[2] }));
+        CNA.forEach(c => voNomi.set(voS(c.artista), { s: voS(c.artista), artista: c.artista }));
+      }
+      return voNomi;
+    },
+    voA = (s, a) => {
+      return voIdx().get(s) || { s, artista: a };
+    },
+    voBuoni = () =>
+      (VO || []).filter(
+        d => /^\d{4}-\d\d-\d\d$/.test(d.g) && /^[a-z0-9-]+$/.test(d.s) && d.a && !FUORI.test(d.a) && !(window.zapVos && window.zapVos.bloccato(d.u))
+      ),
+    voGruppi = (L, f) => {
+      const m = new Map();
+      L.forEach(d => (m.has(f(d)) ? m.get(f(d)).push(d) : m.set(f(d), [d])));
+      return [...m.values()];
+    },
+    voGente = (L, o = kcOggi()) => {
+      const p = L.filter(d => d.g >= o).length,
+        n = L.length - p,
+        q = p || n;
+      return q === 1 ? (p ? "Uno di voi ci va" : "Uno di voi c'era") : p ? `In ${q} ci andate` : `In ${q} c'eravate`;
+    },
+    /* prima gli artisti con le recensioni più fresche */ voArtisti = () => {
+      const quando = L => Math.max(...L.map(d => (d.t && d.t.seconds) || 9e12)) + (L.some(d => d.v) ? 1e13 : 0);
+      return voGruppi(voBuoni(), d => d.s).sort((a, b) => quando(b) - quando(a));
+    },
+    voCard = L => {
+      const a = voA(L[0].s, L[0].a),
+        R = L.filter(d => d.v);
+      return `<a class="mc cn" href="#vostri/${a.s}"><div class="im" data-n="${esc(a.artista)}">${cnImg(a)}${R.length ? `<span class="ago">★ ${voMedia(R.map(d => d.v))}</span>` : ""}</div><h3>${esc(a.artista)}</h3><div class="m">${voGente(L)}</div></a>`;
+    },
+    voInvito = () => {
+      const f = window.zapOspite !== false;
+      return `<div class="vov"><b>${f ? "Com'è andata, detto da chi c'era." : "Eri sotto palco? Raccontalo per primo."}</b><p>${f ? "Entra e leggi le recensioni dei concerti." : "Due righe e le stelle a performance, organizzazione e location."}</p><a class="btn" href="${f ? "#diary" : "#diary/concerti"}">${f ? "Entra" : "Scrivi la prima"}</a></div>`;
+    },
+    voHome = () => {
+      const L = voArtisti();
+      /* con l'accesso fatto si vede solo se la lettura è andata */ $("vos").hidden = window.zapOspite === undefined || (window.zapOspite === false && !VO);
+      $("vos").innerHTML =
+        capo("I vostri concerti", "#vostri") +
+        (L.length ? `<div class="mor">${L.slice(0, FILA).map(voCard).join("")}${L.length > FILA ? fin("#vostri", "mc", "im") : ""}</div>` : voInvito());
+    },
+    voRighe = (L, solo) =>
+      `<ul class="cnl">${L.map(C => {
+        const d = C.find(x => x.c || x.l) || C[0],
+          a = voA(d.s, d.a),
+          R = C.filter(x => x.v);
+        return `<li>${kcGiorno(d.g)}<div><strong>${solo ? esc(d.c || d.l || a.artista) : `<a href="#vostri/${a.s}">${esc(a.artista)}</a>`}</strong><span>${[solo ? (d.c ? esc(d.l || "") : "") : kcDove(d), voGente(C)].filter(Boolean).join(" · ")}</span></div>${R.length ? `<span class="vom" role="img" aria-label="Media ${voMedia(R.map(x => x.v))} su 5">★ ${voMedia(R.map(x => x.v))}</span>` : ""}</li>`;
+      }).join("")}</ul>`,
+    voConcerti = L => voGruppi(L, d => d.g + "|" + d.s),
+    voDate = L => {
+      const o = kcOggi(),
+        C = voConcerti(L),
+        p = C.filter(c => c[0].g >= o).sort((a, b) => a[0].g.localeCompare(b[0].g)),
+        n = C.filter(c => c[0].g < o).sort((a, b) => b[0].g.localeCompare(a[0].g));
+      return (p.length ? `<h2 class="voh">Ci andate</h2>${voRighe(p)}` : "") + (n.length ? `<h2 class="voh">C'eravate</h2>${voRighe(n)}` : "");
+    },
+    /* quello che si cerca: artista, città o locale */ voTrova = () => {
+      const q = cnS(voQ.trim()).replace(/^-|-$/g, ""),
+        G = voArtisti()
+          .map(L => (!q || cnS(voA(L[0].s, L[0].a).artista + " " + L[0].a).includes(q) ? L : L.filter(d => cnS([d.c, d.l].join(" ")).includes(q))))
+          .filter(L => L.length);
+      $("vor").innerHTML = !G.length
+        ? '<p class="empty">Qui ancora niente. Se c\'eri, raccontalo tu.</p><a class="btn full" href="#diary/concerti">Racconta un concerto</a>'
+        : voT === "artisti"
+          ? `<div class="mvgrid">${G.map(voCard).join("")}</div>`
+          : voDate(G.flat());
+    },
+    voScheda = s => {
+      const L = voBuoni().filter(d => d.s === s),
+        a = voA(s, L.length ? L[0].a : s.replace(/-/g, " ")),
+        R = L.filter(d => d.v).sort((x, y) => y.g.localeCompare(x.g) || ((y.t && y.t.seconds) || 9e12) - ((x.t && x.t.seconds) || 9e12)),
+        io = window.zapVos.io(),
+        o = kcOggi(),
+        date = CNA.find(x => voS(x.artista) === s),
+        poi = voConcerti(L.filter(d => d.g >= o)).sort((x, y) => x[0].g.localeCompare(y[0].g));
+      $("votit").textContent = a.artista;
+      return (
+        (R.length
+          ? `<div class="krd voz"><span class="tim" role="img" aria-label="Media ${voMedia(R.map(d => d.v))} su 5"><b>${voMedia(R.map(d => d.v))}</b>★</span><dl>${KRV.map((k, i) => `<div><dt>${k}</dt><dd>${voMedia(R.map(d => d.v[i]))} ★</dd></div>`).join("")}</dl></div>`
+          : "") +
+        `<div class="vof"><a class="btn" href="#diary/concerti" data-vor="${esc(a.artista)}">Racconta il tuo</a>${date ? `<a class="btn k" href="#concerti/artisti/${date.s}">Prossime date</a>` : ""}</div>` +
+        (poi.length ? `<h2 class="voh">Ci andate</h2>${voRighe(poi, true)}` : "") +
+        (R.length
+          ? `<h2 class="voh">Le recensioni</h2><div class="vog">${R.map(d =>
+              krBiglietto(
+                { ...d, a: a.artista },
+                `<button type="button" class="catb" data-vot="${d.u === io || window.zapVos.capo() ? "via" : "segnala"}" data-voi="${esc(d.id)}">${d.u === io || window.zapVos.capo() ? "Togli" : "Segnala"}</button>`,
+                d.u === io ? '<b class="von">La tua</b>' : `<button type="button" class="von" data-vou="${esc(d.u)}">${esc(d.n || "")}</button>`
+              )
+            ).join("")}</div>`
+          : `<p class="empty">Nessuna recensione, per ora.</p>`)
+      );
+    },
+    voDraw = () => {
+      if (!$("vop").classList.contains("on")) return;
+      const s = voQui,
+        b = $("vobox");
+      $("voback").textContent = s ? "← I vostri concerti" : "← Home";
+      $("voback").setAttribute("href", s ? "#vostri" : "#home");
+      $("votit").textContent = s ? voA(s, s.replace(/-/g, " ")).artista : "I vostri concerti";
+      $("votit").classList.toggle("lu", $("votit").textContent.length > 12);
+      if (window.zapOspite !== false) b.innerHTML = window.zapOspite ? voInvito() : '<p class="empty">Un attimo…</p>';
+      else if (VO === undefined) b.innerHTML = '<p class="empty">Un attimo…</p>';
+      else if (!VO) b.innerHTML = '<p class="empty">Non si carica. Riprova tra poco.</p>';
+      else if (s) b.innerHTML = voScheda(s);
+      else if (!voBuoni().length) b.innerHTML = voInvito();
+      else {
+        /* chi sta cercando non perde il cursore */ if (!$("voq"))
+          b.innerHTML = `<div class="sqbox"><input id="voq" type="search" placeholder="Artista o città" aria-label="Cerca un concerto" autocomplete="off" enterkeyhint="search" value="${esc(voQ)}"></div><div class="cnf">${[
+            ["artisti", "Artisti"],
+            ["date", "Concerti"]
+          ]
+            .map(x => `<button type="button" data-vo="${x[0]}" aria-pressed="${x[0] === voT}">${x[1]}</button>`)
+            .join("")}</div><div id="vor"></div>`;
+        voTrova();
+      }
+    },
+    /* in Home bastano le ultime 60, la pagina ne legge 300, la scheda tutte quelle dell'artista. Ogni cinque minuti si rilegge */ voLeggi = async (n, s) => {
+      if (!window.zapVos || window.zapOspite !== false) return;
+      const io = window.zapVos.io(),
+        vecchio = Date.now() - voQuando > 3e5;
+      if (s ? voArt.has(s) && !vecchio : voTanti >= n && !vecchio) return;
+      if (vecchio) {
+        voArt.clear();
+        voTanti = 0;
+      }
+      voQuando = Date.now();
+      s ? voArt.add(s) : (voTanti = n);
+      const L = await window.zapVos.leggi(s, n);
+      if (io !== window.zapVos.io()) return;
+      if (!L) {
+        voQuando = 0;
+        VO = VO || null;
+      } else {
+        const m = new Map(vecchio && !s ? [] : (VO || []).filter(d => !s || d.s !== s).map(d => [d.id, d]));
+        L.forEach(d => m.set(d.id, d));
+        VO = [...m.values()];
+      }
+      voHome();
+      voDraw();
+    },
+    voApri = s => {
+      const era = voQui;
+      voQui = s || "";
+      if (!voDentro || era !== voQui) $("vobox").innerHTML = "";
+      voDentro = true;
+      voDraw();
+      $("vop").scrollTop = !s && era ? cnPos.vostri || 0 : 0;
+      voLeggi(300, s);
+    };
+  window.DRPV = {
+    /* dentro = c'è un account; M = le mie, null finché non si sono lette */ entrato: (dentro, M, primo) => {
+      if (!M) {
+        VO = undefined;
+        voTanti = voQuando = 0;
+        voArt.clear();
+        voSi = "";
+        voMsg = {};
+      } else {
+        /* le mie sono sempre quelle vere: tolte e messe si vedono subito */ const io = window.zapVos.io();
+        if (VO) VO = [...VO.filter(d => d.u !== io), ...M.values()];
+        /* un concerto tolto dal Diary senza rete: si toglie anche qui */ M.forEach(d => {
+          if (KC.some(x => x.x && x.g === d.g && voS(x.a) === d.s) && !KC.some(x => !x.x && x.g === d.g && voS(x.a) === d.s)) window.zapVos.togli(d.id);
+        });
+        if (primo) voLeggi($("vop").classList.contains("on") ? 300 : 60, voQui);
+      }
+      drawKc();
+      voHome();
+      voDraw();
+    }
+  };
+  addEventListener("jerks-dati", () => {
+    voNomi.clear();
+    voHome();
+    voDraw();
+  });
+  $("vobox").addEventListener("input", e => {
+    if (e.target.id !== "voq") return;
+    voQ = e.target.value;
+    voTrova();
+  });
+  $("vobox").addEventListener("click", async e => {
+    const D = (e.target.closest("[data-vo],[data-vou],[data-vot],[data-vor]") || {}).dataset;
+    if (!D) return void (cnPos.vostri = $("vop").scrollTop);
+    if (D.vo) {
+      voT = D.vo;
+      $("vobox")
+        .querySelectorAll("[data-vo]")
+        .forEach(b => b.setAttribute("aria-pressed", b.dataset.vo === voT));
+      voTrova();
+    } else if (D.vou) window.zapVos.apri(D.vou);
+    else if (D.vor)
+      setTimeout(() => {
+        drawKr("");
+        const d = $("kra1");
+        if (d && voS(d.value) !== voS(D.vor)) {
+          d.value = D.vor;
+          $("kra2").value = $("kra3").value = "";
+        }
+        $("kra").firstElementChild.scrollIntoView({ block: "start" });
+      }, 90);
+    else {
+      const b = e.target.closest("[data-vot]");
+      if (!D.s) {
+        D.s = 1;
+        b.textContent = D.vot === "via" ? "Tocca ancora per toglierla" : "Tocca ancora per segnalarla";
+        return;
+      }
+      b.disabled = true;
+      const ok = await window.zapVos[D.vot === "via" ? "togli" : "segnala"](D.voi);
+      b.textContent = !ok ? "Riprova" : D.vot === "via" ? "Tolta" : "Segnalata, grazie";
+      b.disabled = ok;
+      if (ok && D.vot === "via") {
+        VO = (VO || []).filter(d => d.id !== D.voi);
+        voHome();
+        voDraw();
+      }
+    }
+  });
   /* "Raccontaci il tuo ultimo concerto" (Luca, 29 dic 2026): poche righe e tre voti da 1 a 5. L'ultimo raccontato sta in testa, tutti gli altri
      sotto in "Ricordi dei concerti". Il racconto sta nel concerto stesso (r testo, v voti, w quando è stato scritto), quindi nell'account insieme
      agli altri, e lo legge solo chi l'ha scritto. Con un contest aperto lo si può mandare alla giuria (krGara), dopo aver detto sì. */
@@ -3157,11 +3438,16 @@
     KRV = ["Performance", "Organizzazione", "Location"],
     krStelle = n => `<span class="krs" role="img" aria-label="${n} su 5">${"★".repeat(n)}<i>${"★".repeat(5 - n)}</i></span>`,
     krL = () => KC.filter(d => !d.x && d.v).sort((a, b) => (b.w || 0) - (a.w || 0)),
-    /* un biglietto: data e nome sulla matrice, racconto e voti sotto lo strappo */ krCarta = d => {
+    /* un biglietto: data e nome sulla matrice, racconto e voti sotto lo strappo. sotto = tasti in fondo */ krBiglietto = (d, sotto, chi = "") => {
       const v = KRV.map((_, i) => Math.min(5, Math.max(1, +d.v[i] || 1))),
-        m = ((v[0] + v[1] + v[2]) / 3).toFixed(1).replace(".", ",").replace(",0", "");
-      return `<article class="krd tik"><div class="tih"><time datetime="${d.g}"><b>${+d.g.slice(8)}</b>${MESI[+d.g.slice(5, 7) - 1].slice(0, 3)} ${d.g.slice(0, 4)}</time><div><strong style="--n:${/* decide la parola più lunga */ Math.max(6, ...d.a.split(/\s+/).map(x => x.length))}">${esc(d.a)}</strong><span>${kcDove(d)}</span></div></div><div class="tib">${d.r ? `<p>${esc(d.r)}</p>` : ""}<div class="tiv"><span class="tim" role="img" aria-label="Media ${m} su 5"><b>${m}</b>★</span><dl>${KRV.map((k, i) => `<div><dt>${k}</dt><dd>${krStelle(v[i])}</dd></div>`).join("")}</dl></div><button type="button" class="catb" data-kr="${esc(kcK(d))}" aria-label="Modifica ${esc(d.a)}">Modifica ›</button>${krGara(d)}</div></article>`;
+        m = voMedia([v]);
+      return `<article class="krd tik"><div class="tih"><time datetime="${d.g}"><b>${+d.g.slice(8)}</b>${MESI[+d.g.slice(5, 7) - 1].slice(0, 3)} ${d.g.slice(0, 4)}</time><div><strong style="--n:${/* decide la parola più lunga */ Math.max(6, ...d.a.split(/\s+/).map(x => x.length))}">${esc(d.a)}</strong><span>${kcDove(d)}</span></div></div><div class="tib">${chi}${d.r ? `<p>${esc(d.r)}</p>` : ""}<div class="tiv"><span class="tim" role="img" aria-label="Media ${m} su 5"><b>${m}</b>★</span><dl>${KRV.map((k, i) => `<div><dt>${k}</dt><dd>${krStelle(v[i])}</dd></div>`).join("")}</dl></div>${sotto}</div></article>`;
     },
+    krCarta = d =>
+      krBiglietto(
+        d,
+        `<button type="button" class="catb" data-kr="${esc(kcK(d))}" aria-label="Modifica ${esc(d.a)}">Modifica ›</button>${voTasto(d)}${krGara(d)}`
+      ),
     /* Il contest dal Diary (Luca, 29 dic 2026): recensione e voti partono come articolo in attesa (account.js, "articoli"), quindi li legge solo chi fa
        DRP. Nel titolo ci sta quello che serve alla giuria: "Nome del contest 543 2026-07-12 Città" (i tre voti attaccati). krMie = quelle già mandate. */
     krAnno = d => (Date.parse(kcOggi()) - Date.parse(d.g)) / 864e5 <= 365,
@@ -3220,11 +3506,15 @@
       return `<form class="krd" id="krf" data-k="${esc(k)}">${
         k
           ? `<b>${esc(d.a)}</b><span>${kcDove(d)}</span>`
-          : `<label>Artista<input id="kra1" class="sq" maxlength="60" autocomplete="off" required value="${esc(d.a || "")}"></label><div class="kr2"><label>Data<input id="kra2" class="sq" type="date" min="1950-01-01" max="${kcOggi()}" required value="${d.g || ""}"></label><label>Dove<input id="kra3" class="sq" maxlength="40" autocomplete="off" placeholder="Città o locale" value="${esc(d.c || "")}"></label></div>`
+          : `<label>Artista<input id="kra1" class="sq" maxlength="60" list="artl" autocomplete="off" required value="${esc(d.a || "")}"></label><div class="kr2"><label>Data<input id="kra2" class="sq" type="date" min="1950-01-01" max="${kcOggi()}" required value="${d.g || ""}"></label><label>Dove<input id="kra3" class="sq" maxlength="40" autocomplete="off" placeholder="Città o locale" value="${esc(d.c || "")}"></label></div>`
       }<label>Com'è stato?<textarea id="krt" class="sq" rows="4" maxlength="${KRMAX}">${esc(d.r || "")}</textarea></label><small id="krc"></small>${KRV.map(
         (n, i) =>
           `<div class="krr" role="radiogroup" aria-label="${n}"><b>${n}</b><div class="krv">${[5, 4, 3, 2, 1].map(s => `<input type="radio" name="kv${i}" id="kv${i}${s}" value="${s}"${d.v && d.v[i] === s ? " checked" : ""}><label for="kv${i}${s}" aria-label="${s} su 5">★</label>`).join("")}</div></div>`
-      ).join("")}<p id="krp" role="status"></p><button type="submit" class="btn full">Salva</button><button type="button" class="catb" id="krx">Annulla</button><small>Lo leggi solo tu${ctAperto() ? ", finché non lo mandi al contest" : ""}.</small></form>`;
+      ).join("")}${
+        window.zapVos && window.zapVos.miei()
+          ? `<label class="vos"><input type="checkbox" id="krm"${voMia(d) && voMia(d).v ? " checked" : ""}><span>Mostrala in I vostri concerti, col mio nickname</span></label><small>Senza la spunta la leggi solo tu${ctAperto() ? ", finché non la mandi al contest" : ""}.</small>`
+          : `<small>Lo leggi solo tu${ctAperto() ? ", finché non lo mandi al contest" : ""}.</small>`
+      }<p id="krp" role="status"></p><button type="submit" class="btn full">Salva</button><button type="button" class="catb" id="krx">Annulla</button></form>`;
     },
     /* k: undefined = si ridisegna la pagina, null = chiudi il modulo, stringa = aprilo */ drawKr = k => {
       const q = $("kra"),
@@ -3259,7 +3549,10 @@
         (altri.length
           ? `<h3 class="hand">Ricordi dei concerti</h3><div class="krg">${altri.map(krCarta).join("")}</div>`
           : "");
-      /* aperto apposta: resta finché non si salva o si annulla */ if (typeof k === "string") $("krf").dataset.o = 1;
+      /* aperto apposta: resta finché non si salva o si annulla */ if (typeof k === "string") {
+        $("krf").dataset.o = 1;
+        voElenco();
+      }
       krConta();
     },
     krConta = () => {
@@ -3297,6 +3590,26 @@
     krSi = D.kgara || "";
     drawKr(null);
   });
+  $("kra").addEventListener("click", async e => {
+    const b = e.target.closest("[data-vom]");
+    if (!b) return;
+    const k = b.dataset.k,
+      d = KC.find(x => !x.x && kcK(x) === k);
+    voMsg = {};
+    if (b.dataset.vom === "si" || b.dataset.vom === "no") {
+      voSi = b.dataset.vom === "si" ? k : "";
+      return drawKr(null);
+    }
+    if (!d) return;
+    b.disabled = true;
+    if (b.dataset.vom === "via") {
+      const m = voMia(d);
+      if (m && !(await window.zapVos.togli(m.id))) voMsg = { k, t: "Non è partito. Riprova." };
+      return drawKr();
+    }
+    voSi = "";
+    voSalva(d, true);
+  });
   $("kra").addEventListener("submit", e => {
     e.preventDefault();
     const k = e.target.dataset.k,
@@ -3313,6 +3626,7 @@
     if (kcPieno([...KC.filter(x => !x.x && x !== o), n])) return no("Non c'è più spazio: togli un vecchio concerto.");
     kcMetti(kcUnisci(KC, [n]));
     memo();
+    voSalva(n, $("krm") && $("krm").checked);
     document.activeElement?.blur();
     drawKr(null);
     drawKc();
@@ -3356,6 +3670,7 @@
   });
   $("kman").addEventListener("click", () => {
     $("kform").reset();
+    voElenco();
     $("kfa").value = $("klist").querySelector(".kcr") ? "" : $("kq").value.trim().slice(0, 60);
     $("kfd").max = new Date().getFullYear() + 3 + "-12-31";
     kcVista(true);
@@ -3375,6 +3690,17 @@
     if (e.target.closest("#ktut")) {
       kcTutti = true;
       return drawKc();
+    }
+    const kp = e.target.closest("[data-kp]");
+    if (kp) {
+      const d = KC.find(x => !x.x && kcK(x) === kp.dataset.kp);
+      if (!d) return;
+      kp.disabled = true;
+      const m = voMia(d);
+      return (m ? window.zapVos.togli(m.id).then(ok => (ok ? "ok" : "Non è partito. Riprova.")) : FUORI.test(d.a) ? Promise.resolve("Questo artista su DRP non c'è.") : window.zapVos.metti(voDoc(d))).then(q => {
+        kp.disabled = false;
+        if (q !== "ok" && $("kpn")) $("kpn").textContent = q;
+      });
     }
     const b = e.target.closest("[data-kc]"),
       d = b && KC.find(x => kcK(x) === b.dataset.kc);
@@ -3790,6 +4116,12 @@
       else cnQui = "";
     }
     {
+      const m = /^#vostri(?:\/([a-z0-9-]+))?$/.exec(h);
+      $("vop").classList.toggle("on", !!m);
+      if (m) voApri(m[1]);
+      else voDentro = false;
+    }
+    {
       const se = h === "#cerca";
       const w = $("srp").classList.contains("on");
       $("srp").classList.toggle("on", se);
@@ -3812,6 +4144,7 @@
         h === "#negozio" ||
         h.startsWith("#magazine") ||
         h.startsWith("#concerti") ||
+        h.startsWith("#vostri") ||
         h === "#registi" ||
         h === "#nuove" ||
         h === "#under25" ||
@@ -3831,6 +4164,7 @@
         h === "#curiosity-tutte" ||
         h.startsWith("#magazine") ||
         h.startsWith("#concerti") ||
+        h.startsWith("#vostri") ||
         h === "#registi" ||
         h === "#nuove" ||
         h === "#under25" ||

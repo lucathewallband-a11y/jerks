@@ -19,6 +19,7 @@ Su **Firebase** (progetto `jerks-app`), mai su GitHub. Accesso con Google, dati 
 | `users/{uid}` | Preferiti e brani droppati (privati) |
 | `memoria/{uid}` | Gusti del DROP, video visti, video a metà, preferenze di Droppino, carte già scoperte, "I miei concerti" con racconti e voti, la città (privati) |
 | `profiles/{uid}` | Diary: nickname, foto, artisti preferiti |
+| `vostri/{uid_giorno_artista}` | "I vostri concerti": solo quello che uno sceglie di mostrare. Senza voti è anonimo a schermo, coi voti è una recensione col nickname. Da togliere quando si cancella un account |
 | `follow`, `blocchi` | Chi segue chi, chi ha bloccato chi |
 | `gold` | Puntate settimanali di Gold Drop |
 | `board` | Chi droppa di più |

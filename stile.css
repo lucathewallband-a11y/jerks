@@ -3919,7 +3919,8 @@ nav.tab a.on .gr {
   padding: 14px 16px;
 }
 /* Concerti in programmazione (Luca, 28 dic 2026) */
-#cop .mvtop {
+#cop .mvtop,
+#vop .mvtop {
   background: var(--bg);
 }
 .cnf {
@@ -3933,7 +3934,12 @@ nav.tab a.on .gr {
 .cnf::-webkit-scrollbar {
   display: none;
 }
-.cnf a {
+.cnf button {
+  border: 0;
+  font-family: inherit;
+}
+.cnf a,
+.cnf button {
   display: flex;
   align-items: center;
   flex: none;
@@ -3946,6 +3952,7 @@ nav.tab a.on .gr {
   font-size: 14px;
   text-decoration: none;
 }
+.cnf button[aria-pressed="true"],
 .cnf a.on {
   background: var(--ink);
   color: var(--k);
@@ -3960,27 +3967,33 @@ nav.tab a.on .gr {
   letter-spacing: -0.6px;
   overflow-wrap: anywhere;
 }
-#cop .rowh {
+#cop .rowh,
+#vop .rowh {
   margin: 26px 16px 12px;
 }
-#cop .rowh h2 {
+#cop .rowh h2,
+#vop .rowh h2 {
   margin: 0;
 }
-#cop .mor {
+#cop .mor,
+#vop .mor {
   margin-inline: 0;
 }
 #con h2.lu {
   font-size: clamp(14px, 4.5vw, 22px);
 }
-#cop .mvtop .hbtn {
+#cop .mvtop .hbtn,
+#vop .mvtop .hbtn {
   flex: none;
 }
-#cop .mvtop h1.lu {
+#cop .mvtop h1.lu,
+#vop .mvtop h1.lu {
   white-space: normal;
   line-height: 1.15;
   min-width: 0;
 }
-#cobox {
+#cobox,
+#vobox {
   padding-bottom: 40px;
 }
 .cnl {
@@ -8436,4 +8449,151 @@ button.prp::after {
 }
 .krq [role="status"]:empty {
   display: none;
+}
+/* I vostri concerti (Luca, 29 dic 2026) */
+#vop {
+  --skc: #1d6b46;
+}
+#vobox .empty {
+  margin: 28px 16px;
+  color: var(--mut);
+  text-align: center;
+}
+#vobox .btn.full {
+  width: calc(100% - 32px);
+  max-width: 420px;
+  margin: 0 auto;
+}
+.vov {
+  margin: 0 16px;
+  padding: 22px 20px;
+  border-radius: 20px;
+  background: linear-gradient(115deg, #1d6b46, #0a0a0b 140%);
+}
+#vos .vov {
+  margin: 0;
+}
+#vobox .vov {
+  margin-top: 16px;
+}
+.vov b {
+  display: block;
+  font-weight: 900;
+  font-stretch: 115%;
+  font-size: 22px;
+  line-height: 1.12;
+}
+.vov p {
+  margin: 8px 0 16px;
+  color: #e6e6ea;
+  line-height: 1.45;
+}
+.vov .btn {
+  display: inline-flex;
+}
+.voh {
+  margin: 26px 16px 8px;
+  font-size: 20px;
+}
+.cnl .vom {
+  flex: none;
+  margin: 0;
+  font-weight: 800;
+  font-size: 16px;
+  color: var(--ink);
+}
+.voz {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  max-width: 560px;
+  margin: 12px 16px 0;
+}
+.voz dl {
+  flex: 1;
+  margin: 0;
+}
+.voz dd {
+  margin: 0;
+  font-weight: 800;
+}
+.vof {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 16px 16px 0;
+}
+.vog {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr));
+  gap: 14px;
+  margin: 0 16px;
+}
+.von {
+  align-self: flex-start;
+  min-height: 44px;
+  margin: -12px 0 4px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  font-weight: 800;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+b.von {
+  display: flex !important;
+  align-items: center;
+}
+.vob {
+  margin-top: 6px;
+  text-align: left;
+}
+.krd .vob small {
+  text-align: left;
+}
+.vob small a,
+.kpn a {
+  color: var(--ink);
+}
+.vob .btn {
+  margin-top: 10px;
+}
+.vob p:empty {
+  display: none;
+}
+.vob p {
+  margin: 4px 0 10px;
+}
+.krd > label.vos {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin: 12px 0 6px;
+  font-size: 15px;
+  color: var(--ink);
+}
+.vos input {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  margin: 0;
+  accent-color: var(--y);
+}
+.krd .vos span {
+  font-size: 15px;
+  color: var(--ink);
+}
+.kpn {
+  margin: 0 0 6px;
+  font-size: 14px;
+  line-height: 1.4;
+  color: var(--mut);
+}
+.kpu {
+  flex: none;
+}
+.kpu[aria-pressed="true"] {
+  color: var(--y);
 }

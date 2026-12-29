@@ -13,10 +13,10 @@
 <meta name="apple-mobile-web-app-title" content="DRP">
 <link rel="preconnect" href="https://www.youtube-nocookie.com"><link rel="preconnect" href="https://i.ytimg.com"><link rel="preconnect" href="https://www.youtube.com"><link rel="dns-prefetch" href="https://rr1---sn-hpa7kn7s.googlevideo.com">
 <link rel="preload" as="font" type="font/woff2" crossorigin href="font/archivo.woff2">
-<link rel="preload" as="script" href="gusti.js?v=c6314d00"><link rel="preload" as="script" href="affinita.js?v=66b8add3"><link rel="preload" as="script" href="app.js?v=67f46fc8">
+<link rel="preload" as="script" href="gusti.js?v=c6314d00"><link rel="preload" as="script" href="affinita.js?v=66b8add3"><link rel="preload" as="script" href="app.js?v=01106218">
 <script>/* Versione e dati partono subito, mentre il resto della pagina sta ancora arrivando. IMP = impronta di ogni file (la fa aggiorna/versione.py): cambia solo se cambia il file, così si riscarica solo quello. */
-const VER="249",IMP={"banner.json":"37517e5f","catalogo.json":"c06bd9ad","concerti.json":"891197e9","contest.json":"6c2a9c23","curiosity.json":"75f6e3c3","indietano.json":"47908a3f","magazine.json":"3a56a3a9","merch.json":"feea73a1","napoli.json":"962e803c","nascite.json":"3dfbc378","nuove.json":"824e83e3","oro.json":"e9de5225","punk.json":"0b74863c","registi.json":"f56630d1","shop.json":"3b07f7d9","trap.json":"cc2c90b8","under25.json":"7907d9e7","inchiostro.js":"51f3db81","goccia.css":"c28669fa","goccia.js":"d34747cd"},DATI={},con=f=>f+"?v="+(IMP[f]||VER),dati=n=>DATI[n]||((DATI[n]=fetch(con(n+".json")).then(r=>{if(!r.ok)throw Error(n);return r.json()})).catch(()=>{}),DATI[n]);"catalogo banner under25 nuove nascite indietano trap napoli".split(" ").forEach(dati)</script>
-<link rel="stylesheet" href="stile.css?v=06b5337e">
+const VER="250",IMP={"banner.json":"37517e5f","catalogo.json":"c06bd9ad","concerti.json":"891197e9","contest.json":"6c2a9c23","curiosity.json":"75f6e3c3","indietano.json":"47908a3f","magazine.json":"3a56a3a9","merch.json":"feea73a1","napoli.json":"962e803c","nascite.json":"3dfbc378","nuove.json":"824e83e3","oro.json":"e9de5225","punk.json":"0b74863c","registi.json":"f56630d1","shop.json":"3b07f7d9","trap.json":"cc2c90b8","under25.json":"7907d9e7","inchiostro.js":"51f3db81","goccia.css":"c28669fa","goccia.js":"484f9f73"},DATI={},con=f=>f+"?v="+(IMP[f]||VER),dati=n=>DATI[n]||((DATI[n]=fetch(con(n+".json")).then(r=>{if(!r.ok)throw Error(n);return r.json()})).catch(()=>{}),DATI[n]);"catalogo banner under25 nuove nascite indietano trap napoli".split(" ").forEach(dati)</script>
+<link rel="stylesheet" href="stile.css?v=7b0c1033">
 <link rel="stylesheet" href="intro.css?v=f37d44af">
 </head>
 <body>
@@ -40,6 +40,7 @@ const VER="249",IMP={"banner.json":"37517e5f","catalogo.json":"c06bd9ad","concer
  <div class="mo" id="sette" hidden></div>
  <div class="mo" id="livm" hidden></div>
  <div class="mo" id="con" hidden></div>
+ <div class="mo" id="vos" hidden></div>
  <div class="t10" id="u25" hidden></div>
  <div class="t10" id="nuo" hidden></div>
  <section class="trz" id="trz" aria-label="Trap Zone" hidden><div class="rowh"><h2>Trap Zone</h2><a class="seeall" href="#s-trap">Vedi tutto ›</a></div>
@@ -146,8 +147,9 @@ const VER="249",IMP={"banner.json":"37517e5f","catalogo.json":"c06bd9ad","concer
 <div class="sheet" id="apick" hidden><div class="sbox tall pkbox"><div class="shd"><b>Artisti preferiti <small id="acat"></small></b><button type="button" class="sx" data-close="apick" aria-label="Chiudi">×</button></div><input id="aq" class="sq" placeholder="Cerca" autocomplete="off" aria-label="Cerca artista"><div class="album cat" id="alist"></div><button type="button" class="btn full adone" data-close="apick">Fatto</button></div></div>
 <div class="sheet" id="kpick" role="dialog" aria-modal="true" aria-labelledby="kpt" hidden><div class="sbox tall pkbox"><div class="shd"><b id="kpt">I miei concerti</b><button type="button" class="sx" data-close="kpick" aria-label="Chiudi">×</button></div>
  <div id="kcer"><input id="kq" class="sq" placeholder="Cerca artista o città" autocomplete="off" aria-label="Cerca un concerto"><button type="button" class="catb" id="kman">Già passato o non c'è? Scrivilo tu ›</button></div><div id="klist" class="slist"></div>
- <form id="kform" hidden><label>Artista<input id="kfa" class="sq" maxlength="60" autocomplete="off" required></label><label>Data<input id="kfd" class="sq" type="date" min="1950-01-01" required></label><label>Dove<input id="kfc" class="sq" maxlength="40" autocomplete="off" placeholder="Città o locale"></label><button type="submit" class="btn full">Salva</button><button type="button" class="btn k full" id="kind">Torna all'elenco</button></form>
+ <form id="kform" hidden><label>Artista<input id="kfa" class="sq" maxlength="60" list="artl" autocomplete="off" required></label><label>Data<input id="kfd" class="sq" type="date" min="1950-01-01" required></label><label>Dove<input id="kfc" class="sq" maxlength="40" autocomplete="off" placeholder="Città o locale"></label><button type="submit" class="btn full">Salva</button><button type="button" class="btn k full" id="kind">Torna all'elenco</button></form>
  <p id="kmsg" role="status"></p><button type="button" class="btn full adone" id="kfat" data-close="kpick">Fatto</button></div></div>
+<datalist id="artl"></datalist>
 <div class="sheet" id="fpick" hidden><div class="sbox tall pkbox"><div class="shd"><b>Cambia faccia</b><button type="button" class="sx" data-close="fpick" aria-label="Chiudi">×</button></div><div class="fsub"><div class="av" id="fav0"></div><button type="button" class="btn" id="fpic">Metti una foto</button><button type="button" class="btn k" id="fvia">Togli</button></div><input type="file" id="pic" accept="image/*" hidden><p id="fmsg" role="status"></p><input id="fq" class="sq" placeholder="O scegli un artista" autocomplete="off" aria-label="Cerca artista"><div class="album cat" id="flist"></div></div></div>
 <div class="sheet" id="gente" hidden><div class="sbox tall pkbox"><div class="shd"><b id="get">Trova gente</b><button type="button" class="sx" data-close="gente" aria-label="Chiudi">×</button></div><input id="geq" class="sq" placeholder="Cerca un nickname" maxlength="20" autocomplete="off" autocapitalize="off" aria-label="Cerca un nickname"><div id="gel"></div></div></div>
 <div class="sheet" id="inv" role="dialog" aria-modal="true" aria-labelledby="invt" hidden><div class="sbox"><div class="shd"><b id="invt">Entra, così non li perdi</b><button type="button" class="sx" data-close="inv" aria-label="Chiudi">×</button></div><p>Per ora i tuoi preferiti stanno solo qui: se cancelli DRP, spariscono. Entra e li ritrovi sempre.</p><button type="button" class="btn" id="invg">Entra con Google</button><button type="button" class="btn k" data-close="inv">Non ora</button><p class="invp" id="invm" role="status">Entrando confermi di avere almeno 14 anni e di aver letto la <a href="privacy.html">privacy</a>.</p></div></div>
@@ -189,6 +191,7 @@ const VER="249",IMP={"banner.json":"37517e5f","catalogo.json":"c06bd9ad","concer
 <div id="dpp" class="mvp" aria-label="Artisti più droppati"><div class="mvtop"><a href="#home" class="hbtn">← Home</a><h1 class="lu">Artisti più droppati</h1></div><div class="mvgrid" id="dpa" style="--c:#21e27c"></div><h2 id="dpt">Punk più droppati</h2><div class="mvgrid" id="dpk" style="--c:#ff4f9a"></div><h2 id="dpu" hidden>Lava Music più droppati</h2><div class="mvgrid" id="dpz" style="--c:#35b6f7"></div></div>
 <div id="gdp2" class="mvp" aria-label="Gold Drop"><div class="mvtop"><a href="#diary" class="hbtn">← Diary</a><h1>Gold Drop</h1></div><div class="gdg" id="gdg"></div><h2 class="gdt">Pop-Punk</h2><div class="gdg" id="gdk"></div><h2 class="gdt azh">Lava Music</h2><div class="gdg" id="gdz"></div></div>
 <div id="cop" class="mvp" aria-label="Concerti in programmazione"><div class="mvtop"><a href="#home" class="hbtn" id="coback">← Home</a><h1 id="cotit">Concerti</h1></div><div id="cobox"></div></div>
+<div id="vop" class="mvp" aria-label="I vostri concerti"><div class="mvtop"><a href="#home" class="hbtn" id="voback">← Home</a><h1 id="votit">I vostri concerti</h1></div><div id="vobox"></div></div>
 <div id="cup" class="mvp" aria-label="Curiosity"><div class="mvtop"><a href="#home" class="hbtn">← Home</a><h1>Curiosity</h1></div><div class="cug" id="cug"></div></div>
 <div class="cuv" id="cuv" role="dialog" aria-modal="true" aria-label="Curiosity" hidden><div class="cuh"><p><b id="cuvn"></b><small id="cuvt"></small></p><button type="button" id="cuvx" aria-label="Chiudi">×</button></div><div class="cuf" id="cuvf"></div><div class="cub"><button type="button" id="cuvi" aria-label="Precedente">‹</button><a id="cuvy" target="_blank" rel="noopener">Apri su YouTube</a><button type="button" id="cuvo" aria-label="Prossimo">›</button></div></div>
 <div id="ctp" class="mvp" aria-label="Contest e giveaway"><div class="mvtop"><a href="#home" class="hbtn">← Home</a><h1 class="lu">Contest e giveaway</h1></div><div id="ctbox"></div></div>
@@ -204,7 +207,7 @@ const VER="249",IMP={"banner.json":"37517e5f","catalogo.json":"c06bd9ad","concer
 
 <script src="gusti.js?v=c6314d00"></script>
 <script src="affinita.js?v=66b8add3"></script>
-<script src="app.js?v=67f46fc8"></script>
-<script type="module" src="account.js?v=08e16d5b"></script>
+<script src="app.js?v=01106218"></script>
+<script type="module" src="account.js?v=b0b59d08"></script>
 </body>
 </html>
