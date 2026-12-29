@@ -1789,9 +1789,9 @@
   const GIRO = [
     ["", "DRP è la musica italiana degli ultimi 365 giorni. Da guardare. Al giorno 366 un pezzo esce e fa spazio."],
     [".dropgo", "Il cuore è questo. Tocchi e parte un video. Ti gasa? Lo droppi. Se no, scorri."],
-    ["#dmg", "Drop Magazine. Recensioni vere, senza peli sulla lingua."],
     ["#t10", "La Top 50 dell'anno. Più giù trovi le uscite della settimana, i live e i concerti."],
     [".ud2", "Ogni genere ha il suo tasto DROP. Rosa per il punk, azzurro per la Campania. C'è pure quello trap.", "rosa"],
+    ["#dmg", "Drop Magazine. Recensioni vere, senza peli sulla lingua."],
     ['nav.tab a[href="#diary"]', "Il Diary è casa tua: i pezzi che droppi, i mi piace, i tuoi artisti."],
     ["", "E queste sono le carte. Droppi un pezzo, punti sull'artista e se in settimana ci credono in tanti la carta è tua.", "oro", "#gold"]
   ];
