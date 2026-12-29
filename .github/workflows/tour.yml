@@ -1,0 +1,23 @@
+# Tour: una volta al giorno segna in aggiorna/tour.json quali pagine di concerti sono nuove o cambiate. Non tocca l'app né il sito.
+# Per fermarla: scheda Actions > "DRP guarda i tour" > "Disable workflow".
+name: DRP guarda i tour
+on:
+  schedule:
+    - cron: "37 10 * * *"   # prima del giro quotidiano, con margine per i ritardi di GitHub
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ["aggiorna/tour.py", ".github/workflows/tour.yml"]
+permissions:
+  contents: write
+concurrency:
+  group: tour
+jobs:
+  tour:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: main
+      - run: aggiorna/salva.sh "Tour da guardare" "python3 -B aggiorna/tour.py"

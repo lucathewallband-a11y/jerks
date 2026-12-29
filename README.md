@@ -1,0 +1,103 @@
+# DRP
+
+La musica italiana degli ultimi 365 giorni. Dopo un anno, scade.
+App web (si installa dalla schermata Home), online su https://lucathewallband-a11y.github.io/jerks/
+
+HTML, CSS e JavaScript senza framework e senza build: quello che c'è su `main` è quello che va online, con GitHub Pages. Non c'è un server nostro da tenere acceso.
+
+## Dove stanno i dati degli utenti
+
+Su **Firebase** (progetto `jerks-app`), mai su GitHub. Accesso con Google, dati su Firestore.
+
+| Chi | Dove sono i suoi dati | Se cancella e reinstalla l'app |
+| --- | --- | --- |
+| Entra con Google | Firestore, con una copia sul telefono | Rientra con lo stesso account e ritrova tutto. Gli avvisi vanno riaccesi |
+| Non entra | Solo sul telefono (`localStorage`, chiavi `jerks-...`) | Li perde |
+
+| Raccolta | Cosa contiene |
+| --- | --- |
+| `users/{uid}` | Preferiti e brani droppati (privati) |
+| `memoria/{uid}` | Gusti del DROP, video visti, video a metà, preferenze di Droppino, carte già scoperte (privati) |
+| `profiles/{uid}` | Diary: nickname, foto, artisti preferiti |
+| `follow`, `blocchi` | Chi segue chi, chi ha bloccato chi |
+| `gold` | Puntate settimanali di Gold Drop |
+| `board` | Chi droppa di più |
+| `avvisi/{uid}` | Avvisi accesi, città, telefoni |
+| `proposte`, `reports` | Cassetta dei suggerimenti, segnalazioni |
+| `stato`, `pubblico` | Servizio: chiave degli avvisi (segreta) e chiave pubblica |
+
+Chi può leggere e scrivere cosa lo decide [`firestore.rules`](firestore.rules). Il file nel repo è una copia: dopo una modifica va pubblicato dalla console di Firebase. La configurazione Firebase che si legge nella pagina è pubblica per natura, non è una chiave.
+
+## A cosa servono i workflow
+
+Sono il nostro back-end: lavori a orario su GitHub Actions, gratis, senza chiavi e senza intelligenza artificiale.
+
+| Workflow | Quando | Cosa fa |
+| --- | --- | --- |
+| [`aggiorna.yml`](.github/workflows/aggiorna.yml) | Due volte l'ora | Musica nuova dai feed ufficiali, link da condividere, concerti. Il primo lancio dalle 15:14 fa anche il giro totale (a mano: **Run workflow** con la spunta): mi piace di tutti i brani, durate, video spariti |
+| [`avvisi.yml`](.github/workflows/avvisi.yml) | Due volte al giorno; ogni 5 minuti per le richieste di seguirsi | Notifiche push. Entra in Firestore con un permesso temporaneo di Google (Workload Identity Federation). **Non rinominare il file:** il permesso vale solo per lui |
+| [`tour.yml`](.github/workflows/tour.yml) | Una volta al giorno | Segna in `tour.json` quali pagine di concerti sono cambiate |
+| [`amano.yml`](.github/workflows/amano.yml) | Quando serve | I comandi per chi gestisce DRP |
+
+GitHub può ritardare o saltare un giro: il successivo recupera. Se un giro fallisce diventa rosso nella scheda Actions.
+
+`subito/` è un piccolo servizio su Cloudflare Workers che manda subito gli avvisi delle richieste. Se non risponde ci pensa `avvisi.yml`.
+
+## Gestire DRP dal telefono
+
+**Actions > DRP: comandi a mano > Run workflow**: togli un video, segui un artista, escludi un artista.
+
+**Concerti:** modifica [`aggiorna/concerti.txt`](aggiorna/concerti.txt) (matita su GitHub). Il formato è in cima al file. L'app si aggiorna da sola; se una riga è sbagliata il giro diventa rosso, dice quale, e online resta la versione di prima.
+
+**Brani in dubbio:** sono elencati in cima alla pagina di ogni lancio di "DRP si aggiorna da sola".
+
+## Come il DROP sceglie i video
+
+**Selezione di DRP più i gusti di chi guarda.** Non è un algoritmo neutro: cosa può uscire lo decide DRP, i gusti cambiano solo l'ordine.
+
+1. **La selezione.** `app.js` toglie gli artisti esclusi (`MAI`, `VIA`) prima di chiamare l'algoritmo: nessun gusto li può far tornare. Gli artisti di riferimento (`CUORE`, `CUOREPK`) pesano 1,8 volte gli altri e aprono il DROP.
+2. **I segnali.** Quanto resti su un video, se lo salti subito, se ci torni, se gli dai un cuore o lo droppi: ogni azione diventa un voto da -1 a 1.
+3. **I gusti.** Ogni voto sposta il punteggio dell'artista e del genere, da -3 a 3. I segnali vecchi sbiadiscono man mano che ne arrivano di nuovi.
+4. **La somiglianza.** Un video sale se piace il suo artista, chi canta con lui, il suo genere o il suo umore. È un sorteggio pesato, non una classifica.
+5. **La sorpresa.** Un video ogni quattro è di un artista mai incontrato.
+6. **Mentre scorri.** A ogni video la fila si rifà dal secondo successivo in poi (il primo è già pronto nel player).
+
+I pesi sono tutti in cima a [`gusti.js`](gusti.js), in `PESI`. L'ispirazione è [come TikTok racconta il suo](https://newsroom.tiktok.com/en-us/how-tiktok-recommends-videos-for-you/). Manca "chi ti somiglia guarda anche questo": serve molta più gente, e si aggiungerebbe come un'altra voce in `punti()`.
+
+**Dati.** Si salvano solo i punteggi di artisti e generi, mai quali video hai guardato o per quanto. I secondi li conta l'orologio dell'app, non il player: le regole di YouTube vietano di ricavare statistiche dai suoi dati. Niente premi per chi guarda di più.
+
+## Cosa c'è nel repo
+
+| File | Cosa |
+| --- | --- |
+| `index.html` | La pagina: struttura, versione, richiesta dei dati |
+| `app.js`, `stile.css` | L'app: Home, DROP, ricerca, Diary, player. Qui stanno gli artisti esclusi (`MAI`, `VIA`, `SOLOPARLA`) |
+| `gusti.js` | L'algoritmo del DROP: solo calcoli, senza pagina né rete |
+| `prove/` | Prove automatiche: `node --test prove/*.test.js` |
+| `account.js` | Tutto quello che parla con Firebase: accesso, preferiti, profili, amici, avvisi |
+| `intro.js`, `intro.css` | L'animazione di apertura |
+| `goccia.js`, `goccia.css` | Droppino, l'assistente |
+| `inchiostro.js` | Le animazioni di Drop Magazine: l'entrata con la goccia e quelle di Ultimo, Olly e 22simba |
+| `sw.js` | Copia sul telefono e notifiche |
+| `contenuti.json` | Tutti i video (`uscita` decide quando scadono) |
+| `mipiace.json` | Mi piace e visualizzazioni: danno l'ordine alle file |
+| `concerti.json`, `v/` | Generati dai workflow, non modificarli a mano |
+| altri `.json` | Sezioni curate a mano: registi, magazine, Under 30, trap, shop... |
+| `aggiorna/` | Gli script dei workflow |
+
+| Script | Cosa |
+| --- | --- |
+| `aggiorna.py` | Il giro della musica. Prova senza scrivere: `python3 -B aggiorna/aggiorna.py --prova` |
+| `youtube.py`, `titoli.py`, `comune.py` | Feed di YouTube, lettura dei titoli, pezzi condivisi |
+| `ufficiale.py` | YouTube Data API con un permesso temporaneo di Google, senza chiavi. Il permesso vale solo per `aggiorna.yml` su `main`: **non rinominare il file**. Se manca si usano solo i feed |
+| `concerti.py`, `link.py`, `tour.py`, `avvisi.py`, `amano.py` | Uno per lavoro |
+| `versione.py` | Alza la versione dell'app |
+| `salva.sh` | Commit su `main` e pubblicazione, usato dai workflow |
+| `canali.json`, `salta.json` | Artisti seguiti, video da non far rientrare |
+
+## Regole da sapere prima di modificare
+
+- **Versione:** dopo ogni modifica all'app (codice o `.json`) lanciare `python3 -B aggiorna/versione.py`, altrimenti chi ha già l'app resta alla versione vecchia. I workflow lo fanno da soli.
+- **`main` si muove da solo:** ripartire sempre dall'ultima versione.
+- **Provarla sul computer:** `python3 -m http.server` nella cartella, poi http://localhost:8000
+- **YouTube:** solo player ufficiale, feed pubblici, oembed e Data API. Niente lettura automatica delle pagine.

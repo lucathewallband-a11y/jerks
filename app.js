@@ -1,0 +1,5098 @@
+{
+  const RIT = {};
+  /* id -> [ultima uscita prima del ritorno, chi è tornato se non è l'artista del pezzo], per Drop News */ const ORA = {};
+  /* id -> momento esatto di uscita, per "Usciti questa settimana" */ let V = [],
+    VA = [],
+    VN = [],
+    DV = [],
+    U30 = [],
+    NUO = [];
+  /* VA = solo Archivio (Luca, 25 dic 2026: "in archivio buttaci tutto"): chi ha compiuto 48 anni. Si vede nella pagina Archivio e nella ricerca, mai in Home o DROP. VN = i pezzi che stanno SOLO in Drop Lava (soloLava). DV = quello che possono suonare i DROP: V e in coda VN, stessi posti di V */ const byId =
+    id => DV.find(v => v[0] === id) || VA.find(v => v[0] === id);
+  (() => {
+    let S;
+    try {
+      S = new Set(JSON.parse(localStorage.getItem("jerks-seen") || "[]"));
+    } catch (_) {
+      S = new Set();
+    }
+    try {
+      localStorage.setItem("jerks-chn", S.size);
+    } catch (_) {}
+    window.zapSeenHas = id => S.has(id);
+    window.zapSeenTutti = () => [...S];
+    window.zapSeenMetti = a => {
+      S = new Set(a);
+      try {
+        localStorage.setItem("jerks-seen", JSON.stringify([...S]));
+        localStorage.setItem("jerks-chn", S.size);
+      } catch (_) {}
+    };
+    window.zapSeenAdd = id => {
+      if (!id || S.has(id)) return;
+      S.add(id);
+      try {
+        localStorage.setItem("jerks-seen", JSON.stringify([...S]));
+        localStorage.setItem("jerks-chn", S.size);
+      } catch (_) {}
+      window.zapCount && window.zapCount();
+      window.zapMemPush && window.zapMemPush();
+    };
+  })();
+  (() => {
+    const fix = () => {
+      const d = document.createElement("div");
+      d.style.cssText =
+        "position:fixed;top:0;left:0;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);visibility:hidden";
+      document.documentElement.appendChild(d);
+      const cs = getComputedStyle(d),
+        t = parseFloat(cs.paddingTop) || 0,
+        b = parseFloat(cs.paddingBottom) || 0;
+      d.remove();
+      const sa = ["standalone", "fullscreen", "minimal-ui"].some(m => matchMedia("(display-mode: " + m + ")").matches);
+      const gap = screen.height - innerHeight;
+      const R = document.documentElement.style;
+      if (/Android/i.test(navigator.userAgent) && sa && t === 0) {
+        R.setProperty("--sat", "32px");
+        R.setProperty("--sab", b ? b + "px" : gap < 60 ? "48px" : "0px");
+      } else {
+        R.removeProperty("--sat");
+        R.removeProperty("--sab");
+      }
+      window.zapDiag = { VER, t, b, gap, sh: screen.height, ih: innerHeight, sa, fb: R.getPropertyValue("--sat") };
+    };
+    fix();
+    addEventListener("resize", fix);
+    addEventListener("load", fix);
+    window.zapShowDiag = () => {
+      fix();
+      const z = window.zapDiag || {};
+      const o = document.createElement("pre");
+      o.style.cssText =
+        "position:fixed;left:10px;right:10px;top:40%;z-index:99;background:#fff;color:#000;padding:14px;font:16px monospace;border:3px solid #000;white-space:pre-wrap";
+      o.textContent = JSON.stringify(z, null, 1);
+      o.addEventListener("click", () => o.remove());
+      $("zap").appendChild(o);
+    };
+    addEventListener("hashchange", () => {
+      if (location.hash === "#diag") window.zapShowDiag();
+    });
+    document.addEventListener(
+      "input",
+      e => {
+        if ((e.target.id === "hq" || e.target.id === "sq2") && e.target.value.trim().toLowerCase() === "diag") {
+          e.target.value = "";
+          e.target.blur();
+          window.zapShowDiag();
+        }
+      },
+      true
+    );
+  })();
+  document.addEventListener(
+    "load",
+    e => {
+      const t = e.target;
+      if (!t || t.tagName !== "IMG" || !/i\.ytimg\.com\/vi\//.test(t.src) || t.naturalWidth > 120) return;
+      const m = t.src.match(/\/vi\/([\w-]{11})\/([\w]+)\.jpg/);
+      if (!m) return;
+      if (m[2] !== "hq2" && m[2] !== "oar2") {
+        t.src = "https://i.ytimg.com/vi/" + m[1] + "/hq2.jpg";
+      } else if (m[2] === "oar2") {
+        t.src = "https://i.ytimg.com/vi/" + m[1] + "/hqdefault.jpg";
+      } else t.style.visibility = "hidden";
+    },
+    true
+  );
+  document.addEventListener(
+    "error",
+    e => {
+      const t = e.target;
+      if (t && t.tagName === "IMG") {
+        if (t.dataset.fb) {
+          const f = t.dataset.fb;
+          delete t.dataset.fb;
+          t.src = f;
+          return;
+        }
+        t.style.visibility = "hidden";
+      }
+    },
+    true
+  );
+  /* Aggiornamento da soli. Se arriva ancora la pagina vecchia si riprova, sempre più di rado: mai in tondo, mai fermi alla vecchia */
+  const quale = () =>
+      fetch("version.json?t=" + Date.now(), { cache: "no-store" })
+        .then(r => r.json())
+        .then(j => String(j.v)),
+    PAUSE = [0, 60e3, 3e5, 9e5, 36e5];
+  const prendi = v => {
+    if (!(+v > +VER)) return false;
+    let r;
+    try {
+      r = JSON.parse(sessionStorage.getItem("jerks-agg") || "{}");
+      if (r.v !== v) r = { v, n: 0, t: 0 };
+      if (Date.now() - r.t < PAUSE[Math.min(r.n, 4)]) return false;
+      sessionStorage.setItem("jerks-agg", JSON.stringify({ v, n: r.n + 1, t: Date.now() }));
+    } catch (_) {
+      r = { n: 0 };
+      if ((new URLSearchParams(location.search).get("v") || "") === v) return false;
+    }
+    location.replace(location.pathname + "?v=" + v + (r.n ? "." + r.n : "") + location.hash);
+    return true;
+  };
+  if ((new URLSearchParams(location.search).get("v") || "").split(".")[0] === VER)
+    history.replaceState(history.state, "", location.pathname + location.hash);
+  quale()
+    .then(prendi)
+    .catch(() => {});
+  // Un brano vive un anno esatto dal giorno di uscita (campo "uscita", AAAA-MM-GG): dopo, sparisce da solo.
+  const MESI = [
+    "gennaio",
+    "febbraio",
+    "marzo",
+    "aprile",
+    "maggio",
+    "giugno",
+    "luglio",
+    "agosto",
+    "settembre",
+    "ottobre",
+    "novembre",
+    "dicembre"
+  ];
+  const dayN = (y, m, d) => Date.UTC(y, m - 1, d) / 864e5;
+  const daysLeft = u => {
+    const p = /^(\d{4})-(\d\d)-(\d\d)$/.exec(u || "");
+    if (!p) return 0;
+    const n = new Date(),
+      today = dayN(n.getFullYear(), n.getMonth() + 1, n.getDate());
+    return dayN(+p[1], +p[2], +p[3]) > today ? 0 : dayN(+p[1] + 1, +p[2], +p[3]) - today;
+  };
+  const monthOf = u => {
+    const m = MESI[+u.slice(5, 7) - 1];
+    return m[0].toUpperCase() + m.slice(1) + " " + u.slice(0, 4);
+  };
+  const leftTxt = n => (n === 1 ? "ultimo giorno" : "ancora " + n + " giorni");
+  // Direzione artistica di Luca: questi artisti non entrano mai, nemmeno nei duetti.
+  // I riferimenti di Luca: restano casuali, ma escono più spesso in DROP e nelle file della Home.
+  const CUORE = /22simba|\b18K\b|\bMacello\b|\bANNA\b|\bSayf\b|\bOlly\b/;
+  const VIA = /sal da vinci|gigi d.?alessio|brancale|bambole di pezza|santa ?marea|\brob\b|\blevante\b|margherita vicario|la ni[ñn]a\b/i;
+  /* Mai più, duetti compresi (Luca, 27 dic 2026). Nome esatto: "Emma" esce, "Emma Nolde" resta. Lo leggono anche gli script in aggiorna/ */
+  const MAI = new Set(
+      "achille lauro|aiello|alborosie|alessio bernabei|annalisa|baby k|bella espo|biagio antonacci|clementino|cosmo|cristiano malgioglio|delia|dj gruff|dolcenera|elettra lamborghini|emma|emma marrone|enzo avitabile|ermal meta|fabri fibra|francesco gabbani|gabbani|francesco renga|renga|gianna nannini|gio evan|giordana angi|giorgia|giusy ferreri|ivana spagna|spagna|ivan granatino|j ax|laura pausini|le vibrazioni|leo gassmann|ligabue|luciano ligabue|lina simons|low low|lowlow|lucariello|luk3|malika ayane|mannarino|marco masini|masini|maria antonietta|mina|mina mazzini|myss keta|miss keta|noemi|nu genea|orietta berti|ornella vanoni|paola iezzi|paola turci|patty pravo|planet funk|raf|rocco hunt|rose villain|subsonica|the kolors|the zen circus|zen circus|tiromancino|tiziano ferro|tommaso paradiso|tropico".split(
+        "|"
+      )
+    ),
+    nomeP = s =>
+      s
+        .toLowerCase()
+        .replace(/¥/g, "y")
+        .normalize("NFKD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .replace(/[^a-z0-9]+/g, " ")
+        .trim(),
+    maiPiu = (a, t = "") =>
+      (a + "," + ((/\b(?:feat|ft)\b\.?(.*)$/i.exec(t) || [])[1] || ""))
+        .split(/\s*(?:,|&|\/|\bfeat\b\.?|\bft\b\.?|\bcon\b|\bx\b)\s*/i)
+        .some(n => MAI.has(nomeP(n)));
+  const FUORI = {
+    test: s => VIA.test(s) || maiPiu(s),
+    frase: s => {
+      const t = " " + nomeP(s).replace(/emma nolde|mina vagante/g, "") + " ";
+      return VIA.test(s) || [...MAI].some(n => t.includes(" " + n + " "));
+    }
+  };
+  // Lo stesso, ma per DROP PUNK (#punk): genere "Pop-Punk", solo video veri. Nei dati "drop":true = in tutti e due i DROP, "drop":"punk" = solo in DROP PUNK.
+  /* INDIETANO, l'indie napoletano (Luca, 25 dic 2026): indietano.json = {giro:[{nome, di:[membri], foto = immagine del canale YouTube ufficiale o "", link:[[scritta, indirizzo ufficiale]]}]}.
+   Nella sezione entra il genere "Indietano" e ogni pezzo dove compare uno del giro. "drop":"indietano" = solo in #indietano, come "punk"; in DROP LAVA passano anche i "drop":true di altri generi con uno del giro. */
+  /* I tipi di video, nell'ordine in cui si vedono nelle pagine Pop-Punk e Indietano e nei tasti in cima a DROP PUNK e DROP LAVA */ const TIPL =
+      ["Video ufficiali", "Live", "Documentari", "Interviste", "Da ascoltare"],
+    tipoV = v => ({ live: "Live", story: "Documentari", talk: "Interviste" })[v[5]] || (v[17] ? "Da ascoltare" : "Video ufficiali");
+  let IND = { giro: [] };
+  const nomiV = v => v[2].split(/\s*(?:,|&|\+|\bfeat\.?)\s*/),
+    delGiro = v => nomiV(v).filter(a => IND.giro.some(g => g.nome === a)),
+    ind = v => v[5] !== "short" && (v[10] === "Indietano" || delGiro(v).length > 0);
+  const indP = dati("indietano")
+    .then(j => {
+      if (j && Array.isArray(j.giro)) IND = { giro: j.giro.filter(g => g && g.nome && !FUORI.test(g.nome)) };
+    })
+    .catch(() => {});
+  /* TRAP ZONE (Luca, 28 dic 2026): trap.json = {artisti:[nomi], dentro:[id], fuori:[id]}. Nei dati la trap ha genere "Rap" come tutto il resto: qui passa ogni pezzo Rap dove compare uno degli artisti in elenco, quindi anche quelli aggiunti in automatico. "dentro" e "fuori" correggono un pezzo solo */
+  let TRP = { a: new Set(), si: new Set(), no: new Set() };
+  const trap = v => !TRP.no.has(v[0]) && (TRP.si.has(v[0]) || (v[10] === "Rap" && nomiV(v).some(a => TRP.a.has(nomeP(a)))));
+  const trapP = dati("trap")
+    .then(j => {
+      if (j && Array.isArray(j.artisti))
+        TRP = { a: new Set(j.artisti.map(nomeP)), si: new Set(j.dentro || []), no: new Set(j.fuori || []) };
+    })
+    .catch(() => {});
+  /* DROP LAVA (Luca, 28 dic 2026: "inserisci tutti i cantanti napoletani", poi sceglie lui chi togliere): napoli.json = {artisti:[nomi], neomelodici:[nomi], mostraNeomelodici: true, dentro:[id], fuori:[id]}. Passa ogni pezzo dove compare uno in elenco, di qualunque genere, quindi anche quelli aggiunti in automatico, più tutto il giro Indietano. Togliere un nome dall'elenco lo toglie da qui e lo lascia nel resto dell'app.
+   "La roba che sta in Drop Lava, a meno che non abbia numeri esagerati, sta solo in Drop Lava" (Luca, 28 dic 2026): sotto "soglia" mi piace il pezzo sta in VN, cioè in Drop Lava, Indietano e ricerca, e in nessun'altra fila, pagina o DROP. Si conta pezzo per pezzo a ogni apertura: chi supera la soglia esce da solo nel resto dell'app. Il pezzo di un altro (Jovanotti & Samurai Jay) resta anche a casa sua: conta il primo nome.
+   I neomelodici stanno sempre e solo in Drop Lava, nella loro fila. Con "mostraNeomelodici": false spariscono tutti insieme. */
+  let NPL = { soglia: 0, a: new Set(), neo: new Set(), neoOn: true, si: new Set(), no: new Set() };
+  const lava = v =>
+      !NPL.no.has(v[0]) &&
+      (NPL.si.has(v[0]) ||
+        v[10] === "Indietano" ||
+        delGiro(v).length > 0 ||
+        nomiV(v).some(a => NPL.a.has(nomeP(a)) || (NPL.neoOn && NPL.neo.has(nomeP(a))))),
+    neom = v => NPL.neo.has(nomeP(nomiV(v)[0])),
+    diNapoli = v => v[10] === "Indietano" || NPL.a.has(nomeP(nomiV(v)[0])) || IND.giro.some(g => g.nome === nomiV(v)[0]),
+    soloLava = v => neom(v) || (diNapoli(v) && lava(v) && (MI[v[0]] || 0) < NPL.soglia);
+  const nplP = dati("napoli")
+    .then(j => {
+      if (j && Array.isArray(j.artisti))
+        NPL = {
+          soglia: +j.soglia || 0,
+          a: new Set(j.artisti.map(nomeP)),
+          neo: new Set((j.neomelodici || []).map(nomeP)),
+          neoOn: j.mostraNeomelodici !== false,
+          si: new Set(j.dentro || []),
+          no: new Set(j.fuori || [])
+        };
+    })
+    .catch(() => {});
+  const CUOREPK = /\bWEL\b|sunset radio|last confidence|cara calma|millefiori|saphe/i;
+  // Questi solo quando parlano (documentari e interviste): niente musica e niente DROP.
+  const SOLOPARLA = /fred de ?palma/i;
+  // Questi restano nel resto dell'app ma non escono in DROP.
+  const NODROP =
+    /annalisa|fedez|\barisa\b|pausini|tiziano ferro|mengoni|\blda\b|achille lauro|tommaso paradiso|amoroso|kolors|\bj-?ax\b|gabbani/i;
+  /* Fuori a 48 anni (Luca, 25 dic 2026), come la scadenza dei 365 giorni: nascite.json = {"Nome": "AAAA-MM-GG" oppure solo "AAAA"}, per i gruppi il cantante. Il giorno del compleanno l'artista sparisce da solo, duetti e shop compresi. I registi non c'entrano. */
+  let NA = {};
+  const over48 = s =>
+    s.split(/, feat\. |, | & | feat\. /).some(n => {
+      const p = /^(\d{4})(?:-(\d\d)-(\d\d))?$/.exec(NA[n.trim().toLowerCase()] || "");
+      if (!p) return false;
+      const o = new Date();
+      return dayN(+p[1] + 48, +(p[2] || 12), +(p[3] || 31)) <= dayN(o.getFullYear(), o.getMonth() + 1, o.getDate());
+    });
+  const naP = dati("nascite")
+    .then(j => {
+      for (const k in j) NA[k.toLowerCase()] = j[k];
+    })
+    .catch(() => {});
+  const vietato = x => {
+    const t = x.artista + " " + x.titolo + " " + (x.descrizione || "");
+    return (
+      VIA.test(t) ||
+      maiPiu(x.artista, x.titolo) ||
+      (x.sezione === "short" && NODROP.test(t)) ||
+      (SOLOPARLA.test(t) && x.sezione !== "story" && x.sezione !== "talk")
+    );
+  };
+  /* "eta": true nei dati = eccezione di Luca ai 48 anni, solo per quel pezzo (Phantom con 50 Cent, 28 dic 2026) */ const vecchio = x =>
+      !x.eta && over48(x.artista + ", " + x.titolo),
+    fuori = x => vietato(x) || vecchio(x),
+    soloArc = x => (x.sezione === "mv" || x.sezione === "sanremo") && !vietato(x) && vecchio(x);
+  const LNK = {};
+  const idOf = u => {
+    const tt = String(u).match(/tiktok\.com\/@[^/]*\/video\/(\d+)/);
+    if (tt) {
+      LNK["tt:" + tt[1]] = u;
+      return "tt:" + tt[1];
+    }
+    const dm = String(u).match(/dailymotion\.com\/video\/(x[0-9a-z]+)/i);
+    if (dm) return "dm:" + dm[1];
+    const m = String(u).match(/(?:v=|youtu\.be\/|shorts\/|embed\/)([\w-]{11})/);
+    return m ? m[1] : "";
+  };
+  Promise.all([
+    dati("contenuti"),
+    dati("banner").catch(() => []),
+    dati("under30").catch(() => []),
+    dati("mipiace").catch(() => ({})),
+    dati("nuove").catch(() => []),
+    naP,
+    indP,
+    trapP,
+    nplP
+  ])
+    .then(([d, b, m, l, q]) => {
+      NUO = Array.isArray(q) ? q : [];
+      MI = (l && l.mi) || {};
+      const VW = (l && l.v) || {};
+      d.forEach(x => {
+        const o = Date.parse(x.ora || "");
+        if (o) ORA[idOf(x.link)] = o;
+        if (/^\d{4}(-\d\d){0,2}$/.test(x.ritorno || "")) RIT[idOf(x.link)] = [x.ritorno, x.torna || ""];
+      });
+      U30 = Array.isArray(m) ? m : [];
+      B = Array.isArray(b) ? b : [];
+      {
+        const riga = x => [
+            idOf(x.link),
+            x.titolo,
+            x.artista,
+            monthOf(x.uscita),
+            x.durata,
+            x.sezione,
+            "",
+            x.descrizione || "",
+            x.inizio ?? "",
+            x.file || [],
+            x.genere || "",
+            VW[idOf(x.link)] || 0,
+            +x.mese || 0,
+            x.lingua || "",
+            x.lang || "",
+            x.uscita,
+            x.drop || false,
+            x.girato === false ? 1 : 0
+          ],
+          vivi = d.filter(x => daysLeft(x.uscita) > 0);
+        {
+          const T = vivi
+            .filter(x => !fuori(x))
+            .map(riga)
+            .filter(v => v[0]);
+          if (!Object.keys(MI).length) NPL.soglia = 0;
+          /* senza i mi piace non si può dire chi è sotto */ V = T.filter(v => !soloLava(v));
+          VN = T.filter(v => soloLava(v) && (NPL.neoOn || !neom(v)));
+          VN.forEach(v => {
+            v[18] = 0;
+            v[19] = neom(v) ? 1 : 0;
+            v[20] = 1;
+          });
+          DV = V.concat(VN);
+        }
+        d.forEach(x => {
+          const v = riga(x);
+          if (v[0]) TUTTI.set(v[0], v);
+        });
+        VA = vivi
+          .filter(soloArc)
+          .map(x => [...riga(x), 1])
+          .filter(v => v[0]);
+      }
+      start();
+      regDraw();
+      if (location.hash.length > 1 && location.hash !== "#home") buildZap();
+      else
+        setTimeout(() => {
+          if (!order.length) buildZap();
+        }, 120);
+      route();
+      aggiorna(true);
+      dispatchEvent(new Event("jerks-dati"));
+      if (EMBED) (window.requestIdleCallback || (f => setTimeout(f, 900)))(() => loadApi(), { timeout: 2500 });
+    })
+    .catch(e => {
+      console.warn("jerks dati", e);
+      if (!V.length) {
+        $("rows").innerHTML = '<div class="mvno">Connessione assente. <button type="button" class="btn" id="retry">Riprova</button></div>';
+        $("retry").addEventListener("click", () => location.reload());
+      }
+    });
+  const CATS = [
+    ["all", "Tutto"],
+    ["mv", "Archivio"],
+    ["live", "Archivio live"],
+    ["story", "Documentari e speciali"],
+    ["talk", "Podcast e interviste"]
+  ];
+  const EMBED = location.protocol === "https:" && !/claude|anthropic/i.test(location.hostname);
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+  const yt = id =>
+    id.startsWith("tt:")
+      ? LNK[id] || "https://www.tiktok.com/@/video/" + id.slice(3)
+      : id.startsWith("dm:")
+        ? "https://www.dailymotion.com/video/" + id.slice(3)
+        : "https://www.youtube.com/watch?v=" + id;
+  const thumb = id =>
+    EMBED && !id.startsWith("tt:")
+      ? `<img loading="lazy" alt="" src="${id.startsWith("tt:") ? "https://www.tiktok.com/player/v1/" + id.slice(3) + "?autoplay=1&rel=0&description=0" : id.startsWith("dm:") ? "https://www.dailymotion.com/thumbnail/video/" + id.slice(3) : "https://i.ytimg.com/vi/" + id + "/mqdefault.jpg"}" decoding="async">`
+      : "";
+  const $ = i => document.getElementById(i);
+  let B = [];
+  // Banner (banner.json): {nome, link, img, posto, dal, al}. posto: "top", "home" (o vuoto) oppure "s-punk", "s-mv"... per sponsorizzare una sezione.
+  // dal / al (AAAA-MM-GG, compresi) sono facoltativi: fuori da quei giorni il banner non esce. Più banner nello stesso posto si alternano.
+  const CONTATTO = "mailto:drp.italia.app@gmail.com";
+  const vivo = b => {
+    if (!b || !/^https:/.test(b.link || "")) return false;
+    const n = new Date(),
+      o = n.getFullYear() + "-" + String(n.getMonth() + 1).padStart(2, "0") + "-" + String(n.getDate()).padStart(2, "0");
+    return (!b.dal || b.dal <= o) && (!b.al || o <= b.al);
+  };
+  const inPosto = p =>
+    B.filter(b => vivo(b) && (b.posto || "home") === p)
+      .map(b => [Math.random(), b])
+      .sort((a, b) => a[0] - b[0])
+      .map(x => x[1]);
+  // Chi paga vede nelle sue statistiche quante visite arrivano da DROP, senza tracciare nessuno qui.
+  const adLink = b => {
+    try {
+      const u = new URL(b.link);
+      if (!u.searchParams.has("utm_source")) {
+        u.searchParams.set("utm_source", "drop");
+        u.searchParams.set("utm_medium", "banner");
+      }
+      return u.href;
+    } catch (_) {
+      return b.link;
+    }
+  };
+  const adA = (b, c) =>
+    `<a class="${c}" href="${esc(adLink(b))}" target="_blank" rel="sponsored noopener"><i class="adl">Pubblicità</i>${/^https:/.test(b.img || "") ? `<img alt="${esc(b.nome || "")}" src="${esc(b.img)}">` : `<span>${esc(b.nome || "")}</span>`}</a>`;
+  // Banner dimostrativi (Luca, 25 dic 2026): dove non c'è un banner vero esce il singolo appena uscito di un artista scelto da lui, per far vedere come viene. Si aggiornano da soli da contenuti.json:
+  // videoclip girati degli ultimi 60 giorni, uno per artista, prima i suoi riferimenti (CUORE, CUOREPK) e poi gli altri del DROP ("drop": true) dal più nuovo. In cima un riferimento, gli altri a rotazione.
+  // Solo cose vere (nome, titolo, data) e mai la scritta "Pubblicità": nessuno ha pagato. Un banner vero in banner.json prende il posto.
+  /* copertine da tagliare di lato, perché hanno già una scritta che finirebbe sotto al nome */ const TAGLIO = { USSYxohktjk: "100%" };
+  let demoL = null;
+  const demo = () => {
+    if (demoL) return demoL.shift();
+    const caro = v => CUORE.test(v[2]) || CUOREPK.test(v[2]),
+      S = new Set(),
+      nomi = v => v[2].split(/, | & /),
+      n = new Date(),
+      eta = u => dayN(n.getFullYear(), n.getMonth() + 1, n.getDate()) - dayN(+u.slice(0, 4), +u.slice(5, 7), +u.slice(8));
+    const L = girati(V)
+      .filter(
+        v =>
+          v[5] === "mv" &&
+          /^[\w-]{11}$/.test(v[0]) &&
+          eta(v[15]) >= 0 &&
+          eta(v[15]) <= 60 &&
+          (caro(v) || v[16]) &&
+          !NODROP.test(v[2] + " " + v[1])
+      )
+      .sort((a, b) => b[15].localeCompare(a[15]) || piu(a, b))
+      .filter(v => {
+        const N = nomi(v),
+          ok = !N.some(n => S.has(n));
+        if (ok) N.forEach(n => S.add(n));
+        return ok;
+      });
+    const mix = a =>
+        a
+          .map(v => [Math.random(), v])
+          .sort((a, b) => a[0] - b[0])
+          .map(x => x[1]),
+      C = mix(L.filter(caro)),
+      A = L.filter(v => !caro(v)),
+      P = C.length ? C[0] : A.shift();
+    demoL = [P, ...mix([...C.slice(1), ...A].slice(0, 7))].filter(Boolean);
+    return demoL.shift();
+  };
+  const adDemo = (v, c) => {
+    const g = v[15],
+      n = v[2],
+      f = n.length < 6 ? 1.4 : n.length < 9 ? 1.12 : n.length < 13 ? 0.8 : n.length < 20 ? 0.68 : 0.54,
+      im = (q, k) =>
+        EMBED
+          ? `<img class="${k}" alt="" decoding="async" src="https://i.ytimg.com/vi/${v[0]}/${q}.jpg" data-hq="https://i.ytimg.com/vi/${v[0]}/hqdefault.jpg">`
+          : "";
+    return `<div class="${c}"><a class="dma" href="${yt(v[0])}" data-id="${v[0]}" style="--f:${f};--x:${TAGLIO[v[0]] || "50%"}">${im("mqdefault", "bg")}<span class="ph">${im("maxresdefault", "fg")}</span><span class="tx2"><small>Fuori ora · ${+g.slice(8)} ${MESI[+g.slice(5, 7) - 1]}</small><b>${esc(n)}</b><span class="ti">${esc(v[1])}</span><span class="go">Guarda il video</span></span></a><a class="dmq" href="#sponsor">Il tuo banner qui ›</a></div>`;
+  };
+  document.addEventListener(
+    "error",
+    e => {
+      const t = e.target;
+      if (t.tagName === "IMG" && t.dataset.hq && t.src !== t.dataset.hq) t.src = t.dataset.hq;
+    },
+    true
+  );
+  const adTop = () => {
+    const b = inPosto("top")[0],
+      d = b ? null : demo();
+    return b
+      ? adA(b, "pad")
+      : d
+        ? adDemo(d, "dm")
+        : `<a class="pad empty" href="#sponsor"><em>SPAZIO PREMIUM</em><span>Il tuo banner qui</span></a>`;
+  };
+  let adHome = null;
+  const ad = i => {
+    adHome = adHome || inPosto("home");
+    const b = adHome[i],
+      d = b ? null : demo();
+    return b ? adA(b, "ad") : d ? adDemo(d, "ad2" + (i % 2 ? "" : " adsin")) : `<a class="ad" href="#sponsor">Il tuo banner qui</a>`;
+  };
+  const adSec = k => {
+    const b = inPosto("s-" + k)[0];
+    return b
+      ? `<a class="spb" href="${esc(adLink(b))}" target="_blank" rel="sponsored noopener">Pubblicità · con <b>${esc(b.nome || "")}</b></a>`
+      : "";
+  };
+  // Ogni fila (Luca, 25 dic 2026): al massimo 10 titoli, poi "Vedi tutto" sia accanto al titolo sia come ultimo tassello. t = classe delle schede di quella fila, im = classe del riquadro.
+  const FILA = 10,
+    capo = (t, h, s = "Vedi tutto") =>
+      `<div class="rowh"><h2${t.length > 20 ? ' class="lu"' : ""}>${t}</h2><a class="seeall" href="${h}">${s} ›</a></div>`;
+  const fin = (h, t, im, s = "Vedi tutto") => {
+    const q = `<div class="${im}"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4l8 8-8 8" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>${s}</span></div>`;
+    return `<a class="${t} fin" href="${h}">${t === "t1" ? `<div class="b">${q}</div>` : q}</a>`;
+  };
+  // DROP Shop (shop.json): merch nei negozi ufficiali degli artisti, [{artista, nome, tipo, negozio, link, img, vetrina}]. Fila in Home e pagina #negozio con un filtro per tipo; "vetrina": true = può aprire la pagina in grande. La foto arriva dal negozio; se manca o non si carica resta il nome dell'artista. Finché è vuoto non si vede niente.
+  let SH = [],
+    shT = "Tutto";
+  const SHK = ["#21e27c", "#ff5a4d", "#ffd23f", "#6cc5ff", "#ff8ad1"];
+  const shImg = x => (/^https:/.test(x.img || "") ? `<img loading="lazy" referrerpolicy="no-referrer" alt="" src="${esc(x.img)}">` : "");
+  const shCard = x =>
+    `<a class="mc" href="${esc(x.link)}" target="_blank" rel="noopener"><div class="im" style="background:${SHK[SH.indexOf(x) % 5]}"><b aria-hidden="true">${esc(x.artista)}</b>${shImg(x)}</div><h3>${esc(x.nome || x.artista)}</h3><div class="m">${esc([x.artista, x.negozio].filter(Boolean).join(" · "))}</div></a>`;
+  const shPage = () => {
+    const O = ["Magliette", "Felpe", "Cappellini", "Vinili"],
+      T = [...new Set([...O, ...SH.map(x => x.tipo || "Altro")])].filter(t => SH.some(x => (x.tipo || "Altro") === t));
+    $("spgf").innerHTML = ["Tutto", ...T]
+      .map(t => `<button type="button" data-t="${esc(t)}" class="${t === shT ? "on" : ""}">${esc(t)}</button>`)
+      .join("");
+    $("spgrows").innerHTML =
+      shT === "Tutto"
+        ? T.map(
+            t =>
+              `<div class="mvr"><h3>${esc(t)}</h3><div class="mor">${SH.filter(x => (x.tipo || "Altro") === t)
+                .map(shCard)
+                .join("")}</div></div>`
+          ).join("")
+        : `<div class="mvgrid">${SH.filter(x => (x.tipo || "Altro") === shT)
+            .map(shCard)
+            .join("")}</div>`;
+  };
+  $("spgf").addEventListener("click", e => {
+    const b = e.target.closest("[data-t]");
+    if (b) {
+      shT = b.dataset.t;
+      shPage();
+    }
+  });
+  [$("shop"), $("spg")].forEach(el =>
+    el.addEventListener(
+      "error",
+      e => {
+        if (e.target.tagName === "IMG") e.target.remove();
+      },
+      true
+    )
+  );
+  Promise.all([dati("shop"), naP])
+    .then(([L]) => {
+      SH = (Array.isArray(L) ? L : []).filter(
+        x => x && x.artista && !FUORI.test(x.artista) && !over48(x.artista) && /^https:/.test(x.link || "")
+      );
+      if (!SH.length) return;
+      $("shop").innerHTML =
+        `<div class="rowh"><h2>DRP Shop</h2><a class="seeall" href="#negozio">Vedi tutto ›</a></div><div class="mor">${SH.slice(0, FILA).map(shCard).join("")}${fin("#negozio", "mc", "im")}</div>`;
+      $("shop").hidden = false;
+      const H = SH.filter(x => x.vetrina),
+        x = H[Math.floor(Math.random() * H.length)];
+      if (x)
+        $("spghero").innerHTML =
+          `<div class="hb">${shImg(x)}</div><div class="hx"><h2>${esc(x.nome)}</h2><b>${esc(x.artista)}</b><div class="ha"><a class="hp" href="${esc(x.link)}" target="_blank" rel="noopener">Da coppare ↗</a></div></div>`;
+      shPage();
+    })
+    .catch(() => {});
+  // Merch (merch.json): i capi, SENZA la parola DROP perché per i vestiti è già registrata da altri, [{nome, prezzo, stato, colore, img: [...]}]. Fila in Home e pagina #merch. Per ora solo vetrina: quando si vende si aggiunge "link" (https) e la scritta dello stato diventa un tasto.
+  dati("merch")
+    .then(L => {
+      L = (Array.isArray(L) ? L : []).filter(x => x && x.nome && x.img && x.img.length);
+      if (!L.length) return;
+      const c = x => (/^#[0-9a-f]{6}$/i.test(x.colore || "") ? x.colore : "#e4e6e1"),
+        sub = x => [x.prezzo, x.stato].filter(Boolean).join(" · ");
+      $("merch").innerHTML =
+        `<div class="rowh"><h2>Merch</h2><a class="seeall" href="#merch">Vedi tutto ›</a></div><div class="mor">${L.map(x => `<a class="mc" href="#merch"><div class="im" style="background:${c(x)}"><img loading="lazy" alt="" src="${esc(x.img[0])}"></div><h3>${esc(x.nome)}</h3><div class="m">${esc(sub(x))}</div></a>`).join("")}</div>`;
+      $("merch").hidden = false;
+      $("megrid").innerHTML = L.map(
+        x =>
+          `<section class="mei" style="background:${c(x)}"><div class="mef">${x.img.map((u, i) => `<img loading="lazy" alt="${i ? "" : esc(x.nome)}" src="${esc(u)}">`).join("")}</div><div class="met"><h2>${esc(x.nome)}</h2><b>${esc(x.prezzo || "")}</b>${/^https:/.test(x.link || "") ? `<a href="${esc(x.link)}" target="_blank" rel="noopener">Da coppare ↗</a>` : `<span>${esc(x.stato || "")}</span>`}</div></section>`
+      ).join("");
+    })
+    .catch(() => {});
+  const secOf = d => {
+    const p = (d || "").split(":").map(Number);
+    return p.reduce((a, b) => a * 60 + (b || 0), 0);
+  };
+  const fmtV = n =>
+    n >= 1e6
+      ? (n / 1e6).toFixed(1).replace(".", ",").replace(",0", "") + " mln"
+      : n >= 999500
+        ? "1 mln"
+        : n >= 1e3
+          ? Math.round(n / 1e3) + " mila"
+          : String(n);
+  let MI = {};
+  const TUTTI = new Map();
+  /* Ordine di OGNI elenco di video, senza eccezioni (Luca, 25 dic 2026): Top 50, categorie, Archivio, registi, ricerca. Dal più al meno piaciuto su YouTube; a caso restano solo DROP e DROP PUNK. I mi piace stanno in mipiace.json, riletto ogni giorno dall'accesso ufficiale di YouTube; a pari merito, o se manca il numero, contano le visualizzazioni */ const piu =
+    (a, b) => (MI[b[0]] || 0) - (MI[a[0]] || 0) || b[11] - a[11];
+  /* Sotto ogni video: mi piace e visualizzazioni (Luca, 25 dic 2026) */ const conti = v =>
+      [MI[v[0]] ? fmtV(MI[v[0]]) + " mi piace" : "", v[11] ? fmtV(v[11]) + " views" : ""].filter(Boolean),
+    cont = (v, s = " · ") => `<div class="m">${conti(v).join(s)}</div>`;
+  const NIT = new Intl.NumberFormat("it-IT"),
+    numV = n => (n ? NIT.format(n) + " visualizzazioni" : "");
+  /* In Home solo video girati ("girato": false nei dati = immagine ferma, visual o lyric) e davanti i video musicali. Nelle pagine delle sezioni ci sono tutti, per mi piace. */ const girati =
+      L => L.filter(v => !v[17]),
+    vm = v => (v[5] === "mv" || v[5] === "sanremo" ? 1 : 0);
+  /* "Top 50 dell'anno" (Luca, 28 dic 2026, al posto della Top 10): i videoclip ufficiali girati degli ultimi 365 giorni con più mi piace, Sanremo compreso, un posto solo per brano. Si calcola qui da mipiace.json: chi compie un anno esce da solo e sale il successivo. In Home i primi 10, "Mostra tutti" apre #top50. */ const top50L =
+      (ok = () => true, da = V) =>
+        girati(da)
+          .filter(v => vm(v) && MI[v[0]] && ok(v))
+          .sort(piu)
+          .filter(
+            (s => v => {
+              const k = (v[2] + "|" + v[1].split(",")[0]).toLowerCase();
+              return !s.has(k) && s.add(k);
+            })(new Set())
+          )
+          .slice(0, 50),
+    top50C = (v, i) =>
+      `<a class="t1${i > 8 ? " ten" : ""}" href="${yt(v[0])}" data-id="${v[0]}"><span class="n">${i + 1}</span><div class="b"><div class="im">${thumb(v[0])}<span class="du">${v[4]}</span></div><div class="tt"><h3>${esc(v[1])}</h3><div class="m">${esc(v[2])}</div>${cont(v, "<br>")}</div></div></a>`,
+    top50 = () => {
+      const L = top50L(),
+        el = $("t10");
+      if (L.length < 3) {
+        el.hidden = true;
+        return;
+      }
+      const C = L.map(top50C);
+      $("t5grid").innerHTML = C.join("");
+      el.innerHTML =
+        capo("Top 50 dell'anno", "#top50", "Mostra tutti") +
+        `<div class="t10r">${C.slice(0, FILA).join("")}${fin("#top50", "t1", "im", "Mostra tutti")}</div>`;
+      el.hidden = false;
+    };
+  let SF_via = () => {};
+  const start = () => {
+    $("spc").href = CONTATTO;
+    $("topad").innerHTML = adTop();
+    top50();
+    {
+      const S = V.filter(v => v[5] === "short" && !v[0].includes(":"))
+        .sort(() => Math.random() - 0.5)
+        .slice(0, 10);
+      if (EMBED && S.length) {
+        const t = S.map(
+          v =>
+            `<i><img alt="" loading="lazy" src="https://i.ytimg.com/vi/${v[0]}/oar2.jpg" data-fb="https://i.ytimg.com/vi/${v[0]}/hqdefault.jpg"></i>`
+        ).join("");
+        $("dgi").innerHTML = `<div class="dgt">${t + t}</div>`;
+      }
+      const K = girati(V)
+        .filter(v => v[10] === "Pop-Punk" && v[5] === "mv")
+        .sort(() => Math.random() - 0.5)
+        .slice(0, 8);
+      if (EMBED && K.length) {
+        const t = K.map(v => `<i><img alt="" loading="lazy" src="https://i.ytimg.com/vi/${v[0]}/mqdefault.jpg"></i>`).join("");
+        $("dgp").innerHTML = `<div class="dgt">${t + t}</div>`;
+      }
+      const N = girati(DV)
+        .filter(v => v[5] === "mv" && v[16] && lava(v))
+        .sort(() => Math.random() - 0.5);
+      if (EMBED && N.length) {
+        const t = [...N, ...N]
+          .slice(0, 8)
+          .map(v => `<i><img alt="" loading="lazy" src="https://i.ytimg.com/vi/${v[0]}/mqdefault.jpg"></i>`)
+          .join("");
+        $("dgn").innerHTML = `<div class="dgt">${t + t}</div>`;
+      }
+      const T = girati(V)
+        .filter(v => v[5] === "mv" && v[16] && trap(v))
+        .sort(() => Math.random() - 0.5)
+        .slice(0, 8);
+      $("trz").hidden = !T.length;
+      if (EMBED && T.length) {
+        const t = T.map(v => `<i><img alt="" loading="lazy" src="https://i.ytimg.com/vi/${v[0]}/mqdefault.jpg"></i>`).join("");
+        $("dgr").innerHTML = `<div class="dgt">${t + t}</div>`;
+      }
+    }
+    /* "Under 30" (Luca, 25 dic 2026, al posto di "Mica di Milano"): under30.json = [{artista, nato, fimi, id}]. Dentro chi ha meno di 30 anni e un disco certificato FIMI nel 2026; fimi = la certificazione più alta dell'anno. L'età sta sotto al nome (niente numeroni, Luca): a 30 anni escono da soli. "nato" col solo anno conta da metà anno. Se il video scade prende il più visto dell'artista. */
+    const anni = n => {
+      const [y, m = 7, d = 1] = n.split("-").map(Number),
+        o = new Date();
+      return o.getFullYear() - y - (o.getMonth() + 1 < m || (o.getMonth() + 1 === m && o.getDate() < d) ? 1 : 0);
+    };
+    const drawU30 = () => {
+      const el = $("u30"),
+        G = girati(V).filter(v => v[5] !== "short"),
+        L = U30.filter(m => anni(m.nato) < 30)
+          .map(m => {
+            const v =
+              G.find(v => v[0] === m.id) ||
+              G.filter(v => v[2].split(/, | & /).includes(m.artista)).sort((a, b) => vm(b) - vm(a) || piu(a, b))[0];
+            return v && { ...m, v };
+          })
+          .filter(Boolean)
+          .sort((a, b) => piu(a.v, b.v));
+      if (L.length < 5) {
+        el.hidden = true;
+        return;
+      }
+      const C = L.map(
+        ({ v, artista, nato, fimi }) =>
+          `<a class="t1" href="${yt(v[0])}" data-id="${v[0]}"><div class="b"><div class="im">${thumb(v[0])}<span class="ago">${esc(fimi)}</span><span class="du">${v[4]}</span></div><h3>${esc(artista)}</h3><div class="m">${anni(nato)} anni · ${esc(v[1])}</div>${cont(v, "<br>")}</div></a>`
+      );
+      $("u3grid").innerHTML = C.join("");
+      el.innerHTML = capo("Under 30", "#under30") + `<div class="t10r">${C.slice(0, FILA).join("")}${fin("#under30", "t1", "im")}</div>`;
+      el.hidden = false;
+    };
+    /* "Nuove proposte" (Luca, 25 dic 2026): nuove.json = [{artista, id, fonte}]. Artisti emergenti segnalati nell'anno (Spotify RADAR, Rockit CBCR, finalisti di Sanremo Giovani...), un video a testa; "fonte" non si vede nell'app. Chi è già in Under 30 resta solo lì. Se il video scade prende il più visto dell'artista. */
+    const drawNuo = () => {
+      const el = $("nuo"),
+        G = girati(V).filter(v => vm(v)),
+        L = NUO.filter(m => !U30.some(u => u.artista === m.artista))
+          .map(m => {
+            const v = G.find(v => v[0] === m.id) || G.filter(v => v[2].split(/, | & /).includes(m.artista)).sort(piu)[0];
+            return v && { artista: m.artista, v };
+          })
+          .filter(Boolean)
+          .sort((a, b) => piu(a.v, b.v));
+      if (L.length < 5) {
+        el.hidden = true;
+        return;
+      }
+      const C = L.map(
+        ({ v, artista }) =>
+          `<a class="t1" href="${yt(v[0])}" data-id="${v[0]}"><div class="b"><div class="im">${thumb(v[0])}<span class="du">${v[4]}</span></div><h3>${esc(artista)}</h3><div class="m">${esc(v[1])}</div>${cont(v, "<br>")}</div></a>`
+      );
+      $("nugrid").innerHTML = C.join("");
+      el.innerHTML = `<div class="rowh"><h2>Nuove proposte</h2><a class="seeall" href="#nuove">Vedi tutto ›</a></div><div class="t10r">${C.slice(0, FILA).join("")}${fin("#nuove", "t1", "im")}</div>`;
+      el.hidden = false;
+    };
+    /* DROP NEWS (Luca, 28 dic 2026): in cima a tutto, solo quando torna un artista che non usciva da più di 365 giorni; sennò non si vede. Il campo "ritorno" di contenuti.json (data dell'uscita di prima) lo mette aggiorna/aggiorna.py. Resta 7 giorni, una notizia per artista, per mi piace. Si guarda DV e non V: chi è appena tornato ha ancora pochi mi piace e in V potrebbe mancare. */
+    const ritTxt = d => {
+      const [y, m] = d.split("-");
+      return (m ? MESI[+m - 1] + " " : "") + y;
+    };
+    /* Nome di chi è tornato: se era in un feat o in un duetto sta nel campo "torna", e gli altri vanno sulla riga "Con ..." */
+    const chiTorna = v => RIT[v[0]][1] || v[2],
+      conChi = v =>
+        v[2]
+          .split(/, | & /)
+          .filter(n => n !== chiTorna(v))
+          .join(", ");
+    const drawNews = () => {
+      const el = $("dnw"),
+        S = new Set(),
+        L = DV.filter(v => RIT[v[0]] && !v[19] && diSette(v))
+          .sort(piu)
+          .filter(v => !S.has(chiTorna(v)) && S.add(chiTorna(v)))
+          .slice(0, FILA);
+      el.hidden = !L.length;
+      el.innerHTML = L.length
+        ? `<h2>Drop News</h2><div class="mor${L.length > 1 ? "" : " sola"}">${L.map(v => `<a class="mc" href="${yt(v[0])}" data-id="${v[0]}"><div class="im">${thumb(v[0])}<span class="ago">${oreTxt(v)}</span><span class="du">${v[4]}</span></div><b>${esc(chiTorna(v))}</b><h3>${esc(v[1])}</h3><div class="m">${RIT[v[0]][1] ? `Con ${esc(conChi(v))}<br>` : ""}Ultima uscita: ${ritTxt(RIT[v[0]][0])}</div>${cont(v)}</a>`).join("")}</div>`
+        : "";
+    };
+    /* "Usciti questa settimana" (Luca, 28 dic 2026; prima era "Usciti oggi", 36 ore): tutte le uscite degli ultimi 7 giorni. Videoclip, brani e live, anche con immagine ferma; niente Short, interviste e documentari. Conta il campo "ora" di contenuti.json (momento esatto dell'uscita, ISO con fuso); chi non ce l'ha vale dalla mezzanotte di "uscita". Per mi piace come ogni elenco. Dopo 7 giorni un pezzo esce da solo; senza uscite la fila sparisce. */
+    const SETTE = 7 * 864e5,
+      natoOra = v => ORA[v[0]] || Date.parse(v[15] + "T00:00:00"),
+      etaOra = v => Date.now() - natoOra(v),
+      diSette = v => {
+        const e = etaOra(v);
+        return (v[5] === "mv" || v[5] === "sanremo" || v[5] === "live") && e >= 0 && e <= SETTE;
+      };
+    const oreTxt = v => {
+      if (!ORA[v[0]] || etaOra(v) >= 864e5) return outTxt(Math.max(0, daysOut(v[15])));
+      const h = Math.floor(etaOra(v) / 36e5);
+      return h < 1 ? "adesso" : h === 1 ? "1 ora fa" : h + " ore fa";
+    };
+    const drawSette = () => {
+      const el = $("sette"),
+        L = V.filter(diSette).sort(piu);
+      el.hidden = !L.length;
+      el.innerHTML = L.length
+        ? capo("Usciti questa settimana", "#s-settimana") +
+          `<div class="mor">${L.slice(0, FILA)
+            .map(
+              v =>
+                `<a class="mc" href="${yt(v[0])}" data-id="${v[0]}"><div class="im">${thumb(v[0])}<span class="ago">${oreTxt(v)}</span><span class="du">${v[4]}</span></div><h3>${esc(v[1])}</h3><div class="m">${esc(v[2])}</div>${cont(v)}</a>`
+            )
+            .join("")}${fin("#s-settimana", "mc", "im")}</div>`
+        : "";
+    };
+    setInterval(() => {
+      if (V.length && !document.hidden) {
+        drawSette();
+        drawNews();
+      }
+    }, 6e5);
+    // "Usciti questo mese" (Luca): SOLO videoclip ufficiali girati, ultimi 30 giorni, dal più al meno piaciuto su YouTube (Luca, 25 dic 2026): i primi in Home, tutti in #s-mese. Se non è uscito niente la fila sparisce.
+    const daysOut = u => {
+        const n = new Date();
+        return dayN(n.getFullYear(), n.getMonth() + 1, n.getDate()) - dayN(+u.slice(0, 4), +u.slice(5, 7), +u.slice(8));
+      },
+      outTxt = n => (n === 0 ? "oggi" : n === 1 ? "ieri" : n + " giorni fa");
+    const delMese = v => v[5] === "mv" && !v[17] && daysOut(v[15]) >= 0 && daysOut(v[15]) <= 30;
+    const drawLast = () => {
+      const L = V.filter(delMese).sort(piu);
+      const el = $("feat");
+      if (!L.length) {
+        el.hidden = true;
+        return;
+      }
+      el.hidden = false;
+      el.className = "mo";
+      el.innerHTML =
+        capo("Usciti questo mese", "#s-mese") +
+        `<div class="mor">${L.slice(0, FILA)
+          .map(
+            v =>
+              `<a class="mc" href="${yt(v[0])}" data-id="${v[0]}"><div class="im">${thumb(v[0])}<span class="ago">${outTxt(daysOut(v[15]))}</span><span class="du">${v[4]}</span></div><h3>${esc(v[1])}</h3><div class="m">${esc(v[2])}</div>${cont(v)}</a>`
+          )
+          .join("")}${fin("#s-mese", "mc", "im")}</div>`;
+    };
+    /* "Live di questo mese" (Luca, 28 dic 2026): i live usciti negli ultimi 30 giorni, per mi piace, sotto "Usciti questo mese". Poi restano in "Archivio live" fino a un anno. Senza live la fila sparisce. */
+    const liveMese = v => v[5] === "live" && !v[17] && daysOut(v[15]) >= 0 && daysOut(v[15]) <= 30;
+    const drawLiveM = () => {
+      const el = $("livm"),
+        L = V.filter(liveMese).sort(piu);
+      el.hidden = !L.length;
+      el.innerHTML = L.length
+        ? capo("Live di questo mese", "#s-livemese") +
+          `<div class="mor">${L.slice(0, FILA)
+            .map(
+              v =>
+                `<a class="mc" href="${yt(v[0])}" data-id="${v[0]}"><div class="im">${thumb(v[0])}<span class="ago">${outTxt(daysOut(v[15]))}</span><span class="du">${v[4]}</span></div><h3>${esc(v[1])}</h3><div class="m">${esc(v[2])}</div>${cont(v)}</a>`
+            )
+            .join("")}${fin("#s-livemese", "mc", "im")}</div>`
+        : "";
+    };
+    drawNews();
+    drawSette();
+    drawLast();
+    drawLiveM();
+    drawU30();
+    drawNuo();
+    drawCW();
+    const COL = {
+      sanremo: ["#1d4cff", "#fff"],
+      mv: ["#21e27c", "#111"],
+      live: ["#ff4a3d", "#fff"],
+      story: ["#2a2a2a", "#21e27c"],
+      talk: ["#ff8a00", "#111"],
+      short: ["#111", "#21e27c"]
+    };
+    const card = v =>
+      `<a class="c" href="${yt(v[0])}" data-id="${v[0]}"><div class="th" style="--bgc:${COL[v[5]][0]};--fg:${COL[v[5]][1]}">${thumb(v[0])}<div class="yr">${esc(v[2])}</div><span class="du">${v[4]}</span>${v[14] ? `<span class="lg">${esc(v[14])}</span>` : ""}</div><div class="tx"><span class="art">${esc(v[2])}</span><span class="vw">${conti(v).join("<br>")}</span><p class="ds2">${esc(v[7])}</p><h3>${esc(v[1])}</h3></div></a>`;
+    cardF = card;
+    drawFav();
+    /* Il genere si legge "Lava Music" (Luca, 28 dic 2026); nei dati e nelle carte resta "Indietano" */ const gT = g =>
+      g === "Indietano" ? "Lava Music" : g;
+    const MVY = [
+      ...new Set(
+        V.concat(VA)
+          .sort((a, b) => b[15].localeCompare(a[15]))
+          .map(v => v[3])
+      )
+    ];
+    const GEN = ["Pop", "Rap", "Indie", "Rock", "Pop-Punk", "Cantautori", "Dance", "Indietano"];
+    const SECS = [
+      ["new", "Appena droppati", v => v[5] !== "short" && v[5] !== "talk"],
+      /* Archivio (Luca, 25 dic 2026): tutti i videoclip degli ultimi 365 giorni, anche quelli di Sanremo, divisi in file per genere (il mese si sceglie coi tasti). Ci entra tutto, anche chi è escluso dalle altre sezioni (VA) e i video senza riprese */ [
+        "mv",
+        "Archivio",
+        v => v[5] === "mv" || v[5] === "sanremo"
+      ],
+      ...CATS.filter(c => c[0] !== "all" && c[0] !== "mv").map(c => [c[0], c[1], v => v[5] === c[0]])
+    ];
+    const SK = {};
+    SECS.forEach(c => (SK[c[0]] = c));
+    SK.punk = ["punk", "Pop-Punk Italy", v => v[5] !== "short" && v[10] === "Pop-Punk"];
+    SK.trap = ["trap", "Trap Zone", v => v[5] !== "short" && trap(v)];
+    SK.lava = ["lava", "Lava Music", v => v[5] !== "short" && lava(v)];
+    SK.mese = ["mese", "Usciti questo mese", delMese];
+    SK.livemese = ["livemese", "Live di questo mese", liveMese];
+    SK.settimana = ["settimana", "Usciti questa settimana", diSette];
+    SK.sanremo = [
+      "sanremo",
+      "Sanremo 2026",
+      v => v[5] === "sanremo"
+    ]; /* Niente più fila né pagina Sanremo (Luca, 25 dic 2026): resta solo il nome per la ricerca, le canzoni stanno nelle altre file */
+    const base = k => {
+      const L = (k === "mv" ? V.concat(VA) : k === "lava" ? DV : V).filter(SK[k][2]);
+      return k === "new" ? L.sort((a, b) => b[15].localeCompare(a[15]) || b[11] - a[11]).slice(0, 30) : L;
+    };
+    /* Trap Zone, Lava Music e Pop-Punk hanno anche le file della Home, solo coi loro artisti e con le stesse regole (Luca, 28 dic 2026) */ const ZONE =
+        { trap, lava, punk: v => v[10] === "Pop-Punk" },
+      NEO = "Neomelodici",
+      GIRO = "Il giro di Medaglie d'Oro",
+      TRPL = { "Usciti questa settimana": diSette, "Usciti questo mese": delMese, "Top 50 dell'anno": (v, k) => top50Z(k).includes(v) },
+      inFila = (k, v, t) => !v[19] && TRPL[t](v, k),
+      top50Z = k => {
+        if (T50.V !== V || T50.MI !== MI || T50.n !== V.length) T50 = { V, MI, n: V.length };
+        return T50[k] || (T50[k] = top50L(ZONE[k], k === "lava" ? DV.filter(v => !v[19]) : V));
+      };
+    let T50 = {};
+    /* Come si divide una pagina: per genere; Pop-Punk e Indietano, che sono un genere solo, per tipo di video (TIPL, Luca, 28 dic 2026). In Lava Music si apre anche la pagina di ogni artista del giro, dalla sua foto */ const aTipi =
+        k => !!ZONE[k],
+      grp = (k, v) => (v[19] ? NEO : aTipi(k) ? tipoV(v) : v[10]),
+      delArt = (v, a) => IND.giro.some(g => g.nome === a && nomiV(v).some(n => (g.di || [a]).includes(n))),
+      inG = (k, v, g) => (ZONE[k] && TRPL[g] ? inFila(k, v, g) : grp(k, v) === g || (k === "lava" && (g === GIRO ? ind(v) : delArt(v, g)))),
+      grpL = k =>
+        !aTipi(k)
+          ? GEN
+          : ZONE[k]
+            ? [...Object.keys(TRPL), ...TIPL, ...(k === "lava" ? [GIRO, NEO, ...IND.giro.map(g => g.nome)] : [])]
+            : TIPL,
+      slug = t => t.toLowerCase().replace(/[^a-z0-9]+/g, "-");
+    const gensOf = k => {
+      const L = base(k);
+      return grpL(k).filter(g => L.some(v => inG(k, v, g)));
+    };
+    const yrsOf = k => {
+      const L = base(k);
+      return MVY.filter(y => L.some(v => v[3] === y));
+    };
+    let SF = {};
+    SF_via = k => {
+      delete SF[k];
+    };
+    const fOf = k => {
+      const f = SF[k] || { g: "Tutti", y: "Tutti" };
+      if (!["Tutti", ...grpL(k)].includes(f.g)) f.g = "Tutti";
+      if (!["Tutti", ...MVY].includes(f.y)) f.y = "Tutti";
+      return (SF[k] = f);
+    };
+    const sOk = (k, v) => {
+      const f = fOf(k);
+      return (f.g === "Tutti" || inG(k, v, f.g)) && (f.y === "Tutti" || v[3] === f.y);
+    };
+    const chipsG = k =>
+      `<div class="yrs gch">${["Tutti", ...gensOf(k).filter(g => !IND.giro.some(x => x.nome === g))].map(g => `<button type="button" data-k="${k}" data-g="${esc(g)}">${esc(gT(g))}</button>`).join("")}</div>`;
+    const chipsY = k =>
+      `<div class="yrs">${["Tutti", ...yrsOf(k)].map(y => `<button type="button" data-k="${k}" data-y="${y}">${y === "Tutti" ? "Sempre" : y}</button>`).join("")}</div>`;
+    const secRow = c => `${capo(c[1], "#s-" + c[0])}${adSec(c[0])}<div class="rail" id="r-${c[0]}"></div>`;
+    $("pkad").innerHTML = adSec("punk");
+    $("rows").innerHTML = SECS.map((c, i) => (i === 2 ? ad(0) : i === 3 ? ad(1) : "") + secRow(c)).join("") + ad(2);
+    {
+      const nz = t =>
+        String(t || "")
+          .normalize("NFD")
+          .replace(/[\u0300-\u036f]/g, "")
+          .toLowerCase();
+      const arts = (() => {
+        const c = {};
+        V.forEach(v => {
+          if (v[5] !== "short") c[v[2]] = (c[v[2]] || 0) + 1;
+        });
+        return Object.keys(c)
+          .sort((a, b) => c[b] - c[a])
+          .slice(0, 24);
+      })();
+      /* Si cerca dall'inizio delle parole: "Olly" non deve dare Molly, Jolly e Hollywood. Se così non esce niente, vale anche a metà parola. */
+      const trova = (L, n) => {
+        const T = v => nz(v[1] + " " + v[2] + " " + v[3] + " " + v[10] + " " + gT(v[10]) + " " + (SK[v[5]] ? SK[v[5]][1] : "")),
+          sp = t => t.split(/[^\p{L}\p{N}]+/u).filter(Boolean),
+          P = sp(n),
+          W = n.split(/\s+/);
+        const A = P.length
+          ? L.filter(v => {
+              const t = " " + sp(T(v)).join(" ");
+              return P.every(w => t.includes(" " + w));
+            })
+          : [];
+        return (
+          A.length
+            ? A
+            : L.filter(v => {
+                const t = T(v);
+                return W.every(w => t.includes(w));
+              })
+        ).sort(piu);
+      };
+      window.zapSearch = q => {
+        const n = nz(q).trim();
+        const el = $("sres");
+        if (n.length < 2) {
+          el.innerHTML = `<h3 class="sh">Artisti</h3><div class="schips">${arts.map(a => `<button type="button" data-sq="${esc(a)}">${esc(a)}</button>`).join("")}</div>`;
+          return;
+        }
+        const L = trova(DV, n);
+        el.innerHTML = L.length
+          ? `<h3 class="sh">Risultati</h3><div class="mvgrid">${L.slice(0, 150).map(card).join("")}</div>`
+          : '<p class="mvno">Niente. Prova con un altro nome.</p>';
+      };
+      const hq = $("hq"),
+        hd = $("hdrop");
+      const hfind = q => {
+        const n = nz(q).trim();
+        if (n.length < 2) return null;
+        return trova(V.concat(VA, VN), n);
+      };
+      const hdraw = () => {
+        const L = hfind(hq.value);
+        if (!L) {
+          hd.hidden = true;
+          return;
+        }
+        hd.hidden = false;
+        hd.innerHTML = L.length
+          ? L.slice(0, 7)
+              .map(
+                v =>
+                  `<a class="hr" href="${yt(v[0])}" data-id="${v[0]}"><span class="hi">${EMBED && !v[0].includes(":") ? `<img alt="" src="https://i.ytimg.com/vi/${v[0]}/${v[5] === "short" ? "oar2" : "mqdefault"}.jpg" data-fb="https://i.ytimg.com/vi/${v[0]}/hqdefault.jpg">` : ""}</span><span class="ht"><b>${esc(v[1])}</b><small>${esc(v[2])} · ${v[5] === "short" ? "DRP" : esc(SK[v[5]] ? SK[v[5]][1] : v[5])} · ${conti(v)[0] || ""}</small></span></a>`
+              )
+              .join("") + (L.length > 7 ? `<button type="button" class="hall">Tutti i risultati ›</button>` : "")
+          : '<div class="hno">Niente con questo nome.</div>';
+      };
+      hq.addEventListener("input", hdraw);
+      hq.addEventListener("focus", hdraw);
+      hd.addEventListener("click", e => {
+        if (e.target.closest(".hall")) {
+          $("sq2").value = hq.value;
+          hd.hidden = true;
+          location.hash = "#cerca";
+          window.zapSearch(hq.value);
+          return;
+        }
+        if (e.target.closest(".hr"))
+          setTimeout(() => {
+            hd.hidden = true;
+          }, 50);
+      });
+      hq.addEventListener("keydown", e => {
+        if (e.key === "Enter") {
+          e.preventDefault();
+          $("sq2").value = hq.value;
+          hd.hidden = true;
+          hq.blur();
+          location.hash = "#cerca";
+          window.zapSearch(hq.value);
+        }
+      });
+      document.addEventListener("click", e => {
+        if (!e.target.closest(".hs")) hd.hidden = true;
+      });
+      $("sq2").addEventListener("input", e => window.zapSearch(e.target.value));
+      $("sres").addEventListener("click", e => {
+        const b = e.target.closest("[data-sq]");
+        if (!b) return;
+        $("sq2").value = b.dataset.sq;
+        window.zapSearch(b.dataset.sq);
+      });
+    }
+
+    const sSync = k => {
+      const f = fOf(k);
+      document
+        .querySelectorAll(`[data-k="${k}"][data-g]`)
+        .forEach(b => b.classList.toggle("on", b.dataset.g === f.g && !(f.all && f.g === "Tutti")));
+      document.querySelectorAll(`[data-k="${k}"][data-y]`).forEach(b => b.classList.toggle("on", b.dataset.y === f.y));
+    };
+    const rowDraw = k => {
+      sSync(k);
+      const r = $("r-" + k);
+      if (!r) return;
+      const G = girati(base(k)).filter(v => !v[18] && !v[19]),
+        M = G.filter(vm),
+        L = (k === "new" && M.length >= FILA ? M : G).sort(piu).slice(0, FILA);
+      r.innerHTML = L.length ? L.map(card).join("") + fin("#s-" + k, "c", "th") : '<p class="mvno">Niente qui. Prova un altro filtro.</p>';
+      r.scrollLeft = 0;
+    };
+    const heroImg = id =>
+      id.includes(":")
+        ? thumb(id)
+        : `<img alt="" src="https://i.ytimg.com/vi/${id}/maxresdefault.jpg" data-fb="https://i.ytimg.com/vi/${id}/hqdefault.jpg">`;
+    let pageK = null;
+    /* Pagine "Vedi tutto" (Luca, 25 dic 2026: "una cosa netflixiana dove vedi tutte le cose divise, sempre in ordine"): #s-mv = file divise, prima "I più piaciuti" e poi un genere per fila, ognuna per mi piace e di 10 titoli; #s-mv/rap = tutto quel genere; #s-mv/tutti = tutta la sezione in un elenco solo. Le file vanno dalla più alla meno piaciuta; chi ha meno di 3 titoli finisce in "Altri generi". Sotto i 20 titoli resta la griglia. */
+    const divisa = (k, L) => {
+      if (k === "settimana") return "";
+      /* sette giorni: un elenco solo, dal più al meno piaciuto */ const m = new Map();
+      L.forEach(v => {
+        const g = grp(k, v);
+        m.has(g) || m.set(g, []);
+        m.get(g).push(v);
+      });
+      if (!aTipi(k) && (m.size < 2 || L.length < 20)) return "";
+      const mi = x => x.reduce((a, v) => a + (MI[v[0]] || 0), 0),
+        G = [...m].filter(x => x[1].length > 2).sort((a, b) => mi(b[1]) - mi(a[1])),
+        R = [...m]
+          .filter(x => x[1].length < 3)
+          .flatMap(x => x[1])
+          .sort(piu);
+      const fila = (t, x, h) => {
+          h = x.length > FILA && h ? `#s-${k}/${h}` : "";
+          return (
+            (h ? capo(t, h) : `<div class="rowh"><h2${t.length > 20 ? ' class="lu"' : ""}>${t}</h2></div>`) +
+            `<div class="rail">${x.slice(0, FILA).map(card).join("")}${h ? fin(h, "c", "th") : ""}</div>`
+          );
+        },
+        testa = ZONE[k]
+          ? Object.keys(TRPL)
+              .map(t => {
+                const x = L.filter(v => inFila(k, v, t));
+                return !x.length
+                  ? ""
+                  : t.startsWith("Top")
+                    ? capo(t, `#s-${k}/${slug(t)}`, "Mostra tutti") +
+                      `<div class="t10r">${x.slice(0, FILA).map(top50C).join("")}${fin(`#s-${k}/${slug(t)}`, "t1", "im", "Mostra tutti")}</div>`
+                    : fila(t, x, slug(t));
+              })
+              .join("")
+          : fila("I più piaciuti", L, "tutti");
+      if (aTipi(k))
+        return (
+          testa +
+          [...TIPL, GIRO, NEO]
+            .map(t =>
+              t === GIRO
+                ? k === "lava" && IND.giro.length && fOf(k).y === "Tutti"
+                  ? giroH()
+                  : ""
+                : m.has(t)
+                  ? fila(t, m.get(t), slug(t))
+                  : ""
+            )
+            .join("")
+        );
+      return testa + G.map(([g, x]) => fila(gT(g), x, slug(g))).join("") + (R.length ? fila("Altri generi", R, "") : "");
+    };
+    /* Gli artisti del giro: la foto porta ai loro pezzi, il nome sotto al loro profilo ufficiale (Luca, 25 dic 2026: "potremmo collegare ai loro account instagram?"). Solo il link: da Instagram non si prende nessuna foto. */
+    const IGI =
+        '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4h12v12M20 4L5 19" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+      igL = g =>
+        (g.link || [])
+          .filter(l => /^https:/.test(l[1]))
+          .map(
+            l =>
+              `<a class="igl" href="${esc(l[1])}" target="_blank" rel="noopener" aria-label="${esc(g.nome)}: ${esc(l[0])}">${IGI}<span>${esc(l[0])}</span></a>`
+          )
+          .join("");
+    const giroH = () => {
+      const L = base("lava");
+      return `${capo(GIRO, "#s-lava/" + slug(GIRO))}<div class="igs">${IND.giro
+        .map(g => {
+          const c = L.some(v => inG("lava", v, g.nome)),
+            u = (g.link || [])[0],
+            f =
+              (g.foto ? "" : esc(g.nome)) +
+              (g.foto && EMBED
+                ? `<img alt="" loading="lazy" referrerpolicy="no-referrer" src="https://yt3.googleusercontent.com/${esc(g.foto)}=s320-c-k-c0x00ffffff-no-rj">`
+                : "");
+          return `<div class="ig">${c ? `<a class="if" href="#s-lava/${slug(g.nome)}" aria-label="${esc(g.nome)}">${f}</a>` : u ? `<a class="if" href="${esc(u[1])}" target="_blank" rel="noopener" aria-label="${esc(g.nome)}">${f}</a>` : `<div class="if">${f}</div>`}<h3>${esc(g.nome)}</h3>${igL(g)}</div>`;
+        })
+        .join("")}</div>`;
+    };
+    const sPage = (k, sub) => {
+      if (!SK[k]) return;
+      pageK = k;
+      {
+        const f0 = fOf(k);
+        if (sub !== undefined) {
+          f0.g = gensOf(k).find(g => slug(g) === sub) || "Tutti";
+          f0.all = sub === "tutti";
+        }
+        const dentro = f0.all || f0.g !== "Tutti";
+        $("mvback").textContent = dentro ? "← Indietro" : "← Home";
+        $("mvback").setAttribute("href", dentro ? "#s-" + k : "#home");
+        if (!base(k).some(v => sOk(k, v))) {
+          f0.g = "Tutti";
+          f0.y = "Tutti";
+        }
+      }
+      {
+        const f = fOf(k),
+          t = f.g !== "Tutti" ? gT(f.g) : f.all ? "I più piaciuti" : SK[k][1];
+        $("mvtitle").textContent = t;
+        $("mvtitle").classList.toggle("lu", t.length > 20);
+      }
+      $("mvad").innerHTML = adSec(k);
+      $("mvf").innerHTML = (gensOf(k).length > 1 ? chipsG(k) : "") + (yrsOf(k).length > 1 ? chipsY(k) : "");
+      sSync(k);
+      const f = fOf(k);
+      const L = base(k)
+        .filter(v => sOk(k, v))
+        .sort(piu);
+      const HB = L.filter(v => !v[18] && (!v[19] || f.g === NEO)),
+        HT = (girati(HB).length ? girati(HB) : HB.length ? HB : [...L]).sort(piu);
+      const h = HT[0] || null;
+      $("mvhero").innerHTML = h
+        ? `<div class="hb">${EMBED ? heroImg(h[0]) : ""}</div><div class="hx"><span class="hg">${esc(k === "trap" ? "Trap" : k === "lava" ? (h[19] ? NEO : "Lava Music") : gT(h[10]) || SK[k][1])} · ${esc(h[3])}</span><h2>${esc(h[1])}</h2><b>${esc([h[2], ...conti(h).map(x => x.replace(/ /g, "\u00a0"))].join(" · "))}</b><div class="ha"><a class="hp" href="${yt(h[0])}" data-id="${h[0]}">▶ Guarda</a>${
+            k === "lava"
+              ? IND.giro
+                  .filter(g => g.nome === f.g)
+                  .map(igL)
+                  .join("")
+              : ""
+          }</div></div>`
+        : "";
+      const rows =
+        (f.all || f.g !== "Tutti" ? "" : divisa(k, L)) ||
+        (!L.length
+          ? ""
+          : ZONE[k] && f.g.startsWith("Top")
+            ? `<div class="mvgrid t5g">${(T => L.map(v => top50C(v, T.indexOf(v))))(top50Z(k)).join("")}</div>`
+            : `<div class="mvgrid">${L.map(card).join("")}</div>`);
+      $("mvrows").innerHTML = rows || '<p class="mvno">Niente qui. Prova un altro filtro.</p>';
+    };
+    window.zapSecPage = sPage;
+    /* Da un genere si torna alla pagina divisa, dove l'avevi lasciata, senza allungare la strada del tasto Indietro */ let daDivisa = null;
+    const indietro = () => {
+      if (daDivisa === pageK) {
+        daDivisa = null;
+        history.back();
+      } else location.replace("#s-" + pageK);
+    };
+    $("mvback").addEventListener("click", e => {
+      if (location.hash.includes("/")) {
+        e.preventDefault();
+        indietro();
+      }
+    });
+    $("mvrows").addEventListener("click", e => {
+      if (e.target.closest('a[href^="#s-"]')) daDivisa = pageK;
+    });
+    document.addEventListener("click", e => {
+      const b = e.target.closest("[data-k]");
+      if (!b || !(b.dataset.g || b.dataset.y)) return;
+      const k = b.dataset.k,
+        f = fOf(k);
+      if (b.dataset.g) {
+        const h = "#s-" + k + (b.dataset.g === "Tutti" ? "" : "/" + slug(b.dataset.g));
+        if (location.hash === h) return;
+        if (!base(k).some(v => inG(k, v, b.dataset.g) && (f.y === "Tutti" || v[3] === f.y))) f.y = "Tutti";
+        if (h === "#s-" + k) return indietro();
+        if (location.hash === "#s-" + k) {
+          daDivisa = k;
+          location.hash = h;
+        } else location.replace(h);
+        return;
+      }
+      if (b.dataset.y) f.y = b.dataset.y;
+      if (!base(k).some(v => sOk(k, v))) {
+        f.g = "Tutti";
+        location.replace("#s-" + k);
+      }
+      sSync(k);
+      if (e.target.closest("#mvp")) {
+        sPage(k);
+        $("mvp").scrollTo({ top: 0 });
+      }
+    });
+    /* Le file sono sotto lo schermo: una per volta, così la Home risponde subito */ SECS.forEach((c, i) =>
+      i ? setTimeout(rowDraw, i * 12, c[0]) : rowDraw(c[0])
+    );
+    setTimeout(rowDraw, 6, "trap");
+    setTimeout(rowDraw, 7, "lava");
+    setTimeout(rowDraw, 7, "punk");
+  };
+
+  let muted = localStorage.getItem("jerks-mute") === "1",
+    sndOk = false;
+  let snd = false,
+    cur = -1,
+    order = [],
+    P = null,
+    pReady = false,
+    pend = null,
+    io = null,
+    apiLoaded = false,
+    st = 0;
+  const secs = d =>
+    String(d || "")
+      .split(":")
+      .map(Number)
+      .reduce((a, b) => a * 60 + b, 0) || 0;
+  const codaS = new Set();
+  const startAt = v =>
+    codaS.has(v[0]) ? +v[8] || 0 : v[8] !== "" && v[8] != null ? +v[8] : v[5] === "short" ? 0 : Math.min(90, Math.round(secs(v[4]) * 0.08));
+  const sh = a => {
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = (Math.random() * (i + 1)) | 0;
+      [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a;
+  };
+  // Memoria di chi è entrato: gusti, video visti, "Riprendi", carte già scoperte e quello che sa Droppino. La porta nell'account account.js
+  // (raccolta "memoria"), così chi reinstalla DRP la ritrova. "jerks-md" = cambiata e non ancora salvata. I video visti fanno da sé (si sommano).
+  const memo = () => {
+    try {
+      localStorage.setItem("jerks-md", String(Date.now()) + Math.random());
+    } catch (_) {}
+    window.zapMemPush && window.zapMemPush();
+  };
+  window.zapMemo = memo;
+  // Diary cambiato e non ancora salvato (artisti, loro video, canzone, stato): se DRP si chiude prima, al prossimo accesso vale quello del telefono.
+  const daSalvare = k => {
+    try {
+      const L = (localStorage.getItem("jerks-pd") || "").split(",").filter(x => x && x.split(":")[0] !== k);
+      localStorage.setItem("jerks-pd", [...L, k + ":" + Date.now()].join());
+    } catch (_) {}
+  };
+  let taste = {};
+  try {
+    taste = JSON.parse(localStorage.getItem("jerks-tg") || "{}") || {};
+  } catch (_) {}
+  /* I conti sui gusti stanno in gusti.js. Qui si raccolgono i segnali: voto da -1 a 1, forza per cuore e Droppa. */
+  const salvaGusti = () => {
+    try {
+      localStorage.setItem("jerks-tg", JSON.stringify(taste));
+    } catch (_) {}
+    memo();
+  };
+  const bump = (v, r, forza) => {
+    if (!v || r == null) return;
+    taste = DrpGusti.impara(taste, v, r, forza);
+    salvaGusti();
+  };
+  const amati = () => (pkMode === "Pop-Punk" ? CUOREPK : pkMode === "Indietano" ? /./ : CUORE),
+    cuore = i => amati().test(DV[i][2]),
+    nuovo = i => !window.zapSeenHas(DV[i][0]);
+  const mix = (a, apri) =>
+    DrpGusti.ordina(a, {
+      catalogo: DV,
+      gusti: taste,
+      salvati: [...new Set([...fav, ...dr.map(x => x.slice(11))])].map(byId).filter(Boolean),
+      preferiti: alb.filter(x => typeof x === "string"),
+      umoriDi: window.zapGoccia && window.zapGoccia.umori,
+      visto: window.zapSeenHas,
+      riferimento: cuore,
+      passati: order,
+      apertura: apri
+    });
+  let myMode = false,
+    pkMode = false,
+    builtMode = "#drop";
+  /* DROP PUNK e DROP LAVA: "Tutto" = Short e video con "drop"; con un tasto acceso solo quel tipo, documentari e interviste compresi */ let pkT =
+    "";
+  const inPk = v => (pkMode === "Trap" ? trap(v) && v[16] !== "indietano" : pkMode === "Indietano" ? lava(v) : v[10] === pkMode),
+    inDrop = v =>
+      v[20] && pkMode !== "Indietano"
+        ? false
+        : !pkMode
+          ? v[5] === "short" || v[16] === true
+          : !inPk(v)
+            ? false
+            : !pkT
+              ? v[5] === "short" || (!!v[16] && v[5] !== "talk" && v[5] !== "story")
+              : v[5] !== "short" && tipoV(v) === pkT && (pkT !== "Video ufficiali" || !!v[16]);
+  const via = new Set();
+  /* i pezzi scelti da Drop vanno davanti, poi DRP continua da solo */ let coda = null;
+  const suona = ids => {
+    coda = ids;
+    builtMode = "";
+    enterDrop(ids.every(id => byId(id)[10] === "Pop-Punk") ? "#punk" : "#drop");
+  };
+  const batch = () => {
+    if (coda) {
+      const m = coda.map(id => DV.findIndex(v => v[0] === id)).filter(i => i >= 0 && !via.has(DV[i][0]));
+      coda = null;
+      if (m.length) {
+        m.forEach(i => codaS.add(DV[i][0]));
+        return m;
+      }
+    }
+    if (myMode) {
+      const m = fav.map(id => DV.findIndex(v => v[0] === id && (v[5] === "short" || v[16]))).filter(i => i >= 0 && !via.has(DV[i][0]));
+      if (m.length) return sh(m);
+    }
+    const T = DV.map((_, i) => i).filter(
+        i => inDrop(DV[i]) && !via.has(DV[i][0]) && (pkMode || (zsrc === "tt") === DV[i][0].startsWith("tt:"))
+      ),
+      S = T.filter(i => !bad.includes(DV[i][0]));
+    /* quello appena passato non torna subito, se c'è altro da far uscire */
+    const M = S.length ? S : T,
+      U = new Set(order.slice(-Math.min(60, M.length >> 1)));
+    return mix(
+      M.filter(i => !U.has(i)),
+      !order.length
+    );
+  };
+  let zsrc = localStorage.getItem("jerks-src") === "tt" ? "tt" : "yt";
+  const slide = (k, n) => {
+    const v = DV[k];
+    return `<section class="sl${v[5] === "short" ? " v" : ""}" data-i="${n}"><div class="vid">${v[5] === "short" && EMBED && !v[0].includes(":") ? `<img alt="" loading="lazy" decoding="async" src="https://i.ytimg.com/vi/${v[0]}/oar2.jpg" data-fb="https://i.ytimg.com/vi/${v[0]}/hqdefault.jpg">` : thumb(v[0])}<span class="nm">${esc(v[2])}</span></div><div class="info"><h3>${esc(v[1])}</h3><div class="a">${esc(v[2])}</div><div class="vw">${numV(v[11])}</div></div></section>`;
+  };
+  const addSlides = (ks, from) => {
+    $("slides").insertAdjacentHTML("beforeend", ks.map((k, j) => slide(k, from + j)).join(""));
+    $("feed")
+      .querySelectorAll(".sl:not([data-o])")
+      .forEach(el => {
+        el.dataset.o = 1;
+        io.observe(el);
+      });
+  };
+  const buildZap = () => {
+    codaS.clear();
+    if (zsrc === "tt" && !V.some(v => v[0].startsWith("tt:"))) zsrc = "yt";
+    if (io) io.disconnect();
+    io = new IntersectionObserver(
+      es =>
+        es.forEach(e => {
+          if (e.isIntersecting && e.intersectionRatio > 0.6) tune(+e.target.dataset.i);
+        }),
+      { root: $("feed"), threshold: [0.6] }
+    );
+    drawSrc();
+    drawTipi();
+    order = batch().slice(0, 40);
+    $("slides").innerHTML = "";
+    addSlides(order, 0);
+  };
+  const drawSrc = () => {
+    document.querySelectorAll("#zsrc button").forEach(b => b.classList.toggle("on", b.dataset.src === zsrc));
+    $("zsrc").hidden = myMode || pkMode || !V.some(v => v[0].startsWith("tt:"));
+  };
+  $("zsrc").addEventListener("click", e => {
+    const b = e.target.closest("[data-src]");
+    e.stopPropagation();
+    if (!b || b.dataset.src === zsrc) return;
+    zsrc = b.dataset.src;
+    localStorage.setItem("jerks-src", zsrc);
+    drawSrc();
+    hide();
+    ttOff();
+    cur = -1;
+    order = [];
+    buildZap();
+    $("feed").scrollTop = 0;
+    tune(0);
+  });
+  const drawTipi = () => {
+    const ora = pkT,
+      L = pkMode
+        ? TIPL.slice(0, 4).filter(t => {
+            pkT = t;
+            return DV.filter(v => inDrop(v) && !bad.includes(v[0])).length > 1;
+          })
+        : [];
+    pkT = ora;
+    $("ztip").hidden = L.length < 2;
+    $("ztip").innerHTML =
+      L.length < 2
+        ? ""
+        : ["", ...L]
+            .map(
+              t =>
+                `<button type="button" data-t="${t}" class="${t === pkT ? "on" : ""}" aria-pressed="${t === pkT}">${t || "Tutto"}</button>`
+            )
+            .join("");
+  };
+  $("ztip").addEventListener("click", e => {
+    const b = e.target.closest("[data-t]");
+    e.stopPropagation();
+    if (!b || b.dataset.t === pkT) return;
+    const x = $("ztip").scrollLeft;
+    pkT = b.dataset.t;
+    hide();
+    cur = -1;
+    order = [];
+    buildZap();
+    $("ztip").scrollLeft = x;
+    $("feed").scrollTop = 0;
+    tune(0);
+  });
+  const slEl = n => $("feed").querySelector(`[data-i="${n}"]`);
+  const place = n => {
+    const el = slEl(n);
+    if (!el) return;
+    const v = el.querySelector(".vid"),
+      t = $("tv").style;
+    t.left = v.offsetLeft + "px";
+    t.top = el.offsetTop + v.offsetTop + "px";
+    t.width = v.offsetWidth + "px";
+    t.height = v.offsetHeight + "px";
+  };
+  const goTo = n => {
+    const el = slEl(n);
+    if (el) $("feed").scrollTo({ top: el.offsetTop, behavior: "smooth" });
+  };
+  const setOp = o => {
+    $("tv").style.opacity = o;
+    $("tv").classList.toggle("si", !!o);
+    if (cur >= 0) {
+      const l = slEl(cur);
+      l && $("zap").classList.toggle("lar", !l.classList.contains("v"));
+    }
+    $("feed")
+      .querySelectorAll(".sl.live")
+      .forEach(x => {
+        if (!o || +x.dataset.i !== cur) x.classList.remove("live");
+      });
+    if (o && cur >= 0) slEl(cur)?.classList.add("live");
+  };
+  const show = n => {
+    if (typeof watch === "function") watch(n);
+    place(n);
+    syncFav();
+    setOp((ytWait || ytHold) && !isTT() ? 0 : 1);
+  };
+  const hide = () => {
+    setOp(0);
+    $("feed")
+      .querySelectorAll(".sl.live")
+      .forEach(x => x.classList.remove("live"));
+  };
+  let tSt = 0,
+    tT = 0;
+  const TF = () => $("ttf");
+  const isTT = () => cur >= 0 && order.length && DV[order[cur]][0].startsWith("tt:");
+  const tPost = (type, value) => {
+    try {
+      TF().contentWindow.postMessage({ type, value, "x-tiktok-player": true }, "*");
+    } catch (_) {}
+  };
+  addEventListener("message", e => {
+    if (!/^https:\/\/([\w-]+\.)*tiktok\.com$/.test(e.origin)) return;
+    let d = e.data;
+    if (typeof d === "string") {
+      try {
+        d = JSON.parse(d);
+      } catch (_) {
+        return;
+      }
+    }
+    if (!d || !d["x-tiktok-player"]) return;
+    if (d.type === "onStateChange") tSt = d.value;
+    if (d.type === "onCurrentTime" && d.value) tT = d.value.currentTime || 0;
+    if (d.type === "onPlayerReady" && snd) tPost("unMute");
+  });
+  const ttOff = () => {
+    const f = TF();
+    if (f && !f.hidden) {
+      f.hidden = true;
+      f.src = "about:blank";
+    }
+    const y = P && P.getIframe && P.getIframe();
+    if (y) y.style.visibility = "";
+  };
+  /* AUDIO: "muted" e' quello che vuole chi guarda, "snd" quello che si sente adesso. Misurato il 28 dic 2026: durante la pubblicita' il player resta a -1 (3, poi -1) finche' non finisce. Un video lento o con la pubblicita' davanti NON e' un audio bloccato: si passa al muto solo se il telefono rifiuta davvero (onAutoplayBlocked) o se l'audio non e' mai partito, e dal video dopo si riprova da soli. */
+  let partito = false,
+    carica = false,
+    mutoAt = 0,
+    rifiuti = 0;
+  const zitto = () => {
+      mutoAt = Date.now();
+      P.mute();
+    },
+    perOraMuto = () => {
+      if (snd) {
+        snd = false;
+        syncSnd();
+      }
+      zitto();
+      P.playVideo();
+    };
+  const bloccato = e => {
+    if (e.target !== P || isTT() || partito || !$("zap").classList.contains("on")) return;
+    if (snd && ++rifiuti > 1) sndOk = false;
+    perOraMuto();
+  };
+  const voce = () => {
+    if (!snd && Date.now() - mutoAt > 1500 && P.isMuted && P.isMuted() === false && partito) {
+      /* acceso dai comandi di YouTube */ snd = sndOk = true;
+      muted = false;
+      localStorage.setItem("jerks-mute", "0");
+      syncSnd();
+    } else if (!snd && !muted && (sndOk || (rifiuti < 2 && navigator.userActivation && navigator.userActivation.hasBeenActive))) {
+      snd = true;
+      syncSnd();
+    }
+    partito = carica = false;
+  };
+  const soccorso = n => {
+    const me = P,
+      fermo = k =>
+        P === me &&
+        !isTT() &&
+        cur === n &&
+        !partito &&
+        $("zap").classList.contains("on") &&
+        P.getPlayerState &&
+        k.includes(P.getPlayerState());
+    setTimeout(
+      () => {
+        if (!fermo([2, 5])) return;
+        if (!sndOk) {
+          if (snd) rifiuti++;
+          perOraMuto();
+        } else P.playVideo();
+      },
+      sndOk ? 2500 : 1600
+    );
+    setTimeout(() => {
+      if (fermo(sndOk ? [2, 5] : IOS ? [2, 3, 5] : [2, 5]) || (!sndOk && !carica && fermo([-1]))) perOraMuto();
+    }, 5000);
+  };
+  /* Prima volta con l'audio e player a -1: se il tempo cammina e' la pubblicita', che sta suonando (misurato il 28 dic 2026), quindi l'audio e' permesso. Se il tempo resta fermo per 2 secondi, il telefono l'ha rifiutato. */
+  const accerta = () => {
+    const me = P,
+      n = cur;
+    let t = null,
+      k = 0;
+    const giro = () => {
+      if (P !== me || cur !== n || partito || !snd || sndOk || isTT() || !$("zap").classList.contains("on") || P.getPlayerState() !== -1)
+        return;
+      const o = P.getCurrentTime() || 0;
+      if (t !== null && o - t > 0.1 && o - t < 2) {
+        sndOk = true;
+        rifiuti = 0;
+        return;
+      }
+      t = o;
+      if (++k > 5) {
+        rifiuti++;
+        perOraMuto();
+        return;
+      }
+      setTimeout(giro, 400);
+    };
+    giro();
+  };
+  const play = n => {
+    const v = DV[order[n]];
+    const st = startAt(v);
+    if (P && pReady && !v[0].startsWith("tt:")) voce();
+    if (v[0].startsWith("tt:")) {
+      if (P && pReady) P.pauseVideo();
+      const y = P && P.getIframe && P.getIframe();
+      if (y) y.style.visibility = "hidden";
+      const f = TF();
+      tSt = 0;
+      tT = 0;
+      f.src =
+        "https://www.tiktok.com/player/v1/" +
+        v[0].slice(3) +
+        "?autoplay=1&loop=1&muted=" +
+        (snd ? 0 : 1) +
+        "&controls=0&progress_bar=0&play_button=0&volume_control=0&fullscreen_button=0&timestamp=0&music_info=0&description=0&rel=0&native_context_menu=0&closed_caption=0";
+      f.hidden = false;
+      show(n);
+      return;
+    }
+    ttOff();
+    /* su iPhone l'audio resta acceso solo se il player non cambia */ if (Q && qReady && qId === v[0] && !(IOS && !muted)) {
+      if (IOS) sndOk = false;
+      const o = P;
+      P = Q;
+      Q = o;
+      qReady = false;
+      qId = null;
+      const pi = P.getIframe(),
+        qi = Q.getIframe();
+      pi.style.visibility = "";
+      pi.style.zIndex = 1;
+      qi.style.visibility = "hidden";
+      qi.style.zIndex = 0;
+      try {
+        Q.pauseVideo();
+      } catch (_) {}
+      if (snd) {
+        P.unMute();
+        P.setVolume(100);
+      } else zitto();
+      P.playVideo();
+      ytWait = true;
+      show(n);
+      svela();
+      soccorso(n);
+      return;
+    }
+    ytWait = true;
+    if (snd) {
+      P.unMute();
+      P.setVolume(100);
+    } else zitto();
+    P.loadVideoById({ videoId: v[0], startSeconds: st });
+    show(n);
+    soccorso(n);
+    svela();
+  };
+  /* se non arriva nessun segno, dopo 2 secondi e mezzo il player si mostra comunque */ const svela = () => {
+    clearTimeout(ytWT);
+    ytWT = setTimeout(() => {
+      if (ytWait && !isTT() && $("zap").classList.contains("on")) {
+        ytWait = false;
+        setOp(1);
+      }
+    }, 2500);
+  };
+  let ytHold = false,
+    qSt = 0,
+    ytWait = false,
+    ytWT = 0,
+    Q = null,
+    qReady = false,
+    qId = null,
+    qPend = null;
+  let bad = [];
+  localStorage.removeItem("jerks-bad");
+  try {
+    bad = JSON.parse(localStorage.getItem("jerks-bad2") || "[]");
+  } catch (_) {}
+  window.zapBad = bad;
+  const markBad = id => {
+    if (id && !bad.includes(id)) {
+      bad.push(id);
+      try {
+        localStorage.setItem("jerks-bad2", JSON.stringify(bad.slice(-200)));
+      } catch (_) {}
+    }
+  };
+  const skipCh = () => {
+    if (!$("zap").classList.contains("on") || cur < 0) return;
+    if (visione) visione.automatico = true;
+    goTo(cur + 1);
+  };
+  /* Si ricordano solo i video tolti o non incorporabili (100, 101, 150): una rete lenta non deve far sparire un video per sempre. */ const rotto =
+    e => [100, 101, 150].includes(e.data);
+  const yerr = e => {
+    if (!navigator.onLine) return;
+    if (e.target === Q) {
+      if (rotto(e)) markBad(qId);
+      qId = null;
+      qReady = false;
+      qPend = false;
+      return;
+    }
+    if (e.target !== P || cur < 0) return;
+    if (rotto(e)) markBad(DV[order[cur]][0]);
+    skipCh();
+  };
+  let wdT = 0;
+  const watch = n => {
+    clearTimeout(wdT);
+    wdT = setTimeout(() => {
+      if (cur !== n || document.hidden || !$("zap").classList.contains("on") || isTT()) return;
+      if ($("tv").style.opacity !== "1" && navigator.onLine) skipCh();
+    }, 8000);
+  };
+  const ysc = e => {
+    if (e.target === Q) {
+      if (e.data === 5 && qPend) {
+        qPend = false;
+        qReady = true;
+        qSt = startAt(DV.find(x => x[0] === qId) || []);
+      }
+      return;
+    }
+    if (e.target !== P) return;
+    if (e.data === 3) carica = true;
+    /* pubblicita' partita: si fa vedere subito, prima restava coperta 6 secondi e sembrava un caricamento */ if (
+      e.data === -1 &&
+      carica &&
+      !isTT()
+    ) {
+      if (ytWait) {
+        ytWait = false;
+        setOp(1);
+      }
+      if (snd && !sndOk) accerta();
+    }
+    if (e.data === 1) {
+      partito = true;
+      if (visione) visione.partito = true;
+      if (snd) {
+        sndOk = true;
+        rifiuti = 0;
+      }
+    }
+    /* i pezzi in fila da Drop si sentono interi, uno dopo l'altro */ if (
+      e.data === 0 &&
+      cur >= 0 &&
+      !isTT() &&
+      codaS.has(DV[order[cur]][0])
+    ) {
+      skipCh();
+      return;
+    }
+    if (e.data === 1 && ytWait && !isTT()) {
+      ytWait = false;
+      setOp(1);
+    }
+    if (e.data === 1 && cur >= 0) preNext(cur);
+  };
+  /* Il prossimo video si prepara soltanto (cue), non parte: YouTube vieta i player che vanno di nascosto e due che partono insieme. */ const preNext =
+    n => {
+      if (IOS && !muted) return;
+      if (!Q) {
+        secondo();
+        return;
+      }
+      if (!Q.cueVideoById) return;
+      const k = order[n + 1];
+      if (k == null) return;
+      const v = DV[k];
+      if (!v || v[0].includes(":")) {
+        qId = null;
+        return;
+      }
+      if (qId === v[0]) return;
+      qId = v[0];
+      qReady = false;
+      qPend = true;
+      try {
+        Q.mute();
+        Q.cueVideoById({ videoId: v[0], startSeconds: startAt(v) });
+      } catch (_) {}
+    };
+  const secondo = () => {
+    Q = new YT.Player("tvq", {
+      host: ytCasa(),
+      width: "100%",
+      height: "100%",
+      playerVars: { autoplay: 0, mute: 1, playsinline: 1, controls: 1, rel: 0, modestbranding: 1, iv_load_policy: 3 },
+      events: {
+        onReady: () => {
+          const qi = Q.getIframe();
+          qi.style.visibility = "hidden";
+          qi.style.zIndex = 0;
+          if (cur >= 0) preNext(cur);
+        },
+        onStateChange: ysc,
+        onError: yerr,
+        onAutoplayBlocked: bloccato
+      }
+    });
+    const qi = Q.getIframe && Q.getIframe();
+    if (qi) {
+      qi.style.visibility = "hidden";
+      qi.style.zIndex = 0;
+    }
+  };
+  const loadApi = () => {
+    if (apiLoaded) return;
+    apiLoaded = true;
+    window.onYouTubeIframeAPIReady = () => {
+      P = new YT.Player("tvp", {
+        host: ytCasa(),
+        width: "100%",
+        height: "100%",
+        playerVars: { autoplay: 1, mute: 1, playsinline: 1, controls: 1, rel: 0, modestbranding: 1, iv_load_policy: 3 },
+        events: {
+          onStateChange: ysc,
+          onError: yerr,
+          onAutoplayBlocked: bloccato,
+          onReady: () => {
+            pReady = true;
+            zitto();
+            P.getIframe().style.zIndex = 1;
+            if (pend != null) {
+              const p = pend;
+              pend = null;
+              play(p);
+            }
+          }
+        }
+      });
+    };
+    const sc = document.createElement("script");
+    sc.src = "https://www.youtube.com/iframe_api";
+    sc.onerror = () => {
+      sc.remove();
+      apiLoaded = false;
+    };
+    document.head.appendChild(sc);
+  };
+  let dw = 0;
+  /* Quanto resti su un video: lo conta il nostro orologio, fermo quando DRP non si vede. Il tempo non si salva: diventa un voto e si butta. */
+  let visione = null,
+    piuAvanti = -1; /* il posto più lontano raggiunto: prima di lì è un ritorno */
+  const iniziaVisione = (n, ritorno) => {
+    visione = $("zap").classList.contains("on")
+      ? { v: DV[order[n]], ms: 0, da: document.hidden ? 0 : Date.now(), ritorno, partito: false, salvato: false, automatico: false }
+      : null;
+  };
+  const fermaOrologio = () => {
+    if (visione && visione.da) {
+      visione.ms += Date.now() - visione.da;
+      visione.da = 0;
+    }
+  };
+  const chiudiVisione = uscita => {
+    if (!visione) return;
+    fermaOrologio();
+    const { v, ms, ritorno, partito, salvato, automatico } = visione;
+    visione = null;
+    if (automatico) return; /* passato da solo (video rotto): non è una scelta */
+    const voto = DrpGusti.voto({ secondi: ms / 1000, partito: partito || v[0].startsWith("tt:"), ritorno, salvato });
+    if (uscita && voto < 0) return; /* uscire dal DROP non è bocciare il video */
+    if (voto) bump(v, voto);
+  };
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) fermaOrologio();
+    else if (visione && !visione.da) visione.da = Date.now();
+  });
+  /* Come TikTok: il video dopo è già pronto e resta, dal successivo in poi la fila si rifà con quello che si è appena capito. */
+  const rimescola = n => {
+    if (cur !== n || myMode || !$("zap").classList.contains("on") || order.slice(n + 1).some(i => codaS.has(DV[i][0]))) return;
+    const da = n + 2;
+    if (order.length < da) return;
+    const vecchi = order.slice(da);
+    order.length = da;
+    const nuovi = batch().slice(0, 40);
+    if (!nuovi.length) {
+      order.push(...vecchi);
+      return;
+    }
+    $("feed")
+      .querySelectorAll(".sl")
+      .forEach(el => {
+        if (+el.dataset.i >= da) el.remove();
+      });
+    order.push(...nuovi);
+    addSlides(nuovi, da);
+  };
+  const tune = n => {
+    if (n === cur || !order.length) return;
+    chiudiVisione();
+    if (cur < 0) piuAvanti = -1;
+    const nuovoPosto = n > piuAvanti;
+    piuAvanti = Math.max(piuAvanti, n);
+    cur = n;
+    iniziaVisione(n, !nuovoPosto);
+    if (nuovoPosto) setTimeout(rimescola, 350, n);
+    clearTimeout(dw);
+    dw = setTimeout(() => {
+      if (cur !== n || !$("zap").classList.contains("on")) return;
+      window.zapSeenAdd(DV[order[n]][0]);
+    }, 6000);
+    if (n >= order.length - 3) {
+      const add = batch().slice(0, 40),
+        from = order.length;
+      order.push(...add);
+      addSlides(add, from);
+    }
+    if (!EMBED || !$("zap").classList.contains("on")) return;
+    if (DV[order[n]][0].startsWith("tt:")) {
+      loadApi();
+      play(n);
+      return;
+    }
+    if (!pReady) {
+      pend = n;
+      loadApi();
+      return;
+    }
+    play(n);
+  };
+  if (!localStorage.getItem("jerks-sw")) $("zhint").hidden = false;
+  $("feed").addEventListener(
+    "scroll",
+    () => {
+      if (!$("zhint").hidden) {
+        $("zhint").hidden = true;
+        localStorage.setItem("jerks-sw", "1");
+      }
+    },
+    { passive: true }
+  );
+  addEventListener("resize", () => {
+    if (cur >= 0) place(cur);
+  });
+  $("snd").addEventListener("click", () => {
+    setSnd(!snd);
+    muted = !snd;
+    localStorage.setItem("jerks-mute", muted ? "1" : "0");
+  });
+  const setSnd = on => {
+    snd = on;
+    rifiuti = 0;
+    syncSnd();
+    if (isTT()) {
+      tPost(snd ? "unMute" : "mute");
+      tPost("play");
+      return;
+    }
+    if (P && pReady) {
+      if (snd) {
+        P.unMute();
+        P.setVolume(100);
+        const me = P;
+        /* acceso col dito mentre il video va: da qui l'audio e' permesso */ setTimeout(() => {
+          if (P === me && snd && (P.getPlayerState() === 1 || (carica && P.getPlayerState() === -1))) sndOk = true;
+        }, 900);
+      } else zitto();
+      P.playVideo();
+    }
+  };
+  // Entrare in DROP e' un tocco: iPhone e Android permettono l'audio solo dentro un tocco, quindi si parte subito da li'.
+  let sndAt = 0;
+  const enterDrop = h => {
+    if (!muted && !snd) {
+      snd = true;
+      syncSnd();
+    }
+    if (location.hash !== h) location.hash = h;
+    route();
+  };
+  ["touchend", "pointerup"].forEach(k =>
+    $("feed").addEventListener(
+      k,
+      () => {
+        if (!snd && !muted && cur >= 0 && navigator.userActivation && navigator.userActivation.isActive) {
+          sndAt = Date.now();
+          setSnd(true);
+        }
+      },
+      { passive: true }
+    )
+  );
+  const syncSnd = () => {
+    $("unm").hidden = snd;
+    $("snd").hidden = !snd;
+    $("snd").innerHTML =
+      `<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/>${snd ? '<path d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/>' : '<path d="M16 9l5 6M21 9l-5 6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>'}</svg>`;
+    $("snd").classList.toggle("on", snd);
+    $("snd").setAttribute("aria-pressed", snd);
+  };
+  syncSnd();
+  // Registi (registi.json): [{nome, chi, video: [id], foto: id del videoclip in copertina, pos: punto orizzontale della foto in %}]. Crediti dalle descrizioni ufficiali e da videoclip-italia.com. Entra chi ha almeno tre videoclip in DROP (i fuori a 48 anni e i video senza riprese non contano); l'ordine lo fa il loro video con più mi piace (YouTube non vuole somme fatte da noi), e un video scaduto smette di contare da solo. In Home solo i primi cinque, nella pagina tutti.
+  let RG = [],
+    rgAt = -1,
+    rgFai = null;
+  /* la pagina dei registi si scrive quando la apri */ const regMi = g => Math.max(0, ...g.v.map(v => MI[v[0]] || 0));
+  const regCard = (g, i, t) =>
+    `<${t} class="rf" style="--fc:${SHK[i % 5]}"${t === "a" ? ` href="#registi" data-rg="${i}"` : ""}><img loading="lazy" alt="" style="object-position:${+g.pos || 50}% 50%" src="https://i.ytimg.com/vi/${esc(g.foto)}/maxresdefault.jpg" data-fb="https://i.ytimg.com/vi/${esc(g.foto)}/hqdefault.jpg"><i>${i + 1}</i><span><b>${esc(g.nome)}</b><small>gira per ${esc([...new Set(g.v.map(v => v[2]))].join(", "))}</small></span></${t}>`;
+  const regDraw = () => {
+    const L = RG.map(g => ({
+      ...g,
+      v: (g.video || [])
+        .map(id => V.find(v => v[0] === id))
+        .filter(v => v && !v[17])
+        .sort(piu)
+    }))
+      .filter(g => g.v.length > 2)
+      .map(g => (g.v.some(v => v[0] === g.foto) ? g : { ...g, foto: g.v[0][0], pos: 50 }))
+      .sort((a, b) => regMi(b) - regMi(a));
+    $("reg").hidden = !L.length;
+    if (!L.length) return;
+    $("reg").innerHTML =
+      `<div class="rowh"><h2>Top 5 registi</h2><a class="seeall" href="#registi">Vedi tutto ›</a></div><div class="mor">${L.slice(0, 5)
+        .map((g, i) => regCard(g, i, "a"))
+        .join("")}</div>`;
+    rgFai = () => {
+      rgFai = null;
+      $("rgrows").innerHTML = L.map(
+        (g, i) =>
+          `<section class="rgs"><h2>${esc(g.nome)}</h2><p>${esc(g.chi || "")}</p><div class="mor">${regCard(g, i, "div")}${g.v.map(v => `<a class="mc" href="${yt(v[0])}" data-id="${v[0]}"><div class="im">${thumb(v[0])}<span class="du">${v[4]}</span></div><h3>${esc(v[1])}</h3><div class="m">${esc(v[2])}</div>${cont(v)}</a>`).join("")}</div></section>`
+      ).join("");
+    };
+    if ($("rgp").classList.contains("on")) rgFai();
+  };
+  $("reg").addEventListener("click", e => {
+    const a = e.target.closest("[data-rg]");
+    rgAt = a ? +a.dataset.rg : -1;
+  });
+  /* Drop Magazine (Luca, 28 dic 2026: "il mio magazine"): magazine.json = [{id, cat, artista, titolo, testo (massimo 365 caratteri), foto = id YouTube, p e l = taglio verticale e orizzontale [x%, y%, ingrandimento], tinta, notte, link:{id YouTube oppure url, titolo, con, nota}, e per i silenzi da, fine, conta}]. Qui la regola dei 365 giorni NON vale; vale FUORI. Niente voti. Home (#dmg), pagina #magazine, articolo #magazine/ID; i vecchi link #recensioni portano qui. L'ordine è quello del file. */
+  let MG = [];
+  const mgNow = () => {
+      const o = new Date();
+      return dayN(o.getFullYear(), o.getMonth() + 1, o.getDate());
+    },
+    mgG = r => {
+      if (!r.da) return 0;
+      const f = r.fine ? dayN(...r.fine.split("-").map(Number)) : 1e9;
+      return Math.min(mgNow(), f) - dayN(...r.da.split("-").map(Number));
+    },
+    mgS = r =>
+      `--t:${esc(r.tinta)};--n:${esc(r.notte)};--px:${+r.p[0]}%;--py:${+r.p[1]}%;--pz:${+r.p[2]};--lx:${+r.l[0]}%;--ly:${+r.l[1]}%;--lz:${+r.l[2]}${r.luce ? `;--lu:${+r.luce}` : ""}`,
+    mgI = (r, k) =>
+      `<span class="mgi">${EMBED ? `<img alt="" ${k ? "" : 'loading="lazy" '}decoding="async" src="https://i.ytimg.com/vi/${esc(r.foto)}/maxresdefault.jpg" data-fb="https://i.ytimg.com/vi/${esc(r.foto)}/hqdefault.jpg">` : ""}</span>`,
+    mgN = r => `<span class="mgf mgn">${esc(r.artista)}</span>`,
+    mgP = r => (r.da ? `<p><b>${mgG(r)}</b> ${esc(r.conta)}</p>` : r.opera ? `<p>${esc(r.opera)}</p>` : "");
+  /* I nomi stanno su una riga: si stringono solo se non ci stanno (Luca: "più figa non significa più grande") */
+  const mgFit = b =>
+    b.querySelectorAll(".mgf").forEach(e => {
+      e.style.fontSize = "";
+      const w = e.parentElement.clientWidth - 2 * (e.closest(".mgg") ? e.offsetLeft : 0),
+        m = e.offsetWidth;
+      if (w > 0 && m > w) e.style.fontSize = ((parseFloat(getComputedStyle(e).fontSize) * w) / m) * 0.985 + "px";
+    });
+  const mgC = r =>
+      `<a class="mgc" style="${mgS(r)}" href="#magazine/${esc(r.id)}">${mgI(r)}<div class="mgb">${mgN(r)}<h3>${esc(r.titolo)}</h3>${mgP(r)}</div></a>`,
+    mgL = r =>
+      `<a class="mgu" style="${mgS(r)}" href="#magazine/${esc(r.id)}">${mgI(r)}<div>${mgN(r)}<h3>${esc(r.titolo)}</h3></div></a>`;
+  /* Le tacche sul muro: un segno per ogni giorno di silenzio, a gruppi di cinque, con la mano un po' storta */
+  const mgTac = n => {
+    let s = 77,
+      d = "";
+    const g = () => ((s = (s * 16807) % 2147483647) / 2147483647 - 0.5) * 1.7;
+    for (let i = 0; i < n; i++) {
+      const k = Math.floor(i / 5),
+        c = i % 5,
+        x = (k % 19) * 18 + 1,
+        y = Math.floor(k / 19) * 21.3 + 2;
+      d +=
+        c < 4
+          ? `M${(x + c * 3.1 + 2 + g()).toFixed(1)} ${(y + g()).toFixed(1)}L${(x + c * 3.1 + 2 + g()).toFixed(1)} ${(y + 14 + g()).toFixed(1)}`
+          : `M${(x + g()).toFixed(1)} ${(y + 11 + g()).toFixed(1)}L${(x + 14 + g()).toFixed(1)} ${(y + 3 + g()).toFixed(1)}`;
+    }
+    return `<svg class="mgta" viewBox="0 0 342 ${Math.ceil(Math.ceil(n / 5) / 19) * 21.3}" aria-hidden="true"><path d="${d}"/></svg>`;
+  };
+  /* Le copertine a goccia: si sfogliano col dito, coi tasti o toccando quella di lato, e tutta la pagina prende il colore di quella davanti. mgAt = quale, resta tornando da un articolo */
+  let mgAt = 0;
+  const mgGiro = () => {
+    const h = $("mgbox").querySelector(".mgh");
+    if (!h) return;
+    const P = $("mgp"),
+      S = [...h.querySelectorAll(".mgs")],
+      T = [...h.querySelectorAll(".mgsc")],
+      n = S.length,
+      fermo = matchMedia("(prefers-reduced-motion:reduce)").matches,
+      giusto = i => ((i % n) + n) % n,
+      vivo = () => h.isConnected && P.classList.contains("on");
+    let at = giusto(mgAt),
+      giro = 0;
+    const passo = () => S[0].offsetWidth * (innerWidth < 700 ? 0.76 : 0.92);
+    const metti = f => {
+      const i = Math.floor(f),
+        q = f - i,
+        a = MG[giusto(i)].tinta,
+        b = MG[giusto(i + 1)].tinta,
+        z = 130 - q * 160,
+        p = passo(),
+        lati = innerWidth < 700 ? 1.6 : Math.min(3.4, n / 2 - 0.4);
+      P.style.setProperty("--w", q < 0.001 ? `linear-gradient(${a},${a})` : `linear-gradient(100deg,${a} ${z}%,${b} ${z}%)`);
+      /* quello che si muove dietro la copertina svanisce appena si sfoglia */
+      h.querySelector(".mgfx").style.opacity = Math.max(0, 1 - Math.abs(f - Math.round(f)) * 7);
+      S.forEach((s, k) => {
+        const d = giusto(k - f + n / 2) - n / 2,
+          m = Math.abs(d);
+        s.style.transform = `translate(${d * p}px,${Math.min(m, 1.6) * p * 0.16 + Math.max(0, m - 1.6) * p * 0.2}px) rotate(${d * 8}deg) scale(${1 - Math.min(1, m) * 0.3})`;
+        s.style.visibility = m > lati ? "hidden" : "";
+        s.style.zIndex = 9 - Math.round(m);
+        s.classList.toggle("qui", m < 0.5);
+        s.classList.toggle("lato", m >= 0.5 && m < 1.5);
+        T[k].style.opacity = Math.max(0, 1 - m * 2.6);
+        T[k].style.transform = `translateX(${Math.max(-1, Math.min(1, d)) * 110}px)`;
+        T[k].style.visibility = m > 0.4 ? "hidden" : "";
+      });
+    };
+    const posa = () => {
+      const r = MG[giusto(at)],
+        c = h.querySelector(".mgfx"),
+        s = S[giusto(at)];
+      h.querySelector(".mgle").href = "#magazine/" + r.id;
+      if (window.DRPI)
+        window.DRPI.sfondo(c, r, { x: (h.clientWidth - s.offsetWidth) / 2, y: s.parentElement.offsetTop, w: s.offsetWidth, h: s.offsetHeight }, () => vivo() && giusto(at) === MG.indexOf(r));
+    };
+    const va = (i, ms = 460) => {
+      cancelAnimationFrame(giro);
+      const da = at,
+        t0 = performance.now();
+      mgAt = giusto(i);
+      const f = () => {
+        if (!vivo()) return;
+        const q = fermo ? 1 : Math.min(1, (performance.now() - t0) / ms);
+        at = da + (i - da) * (1 - Math.pow(1 - q, 3));
+        if (q < 1) {
+          metti(at);
+          giro = requestAnimationFrame(f);
+        } else {
+          at = mgAt;
+          metti(at);
+          posa();
+        }
+      };
+      f();
+    };
+    const vicino = k => Math.round(at) + (giusto(k - Math.round(at) + Math.floor(n / 2)) - Math.floor(n / 2));
+    let g = null,
+      mosso = 0;
+    h.onpointerdown = e => {
+      if (e.button) return;
+      mosso = 0;
+      g = { x: e.clientX, at, t: performance.now(), id: e.pointerId };
+    };
+    h.onpointermove = e => {
+      if (!g || e.pointerId !== g.id) return;
+      const d = e.clientX - g.x;
+      if (!mosso && Math.abs(d) > 8) {
+        mosso = 1;
+        cancelAnimationFrame(giro);
+        g.at = at;
+        try {
+          h.setPointerCapture(e.pointerId);
+        } catch (_) {}
+      }
+      if (mosso) metti((at = g.at - d / passo()));
+    };
+    h.onpointerup = h.onpointercancel = e => {
+      if (!g) return;
+      const d = e.clientX - g.x,
+        v = d / Math.max(1, performance.now() - g.t),
+        da = Math.round(g.at);
+      g = null;
+      if (mosso) va(Math.abs(v) > 0.35 && Math.round(at) === da ? da - Math.sign(d) : Math.round(at));
+    };
+    h.ondragstart = () => false;
+    h.addEventListener(
+      "click",
+      e => {
+        const k = S.indexOf(e.target.closest(".mgs"));
+        if (mosso) e.preventDefault();
+        else if (k >= 0 && k !== mgAt) {
+          e.preventDefault();
+          va(vicino(k));
+        }
+        if (e.defaultPrevented) e.stopPropagation();
+        mosso = 0;
+      },
+      true
+    );
+    S.forEach((s, k) => (s.onfocus = () => s.matches(":focus-visible") && k !== mgAt && va(vicino(k))));
+    h.onkeydown = e => {
+      const d = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;
+      if (d) va(mgAt + d);
+    };
+    metti(at);
+    h.posa = () => {
+      metti(at);
+      posa();
+    };
+    if (!mgPrimo) posa();
+  };
+  /* Da dove si è toccato: da lì si apre il colore dell'articolo. mgDentro = si era già nel Magazine */
+  let mgPt = null,
+    mgDentro = false,
+    mgPrimo = false;
+  addEventListener(
+    "click",
+    e => {
+      mgPt = e.clientX || e.clientY ? [e.clientX, e.clientY, performance.now()] : null;
+    },
+    true
+  );
+  /* Invia il tuo articolo (Luca, 28 dic 2026): chi è entrato scrive nello stesso formato, 365 caratteri, una foto (quella del video che incolla) e il link. Esce nel Magazine, in "Scritti da voi", solo quando Luca lo pubblica dalla Redazione. L'invio, la lettura e la Redazione parlano con Firestore da account.js (window.zapArt); qui c'è tutto quello che si vede. Un articolo = {v id YouTube, p e z = taglio della foto, c = colore, a artista, i titolo, x testo, n nickname, s 0 in attesa / 1 online}. */
+  const MGT = [
+      ["#b18cff", "#120a26"],
+      ["#dbe86a", "#0a170b"],
+      ["#ff9447", "#1c0b0d"],
+      ["#a8f0c2", "#06140e"],
+      ["#ff8fb8", "#1d0814"],
+      ["#ffc64a", "#17100f"],
+      ["#6fe3ea", "#04161a"],
+      ["#ff7a66", "#1b0706"]
+    ],
+    MGX = 365,
+    mgVuoto = () => ({ v: "", p: 50, z: 120, c: 0, a: "", i: "", x: "" });
+  let MGU = [],
+    mgB = null;
+  const mgDa = (id, d) => {
+    const t = MGT[d.c] || MGT[0],
+      q = [+d.p, 50, +d.z / 100];
+    return {
+      id: "u-" + id,
+      cat: "Scritti da voi",
+      artista: d.a,
+      titolo: d.i,
+      testo: d.x,
+      foto: d.v,
+      p: q,
+      l: q,
+      tinta: t[0],
+      notte: t[1],
+      opera: d.n ? "Di " + d.n : "",
+      link: { id: d.v, titolo: "Guarda il video", con: d.a, nota: d.n ? "Lo consiglia " + d.n + "." : "" }
+    };
+  };
+  const mgYt = s => {
+    const m = /(?:youtu\.be\/|[?&]v=|\/(?:shorts|embed|live|v)\/)([\w-]{11})(?![\w-])/.exec(s);
+    return m ? m[1] : "";
+  };
+  const mgSalva = () => {
+    try {
+      localStorage.setItem("jerks-art", JSON.stringify(mgB));
+    } catch (_) {}
+  };
+  /* Il video esiste? YouTube per gli id finti risponde con una miniatura da 120 pixel */
+  const mgC2 = id =>
+    new Promise(z => {
+      if (!EMBED) return z(true);
+      const i = new Image();
+      i.onload = () => z(i.naturalWidth > 120);
+      i.onerror = () => z(false);
+      i.src = `https://i.ytimg.com/vi/${id}/hqdefault.jpg`;
+    });
+  const mgTesta = (t, h) => {
+    const b = $("mgback");
+    b.textContent = t;
+    b.setAttribute("href", h);
+    $("mgp").classList.add("art");
+  };
+  const mgScrivi = () => {
+    const B = $("mgbox");
+    mgTesta("← Magazine", "#magazine");
+    if (!mgB) {
+      try {
+        mgB = { ...mgVuoto(), ...JSON.parse(localStorage.getItem("jerks-art") || "{}") };
+      } catch (_) {
+        mgB = mgVuoto();
+      }
+    }
+    B.innerHTML = `<div class="mgy"><h1>Invia il tuo articolo</h1><div class="mgyc"><div class="mgc"><span class="mgi"></span><div class="mgb"><span class="mgf mgn"></span><h3></h3></div></div></div><form class="mgyf" novalidate><label>Il video dell'artista<input name="l" inputmode="url" autocomplete="off" placeholder="Incolla il link di YouTube"></label><div class="mgyt" hidden><label>Sposta la foto<input type="range" name="p" min="0" max="100"></label><label>Avvicina<input type="range" name="z" min="100" max="220"></label></div><fieldset><legend>Il colore</legend>${MGT.map((t, i) => `<button type="button" data-c="${i}" style="--t:${t[0]}" aria-label="Colore ${i + 1}"></button>`).join("")}</fieldset><label>Artista<input name="a" maxlength="30" autocomplete="off" autocapitalize="words" placeholder="Di chi parli?"></label><label>Titolo<input name="i" maxlength="50" autocomplete="off" placeholder="Una frase che resta"></label><label>Il tuo articolo<textarea name="x" maxlength="${MGX}" rows="7" placeholder="Di' quello che pensi. Hai ${MGX} caratteri."></textarea></label><p class="mgd"><b></b><span>caratteri ancora tuoi</span></p><p class="mgym" role="status"></p><button class="btn mgyb" type="submit">Manda in redazione</button><div class="mgye" hidden><button class="btn mgyb" type="button">Entra con Google</button><small>Serve per firmare l'articolo col tuo nickname. Entrando confermi di avere almeno 14 anni e di aver letto la <a href="privacy.html">privacy</a>.</small></div></form><div class="mgyo"></div></div>`;
+    const F = B.querySelector("form"),
+      E = F.elements,
+      C = B.querySelector(".mgc"),
+      D = s => B.querySelector(s),
+      dico = (t, ok) => {
+        D(".mgym").textContent = t;
+        D(".mgym").classList.toggle("ok", !!ok);
+      };
+    const disegna = foto => {
+      const r = mgDa("", mgB);
+      $("mgp").setAttribute("style", mgS(r));
+      C.setAttribute("style", mgS(r));
+      if (foto) D(".mgi").outerHTML = mgB.v ? mgI(r, 1) : '<span class="mgi"></span>';
+      C.classList.toggle("vuota", !mgB.v);
+      D(".mgyt").hidden = !mgB.v;
+      D(".mgn").textContent = mgB.a.trim() || "Chi manca?";
+      D("h3").textContent = mgB.i.trim() || "Il tuo titolo";
+      D(".mgd b").textContent = MGX - mgB.x.length;
+      F.querySelectorAll("[data-c]").forEach(b => b.setAttribute("aria-pressed", +b.dataset.c === mgB.c));
+      mgFit(B);
+    };
+    E.l.value = mgB.v ? "https://youtu.be/" + mgB.v : "";
+    for (const k of ["p", "z", "a", "i", "x"]) E[k].value = mgB[k];
+    disegna(1);
+    F.addEventListener("input", async e => {
+      const k = e.target.name;
+      dico("");
+      if (k !== "l") {
+        mgB[k] = k === "p" || k === "z" ? +e.target.value : e.target.value;
+        mgSalva();
+        return disegna();
+      }
+      const v = mgYt(E.l.value.trim());
+      if (v === mgB.v) return;
+      if (!v) {
+        if (E.l.value.trim().length > 15) dico("Questo non è un link di YouTube.");
+        mgB.v = "";
+        mgSalva();
+        return disegna(1);
+      }
+      const c = await mgC2(v);
+      if (mgYt(E.l.value.trim()) !== v) return;
+      if (!c) return dico("Questo video non si trova.");
+      mgB.v = v;
+      mgSalva();
+      disegna(1);
+    });
+    F.addEventListener("click", e => {
+      const b = e.target.closest("[data-c]");
+      if (b) {
+        mgB.c = +b.dataset.c;
+        mgSalva();
+        disegna();
+      }
+    });
+    F.addEventListener("submit", async e => {
+      e.preventDefault();
+      const t = {
+        ...mgB,
+        a: mgB.a.trim().replace(/\s+/g, " "),
+        i: mgB.i.trim().replace(/\s+/g, " "),
+        x: mgB.x.trim().replace(/\s*\n\s*/g, " ")
+      };
+      const manca = !t.v
+        ? ["l", "Manca il video dell'artista."]
+        : t.a.length < 2
+          ? ["a", "Manca l'artista."]
+          : t.i.length < 3
+            ? ["i", "Manca il titolo."]
+            : t.x.length < 60
+              ? ["x", "Troppo corto, dicci qualcosa in più."]
+              : FUORI.test(t.a)
+                ? ["a", "Questo artista su DRP non c'è."]
+                : null;
+      if (manca) {
+        dico(manca[1]);
+        E[manca[0]].focus();
+        return;
+      }
+      if (!window.zapArt) return dico("Un attimo, riprova tra poco.");
+      if (!window.zapArt.io()) {
+        F.querySelector("[type=submit]").hidden = true;
+        D(".mgye").hidden = false;
+        return;
+      }
+      const S = F.querySelector("[type=submit]");
+      S.disabled = true;
+      dico("Mando…");
+      const q = await window.zapArt.invia(t);
+      S.disabled = false;
+      if (q !== "ok") return dico(q);
+      mgB = mgVuoto();
+      mgSalva();
+      if (location.hash !== "#magazine/invia") return;
+      F.innerHTML =
+        '<div class="mgyk"><h2>È in redazione</h2><p>Se passa, esce su Drop Magazine con la tua firma.</p><button type="button" class="btn mgyb">Scrivine un altro</button></div>';
+      F.querySelector(".btn").onclick = () => {
+        mgScrivi();
+        $("mgp").scrollTop = 0;
+      };
+      F.scrollIntoView({ block: "center" });
+      mgMiei();
+    });
+    D(".mgye .btn").onclick = () => $("gin").click();
+    mgMiei();
+  };
+  /* Dopo l'accesso: si torna al tasto per mandare, con quello che si era scritto ancora lì */
+  const mgEntrato = () => {
+    const e = $("mgbox").querySelector(".mgye");
+    if (e && window.zapArt.io()) {
+      e.hidden = true;
+      $("mgbox").querySelector("[type=submit]").hidden = false;
+    }
+    if (location.hash === "#magazine/invia") mgMiei();
+    if (location.hash === "#magazine/redazione") mgRed();
+    if (location.hash === "#magazine") mgCapo();
+  };
+  /* Un tasto che chiede conferma con un secondo tocco */
+  const mgDue = (b, t, f) => {
+    b.textContent = t;
+    b.onclick = async () => {
+      if (!b.dataset.s) {
+        b.dataset.s = 1;
+        b.textContent = "Tocca ancora";
+        setTimeout(() => {
+          if (b.dataset.s === "1") {
+            b.dataset.s = "";
+            b.textContent = t;
+          }
+        }, 4000);
+        return;
+      }
+      b.disabled = true;
+      if (!(await f())) {
+        b.disabled = false;
+        b.dataset.s = "";
+        b.textContent = "Riprova";
+      }
+    };
+  };
+  const mgMiei = async () => {
+    if (!window.zapArt || !window.zapArt.io()) return;
+    const L = await window.zapArt.miei(),
+      O = $("mgbox").querySelector(".mgyo");
+    if (!O || !L) return;
+    O.innerHTML = L.length
+      ? `<h2>I tuoi articoli</h2><div class="mgr">${L.map(r => `<div class="mgyz"><div class="mgc" style="${mgS(mgDa(r.id, r))}">${mgI(mgDa(r.id, r))}<div class="mgb">${mgN(mgDa(r.id, r))}<h3>${esc(r.i)}</h3></div></div><p>${r.s ? `<a href="#magazine/u-${esc(r.id)}">Online, aprilo ›</a>` : "In redazione"}</p><button type="button" data-k="${esc(r.id)}"></button></div>`).join("")}</div>`
+      : "";
+    O.querySelectorAll("[data-k]").forEach(b =>
+      mgDue(b, "Togli", async () => {
+        const ok = await window.zapArt.togli(b.dataset.k);
+        if (ok) {
+          MGU = MGU.filter(r => r.id !== "u-" + b.dataset.k);
+          mgMiei();
+        }
+        return ok;
+      })
+    );
+    mgFit(O);
+  };
+  const mgRed = async () => {
+    const B = $("mgbox");
+    mgTesta("← Magazine", "#magazine");
+    $("mgp").setAttribute("style", "");
+    B.innerHTML = '<div class="mgy red"><h1>Redazione</h1><p class="mgym">Apro…</p></div>';
+    if (!window.zapArt || !window.zapArt.capo()) {
+      B.querySelector(".mgym").textContent = "Qui entra solo chi fa DRP.";
+      return;
+    }
+    const L = await window.zapArt.tutti();
+    if (location.hash !== "#magazine/redazione") return;
+    if (!L) {
+      B.querySelector(".mgym").textContent = "Non si leggono. Riprova tra poco.";
+      return;
+    }
+    const A = L.filter(r => !r.s),
+      O = L.filter(r => r.s),
+      riga = r => {
+        const m = mgDa(r.id, r);
+        return `<article class="mgyr" style="${mgS(m)}" data-r="${esc(r.id)}"><div class="mgc">${mgI(m)}<div class="mgb">${mgN(m)}<h3>${esc(r.i)}</h3></div></div><div><p class="mgz">${esc(r.x)}</p><p class="mgo">Di ${esc(r.n)} · <a href="${yt(r.v)}" data-id="${esc(r.v)}">guarda il video</a></p>${r.s ? "" : '<button type="button" class="btn mgyb pubb">Pubblica</button>'}<button type="button" class="btn k scar"></button></div></article>`;
+      };
+    MGR = L.map(r => mgDa(r.id, r));
+    B.innerHTML = `<div class="mgy red"><h1>Redazione</h1>${A.length ? "<h2>Da leggere</h2>" + A.map(riga).join("") : '<p class="mgym">Niente da leggere, per ora.</p>'}${O.length ? "<h2>Già online</h2>" + O.map(riga).join("") : ""}</div>`;
+    B.querySelectorAll("[data-r]").forEach(e => {
+      const id = e.dataset.r,
+        s = e.querySelector(".pubb"),
+        fatto = async ok => {
+          if (ok) {
+            await window.zapArt.leggi(1);
+            mgRed();
+          }
+          return ok;
+        };
+      if (s)
+        s.onclick = async () => {
+          s.disabled = true;
+          if (!(await fatto(await window.zapArt.pubblica(id)))) {
+            s.disabled = false;
+            s.textContent = "Riprova";
+          }
+        };
+      mgDue(e.querySelector(".scar"), s ? "Scarta" : "Togli dal Magazine", async () => fatto(await window.zapArt.togli(id)));
+    });
+    mgFit(B);
+  };
+  let MGR = [];
+  const mgCapo = async () => {
+    const b = $("mgbox").querySelector(".mgjr");
+    if (!b || !window.zapArt || !window.zapArt.capo()) return;
+    b.hidden = false;
+    const L = await window.zapArt.tutti();
+    if (L) {
+      const n = L.filter(r => !r.s).length;
+      b.textContent = n ? `Redazione, da leggere ${n}` : "Redazione";
+    }
+  };
+  window.DRPM = {
+    entrato: () => mgEntrato(),
+    scritti: L => {
+      MGU = L.filter(r => MGT[r.c] && !FUORI.test(r.a)).map(r => mgDa(r.id, r));
+      if (MG.length && /^#magazine(\/u-.*)?$/.test(location.hash) && (MGU.length || location.hash !== "#magazine")) {
+        const rifai = () => {
+          if (!/^#magazine(\/u-.*)?$/.test(location.hash)) return;
+          const y = $("mgp").scrollTop;
+          mgApri(location.hash.split("/")[1] || undefined, 1);
+          $("mgp").scrollTop = y;
+        };
+        const c = window.DRPI && window.DRPI.corsa();
+        c ? c.finally(() => setTimeout(rifai, 1100)) : rifai();
+      }
+    }
+  };
+  const mgApri = (id, zitto) => {
+    if (window.zapArt) window.zapArt.leggi();
+    const P = $("mgp"),
+      eri = mgDentro,
+      punto = mgPt && performance.now() - mgPt[2] < 1200 ? mgPt : null;
+    if (MG.length || id === "invia" || id === "redazione") mgDentro = true;
+    P.querySelectorAll(".mgold").forEach(e => e.remove());
+    if (id === "invia") return mgScrivi();
+    if (id === "redazione") return mgRed();
+    const r = MG.concat(MGU).find(x => x.id === id),
+      b = $("mgback"),
+      B = $("mgbox");
+    /* La pagina di prima resta sotto, ferma, mentre il cerchio di colore la copre */
+    let v = null;
+    if (r && eri && punto && !zitto && !matchMedia("(prefers-reduced-motion:reduce)").matches) {
+      v = document.createElement("div");
+      v.className = "mgold";
+      v.setAttribute("style", P.getAttribute("style") || "");
+      const c = B.cloneNode(true);
+      c.removeAttribute("id");
+      c.style.transform = `translateY(${-P.scrollTop}px)`;
+      v.append(c);
+    }
+    b.textContent = r ? "← Magazine" : "← Home";
+    b.setAttribute("href", r ? "#magazine" : "#home");
+    $("mgp").classList.toggle("art", !!r);
+    $("mgp").setAttribute("style", r ? mgS(r) : "");
+    if (!r) {
+      if (!MG.length) {
+        B.innerHTML = "";
+        return;
+      }
+      const cat = [...new Set(MG.map(x => x.cat))],
+        fila = (t, L) => `<section class="mgq"><h2>${esc(t)}</h2><div>${L.map(mgL).join("")}</div></section>`;
+      B.innerHTML =
+        `<div class="mgh"><h1 class="mgm" aria-label="Drop Magazine">${[..."Drop Magazine"].map(c => `<span aria-hidden="true">${c}</span>`).join("")}</h1><div class="mgln"></div><canvas class="mgfx" aria-hidden="true"></canvas><div class="mgcv">${MG.map(x => `<a class="mgs" style="${mgS(x)}" href="#magazine/${esc(x.id)}" aria-label="${esc(x.artista)}, ${esc(x.titolo)}">${mgI(x, 1)}</a>`).join("")}</div><div class="mgst">${MG.map(x => `<div class="mgsc">${mgN(x)}<h2>${esc(x.titolo)}</h2>${mgP(x)}</div>`).join("")}</div><a class="btn mgle" href="#magazine">Leggi</a></div>` +
+        cat.map(c => fila(c, MG.filter(x => x.cat === c))).join("") +
+        (MGU.length ? fila("Scritti da voi", MGU) : "") +
+        `<section class="mgq mgqj"><a class="mgj" href="#magazine/invia"><span class="mgf">Invia il tuo articolo</span><p>Un artista, un video, ${MGX} caratteri.</p><span class="btn">Scrivi</span></a><a class="btn mgjr" href="#magazine/redazione" hidden>Redazione</a></section>`;
+      mgCapo();
+      mgFit(B);
+      mgPrimo = !eri && !zitto;
+      mgGiro();
+      if (mgPrimo) {
+        mgPrimo = false;
+        const h = B.querySelector(".mgh"),
+          posa = () => h.isConnected && h.posa();
+        window.DRPI
+          ? window.DRPI.entra(P, MG[mgAt].tinta, () => location.hash === "#magazine" && h.isConnected).then(posa, posa)
+          : posa();
+      }
+      return;
+    }
+    const k = r.link || {},
+      n = MG.concat(MGU)[(MG.concat(MGU).indexOf(r) + 1) % (MG.length + MGU.length)],
+      g = mgG(r);
+    B.innerHTML = `<article class="mga"><div class="mgg">${mgI(r, 1)}</div><div class="mgw">${mgN(r)}<h2>${esc(r.titolo)}</h2><p class="mgz">${esc(r.testo)}</p>${r.da ? `<p class="mgd"><b>${g}</b> ${esc(r.conta)}</p>${mgTac(g)}` : r.opera ? `<p class="mgo">${esc(r.opera)}</p>` : ""}${k.id || k.url ? `<a class="mgx" ${k.id ? `href="${yt(k.id)}" data-id="${esc(k.id)}"` : `href="${esc(k.url)}" target="_blank" rel="noopener"`}><span class="mgxf">${mgI({ ...r, foto: k.id || r.foto }) + mgI({ ...r, foto: k.id || r.foto }).replace('"mgi"', '"mgi vero"')}</span><em><svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d="M8 4.5l12 7.500-12 7.500z" fill="currentColor"/></svg></em><b>${esc(k.titolo)}</b><small>${esc(k.nota)}</small></a>` : ""}</div>${n !== r ? `<a class="mgv" style="${mgS(n)}" href="#magazine/${esc(n.id)}">${mgI(n)}<div><p>Gira pagina</p>${mgN(n)}<h3>${esc(n.titolo)}</h3></div></a>` : ""}</article>`;
+    if (v) P.prepend(v);
+    if (!zitto && window.DRPI) {
+      const via = () => v && v.remove();
+      window.DRPI.articolo(r, eri ? B : null, P, punto, () => location.hash === "#magazine/" + r.id).then(via, via);
+    } else if (v) v.remove();
+    if (MG.includes(r)) mgAt = MG.indexOf(r);
+    mgFit(B);
+    const c = B.querySelector(".mgd b");
+    if (c && !matchMedia("(prefers-reduced-motion:reduce)").matches) {
+      const o = new IntersectionObserver(L => {
+        if (!L[0].isIntersecting) return;
+        o.disconnect();
+        const t = performance.now(),
+          k = B.querySelector(".mgta");
+        const f = a => {
+          if (!c.isConnected) return;
+          const q = Math.max(0, Math.min(1, (a - t) / 1500));
+          c.textContent = Math.round(g * q);
+          k.style.clipPath = q < 1 ? `inset(0 0 ${100 - 100 * q}% 0)` : "";
+          if (q < 1) requestAnimationFrame(f);
+        };
+        requestAnimationFrame(f);
+      });
+      o.observe(c);
+    }
+    /* Sotto il dito o il mouse la foto stampata torna a colori */
+    const x = B.querySelector(".mgx");
+    if (x) {
+      x.onpointermove = x.onpointerdown = e => {
+        const q = x.firstChild.getBoundingClientRect();
+        x.style.setProperty("--mx", e.clientX - q.left + "px");
+        x.style.setProperty("--my", e.clientY - q.top + "px");
+        x.classList.add("tocco");
+      };
+      x.onpointerleave = x.onpointercancel = () => x.classList.remove("tocco");
+    }
+  };
+  /* I video del Magazine possono avere più di un anno: qui titolo e artista per la finestra */ const mgV =
+    id => {
+      const r = MG.concat(MGU, MGR).find(x => x.link && x.link.id === id);
+      return r ? [id, r.link.titolo, r.link.con] : null;
+    };
+  const mgDraw = () => {
+    $("dmg").hidden = !MG.length;
+    if (MG.length) {
+      $("dmg").innerHTML =
+        `<div class="rowh"><h2>Drop Magazine</h2><a class="seeall" href="#magazine">Vedi tutto ›</a></div><div class="mgr">${MG.slice(0, FILA).map(mgC).join("")}<a class="mgc fin2" href="#magazine">Vedi tutto ›</a></div>`;
+      mgFit($("dmg"));
+    }
+    const m = /^#magazine(?:\/([\w-]+))?$/.exec(location.hash);
+    if (m) mgApri(m[1]);
+  };
+  Promise.all([
+    dati("magazine"),
+    new Promise(z => {
+      const s = document.createElement("script");
+      s.src = "inchiostro.js?v=" + VER;
+      s.onload = s.onerror = z;
+      document.head.append(s);
+    })
+  ])
+    .then(([L]) => {
+      MG = (Array.isArray(L) ? L : []).filter(
+        r =>
+          r && r.id && r.testo && r.foto && Array.isArray(r.p) && Array.isArray(r.l) && !FUORI.test(r.artista)
+      );
+      mgDraw();
+      document.fonts &&
+        document.fonts.ready.then(() => {
+          mgFit($("dmg"));
+          mgFit($("mgbox"));
+        });
+      let q = 0;
+      addEventListener("resize", () => {
+        cancelAnimationFrame(q);
+        q = requestAnimationFrame(() => {
+          mgFit($("dmg"));
+          mgFit($("mgbox"));
+          const h = $("mgbox").querySelector(".mgh");
+          if (h && $("mgp").classList.contains("on") && !(window.DRPI && window.DRPI.corsa())) h.posa();
+        });
+      });
+    })
+    .catch(() => {});
+  /* Concerti in programmazione (Luca, 28 dic 2026): concerti.json = [{artista, genere, info = pagina con tutte le date, date:[{g = giorno, c = città, l = locale, z = città grande sotto cui si sfoglia, x = 1 sold out, b = biglietti}]}]. Fila in Home e pagina #concerti: date, citta, artisti, generi. Le date passate spariscono da sole; valgono FUORI, i 48 anni e SOLOPARLA. Le foto sono le miniature dei loro video su DRP. */
+  let CNA = [],
+    CN = [],
+    cnQui = "";
+  const cnPos = {},
+    CNT = [
+      ["date", "Date"],
+      ["citta", "Città"],
+      ["artisti", "Artisti"],
+      ["generi", "Generi"]
+    ],
+    cnZ = d => d.z || d.c,
+    cnS = t =>
+      t
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, "-"),
+    cnG = g => {
+      const o = +g.slice(0, 4) !== new Date().getFullYear() && +g.slice(0, 4) > 2027 ? " " + g.slice(0, 4) : "";
+      return +g.slice(8) + " " + MESI[+g.slice(5, 7) - 1].slice(0, 3) + o;
+    },
+    cnM = m => MESI[+m.slice(5) - 1][0].toUpperCase() + MESI[+m.slice(5) - 1].slice(1) + " " + m.slice(0, 4);
+  const cnImg = a => {
+    if (a.im === undefined) {
+      const L = V.filter(v => v[5] !== "talk" && v[5] !== "story" && !v[0].includes(":")),
+        n = a.artista.toLowerCase(),
+        nn = n.split(" & "),
+        G = k =>
+          k.sort(
+            (x, y) =>
+              (x[17] ? 1 : 0) - (y[17] ? 1 : 0) || (x[5] === "short" ? 1 : 0) - (y[5] === "short" ? 1 : 0) || vm(y) - vm(x) || piu(x, y)
+          )[0],
+        v =
+          G(L.filter(v => v[2].toLowerCase() === n)) ||
+          G(
+            L.filter(v =>
+              v[2]
+                .toLowerCase()
+                .split(/, | & /)
+                .some(x => nn.includes(x))
+            )
+          );
+      a.im = v ? v[0] : "";
+    }
+    return a.im ? thumb(a.im) : "";
+  };
+  const cnCard = d =>
+    `<a class="mc cn" href="#concerti/artisti/${d.a.s}"><div class="im" data-n="${esc(d.a.artista)}">${cnImg(d.a)}<span class="ago">${cnG(d.g)}</span></div><h3>${esc(d.a.artista)}</h3><div class="m">${d.x ? "Sold out · " : ""}${esc(d.c)}${d.l ? " · " + esc(d.l) : ""}</div></a>`;
+  /* nelle file ogni artista compare una volta sola, con la prima data */ const cnUna = L => {
+      const s = new Set();
+      return L.filter(d => !s.has(d.a) && s.add(d.a));
+    },
+    cnFila = (t, h, L) => {
+      const U = cnUna(L);
+      return (
+        capo(esc(t), h) +
+        `<div class="mor">${U.slice(0, FILA).map(cnCard).join("")}${L.length > U.length || U.length > FILA ? fin(h, "mc", "im") : ""}</div>`
+      );
+    },
+    cnPer = f => {
+      const m = new Map();
+      CN.forEach(d => {
+        const k = f(d);
+        m.has(k) ? m.get(k).push(d) : m.set(k, [d]);
+      });
+      return [...m];
+    };
+  const cnLista = (L, solo) =>
+      `<ul class="cnl">${L.map(d => `<li><time datetime="${d.g}"><b>${+d.g.slice(8)}</b>${cnG(d.g).split(" ").slice(1).join(" ")}</time><div><strong>${solo ? esc(d.c) : `<a href="#concerti/artisti/${d.a.s}">${esc(d.a.artista)}</a>`}</strong><span>${esc(solo ? d.l : [d.c, d.l].filter(Boolean).join(" · "))}</span></div>${d.x ? '<span class="cnb no">Sold out</span>' : `<a class="cnb" href="${esc(d.b || d.a.info)}" target="_blank" rel="noopener">${d.b && !CNINFO.test(d.b) ? "Biglietti" : "Info"} ↗</a>`}</li>`).join("")}</ul>`,
+    CNINFO = /allmusicitalia|songkick|oazis/;
+  const cnCitta = () => {
+    const T = cnPer(cnZ).sort(
+        (a, b) => (a[0] === "Estero") - (b[0] === "Estero") || b[1].length - a[1].length || a[0].localeCompare(b[0], "it")
+      ),
+      g = T.filter(x => x[1].length > 2 && x[0] !== "Estero"),
+      n = new Set(g.map(x => x[0])),
+      r = CN.filter(d => !n.has(cnZ(d)) && cnZ(d) !== "Estero"),
+      e = T.filter(x => x[0] === "Estero");
+    return [...g, ...(r.length ? [["Altre città", r]] : []), ...e];
+  };
+  const cnApri = (t = "date", k) => {
+    if (!CNT.some(x => x[0] === t)) {
+      t = "date";
+      k = undefined;
+    }
+    let tit = "",
+      L = null,
+      solo = null;
+    if (k) {
+      if (t === "artisti") {
+        solo = CNA.find(a => a.s === k);
+        if (solo) {
+          tit = solo.artista;
+          L = solo.date;
+        }
+      } else {
+        const x = (t === "citta" ? cnCitta() : t === "generi" ? cnPer(d => d.a.genere) : cnPer(d => d.g.slice(0, 7))).find(
+          x => (t === "date" ? x[0] : cnS(x[0])) === k
+        );
+        if (x) {
+          tit = t === "date" ? cnM(x[0]) : x[0];
+          L = x[1];
+        }
+      }
+    }
+    const p = $("cop"),
+      b = $("coback"),
+      qui = t + (L ? "/" + k : "");
+    if (cnQui) cnPos[cnQui] = p.scrollTop;
+    const torna = (!L && cnQui.startsWith(t + "/")) || (!L && cnQui.includes("/"));
+    cnQui = qui;
+    b.textContent = L ? "← Concerti" : "← Home";
+    b.setAttribute("href", L ? "#concerti/" + t : "#home");
+    $("cotit").textContent = L ? tit : "Concerti";
+    $("cotit").classList.toggle("lu", L && tit.length > 16);
+    $("cobox").innerHTML = L
+      ? cnLista(L, solo)
+      : `<div class="cnf">${CNT.map(x => `<a href="#concerti/${x[0]}"${x[0] === t ? ' class="on" aria-current="page"' : ""}>${x[1]}</a>`).join("")}</div>` +
+        (!CN.length
+          ? ""
+          : t === "artisti"
+            ? `<div class="mvgrid">${[...CNA]
+                .sort((a, b) => a.artista.localeCompare(b.artista, "it", { sensitivity: "base" }))
+                .map(a => cnCard(a.date[0]))
+                .join("")}</div>`
+            : t === "citta"
+              ? cnCitta()
+                  .map(x => cnFila(x[0], "#concerti/citta/" + cnS(x[0]), x[1]))
+                  .join("")
+              : t === "generi"
+                ? cnPer(d => d.a.genere)
+                    .sort((a, b) => b[1].length - a[1].length)
+                    .map(x => cnFila(x[0], "#concerti/generi/" + cnS(x[0]), x[1]))
+                    .join("")
+                : cnPer(d => d.g.slice(0, 7))
+                    .map(x => cnFila(cnM(x[0]), "#concerti/date/" + x[0], x[1]))
+                    .join(""));
+    p.scrollTop = torna ? cnPos[qui] || 0 : 0;
+  };
+  window.zapCitta = () => [...new Set(CN.map(cnZ))].filter(c => c !== "Estero");
+  const cnRotta = h => /^#concerti(?:\/([a-z]+)(?:\/([\w-]+))?)?$/.exec(h);
+  $("cobox").addEventListener("click", e => {
+    const a = e.target.closest(".cnf a");
+    if (a) {
+      e.preventDefault();
+      history.replaceState(null, "", a.getAttribute("href"));
+      route();
+    }
+  });
+  const cnDraw = () => {
+    const o = new Date(),
+      oggi = o.getFullYear() + "-" + String(o.getMonth() + 1).padStart(2, "0") + "-" + String(o.getDate()).padStart(2, "0");
+    CNA = CNT.L.map(a => ({ ...a, s: cnS(a.artista), date: a.date.filter(d => d.g >= oggi) })).filter(
+      a => a.date.length && !FUORI.test(a.artista) && !SOLOPARLA.test(a.artista) && !over48(a.artista)
+    );
+    CNA.forEach(a => (a.date = a.date.map(d => ({ ...d, a }))));
+    CN = CNA.flatMap(a => a.date).sort((x, y) => x.g.localeCompare(y.g) || x.a.artista.localeCompare(y.a.artista, "it"));
+    $("con").hidden = !CN.length;
+    if (CN.length) $("con").innerHTML = cnFila("Concerti in programmazione", "#concerti", CN);
+    const m = cnRotta(location.hash);
+    if (m) cnApri(m[1], m[2]);
+  };
+  dati("concerti")
+    .then(L => {
+      CNT.L = (Array.isArray(L) ? L : []).filter(a => a && a.artista && a.genere && /^https:/.test(a.info || "") && Array.isArray(a.date));
+      V.length ? cnDraw() : addEventListener("jerks-dati", cnDraw, { once: true });
+    })
+    .catch(() => {});
+  dati("registi")
+    .then(L => {
+      RG = Array.isArray(L) ? L : [];
+      if (V.length) regDraw();
+    })
+    .catch(() => {});
+  $("feed").addEventListener("click", e => {
+    if (!EMBED) {
+      const sl = e.target.closest(".sl");
+      if (sl) location.href = yt(DV[order[+sl.dataset.i]][0]);
+      return;
+    }
+    if (!e.target.closest(".sl") || Date.now() - sndAt < 500) return;
+    const now = Date.now();
+    if (now - lastTap < 300) {
+      clearTimeout(tapT);
+      lastTap = 0;
+      dblLike(e);
+      return;
+    }
+    lastTap = now;
+    if (!snd) {
+      setSnd(true);
+      muted = false;
+      localStorage.setItem("jerks-mute", "0");
+      return;
+    }
+    clearTimeout(tapT);
+    tapT = setTimeout(() => tapPause(), 280);
+  });
+  let lastTap = 0,
+    tapT = 0;
+  const dblLike = e => {
+    const v = cur >= 0 ? DV[order[cur]] : null;
+    if (!v) return;
+    if (!isFav(v[0])) toggleFav(v[0]);
+    const h = document.createElement("i");
+    h.className = "burst";
+    h.innerHTML =
+      '<svg viewBox="0 0 24 24"><path d="M12 20.5S3.5 15.5 3.5 9.3A4.700 4.700 0 0 1 12 6.500a4.700 4.700 0 0 1 8.500 2.800c0 6.200-8.500 11.200-8.500 11.200z"/></svg>';
+    h.style.left = e.clientX + "px";
+    h.style.top = e.clientY + "px";
+    $("zap").appendChild(h);
+    setTimeout(() => h.remove(), 900);
+    navigator.vibrate && navigator.vibrate(12);
+  };
+  const tapPause = () => {
+    if (isTT() || (P && pReady)) {
+      const tt = isTT();
+      const pl = tt ? tSt === 1 : P.getPlayerState() === 1;
+      if (tt) tPost(pl ? "pause" : "play");
+      else pl ? P.pauseVideo() : P.playVideo();
+      const k = $("pz");
+      k.innerHTML = `<svg viewBox="0 0 24 24" width="38" height="38"><path d="${pl ? "M7 5h4v14H7zM13 5h4v14h-4z" : "M7 4.5l13 7.5-13 7.500z"}" fill="currentColor"/></svg>`;
+      k.classList.remove("on");
+      void k.offsetWidth;
+      k.classList.add("on");
+    }
+  };
+  // Dove il browser passa alla pagina i tasti del volume, alzarlo accende anche l'audio.
+  addEventListener("keydown", e => {
+    if (!$("zap").classList.contains("on")) return;
+    if (/^(Audio)?VolumeUp$/.test(e.key)) {
+      if (!snd) $("snd").click();
+      return;
+    }
+    if (e.key === "Escape") {
+      location.hash = outTo;
+      return;
+    }
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+      e.preventDefault();
+      goTo(cur + (e.key === "ArrowDown" ? 1 : -1));
+    }
+  });
+  let outTo = "#home";
+  const posS = {};
+  const route = () => {
+    let h = location.hash;
+    /* Indietano e Drop Lava sono la stessa pagina, Lava Music: i vecchi link restano buoni */ if (/^#s-indietano\b/.test(h)) {
+      h = h.replace("indietano", "lava");
+      history.replaceState(null, "", h);
+    }
+    if (h.startsWith("#recensioni")) {
+      /* I vecchi link delle Recensioni aprono il Magazine */
+      h = h.replace("#recensioni", "#magazine");
+      history.replaceState(null, "", h);
+    }
+    if (/^#s-oggi\b/.test(h)) {
+      history.replaceState(null, "", "#s-settimana");
+      h = "#s-settimana";
+    }
+    if (
+      h.startsWith("#s-") &&
+      !["new", "mv", "punk", "trap", "lava", "live", "story", "talk", "mese", "livemese", "settimana"].includes(h.slice(3).split("/")[0])
+    ) {
+      history.replaceState(null, "", "#home");
+      h = "#home";
+    }
+    {
+      const m = /^#v-((?:tt:|dm:)?[\w-]+)$/.exec(h);
+      if (m && V.length) {
+        history.replaceState(null, "", "#home");
+        h = "#home";
+        if (byId(m[1])) setTimeout(() => window.zapOpen(m[1]), 0);
+      }
+    }
+    if (h === "#zap") {
+      history.replaceState(null, "", "#drop");
+      h = "#drop";
+    }
+    if (h === "#u" && !$("pub").classList.contains("on")) {
+      history.replaceState(null, "", "#diary");
+      h = "#diary";
+    }
+    if (h !== "#u") $("pub").classList.remove("on");
+    const tu = h === "#diary";
+    $("tu").classList.toggle("on", tu);
+    {
+      if (h === "#mv") {
+        history.replaceState(null, "", "#s-mv");
+        h = "#s-mv";
+      }
+      const mo = h.startsWith("#s-");
+      const k = mo ? h.slice(3) : null;
+      const was = $("mvp").classList.contains("on");
+      $("mvp").classList.toggle("on", mo);
+      if (mo && (!was || k !== $("mvp").dataset.k)) {
+        $("mvp").dataset.k = k;
+        const P0 = $("mvp"),
+          pr = P0.dataset.w || "",
+          [k1, su = ""] = k.split("/");
+        if (was) posS[pr] = P0.scrollTop;
+        else if (V.length) SF_via(k1);
+        P0.dataset.w = k;
+        window.zapSecPage && window.zapSecPage(k1, su);
+        P0.scrollTop = was && !su && pr.startsWith(k1 + "/") ? posS[k] || 0 : 0;
+      }
+    }
+    {
+      const sp = h === "#sponsor";
+      if (sp && !$("spn").classList.contains("on")) $("spn").scrollTop = 0;
+      $("spn").classList.toggle("on", sp);
+    }
+    {
+      const ng = h === "#negozio";
+      if (ng && !$("spg").classList.contains("on")) $("spg").scrollTop = 0;
+      $("spg").classList.toggle("on", ng);
+    }
+    {
+      const me = h === "#merch";
+      if (me && !$("mep").classList.contains("on")) $("mep").scrollTop = 0;
+      $("mep").classList.toggle("on", me);
+    }
+    {
+      const np = h === "#nuove";
+      if (np && !$("nup").classList.contains("on")) $("nup").scrollTop = 0;
+      $("nup").classList.toggle("on", np);
+    }
+    ["top50:t5p", "under30:u3p", "droppati:dpp", "mieidrop:mdp"].forEach(x => {
+      const [a, i] = x.split(":"),
+        o = h === "#" + a;
+      if (o && a === "mieidrop") drawMiei();
+      if (o && !$(i).classList.contains("on")) $(i).scrollTop = 0;
+      $(i).classList.toggle("on", o);
+    });
+    {
+      const gd = h === "#gold",
+        w = $("gdp2").classList.contains("on");
+      $("gdp2").classList.toggle("on", gd);
+      if (gd && !w) {
+        drawGold();
+        $("gdp2").scrollTop = 0;
+      }
+    }
+    {
+      const rg = h === "#registi",
+        w = $("rgp").classList.contains("on");
+      $("rgp").classList.toggle("on", rg);
+      if (rg && !w) {
+        if (rgFai) rgFai();
+        const s = $("rgrows").children[rgAt];
+        $("rgp").scrollTop = 0;
+        if (s && rgAt > 0) s.scrollIntoView();
+        rgAt = -1;
+      }
+    }
+    {
+      const m = /^#magazine(?:\/([\w-]+))?$/.exec(h),
+        c = $("mgp");
+      c.classList.toggle("on", !!m);
+      if (m) {
+        mgApri(m[1]);
+        c.scrollTop = 0;
+      } else mgDentro = false;
+    }
+    {
+      const m = cnRotta(h);
+      $("cop").classList.toggle("on", !!m);
+      if (m) cnApri(m[1], m[2]);
+      else cnQui = "";
+    }
+    {
+      const se = h === "#cerca";
+      const w = $("srp").classList.contains("on");
+      $("srp").classList.toggle("on", se);
+      if (se && !w) {
+        window.zapSearch && window.zapSearch($("sq2").value);
+        setTimeout(() => {
+          if (!$("sq2").value) $("sq2").focus();
+        }, 250);
+      }
+    }
+    document.body.classList.toggle(
+      "tuing",
+      tu ||
+        h === "#u" ||
+        h.startsWith("#s-") ||
+        h === "#cerca" ||
+        h === "#sponsor" ||
+        h === "#negozio" ||
+        h.startsWith("#magazine") ||
+        h.startsWith("#concerti") ||
+        h === "#registi" ||
+        h === "#nuove" ||
+        h === "#under30" ||
+        h === "#top50" ||
+        h === "#droppati" ||
+        h === "#merch" ||
+        h === "#gold" ||
+        h === "#mieidrop"
+    );
+    {
+      const m = { "#u": "#diary", "#gold": "#diary", "#mieidrop": "#diary", "": "#home", "#mv": "#home" };
+      const cur =
+        h.startsWith("#s-") ||
+        h === "#negozio" ||
+        h === "#sponsor" ||
+        h.startsWith("#magazine") ||
+        h.startsWith("#concerti") ||
+        h === "#registi" ||
+        h === "#nuove" ||
+        h === "#under30" ||
+        h === "#top50" ||
+        h === "#droppati" ||
+        h === "#merch"
+          ? "#home"
+          : m[h] !== undefined
+            ? m[h]
+            : h;
+      document.querySelectorAll("nav.tab a").forEach(a => a.classList.toggle("on", a.getAttribute("href") === cur));
+    }
+    if (tu) {
+      drawFav();
+      setTimeout(oroNuove, 450);
+    }
+    const on = h === "#drop" || h === "#punk" || h === "#indietano" || h === "#trap" || h === "#myzap";
+    if (on) {
+      myMode = h === "#myzap";
+      pkMode = h === "#punk" ? "Pop-Punk" : h === "#indietano" ? "Indietano" : h === "#trap" && "Trap";
+    }
+    if (on && V.length && builtMode !== h) {
+      builtMode = h;
+      pkT = "";
+      hide();
+      ttOff();
+      cur = -1;
+      order = [];
+      buildZap();
+    }
+    const wasOn = $("zap").classList.contains("on");
+    if (!on) outTo = h === "#u" ? "#diary" : h || "#home";
+    if (on) $("zap").dataset.z = pkMode || "";
+    $("zap").classList.toggle("on", on);
+    document.body.classList.toggle("zapping", on);
+    if (on) {
+      if (cur < 0) {
+        $("feed").scrollTop = 0;
+        tune(0);
+      } else if (!wasOn) {
+        let n = order.findIndex((k, i) => i > cur && cuore(k) && nuovo(k));
+        if (n < 0) n = cur + 1;
+        $("feed").scrollTo({ top: slEl(n).offsetTop, behavior: "instant" });
+        tune(n);
+      }
+    } else {
+      chiudiVisione(true);
+      clearTimeout(dw);
+      hide();
+      ttOff();
+      if (P && pReady) P.pauseVideo();
+    }
+  };
+  addEventListener("hashchange", () => {
+    document.querySelectorAll(".sheet").forEach(s => (s.hidden = true));
+    route();
+  });
+  // L'app installata resta aperta a lungo: qui si accorge da sola delle novità e toglie subito dal DROP chi non c'è più.
+  {
+    const o = new IntersectionObserver(L => L.forEach(e => e.target.classList.toggle("fermo", !e.isIntersecting)));
+    document.querySelectorAll(".dropgo,.droppk,.dropin,.droptr").forEach(e => o.observe(e));
+  }
+  /* Avviso toccato con DRP già aperta */ if ("serviceWorker" in navigator)
+    navigator.serviceWorker.addEventListener("message", e => {
+      const h = e.data && e.data.vai;
+      if (typeof h === "string" && /^#[\w\/-]+$/.test(h)) location.hash = h;
+    });
+  /* Copia sul telefono (sw.js): si riapre subito, anche senza rete */ if ("serviceWorker" in navigator)
+    setTimeout(
+      () =>
+        navigator.serviceWorker
+          .register("sw.js")
+          .then(() => navigator.serviceWorker.ready)
+          .then(r => {
+            if (!localStorage.getItem("jerks-sw1")) {
+              localStorage.setItem("jerks-sw1", "1");
+              r.active.postMessage([
+                ...new Set(
+                  performance
+                    .getEntriesByType("resource")
+                    .map(x => x.name)
+                    .filter(u => u.startsWith(location.origin) && !/[?&]t=/.test(u))
+                )
+              ]);
+            }
+          })
+          .catch(() => {}),
+      3500
+    );
+  let vista = VER,
+    tocco = Date.now(),
+    entro = 0;
+  const natoIl = new Date().toDateString();
+  ["pointerdown", "keydown", "wheel", "touchmove", "scroll"].forEach(e =>
+    addEventListener(
+      e,
+      () => {
+        tocco = Date.now();
+      },
+      { passive: true, capture: true }
+    )
+  );
+  document.addEventListener(
+    "click",
+    e => {
+      if (e.target.closest("#gin")) entro = Date.now();
+    },
+    true
+  );
+  /* Ricaricare solo se non disturba: niente video o DROP aperti, niente testo a metà, niente accesso Google in corso */
+  const libero = () =>
+    !$("zap").classList.contains("on") &&
+    !curV &&
+    Date.now() - entro > 3e5 &&
+    ![...document.querySelectorAll("input:not([type=file]),textarea")].some(
+      x => x === document.activeElement || (x.value && x.id !== "nick" && x.offsetParent)
+    );
+  const aggiorna = async (torna, ancora) => {
+    if (document.hidden) return;
+    let v;
+    try {
+      v = await quale();
+    } catch (_) {
+      if (torna && !ancora) setTimeout(() => aggiorna(true, 1), 4000);
+      return;
+    }
+    /* Al ritorno subito; con DRP lasciato aperto, dopo tre minuti che nessuno tocca niente */
+    if ((torna || Date.now() - tocco > 18e4) && libero()) {
+      if (+v > +VER) {
+        if (prendi(v)) return;
+      } else if (new Date().toDateString() !== natoIl) {
+        location.reload();
+        return;
+      }
+    }
+    if (+v > +vista && V.length)
+      try {
+        const d = await (await fetch("contenuti.json?t=" + Date.now(), { cache: "no-store" })).json();
+        const ok = new Map(d.filter(x => !fuori(x)).map(x => [idOf(x.link), x.drop || false]));
+        DV.forEach(v => {
+          if (ok.has(v[0])) v[16] = ok.get(v[0]);
+          else via.add(v[0]);
+        });
+        vista = v;
+        pulisci();
+      } catch (_) {}
+  };
+  const pulisci = () => {
+    if (!order.length) return;
+    const on = $("zap").classList.contains("on"),
+      da = Math.max(cur, 0) + (cur < 0 ? 0 : 1);
+    $("feed")
+      .querySelectorAll(".sl")
+      .forEach(el => {
+        if (+el.dataset.i >= da) el.remove();
+      });
+    const resto = order
+      .slice(da)
+      .filter(k => myMode || inDrop(DV[k]))
+      .filter(k => !via.has(DV[k][0]));
+    order.length = da;
+    const nuovi = resto.length > 3 ? resto : resto.concat(batch().slice(0, 40));
+    order.push(...nuovi);
+    addSlides(nuovi, da);
+    if (on && cur >= 0 && via.has(DV[order[cur]][0])) goTo(cur + 1);
+  };
+  document.addEventListener("visibilitychange", () => aggiorna(true));
+  addEventListener("pageshow", e => {
+    if (e.persisted) aggiorna(true);
+  });
+  addEventListener("online", () => aggiorna(true));
+  setInterval(() => aggiorna(false), 45000);
+  window.zapAggiorna = aggiorna;
+  $("dropb").addEventListener("click", e => {
+    const b = $("dropb");
+    b.classList.remove("sp");
+    void b.offsetWidth;
+    b.classList.add("sp");
+    navigator.vibrate && navigator.vibrate(10);
+    e.preventDefault();
+    if ($("zap").classList.contains("on")) goTo(cur + 1);
+    else enterDrop("#drop");
+  });
+  document.querySelector(".dropgo").addEventListener("click", e => {
+    e.preventDefault();
+    enterDrop("#drop");
+  });
+  document.querySelector(".droppk").addEventListener("click", e => {
+    e.preventDefault();
+    enterDrop("#punk");
+  });
+  document.querySelector(".dropin").addEventListener("click", e => {
+    e.preventDefault();
+    enterDrop("#indietano");
+  });
+  document.querySelector(".droptr").addEventListener("click", e => {
+    e.preventDefault();
+    enterDrop("#trap");
+  });
+  $("zout").addEventListener("click", () => {
+    location.hash = outTo;
+  });
+  document.querySelector('nav.tab a[href="#home"]').addEventListener("click", () => {
+    if (!location.hash || location.hash === "#home") scrollTo({ top: 0, behavior: "smooth" });
+  });
+  document.addEventListener("click", e => {
+    if (!EMBED) return;
+    const a = e.target.closest("[data-id]");
+    if (!a) return;
+    e.preventDefault();
+    const id = a.dataset.id;
+    openV(id, 0);
+    $("myt").href = yt(id);
+    $("myt").textContent = id.startsWith("tt:") ? "Apri su TikTok" : id.startsWith("dm:") ? "Apri su Dailymotion" : "Apri su YouTube";
+    $("modal").classList.add("on");
+  });
+  let cardF = null;
+  let fav = [];
+  try {
+    fav = JSON.parse(localStorage.getItem("jerks-fav") || "[]");
+  } catch (_) {}
+  const isFav = id => fav.includes(id);
+  // Droppa (Luca, 25 dic 2026): non è il cuore. Mette il brano nella selezione della settimana, che si vede nel Diary di chi è iscritto; per tutti affina i gusti del DROP.
+  // "jerks-dr" = ["AAAA-MM-GG:id"], il giorno è il venerdì in cui comincia la settimana (il giorno delle uscite). Nel Diary: "Il drop della settimana" (lo vedono anche gli altri iscritti) e "Archivio drop" (tutto, solo per il proprietario). Senza account non esce dal telefono.
+  let dr = [];
+  try {
+    dr = JSON.parse(localStorage.getItem("jerks-dr") || "[]");
+    if (!Array.isArray(dr)) dr = [];
+  } catch (_) {}
+  const drSett = () => {
+    const d = new Date();
+    d.setDate(d.getDate() - ((d.getDay() + 2) % 7));
+    return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+  };
+  const drOra = L => {
+    const s = drSett() + ":";
+    return (Array.isArray(L) ? L : []).filter(x => typeof x === "string" && x.startsWith(s));
+  };
+  const drVid = L => [...new Set(L.map(x => String(x).slice(11)))].map(byId).filter(Boolean).sort(piu),
+    drCarte = L =>
+      drVid(drOra(L))
+        .map(v => cardF(v))
+        .join("");
+  const drawDr = () => {
+    drawOro();
+    $("drl").innerHTML = drRiga() || '<p class="empty">Apri DRP e droppa i pezzi che ti gasano</p>';
+    const A = drVid(dr);
+    $("dral").innerHTML =
+      A.slice(0, 10)
+        .map(v => cardF(v))
+        .join("") +
+      (A.length
+        ? `<a class="c fin" href="#mieidrop"><div class="th"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4l8 8-8 8" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>Mostra tutti</span></div></a>`
+        : "");
+    $("draw").hidden = !A.length;
+  };
+  /* Pagina #mieidrop ("Mostra tutti" dell'Archivio drop, Luca, 28 dic 2026): tutto quello che hai droppato, per mi piace. La vede solo il proprietario. */ const drawMiei =
+    () => {
+      if (!cardF) return;
+      $("mdgrid").innerHTML =
+        drVid(dr)
+          .map(v => cardF(v))
+          .join("") || '<p class="mvno">Apri DRP e droppa i pezzi che ti gasano.</p>';
+    };
+  const syncDr = () => {
+    const b = $("zdr");
+    if (cur < 0 || !order.length) return;
+    const f = dr.includes(drSett() + ":" + DV[order[cur]][0]);
+    b.classList.toggle("on", f);
+    b.setAttribute("aria-pressed", f);
+    b.lastElementChild.textContent = f ? "Droppata" : "Droppa";
+  };
+  // La puntata si può cambiare solo nei primi 20 minuti, poi è fissa (Luca, 25 dic 2026). L'ora sta in jerks-gdt; se manca (altro telefono) la puntata è già fissa. Lo stesso limite è nelle regole Firestore di gold.
+  const GDT = 20 * 6e4;
+  let gdt = {};
+  try {
+    gdt = JSON.parse(localStorage.getItem("jerks-gdt") || "{}") || {};
+  } catch (_) {}
+  const gdA = x => {
+      const n = Date.now() - (+gdt[x] || 0);
+      return n >= 0 && n < GDT ? Math.ceil((GDT - n) / 6e4) : 0;
+    },
+    gdSu = (x, t) => {
+      const s = drSett();
+      if (t) gdt[x] = t;
+      else delete gdt[x];
+      Object.keys(gdt).forEach(k => {
+        if (!k.startsWith(s)) delete gdt[k];
+      });
+      localStorage.setItem("jerks-gdt", JSON.stringify(gdt));
+    };
+  const drSalva = (a, forza) => {
+    {
+      const s = drSett();
+      a = a.filter(x => x[10] !== "*" || x.slice(0, 10) !== s || !gdA(x) || a.includes(s + ":" + x.slice(11)));
+      dr.forEach(x => {
+        if (x[10] === "*" && x.startsWith(s) && !gdA(x) && forza !== 1 && !a.includes(x)) a = [x, ...a];
+      });
+    }
+    /* tolto il drop entro i 20 minuti cade anche la puntata; dopo, la puntata resta */ dr = a.slice(0, 500);
+    localStorage.setItem("jerks-dr", JSON.stringify(dr));
+    syncDr();
+    if (cardF && $("tu").classList.contains("on")) drawDr();
+  };
+  window.zapDr = { get: () => dr.slice(), set: a => drSalva(a, 1), ora: drOra, carte: drCarte };
+  let drT = 0,
+    drAt = 0;
+  const drAnima = () => {
+    const q = $("zdr").getBoundingClientRect(),
+      x = q.left + q.width / 2,
+      y = q.top + q.height / 2,
+      o = document.createElement("div");
+    $("drp")?.remove();
+    o.id = "drp";
+    o.setAttribute("aria-hidden", "true");
+    o.style.cssText = `--x:${x}px;--t:${y}px;--r:${Math.ceil(Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y)) * 1.04)}px`;
+    o.innerHTML =
+      '<i></i><div><svg viewBox="4 1 16 22"><path d="M12 1.8c3.6 4.6 7.4 8.6 7.4 13a7.4 7.4 0 0 1-14.8 0c0-4.4 3.8-8.4 7.4-13z" fill="currentColor"/><path d="M8 14.800a4 4 0 0 0 3.200 3.900" fill="none" stroke="#0a0a0b" stroke-opacity=".5" stroke-width="1.500" stroke-linecap="round"/></svg><b>DROPPA<em>TA!</em></b></div>';
+    $("zap").appendChild(o);
+    clearTimeout(drT);
+    drT = setTimeout(() => {
+      o.remove();
+      const b = $("zdr");
+      b.classList.remove("pop");
+      void b.offsetWidth;
+      b.classList.add("pop");
+    }, 1900);
+  };
+  $("zdr").addEventListener("click", e => {
+    e.stopPropagation();
+    if (cur < 0 || !order.length || Date.now() - drAt < 700) return;
+    const v = DV[order[cur]],
+      k = drSett() + ":" + v[0],
+      su = !dr.includes(k);
+    bump(v, su ? 1 : 0, DrpGusti.PESI.cuoreODrop);
+    if (visione) visione.salvato = su;
+    localStorage.setItem("jerks-drd", "1");
+    drSalva(su ? [k, ...dr] : dr.filter(x => x !== k));
+    window.zapDrPush && window.zapDrPush();
+    if (su) {
+      invita();
+      drAt = Date.now();
+      navigator.vibrate && navigator.vibrate(12);
+      drAnima();
+      if (zero)
+        setTimeout(() => {
+          if ($("zap").classList.contains("on")) oroApri([daV(v, drSett())], 0, true);
+        }, 1750);
+    }
+  });
+  /* GOLD DROP (Luca, 25 dic 2026): chi droppa fa il talent scout. Dal "drop della settimana", nel Diary, punta su un artista (al massimo GDMAX a settimana, si cambia idea fino al venerdì).
+   A settimana chiusa vince chi ha convinto più gente: l'artista su cui hanno puntato almeno 3 persone e almeno il doppio della settimana prima (al massimo 10, punk e indietano 3 a testa, lì bastano in 2).
+   Contano solo le puntate degli utenti (gold/{settimana_utente}), mai i numeri di YouTube: le sue regole vietano di ricavarne altri. Il conto lo fa il telefono di chi è entrato, uguale per tutti, e resta in "jerks-gdv" = {settimana:{n:{artista:puntate}, w:[vincitori], u:{utente:[id vincenti]}}}.
+   La puntata sta nella stessa lista dei drop, con "*" al posto di ":" ("AAAA-MM-GG*id"): così segue l'account con le regole Firestore già scritte per "dr".
+   oro.json = {artista:[video, fotogramma, n. sagoma, x, y, larghezza, luce, sagoma x0,y0,x1,y1, testa tagliata, contrasto] oppure [video] = copertina intera}: la foto resta su YouTube, nel repo c'è solo la sagoma (oro/NNN.webp). */
+  const GDMAX = 3;
+  let CRE = { vinti: {} },
+    CA = {};
+  const primo = v => (v[10] === "Indietano" && delGiro(v)[0]) || nomiV(v)[0];
+  const GOC =
+    '<svg viewBox="4 1 16 22" aria-hidden="true"><path d="M12 1.8c3.6 4.6 7.4 8.6 7.4 13a7.4 7.4 0 0 1-14.8 0c0-4.4 3.8-8.4 7.4-13z"/></svg>';
+  const GDV0 = "2026-12-25",
+    GDREG = { "": [3, 10], pk: [2, 3], az: [2, 3] },
+    artDi = i => {
+      const v = byId(i) || TUTTI.get(i);
+      return v ? primo(v) : null;
+    },
+    setPiu = (s, n) => {
+      const d = new Date(s + "T12:00:00Z");
+      d.setUTCDate(d.getUTCDate() + n);
+      return d.toISOString().slice(0, 10);
+    };
+  /* settimane chiuse: le regole Firestore accettano puntate fino al venerdì dopo, mezzanotte di Greenwich; un'ora in più per stare sicuri */ const chiuse =
+    () => {
+      const L = [];
+      for (let s = GDV0; Date.parse(setPiu(s, 7) + "T01:00:00Z") <= Date.now(); s = setPiu(s, 7)) L.push(s);
+      return L;
+    };
+  const verdetto = (D, prima) => {
+    const n = {},
+      u = {},
+      w = [];
+    D.forEach(x =>
+      new Set(x.v.slice(0, GDMAX).map(artDi).filter(Boolean)).forEach(a => {
+        n[a] = (n[a] || 0) + 1;
+      })
+    );
+    Object.entries(GDREG).forEach(([z, [min, max]]) =>
+      w.push(
+        ...Object.keys(n)
+          .filter(a => tipo(a) === z && n[a] >= min && n[a] >= 2 * (prima[a] || 0))
+          .sort((a, b) => n[b] - n[a] || (a < b ? -1 : 1))
+          .slice(0, max)
+      )
+    );
+    D.forEach(x => {
+      const L = x.v.slice(0, GDMAX).filter(i => w.includes(artDi(i)));
+      if (L.length) u[x.u] = L;
+    });
+    return { n, w, u };
+  };
+  const vintiDa = G =>
+    Object.fromEntries(
+      Object.entries(G).map(([s, g]) => {
+        const o = {};
+        if (g.w.length)
+          TUTTI.forEach((v, i) => {
+            const a = primo(v);
+            if (g.w.includes(a)) o[i] = [a, g.n[a], v[1], MI[i] || 0, v[11]];
+          });
+        return [s, o];
+      })
+    );
+  let GDV = {};
+  try {
+    GDV = JSON.parse(localStorage.getItem("jerks-gdv") || "{}") || {};
+  } catch (_) {}
+  const punti = s => {
+    const a = [],
+      L = [];
+    dr.filter(x => x[10] === "*" && x.startsWith(s))
+      .reverse()
+      .forEach(x => {
+        const i = x.slice(11),
+          w = CRE.vinti && CRE.vinti[s],
+          v = byId(i),
+          n = w && w[i] ? w[i][0] : v ? primo(v) : null;
+        if (n && !a.includes(n) && a.length < GDMAX) {
+          a.push(n);
+          L.push({ a: n, id: i, s });
+        }
+      });
+    return L;
+  };
+  const setts = () => [...new Set(dr.filter(x => typeof x === "string").map(x => x.slice(0, 10)))].sort().reverse();
+  // Utente zero: ha già tutte le carte (Luca, 25 dic 2026). Si accende scrivendo una parola nella ricerca (qui c'è solo la sua impronta).
+  let zero = localStorage.getItem("jerks-zero") === "1";
+  const ZP = "e7bcadec2759c01a1bfba92032564b2375c18a4568897b5711762bcb7cd56cec";
+  const zeroProva = async q => {
+    q = q.trim().toLowerCase();
+    if (q.length !== 13 || !window.crypto || !crypto.subtle) return;
+    const h = [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(q)))]
+      .map(b => b.toString(16).padStart(2, "0"))
+      .join("");
+    if (h !== ZP) return;
+    zero = !zero;
+    localStorage.setItem("jerks-zero", zero ? "1" : "0");
+    ["sq2", "hq"].forEach(i => {
+      $(i).value = "";
+      $(i).blur();
+    });
+    $("hdrop").hidden = true;
+    location.hash = zero ? "#gold" : "#diary";
+    if (zero) {
+      drawGold();
+      setTimeout(() => {
+        const L = mieOro();
+        if (L.length) oroApri([L[0]], 0, true);
+      }, 500);
+    } else drawOro();
+  };
+  ["sq2", "hq"].forEach(i => $(i).addEventListener("input", e => zeroProva(e.target.value)));
+  window.zapZeroVia = () => {
+    zero = false;
+    localStorage.removeItem("jerks-zero");
+    localStorage.removeItem("jerks-orov");
+  };
+  const daV = (v, s) => ({ a: primo(v), id: v[0], t: v[1], mi: MI[v[0]] || 0, w: v[11], s });
+  // L'album è come quello delle figurine: un posto per ogni artista che esce nel DROP, dal suo pezzo con più mi piace. Chi non è ancora vinto si vede coperto. Il pop-punk ha le carte rosa e una sezione sua (Luca).
+  /* tipo di carta: "" oro, "pk" rosa (Pop-Punk), "az" azzurra (Indietano, Luca 25 dic 2026) */ let PKA = null;
+  const tipo = a => {
+    if (!PKA || PKA.n !== DV.length) {
+      const c = {};
+      DV.forEach(v => {
+        if (!v[16]) return;
+        const a = primo(v);
+        (c[a] = c[a] || [0, 0, 0])[v[10] === "Pop-Punk" ? 1 : v[10] === "Indietano" ? 2 : 0]++;
+      });
+      PKA = new Map(
+        Object.keys(c).map(a => {
+          const [o, p, z] = c[a];
+          return [a, p > o + z ? "pk" : z > o + p ? "az" : ""];
+        })
+      );
+      PKA.n = DV.length;
+    }
+    return PKA.get(a) || "";
+  };
+  const pk = a => ({ pk: "p-", az: "a-" })[tipo(a)] || "",
+    pc = a => (tipo(a) ? " " + tipo(a) : ""),
+    ALBUM = [
+      ["", "ogr", "pogr", "pog1", "gdg"],
+      ["pk", "ogk", "pogk", "pog2", "gdk"],
+      ["az", "ogz", "pogz", "pog3", "gdz"]
+    ];
+  const posti = () => {
+    const o = new Map();
+    V.filter(v => v[16] && !NODROP.test(v[2]))
+      .sort(piu)
+      .forEach(v => {
+        const a = primo(v);
+        if (!o.has(a)) o.set(a, v);
+      });
+    return [...o];
+  };
+  const mieOro = () => {
+    const o = new Map();
+    setts().forEach(s => {
+      const w = CRE.vinti && CRE.vinti[s];
+      if (w)
+        punti(s).forEach(p => {
+          const q = w[p.id];
+          if (q && !o.has(q[0])) o.set(q[0], { a: q[0], x: q[1], t: q[2], mi: q[3], w: q[4], id: p.id, s });
+        });
+    });
+    if (zero)
+      posti().forEach(([a, v]) => {
+        if (!o.has(a)) o.set(a, daV(v, ""));
+      });
+    return [...o.values()].sort((a, b) => (a.s < b.s ? 1 : a.s > b.s ? -1 : 0));
+  };
+  const sigil = () => {
+    const h = new Set(mieOro().map(c => c.a));
+    return setts()
+      .filter(s => !(CRE.vinti && CRE.vinti[s]))
+      .flatMap(punti)
+      .filter(p => !h.has(p.a));
+  };
+  // La faccia: il pezzo di foto giusto, scontornato con la sagoma e portato alla luce delle altre. k = altezza del ritaglio in centesimi di larghezza (cqw): il viso ne occupa un terzo, sempre nello stesso punto.
+  // Da dove viene la foto: solo l'immagine del canale YouTube ufficiale dell'artista (fonti.json dice quale), mai un volto preso da un video. oro.json: [immagine, lato in pixel, riquadro x,y,lato] = immagine intera (band, loghi, disegni); [] = nessuna fonte certa, resta la goccia; con gli altri numeri = volto scontornato.
+  const fotoU = (c, n) => `https://yt3.googleusercontent.com/${c[0]}=s${n || c[1]}-c-k-c0x00ffffff-no-rj`;
+  const fotoI = (c, n, riga) => {
+    const t = c.length === 3 && c[2],
+      x = t && (riga ? Math.max(0, Math.min(1 - t[2], (t[0] + t[2] * 0.125 - 0.125) / 0.75)) : t[0]);
+    return `<img alt="" loading="lazy" referrerpolicy="no-referrer" src="${fotoU(c, n)}"${t ? ` style="inset:0;width:100%;height:100%;object-fit:cover;transform-origin:0 0;transform:scale(${(1 / t[2]).toFixed(2)}) translate(${(-x * 100).toFixed(1)}%,${-t[1] * 100}%)"` : ""}>`;
+  };
+  const ritaglio = (a, k, top, sx, lazy) => {
+    const c = CA[a];
+    if (!c || c.length < 4 || !EMBED) return "";
+    const [, , m, x, y, w, b] = c,
+      l = k * 0.95,
+      iw = l / w;
+    return `<div class="r" style="--m:url(oro/${String(m).padStart(3, "0")}.webp);--b:${b};--k:${c[12] || 1};left:${(sx - l / 2).toFixed(1)}cqw;top:${top.toFixed(1)}cqw;width:${l.toFixed(1)}cqw;height:${k.toFixed(1)}cqw"><img alt="" ${lazy ? 'loading="lazy" ' : ""}referrerpolicy="no-referrer" src="${fotoU(c)}" style="width:${iw.toFixed(1)}cqw;height:${iw.toFixed(1)}cqw;left:${(-x * iw).toFixed(1)}cqw;top:${(-y * iw).toFixed(1)}cqw" onerror="this.parentNode.style.display='none'"></div>`;
+  };
+  const taglio = (a, W, H, giu, su, lazy) => {
+    const c = CA[a];
+    if (!c || c.length < 4) return "";
+    const [, , , , , , , x0, y0, x1, y1, pi] = c,
+      k = pi ? Math.min(185, (giu - 2) / (y1 - y0)) : Math.min(H / (y1 - y0), W / ((x1 - x0) * 0.95), H * 1.5),
+      top = pi ? 2 - y0 * k : Math.min(giu - y1 * k, giu * 0.8 - 0.617 * k);
+    return ritaglio(a, k, top, 50 + su + k * 0.95 * (0.5 - (0.5 * 0.65 + ((x0 + x1) / 2) * 0.35)), lazy);
+  };
+  const dataC = s => +s.slice(8) + " " + MESI[+s.slice(5, 7) - 1].slice(0, 3) + " " + s.slice(0, 4);
+  const oroN = n => (n ? fmtV(n).replace(" mila", "K").replace(" mln", "M") : "–");
+  const oroH = (c, i = 0) => {
+    const n = c.a.length,
+      z = n < 8 ? 15 : (n > 14 ? 128 : n > 9 ? 122 : 118) / n,
+      A = CA[c.a],
+      y1 = A && A.length > 3 ? A[10] : 1,
+      k = A && A[11] ? 126 : 134,
+      t = ritaglio(c.a, k, Math.max(A && A[11] ? 17 - A[8] * k : -3, Math.min(14, 95 - y1 * k)), 53, i > 1);
+    return `<div class="oc${pc(c.a)}" style="--z:${z.toFixed(1)}cqw;--s:${n > 10 ? 78 : 92}%;--d:${-i * 1.3}s"><img class="f" alt="" src="oro/${pk(c.a)}fondo.webp"><div class="h"></div>${t ? `<div class="t">${t}</div>` : `<div class="r2${A && A.length && EMBED ? "" : " go"}">${A && A.length && EMBED ? fotoI(A) : GOC}</div>`}<img class="d" alt="" src="oro/${pk(c.a)}cornice.webp"><div class="h k"></div><div class="v">${GOC}<small>${{ pk: "PUNK", az: "LAVA MUSIC" }[tipo(c.a)] || "GOLD"}</small></div><div class="n">${esc(c.a)}</div><div class="q"><span><b>${oroN(c.mi)}</b><i>mi piace</i></span><span><b>${oroN(c.w)}</b><i>views</i></span>${c.x ? `<span><b>${c.x}</b><i>ci credono</i></span>` : ""}</div><div class="p">${esc(c.t)}</div><div class="l"></div></div>`;
+  };
+  const sigH = (a, t) =>
+    `<div class="oc sg${pc(a)}"><img class="f" alt="" src="oro/${pk(a)}retro.webp">${a ? `<div class="n" style="--s:${a.length > 10 ? 78 : 92}%;--z:${Math.min(10, (a.length > 10 ? 125 : 105) / a.length).toFixed(1)}cqw">${esc(a)}</div>` : ""}<div class="p">${t}</div></div>`;
+  const chiH = a => {
+    const n = a.length,
+      z = n < 8 ? 15 : (n > 14 ? 128 : n > 9 ? 122 : 118) / n,
+      A = CA[a],
+      y1 = A && A.length > 3 ? A[10] : 1,
+      k = A && A[11] ? 126 : 134,
+      t = ritaglio(a, k, Math.max(A && A[11] ? 17 - A[8] * k : -3, Math.min(14, 95 - y1 * k)), 53).replace(/<img[^>]*>/, "");
+    return `<div class="oc co${pc(a)}" style="--z:${z.toFixed(1)}cqw;--s:${n > 10 ? 78 : 92}%"><img class="f" alt="" loading="lazy" src="oro/${pk(a)}fondo.webp">${t ? `<div class="t">${t}</div>` : ""}<img class="d" alt="" loading="lazy" src="oro/${pk(a)}cornice.webp"><div class="v">${GOC}</div><div class="n">${esc(a)}</div></div>`;
+  };
+  const btnH = (c, i) =>
+    `<button type="button" data-oro="${i}" data-oa="${esc(c.a)}" aria-label="Gold Drop: ${esc(c.a)}">${oroH(c, i)}</button>`;
+  const drawGold = () => {
+    const L = mieOro(),
+      M = new Map(L.map((c, i) => [c.a, i])),
+      S = new Set(sigil().map(p => p.a)),
+      P = posti().map(x => x[0]),
+      T = [...L.map(c => c.a).filter(a => !P.includes(a)), ...P],
+      g = A =>
+        A.map(a => (M.has(a) ? btnH(L[M.get(a)], M.get(a)) : `<div>${S.has(a) ? sigH(a, "si apre venerdì") : chiH(a)}</div>`)).join("");
+    ALBUM.forEach(x => {
+      $(x[4]).innerHTML = g(T.filter(a => tipo(a) === x[0]));
+    });
+  };
+  let oroL = [],
+    oroI = 0;
+  const oroVia = () => {
+    const o = $("oro");
+    if (o.hidden) return;
+    o.hidden = true;
+    o.innerHTML = "";
+    if (o.dataset.ap && oroL[oroI]) {
+      const g = $($("gdp2").classList.contains("on") ? "gdp2" : "orw"),
+        b = [...g.querySelectorAll("[data-oa]")].find(b => b.dataset.oa === oroL[oroI].a);
+      if (b) {
+        b.scrollIntoView({ block: "center", inline: "center" });
+        b.classList.remove("nuo");
+        void b.offsetWidth;
+        b.classList.add("nuo");
+      }
+    }
+    o.dataset.ap = "";
+  };
+  const oroApri = (L, i, ap) => {
+    oroL = L;
+    oroI = i;
+    const c = L[i],
+      o = $("oro");
+    o.className = "";
+    o.innerHTML = `<div class="rg"></div>${ap ? Array.from({ length: 26 }, (_, k) => `<i class="sc" style="--a:${k * 13.8 + Math.random() * 9}deg;--q:${28 + Math.random() * 50}vmax"></i>`).join("") : ""}<div class="gi"><div class="dv0"><div class="gt"><i class="al"></i>${oroH(c)}</div></div><div class="dr"><img alt="" src="oro/${pk(c.a)}retro.webp"></div></div><div class="lu"></div><div class="ob"><button type="button" class="btn">${ap && i < L.length - 1 ? "La prossima" : "Chiudi"}</button></div>`;
+    o.hidden = false;
+    void o.offsetWidth;
+    if (ap) {
+      o.classList.add("ap");
+      navigator.vibrate && setTimeout(() => navigator.vibrate([20, 60, 60]), 1250);
+    }
+    o.dataset.ap = ap ? 1 : "";
+    o.querySelector(".btn").focus({ preventScroll: true });
+    localStorage.setItem("jerks-orov", JSON.stringify([...new Set([...oroVis(), ...L.slice(0, i + 1).map(x => x.a)])].slice(-400)));
+    memo();
+  };
+  window.zapMem = {
+    get: () => {
+      let p = {};
+      try {
+        p = JSON.parse(localStorage.getItem("jerks-gc") || "{}") || {};
+      } catch (_) {}
+      return { g: { ...taste }, c: cw, p, o: oroVis(), v: window.zapSeenTutti() };
+    },
+    set: m => {
+      taste = m.g;
+      cw = m.c && typeof m.c.id === "string" ? m.c : null;
+      localStorage.setItem("jerks-tg", JSON.stringify(taste));
+      localStorage.setItem("jerks-gc", JSON.stringify(m.p));
+      localStorage.setItem("jerks-orov", JSON.stringify(m.o));
+      if (cw) localStorage.setItem(CWK, JSON.stringify(cw));
+      else localStorage.removeItem(CWK);
+      window.zapSeenMetti(m.v);
+      drawCW();
+      drawFav();
+      dispatchEvent(new Event("jerks-mem"));
+    }
+  };
+  const oroVis = () => {
+    try {
+      const a = JSON.parse(localStorage.getItem("jerks-orov") || "[]");
+      return Array.isArray(a) ? a : [];
+    } catch (_) {
+      return [];
+    }
+  };
+  $("oro").addEventListener("click", e => {
+    e.stopPropagation();
+    if (e.target.closest(".btn")) {
+      if ($("oro").dataset.ap && oroI < oroL.length - 1) oroApri(oroL, oroI + 1, true);
+      else oroVia();
+    } else if (!e.target.closest(".gi")) oroVia();
+  });
+  $("oro").addEventListener("pointermove", e => {
+    const g = $("oro").querySelector(".gt");
+    if (!g) return;
+    g.classList.add("tk");
+    g.style.setProperty("--hx", ((e.clientX / innerWidth) * 100).toFixed(1) + "%");
+    g.style.setProperty("--hy", ((e.clientY / innerHeight) * 100).toFixed(1) + "%");
+    g.style.setProperty("--ry", ((e.clientX / innerWidth - 0.5) * 34).toFixed(1) + "deg");
+    g.style.setProperty("--rx", ((0.5 - e.clientY / innerHeight) * 24).toFixed(1) + "deg");
+  });
+  ["pointerup", "pointercancel", "pointerleave"].forEach(k =>
+    $("oro").addEventListener(k, () => {
+      const g = $("oro").querySelector(".gt");
+      if (g) {
+        g.classList.remove("tk");
+        g.style.setProperty("--rx", "0deg");
+        g.style.setProperty("--ry", "0deg");
+      }
+    })
+  );
+  addEventListener("hashchange", oroVia);
+  addEventListener(
+    "keydown",
+    e => {
+      if (e.key === "Escape" && !$("oro").hidden) {
+        e.stopImmediatePropagation();
+        oroVia();
+      }
+    },
+    true
+  );
+  // Carte vinte e non ancora viste: si aprono da sole entrando nel Diary.
+  const oroNuove = () => {
+    if (!$("tu").classList.contains("on") || !$("oro").hidden) return;
+    const v = oroVis(),
+      L = mieOro().filter(c => !v.includes(c.a));
+    if (L.length && !zero) oroApri(L, 0, true);
+  };
+  const drawOro = () => {
+    const s = drSett(),
+      P = punti(s),
+      L = mieOro(),
+      S = sigil();
+    $("gdp").innerHTML = Array.from({ length: GDMAX }, (_, i) =>
+      GOC.replace("<svg", `<svg class="${i < GDMAX - P.length ? "on" : ""}"`)
+    ).join("");
+    $("gdp").setAttribute("aria-label", GDMAX - P.length + " Gold Drop da usare");
+    const G = new Set([...L.map(c => c.a), ...S.map(p => p.a)]),
+      C = posti()
+        .map(x => x[0])
+        .filter(a => !G.has(a));
+    ALBUM.forEach(([z, id]) => {
+      const f = a => tipo(a) === z;
+      const l = L.map((c, i) => [c, i]).filter(x => f(x[0].a)),
+        s = S.filter(p => f(p.a));
+      $(id).innerHTML =
+        l
+          .slice(0, 12)
+          .map(x => btnH(...x))
+          .join("") +
+        s.map(p => `<div>${sigH(p.a, "si apre venerdì")}</div>`).join("") +
+        C.filter(f)
+          .slice(0, Math.max(0, 8 - l.length - s.length))
+          .map(a => `<div>${chiH(a)}</div>`)
+          .join("");
+    });
+    if ($("gdp2").classList.contains("on")) drawGold();
+  };
+  const LUC =
+    '<svg viewBox="0 0 16 20" aria-hidden="true"><path d="M3 8V5.5a5 5 0 0 1 10 0V8h.5A1.5 1.5 0 0 1 15 9.5v8a1.5 1.5 0 0 1-1.5 1.5h-11A1.5 1.5 0 0 1 1 17.5v-8A1.5 1.5 0 0 1 2.5 8zm2.4 0h5.2V5.5a2.6 2.6 0 0 0-5.2 0z"/></svg>';
+  setInterval(() => {
+    if (document.hidden) return;
+    document.querySelectorAll("#drl .gdb.on:not(.fix)").forEach(b => {
+      const m = gdA(drSett() + "*" + b.dataset.gd),
+        t = b.querySelector("small");
+      if (m) {
+        if (t) t.textContent = m + " min";
+      } else {
+        b.disabled = true;
+        b.classList.add("fix");
+        b.innerHTML = LUC + "Ci credo";
+      }
+    });
+  }, 5000);
+  const drRiga = () => {
+    const P = punti(drSett()),
+      A = P.map(p => p.a);
+    return [...drOra(dr).map(x => x.slice(11)), ...P.map(p => p.id)]
+      .filter((x, i, a) => a.indexOf(x) === i)
+      .map(byId)
+      .filter(Boolean)
+      .sort(piu)
+      .map(v => {
+        const on = P.some(p => p.id === v[0]),
+          no = !on && (A.includes(primo(v)) || P.length >= GDMAX),
+          m = on ? gdA(drSett() + "*" + v[0]) : 0;
+        return `<div class="pw">${cardF(v)}<button type="button" class="gdb${on ? " on" : ""}${on && !m ? " fix" : ""}" data-gd="${v[0]}" aria-pressed="${on}"${no || (on && !m) ? " disabled" : ""}>${on && !m ? LUC : GOC}${on ? `Ci credo${m ? `<small>${m} min</small>` : ""}` : "Gold Drop"}</button></div>`;
+      })
+      .join("");
+  };
+  document.addEventListener("click", e => {
+    const g = e.target.closest("[data-gd]");
+    if (g) {
+      e.preventDefault();
+      const id = g.dataset.gd,
+        k = drSett() + "*" + id,
+        su = !dr.includes(k);
+      if (su ? punti(drSett()).length >= GDMAX : !gdA(k)) {
+        drawDr();
+        return;
+      }
+      if (su) gdSu(k, Date.now());
+      localStorage.setItem("jerks-drd", "1");
+      navigator.vibrate && navigator.vibrate(su ? [12, 40, 25] : 10);
+      const x = $("drl").scrollLeft;
+      drSalva(su ? [k, ...dr] : dr.filter(y => y !== k));
+      if (!su) gdSu(k, 0);
+      $("drl").scrollLeft = x;
+      window.zapDrPush && window.zapDrPush();
+      return;
+    }
+    const o = e.target.closest("[data-oro]");
+    if (o) {
+      oroApri(mieOro(), +o.dataset.oro);
+      return;
+    }
+    const q = e.target.closest("[data-orp]");
+    if (q) oroApri(pubO, +q.dataset.orp);
+  });
+  /* "Artisti più droppati" (nome deciso da Luca, 25 dic 2026): in ordine del loro pezzo con più mi piace, come ogni elenco. Prima contava una crescita calcolata da noi sui numeri di YouTube, che le sue regole vietano. Il punk e l'indietano hanno la loro classifica. */
+  // Copertina di un artista in classifica. oro.json, posto 13: [area utile della foto x0,y0,x1,y1, luce, contrasto, lato del numero (0 sinistra, 1 destra, +2 = viso troppo grande, numero piccolo davanti)], fatto da oro/v84/bars.py; se manca si usano i valori della carta.
+  const copertina = (a, vs, i) => {
+    const c = CA[a],
+      H = 133.33,
+      n = i + 1,
+      p = a.split(" ").reduce((m, w) => Math.max(m, w.length), 0),
+      z = p > 13 ? 7.8 : p > 11 ? 8.5 : p > 9 ? 9.6 : p > 7 ? 11.2 : 12.8,
+      num = `<span class="no2${n > 9 ? " kdu" : ""}">${n}</span>`;
+    let st = c ? "--lu:.66;--co:1.12" : "",
+      f = "",
+      su = "",
+      dav = 0,
+      cl = "";
+    if (c && c.length > 3 && EMBED) {
+      const [, , m, x, y, w, b] = c,
+        [u0, v0, u1, v1, lu = b, co = c[12] || 1, la = 0] = c[13] || [0, 0, 1, 1];
+      // il viso (un terzo del ritaglio, a .617*.73 della sua altezza) sta sempre nello stesso punto e della stessa misura; se la foto non arriva ai bordi si ingrandisce quanto basta
+      const cx = x + w / 2,
+        cy = y + (0.45 * w) / 0.95,
+        iw = Math.max((132 * 0.95) / w, H / (v1 - v0), 100 / (u1 - u0)),
+        ih = iw,
+        L = Math.min(-u0 * iw, Math.max(100 - u1 * iw, (la % 2 ? 40 : 60) - cx * iw)),
+        T = Math.min(-v0 * ih, Math.max(H - v1 * ih, 57 - cy * ih)),
+        q = v => v.toFixed(1) + "cqw",
+        mw = w * iw,
+        im = `<img alt="" loading="lazy" referrerpolicy="no-referrer" src="${fotoU(c)}" style="width:${q(iw)};height:${q(ih)};left:${q(L)};top:${q(T)}">`;
+      st = `--lu:${lu.toFixed(2)};--co:${co.toFixed(2)};--m:url(oro/${String(m).padStart(3, "0")}.webp);--mx:${q(L + x * iw)};--my:${q(T + y * ih)};--mw:${q(mw)};--mh:${q(mw / 0.95)}`;
+      f = im;
+      dav = la > 1 || n > 9;
+      cl = (la % 2 ? " kdx" : "") + (dav ? " kpi" : "");
+      su = `<span class="kfo ksu">${im}</span>`;
+    } else
+      f = c
+        ? c.length && EMBED
+          ? fotoI(c, 0, 1)
+          : ""
+        : figImg(a, vs).replace(
+            /mqdefault(\.jpg")/,
+            "maxresdefault$1 onload=\"if(this.naturalWidth<200)this.onerror()\" onerror=\"this.onload=this.onerror=null;this.src=this.src.replace('maxres','mq')\""
+          );
+    return `<button type="button" class="adr${su ? cl : c ? " kns kpi" : " kns"}" data-art="${esc(a)}"><span class="ai" style="${st};--z:${z}cqw"><span class="kfo">${f}</span><i class="kti"></i>${dav ? su + num : num + su}<b>${esc(a)}</b></span></button>`;
+  };
+  const drawAp = () => {
+    const A = ARTS(),
+      fuoriLava = new Set(V.map(primo)),
+      dei = z =>
+        posti()
+          .map(x => x[0])
+          .filter(a => (z === "az" ? tipo(a) === z || NPL.a.has(nomeP(a)) : tipo(a) === z && (z || fuoriLava.has(a))))
+          .slice(0, 30),
+      riga = (el, t, L, c, g) => {
+        L = L.filter(a => A.has(a) && !NODROP.test(a));
+        const C = L.map((a, i) => copertina(a, A.get(a), i));
+        $(g).innerHTML = C.join("");
+        {
+          const t = { dpk: "dpt", dpz: "dpu" }[g];
+          if (t) $(t).hidden = !C.length;
+        }
+        if (L.length < 3) {
+          el.hidden = true;
+          return;
+        }
+        el.innerHTML =
+          capo(t, "#droppati") + `<div class="t10r" style="--c:${c}">${C.slice(0, FILA).join("")}${fin("#droppati", "adr", "ai")}</div>`;
+        el.hidden = false;
+      };
+    riga($("apd"), "Artisti più droppati", dei(""), "#21e27c", "dpa");
+    const p = $("apk");
+    if (p) riga(p, "Punk più droppati", dei("pk"), "#ff4f9a", "dpk");
+    const n = $("apn");
+    if (n) riga(n, "Lava Music più droppati", dei("az"), "#35b6f7", "dpz");
+  };
+  // Chi ha più Gold Card: la puntata di ogni settimana sta anche in gold/{settimana_utente}, che le regole Firestore chiudono quando la settimana finisce. Chi ha vinto si ricava da lì, contando le puntate: nessuno se lo può scrivere da solo.
+  let datiSi;
+  const datiP = new Promise(z => (datiSi = z));
+  let pubO = [];
+  window.zapOro = {
+    via: () => {
+      gdt = {};
+      localStorage.removeItem("jerks-gdt");
+    },
+    fissa: v => {
+      const s = drSett();
+      drSalva([...v.map(i => s + "*" + i), ...dr.filter(x => !(x[10] === "*" && x.startsWith(s)))], 1);
+    },
+    sett: drSett,
+    ids: () => punti(drSett()).map(p => p.id),
+    voti: () => datiP.then(() => GDV),
+    chiuse,
+    chiudi: (s, D) => {
+      GDV[s] = verdetto(D, (GDV[setPiu(s, -7)] || {}).n || {});
+      localStorage.setItem("jerks-gdv", JSON.stringify(GDV));
+      CRE.vinti = vintiDa(GDV);
+      if ($("gdp2").classList.contains("on")) drawGold();
+      if ($("tu").classList.contains("on")) {
+        drawDr();
+        oroNuove();
+      }
+    },
+    vinti: () => datiP.then(() => CRE.vinti || {}),
+    mostra: L => {
+      pubO = L || [];
+      $("pogw").hidden = !pubO.length;
+      ALBUM.forEach(([z, , id, w]) => {
+        const f = a => tipo(a) === z;
+        const h = pubO
+          .map((c, i) => (f(c.a) ? `<button type="button" data-orp="${i}" aria-label="Gold Drop: ${esc(c.a)}">${oroH(c, i)}</button>` : ""))
+          .join("");
+        $(id).innerHTML = h;
+        $(w).hidden = !h;
+      });
+    }
+  };
+  window.zapOro.tutte = () => posti().map(([a, v]) => daV(v, ""));
+  window.zapOro.di = i => {
+    const v = byId(i);
+    return v ? daV(v, "") : null;
+  };
+  window.zapOro.li = (da, a) =>
+    Array.from(
+      { length: Math.max(0, a - da) },
+      (_, i) => `<div class="zu li"><div class="zav">${GOC}<span class="rk">${da + i + 1}</span></div><span class="zn">Libero</span></div>`
+    ).join("");
+  window.zapOro.accendi = () => {
+    if (zero) return;
+    zero = true;
+    localStorage.setItem("jerks-zero", "1");
+    drawOro();
+  };
+  const oroP = dati("oro").catch(() => ({}));
+  addEventListener("jerks-dati", () =>
+    oroP.then(k => {
+      CRE.vinti = vintiDa(GDV);
+      CA = k;
+      drawAp();
+      datiSi();
+      if ($("mdp").classList.contains("on")) drawMiei();
+      if ($("gdp2").classList.contains("on")) drawGold();
+      if ($("tu").classList.contains("on")) {
+        drawDr();
+        oroNuove();
+      }
+    })
+  );
+  const syncFav = () => {
+    syncDr();
+    const m = $("mfav");
+    if (curV) {
+      const f = isFav(curV);
+      m.textContent = f ? "♥ Salvato" : "♡ Salva";
+      m.classList.toggle("on", f);
+    }
+    const z = $("zfav");
+    if (z && cur >= 0 && order.length) {
+      const f = isFav(DV[order[cur]][0]);
+      z.classList.toggle("on", f);
+      z.setAttribute("aria-pressed", f);
+    }
+  };
+  localStorage.removeItem("jerks-t8");
+  localStorage.removeItem("jerks-last");
+  const cov = v =>
+    (v && thumb(v[0])) ||
+    '<svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d="M9 18V6l11-2v12" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="6.500" cy="18" r="2.500" fill="currentColor"/><circle cx="17.500" cy="16" r="2.500" fill="currentColor"/></svg>';
+  const PIN =
+    '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.500l2.600 5.400 5.900.8-4.300 4.100 1 5.900-5.200-2.800-5.200 2.800 1-5.900L3.500 9.700l5.900-.8z" stroke-linejoin="round"/></svg>';
+  const drawSong = () => {
+    const id = localStorage.getItem("jerks-song");
+    const v = id && byId(id);
+    $("mysongt").textContent = v ? v[2] + " – " + v[1] : "scegli…";
+    $("mysong").classList.toggle("on", !!v);
+    $("songed").hidden = !v;
+    $("mysongc").innerHTML = cov(v);
+  };
+  window.zapCov = id => cov(byId(id));
+  const songPick = () => {
+    $("sq").value = "";
+    songList();
+    $("spick").hidden = false;
+  };
+  const songList = () => {
+    const q = $("sq").value.trim().toLowerCase();
+    const F = fav.map(id => byId(id)).filter(Boolean);
+    let L = q ? DV.filter(v => (v[1] + " " + v[2]).toLowerCase().includes(q)) : F.concat(V.filter(v => !fav.includes(v[0])));
+    const seen = new Set();
+    L = L.filter(v => !seen.has(v[0]) && seen.add(v[0])).slice(0, 60);
+    const b = $("slist");
+    b.innerHTML = "";
+    if (!L.length) {
+      b.innerHTML = '<p class="empty">Niente. Prova un altro nome.</p>';
+      return;
+    }
+    L.forEach(v => {
+      const r = document.createElement("button");
+      r.type = "button";
+      r.className = "srow";
+      const t = document.createElement("b");
+      t.textContent = v[1];
+      const a = document.createElement("span");
+      a.textContent = v[2] + (fav.includes(v[0]) ? " ♥" : "");
+      r.append(t, a);
+      r.addEventListener("click", () => {
+        localStorage.setItem("jerks-song", v[0]);
+        daSalvare("song");
+        window.zapSong && window.zapSong(v[0]);
+        drawSong();
+        $("spick").hidden = true;
+      });
+      b.appendChild(r);
+    });
+  };
+  $("sq").addEventListener("input", songList);
+  $("mysong").addEventListener("click", () => {
+    const id = localStorage.getItem("jerks-song");
+    if (id && byId(id)) window.zapOpen(id);
+    else songPick();
+  });
+  $("songed").addEventListener("click", songPick);
+  window.zapSongDraw = drawSong;
+  const drawFav = () => {
+    const b = $("favs");
+    if (!cardF || !$("tu").classList.contains("on")) return;
+    const L = fav.map(id => byId(id)).filter(Boolean);
+    $("sfav").textContent = L.length;
+    $("myzap").hidden = !L.some(v => v[5] === "short" || v[16]);
+    $("allh").hidden = !L.length;
+    b.innerHTML = L.map(cardF).join("");
+    $("sch").textContent = +(localStorage.getItem("jerks-chn") || 0);
+    window.zapFavChanged && window.zapFavChanged(L);
+    drawAlb();
+    drawSong();
+    drawDr();
+  };
+  let alb = [];
+  try {
+    alb = JSON.parse(localStorage.getItem("jerks-al") || "[]");
+  } catch (_) {}
+  const ALIAS = { Masini: "Marco Masini", Sangiovanni: "sangiovanni" };
+  const NOART = /^Sanremo$/i;
+  let ARTM = null;
+  const ARTS = () => {
+    if (ARTM && ARTM._n === DV.length) return ARTM;
+    const m = new Map();
+    DV.forEach(v => {
+      const raw = (v[2] || "").trim();
+      if (!raw) return;
+      const parts = raw
+        .split(/\s*(?:,|&|\+|\bvs\.?\b|\bfeat\.?\b)\s*/i)
+        .map(x => x.trim())
+        .filter(Boolean);
+      const seen = new Set();
+      parts.forEach(p => {
+        const a = ALIAS[p] || p;
+        if (NOART.test(a) || seen.has(a)) return;
+        seen.add(a);
+        if (!m.has(a)) m.set(a, []);
+        m.get(a).push(v);
+      });
+    });
+    m._n = DV.length;
+    ARTM = m;
+    return m;
+  };
+  const FW = { mv: 6, sanremo: 5, talk: 4, story: 4, live: 3, short: 1 };
+  const figCache = {};
+  const figImg = (a, vs) => {
+    if (!EMBED) return "";
+    if (CA[a]) return CA[a].length ? fotoI(CA[a], CA[a].length === 3 ? 900 : 400) : "";
+    if (!(a in figCache)) {
+      const c = vs
+        .filter(x => !x[0].startsWith("tt:"))
+        .map(x => ({
+          x,
+          s:
+            (FW[x[5]] || 1) -
+            (/\b(vs\.?|feat\.?|ft\.?)\b|&|,/i.test(x[1]) ? 3 : 0) -
+            (/[,&+]|\bvs\b/i.test(x[2]) ? 4 : 0) -
+            (x[0].startsWith("dm:") ? 1 : 0)
+        }))
+        .sort((p, q) => q.s - p.s);
+      figCache[a] = c.length ? c[0].x[0] : null;
+    }
+    const id = figCache[a];
+    if (!id) return "";
+    const src = id.startsWith("dm:")
+      ? "https://www.dailymotion.com/thumbnail/video/" + id.slice(3)
+      : "https://i.ytimg.com/vi/" + id + "/mqdefault.jpg";
+    return `<img loading="lazy" alt="" src="${src}">`;
+  };
+  const figH = (a, i, sh) => {
+    const vs = ARTS().get(a) || [];
+    return `<button type="button" class="fig${sh ? " sh" : ""}" data-art="${esc(a)}"><div class="fi">${figImg(a, vs) || esc(a)}</div><b>${esc(a)}</b><span class="no">${String(i + 1).padStart(2, "0")}</span></button>`;
+  };
+  const drawAlb = () => {
+    const el = $("album");
+    if (!el) return;
+    $("alc").textContent = alb.length + "/20";
+    let h = alb.map((a, i) => figH(a, i, false)).join("");
+    if (alb.length < 20) h += `<button type="button" class="slot" data-add="1" aria-label="Aggiungi artista">+</button>`;
+    el.innerHTML = h;
+  };
+  const setAlb = (a, quiet) => {
+    alb = a.slice(0, 20);
+    localStorage.setItem("jerks-al", JSON.stringify(alb));
+    drawAlb();
+    if (!quiet) daSalvare("al");
+    if (!quiet && window.zapAlbumChanged) window.zapAlbumChanged(alb);
+  };
+  window.zapAlbum = { get: () => alb.slice(), set: a => setAlb(a, true) };
+  window.zapAlbumPub = (list, elA, elP, pap) => {
+    pubAp = pap && typeof pap === "object" ? pap : {};
+    list = (list || []).filter(a => typeof a === "string");
+    const mine = new Set(alb);
+    elA.innerHTML = list.length ? list.map((a, i) => figH(a, i, mine.has(a))).join("") : "";
+    const sh = list.filter(a => mine.has(a)).length;
+    elP.textContent = list.length && alb.length ? "Affinità " + Math.round((sh / Math.min(list.length, alb.length)) * 100) + "%" : "";
+  };
+  let shArt = null,
+    shOwn = false,
+    pubAp = {};
+  let ap = {};
+  try {
+    ap = JSON.parse(localStorage.getItem("jerks-ap") || "{}");
+  } catch (_) {}
+  const setAp = (o, quiet) => {
+    ap = {};
+    Object.keys(o || {})
+      .slice(0, 20)
+      .forEach(k => {
+        if (Array.isArray(o[k])) ap[k] = o[k].filter(x => typeof x === "string").slice(0, 6);
+      });
+    localStorage.setItem("jerks-ap", JSON.stringify(ap));
+    if (!quiet) daSalvare("ap");
+    if (!quiet && window.zapApChanged) window.zapApChanged(ap);
+  };
+  window.zapAp = { get: () => JSON.parse(JSON.stringify(ap)), set: o => setAp(o, true) };
+  const vOf = id => byId(id);
+  const pinC = (v, on) =>
+    `<div class="pw">${cardF(v)}<button type="button" class="pin${on ? " on" : ""}" data-apin="${v[0]}" aria-label="${on ? "Togli dai tuoi video" : "Metti nei tuoi video"}">${PIN}</button></div>`;
+  const drawArt = () => {
+    const a = shArt,
+      vs = ARTS().get(a) || [];
+    let h = "";
+    if (shOwn) {
+      const sel = (ap[a] || []).map(vOf).filter(Boolean);
+      const mine = vs.filter(v => fav.includes(v[0]) && !sel.includes(v));
+      h +=
+        `<h4>I tuoi video ${sel.length}/6</h4>` +
+        (sel.length
+          ? `<div class="fgrid">${sel.map(v => pinC(v, true)).join("")}</div>`
+          : `<p class="empty">Scegli con la stella i video di ${esc(a)} che ami</p>`);
+      if (mine.length) h += `<h4>Dai tuoi mi piace</h4><div class="fgrid">${mine.map(v => pinC(v, false)).join("")}</div>`;
+      const rest = vs.filter(v => !sel.includes(v) && !mine.includes(v));
+      if (rest.length)
+        h += `<h4>Su DRP</h4><div class="fgrid">${rest
+          .slice(0, 30)
+          .map(v => pinC(v, false))
+          .join("")}</div>`;
+    } else {
+      const sel = (pubAp[a] || []).map(vOf).filter(Boolean);
+      if (sel.length) h += `<h4>La sua selezione</h4><div class="fgrid">${sel.map(cardF).join("")}</div>`;
+      const rest = vs.filter(v => !sel.includes(v));
+      if (rest.length) h += `<h4>Su DRP</h4><div class="fgrid">${rest.slice(0, 30).map(cardF).join("")}</div>`;
+    }
+    $("asv").innerHTML = h;
+    $("arem").hidden = !(shOwn && alb.includes(a));
+    $("aadd").hidden = !(shOwn && !alb.includes(a) && alb.length < 20);
+  };
+  const openArt = (a, own) => {
+    shArt = a;
+    shOwn = own;
+    $("asn").textContent = a;
+    drawArt();
+    $("asheet").hidden = false;
+    $("asheet").querySelector(".sbox").scrollTop = 0;
+  };
+  document.addEventListener(
+    "click",
+    e => {
+      const b = e.target.closest("[data-apin]");
+      if (!b) return;
+      e.preventDefault();
+      e.stopPropagation();
+      const id = b.dataset.apin,
+        L = ap[shArt] || [];
+      if (L.includes(id)) ap[shArt] = L.filter(x => x !== id);
+      else if (L.length < 6) {
+        if (!ap[shArt] && Object.keys(ap).length >= 20) return;
+        ap[shArt] = [...L, id];
+        if (!fav.includes(id)) toggleFav(id);
+      }
+      if (!ap[shArt].length) delete ap[shArt];
+      setAp(ap);
+      drawArt();
+    },
+    true
+  );
+  if (window.visualViewport) {
+    const vv = visualViewport,
+      f = () => {
+        const z = vv.scale > 1.01,
+          t = z ? 0 : Math.max(0, vv.offsetTop),
+          b = z ? 0 : Math.max(0, innerHeight - vv.height - t),
+          r = document.documentElement.style;
+        r.setProperty("--vt", t + "px");
+        r.setProperty("--vb", b + "px");
+        document.documentElement.classList.toggle("kb", b > 120);
+      };
+    vv.addEventListener("resize", f);
+    vv.addEventListener("scroll", f);
+  }
+  const drawPick = () => {
+    const q = $("aq").value.trim().toLowerCase();
+    const A = [...ARTS().entries()].sort((x, y) => x[0].localeCompare(y[0], "it", { sensitivity: "base" }));
+    $("acat").textContent = alb.length + "/20";
+    const L = A.filter(([a]) => !q || a.toLowerCase().includes(q));
+    $("alist").innerHTML = L.map(([a], i) =>
+      figH(
+        a,
+        A.findIndex(x => x[0] === a),
+        false
+      ).replace('class="fig', 'class="fig' + (alb.includes(a) ? " own" : ""))
+    ).join("");
+  };
+  // Artisti per l'immagine del profilo: prima quelli del mio album, poi dalla A alla Z.
+  window.zapFig = a => figImg(a, ARTS().get(a) || []);
+  window.zapFigL = (q, on) => {
+    q = q.trim().toLowerCase();
+    const mio = a => (alb.includes(a) ? 0 : 1);
+    return [...ARTS().keys()]
+      .filter(a => (!q || a.toLowerCase().includes(q)) && window.zapFig(a))
+      .sort((x, y) => mio(x) - mio(y) || x.localeCompare(y, "it", { sensitivity: "base" }))
+      .map(
+        a =>
+          `<button type="button" class="fig${a === on ? " own" : ""}" data-face="${esc(a)}"><div class="fi">${window.zapFig(a)}</div><b>${esc(a)}</b></button>`
+      )
+      .join("");
+  };
+  $("aq").addEventListener("input", () => {
+    drawPick();
+    $("alist").scrollTop = 0;
+  });
+  const catToggle = f => {
+    const a = f.dataset.art;
+    if (alb.includes(a)) {
+      setAlb(alb.filter(x => x !== a));
+      if (ap[a]) {
+        delete ap[a];
+        setAp(ap);
+      }
+      f.classList.remove("own");
+    } else if (alb.length >= 20) {
+      f.animate &&
+        f.animate([{ transform: "translateX(-5px)" }, { transform: "translateX(5px)" }, { transform: "none" }], { duration: 260 });
+      $("acat").textContent = "pieno (20/20)";
+      return;
+    } else {
+      setAlb([...alb, a]);
+      f.classList.add("own");
+      f.animate && f.animate([{ transform: "scale(1.08)" }, { transform: "none" }], { duration: 220 });
+    }
+    $("acat").textContent = alb.length + "/20";
+  };
+  $("aadd").addEventListener("click", () => {
+    if (alb.length < 20 && !alb.includes(shArt)) {
+      setAlb([...alb, shArt]);
+      drawPick();
+      drawArt();
+    }
+  });
+  $("arem").addEventListener("click", () => {
+    setAlb(alb.filter(x => x !== shArt));
+    if (ap[shArt]) {
+      delete ap[shArt];
+      setAp(ap);
+    }
+    $("asheet").hidden = true;
+  });
+  document.addEventListener("click", e => {
+    const c = e.target.closest("[data-close]");
+    if (c) {
+      $(c.dataset.close).hidden = true;
+      return;
+    }
+    const ad = e.target.closest("[data-add]");
+    if (ad) {
+      $("aq").value = "";
+      drawPick();
+      $("apick").hidden = false;
+      $("alist").scrollTop = 0;
+      return;
+    }
+    const f = e.target.closest("[data-art]");
+    if (f) {
+      if (f.closest("#apick")) {
+        catToggle(f);
+        return;
+      }
+      openArt(f.dataset.art, !!f.closest("#tu"));
+    }
+  });
+  document.querySelectorAll(".sheet").forEach(sh =>
+    sh.addEventListener("click", e => {
+      if (e.target === sh) sh.hidden = true;
+    })
+  );
+
+  // Invito a entrare (Luca, 28 dic 2026): chi non è entrato tiene cuori e droppati solo sul telefono. Dal terzo salvataggio glielo si dice, una volta sola ("jerks-inv"),
+  // e mai sopra un video: si aspetta che lo chiuda. Chi ha già avuto un account qui ("jerks-us") sa già come si entra. zapOspite lo dice il modulo Firebase in fondo.
+  let invT = 0;
+  const invita = () => {
+    clearTimeout(invT);
+    const L = k => {
+      try {
+        return localStorage.getItem(k);
+      } catch (_) {
+        return "1";
+      }
+    };
+    if (L("jerks-us") || L("jerks-inv") || new Set([...fav, ...dr.map(x => x.slice(11))]).size < 3) return;
+    const prova = () => {
+      if (window.zapOspite === false) return;
+      const a = document.activeElement,
+        occ =
+          !window.zapOspite ||
+          document.hidden ||
+          $("zap").classList.contains("on") ||
+          $("modal").classList.contains("on") ||
+          !$("oro").hidden ||
+          document.querySelector(".sheet:not([hidden]),#gcf:not(.min),#gcs") ||
+          (a && /^(INPUT|TEXTAREA)$/.test(a.tagName));
+      if (occ) {
+        invT = setTimeout(prova, 900);
+        return;
+      }
+      localStorage.setItem("jerks-inv", "1");
+      $("inv").hidden = false;
+    };
+    invT = setTimeout(prova, 900);
+  };
+  $("invg").addEventListener("click", () => $("gin").click());
+  const toggleFav = id => {
+    if (!id) return;
+    bump(byId(id), isFav(id) ? 0 : 1, DrpGusti.PESI.cuoreODrop);
+    if (visione && visione.v[0] === id) visione.salvato = !isFav(id);
+    fav = isFav(id) ? fav.filter(x => x !== id) : [id, ...fav];
+    localStorage.setItem("jerks-fav", JSON.stringify(fav));
+    localStorage.setItem("jerks-dirty", "1");
+    syncFav();
+    drawFav();
+    window.zapPush && window.zapPush(fav);
+    if (isFav(id)) invita();
+  };
+  window.zapV = id => byId(id) || null;
+  window.zapOpen = id => {
+    const v = byId(id);
+    if (!v) return;
+    openV(id, 0);
+    $("myt").href = yt(id);
+    $("myt").textContent = id.startsWith("tt:") ? "Apri su TikTok" : id.startsWith("dm:") ? "Apri su Dailymotion" : "Apri su YouTube";
+  };
+  window.zapFav = {
+    get: () => fav.slice(),
+    set: a => {
+      fav = a.slice(0, 1000);
+      localStorage.setItem("jerks-fav", JSON.stringify(fav));
+      syncFav();
+      drawFav();
+    }
+  };
+  const shareV = async (id, b) => {
+    const v = byId(id);
+    if (!v) return;
+    /* v/ID = paginetta con copertina e titolo (aggiorna/link.py): i link #v-ID restano validi */ const url = new URL(
+        /^[\w-]{11}$/.test(id) ? "v/" + id : "./#v-" + id,
+        location.href
+      ).href,
+      text = v[2] + " – " + v[1] + " su DRP";
+    if (navigator.share) {
+      try {
+        await navigator.share({ title: "DRP", text, url });
+      } catch (_) {}
+      return;
+    }
+    try {
+      await navigator.clipboard.writeText(text + " " + url);
+      b.classList.add("ok");
+      const l = b.id === "mshare";
+      if (l) b.textContent = "Link copiato";
+      setTimeout(() => {
+        b.classList.remove("ok");
+        if (l) b.textContent = "Condividi";
+      }, 1800);
+    } catch (_) {
+      prompt("Copia il link", url);
+    }
+  };
+  $("mshare").addEventListener("click", e => shareV(curV, e.currentTarget));
+  $("zshare").addEventListener("click", e => {
+    e.stopPropagation();
+    const id = window.zapCurId();
+    if (id) shareV(id, e.currentTarget);
+  });
+  $("mfav").addEventListener("click", () => toggleFav(curV));
+  $("myzap").addEventListener("click", () => enterDrop("#myzap"));
+  {
+    const m = $("mood");
+    const sv = localStorage.getItem("jerks-mood");
+    if (sv != null) m.textContent = sv;
+    else m.textContent = "";
+    m.addEventListener("input", () => {
+      if (m.textContent.length > 80) m.textContent = m.textContent.slice(0, 80);
+      localStorage.setItem("jerks-mood", m.textContent);
+      daSalvare("m");
+    });
+    m.addEventListener("keydown", e => {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        m.blur();
+      }
+    });
+  }
+  window.zapCurId = () => (cur >= 0 && order.length ? DV[order[cur]][0] : null);
+  $("unm").addEventListener("click", () => {
+    if (!snd) $("snd").click();
+  });
+  $("zcom").addEventListener("click", e => {
+    e.stopPropagation();
+    const v = window.zapCurId();
+    if (v && window.zapComOpen) window.zapComOpen(v);
+  });
+  $("zfav").addEventListener("click", e => {
+    e.stopPropagation();
+    if (cur >= 0) toggleFav(DV[order[cur]][0]);
+  });
+  const CWK = "jerks-cw";
+  let cw = null;
+  try {
+    cw = JSON.parse(localStorage.getItem(CWK) || "null");
+  } catch (_) {}
+  const fmt = t => {
+    t = Math.floor(t);
+    const h = Math.floor(t / 3600),
+      m = Math.floor((t % 3600) / 60),
+      x = String(t % 60).padStart(2, "0");
+    return h ? `${h}:${String(m).padStart(2, "0")}:${x}` : `${m}:${x}`;
+  };
+  let curV = null,
+    t0 = 0,
+    s0 = 0,
+    gotT = false;
+  const saveCW = t => {
+    if (!curV) return;
+    const v = V.find(x => x[0] === curV),
+      d = v ? secs(v[4]) : 0;
+    if (t < 20 || (d && t > d - 30)) {
+      if (cw && cw.id === curV) {
+        cw = null;
+        localStorage.removeItem(CWK);
+        memo();
+      }
+    } else {
+      cw = { id: curV, t: Math.floor(t) };
+      localStorage.setItem(CWK, JSON.stringify(cw));
+      memo();
+    }
+    drawCW();
+  };
+  const nowT = () => (gotT ? lastT : s0 + (Date.now() - t0) / 1000);
+  let lastT = 0;
+  // Il player della finestra. Deve partire da solo SEMPRE: iPhone lo permette solo a un video muto, e il muto va scritto
+  // nell'indirizzo del player (mute=1), non mandato dopo. Quindi su iPhone parte muto e l'audio si accende col tasto sotto al
+  // video; altrove parte con l'audio e, se il telefono lo blocca, si passa al muto. La copertina va via da sola: se i messaggi
+  // di YouTube non arrivano, sotto c'è comunque il suo player.
+  const IOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  // YouTube Premium (Luca, 28 dic 2026). I player di DRP stanno su youtube-nocookie.com, che non riceve mai l'accesso a YouTube: lì chi paga
+  // Premium vede la pubblicità. Chi accende il tasto in Home ("jerks-ytp") passa ai player di youtube.com, che riconoscono il suo account se il
+  // browser lascia passare i cookie. DRP non sa chi ha Premium e non vede l'account. Vale per questo browser, quindi non si salva nell'account
+  // DRP. iPhone, Safari e Firefox bloccano quei cookie: lì il tasto dice cosa fare invece.
+  const YTM = IOS ? "ios" : /Firefox\//.test(navigator.userAgent) || !/Chrom(e|ium)\//.test(navigator.userAgent) ? "no" : "si";
+  const ytOn = () => {
+    try {
+      return YTM === "si" && localStorage.getItem("jerks-ytp") === "1";
+    } catch (_) {
+      return false;
+    }
+  };
+  const ytCasa = altra => "https://www.youtube" + (ytOn() !== !!altra ? "" : "-nocookie") + ".com";
+  const ytDi = () => {
+    const on = ytOn();
+    $("ytp").classList.toggle("on", on);
+    $("ytpt").textContent = on ? "YouTube Premium acceso" : "Migliora DRP con YouTube Premium";
+    $("ytpb").textContent = on ? "Gestisci" : YTM === "si" ? "Collegalo ai video" : "Scopri come";
+    ["si", "ios", "no"].forEach(k => ($("yt-" + k).hidden = k !== YTM));
+    $("ytp2").textContent = on ? "Acceso su questo dispositivo." : "Torna qui e accendi.";
+    $("ytpa").textContent = on ? "Spegni" : "Accendi su DRP";
+    $("ytpa").classList.toggle("k", on);
+    $("ytps").hidden = !on;
+  };
+  ytDi();
+  if (sessionStorage.getItem("jerks-ytf")) {
+    sessionStorage.removeItem("jerks-ytf");
+    $("ytf").hidden = false;
+  }
+  $("ytp").addEventListener("click", () => {
+    ytDi();
+    $("ytf").hidden = false;
+  });
+  $("ytpa").addEventListener("click", () => {
+    try {
+      localStorage.setItem("jerks-ytp", ytOn() ? "0" : "1");
+    } catch (_) {}
+    ytDi();
+    /* il player del DROP nasce già con la Home, sull'altro indirizzo: si ricarica e la finestra si riapre da sola */ if (!apiLoaded)
+      return;
+    sessionStorage.setItem("jerks-ytf", "1");
+    location.reload();
+  });
+  const mp = { f: null, id: null, st: 0, alt: false, vivo: false, carico: false, stato: -1, parti: false, muto: false, n: 0, T: [] };
+  const mpSay = (func, ...args) => {
+    try {
+      mp.f.contentWindow.postMessage(JSON.stringify({ event: "command", func, args, id: 1, channel: "widget" }), "*");
+    } catch (_) {}
+  };
+  const mpDopo = (f, ms) => {
+    const n = mp.n;
+    mp.T.push(
+      setTimeout(() => {
+        if (n === mp.n) f();
+      }, ms)
+    );
+  };
+  const mpFerma = () => {
+    mp.n++;
+    mp.T.forEach(clearTimeout);
+    mp.T = [];
+  };
+  const mpCov = (m, h) => {
+    const o = $("mcov");
+    o.hidden = false;
+    o.className = "mcov " + m;
+    o.innerHTML = `<img alt="" src="https://i.ytimg.com/vi/${mp.id}/mqdefault.jpg">` + h;
+  };
+  const mpVia = () => {
+    $("mcov").hidden = true;
+  };
+  const mpKo = (id, rip) => {
+    mpFerma();
+    if (mp.f) {
+      mp.f.remove();
+      mp.f = null;
+    }
+    $("mau").hidden = true;
+    mpCov(
+      "ko",
+      `<b>${rip ? "Non parte." : "Questo si guarda su YouTube."}</b><div>${rip ? '<button class="btn" type="button" id="mrip">Riprova</button>' : ""}<a class="btn${rip ? " k" : ""}" href="${yt(id)}">Apri su YouTube</a></div>`
+    );
+    if (rip) $("mrip").addEventListener("click", () => mpVai(id, mp.st));
+  };
+  const mpGiu = () => {
+    if (mp.alt || !navigator.onLine) mpKo(mp.id, true);
+    else mpVai(mp.id, mp.st, true);
+  };
+  const mpMuto = () => {
+    if (mp.parti || mp.stato === 3) return;
+    mp.muto = true;
+    mpSay("mute");
+    mpSay("playVideo");
+  };
+  const mpVai = (id, st, alt) => {
+    mpFerma();
+    if (mp.f) mp.f.remove();
+    Object.assign(mp, { id, st: st || 0, alt: !!alt, vivo: false, carico: false, stato: -1, parti: false, muto: IOS });
+    $("mau").hidden = true;
+    mpCov("att", "<i></i>");
+    const f = (mp.f = document.createElement("iframe"));
+    f.id = "mfr";
+    f.title = "Video";
+    f.allow = "autoplay; encrypted-media; picture-in-picture; fullscreen";
+    f.allowFullscreen = true;
+    f.referrerPolicy = "strict-origin-when-cross-origin";
+    f.src =
+      ytCasa(alt) +
+      "/embed/" +
+      id +
+      "?autoplay=1" +
+      (IOS ? "&mute=1" : "") +
+      "&playsinline=1&rel=0&iv_load_policy=3&enablejsapi=1&origin=" +
+      encodeURIComponent(location.origin) +
+      (mp.st ? "&start=" + Math.floor(mp.st) : "");
+    /* si bussa subito e spesso, senza aspettare "load": così la copertina va via nell'istante in cui il video parte */ const ping = () => {
+      if (mp.f === f && !mp.vivo)
+        try {
+          f.contentWindow.postMessage(JSON.stringify({ event: "listening", id: 1, channel: "widget" }), "*");
+        } catch (_) {}
+    };
+    f.addEventListener("load", () => {
+      if (mp.f !== f) return;
+      mp.carico = true;
+      ping();
+      mpDopo(() => {
+        if (!mp.vivo) {
+          mpVia();
+          $("mau").hidden = !IOS;
+        }
+      }, 3500);
+      mpDopo(mpVia, 7000);
+    });
+    mpDopo(() => {
+      if (!mp.carico) mpGiu();
+    }, 12000);
+    $("mscreen").prepend(f);
+    for (let m = 200; m < 9000; m += m < 4000 ? 200 : 500) mpDopo(ping, m);
+  };
+  // Riscaldamento: il player di YouTube pesa, e scaricarlo dopo il tocco è quasi tutta l'attesa. Appena la Home è pronta lo si
+  // apre una volta di nascosto, fermo e senza video in partenza: i suoi file restano nel telefono e il primo tocco li trova già lì.
+  let mpCaldo = false;
+  const mpScalda = () => {
+    const c = navigator.connection;
+    if (mpCaldo || !EMBED || mp.f || (c && c.saveData)) return;
+    const v = V.find(x => !x[0].includes(":"));
+    if (!v) return;
+    mpCaldo = true;
+    const f = document.createElement("iframe");
+    f.id = "mscalda";
+    f.tabIndex = -1;
+    f.setAttribute("aria-hidden", "true");
+    f.referrerPolicy = "strict-origin-when-cross-origin";
+    f.style.cssText = "position:fixed;left:0;top:0;width:200px;height:200px;border:0;opacity:0;pointer-events:none;z-index:-1";
+    f.src = ytCasa() + "/embed/" + v[0] + "?playsinline=1&mute=1&rel=0&enablejsapi=1&origin=" + encodeURIComponent(location.origin);
+    const via = () => f.remove();
+    f.addEventListener("load", () => setTimeout(via, 2500));
+    setTimeout(via, 20000);
+    document.body.appendChild(f);
+  };
+  ["touchstart", "pointerdown"].forEach(k => addEventListener(k, mpScalda, { once: true, passive: true }));
+  setTimeout(mpScalda, 1200);
+  const mpLoad = (id, st) => {
+    if (!id.includes(":")) {
+      mpVai(id, st);
+      return;
+    }
+    mpStop();
+    const f = document.createElement("iframe");
+    f.className = "mfx";
+    f.title = "Video";
+    f.allow = "autoplay; encrypted-media; picture-in-picture; fullscreen";
+    f.allowFullscreen = true;
+    f.src = id.startsWith("tt:")
+      ? "https://www.tiktok.com/player/v1/" + id.slice(3) + "?autoplay=1&rel=0&description=0"
+      : "https://www.dailymotion.com/embed/video/" + id.slice(3) + "?autoplay=1" + (st ? "&start=" + Math.floor(st) : "");
+    $("mscreen").appendChild(f);
+  };
+  const mpStop = () => {
+    mpFerma();
+    if (mp.f) mp.f.remove();
+    mp.f = mp.id = null;
+    mpVia();
+    $("mau").hidden = true;
+    const x = $("mscreen").querySelector(".mfx");
+    if (x) x.remove();
+  };
+  const mpDice = d => {
+    if (!mp.id) return;
+    if (!mp.vivo && (d.event === "onReady" || d.event === "initialDelivery")) {
+      mp.vivo = true;
+      if (mp.muto) mpSay("playVideo");
+      [1800, 3200].forEach(ms => mpDopo(mpMuto, ms));
+    }
+    if (d.event === "onError") {
+      if ([100, 101, 150].includes(d.info)) {
+        markBad(mp.id);
+        mpKo(mp.id);
+        mnOffri(true);
+      } else mpGiu();
+      return;
+    }
+    const s = d.event === "onStateChange" ? d.info : d.info && d.info.playerState;
+    if (typeof s === "number") mp.stato = s;
+    if (s === 0 && mp.parti && !mn.id) mnOffri();
+    if (s === 1 && mn.id && mp.parti) mnVia(); /* rimesso da capo dal player */
+    if (s === 1 && !mp.parti) {
+      mp.parti = true;
+      mpVia();
+      $("mau").hidden = !mp.muto;
+    }
+    if (mp.parti && mp.muto && d.info && d.info.muted === false) {
+      mp.muto = false;
+      $("mau").hidden = true;
+    }
+  };
+  // DRP consiglia (Luca, 28 dic 2026): a video finito, sotto al player, il prossimo parte da solo dopo 8 secondi. Il pezzo lo sceglie
+  // Drop (zapGoccia.dopo). Dopo 4 passaggi senza che nessuno tocchi niente si ferma e aspetta: YouTube non vuole video che girano a vuoto.
+  const mn = { id: null, soli: 0, visti: new Set() };
+  ["pointerdown", "keydown", "blur"].forEach(k =>
+    addEventListener(k, () => {
+      mn.soli = 0;
+    })
+  );
+  const mnVia = () => {
+    mn.id = null;
+    mn.giro = 0;
+    $("mnx").hidden = true;
+  };
+  const mnTrova = id => {
+    const no = x => x === id || x.includes(":") || mn.visti.has(x) || bad.includes(x),
+      g = window.zapGoccia;
+    let v = null;
+    /* dopo un pezzo che sta solo in Drop Lava si resta in Drop Lava */ {
+      const q = byId(id);
+      if (q && q[20]) {
+        const L = girati(VN)
+          .filter(x => x[5] === "mv" && !no(x[0]) && x[19] === q[19])
+          .sort(piu);
+        v = L.find(x => x[10] === q[10]) || L[0] || null;
+      }
+    }
+    if (!v)
+      try {
+        v = g && g.dopo && g.dopo(id, no);
+      } catch (_) {}
+    if (!v) {
+      const q = byId(id) || [],
+        L = girati(V)
+          .filter(x => x[5] === "mv" && !no(x[0]))
+          .sort(piu);
+      v = L.find(x => x[10] === q[10]) || L[0];
+    }
+    return v;
+  };
+  const mnOffri = fermo => {
+    const id = mp.id;
+    mn.visti.add(id);
+    const v = mnTrova(id);
+    if (!v) return;
+    const giro = (mn.giro = Date.now()),
+      B = $("mnb").firstChild;
+    mn.id = v[0];
+    $("mau").hidden = true;
+    if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+    $("mnc").innerHTML =
+      `<img alt="" src="https://i.ytimg.com/vi/${v[0]}/mqdefault.jpg"><span>${esc(v[2])}<strong>${esc(v[1])}</strong></span>`;
+    const auto = !fermo && mn.soli < 4;
+    $("mnb").hidden = !auto;
+    $("mns").textContent = "";
+    $("mnx").hidden = false;
+    $("mnx").scrollIntoView({ block: "nearest" });
+    if (!auto) return;
+    let n = 8;
+    B.style.transition = "none";
+    B.style.width = "0";
+    void B.offsetWidth;
+    B.style.transition = "";
+    const passo = () => {
+      if (mn.giro !== giro) return;
+      if (!document.hidden) {
+        if (!n) {
+          mn.soli++;
+          mnVai();
+          return;
+        }
+        $("mns").textContent = "Parte tra " + n;
+        n--;
+        B.style.width = ((8 - n) / 8) * 100 + "%";
+      }
+      setTimeout(passo, 1000);
+    };
+    passo();
+  };
+  const mnVai = () => {
+    const id = mn.id;
+    if (!id) return;
+    mnVia();
+    $("modal").scrollTop = 0;
+    openV(id, 0, true);
+  };
+  ["mnc", "mnv"].forEach(k => $(k).addEventListener("click", mnVai));
+  $("mnn").addEventListener("click", mnVia);
+  // Il prossimo parte nello stesso player: su iPhone un player nuovo tornerebbe muto. Se non parte, si rifà da capo.
+  const mpCambia = id => {
+    if (!mp.f || !mp.vivo || !mp.parti) {
+      mpLoad(id, 0);
+      return;
+    }
+    mpFerma();
+    Object.assign(mp, { id, st: 0, stato: -1, parti: false });
+    mpVia();
+    mpSay("loadVideoById", id);
+    const da = () => {
+      if (!mp.parti) mpVai(id, 0);
+    };
+    mpDopo(() => {
+      if (mp.stato === 3) mpDopo(da, 5000);
+      else da();
+    }, 5000);
+  };
+  // Se il telefono ferma il video perché l'audio non gli va, si riparte muti: il tasto dell'audio di YouTube resta lì.
+  $("mau").addEventListener("click", () => {
+    $("mau").hidden = true;
+    mpSay("unMute");
+    mpSay("setVolume", 100);
+    mpSay("playVideo");
+    if (mp.vivo)
+      mpDopo(() => {
+        if (mp.stato !== 1 && mp.stato !== 3) {
+          mpSay("mute");
+          mpSay("playVideo");
+        }
+      }, 1500);
+  });
+  let seenT = 0;
+  const openV = (id, st, segue) => {
+    mnVia();
+    clearTimeout(seenT);
+    seenT = setTimeout(() => {
+      if (curV === id) window.zapSeenAdd(id);
+    }, 15000);
+    curV = id;
+    s0 = st || 0;
+    t0 = Date.now();
+    gotT = false;
+    lastT = s0;
+    $("mscreen").classList.toggle("v", (byId(id) || [])[5] === "short");
+    segue ? mpCambia(id) : mpLoad(id, st);
+    {
+      const v = byId(id) || mgV(id) || [];
+      $("mart").textContent = v[2] || "";
+      $("mtt").textContent = v[1] || "";
+      $("mex").textContent = v[15]
+        ? "Uscita " +
+          (d => (d === 8 || d === 11 ? "l'" + d : d === 1 ? "il 1º" : "il " + d))(+v[15].slice(8)) +
+          " " +
+          v[3].toLowerCase() +
+          " · " +
+          leftTxt(daysLeft(v[15])) +
+          " · " +
+          numV(v[11])
+        : "";
+    }
+    $("myt").href = yt(id);
+    $("myt").textContent = id.startsWith("tt:") ? "Apri su TikTok" : id.startsWith("dm:") ? "Apri su Dailymotion" : "Apri su YouTube";
+    $("modal").classList.add("on");
+    syncFav();
+  };
+  addEventListener("message", e => {
+    if (!/youtube/.test(e.origin)) return;
+    let d;
+    try {
+      d = typeof e.data === "string" ? JSON.parse(e.data) : e.data;
+    } catch (_) {
+      return;
+    }
+    if (!d || !mp.f || e.source !== mp.f.contentWindow) return;
+    mpDice(d);
+    const t = d.info && d.info.currentTime;
+    if (typeof t === "number" && curV && mp.parti && t > 0) {
+      gotT = true;
+      lastT = t;
+      if (!saveCW.l || Date.now() - saveCW.l > 4000) {
+        saveCW.l = Date.now();
+        saveCW(t);
+      }
+    }
+  });
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden && curV) saveCW(nowT());
+  });
+  addEventListener("pagehide", () => {
+    if (curV) saveCW(nowT());
+  });
+  const drawCW = () => {
+    const b = $("cw");
+    if (!b) return;
+    const v = cw && DV.find(x => x[0] === cw.id);
+    if (!v) {
+      b.hidden = true;
+      return;
+    }
+    b.hidden = false;
+    b.querySelector(".cwt").textContent = v[1];
+    b.querySelector(".cwa").textContent = v[2] + " · " + fmt(cw.t);
+    const d = secs(v[4]);
+    b.querySelector(".cwbar i").style.width = (d ? Math.min(100, (cw.t / d) * 100) : 0) + "%";
+  };
+  const close = () => {
+    if (!$("modal").classList.contains("on")) return;
+    if (history.state && history.state.m) {
+      const n = mp.n;
+      history.back();
+      setTimeout(() => {
+        if (n === mp.n && history.state && history.state.m && $("modal").classList.contains("on")) chiudi();
+      }, 500);
+      return;
+    }
+    chiudi();
+  };
+  const chiudi = () => {
+    mnVia();
+    mpStop();
+    if (curV) saveCW(nowT());
+    curV = null;
+    $("modal").classList.remove("on");
+  };
+  if (history.state && history.state.m) history.replaceState(null, "");
+  new MutationObserver(() => {
+    if ($("modal").classList.contains("on") && !(history.state && history.state.m)) history.pushState({ m: 1 }, "");
+  }).observe($("modal"), { attributes: true, attributeFilter: ["class"] });
+  addEventListener("popstate", () => {
+    if ($("modal").classList.contains("on") && !(history.state && history.state.m)) close();
+  });
+  $("cw").addEventListener("click", e => {
+    if (e.target.closest(".cwx")) {
+      cw = null;
+      localStorage.removeItem(CWK);
+      memo();
+      drawCW();
+      return;
+    }
+    if (cw) openV(cw.id, cw.t);
+  });
+  drawCW();
+  $("mclose").addEventListener("click", close);
+  $("modal").addEventListener("click", e => {
+    if (e.target.id === "modal") close();
+  });
+  addEventListener("keydown", e => {
+    if (e.key !== "Escape") return;
+    if ($("modal").classList.contains("on")) {
+      close();
+      return;
+    }
+    const s = [...document.querySelectorAll(".sheet")].filter(x => !x.hidden).pop();
+    if (s) s.hidden = true;
+  });
+  $("cw").addEventListener("keydown", e => {
+    if (e.target === $("cw") && (e.key === "Enter" || e.key === " ")) {
+      e.preventDefault();
+      $("cw").click();
+    }
+  });
+  /* Cassetta dei suggerimenti: l'invio vero (zapSug) sta nel modulo Firebase in fondo. */
+  const sgMuro = () => {
+    if (!EMBED) return;
+    const S = new Set(),
+      L = girati(V)
+        .filter(v => v[5] === "mv" && !v[0].includes(":"))
+        .sort(piu)
+        .filter(v => !S.has(v[2]) && S.add(v[2]))
+        .slice(0, innerWidth < 700 ? 28 : 42);
+    $("sgw").innerHTML = L.map(
+      v => `<i><img alt="" loading="lazy" decoding="async" src="https://i.ytimg.com/vi/${v[0]}/mqdefault.jpg"></i>`
+    ).join("");
+  };
+  addEventListener("jerks-dati", () => setTimeout(sgMuro, 200), { once: true });
+  $("sgf").addEventListener("submit", e => {
+    e.preventDefault();
+    if (window.zapSug) window.zapSug();
+    else $("sgm").textContent = "Non c'è rete. Riprova tra poco.";
+  });
+  /* Droppino, la goccia assistente: sta in goccia.js e goccia.css e si carica a Home già pronta. Qui le si passano solo i dati. Parte SOLO dal tasto #gcon in Home. */
+  document.getElementById("gcon").addEventListener("click", () => {
+    if (!window.zapGoccia) window.DRPA = 1;
+  });
+  window.DRPX = {
+    CN: () => CNA,
+    V: () => V,
+    DV: () => DV,
+    VN: () => VN,
+    lava,
+    VA: () => VA,
+    RG: () => RG,
+    fav: () => fav,
+    dr: () => dr,
+    piu,
+    byId,
+    yt,
+    thumb,
+    conti,
+    esc,
+    girati,
+    primo,
+    enterDrop,
+    NODROP,
+    CUORE,
+    FUORI,
+    ind,
+    suona,
+    taste: () => taste,
+    azzeraGusti: () => {
+      taste = {};
+      salvaGusti();
+    },
+    alb: () => alb,
+    secs
+  };
+  {
+    const G = () => {
+      if (!V.length) {
+        setTimeout(G, 300);
+        return;
+      }
+      const l = document.createElement("link");
+      l.rel = "stylesheet";
+      l.href = "goccia.css?v=" + VER;
+      l.onload = () => {
+        const s = document.createElement("script");
+        s.src = "goccia.js?v=" + VER;
+        document.body.appendChild(s);
+      };
+      document.head.appendChild(l);
+    };
+    setTimeout(G, 900);
+  }
+}

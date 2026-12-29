@@ -1,0 +1,45 @@
+# Musica e concerti: due volte l'ora aggiunge i pezzi appena usciti sui canali ufficiali, rilegge i mi piace, toglie i video spariti
+# e rifà concerti.json da aggiorna/concerti.txt. Non serve nessuna chiave.
+# Il primo lancio dalle 15:14 in poi fa anche il giro totale: tutti i mi piace, le durate, i video che non si vedono più.
+# A mano: scheda Actions > "DRP si aggiorna da sola" > Run workflow. Per fermarla: stesso posto, "Disable workflow".
+name: DRP si aggiorna da sola
+on:
+  schedule:
+    - cron: "13,43 * * * *"   # lontano dall'ora esatta, quando GitHub è più in ritardo
+    - cron: "14 13,14 * * *"   # le 15:14 italiane, d'estate e d'inverno
+  workflow_dispatch:
+    inputs:
+      totale:
+        description: "Fai adesso il giro totale delle 15:14"
+        type: boolean
+        default: false
+  push:
+    branches: [main]
+    paths: ["aggiorna/**", "contenuti.json", ".github/workflows/aggiorna.yml"]
+permissions:
+  contents: write
+  pages: write
+  id-token: write   # per farsi riconoscere da Google
+concurrency:
+  group: aggiorna
+env:
+  GH_TOKEN: ${{ github.token }}
+  PUBBLICA: si
+  # Accesso di sola lettura a YouTube (aggiorna/ufficiale.py). Google riconosce solo questo file sul ramo main: rinominarlo lo spegne.
+  YT_ACCOUNT: drp-youtube@jerks-app.iam.gserviceaccount.com
+  YT_FORNITORE: projects/983334589149/locations/global/workloadIdentityPools/github-youtube/providers/drp-aggiorna
+  TOTALE_ADESSO: ${{ inputs.totale && 'si' || '' }}
+jobs:
+  aggiorna:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: main
+      - run: python3 -m venv /tmp/py && /tmp/py/bin/pip install -q pillow==12.0.0
+      - name: Musica nuova, mi piace e link da condividere
+        run: aggiorna/salva.sh "Link da condividere aggiornati" "/tmp/py/bin/python -B aggiorna/aggiorna.py" "/tmp/py/bin/python -B aggiorna/link.py"
+      - name: Concerti
+        if: always()   # uno sbaglio nella musica non deve fermare i concerti, e viceversa
+        run: aggiorna/salva.sh "Concerti aggiornati" "python3 -B aggiorna/concerti.py"

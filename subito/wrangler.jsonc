@@ -1,0 +1,10 @@
+// Servizio "drp-subito" su Cloudflare (piano gratuito): NON si aggiorna da solo, se subito.js cambia va ripubblicato (dash.cloudflare.com > drp-subito > Edit code).
+{
+  "name": "drp-subito",
+  "main": "subito.js",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  "preview_urls": false,
+  "observability": { "enabled": false }, // niente registro: passano codici utente
+  "kv_namespaces": [{ "binding": "KV", "id": "5a087e6bfad847e6875451434e895ca7" }]
+}

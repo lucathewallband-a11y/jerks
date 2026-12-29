@@ -1,0 +1,225 @@
+[
+ {
+  "id": "tha-supreme",
+  "cat": "Archivio storico",
+  "artista": "tha Supreme",
+  "titolo": "Quattro anni per dirci che sei luce",
+  "testo": "A diciotto anni hai fatto un disco che si leggeva come una password, e l'Italia intera l'ha imparata a memoria. L'ultimo album da solo, però, è del 2022, e noi qui ad aspettare come cretini. Adesso prometti l'8 gennaio, venti tracce, musica «piena di luce». Bene. Sono arrabbiato nero e sarò il primo ad ascoltarlo. Vedi tu se è un modo di voler bene.",
+  "foto": "uPeznfsvDW8",
+  "p": [
+   51.6,
+   50,
+   1
+  ],
+  "l": [
+   0,
+   50.0,
+   1.25
+  ],
+  "tinta": "#b18cff",
+  "notte": "#120a26",
+  "link": {
+   "id": "uPeznfsvDW8",
+   "titolo": "Dimmi Che C'è",
+   "con": "tha Supreme, Tedua",
+   "nota": "Di spalle, una chitarra e l'aureola accesa."
+  },
+  "da": "2022-09-30",
+  "fine": "2027-01-08",
+  "conta": "giorni dall'ultimo album da solo",
+  "luce": 1.3
+ },
+ {
+  "id": "calcutta",
+  "cat": "Archivio storico",
+  "artista": "Calcutta",
+  "titolo": "Scrivi per tutti tranne che per noi",
+  "testo": "Relax è uscito nell'ottobre 2023 e tu l'hai preso alla lettera. Da allora regali canzoni a mezza Italia: The Kolors, Bresh, Angelina Mango, adesso pure Lumiero a Sanremo. Belle, eh. A maggio hai cantato per Liberato e poi zitto di nuovo. Ma quella malinconia lì, con la tua voce, non la sa fare nessuno. Edoardo, alzati da quel prato. Una canzone. Una.",
+  "foto": "LD4KBWPuuFQ",
+  "p": [
+   43.6,
+   68.2,
+   1.7
+  ],
+  "l": [
+   0,
+   82.0,
+   1.6
+  ],
+  "tinta": "#dbe86a",
+  "notte": "#0a170b",
+  "link": {
+   "id": "LD4KBWPuuFQ",
+   "titolo": "Sorriso",
+   "con": "Calcutta",
+   "nota": "Il prato è questo. Guardalo fino in fondo."
+  },
+  "da": "2023-10-20",
+  "conta": "giorni dall'ultimo disco",
+  "luce": 1.25
+ },
+ {
+  "id": "psicologi",
+  "cat": "Archivio storico",
+  "artista": "Psicologi",
+  "titolo": "La seduta non era finita",
+  "testo": "Avevate diciotto anni e «2001» era l'anno di nascita, mica un titolo. Dicevate le cose che gli altri si vergognavano di dire. Poi DIY, novembre 2024, e il silenzio. Oggi uno pubblica da Parigi, l'altro ha fatto uscire s.martino, e sul duo Kvneki risponde: «È solo un momento di pausa». Lunga, la pausa. Da soli siete bravi. In due eravate una generazione.",
+  "foto": "cS54fbS9rI8",
+  "p": [
+   68.6,
+   0,
+   1.25
+  ],
+  "l": [
+   50.0,
+   1.9,
+   1.37
+  ],
+  "tinta": "#ff9447",
+  "notte": "#1c0b0d",
+  "link": {
+   "id": "cS54fbS9rI8",
+   "titolo": "2001",
+   "con": "Psicologi",
+   "nota": "Dove è cominciato tutto, sul sedile di un autobus."
+  },
+  "da": "2024-11-28",
+  "conta": "giorni dall'ultimo disco insieme"
+ },
+ {
+  "id": "tripolare",
+  "cat": "Archivio storico",
+  "artista": "Tripolare",
+  "titolo": "La vacanza è finita, torna",
+  "testo": "Hai chiamato il disco LA VACANZA e poi ci sei rimasto. Undici tracce, mezz'ora, nemmeno un riempitivo: con te c'erano SANO, Ariete, Tredici Pietro. Poi due remix ad agosto 2025, il tour, e il telefono staccato. Napoli sforna talenti ogni settimana, ma uno che suona così storto e così dolce no. Le ferie, di solito, durano due settimane. Gabriele, timbra.",
+  "foto": "OWmVICdYyXw",
+  "p": [
+   70.0,
+   88.3,
+   1.15
+  ],
+  "l": [
+   0,
+   10.0,
+   1.25
+  ],
+  "tinta": "#a8f0c2",
+  "notte": "#06140e",
+  "link": {
+   "id": "OWmVICdYyXw",
+   "titolo": "Skifo",
+   "con": "Tripolare",
+   "nota": "Un bosco, un ragazzo e una canzone storta."
+  },
+  "da": "2025-08-29",
+  "conta": "giorni dall'ultima uscita"
+ },
+ {
+  "id": "miria",
+  "cat": "Recensioni",
+  "artista": "22simba",
+  "titolo": "Le radici, prima dei rami",
+  "testo": "Ci vuole coraggio a mettere un albero in copertina e poi andare davvero a cercarne le radici. 22simba lo fa in diciotto tracce: i soldi, la nonna che dà il titolo al disco, la provincia. Non recita la conversione, si tiene addosso il dubbio e lo scrive più a fuoco che mai. Due settimane al primo posto, disco d'oro: ogni tanto la classifica ha buon orecchio.",
+  "foto": "FAY3N2Kz1TI",
+  "p": [
+   59.6,
+   50,
+   1
+  ],
+  "l": [
+   50.0,
+   87.8,
+   1.36
+  ],
+  "tinta": "#ff9a6b",
+  "notte": "#1c0d0b",
+  "link": {
+   "id": "FAY3N2Kz1TI",
+   "titolo": "Miria",
+   "con": "22simba",
+   "nota": "L'albero, quello vero."
+  },
+  "opera": "Miria, album"
+ },
+ {
+  "id": "million-dollar-babe",
+  "cat": "Recensioni",
+  "artista": "ANNA",
+  "titolo": "La corona della misura giusta",
+  "testo": "Al secondo album di solito si trema, e ANNA si è presentata vestita da un milione di dollari. Quattordici tracce, spesso brevissime: entrano, lasciano il segno, chiudono la porta prima che qualcuno guardi l'orologio. Poi arriva «Veleno», l'ultima, dove l'armatura si apre di un dito e s'intravede una persona. La corona c'era già, adesso è della misura giusta.",
+  "foto": "oi-E8d31JeA",
+  "p": [
+   62.1,
+   0,
+   1.1
+  ],
+  "l": [
+   47.8,
+   1.1,
+   1.29
+  ],
+  "tinta": "#ffc64a",
+  "notte": "#17100f",
+  "link": {
+   "id": "oi-E8d31JeA",
+   "titolo": "White Girl Wasted",
+   "con": "ANNA",
+   "nota": "Una ANNA non bastava, qui sono tre."
+  },
+  "opera": "Million Dollar Babe, album"
+ },
+ {
+  "id": "tutta-vita-live",
+  "cat": "Recensioni",
+  "artista": "Olly",
+  "titolo": "Novantamila per tornare a casa",
+  "testo": "Al Ferraris non si suonava da ventidue anni, e a riaccenderlo è stato un ragazzo di Genova, per tre sere, davanti a novantamila persone. Olly non insegue la serata perfetta, insegue quella autentica, che è più rara, e la trova. Tutto è un po' esagerato, come nelle feste a casa propria, e in mezzo c'è Tenco, cantato soltanto con rispetto, nella sua Genova.",
+  "foto": "a987b3VIDus",
+  "p": [
+   24.4,
+   50,
+   1
+  ],
+  "l": [
+   0.2,
+   99.8,
+   1.15
+  ],
+  "tinta": "#6fe3ea",
+  "notte": "#04161a",
+  "link": {
+   "id": "9W7DITke4vw",
+   "titolo": "Tre sere al Ferraris",
+   "con": "Olly",
+   "nota": "Da Genova, senza trucco."
+  },
+  "opera": "Tutta vita, Live"
+ },
+ {
+  "id": "ultimo-tor-vergata",
+  "cat": "Recensioni",
+  "artista": "Ultimo",
+  "titolo": "La favola era vera",
+  "testo": "Duecentocinquantamila persone, il record italiano per un concerto a pagamento, e una passerella a forma di infinito. Eppure il momento più grande è il più piccolo: un pianoforte e una voce. Poi sui maxischermi passa una diretta del 2017 con settecento spettatori, e il conto della strada fatta si fa da solo. I sogni appesi, quella notte, li ha staccati dal chiodo.",
+  "foto": "j_S6CbZVuj4",
+  "p": [
+   62.8,
+   50,
+   1
+  ],
+  "l": [
+   50,
+   50,
+   1
+  ],
+  "tinta": "#ff7a66",
+  "notte": "#1b0706",
+  "link": {
+   "id": "j_S6CbZVuj4",
+   "titolo": "Quando dorme la città",
+   "con": "Ultimo",
+   "nota": "Un pezzo di quella notte."
+  },
+  "opera": "Tor Vergata, 4 luglio 2026"
+ }
+]
