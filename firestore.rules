@@ -283,6 +283,28 @@ service cloud.firestore {
         && getAfter(/databases/$(database)/documents/ritmo/$(request.auth.uid)).data.c == id
         && getAfter(/databases/$(database)/documents/ritmo/$(request.auth.uid)).data.t == request.time;
       allow delete: if capo() || mio(resource.data.u);
+      // h = quanti cuori: cambia di uno, e solo insieme al cuore di chi lo mette o lo toglie
+      function cuore() { return /databases/$(database)/documents/cuori/$(id + '_' + request.auth.uid); }
+      allow update: if dentro() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['h'])
+        && (request.resource.data.h == resource.data.get('h', 0) + 1 ? !exists(cuore()) && existsAfter(cuore())
+          : request.resource.data.h == resource.data.get('h', 0) - 1 && exists(cuore()) && !existsAfter(cuore()));
+    }
+
+    // Cuori ai commenti: uno a testa, id = COMMENTO_UTENTE. Ognuno legge solo i suoi; gli altri vedono solo il numero, h dentro al commento.
+    match /cuori/{id} {
+      function commento(c) { return /databases/$(database)/documents/commenti/$(c); }
+      allow read: if dentro() && resource.data.u == request.auth.uid;
+      allow create: if mio(request.resource.data.u)
+        && request.resource.data.keys().hasOnly(['u', 'c', 'k', 't']) && request.resource.data.t == request.time
+        && request.resource.data.c is string && request.resource.data.c.matches('[0-9]{13}-[a-z0-9]{8}')
+        && id == request.resource.data.c + '_' + request.auth.uid
+        && exists(/databases/$(database)/documents/profiles/$(request.auth.uid))
+        && request.resource.data.k == get(commento(request.resource.data.c)).data.k
+        && !exists(/databases/$(database)/documents/blocchi/$(get(commento(request.resource.data.c)).data.u + '_' + request.auth.uid))
+        && getAfter(commento(request.resource.data.c)).data.h == get(commento(request.resource.data.c)).data.get('h', 0) + 1;
+      // si toglie insieme al numero; se il commento non c'è più, si toglie e basta
+      allow delete: if mio(resource.data.u) && (!exists(commento(resource.data.c))
+        || getAfter(commento(resource.data.c)).data.h == get(commento(resource.data.c)).data.get('h', 0) - 1);
     }
 
     // Freno dei commenti: si scrive insieme a ogni commento (c = il suo id). Uno ogni 5 secondi, al massimo 100 al giorno

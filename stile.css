@@ -9411,6 +9411,40 @@ b.von {
   color: var(--cu);
   font: 650 13px Archivo, system-ui, sans-serif;
 }
+.cmcu {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 40px;
+  font-variant-numeric: tabular-nums;
+}
+.cmcu svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+.cmg .cmcu.on {
+  color: var(--y);
+}
+.cmcu.on svg {
+  fill: currentColor;
+}
+.cmp {
+  margin: -10px -8px -10px auto;
+  min-width: 40px;
+  min-height: 40px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--cu);
+  font:
+    700 18px/1 Archivo,
+    system-ui,
+    sans-serif;
+}
 .cma2 {
   min-height: 44px;
   font-size: 14px;

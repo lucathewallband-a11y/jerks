@@ -91,6 +91,34 @@ window.DRPC = (() => {
     });
     if (k === dropK) $("zcn").textContent = n;
   };
+  /* il cuore col numero di cuori ricevuti: d.h quanti, d.m se c'è il mio. Cambia subito, e torna indietro se non parte */ const cuore =
+    d => {
+      const b = el("button", "cmcu"),
+        n = el("span"),
+        mostra = () => {
+          n.textContent = d.h > 0 ? d.h.toLocaleString("it-IT") : "";
+          b.classList.toggle("on", !!d.m);
+          b.setAttribute("aria-pressed", String(!!d.m));
+          b.setAttribute("aria-label", "Mi piace, " + (d.h === 1 ? "1 cuore" : (d.h || 0) + " cuori"));
+        },
+        gira = () => {
+          d.m = !d.m;
+          d.h = Math.max(0, (d.h || 0) + (d.m ? 1 : -1));
+          mostra();
+        };
+      b.innerHTML =
+        '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5S3.5 15.6 3.5 9.4A4.6 4.6 0 0 1 12 7a4.6 4.6 0 0 1 8.5 2.4C20.5 15.6 12 20.5 12 20.5z"/></svg>';
+      b.append(n);
+      mostra();
+      b.addEventListener("click", async () => {
+        if (d.occ) return;
+        d.occ = true;
+        gira();
+        if (!(await C().cuore(d, d.m))) gira();
+        d.occ = false;
+      });
+      return b;
+    };
   const riga = (box, d, sotto) => {
     const k = box.dataset.k,
       r = el("div", "cmc"),
@@ -119,17 +147,26 @@ window.DRPC = (() => {
       risposta(box);
       box.querySelector("textarea").focus();
     });
-    g.append(ri);
-    if (mio || C().capo())
-      g.append(
-        due(el("button", "", "Togli"), "Tocca ancora per toglierlo", async () => {
+    g.append(ri, cuore(d));
+    /* togliere si può, ma dietro ai tre puntini: il posto in vista è del cuore (Luca, 29 dic 2026) */ if (mio || C().capo()) {
+      const m = el("button", "cmp", "⋯"),
+        tg = due(el("button", "", "Togli"), "Tocca ancora per toglierlo", async () => {
           if (!(await C().togli(d.id))) return false;
           if (CA[k]) CA[k].L = CA[k].L.filter(x => x.id !== d.id);
           disegna(k);
           diaryQ = 0;
           return true;
-        })
-      );
+        });
+      tg.hidden = true;
+      m.setAttribute("aria-label", "Altro");
+      m.setAttribute("aria-expanded", "false");
+      m.addEventListener("click", () => {
+        tg.hidden = !tg.hidden;
+        m.setAttribute("aria-expanded", String(!tg.hidden));
+      });
+      h.append(m);
+      g.append(tg);
+    }
     if (!mio)
       g.append(
         due(el("button", "", "Segnala"), "Tocca ancora per segnalarlo", async b => {
