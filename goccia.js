@@ -1,5 +1,5 @@
 /* Droppino, la goccia assistente. Fino al 28 dic 2026 si chiamava Drop: il nome nuovo l'ha scelto Luca (idea di Luca, 25 dic 2026: "a forma di goccia, stile graffetta, che ti aiuta a esplorare l'app"; poi: "fallo un figo").
-   Non è un'intelligenza artificiale: capisce parole chiave e nomi (anche scritti male) e risponde coi dati dell'app. Quello
+   Le risposte aperte su DRP e sulla musica sono scritte in sapere.js (Luca e Claude, 29 dic 2026); per il resto capisce parole chiave e nomi (anche scritti male) e risponde coi dati dell'app. Quello
    che gli dici resta sul telefono; se sei entrato lo tiene anche il tuo account, e lo leggi solo tu (28 dic 2026: Luca lo vuole "forte proprio" nei suggerimenti). Gli elenchi di video sono sempre per numero di mi piace (regola di Luca) e i
    numeri dei contenuti non si dicono mai. L'app le passa i dati con window.DRPX, in fondo a app.js. */
 (() => {
@@ -217,7 +217,7 @@
       f.id = "gcf";
       f.setAttribute("role", "dialog");
       f.setAttribute("aria-label", "Droppino");
-      f.innerHTML = `<button type="button" id="gco"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M12 3v9M6.600 6.800a8 8 0 1 0 10.800 0" fill="none" stroke="currentColor" stroke-width="2.600" stroke-linecap="round"/></svg>Spegni</button><button type="button" id="gcx" aria-label="Chiudi"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.600" stroke-linecap="round"/></svg></button><div id="gcp" aria-hidden="true"></div><p id="gct" aria-live="polite"></p><div id="gcl"></div><div id="gcc"></div><form id="gcm"><input id="gcq" maxlength="120" autocomplete="off" enterkeyhint="send" placeholder="Chiedi a Droppino" aria-label="Chiedi a Droppino"><button type="submit" aria-label="Manda"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M12 19V5M5.500 11.500L12 5l6.500 6.500" fill="none" stroke="currentColor" stroke-width="2.800" stroke-linecap="round" stroke-linejoin="round"/></svg></button></form>`;
+      f.innerHTML = `<button type="button" id="gco"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M12 3v9M6.600 6.800a8 8 0 1 0 10.800 0" fill="none" stroke="currentColor" stroke-width="2.600" stroke-linecap="round"/></svg>Spegni</button><button type="button" id="gcx" aria-label="Chiudi"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.600" stroke-linecap="round"/></svg></button><div id="gcp" aria-hidden="true"></div><p id="gct" aria-live="polite"></p><div id="gcl"></div><div id="gcc"></div><form id="gcm"><input id="gcq" maxlength="200" autocomplete="off" enterkeyhint="send" placeholder="Chiedi a Droppino" aria-label="Chiedi a Droppino"><button type="submit" aria-label="Manda"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M12 19V5M5.500 11.500L12 5l6.500 6.500" fill="none" stroke="currentColor" stroke-width="2.800" stroke-linecap="round" stroke-linejoin="round"/></svg></button></form>`;
       gc.prepend(f);
       f.querySelector("#gcx").addEventListener("click", chiudi);
       f.querySelector("#gco").addEventListener("click", () => congeda());
@@ -514,7 +514,7 @@
     [/quant[ie] (video|pezzi|canzoni|contenuti|artisti)/, () => ({ t: "Abbastanza da farti fare tardi stasera.", u: "felice" })],
     [
       /chi (ha (fatto|creato|inventato)|ti ha)|di chi e (l app|drp)|chi c e dietro/,
-      () => ({ t: "Luca. Io sono caduto qui dentro e ci sono rimasto." })
+      () => ({ t: "Luca. DRP è casa sua: idea sua, gusto suo. Io do una mano col cappuccio." })
     ],
     [
       /(cos e|cosa e|che cos e|a cosa serve|come funziona) (drp|drop|quest app|l app|questa app|qui)|come funziona$|che musica c e|cosa c e qui/,
@@ -530,7 +530,7 @@
   const CHIAC = [
     [
       /sei (una |un )?(vera )?(ai|ia|intelligenza|robot|bot|chatgpt|umana|vera)|intelligenza artificiale/,
-      () => ({ t: "Sono una goccia. Conosco DRP a memoria, ma non sono una vera intelligenza artificiale. Per ora." })
+      () => ({ t: "Un programma col cappuccio. Come parlo e cosa so di DRP l'hanno scritto Luca e Claude. Se una cosa non la so, te lo dico." })
     ],
     [/graffett|clippy|\bword\b/, () => ({ t: "La graffetta? Una leggenda. Io però ho il cappuccio.", u: "felice" })],
     [
@@ -1462,7 +1462,20 @@
     }
     return n;
   };
+  /* una voce di sapere.js diventa una risposta */
+  let ulSa = null;
+  const tasti = b =>
+    (b || []).map(([t, a], i) => [t, a === "#drop" ? () => dentro("#drop") : a[0] === "#" ? () => vai(a) : a, i ? 1 : 0]);
+  const sapere = v => {
+    ulSa = v;
+    const r = { t: Array.isArray(v[1]) ? scegli(v[1]) : v[1], b: tasti(v[2]) };
+    if (v[4]) r.v = (trova(leggi(v[4])).v || []).slice(0, 6);
+    if (/gold card|gold drop/.test(v[0])) r.look = "oro";
+    if (v[3]) r.b.push(["Dimmi di più", "dimmi di più", 1]);
+    return r;
+  };
   const rispondi = (t0, daTasto) => {
+    t0 = String(t0).replace(/\bquest['’]/gi, "questa ");
     const n = chiama(
       nz(t0)
         .replace(/^(chi|cosa|cos) e droppino$/, "chi sei")
@@ -1504,6 +1517,21 @@
       const g = gustiDetti(n);
       if (g) return con(g);
     }
+    /* domande aperte: le risposte le hanno scritte Luca e Claude in sapere.js */
+    if (/^(e )?(perche|come mai|cioe|in che senso|spiegati( meglio)?|dimmi di piu|e quindi|tipo|racconta|continua)( mai| no)?$/.test(n) && ulSa) {
+      const v = ulSa;
+      ulSa = null;
+      return v[3] ? con({ t: v[3], b: tasti(v[2]) }) : con({ t: "Più di così non lo so, e non mi invento le cose. Chiedimi altro.", u: "boh", b: tasti(v[2]) });
+    }
+    ulSa = null;
+    const sa = daTasto ? null : window.DRPS && DRPS.cerca(t0);
+    const domanda = /\b(perche|come|cosa|cos|quando|quant\w+|qual|quale|differenza|secondo te|pensi|posso|si puo|chi (ha|e|sono|vi|ti|vince|legge|vede|decide|sceglie|paga|puo|c e))\b/.test(n);
+    if (
+      sa &&
+      sa.s >= (sa.n < 2 ? 0.95 : domanda ? 0.66 : 0.74) &&
+      !/^(fai schifo|che fai|che musica c e|chi e il piu forte|pop punk|nuove proposte|come funziona (l app|drp))$/.test(n) &&
+      (domanda || sa.s >= 0.95 || !POSTI.some(([r]) => r.test(n)))
+    ) return con(sapere(sa.v));
     if (/^(vattene|vai via|sparisci|nasconditi|sciò|scio|basta|chiudi|levati|togliti|lasciami)/.test(n))
       return { t: "A posto. Se ti servo, mi riaccendi in Home.", u: "boh", via: 1 };
     if (/^(altr[io]|ancora|altre|di piu|un altr[oa])$/.test(n)) {
@@ -1763,6 +1791,7 @@
     }
     for (const L of [COME.slice(2), CHIAC.slice(4)]) for (const [r, f] of L) if (r.test(n)) return con(f());
     if (/testo|parole|lyrics|accordi/.test(n)) return con({ t: "I testi non li ho. Io la musica la guardo.", u: "boh" });
+    if (sa && sa.n > 1 && sa.s >= 0.55) return con(sapere(sa.v));
     /* tutto il resto: come la ricerca dell'app, poi i titoli scritti male */
     const W = core.split(" ").filter(Boolean);
     if (W.length && core.length > 2) {
@@ -1773,6 +1802,10 @@
       if (!L.length && core.length > 4) L = T.filter(v => quasi(core, nz(v[1])));
       if (L.length) return con(elenco("Forse cerchi questo.", L));
     }
+    if (sa && sa.s >= (domanda ? 0.4 : 0.45)) return con(sapere(sa.v));
+    /* domanda vera ma fuori portata: lo dice, invece di buttare lì una canzone */
+    if (/^(chi|cosa|come|quando|dove|perche|quanto|quale|qual|secondo te|e vero)\b/.test(n))
+      return con({ t: scegli(["Questa non la so, e non mi invento le cose. Su DRP e la musica che c'è dentro però chiedimi tutto.", "Bella domanda, risposta che non ho. Se riguarda DRP prova a dirmela in un altro modo."]), u: "boh", b: BASE() });
     return con({
       t: scegli([
         "Non ce l'ho, o non l'ho capita. Dimmi un artista, un titolo o un umore.",
