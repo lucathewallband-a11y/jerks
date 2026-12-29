@@ -2486,16 +2486,18 @@
     b.setAttribute("href", h);
     $("mgp").classList.add("art");
   };
+  const mgBozza = () => {
+    if (mgB) return;
+    try {
+      mgB = { ...mgVuoto(), ...JSON.parse(localStorage.getItem("jerks-art") || "{}") };
+    } catch (_) {
+      mgB = mgVuoto();
+    }
+  };
   const mgScrivi = () => {
     const B = $("mgbox");
     mgTesta("← Magazine", "#magazine");
-    if (!mgB) {
-      try {
-        mgB = { ...mgVuoto(), ...JSON.parse(localStorage.getItem("jerks-art") || "{}") };
-      } catch (_) {
-        mgB = mgVuoto();
-      }
-    }
+    mgBozza();
     B.innerHTML = `<div class="mgy"><h1>Invia il tuo articolo</h1><div class="mgyc"><div class="mgc"><span class="mgi"></span><div class="mgb"><span class="mgf mgn"></span><h3></h3></div></div></div><form class="mgyf" novalidate><label>Il video dell'artista<input name="l" inputmode="url" autocomplete="off" placeholder="Incolla il link di YouTube"></label><div class="mgyt" hidden><label>Sposta la foto<input type="range" name="p" min="0" max="100"></label><label>Avvicina<input type="range" name="z" min="100" max="220"></label></div><fieldset><legend>Il colore</legend>${MGT.map((t, i) => `<button type="button" data-c="${i}" style="--t:${t[0]}" aria-label="Colore ${i + 1}"></button>`).join("")}</fieldset><label>Artista<input name="a" maxlength="30" autocomplete="off" autocapitalize="words" placeholder="Di chi parli?"></label><label>Titolo<input name="i" maxlength="50" autocomplete="off" placeholder="Una frase che resta"></label><label>Il tuo articolo<textarea name="x" maxlength="${MGX}" rows="7" placeholder="Di' quello che pensi. Hai ${MGX} caratteri."></textarea></label><p class="mgd"><b></b><span>caratteri ancora tuoi</span></p><p class="mgym" role="status"></p><button class="btn mgyb" type="submit">Manda in redazione</button><div class="mgye" hidden><button class="btn mgyb" type="button">Entra con Google</button><small>Serve per firmare l'articolo col tuo nickname. Entrando confermi di avere almeno 14 anni e di aver letto la <a href="privacy.html">privacy</a>.</small></div></form><div class="mgyo"></div></div>`;
     const F = B.querySelector("form"),
       E = F.elements,
@@ -2557,7 +2559,7 @@
       const t = {
         ...mgB,
         a: mgB.a.trim().replace(/\s+/g, " "),
-        i: mgB.i.trim().replace(/\s+/g, " "),
+        i: mgB.i.trim().replace(/\s+/g, " ").replace(/:$/, ""),
         x: mgB.x.trim().replace(/\s*\n\s*/g, " ")
       };
       const manca = !t.v
@@ -3378,7 +3380,7 @@
     })
     .catch(() => {});
   /* Contest e giveaway (Luca, 29 dic 2026): contest.json = [{id, tipo "giveaway" o "contest", titolo, premio, testo, come:[passi], inizio "AAAA-MM-GG",
-     giorni (se manca 20), link e tasto = dove si partecipa, regole:[righe], vincitore = da scrivere quando c'è}]. Compare il giorno d'inizio, si chiude da solo a
+     giorni (se manca 20), link e tasto = dove si partecipa, regole:[righe], regolamento = pagina col testo intero, vincitore = da scrivere quando c'è}]. Compare il giorno d'inizio, si chiude da solo a
      mezzanotte (ora italiana) dell'ultimo giorno e resta altri 14 giorni come chiuso. Prima di metterne uno: le regole sui premi sono nel README. */
   const CTG = 864e5,
     ctNotte = (g, piu) => {
@@ -3401,8 +3403,8 @@
     return `<article class="ctc${via ? " via" : ""}"><p class="ctt">${via ? "Chiuso" : `Ancora <b>${ctManca(c.al - Date.now())}</b>`}</p><h3>${esc(c.titolo)}</h3>${c.premio ? `<p class="ctx"><small>In palio</small>${esc(c.premio)}</p>` : ""}${
       via
         ? `<p>${c.vincitore ? `Ha vinto <b>${esc(c.vincitore)}</b>.` : "Stiamo scegliendo chi vince."}</p>`
-        : `${c.testo ? `<p>${esc(c.testo)}</p>` : ""}${(c.come || []).length ? `<ol>${c.come.map(x => `<li>${esc(x)}</li>`).join("")}</ol>` : ""}${link ? `<a class="btn full" href="${esc(link)}"${link[0] === "#" ? "" : ' target="_blank" rel="noopener"'}>${esc(c.tasto || "Partecipa")}</a>` : ""}<p class="ctf">Si chiude il ${ult.getDate()} ${MESI[ult.getMonth()]} a mezzanotte.</p>`
-    }${(c.regole || []).length ? `<details><summary>Regole</summary><ul>${c.regole.map(x => `<li>${esc(x)}</li>`).join("")}</ul></details>` : ""}</article>`;
+        : `${c.testo ? `<p>${esc(c.testo)}</p>` : ""}${(c.come || []).length ? `<ol>${c.come.map(x => `<li>${esc(x)}</li>`).join("")}</ol>` : ""}${link ? `<a class="btn full" data-ct="${esc(c.titolo)}" href="${esc(link)}"${link[0] === "#" ? "" : ' target="_blank" rel="noopener"'}>${esc(c.tasto || "Partecipa")}</a>` : ""}<p class="ctf">Si chiude il ${ult.getDate()} ${MESI[ult.getMonth()]} a mezzanotte.</p>`
+    }${(c.regole || []).length ? `<details><summary>Regole</summary><ul>${c.regole.map(x => `<li>${esc(x)}</li>`).join("")}</ul></details>` : ""}${/^[\w-]+\.html$/.test(c.regolamento || "") ? `<a class="ctr" href="${c.regolamento}">Regolamento completo ›</a>` : ""}</article>`;
   };
   const ctDraw = () => {
     const o = Date.now(),
@@ -3435,6 +3437,16 @@
         });
   };
   ctDraw();
+  /* Dal contest si va a scrivere col titolo già cominciato: così in Redazione si riconosce chi partecipa. Una bozza col suo titolo non si tocca. */
+  $("ctbox").addEventListener("click", e => {
+    const b = e.target.closest('[data-ct][href="#magazine/invia"]');
+    if (!b) return;
+    mgBozza();
+    if (!mgB.i.trim()) {
+      mgB.i = b.dataset.ct + ": ";
+      mgSalva();
+    }
+  });
   setInterval(() => CT.length && !document.hidden && ctDraw(), 2e4);
   dati("contest")
     .then(L => {
