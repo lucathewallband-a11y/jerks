@@ -3125,6 +3125,73 @@
       V.length ? cnDraw() : addEventListener("jerks-dati", cnDraw, { once: true });
     })
     .catch(() => {});
+  /* Contest e giveaway (Luca, 29 dic 2026): contest.json = [{id, tipo "giveaway" o "contest", titolo, premio, testo, come:[passi], inizio "AAAA-MM-GG",
+     giorni (se manca 20), link e tasto = dove si partecipa, regole:[righe], vincitore = da scrivere quando c'è}]. Compare il giorno d'inizio, si chiude da solo a
+     mezzanotte (ora italiana) dell'ultimo giorno e resta altri 14 giorni come chiuso. Prima di metterne uno: le regole sui premi sono nel README. */
+  const CTG = 864e5,
+    ctNotte = (g, piu) => {
+      const u = Date.UTC(+g.slice(0, 4), +g.slice(5, 7) - 1, +g.slice(8, 10) + piu);
+      return u - 36e5 * new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/Rome", hour: "2-digit", hourCycle: "h23" }).format(u);
+    },
+    ctManca = ms => {
+      const m = Math.max(1, Math.ceil(ms / 6e4)),
+        g = Math.floor(m / 1440),
+        o = Math.floor((m % 1440) / 60),
+        u = (n, a, b) => n + " " + (n === 1 ? a : b);
+      return g ? u(g, "giorno", "giorni") + (o ? " e " + u(o, "ora", "ore") : "") : o ? u(o, "ora", "ore") + (m % 60 ? " e " + (m % 60) + " min" : "") : m + " min";
+    };
+  let CT = [],
+    ctOra = "";
+  const ctUno = c => {
+    const via = Date.now() >= c.al,
+      link = /^(https:\/\/|#[a-z])/.test(c.link || "") ? c.link : "",
+      ult = new Date(c.al - 36e5 * 12);
+    return `<article class="ctc${via ? " via" : ""}"><p class="ctt">${via ? "Chiuso" : `Ancora <b>${ctManca(c.al - Date.now())}</b>`}</p><h3>${esc(c.titolo)}</h3>${c.premio ? `<p class="ctx"><small>In palio</small>${esc(c.premio)}</p>` : ""}${
+      via
+        ? `<p>${c.vincitore ? `Ha vinto <b>${esc(c.vincitore)}</b>.` : "Stiamo scegliendo chi vince."}</p>`
+        : `${c.testo ? `<p>${esc(c.testo)}</p>` : ""}${(c.come || []).length ? `<ol>${c.come.map(x => `<li>${esc(x)}</li>`).join("")}</ol>` : ""}${link ? `<a class="btn full" href="${esc(link)}"${link[0] === "#" ? "" : ' target="_blank" rel="noopener"'}>${esc(c.tasto || "Partecipa")}</a>` : ""}<p class="ctf">Si chiude il ${ult.getDate()} ${MESI[ult.getMonth()]} a mezzanotte.</p>`
+    }${(c.regole || []).length ? `<details><summary>Regole</summary><ul>${c.regole.map(x => `<li>${esc(x)}</li>`).join("")}</ul></details>` : ""}</article>`;
+  };
+  const ctDraw = () => {
+    const o = Date.now(),
+      L = CT.filter(c => o >= c.dal && o < c.al + 14 * CTG).sort((a, b) => (o >= a.al) - (o >= b.al) || a.al - b.al),
+      A = L.filter(c => o < c.al),
+      /* si riscrive solo se è cambiato qualcosa: così le regole aperte restano aperte */
+      k = JSON.stringify(L.map(c => [c.id, o < c.al]));
+    const r = $("cts");
+    r.classList.toggle("on", !!A.length);
+    r.innerHTML = A.length
+      ? `<b>${esc(A[0].titolo)}</b><span>${A.length > 1 ? A.length + " attivi" : ctManca(A[0].al - o)}</span>`
+      : "<b>Contest e giveaway</b><span>Nessuno attivo</span>";
+    if (k !== ctOra || !$("ctbox").firstChild) {
+      ctOra = k;
+      $("ctbox").innerHTML = [
+        ["giveaway", "Giveaway", "Nessun giveaway attivo"],
+        ["contest", "Contest", "Nessun contest attivo"]
+      ]
+        .map(([t, n, vuoto]) => {
+          const M = L.filter(c => c.tipo === t);
+          return `<section><h2>${n}</h2>${M.some(c => o < c.al) ? "" : `<p class="ctv">${vuoto}</p>`}${M.map(ctUno).join("")}</section>`;
+        })
+        .join("");
+    } else
+      $("ctbox")
+        .querySelectorAll(".ctc:not(.via) .ctt b")
+        .forEach((b, i) => {
+          const c = [...A.filter(c => c.tipo === "giveaway"), ...A.filter(c => c.tipo === "contest")][i];
+          if (c) b.textContent = ctManca(c.al - o);
+        });
+  };
+  ctDraw();
+  setInterval(() => CT.length && !document.hidden && ctDraw(), 2e4);
+  dati("contest")
+    .then(L => {
+      CT = (Array.isArray(L) ? L : [])
+        .filter(c => c && c.id && c.titolo && /^(giveaway|contest)$/.test(c.tipo) && /^\d{4}-\d\d-\d\d$/.test(c.inizio))
+        .map(c => ({ ...c, dal: ctNotte(c.inizio, 0), al: ctNotte(c.inizio, c.giorni || 20) }));
+      ctDraw();
+    })
+    .catch(() => {});
   dati("registi")
     .then(L => {
       RG = Array.isArray(L) ? L : [];
@@ -3275,6 +3342,11 @@
       }
     }
     {
+      const ct = h === "#contest";
+      if (ct && !$("ctp").classList.contains("on")) $("ctp").scrollTop = 0;
+      $("ctp").classList.toggle("on", ct);
+    }
+    {
       const sp = h === "#sponsor";
       if (sp && !$("spn").classList.contains("on")) $("spn").scrollTop = 0;
       $("spn").classList.toggle("on", sp);
@@ -3355,6 +3427,7 @@
         h.startsWith("#s-") ||
         h === "#cerca" ||
         h === "#sponsor" ||
+        h === "#contest" ||
         h === "#negozio" ||
         h.startsWith("#magazine") ||
         h.startsWith("#concerti") ||
@@ -3373,6 +3446,7 @@
         h.startsWith("#s-") ||
         h === "#negozio" ||
         h === "#sponsor" ||
+        h === "#contest" ||
         h.startsWith("#magazine") ||
         h.startsWith("#concerti") ||
         h === "#registi" ||

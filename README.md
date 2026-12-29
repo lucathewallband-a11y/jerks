@@ -82,6 +82,7 @@ I pesi sono tutti in cima a [`gusti.js`](gusti.js), in `PESI`. L'ispirazione è 
 | `contenuti.json` | Tutti i video (`uscita` decide quando scadono) |
 | `mipiace.json` | Mi piace e visualizzazioni: danno l'ordine alle file |
 | `catalogo.json` | I due file sopra messi per colonne: è quello che scarica l'app e pesa quasi la metà. Lo rifà `versione.py`, mai a mano |
+| `contest.json` | Contest e giveaway (pagina `#contest`). `[]` = nessuno attivo. Campi scritti in `app.js`, sopra a `ctNotte` |
 | `concerti.json`, `v/` | Generati dai workflow, non modificarli a mano |
 | altri `.json` | Sezioni curate a mano: registi, magazine, Under 30, trap, shop... |
 | `aggiorna/` | Gli script dei workflow |
@@ -99,6 +100,7 @@ I pesi sono tutti in cima a [`gusti.js`](gusti.js), in `PESI`. L'ispirazione è 
 ## Regole da sapere prima di modificare
 
 - **Versione:** dopo ogni modifica all'app (codice o `.json`) lanciare `python3 -B aggiorna/versione.py`, altrimenti chi ha già l'app resta alla versione vecchia. I workflow lo fanno da soli.
+- **Contest con un premio che vale soldi:** mai senza controllo. In Italia può farli solo chi è iscritto al Registro delle imprese (DPR 430/2001 e FAQ 3 del Ministero), con comunicazione, cauzione e notaio; i buoni TicketOne in un contest vogliono un accordo scritto con TicketOne. Mai premi per chi guarda, mette mi piace o si iscrive su YouTube.
 - **`main` si muove da solo:** ripartire sempre dall'ultima versione.
 - **Provarla sul computer:** `python3 -m http.server` nella cartella, poi http://localhost:8000
 - **YouTube:** solo player ufficiale, feed pubblici, oembed e Data API. Niente lettura automatica delle pagine.
