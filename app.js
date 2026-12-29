@@ -184,14 +184,23 @@
         "|"
       )
     ),
-    nomeP = s =>
+    /* Gli stessi nomi passano di qui migliaia di volte all'apertura: si calcolano una volta sola */ ricorda = f => {
+      const m = new Map();
+      return s => {
+        let r = m.get(s);
+        if (r === undefined) m.set(s, (r = f(s)));
+        return r;
+      };
+    },
+    nomeP = ricorda(s =>
       s
         .toLowerCase()
         .replace(/¥/g, "y")
         .normalize("NFKD")
         .replace(/[\u0300-\u036f]/g, "")
         .replace(/[^a-z0-9]+/g, " ")
-        .trim(),
+        .trim()
+    ),
     maiPiu = (a, t = "") =>
       (a + "," + ((/\b(?:feat|ft)\b\.?(.*)$/i.exec(t) || [])[1] || ""))
         .split(/\s*(?:,|&|\/|\bfeat\b\.?|\bft\b\.?|\bcon\b|\bx\b)\s*/i)
@@ -210,7 +219,8 @@
       ["Video ufficiali", "Live", "Documentari", "Interviste", "Da ascoltare"],
     tipoV = v => ({ live: "Live", story: "Documentari", talk: "Interviste" })[v[5]] || (v[17] ? "Da ascoltare" : "Video ufficiali");
   let IND = { giro: [] };
-  const nomiV = v => v[2].split(/\s*(?:,|&|\+|\bfeat\.?)\s*/),
+  const nomiS = ricorda(s => s.split(/\s*(?:,|&|\+|\bfeat\.?)\s*/)),
+    nomiV = v => nomiS(v[2]),
     delGiro = v => nomiV(v).filter(a => IND.giro.some(g => g.nome === a)),
     ind = v => v[5] !== "short" && (v[10] === "Indietano" || delGiro(v).length > 0);
   const indP = dati("indietano")
@@ -298,21 +308,37 @@
     const m = String(u).match(/(?:v=|youtu\.be\/|shorts\/|embed\/)([\w-]{11})/);
     return m ? m[1] : "";
   };
+  /* catalogo.json = contenuti.json + mipiace.json per colonne, pesa la metà: lo scrive aggiorna/comune.py (catalogo). Qui tornano pezzi interi */
+  const apriCat = c => {
+    const mi = {},
+      v = {},
+      d = c.id.map((id, i) => {
+        if (c.mi[i]) mi[id] = c.mi[i];
+        if (c.v[i]) v[id] = c.v[i];
+        const q = c.quando[i],
+          x = { link: "https://www.youtube.com/watch?v=" + id, uscita: q.slice(0, 10), titolo: c.titolo[i], artista: c.artista[i], durata: c.durata[i] };
+        if (q.length > 10) x.ora = q;
+        x.sezione = c.sezioni[c.sezione[i]];
+        x.genere = c.generi[c.genere[i]];
+        x.descrizione = "";
+        return Object.assign(x, c.altro[i]);
+      });
+    return { d, mi, v };
+  };
   Promise.all([
-    dati("contenuti"),
+    dati("catalogo"),
     dati("banner").catch(() => []),
     dati("under30").catch(() => []),
-    dati("mipiace").catch(() => ({})),
     dati("nuove").catch(() => []),
     naP,
     indP,
     trapP,
     nplP
   ])
-    .then(([d, b, m, l, q]) => {
+    .then(([cat, b, m, q]) => {
+      const { d, mi, v: VW } = apriCat(cat);
       NUO = Array.isArray(q) ? q : [];
-      MI = (l && l.mi) || {};
-      const VW = (l && l.v) || {};
+      MI = mi;
       d.forEach(x => {
         const o = Date.parse(x.ora || "");
         if (o) ORA[idOf(x.link)] = o;
@@ -2654,7 +2680,7 @@
     dati("magazine"),
     new Promise(z => {
       const s = document.createElement("script");
-      s.src = "inchiostro.js?v=" + VER;
+      s.src = con("inchiostro.js");
       s.onload = s.onerror = z;
       document.head.append(s);
     })
@@ -3354,7 +3380,7 @@
     }
     if (+v > +vista && V.length)
       try {
-        const d = await (await fetch("contenuti.json?t=" + Date.now(), { cache: "no-store" })).json();
+        const { d } = apriCat(await (await fetch("catalogo.json?t=" + Date.now(), { cache: "no-store" })).json());
         const ok = new Map(d.filter(x => !fuori(x)).map(x => [idOf(x.link), x.drop || false]));
         DV.forEach(v => {
           if (ok.has(v[0])) v[16] = ok.get(v[0]);
@@ -5214,10 +5240,10 @@
       }
       const l = document.createElement("link");
       l.rel = "stylesheet";
-      l.href = "goccia.css?v=" + VER;
+      l.href = con("goccia.css");
       l.onload = () => {
         const s = document.createElement("script");
-        s.src = "goccia.js?v=" + VER;
+        s.src = con("goccia.js");
         document.body.appendChild(s);
       };
       document.head.appendChild(l);

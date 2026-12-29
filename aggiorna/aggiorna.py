@@ -4,6 +4,7 @@
 # IL GIRO TOTALE, una volta al giorno dalle 15:14: con l'accesso ufficiale (ufficiale.py) rilegge mi piace e views di TUTTI i brani, mette le durate
 #   che mancano e toglie i video che non esistono più o non si vedono in Italia. Se YouTube non risponde ci riprova il lancio dopo.
 # Canale nuovo in canali.json: entrano i videoclip di tutto l'ultimo anno, una volta sola (poi il canale va in fatti.json).
+# Se YouTube non dà i feed (coi computer di GitHub succede, di solito di notte) i canali si leggono dall'accesso ufficiale, al massimo ogni RISERVA ore.
 # Senza l'accesso ufficiale va avanti con i feed, che danno 15 video per canale: i mi piace dei pezzi più vecchi restano fermi.
 # DROP NEWS: silenti.json = {artista: data dell'ultima uscita} di chi è fermo da più di un anno. Quando uno di loro torna,
 #   con un brano suo o come ospite di un altro (feat.), quel pezzo prende "ritorno": la data di prima, e "torna": il nome se non è chiaro dall'artista.
@@ -11,13 +12,14 @@
 # salta.json = id da non far rientrare mai: metterci ogni video tolto o scartato di proposito negli ultimi giorni.
 import collections, concurrent.futures, datetime, json, os, re, sys
 
-from comune import ROMA, alza_versione, attacca, esclusi, esito, leggi, riepilogo, scrivi, scrivi_contenuti, testo
+from comune import ROMA, alza_versione, attacca, catalogo, esclusi, esito, leggi, riepilogo, scrivi, scrivi_contenuti, testo
 from titoli import CHIACCHIERE, COMPARE, DALVIVO, FATTO_AI, FERMO, OSPITI, chiave, spezza
 from youtube import feed, incorporabile, si_muove
 import ufficiale
 
 GIORNI = 5
 GIRO_TOTALE = "15:14"
+RISERVA = 4   # ore: ogni lettura di riserva costa quasi 900 unità delle 10.000 al giorno
 
 
 # ---------- Drop News ----------
@@ -150,7 +152,7 @@ def giro_totale(D, M, oggi, ora):
         if not yt[i]["durata"] and yt[i]["sezione"] != "short" and n["sec"]:
             yt[i]["durata"] = n["durata"]
     print(f"GIRO TOTALE: {len(T)} video riletti, {len(persi)} non si vedono più")
-    return {"data": oggi, "totale": ora, "visti": oggi, "silenti": M.get("silenti", ""), "feed": ora, "mi": {i: n["mi"] for i, n in T.items() if n["mi"]},
+    return {"data": oggi, "totale": ora, "visti": oggi, "silenti": M.get("silenti", ""), "riserva": M.get("riserva", ""), "feed": ora, "mi": {i: n["mi"] for i, n in T.items() if n["mi"]},
             "v": {i: n["v"] for i, n in T.items() if n["v"]}}, True, [yt[i] for i in persi]
 
 
@@ -163,6 +165,8 @@ def aggiorna_numeri(D, M, adesso, letti, subito):
             return giro_totale(D, M, oggi, ora)
         except ufficiale.SenzaDati as e:
             print("::warning::Giro totale non riuscito, ci riprova il prossimo lancio:", e)
+    if not letti:   # canali letti di riserva: lì i numeri non ci sono
+        return M, False, []
     if not subito and M.get("feed", "") >= (adesso - datetime.timedelta(hours=6)).replace(tzinfo=None).isoformat(timespec="minutes"):
         return M, False, []
     ci_sono = {x["link"][-11:]: x for x in D if "youtu" in x["link"]}
@@ -205,8 +209,26 @@ def main():
         letti = list(ex.map(feed, di))
     ko = [c for c, L in letti if L is None]
     print(f"{len(di)} canali, non letti: {len(ko)}", ko[:10])
-    if len(ko) > len(di) / 2:
-        sys.exit("YouTube non risponde per più di metà dei canali: riprovo al prossimo giro")
+    M, riserva = leggi("mipiace.json"), len(ko) > len(di) / 2
+    if riserva:
+        ore_fa = lambda h: (adesso - datetime.timedelta(hours=h)).replace(tzinfo=None).isoformat(timespec="minutes")
+        if not ufficiale.attivo() or M.get("riserva", "") > ore_fa(RISERVA):
+            if max(M.get("riserva", ""), M.get("feed", "")) < ore_fa(24):
+                sys.exit("YouTube non dà i feed da un giorno intero: va guardato")
+            return print("::warning::YouTube non dà i feed dei canali: ci riprova il prossimo lancio")
+        def di_riserva(c):
+            try:
+                return c, ufficiale.caricamenti(c, adesso - datetime.timedelta(days=400), 1)
+            except ufficiale.SenzaDati as e:
+                return c, e
+        with concurrent.futures.ThreadPoolExecutor(8) as ex:
+            dati = dict(ex.map(di_riserva, ko))
+        errori = [e for e in dati.values() if isinstance(e, Exception)]
+        if len(errori) > len(ko) / 2:
+            return print("::warning::Nemmeno l'accesso ufficiale risponde, ci riprova il prossimo lancio:", errori[0])
+        letti = [(c, L if L is not None else dati[c] if isinstance(dati[c], list) else None) for c, L in letti]
+        M["riserva"] = adesso.replace(tzinfo=None).isoformat(timespec="minutes")
+        print("Feed fermi:", len(ko) - len(errori), "canali letti dall'accesso ufficiale")
 
     silenti = leggi("aggiorna/silenti.json")
     ultime, memoria = ultime_uscite(D, silenti), {}
@@ -263,7 +285,6 @@ def main():
                 a_mano.append(f"{e['nome']} | {e['titolo']} https://youtu.be/{i} ({no[8:]})")
             print("NO ", i, e["nome"], "|", e["titolo"], "->", no)
 
-    M = leggi("mipiace.json")
     oggi, cercati = adesso.date().isoformat(), False
     if ufficiale.attivo() and M.get("silenti", "") < oggi and f"{adesso:%H:%M}" >= GIRO_TOTALE:
         try:
@@ -355,7 +376,7 @@ def main():
             M["mi"][e["id"]] = e["mi"]
         M["v"][e["id"]] = e["v"]
 
-    M, ripasso, spariti = aggiorna_numeri(D, M, adesso, letti, bool(nuovi))
+    M, ripasso, spariti = aggiorna_numeri(D, M, adesso, [] if riserva else letti, bool(nuovi))
     if cercati:
         M["silenti"], ripasso = oggi, True
     in_altre = [x for x in spariti if x["link"][-11:] in altrove]
@@ -371,6 +392,11 @@ def main():
     M["mi"] = dict(sorted(M["mi"].items(), key=lambda k: -k[1]))
 
     if not nuovi and not ripasso and not appena_fatti:
+        if riserva and not prova:   # si segna l'ora, così la prossima riserva aspetta; la versione non cambia
+            scrivi("mipiace.json", json.dumps(M))
+            esito("Canali letti dall'accesso ufficiale")
+        if testo("catalogo.json") != catalogo() and not prova:   # contenuti.json cambiato a mano senza versione.py: l'app non lo vedrebbe
+            return esito(f"Catalogo rifatto (v{alza_versione()})")
         return print("Niente di nuovo")
     if prova:
         return print(f"PROVA: {len(nuovi)} pezzi, {len(spariti)} spariti, numeri {'riletti' if ripasso else 'fermi'}, niente scritto")
