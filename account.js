@@ -616,7 +616,7 @@ if (!FB) {
         b.set(doc(db, "commenti", id), d);
         b.set(R, { t: serverTimestamp(), c: id, i: oggi ? v.i : serverTimestamp(), q: oggi ? v.q + 1 : 1 }, { merge: true });
         await b.commit();
-        /* avviso immediato a chi viene risposto; se non parte ci pensa GitHub più tardi */ if (d.r && d.a) avDi("risposta", { id });
+        /* avviso immediato a chi viene risposto; se non parte ci pensa GitHub più tardi */ if (d.r) avDi("risposta", { id });
         return { id, ...d, t: null };
       } catch (e) {
         console.warn("jerks commenti", e);
@@ -1432,11 +1432,13 @@ if (!FB) {
     segui: id => setDoc(soId(me.uid, id), { f: me.uid, o: id, s: 0, t: serverTimestamp() }),
     smetti: id => soLeva(writeBatch(db), id).commit(),
     accetta: id => updateDoc(soId(id, me.uid), { s: 1 }),
-    sblocca: id => deleteDoc(soBl(id)),
+    /* avDi("io"): il servizio degli avvisi tiene nota di chi ho bloccato */ sblocca: id => deleteDoc(soBl(id)).then(() => void avDi("io")),
     blocca: id => {
       const b = writeBatch(db);
       b.set(soBl(id), { u: me.uid, b: id, t: serverTimestamp() });
-      return soLeva(b, id).commit();
+      return soLeva(b, id)
+        .commit()
+        .then(() => void avDi("io"));
     }
   };
   // Un tasto. Con "chiedi" serve un secondo tocco entro 4 secondi.
@@ -1855,6 +1857,7 @@ if (!FB) {
   const avIo = async () => {
     if (!avW || !me) return;
     const s = [
+      /* cambiando questo numero ogni telefono si fa rileggere una volta */ 2,
       me.uid,
       avW,
       avD
@@ -1891,6 +1894,7 @@ if (!FB) {
     avD = n;
     avId = id;
     localStorage.setItem(AVK, u);
+    /* se il servizio aveva scartato questo telefono, la copia va rifatta anche se per noi non è cambiato niente */ localStorage.removeItem("jerks-avw");
     avIo();
   };
   const avEntra = async u => {
