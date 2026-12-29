@@ -691,7 +691,7 @@
       el.hidden = false;
     };
   /* In Home un video sta in una fila sola (Luca, 29 dic 2026: "ridondanti"): ogni fila salta quelli già usciti nelle file sopra, nell'ordine di CASA. Novità sta in testa e può ripetersi con la Top 50 (Luca). Se ne resterebbero meno di 10 si vede com'è. Nelle pagine "Vedi tutto" ci sono sempre tutti. */
-  const CASA = ["mese", "t10", "sette", "livemese", "u25", "nuo", "trap", "mv", "live", "story", "talk"],
+  const CASA = ["mese", "t10", "sette", "livemese", "u25", "nuo", "novtrap", "trap", "mv", "live", "story", "talk"],
     inCasa = {};
   const nuoviIn = (k, L) => {
     const S = new Set(
@@ -867,24 +867,19 @@
       },
       outTxt = n => (n === 0 ? "oggi" : n === 1 ? "ieri" : n <= 30 ? n + " giorni fa" : n < 60 ? "1 mese fa" : Math.floor(n / 30) + " mesi fa");
     const novita = v => v[5] === "mv" && !v[17] && daysOut(v[15]) >= 0 && daysOut(v[15]) <= 92;
-    const drawLast = () => {
-      const L = V.filter(novita).sort(piu);
-      const el = $("feat");
-      if (!L.length) {
-        el.hidden = true;
-        return;
-      }
-      el.hidden = false;
+    /* La fila Novità, uguale per quella generale e per quelle di Trap, Pop-Punk e Lava */
+    const filaNovita = (el, t, h, L) => {
+      el.hidden = !L.length;
       el.className = "mo";
-      el.innerHTML =
-        capo("Novità", "#s-mese") +
-        `<div class="mor">${nuoviIn("mese", L)
-          .map(
+      el.innerHTML = L.length
+        ? capo(t, h) +
+          `<div class="mor">${L.map(
             v =>
               `<a class="mc" href="${yt(v[0])}" data-id="${v[0]}"><div class="im">${thumb(v[0])}<span class="ago">${outTxt(daysOut(v[15]))}</span><span class="du">${v[4]}</span></div><h3>${esc(v[1])}</h3><div class="m">${esc(v[2])}</div>${cont(v)}</a>`
-          )
-          .join("")}${fin("#s-mese", "mc", "im")}</div>`;
+          ).join("")}${fin(h, "mc", "im")}</div>`
+        : "";
     };
+    const drawLast = () => filaNovita($("feat"), "Novità", "#s-mese", nuoviIn("mese", V.filter(novita).sort(piu)));
     /* "Live di questo mese" (Luca, 28 dic 2026): i live usciti negli ultimi 30 giorni, per mi piace, sotto "Novità". Poi restano in "Archivio live" fino a un anno. Senza live la fila sparisce. */
     const liveMese = v => v[5] === "live" && !v[17] && daysOut(v[15]) >= 0 && daysOut(v[15]) <= 30;
     const drawLiveM = () => {
@@ -1144,7 +1139,7 @@
         d = new Date(Date.now() - 6e1 * 864e5).toISOString().slice(0, 10);
       return L.find(v => v[15].slice(0, 10) >= d && (MI[v[0]] || 0) >= (MI[(L[9] || L[0])[0]] || 0) / 2) || L[0];
     };
-    /* La vetrina in Home di Pop-Punk Italy e Lava Music: solo il pezzo in evidenza (Luca, 29 dic 2026: Top 10 e Novità qui sono ridondanti, stanno nella pagina) */
+    /* La vetrina in Home di Pop-Punk Italy e Lava Music: il pezzo in evidenza (Luca, 29 dic 2026: la Top 10 qui è ridondante, sta nella pagina) */
     const vetrina = k => {
       const h = evid(k);
       if (!h || !$("b-" + k)) return;
@@ -1154,6 +1149,15 @@
     const rowDraw = k => {
       sSync(k);
       if (STILI[k]) vetrina(k);
+      /* Novità Trap, Pop-Punk e Lava, sotto ai tasti DROP (Luca, 29 dic 2026): identiche alla fila generale, quindi possono ripeterla */
+      if (ZONE[k]) {
+        const N = base(k)
+          .filter(v => inFila(k, v, "Novità"))
+          .sort(piu)
+          .slice(0, FILA);
+        if (k === "trap") inCasa.novtrap = N.map(v => v[0]);
+        filaNovita($("nov-" + k), { trap: "Novità Trap", punk: "Novità Pop-Punk", lava: "Novità Lava" }[k], `#s-${k}/novita`, N);
+      }
       const r = $("r-" + k);
       if (!r) return;
       /* in Trap Zone solo i brani: documentari e interviste hanno già la loro fila più giù */ const G = girati(base(k)).filter(v => !v[18] && !v[19] && (k !== "trap" || vm(v))),

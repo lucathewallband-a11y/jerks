@@ -2205,6 +2205,23 @@ body.zapping .wrap svg * {
   background: #ff4f9a;
   color: #141414;
 }
+/* Novità di genere, sotto ai tasti DROP: titoli uguali a quelli della fila Novità */
+#nov-trap,
+#nov-lava {
+  margin-top: 26px;
+}
+#nov-lava + .lvz {
+  margin-top: 0;
+}
+.udg .mo h2 {
+  line-height: 1.1;
+  font-weight: 800;
+  font-stretch: 118%;
+  letter-spacing: -0.2px;
+}
+.rpt .rowh {
+  margin-top: 0;
+}
 /* Drop News */
 .dnw {
   margin: 16px 0 22px;
@@ -4074,6 +4091,9 @@ nav.tab a.on .gr {
 }
 #sette .rowh,
 #feat .rowh,
+#nov-trap .rowh,
+#nov-punk .rowh,
+#nov-lava .rowh,
 #livm .rowh,
 #con .rowh,
 #u25 .rowh,
@@ -4084,6 +4104,9 @@ nav.tab a.on .gr {
 }
 #sette .rowh h2,
 #feat .rowh h2,
+#nov-trap .rowh h2,
+#nov-punk .rowh h2,
+#nov-lava .rowh h2,
 #livm .rowh h2,
 #con .rowh h2,
 #u25 .rowh h2,
