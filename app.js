@@ -694,7 +694,11 @@
   const CASA = ["sette", "t10", "mese", "livemese", "u25", "nuo", "trap", "mv", "live", "story", "talk"],
     inCasa = {};
   const nuoviIn = (k, L) => {
-    const S = new Set(CASA.slice(0, CASA.indexOf(k)).flatMap(x => inCasa[x] || [])),
+    const S = new Set(
+        CASA.slice(0, CASA.indexOf(k))
+          .filter(() => k !== "mese") /* Novità può ripetere le file sopra (Luca, 29 dic 2026) */
+          .flatMap(x => inCasa[x] || [])
+      ),
       F = L.filter(v => !S.has(v[0])),
       R = (F.length < FILA ? L : F).slice(0, FILA);
     inCasa[k] = R.map(v => v[0]);
