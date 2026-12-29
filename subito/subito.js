@@ -2,11 +2,12 @@
 // Non ha chiavi per leggere Firestore: usa il gettone di chi chiama, quindi vede solo quello che le regole permettono a lui.
 //   POST /io             chi chiama ha cambiato i suoi avvisi: si rilegge "avvisi/{lui}" e se ne tiene copia (60 giorni)
 //   POST /nuova {id}     id = "{chi segue}_{seguito}": se chi chiama ha davvero chiesto o accettato, parte l'avviso all'altro
-//   POST /risposta {id}  id = commento appena scritto da chi chiama, in risposta a un altro: parte l'avviso a chi viene risposto
+//   POST /risposta {id}  id = commento appena scritto da chi chiama, in risposta a un altro: parte l'avviso a chi viene risposto e a chi ha scritto più su nella stessa conversazione
 //   POST /bot {...}      solo GitHub (avvisi.yml su main): porta la chiave degli avvisi, chiede cosa è già stato detto, toglie gli account spariti
 const DB = "https://firestore.googleapis.com/v1/projects/jerks-app/databases/(default)/documents/";
 const GH = "https://token.actions.githubusercontent.com", REPO = "1509192336", FILE = "lucathewallband-a11y/jerks/.github/workflows/avvisi.yml@refs/heads/main";
-const SERVIZI = /^https:\/\/(fcm\.googleapis\.com|[\w.-]+\.push\.apple\.com|updates\.push\.services\.mozilla\.com|[\w.-]+\.notify\.windows\.com)\/\S+$/;
+// Alcuni Chrome non usano fcm.googleapis.com ma jmt17.google.com (29 dic 2026): senza, quei telefoni venivano scartati.
+const SERVIZI = /^https:\/\/(fcm\.googleapis\.com|jmt\d+\.google\.com|[\w.-]+\.push\.apple\.com|updates\.push\.services\.mozilla\.com|[\w.-]+\.notify\.windows\.com)\/\S+$/;
 const DALLE = 9, ALLE = 22, GIORNO = 86400, UID = /^[\w-]{1,64}$/;
 const te = new TextEncoder(), td = new TextDecoder();
 const b64 = b => btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
@@ -43,7 +44,7 @@ export const cifra = async (corpo, sua, auth, mia, sale) => {
   return unisci(sale, new Uint8Array([0, 0, 16, 0, io.length]), io, new Uint8Array(await crypto.subtle.encrypt({ name: "AES-GCM", iv }, k, unisci(corpo, new Uint8Array([2])))));
 };
 const manda = async (env, chiave, d, messaggio, ttl) => {
-  if (!SERVIZI.test(d.e) && !(env.SERVIZIO_FINTO && d.e.startsWith(env.SERVIZIO_FINTO))) return "via";
+  if (!SERVIZI.test(d.e) && !(env.SERVIZIO_FINTO && d.e.startsWith(env.SERVIZIO_FINTO))) return "ko";   // sconosciuto: non si manda, ma il telefono resta
   const k = await crypto.subtle.importKey("pkcs8", deb(chiave), { name: "ECDSA", namedCurve: "P-256" }, true, ["sign"]), j = await crypto.subtle.exportKey("jwk", k);
   const t = b64(te.encode('{"typ":"JWT","alg":"ES256"}')) + "." + b64(te.encode(JSON.stringify({ aud: new URL(d.e).origin, exp: Math.floor(Date.now() / 1000) + 6 * 3600, sub: "mailto:drp.italia.app@gmail.com" })));
   const firma = await crypto.subtle.sign({ name: "ECDSA", hash: "SHA-256" }, k, te.encode(t));
@@ -55,10 +56,17 @@ const manda = async (env, chiave, d, messaggio, ttl) => {
 };
 
 // ---------- Le quattro porte ----------
+// Chi ha bloccato u: lo può leggere solo lui, quindi si prende nota qui, quando chiama lui
+const bloccati = async (env, g, u) => {
+  const r = await fetch((env.DB || DB).slice(0, -1) + ":runQuery", { method: "POST", headers: { Authorization: "Bearer " + g }, body: JSON.stringify({ structuredQuery: {
+    from: [{ collectionId: "blocchi" }], where: { fieldFilter: { field: { fieldPath: "u" }, op: "EQUAL", value: { stringValue: u } } }, limit: 500 } }) });
+  if (!r.ok) throw new No(502, "firestore");
+  return (await r.json()).filter(x => x.document).map(x => da({ mapValue: x.document }).b);
+};
 const io = async (env, r) => {
   const [g, u] = chi(r), x = await leggi(env, g, "avvisi/" + u);
   if (!x || !Object.keys(x.d || {}).length) { await env.KV.delete("s:" + u); return { tenuto: 0 } }
-  await env.KV.put("s:" + u, JSON.stringify({ k: x.k, d: x.d }), { expirationTtl: 60 * GIORNO });
+  await env.KV.put("s:" + u, JSON.stringify({ k: x.k, d: x.d, b: await bloccati(env, g, u) }), { expirationTtl: 60 * GIORNO });
   return { tenuto: 1 };
 };
 const nuova = async (env, r) => {
@@ -76,22 +84,30 @@ const risposta = async (env, r) => {
   if (typeof id !== "string" || !/^\d{13}-[a-z0-9]{8}$/.test(id)) throw new No(400, "id");
   const x = await leggi(env, g, "commenti/" + id);
   if (!x) throw new No(404, "commento");
-  if (x.u !== u || !x.r || !x.a || x.a === u) throw new No(403, "non tua");
+  if (x.u !== u || !x.r) throw new No(403, "non tua");
   if (Math.abs(Date.now() - Date.parse(x.t)) > 36e5) throw new No(403, "vecchia");
-  return avvisa(env, g, u, x.a, "m|" + id, n => ({ t: n + " ti ha risposto", b: x.x.replace(/\s+/g, " ").slice(0, 200), u: "#diary/commenti" }));
+  const b = x.x.replace(/\s+/g, " ").slice(0, 200), post = /^v:([\w-]+)$/.exec(x.k);
+  const esito = x.a && x.a !== u ? (await avvisa(env, g, u, x.a, "m|" + id, n => ({ t: n + " ti ha risposto", b, u: "#diary/commenti" }))).esito : "nessuno";
+  // Risposta a una risposta: si risale la conversazione (al massimo 8 gradini) e si avvisa anche chi ha scritto più su, una volta a testa
+  const su = new Set();
+  for (let r = x.r, n = 0; r && n < 8; n++) { const p = await leggi(env, g, "commenti/" + r); if (!p) break; if (p.u !== u && p.u !== x.a) su.add(p.u); r = p.r }
+  const altri = await Promise.all([...su].slice(0, 5).map(a => avvisa(env, g, u, a, `m|${id}|${a}`, n => ({ t: n + " ha risposto sotto a un tuo commento", b, u: post ? "#v-" + post[1] : "#diary/commenti" }), true)));
+  return { esito, altri: altri.map(x => x.esito) };
 };
-// L'avviso ad a da parte di u, una volta sola per cosa. m = dal nickname al messaggio
-const avvisa = async (env, g, u, a, cosa, m) => {
+// L'avviso ad a da parte di u, una volta sola per cosa. m = dal nickname al messaggio. sicuro = nessuna regola ha già controllato i blocchi
+const avvisa = async (env, g, u, a, cosa, m, sicuro) => {
   const ora = env.ORA ? +env.ORA : +new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/Rome", hour: "2-digit", hourCycle: "h23" }).format(new Date());
   if (ora < DALLE || ora >= ALLE) return { esito: "notte" };   // ci pensa GitHub al mattino
   const k = await impronta(cosa);
   const [detto, suoi, chiave] = await Promise.all([env.KV.get("d:" + k), env.KV.get("s:" + a, "json"), env.KV.get("chiave")]);
   if (detto) return { esito: "già detto" };
   if (!suoi || !chiave || !suoi.k.includes("a")) return { esito: "dopo" };
+  if (sicuro && !suoi.b) return { esito: "dopo" };   // blocchi non ancora noti: ci pensa GitHub, che li legge
+  if (sicuro && suoi.b.includes(u)) return { esito: "bloccato" };
   const p = await leggi(env, g, "profiles/" + u, "?mask.fieldPaths=n"), M = m(p && p.n || "Qualcuno");
   M.t = M.t.slice(0, 80);
   const T = Object.entries(suoi.d).slice(0, 5), E = await Promise.all(T.map(([, d]) => manda(env, chiave, d, M, (ALLE - ora) * 3600)));
-  if (E.includes("via")) await env.KV.put("s:" + a, JSON.stringify({ k: suoi.k, d: Object.fromEntries(T.filter((_, i) => E[i] !== "via")) }), { expirationTtl: 60 * GIORNO });
+  if (E.includes("via")) await env.KV.put("s:" + a, JSON.stringify({ ...suoi, d: Object.fromEntries(T.filter((_, i) => E[i] !== "via")) }), { expirationTtl: 60 * GIORNO });
   if (!E.includes("ok")) return { esito: "dopo" };
   await env.KV.put("d:" + k, "1", { expirationTtl: GIORNO });
   return { esito: "mandato" };

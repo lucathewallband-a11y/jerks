@@ -20,7 +20,7 @@ RADICE = f"projects/{PROGETTO}/databases/(default)/documents"
 CONTATTO = "mailto:drp.italia.app@gmail.com"
 CAPO = "sOysWpSYUITi2WzErwbY1SjX8lC3"
 # Solo i veri servizi di avvisi dei browser: l'indirizzo lo scrive il telefono dell'utente, qui non ci si fida.
-SERVIZI = re.compile(r"^https://(fcm\.googleapis\.com|[\w.-]+\.push\.apple\.com|updates\.push\.services\.mozilla\.com|[\w.-]+\.notify\.windows\.com)/[^\s]+$")
+SERVIZI = re.compile(r"^https://(fcm\.googleapis\.com|jmt\d+\.google\.com|[\w.-]+\.push\.apple\.com|updates\.push\.services\.mozilla\.com|[\w.-]+\.notify\.windows\.com)/[^\s]+$")
 DALLE, ALLE = 9, 21
 RITARDO = 0 if EMULATORE else 120   # le richieste freschissime si lasciano al servizio immediato
 ATTESE = 2000   # richieste ancora senza risposta tenute d'occhio
@@ -160,7 +160,7 @@ class Dati:
         return [(i, x["f"], x["o"], x["s"], x["t"]) for i, x in L]
 
     def risposte(self, dopo):
-        """[(id, chi risponde, a chi, testo, quando)] dei commenti nuovi, più il momento dell'ultimo letto. Le risposte freschissime si lasciano al servizio immediato."""
+        """[(id, chi risponde, a chi o None, testo, a quale commento)] dei commenti nuovi, più il momento dell'ultimo letto. Le risposte freschissime si lasciano al servizio immediato."""
         prima = (datetime.datetime.now(datetime.timezone.utc) - datetime.timedelta(seconds=RITARDO)).strftime("%Y-%m-%dT%H:%M:%SZ")
         filtro = lambda op, v: {"fieldFilter": {"field": {"fieldPath": "t"}, "op": op, "value": {"timestampValue": v}}}
         r = chiedi(BASE + ":runQuery", {"structuredQuery": {
@@ -168,7 +168,27 @@ class Dati:
             "where": {"compositeFilter": {"op": "AND", "filters": [filtro("GREATER_THAN", dopo), filtro("LESS_THAN_OR_EQUAL", prima)]}}}}, testata=self.t)
         L = [(x["document"]["name"].rsplit("/", 1)[1], da({"mapValue": x["document"]})) for x in r if "document" in x]
         self.letture += max(1, len(L))
-        return [(i, x["u"], x["a"], x["x"], x["t"]) for i, x in L if x.get("r") and x.get("a") and x["a"] != x["u"]], L[-1][1]["t"] if L else dopo
+        return [(i, x["u"], x.get("a"), x["x"], x["r"]) for i, x in L if x.get("r")], L[-1][1]["t"] if L else dopo
+
+    def sopra(self, nuove):
+        """{id: chi ha scritto più su nella stessa conversazione}, senza chi risponde, chi è già avvisato come diretto e chi l'ha bloccato. Al massimo 8 gradini e 5 persone, come subito.js."""
+        noti, passo = {}, {x[0]: x[4] for x in nuove}
+        catena = {x[0]: [] for x in nuove}
+        for _ in range(8):
+            noti.update(self.molti(["commenti/" + r for r in passo.values() if "commenti/" + r not in noti], ["u", "r"]))
+            dopo = {}
+            for i, r in passo.items():
+                p = noti.get("commenti/" + r)
+                if p:
+                    catena[i].append(p["u"])
+                    if p.get("r"):
+                        dopo[i] = p["r"]
+            passo = dopo
+            if not passo:
+                break
+        o = {i: [z for z in dict.fromkeys(catena[i]) if z not in (u, a)][:5] for i, u, a, _, _ in nuove}
+        blocchi = self.molti([f"blocchi/{z}_{u}" for i, u, *_ in nuove for z in o[i]], ["b"])
+        return {i: [z for z in o[i] if not blocchi.get(f"blocchi/{z}_{u}")] for i, u, *_ in nuove}
 
     def in_attesa(self):
         """Quante richieste aspettano risposta. Contarle costa una lettura ogni mille."""
@@ -222,13 +242,14 @@ apri = urllib.request.build_opener(SenzaGiri).open
 class Postino:
     def __init__(self, privata, ttl):
         self.k = serialization.load_der_private_key(deb64(privata), None)
-        self.pub, self.ttl, self.gettoni = b64(punto(self.k.public_key())), ttl, {}
+        self.pub, self.ttl, self.gettoni, self.guai = b64(punto(self.k.public_key())), ttl, {}, []
 
     def manda(self, d, messaggio):
         """'ok', 'via' se quel telefono non c'è più, 'ko' se si può riprovare."""
         try:
-            if not SERVIZI.match(d["e"]):
-                return "via"
+            if not SERVIZI.match(d["e"]):   # sconosciuto: non si manda, ma il telefono resta e il nome del servizio va nel registro
+                self.guai.append("sconosciuto " + str(urllib.parse.urlsplit(d["e"]).hostname))
+                return "ko"
             corpo = cifra(json.dumps(messaggio, ensure_ascii=False).encode(), deb64(d["p"]), deb64(d["a"]))
         except (KeyError, TypeError, ValueError):
             return "via"
@@ -241,6 +262,7 @@ class Postino:
             with apri(r, timeout=20):
                 return "ok"
         except urllib.error.HTTPError as e:
+            self.guai.append(f"{e.code} {urllib.parse.urlsplit(o).hostname}")
             return "via" if e.code in (404, 410) else "ko"
         except OSError:
             return "ko"
@@ -356,10 +378,10 @@ def segui(db, posta, adesso):
     print(f"Richieste: {len(eventi)} novità, {len(per)} avvisati, {esiti.count('ok')} consegnati, {esiti.count('ko')} falliti, {esiti.count('via')} telefoni tolti, {db.letture} letture")
 
 
-def replica(chi, testo):
-    """Nickname di chi ha risposto, dal più vecchio, e l'ultima risposta -> un avviso solo"""
+def replica(chi, testo, diretta=True):
+    """Nickname di chi ha risposto, dal più vecchio, e l'ultima risposta -> un avviso solo. diretta = proprio a lui, non a uno più giù nella conversazione"""
     if len(chi) == 1:
-        return {"t": f"{chi[0]} ti ha risposto"[:80], "b": " ".join(testo.split())[:200], "u": "#diary/commenti"}
+        return {"t": f"{chi[0]} {'ti ha risposto' if diretta else 'ha risposto sotto a un tuo commento'}"[:80], "b": " ".join(testo.split())[:200], "u": "#diary/commenti"}
     return {"t": f"{len(chi)} risposte ai tuoi commenti", "b": elenco(chi)[:240], "u": "#diary/commenti"}
 
 
@@ -374,26 +396,30 @@ def rispondi(db, posta, adesso):
     if fin == vecchio["t"]:
         return print("Risposte: niente di nuovo")
     sigla = lambda i: "k" + hashlib.sha256(f"m|{i}".encode()).hexdigest()[:16]
+    sopra = db.sopra(nuove) if nuove else {}
+    # (sigla, a chi, chi risponde, testo, diretta): una riga per ogni persona da avvisare
+    righe = [y for i, u, chi, testo, _ in nuove for y in
+             ([(sigla(i), chi, u, testo, True)] if chi and chi != u else []) + [(sigla(f"{i}|{z}"), z, u, testo, False) for z in sopra[i]]]
     gia = set()
-    for i in range(0, len(nuove), 40):
-        gia |= set((subito(detti=[sigla(x[0]) for x in nuove[i:i + 40]]) or {}).get("detti", []))
+    for i in range(0, len(righe), 40):
+        gia |= set((subito(detti=[x[0] for x in righe[i:i + 40]]) or {}).get("detti", []))
     db.scrivi("stato/commenti", {"t": fin})   # prima si segna, poi si manda: meglio un avviso perso che due uguali
     per = {}
-    for i, u, chi, testo, _ in nuove:
-        if sigla(i) not in gia:
-            per.setdefault(chi, []).append((u, testo))
+    for k, chi, u, testo, diretta in righe:
+        if k not in gia:
+            per.setdefault(chi, []).append((u, testo, diretta))
     iscritti = db.molti(["avvisi/" + u for u in per], ["k", "d"])
     per = {u: L for u, L in per.items() if "a" in (iscritti.get("avvisi/" + u) or {}).get("k", [])}
-    nomi = db.molti(["profiles/" + o for L in per.values() for o, _ in L], ["n"])
+    nomi = db.molti(["profiles/" + o for L in per.values() for o, *_ in L], ["n"])
     esiti = []
     for u, L in per.items():
-        msg = replica([(nomi.get("profiles/" + o) or {}).get("n") or "Qualcuno" for o, _ in L], L[-1][1])
+        msg = replica([(nomi.get("profiles/" + o) or {}).get("n") or "Qualcuno" for o, *_ in L], L[-1][1], L[-1][2])
         for t, d in list(iscritti["avvisi/" + u].get("d", {}).items())[:5]:
             e = posta.manda(d, msg)
             esiti.append(e)
             if e == "via" and re.fullmatch(r"[0-9a-f]{16}", t):
                 db.spegni(u, t)
-    print(f"Risposte: {len(nuove)} nuove, {len(gia)} già dette, {len(per)} avvisati, {esiti.count('ok')} consegnati, {esiti.count('ko')} falliti, {db.letture - prima} letture")
+    print(f"Risposte: {len(nuove)} nuove, {len(gia)} già dette, {len(per)} avvisati, {esiti.count('ok')} consegnati, {esiti.count('ko')} falliti, {esiti.count('via')} telefoni tolti, {db.letture - prima} letture" + ("; " + ", ".join(sorted(set(posta.guai))) if posta.guai else ""))
 
 
 def main():
