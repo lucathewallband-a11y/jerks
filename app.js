@@ -231,6 +231,16 @@
   /* TRAP ZONE (Luca, 28 dic 2026): trap.json = {artisti:[nomi], dentro:[id], fuori:[id]}. Nei dati la trap ha genere "Rap" come tutto il resto: qui passa ogni pezzo Rap dove compare uno degli artisti in elenco, quindi anche quelli aggiunti in automatico. "dentro" e "fuori" correggono un pezzo solo */
   let TRP = { a: new Set(), si: new Set(), no: new Set() };
   const trap = v => !TRP.no.has(v[0]) && (TRP.si.has(v[0]) || (v[10] === "Rap" && nomiV(v).some(a => TRP.a.has(nomeP(a)))));
+  /* POP-PUNK ITALY si allarga (Luca, 29 dic 2026: "emo punk, emo trap puro, qualche sfumatura del genere che va attraverso il pop punk"): punk.json = {emo:[nomi], emotrap:[nomi]}.
+   "emo" = chi, tra i pezzi di genere "Pop-Punk", sta nella fila Emo punk. "emotrap" = artisti di altri generi (Rap, Pop) che entrano anche qui e restano dove sono, Trap Zone compresa: conta il primo nome del pezzo. */
+  let PNK = { emo: new Set(), trap: new Set() };
+  const emoT = v => PNK.trap.has(nomeP(nomiV(v)[0])),
+    punk = v => v[10] === "Pop-Punk" || (emoT(v) && !v[20]);
+  const punkP = dati("punk")
+    .then(j => {
+      if (j) PNK = { emo: new Set((j.emo || []).map(nomeP)), trap: new Set((j.emotrap || []).map(nomeP)) };
+    })
+    .catch(() => {});
   const trapP = dati("trap")
     .then(j => {
       if (j && Array.isArray(j.artisti))
@@ -333,6 +343,7 @@
     naP,
     indP,
     trapP,
+    punkP,
     nplP
   ])
     .then(([cat, b, m, q]) => {
@@ -692,7 +703,7 @@
         $("dgi").innerHTML = `<div class="dgt">${t + t}</div>`;
       }
       const K = girati(V)
-        .filter(v => v[10] === "Pop-Punk" && v[5] === "mv")
+        .filter(v => punk(v) && v[5] === "mv" && v[16])
         .sort(() => Math.random() - 0.5)
         .slice(0, 8);
       if (EMBED && K.length) {
@@ -909,7 +920,7 @@
     ];
     const SK = {};
     SECS.forEach(c => (SK[c[0]] = c));
-    SK.punk = ["punk", "Pop-Punk Italy", v => v[5] !== "short" && v[10] === "Pop-Punk"];
+    SK.punk = ["punk", "Pop-Punk Italy", v => v[5] !== "short" && punk(v)];
     SK.trap = ["trap", "Trap Zone", v => v[5] !== "short" && trap(v)];
     SK.lava = ["lava", "Lava Music", v => v[5] !== "short" && lava(v)];
     SK.mese = ["mese", "Usciti questo mese", delMese];
@@ -924,10 +935,25 @@
       return (k === "mv" ? V.concat(VA) : k === "lava" ? DV : V).filter(SK[k][2]);
     };
     /* Trap Zone, Lava Music e Pop-Punk hanno anche le file della Home, solo coi loro artisti e con le stesse regole (Luca, 28 dic 2026) */ const ZONE =
-        { trap, lava, punk: v => v[10] === "Pop-Punk" },
+        { trap, lava, punk },
       NEO = "Neomelodici",
       GIRO = "Il giro di Medaglie d'Oro",
       TRPL = { "Usciti questa settimana": diSette, "Usciti questo mese": delMese, "Top 50 dell'anno": (v, k) => top50Z(k).includes(v) },
+      /* File per stile, solo videoclip e live (Luca, 29 dic 2026: "un po' più di struttura netflixiana sia a Lava Music sia a pop punk") */ STILI = {
+        punk: ["Pop punk", "Emo punk", "Emo trap"],
+        lava: ["Rap e trap", "Pop", "Cantautori", "Indie", "Dance"]
+      },
+      stile = (k, v) =>
+        k === "punk"
+          ? v[10] !== "Pop-Punk"
+            ? "Emo trap"
+            : nomiV(v).some(a => PNK.emo.has(nomeP(a)))
+              ? "Emo punk"
+              : "Pop punk"
+          : v[19]
+            ? NEO
+            : { Rap: "Rap e trap", Indietano: "Indie" }[v[10]] || v[10],
+      inStile = (k, v, g) => stile(k, v) === g && v[5] !== "talk" && v[5] !== "story",
       inFila = (k, v, t) => !v[19] && TRPL[t](v, k),
       top50Z = k => {
         if (T50.V !== V || T50.MI !== MI || T50.n !== V.length) T50 = { V, MI, n: V.length };
@@ -938,12 +964,12 @@
         k => !!ZONE[k],
       grp = (k, v) => (v[19] ? NEO : aTipi(k) ? tipoV(v) : v[10]),
       delArt = (v, a) => IND.giro.some(g => g.nome === a && nomiV(v).some(n => (g.di || [a]).includes(n))),
-      inG = (k, v, g) => (ZONE[k] && TRPL[g] ? inFila(k, v, g) : grp(k, v) === g || (k === "lava" && (g === GIRO ? ind(v) : delArt(v, g)))),
+      inG = (k, v, g) => (ZONE[k] && TRPL[g] ? inFila(k, v, g) : (STILI[k] || []).includes(g) ? inStile(k, v, g) : grp(k, v) === g || (k === "lava" && (g === GIRO ? ind(v) : delArt(v, g)))),
       grpL = k =>
         !aTipi(k)
           ? GEN
           : ZONE[k]
-            ? [...Object.keys(TRPL), ...TIPL, ...(k === "lava" ? [GIRO, NEO, ...IND.giro.map(g => g.nome)] : [])]
+            ? [...(STILI[k] || []), ...Object.keys(TRPL), ...TIPL, ...(k === "lava" ? [GIRO, NEO, ...IND.giro.map(g => g.nome)] : [])]
             : TIPL,
       slug = t => t.toLowerCase().replace(/[^a-z0-9]+/g, "-");
     const gensOf = k => {
@@ -1090,12 +1116,37 @@
         .forEach(b => b.classList.toggle("on", b.dataset.g === f.g && !(f.all && f.g === "Tutti")));
       document.querySelectorAll(`[data-k="${k}"][data-y]`).forEach(b => b.classList.toggle("on", b.dataset.y === f.y));
     };
+    /* In evidenza: il videoclip girato più amato degli ultimi due mesi, se no dell'anno */
+    const evid = k => {
+      const L = girati(base(k))
+          /* in copertina di Pop-Punk Italy sempre chi fa pop punk o emo punk, non l'emo trap */ .filter(v => v[5] === "mv" && !v[18] && !v[19] && (k !== "punk" || v[10] === "Pop-Punk"))
+          .sort(piu),
+        d = new Date(Date.now() - 6e1 * 864e5).toISOString().slice(0, 10);
+      return L.find(v => v[15].slice(0, 10) >= d && (MI[v[0]] || 0) >= (MI[(L[9] || L[0])[0]] || 0) / 2) || L[0];
+    };
+    /* La vetrina in Home di Pop-Punk Italy e Lava Music: il pezzo in evidenza, la Top 10 coi numeri, poi le novità */
+    const vetrina = k => {
+      const h = evid(k),
+        T = top50Z(k).slice(0, FILA);
+      if (!h || !$("b-" + k)) return;
+      $("b-" + k).innerHTML =
+        `<div class="hb">${EMBED ? heroImg(h[0]) : ""}</div><div class="hx"><span class="hg">In evidenza</span><h4>${esc(h[1])}</h4><b>${esc(h[2])}</b><div class="ha"><a class="hp" href="${yt(h[0])}" data-id="${h[0]}">▶ Guarda</a><a class="hp hs" href="#s-${k}">Esplora</a></div></div>`;
+      $("t-" + k).innerHTML =
+        capo("Top 10", `#s-${k}/${slug("Top 50 dell'anno")}`, "Top 50") + `<div class="t10r">${T.map(top50C).join("")}</div>`;
+      $("t-" + k).hidden = T.length < 3;
+    };
     const rowDraw = k => {
       sSync(k);
+      if (STILI[k]) vetrina(k);
       const r = $("r-" + k);
       if (!r) return;
       const G = girati(base(k)).filter(v => !v[18] && !v[19]),
-        L = G.sort(piu).slice(0, FILA);
+        N = STILI[k]
+          ? G.filter(vm)
+              .sort((a, b) => b[15].localeCompare(a[15]))
+              .slice(0, FILA)
+          : G,
+        L = N.sort(piu).slice(0, FILA);
       r.innerHTML = L.length ? L.map(card).join("") + fin("#s-" + k, "c", "th") : '<p class="mvno">Niente qui. Prova un altro filtro.</p>';
       r.scrollLeft = 0;
     };
@@ -1120,18 +1171,20 @@
           .filter(x => x[1].length < 3)
           .flatMap(x => x[1])
           .sort(piu);
-      const fila = (t, x, h) => {
+      const fila = (t, x, h, cl = "") => {
           h = x.length > FILA && h ? `#s-${k}/${h}` : "";
           return (
             (h ? capo(t, h) : `<div class="rowh"><h2${t.length > 20 ? ' class="lu"' : ""}>${t}</h2></div>`) +
-            `<div class="rail">${x.slice(0, FILA).map(card).join("")}${h ? fin(h, "c", "th") : ""}</div>`
+            `<div class="rail${cl}">${x.slice(0, FILA).map(card).join("")}${h ? fin(h, "c", "th") : ""}</div>`
           );
         },
+        /* le novità non si ripetono: se in una settimana sono usciti meno di tre pezzi, basta la fila del mese */ poche = t =>
+          STILI[k] && t === "Usciti questa settimana" && L.filter(v => inFila(k, v, t)).length < 3 && L.some(v => delMese(v) && !v[19]),
         testa = ZONE[k]
           ? Object.keys(TRPL)
               .map(t => {
                 const x = L.filter(v => inFila(k, v, t));
-                return !x.length
+                return !x.length || poche(t)
                   ? ""
                   : t.startsWith("Top")
                     ? capo(t, `#s-${k}/${slug(t)}`, "Mostra tutti") +
@@ -1140,6 +1193,62 @@
               })
               .join("")
           : fila("I più piaciuti", L, "tutti");
+      if (STILI[k]) {
+        /* Come Netflix: Top 10 coi numeri, novità, gli artisti, una fila per stile, live in grande, poi gli artisti con più pezzi */
+        const T = "Top 50 dell'anno",
+          S = STILI[k].map(g => fila(g, girati(L).filter(v => inStile(k, v, g) && v[5] === "mv" && !v[19]), slug(g))),
+          art = new Map(),
+          pd = $(k === "punk" ? "dpk" : "dpz").innerHTML,
+          t50 = L.filter(v => inFila(k, v, T)),
+          tipi = t => (m.has(t) ? fila(t, m.get(t), slug(t), t === "Live" || t === "Documentari" ? " gr" : "") : "");
+        L.forEach(v => {
+          const a = primo(v);
+          if (!v[19]) art.set(a, [...(art.get(a) || []), v]);
+        });
+        const piene = STILI[k].map((g, i) => (girati(L).some(v => inStile(k, v, g) && v[5] === "mv" && !v[19]) ? S[i] : "")),
+          soli = [...art]
+            .filter(x => x[1].length > 4)
+            .sort((a, b) => mi(b[1]) - mi(a[1]))
+            .slice(0, 5)
+            .map(([a, x]) => fila("Tutto " + esc(a), x, ""));
+        return (
+          (t50.length
+            ? capo("Top 10", `#s-${k}/${slug(T)}`, "Top 50") +
+              `<div class="t10r">${t50.slice(0, FILA).map(top50C).join("")}${fin(`#s-${k}/${slug(T)}`, "t1", "im", "Top 50")}</div>`
+            : "") +
+          Object.keys(TRPL)
+            .filter(t => t !== T)
+            .map(t => {
+              const x = L.filter(v => inFila(k, v, t));
+              if (t === "Usciti questo mese" && x.length < 3 && fOf(k).y === "Tutti")
+                return fila(
+                  "Novità",
+                  girati(L)
+                    .filter(v => vm(v) && !v[19])
+                    .sort((a, b) => b[15].localeCompare(a[15]))
+                    .slice(0, FILA)
+                    .sort(piu),
+                  ""
+                );
+              return x.length && !poche(t) ? fila(t, x, slug(t)) : "";
+            })
+            .join("") +
+          (pd && fOf(k).y === "Tutti"
+            ? capo(k === "punk" ? "Punk più droppati" : "Lava Music più droppati", "#droppati") +
+              `<div class="t10r apz" style="--c:${k === "punk" ? "#ff4f9a" : "#35b6f7"}">${pd.split("</button>").slice(0, FILA).join("</button>")}</button></div>`
+            : "") +
+          piene.slice(0, 2).join("") +
+          tipi("Live") +
+          piene.slice(2).join("") +
+          (k === "lava" && IND.giro.length && fOf(k).y === "Tutti" ? giroH() : "") +
+          (k === "lava" && m.has(NEO) ? fila(NEO, m.get(NEO), slug(NEO)) : "") +
+          tipi("Documentari") +
+          tipi("Interviste") +
+          soli.join("") +
+          tipi("Video ufficiali") +
+          tipi("Da ascoltare")
+        );
+      }
       if (aTipi(k))
         return (
           testa +
@@ -1214,10 +1323,11 @@
         .filter(v => sOk(k, v))
         .sort(piu);
       const HB = L.filter(v => !v[18] && (!v[19] || f.g === NEO)),
-        HT = (girati(HB).length ? girati(HB) : HB.length ? HB : [...L]).sort(piu);
+        HE = STILI[k] && f.g === "Tutti" && !f.all && f.y === "Tutti" && evid(k),
+        HT = HE ? [HE] : (girati(HB).length ? girati(HB) : HB.length ? HB : [...L]).sort(piu);
       const h = HT[0] || null;
       $("mvhero").innerHTML = h
-        ? `<div class="hb">${EMBED ? heroImg(h[0]) : ""}</div><div class="hx"><span class="hg">${esc(k === "trap" ? "Trap" : k === "lava" ? (h[19] ? NEO : "Lava Music") : gT(h[10]) || SK[k][1])} · ${esc(h[3])}</span><h2>${esc(h[1])}</h2><b>${esc([h[2], ...conti(h).map(x => x.replace(/ /g, "\u00a0"))].join(" · "))}</b><div class="ha"><a class="hp" href="${yt(h[0])}" data-id="${h[0]}">▶ Guarda</a>${
+        ? `<div class="hb">${EMBED ? heroImg(h[0]) : ""}</div><div class="hx"><span class="hg">${esc(k === "trap" ? "Trap" : HE ? "In evidenza" : k === "lava" ? (h[19] ? NEO : "Lava Music") : gT(h[10]) || SK[k][1])} · ${esc(h[3])}</span><h2>${esc(h[1])}</h2><b>${esc([h[2], ...conti(h).map(x => x.replace(/ /g, "\u00a0"))].join(" · "))}</b><div class="ha"><a class="hp" href="${yt(h[0])}" data-id="${h[0]}">▶ Guarda</a>${HE ? `<a class="hp hs" href="${k === "lava" ? "#indietano" : "#punk"}">${k === "lava" ? "DROP LAVA" : "DROP PUNK"}</a>` : ""}${
             k === "lava"
               ? IND.giro
                   .filter(g => g.nome === f.g)
@@ -1365,7 +1475,7 @@
     builtMode = "#drop";
   /* DROP PUNK e DROP LAVA: "Tutto" = Short e video con "drop"; con un tasto acceso solo quel tipo, documentari e interviste compresi */ let pkT =
     "";
-  const inPk = v => (pkMode === "Trap" ? trap(v) && v[16] !== "indietano" : pkMode === "Indietano" ? lava(v) : v[10] === pkMode),
+  const inPk = v => (pkMode === "Trap" ? trap(v) && v[16] !== "indietano" : pkMode === "Indietano" ? lava(v) : punk(v) && v[16] !== "indietano"),
     inDrop = v =>
       v[20] && pkMode !== "Indietano"
         ? false
