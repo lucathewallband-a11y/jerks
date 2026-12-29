@@ -472,6 +472,7 @@ if (!FB) {
   // Commenti (Luca, 29 dic 2026): "commenti/{id}" = {u chi, k sotto a cosa, x testo, t quando, r il commento a cui risponde, a a chi arriva}. L'id comincia col tempo
   // al contrario: cercando per k, u o a arrivano prima i più nuovi, senza indici da creare. "ritmo/{utente}" = {t,i,q,c,l} è il freno contro lo spam e
   // l = l'ultima volta che uno ha guardato chi gli ha scritto. Qui solo i dati: la grafica sta in commenti.js.
+  // I cuori: "cuori/{commento}_{utente}" = {u,c il commento,k,t}, uno a testa; il totale è h dentro al commento.
   const cmCol = collection(db, "commenti"),
     cmQ = (campo, v, n) => query(cmCol, where(campo, "==", v), limit(n)),
     cmL = q => q.docs.map(d => ({ id: d.id, ...d.data() })),
@@ -504,7 +505,39 @@ if (!FB) {
     faccia: (el, p) => face(el, p && p.a, (p && p.n) || "Drop"),
     apri: u => (me && u === me.uid ? (location.hash = "#diary") : window.zapVos.apri(u)),
     bloccato: u => soB.has(u),
-    leggi: k => cmLeggi("k", k, 300),
+    /* h = quanti cuori ha, m = c'è anche il mio */ leggi: async k => {
+      const u = me;
+      const [L, M] = await Promise.all([
+        cmLeggi("k", k, 300),
+        getDocs(query(collection(db, "cuori"), where("u", "==", u.uid), where("k", "==", k), limit(300))).catch(e =>
+          console.warn("jerks cuori", e)
+        )
+      ]);
+      if (L && M) {
+        const S = new Set(M.docs.map(d => d.data().c));
+        L.forEach(d => (d.m = S.has(d.id)));
+      }
+      return L;
+    },
+    /* il cuore e il numero sul commento partono insieme: le regole accettano solo tutti e due */ cuore: async (d, si) => {
+      if (!me || !navigator.onLine) return false;
+      const b = writeBatch(db),
+        R = doc(db, "cuori", d.id + "_" + me.uid);
+      if (si) b.set(R, { u: me.uid, c: d.id, k: d.k, t: serverTimestamp() });
+      else b.delete(R);
+      b.update(doc(db, "commenti", d.id), { h: increment(si ? 1 : -1) });
+      return arV(b.commit());
+    },
+    /* gli ultimi a cui ho messo il cuore; quelli tolti nel frattempo non tornano */ piaciuti: async () => {
+      try {
+        const S = await getDocs(query(collection(db, "cuori"), where("u", "==", me.uid), limit(30))),
+          L = await Promise.all(S.docs.map(c => getDoc(doc(db, "commenti", c.data().c)).then(s => s.exists() && { id: s.id, ...s.data(), q: c.data().t })));
+        return L.filter(Boolean).sort((a, b) => b.q.toMillis() - a.q.toMillis());
+      } catch (e) {
+        console.warn("jerks cuori", e);
+        return null;
+      }
+    },
     conta: async k => {
       try {
         return (await getCountFromServer(cmQ("k", k, 300))).data().count;
