@@ -9999,7 +9999,25 @@ b.von {
   }
 }
 /* Dona una carta (solo l'account di DRP) */
-.sow2 .sos.dono {
+.sos.dono {
+  min-height: 48px;
+  padding: 0 22px;
+  font-size: 15px;
+}
+#dog {
+  margin: 14px 0 6px;
+}
+#dob + b {
+  flex: 1;
+}
+#dol.am {
+  display: block;
+}
+#dol.am .sop {
+  width: 100%;
+}
+.sow2 .sos.dono,
+#dog {
   background: linear-gradient(177deg, #fff0b5, #f0bb44 55%, #d4952a);
   color: #221500;
 }
@@ -10009,7 +10027,7 @@ b.von {
   gap: 12px 10px;
   padding: 12px 2px 90px;
 }
-#dol button {
+#dol:not(.am) button {
   padding: 0;
   border: 0;
   background: none;

@@ -188,7 +188,7 @@ service cloud.firestore {
     }
 
     // Seguirsi: una riga per coppia, id = chi segue + "_" + chi è seguito. Nasce come richiesta (s = 0) e solo chi è seguito
-    // può accettarla (s = 1). La leggono e la tolgono soltanto i due interessati. Chi è bloccato non può chiedere.
+    // può accettarla (s = 1); solo con l'account di DRP l'amicizia nasce già accettata, perché chi si iscrive diventa amico di Luca. La leggono e la tolgono soltanto i due interessati. Chi è bloccato non può chiedere.
     match /follow/{id} {
       function io() { return request.auth.uid; }
       function dei2(d) { return d.f == io() || d.o == io(); }
@@ -198,7 +198,8 @@ service cloud.firestore {
         && request.resource.data.f == io()
         && request.resource.data.o is string && request.resource.data.o != io()
         && id == io() + '_' + request.resource.data.o
-        && request.resource.data.s == 0 && request.resource.data.t == request.time
+        && (request.resource.data.s == 0 || request.resource.data.s == 1 && request.resource.data.o == 'sOysWpSYUITi2WzErwbY1SjX8lC3')
+        && request.resource.data.t == request.time
         && exists(/databases/$(database)/documents/profiles/$(request.resource.data.o))
         && !exists(/databases/$(database)/documents/blocchi/$(request.resource.data.o + '_' + io()))
         && !exists(/databases/$(database)/documents/blocchi/$(io() + '_' + request.resource.data.o));
