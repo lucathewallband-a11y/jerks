@@ -4319,23 +4319,18 @@ nav.tab a.on .gr {
 }
 .dv.sk1 {
   --skc: #1f3bb0;
-  --tin: #93abff;
 }
 .dv.sk2 {
   --skc: #9c2350;
-  --tin: #ff93bd;
 }
 .dv.sk3 {
   --skc: #565f2c;
-  --tin: #ccd66c;
 }
 .dv.sk4 {
   --skc: #54299e;
-  --tin: #bb9dff;
 }
 .dv .pg {
   padding: 0 16px;
-  background: linear-gradient(var(--skc), transparent 300px);
 }
 .dtop {
   padding: calc(10px + var(--sat)) 0 0;
@@ -5100,9 +5095,11 @@ nav.tab a.on .gr {
 /* Diary tagliente (Luca, 29 dic 2026: "più tagliente, lo vedo ancora troppo bambinesco"): da rivista e locandina di club. Nero, spigoli vivi, caratteri
    stretti e grandi, linee sottili, una foto sola. Le sfumature sono scure e nascono dal colore scelto (--skc). Niente cerchi, pillole, medaglie. */
 .dv {
-  --bg: #080809;
-  --s1: #141416;
-  --s2: #202023;
+  /* il colore scelto tinge lo sfondo, mai le scritte e le etichette (Luca, 29 dic 2026): --bg nasce da --skc, il resto è bianco o nero trasparente sopra */
+  --bg: color-mix(in srgb, var(--skc) 72%, #000);
+  --s1: rgba(0, 0, 0, 0.3);
+  --s2: rgba(0, 0, 0, 0.42);
+  --mut: rgba(255, 255, 255, 0.76);
   --line: rgba(255, 255, 255, 0.16);
   --filo: rgba(255, 255, 255, 0.24);
 }
@@ -5285,7 +5282,7 @@ nav.tab a.on .gr {
 }
 .dst span {
   font-size: 13px;
-  color: #c9c9cf;
+  color: var(--mut);
 }
 .dp > .cnt {
   margin: 28px 0 22px;
@@ -5308,7 +5305,7 @@ nav.tab a.on .gr {
   min-width: 0;
 }
 .dv .cl b {
-  color: #c9c9cf;
+  color: var(--mut);
 }
 .dv .cl em {
   margin-top: 2px;
@@ -5616,7 +5613,7 @@ nav.tab a.on .gr {
 }
 
 /* La mano (Luca, 29 dic 2026: "che non sembri fatta con l'IA, un po' più di umanize"): foto e biglietti strappati, scotch, cerchi e spunte a penna, etichette storte.
-   Ogni sezione ha la sua forma. --tin è la carta colorata del colore scelto, --skc lo stesso colore scuro. Segni a penna = maschere, così prendono il colore. */
+   Ogni sezione ha la sua forma. --tin è il verde di DROP, uguale per tutti; --skc è il colore scelto e sta solo sullo sfondo. Segni a penna = maschere, così prendono il colore. */
 .dv,
 #vop {
   --stra: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 24' preserveAspectRatio='none'%3E%3Cpath d='M0 0H400 L400 12.0 L397 6.6 L386 8.0 L379 12.8 L368 8.9 L357 11.1 L350 9.6 L347 14.0 L340 14.3 L337 10.9 L321 7.9 L314 6.9 L307 8.5 L291 5.6 L288 3.0 L277 3.0 L270 3.0 L259 3.0 L256 6.6 L249 5.5 L242 3.3 L235 3.0 L230 5.9 L225 3.0 L214 3.0 L207 3.0 L191 3.7 L175 6.7 L172 6.0 L165 10.1 L149 8.7 L144 12.6 L128 14.6 L123 14.2 L118 16.3 L115 15.7 L112 10.9 L96 10.1 L80 5.6 L75 4.3 L59 8.1 L48 12.5 L43 16.6 L32 17.4 L27 22.0 L24 19.9 L21 21.2 L18 18.0 L7 16.5 L0 12.0Z'/%3E%3C/svg%3E");
@@ -6038,7 +6035,7 @@ nav.tab a.on .gr {
 }
 .dv .ced {
   top: auto;
-  bottom: -26px;
+  bottom: -38px;
   left: 144px;
   right: auto;
   min-height: 44px;
@@ -6130,7 +6127,7 @@ nav.tab a.on .gr {
   font-weight: 700;
   font-stretch: 100%;
   font-size: 15px;
-  color: #c9c9cf;
+  color: var(--mut);
 }
 .dga {
   font-size: 17px;
@@ -6145,7 +6142,7 @@ nav.tab a.on .gr {
 .dtr li {
   padding: 0;
   border: 0;
-  color: #8d8d95;
+  color: rgba(255, 255, 255, 0.64);
 }
 .dtr li::after {
   display: none;
