@@ -2263,7 +2263,7 @@
     mgS = r =>
       `--t:${esc(r.tinta)};--n:${esc(r.notte)};--px:${+r.p[0]}%;--py:${+r.p[1]}%;--pz:${+r.p[2]};--lx:${+r.l[0]}%;--ly:${+r.l[1]}%;--lz:${+r.l[2]}${r.luce ? `;--lu:${+r.luce}` : ""}`,
     mgI = (r, k) =>
-      `<span class="mgi">${EMBED ? `<img alt="" ${k ? "" : 'loading="lazy" '}decoding="async" src="https://i.ytimg.com/vi/${esc(r.foto)}/maxresdefault.jpg" data-fb="https://i.ytimg.com/vi/${esc(r.foto)}/hqdefault.jpg">` : ""}</span>`,
+      `<span class="mgi">${EMBED && r.foto ? `<img alt="" ${k ? "" : 'loading="lazy" '}decoding="async" src="https://i.ytimg.com/vi/${esc(r.foto)}/maxresdefault.jpg" data-fb="https://i.ytimg.com/vi/${esc(r.foto)}/hqdefault.jpg">` : ""}</span>`,
     mgN = r => `<span class="mgf mgn">${esc(r.artista)}</span>`,
     mgP = r => (r.da ? `<p><b>${mgG(r)}</b> ${esc(r.conta)}</p>` : r.opera ? `<p>${esc(r.opera)}</p>` : "");
   /* I nomi stanno su una riga: si stringono solo se non ci stanno (Luca: "più figa non significa più grande") */
@@ -2441,25 +2441,32 @@
       ["#ff7a66", "#1b0706"]
     ],
     MGX = 365,
+    /* le recensioni dei contest, mandate dal Diary: titolo, tre voti, data, posto */ MGV = /^(.{2,24}) ([1-5])([1-5])([1-5]) (\d{4}-\d\d-\d\d) ?(.*)$/,
+    MGNO = "___________",
     mgVuoto = () => ({ v: "", p: 50, z: 120, c: 0, a: "", i: "", x: "" });
   let MGU = [],
     mgB = null;
   const mgDa = (id, d) => {
     const t = MGT[d.c] || MGT[0],
-      q = [+d.p, 50, +d.z / 100];
+      q = [+d.p, 50, +d.z / 100],
+      g = MGV.exec(d.i),
+      no = d.v === MGNO;
     return {
       id: "u-" + id,
       cat: "Scritti da voi",
       artista: d.a,
-      titolo: d.i,
+      titolo: g ? g[1] : d.i,
       testo: d.x,
-      foto: d.v,
+      foto: no ? "" : d.v,
+      gara: !!g,
       p: q,
       l: q,
       tinta: t[0],
       notte: t[1],
-      opera: d.n ? "Di " + d.n : "",
-      link: { id: d.v, titolo: "Guarda il video", con: d.a, nota: d.n ? "Lo consiglia " + d.n + "." : "" }
+      opera:
+        (d.n ? "Di " + d.n : "") +
+        (g ? `. ${+g[5].slice(8)} ${MESI[+g[5].slice(5, 7) - 1]} ${g[5].slice(0, 4)}${g[6] ? ", " + g[6] : ""}. ${KRV.map((k, i) => k + " " + g[i + 2]).join(", ")}, su 5.` : ""),
+      link: no ? {} : { id: d.v, titolo: "Guarda il video", con: d.a, nota: d.n ? "Lo consiglia " + d.n + "." : "" }
     };
   };
   const mgYt = s => {
@@ -2645,7 +2652,7 @@
       O = $("mgbox").querySelector(".mgyo");
     if (!O || !L) return;
     O.innerHTML = L.length
-      ? `<h2>I tuoi articoli</h2><div class="mgr">${L.map(r => `<div class="mgyz"><div class="mgc" style="${mgS(mgDa(r.id, r))}">${mgI(mgDa(r.id, r))}<div class="mgb">${mgN(mgDa(r.id, r))}<h3>${esc(r.i)}</h3></div></div><p>${r.s ? `<a href="#magazine/u-${esc(r.id)}">Online, aprilo ›</a>` : "In redazione"}</p><button type="button" data-k="${esc(r.id)}"></button></div>`).join("")}</div>`
+      ? `<h2>I tuoi articoli</h2><div class="mgr">${L.map(r => `<div class="mgyz"><div class="mgc" style="${mgS(mgDa(r.id, r))}">${mgI(mgDa(r.id, r))}<div class="mgb">${mgN(mgDa(r.id, r))}<h3>${esc(mgDa(r.id, r).titolo)}</h3></div></div><p>${r.s ? `<a href="#magazine/u-${esc(r.id)}">Online, aprilo ›</a>` : "In redazione"}</p><button type="button" data-k="${esc(r.id)}"></button></div>`).join("")}</div>`
       : "";
     O.querySelectorAll("[data-k]").forEach(b =>
       mgDue(b, "Togli", async () => {
@@ -2678,10 +2685,15 @@
       O = L.filter(r => r.s),
       riga = r => {
         const m = mgDa(r.id, r);
-        return `<article class="mgyr" style="${mgS(m)}" data-r="${esc(r.id)}"><div class="mgc">${mgI(m)}<div class="mgb">${mgN(m)}<h3>${esc(r.i)}</h3></div></div><div><p class="mgz">${esc(r.x)}</p><p class="mgo">Di ${esc(r.n)} · <a href="${yt(r.v)}" data-id="${esc(r.v)}">guarda il video</a></p>${r.s ? "" : '<button type="button" class="btn mgyb pubb">Pubblica</button>'}<button type="button" class="btn k scar"></button></div></article>`;
+        return `<article class="mgyr" style="${mgS(m)}" data-r="${esc(r.id)}"><div class="mgc">${mgI(m)}<div class="mgb">${mgN(m)}<h3>${esc(m.titolo)}</h3></div></div><div><p class="mgz">${esc(r.x)}</p><p class="mgo">${m.gara ? esc(m.opera) : "Di " + esc(r.n)}${m.link.id ? ` · <a href="${yt(r.v)}" data-id="${esc(r.v)}">guarda il video</a>` : ""}</p>${m.gara ? `<p class="mgo" data-att="${esc(r.u)}">Arrivata ${r.t ? new Date(r.t.seconds * 1e3).toLocaleString("it-IT", { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" }) : "ora"}</p>` : ""}${r.s ? "" : '<button type="button" class="btn mgyb pubb">Pubblica</button>'}<button type="button" class="btn k scar"></button></div></article>`;
       };
     MGR = L.map(r => mgDa(r.id, r));
     B.innerHTML = `<div class="mgy red"><h1>Redazione</h1>${A.length ? "<h2>Da leggere</h2>" + A.map(riga).join("") : '<p class="mgym">Niente da leggere, per ora.</p>'}${O.length ? "<h2>Già online</h2>" + O.map(riga).join("") : ""}</div>`;
+    /* a parità di voti la giuria guarda l'attività: è scritto nel regolamento */
+    B.querySelectorAll("[data-att]").forEach(async e => {
+      const a = await window.zapArt.attivo(e.dataset.att);
+      if (a) e.textContent += `. Gold Drop messi: ${a.g}. Droppati questa settimana: ${a.d}`;
+    });
     B.querySelectorAll("[data-r]").forEach(e => {
       const id = e.dataset.r,
         s = e.querySelector(".pubb"),
@@ -3097,6 +3109,9 @@
     memo();
     drawDv();
   });
+  let krMie = null,
+    krSi = "",
+    krChiede = 0;
   const kcMetti = L => {
       KC = L;
       localStorage.setItem("jerks-kc", JSON.stringify(KC));
@@ -3137,15 +3152,62 @@
   };
   /* "Raccontaci il tuo ultimo concerto" (Luca, 29 dic 2026): poche righe e tre voti da 1 a 5. L'ultimo raccontato sta in testa, tutti gli altri
      sotto in "Ricordi dei concerti". Il racconto sta nel concerto stesso (r testo, v voti, w quando è stato scritto), quindi nell'account insieme
-     agli altri, e lo legge solo chi l'ha scritto. */
-  const KRMAX = 360,
+     agli altri, e lo legge solo chi l'ha scritto. Con un contest aperto lo si può mandare alla giuria (krGara), dopo aver detto sì. */
+  const KRMAX = 365,
     KRV = ["Performance", "Organizzazione", "Location"],
     krStelle = n => `<span class="krs" role="img" aria-label="${n} su 5">${"★".repeat(n)}<i>${"★".repeat(5 - n)}</i></span>`,
     krL = () => KC.filter(d => !d.x && d.v).sort((a, b) => (b.w || 0) - (a.w || 0)),
     /* un biglietto: data e nome sulla matrice, racconto e voti sotto lo strappo */ krCarta = d => {
       const v = KRV.map((_, i) => Math.min(5, Math.max(1, +d.v[i] || 1))),
         m = ((v[0] + v[1] + v[2]) / 3).toFixed(1).replace(".", ",").replace(",0", "");
-      return `<article class="krd tik"><div class="tih"><time datetime="${d.g}"><b>${+d.g.slice(8)}</b>${MESI[+d.g.slice(5, 7) - 1].slice(0, 3)} ${d.g.slice(0, 4)}</time><div><strong style="--n:${/* decide la parola più lunga */ Math.max(6, ...d.a.split(/\s+/).map(x => x.length))}">${esc(d.a)}</strong><span>${kcDove(d)}</span></div></div><div class="tib">${d.r ? `<p>${esc(d.r)}</p>` : ""}<div class="tiv"><span class="tim" role="img" aria-label="Media ${m} su 5"><b>${m}</b>★</span><dl>${KRV.map((k, i) => `<div><dt>${k}</dt><dd>${krStelle(v[i])}</dd></div>`).join("")}</dl></div><button type="button" class="catb" data-kr="${esc(kcK(d))}" aria-label="Modifica ${esc(d.a)}">Modifica ›</button></div></article>`;
+      return `<article class="krd tik"><div class="tih"><time datetime="${d.g}"><b>${+d.g.slice(8)}</b>${MESI[+d.g.slice(5, 7) - 1].slice(0, 3)} ${d.g.slice(0, 4)}</time><div><strong style="--n:${/* decide la parola più lunga */ Math.max(6, ...d.a.split(/\s+/).map(x => x.length))}">${esc(d.a)}</strong><span>${kcDove(d)}</span></div></div><div class="tib">${d.r ? `<p>${esc(d.r)}</p>` : ""}<div class="tiv"><span class="tim" role="img" aria-label="Media ${m} su 5"><b>${m}</b>★</span><dl>${KRV.map((k, i) => `<div><dt>${k}</dt><dd>${krStelle(v[i])}</dd></div>`).join("")}</dl></div><button type="button" class="catb" data-kr="${esc(kcK(d))}" aria-label="Modifica ${esc(d.a)}">Modifica ›</button>${krGara(d)}</div></article>`;
+    },
+    /* Il contest dal Diary (Luca, 29 dic 2026): recensione e voti partono come articolo in attesa (account.js, "articoli"), quindi li legge solo chi fa
+       DRP. Nel titolo ci sta quello che serve alla giuria: "Nome del contest 543 2026-07-12 Città" (i tre voti attaccati). krMie = quelle già mandate. */
+    krGara = d => {
+      const c = ctAperto(),
+        k = kcK(d);
+      if (!c) return "";
+      const m = krMie && krMie.find(r => r.i.startsWith(c.titolo + " ") && MGV.test(r.i) && (!r.t || r.t.seconds * 1e3 >= c.dal));
+      if (m)
+        return cnS(m.a) === cnS(d.a.slice(0, 30)) && m.i.includes(d.g)
+          ? `<div class="krq"><b>Sei in gara con questa</b><small>Se la modifichi qui, alla giuria resta quella mandata.</small><button type="button" class="catb" data-kvia="${esc(m.id)}">Togli dal contest</button></div>`
+          : "";
+      return krSi === k
+        ? `<div class="krq"><label><input type="checkbox" id="krok"><span>La giuria può leggere questa recensione e i voti. Può uscire su Drop Magazine col mio nickname, anche se non vinco. Ho letto il <a href="${/^[\w-]+\.html$/.test(c.regolamento || "") ? c.regolamento : "regolamento.html"}">regolamento</a> e ho almeno 14 anni.</span></label><button type="button" class="btn full" data-kman="${esc(k)}">Manda la recensione</button><button type="button" class="catb" data-kno>Non ora</button><p role="status"></p></div>`
+        : `<div class="krq"><button type="button" class="btn full" data-kgara="${esc(k)}">Partecipa al contest</button><p role="status"></p></div>`;
+    },
+    krManda = async k => {
+      const d = KC.find(x => !x.x && kcK(x) === k),
+        c = ctAperto(),
+        q = $("kra").querySelector("[data-kman]"),
+        no = t => {
+          const e = $("kra").querySelector("#krok") && $("kra").querySelector("#krok").closest(".krq").querySelector("[role=status]");
+          if (e) e.textContent = t;
+          if (q) q.disabled = false;
+        };
+      if (!d || !c) return drawKr();
+      if (!$("krok").checked) return no("Prima metti la spunta.");
+      const x = (d.r || "").trim().replace(/\s*\n\s*/g, " ");
+      if (x.length < 60) return no("Troppo corta: servono almeno 60 caratteri. Tocca Modifica.");
+      if (FUORI.test(d.a)) return no("Questo artista su DRP non c'è: scegli un altro concerto.");
+      if (!window.zapArt) return no("Un attimo, riprova tra poco.");
+      if (!window.zapArt.io()) return no("Entra col tuo account, qui sopra, e rimandala.");
+      q.disabled = true;
+      no("Mando…");
+      q.disabled = true;
+      const L = await window.zapArt.miei();
+      if (!L) return no("Non è partita. Riprova.");
+      krMie = L;
+      if (L.some(r => r.i.startsWith(c.titolo + " ") && MGV.test(r.i) && (!r.t || r.t.seconds * 1e3 >= c.dal))) return drawKr(null);
+      /* la foto è quella del suo video più visto su DRP; se non ce n'è, MGNO = senza video */
+      const n = "-" + cnS(d.a) + "-",
+        v = V.filter(v => ("-" + cnS(v[2]) + "-").includes(n)).sort((a, b) => (b[11] || 0) - (a[11] || 0))[0],
+        q1 = await window.zapArt.invia({ v: v ? v[0] : MGNO, p: 50, z: 120, c: 4, a: d.a.slice(0, 30), i: `${c.titolo} ${d.v.join("")} ${d.g} ${d.c || d.l || ""}`.slice(0, 50).trim(), x });
+      if (q1 !== "ok") return no(q1);
+      krSi = "";
+      krMie = (await window.zapArt.miei()) || [];
+      drawKr(null);
     },
     /* k = concerto da modificare, "" = uno nuovo, già compilato con l'ultimo a cui è stato e che non ha ancora raccontato */ krModulo = k => {
       const d =
@@ -3159,12 +3221,22 @@
       }<label>Com'è stato?<textarea id="krt" class="sq" rows="4" maxlength="${KRMAX}">${esc(d.r || "")}</textarea></label><small id="krc"></small>${KRV.map(
         (n, i) =>
           `<div class="krr" role="radiogroup" aria-label="${n}"><b>${n}</b><div class="krv">${[5, 4, 3, 2, 1].map(s => `<input type="radio" name="kv${i}" id="kv${i}${s}" value="${s}"${d.v && d.v[i] === s ? " checked" : ""}><label for="kv${i}${s}" aria-label="${s} su 5">★</label>`).join("")}</div></div>`
-      ).join("")}<p id="krp" role="status"></p><button type="submit" class="btn full">Salva</button><button type="button" class="catb" id="krx">Annulla</button><small>Lo leggi solo tu.</small></form>`;
+      ).join("")}<p id="krp" role="status"></p><button type="submit" class="btn full">Salva</button><button type="button" class="catb" id="krx">Annulla</button><small>Lo leggi solo tu${ctAperto() ? ", finché non lo mandi al contest" : ""}.</small></form>`;
     },
     /* k: undefined = si ridisegna la pagina, null = chiudi il modulo, stringa = aprilo */ drawKr = k => {
       const q = $("kra"),
         f = $("krf"),
         L = krL();
+      /* col contest aperto si guarda se ne ha già mandata una */
+      if (!krMie && ctAperto() && window.zapArt && window.zapArt.io() && Date.now() - krChiede > 2e4) {
+        krChiede = Date.now();
+        window.zapArt.miei().then(L => {
+          if (L) {
+            krMie = L;
+            drawKr();
+          }
+        });
+      }
       /* chi sta scrivendo non perde niente se la pagina si ridisegna */
       if (
         k === undefined &&
@@ -3203,7 +3275,24 @@
       drawKr(m ? m.dataset.kr : "");
       $("kra").firstElementChild.scrollIntoView({ block: "start" });
     } else if (e.target.closest("#krx")) drawKr(null);
-   
+    const g = e.target.closest("[data-kgara],[data-kman],[data-kno],[data-kvia]"),
+      D = g && g.dataset;
+    if (!g) return;
+    if (D.kman) return krManda(D.kman);
+    if (D.kvia) {
+      if (!D.s) {
+        D.s = 1;
+        g.textContent = "Tocca ancora per toglierla";
+        return;
+      }
+      g.disabled = true;
+      return window.zapArt.togli(D.kvia).then(async ok => {
+        if (ok) krMie = (await window.zapArt.miei()) || krMie.filter(r => r.id !== D.kvia);
+        drawKr(null);
+      });
+    }
+    krSi = D.kgara || "";
+    drawKr(null);
   });
   $("kra").addEventListener("submit", e => {
     e.preventDefault();
@@ -3384,7 +3473,7 @@
     })
     .catch(() => {});
   /* Contest e giveaway (Luca, 29 dic 2026): contest.json = [{id, tipo "giveaway" o "contest", titolo, premio, testo, breve e vinci = le due frasi corte della carta in Home, come:[passi], inizio "AAAA-MM-GG" (senza, il contest è "In arrivo": si legge tutto ma non si partecipa. Il via lo dà Luca: si scrive la data e basta),
-     giorni (se manca 20), link e tasto = dove si partecipa, regole:[righe], regolamento = pagina col testo intero, vincitore = da scrivere quando c'è}]. Compare il giorno d'inizio, si chiude da solo a
+     giorni (se manca 20), link e tasto = dove si partecipa, regole:[righe], diary: true = si partecipa dal Diary con la recensione di un concerto, al posto di link, regolamento = pagina col testo intero, vincitore = da scrivere quando c'è}]. Compare il giorno d'inizio, si chiude da solo a
      mezzanotte (ora italiana) dell'ultimo giorno e resta altri 14 giorni come chiuso. Prima di metterne uno: le regole sui premi sono nel README. */
   const CTG = 864e5,
     ctNotte = (g, piu) => {
@@ -3400,15 +3489,16 @@
     };
   let CT = [],
     ctOra = "";
+  const ctAperto = () => CT.find(c => c.diary && c.inizio && Date.now() >= c.dal && Date.now() < c.al);
   const ctUno = c => {
     const via = Date.now() >= c.al,
-      link = /^(https:\/\/|#[a-z])/.test(c.link || "") ? c.link : "",
+      link = c.diary ? "#diary/concerti" : /^(https:\/\/|#[a-z])/.test(c.link || "") ? c.link : "",
       ult = new Date(c.al - 36e5 * 12),
       pr = !c.inizio;
     return `<article class="ctc${via ? " via" : ""}"><p class="ctt">${pr ? "<b>In arrivo</b>" : via ? "Chiuso" : `Ancora <b>${ctManca(c.al - Date.now())}</b>`}</p><h3>${esc(c.titolo)}</h3>${c.premio ? `<p class="ctx"><small>In palio</small>${esc(c.premio)}</p>` : ""}${
       via
         ? `<p>${c.vincitore ? `Ha vinto <b>${esc(c.vincitore)}</b>.` : "Stiamo scegliendo chi vince."}</p>`
-        : `${c.testo ? `<p>${esc(c.testo)}</p>` : ""}${(c.come || []).length ? `<ol>${c.come.map(x => `<li>${esc(x)}</li>`).join("")}</ol>` : ""}${link && !pr ? `<a class="btn full" data-ct="${esc(c.titolo)}" href="${esc(link)}"${link[0] === "#" ? "" : ' target="_blank" rel="noopener"'}>${esc(c.tasto || "Partecipa")}</a>` : ""}<p class="ctf">${pr ? `Il giorno del via lo trovi qui. Da lì hai ${c.giorni || 20} giorni.` : `Si chiude il ${ult.getDate()} ${MESI[ult.getMonth()]} a mezzanotte.`}</p>`
+        : `${c.testo ? `<p>${esc(c.testo)}</p>` : ""}${(c.come || []).length ? `<ol>${c.come.map(x => `<li>${esc(x)}</li>`).join("")}</ol>` : ""}${link && !pr ? `<a class="btn full" data-ct="${esc(c.titolo)}" href="${esc(link)}"${link[0] === "#" ? "" : ' target="_blank" rel="noopener"'}>${esc(c.tasto || "Partecipa")}</a>` : ""}<p class="ctf">${pr ? `Il giorno del via lo trovi qui. Da lì hai ${c.giorni || 20} giorni.${c.diary ? " Intanto puoi già scrivere la recensione nel Diary." : ""}` : `Si chiude il ${ult.getDate()} ${MESI[ult.getMonth()]} a mezzanotte.`}</p>`
     }${(c.regole || []).length ? `<details><summary>Regole</summary><ul>${c.regole.map(x => `<li>${esc(x)}</li>`).join("")}</ul></details>` : ""}${/^[\w-]+\.html$/.test(c.regolamento || "") ? `<a class="ctr" href="${c.regolamento}">Regolamento completo ›</a>` : ""}</article>`;
   };
   const ctDraw = () => {
@@ -3450,6 +3540,8 @@
   ctDraw();
   /* Dal contest si va a scrivere col titolo già cominciato: così in Redazione si riconosce chi partecipa. Una bozza col suo titolo non si tocca. */
   $("ctbox").addEventListener("click", e => {
+    /* dal contest si arriva al modulo aperto, se non ha ancora raccontato niente */
+    if (e.target.closest('[href="#diary/concerti"]') && !krL().length) return setTimeout(() => drawKr(""), 60);
     const b = e.target.closest('[data-ct][href="#magazine/invia"]');
     if (!b) return;
     mgBozza();
@@ -3465,6 +3557,7 @@
         .filter(c => c && c.id && c.titolo && /^(giveaway|contest)$/.test(c.tipo) && (!c.inizio || /^\d{4}-\d\d-\d\d$/.test(c.inizio)))
         .map(c => (c.inizio ? { ...c, dal: ctNotte(c.inizio, 0), al: ctNotte(c.inizio, c.giorni || 20) } : { ...c, inizio: "", dal: 0, al: 864e13 }));
       ctDraw();
+      if (ctAperto()) drawKr();
     })
     .catch(() => {});
   dati("registi")
@@ -4963,7 +5056,12 @@
   };
   let dvU = false;
   /* chi esce non lascia a metà un racconto sullo schermo di chi entra dopo */ window.zapDiary = u => {
+    if (dvU !== !!u) {
+      krMie = null;
+      krChiede = 0;
+    }
     if (dvU && !u) drawKr(null);
+    else if (u && ctAperto() && !$("krok")) drawKr();
     dvU = !!u;
     drawDv();
   };
