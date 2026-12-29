@@ -643,6 +643,24 @@ svg.gc-s {
   height: 100%;
   pointer-events: none;
 }
+/* la goccia tesa: si vede sulla tela, si tocca qui */
+.gd-tesa {
+  position: fixed;
+  z-index: 61;
+  left: 0;
+  top: 0;
+  width: 96px;
+  height: 130px;
+  padding: 0;
+  border: 0;
+  background: none;
+  border-radius: 48px;
+  cursor: pointer;
+  touch-action: pan-y;
+}
+.gd-tesa:focus-visible {
+  outline: 3px solid #fff;
+}
 /* il suo bordo si riempie con le gocce prese */
 #gcb::before {
   box-shadow: none;

@@ -2297,6 +2297,263 @@ float a=smoothstep(1.,-.6,d);gl_FragColor=vec4(min(c,1.)*a,a);}`;
     }, 260);
   };
   addEventListener("scroll", mira, { passive: true, capture: true });
+  /* ---------- la goccia tesa (Luca, 30 dic 2026: "quando uno non capisce, fagli vedere qualcos'altro che piace a lui", "non essere didascalico, basta l'immagine della goccia che sta per andare sul punto") ----------
+     Chi va su e giù, corre senza fermarsi o apre e chiude Droppino a vuoto è perso. Allora lui smette di spiegare: una goccia resta sospesa sopra una copertina, tesa.
+     La tocchi: cade, schizza e il pezzo si apre. Niente scritte. Se scorri o tocchi altrove torna da lui. Una alla volta, mai se è spento, mai dove c'è un player. */
+  let tesa = null,
+    tesaQ = 0,
+    ignorate = 0,
+    segni = [];
+  const giaTese = new Set();
+  const segna = n => {
+    const ora = Date.now();
+    segni = segni.filter(x => ora - x[0] < 14e3);
+    if (n) segni.push([ora, n]);
+    return segni.reduce((t, x) => t + x[1], 0) >= 3;
+  };
+  const candidata = () => {
+    const io = chiSei();
+    return [...document.querySelectorAll("a[data-id]")]
+      .map(a => {
+        const v = X.byId(a.dataset.id),
+          m = v && a.querySelector("img");
+        if (!m || gc.contains(a) || giaTese.has(v[0]) || /suicid/i.test(v[1])) return null;
+        const b = m.getBoundingClientRect();
+        if (b.width < 100 || b.top < 90 || b.bottom > innerHeight - 90 || b.left < 0 || b.right > innerWidth) return null;
+        const su = document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2);
+        return su && a.contains(su) ? { a, m, v, p: punti(v, { art: [], no: [] }, io) } : null;
+      })
+      .filter(Boolean)
+      .sort((x, y) => y.p - x.p)[0];
+  };
+  const tendi = () => {
+    if (tesa || !visibile() || scena || aperto || ignorate > 1 || Date.now() - tesaQ < 4e4 || Date.now() - inVolo < 1500) return;
+    if (document.querySelector(".sheet:not([hidden])")) return;
+    const t = candidata();
+    if (!t) return;
+    segni = [];
+    tesaQ = Date.now();
+    inVolo = tesaQ + 12e3; /* e intanto le spiegazioni tacciono */
+    giaTese.add(t.v[0]);
+    detti.add(t.v[0]);
+    const c = document.createElement("canvas"),
+      x = c.getContext("2d"),
+      b = document.createElement("button"),
+      D = Math.min(2, devicePixelRatio || 1),
+      W = innerWidth,
+      H = innerHeight,
+      T0 = performance.now(),
+      sy0 = scrollY,
+      da = btn.getBoundingClientRect(),
+      x0 = da.left + da.width / 2,
+      y0 = da.top + 6,
+      P = [],
+      /* ogni schizzo ha i suoi bracci */ B = Array.from({ length: 10 }, (_, i) => [
+        ((i + Math.random() * 0.85) / 10) * 6.283,
+        0.15 + Math.random() ** 1.5 * 1.05,
+        0.1 + Math.random() * 0.13
+      ]);
+    if (!x) return;
+    c.className = "gd-tela";
+    c.width = W * D;
+    c.height = H * D;
+    b.type = "button";
+    b.className = "gd-tesa";
+    b.setAttribute("aria-label", `Droppino ti propone ${t.v[1]}, ${t.v[2]}`);
+    document.body.append(c, b);
+    let fase = "sospesa",
+      dal = T0,
+      ult = T0,
+      hx = x0,
+      hy = y0;
+    const cambiaF = f => {
+      fase = f;
+      dal = performance.now();
+    };
+    const togli = () => {
+      c.remove();
+      b.remove();
+      tesa = null;
+    };
+    const lascia = (subito = 0) => {
+      if (subito) return togli();
+      if (fase !== "sospesa") return;
+      b.remove();
+      ignorate++;
+      cambiaF("torna");
+    };
+    b.addEventListener("click", () => {
+      if (fase !== "sospesa") return;
+      ignorate = 0;
+      b.remove();
+      cambiaF("cade");
+    });
+    tesa = { lascia, b };
+    const goccia = (X_, Y, R, al, la = 1, an = 0) => {
+      /* al = quanto è tirata in su, la = quanto è larga */
+      x.save();
+      x.translate(X_, Y);
+      x.rotate(an);
+      x.scale(la, 1);
+      x.fillStyle = VERDE;
+      x.beginPath();
+      x.moveTo(0, -R * 1.5 * al);
+      x.bezierCurveTo(R * 0.2, -R * 0.95 * al, R, -R * 0.5, R, R * 0.12);
+      x.arc(0, R * 0.12, R, 0, Math.PI);
+      x.bezierCurveTo(-R, -R * 0.5, -R * 0.2, -R * 0.95 * al, 0, -R * 1.5 * al);
+      x.fill();
+      x.fillStyle = "#ffffffd0";
+      x.beginPath();
+      x.ellipse(-R * 0.38, -R * 0.02, R * 0.17, R * 0.32, 0.45, 0, 7);
+      x.fill();
+      x.restore();
+    };
+    const giro = ora => {
+      if (!tesa || tesa.b !== b) return;
+      if (!visibile() && fase !== "schizza") return togli();
+      const dt = Math.min(34, ora - ult) / 1000,
+        w = (ora - dal) / 1000,
+        r = t.m.getBoundingClientRect(),
+        mx = r.left + r.width / 2,
+        /* tutto dentro la copertina: le scritte intorno restano libere */ my = r.top + r.height * 0.8,
+        R = Math.min(26, r.height * 0.18),
+        su = r.top + R * 1.75;
+      ult = ora;
+      x.setTransform(D, 0, 0, D, 0, 0);
+      x.clearRect(0, 0, W, H);
+      x.globalAlpha = 1;
+      if (fase === "sospesa") {
+        const arr = Math.min(1, (ora - T0) / 560),
+          e = 1 - (1 - arr) ** 3,
+          cy = Math.max(40, Math.min(su, y0) - 110),
+          q = (Math.max(0, (ora - T0) / 1000 - 0.56) % 1.5) / 1.5,
+          /* si carica: sale, trema, quasi cade, ci ripensa */ car = q < 0.62 ? (q / 0.62) ** 1.7 : 1 - (q - 0.62) / 0.38,
+          giu = q > 0.62 ? Math.sin(((q - 0.62) / 0.38) * Math.PI) : 0,
+          tr = fermo ? 0 : car > 0.55 && q < 0.62 ? Math.sin(ora / 17) * (car - 0.55) * 4 : 0,
+          m = fermo ? 0 : 1;
+        hx = arr < 1 && m ? (1 - e) ** 2 * x0 + 2 * e * (1 - e) * mx + e * e * mx : mx + tr;
+        hy = arr < 1 && m ? (1 - e) ** 2 * y0 + 2 * e * (1 - e) * cy + e * e * su : su - car * R * 0.25 * m + giu * R * 0.8 * m;
+        if (arr === 1 || !m) {
+          /* il punto dove cadrà si stringe mentre lei si tende */
+          x.strokeStyle = VERDE;
+          x.lineWidth = 2.5;
+          x.globalAlpha = 0.35 + 0.65 * car;
+          x.beginPath();
+          x.ellipse(mx, my, R * (1.9 - car * 1.1), R * (0.62 - car * 0.36), 0, 0, 7);
+          x.stroke();
+          x.globalAlpha = 1;
+        }
+        goccia(hx, hy, R, 1 + car * 0.22 * m + giu * 0.3 * m, 1 - car * 0.13 * m);
+        b.style.transform = `translate(${mx - 48}px,${r.top}px)`;
+        b.style.height = r.height + "px";
+        if (Math.abs(scrollY - sy0) > 90 || r.top < 60 || w > 9 || r.width < 1) lascia();
+      } else if (fase === "torna") {
+        const e = Math.min(1, w / 0.38);
+        goccia(hx + (x0 - hx) * e * e, hy + (y0 - hy) * e * e, R * (1 - e * 0.75), 1.3, 1, Math.atan2(y0 - hy, x0 - hx) - Math.PI / 2);
+        if (e === 1) return togli();
+      } else if (fase === "cade") {
+        const e = Math.min(1, w / 0.15);
+        goccia(mx, hy + (my - hy) * e * e, R, 1.6 + e, 0.82);
+        if (e === 1) {
+          navigator.vibrate && navigator.vibrate([14, 30, 8]);
+          umore("felice", 1500);
+          !fermo && sussulta(t.a, "img");
+          for (let k = 0; k < 26; k++) {
+            const a = -Math.PI * Math.random(),
+              f = 150 + Math.random() * 330;
+            P.push([mx, my, Math.cos(a) * f, Math.sin(a) * f, 2 + Math.random() ** 2 * 9, 0]);
+          }
+          cambiaF("schizza");
+        }
+      } else {
+        const e = Math.min(1, w / 0.2),
+          g = 1 + 2.4 * (e - 1) ** 3 + 1.4 * (e - 1) ** 2,
+          S = Math.min(r.height * 0.42, 80) * g,
+          cy = r.top + r.height * 0.52;
+        x.fillStyle = VERDE;
+        /* macchia di vernice: un cuore storto e bracci che si assottigliano, coi pezzi staccati in punta */
+        x.beginPath();
+        for (let k = 0; k < 150; k++) {
+          const a = (k / 150) * 6.2832;
+          let q = 0.68 + 0.05 * Math.sin(a * 3 + B[0][0] * 9) + 0.04 * Math.sin(a * 5 + B[1][0] * 7);
+          B.forEach(([b_, l, d]) => {
+            const f = Math.atan2(Math.sin(a - b_), Math.cos(a - b_)) / d;
+            q += l * 0.55 * Math.exp(-f * f * 1.6);
+          });
+          x.lineTo(mx + Math.cos(a) * S * q, cy + Math.sin(a) * S * q);
+        }
+        x.fill();
+        B.forEach(([a, l, d], i) => {
+          if (i % 2 || l < 0.3) return;
+          const q = S * (0.84 + l * 0.62);
+          x.beginPath();
+          x.arc(mx + Math.cos(a) * q, cy + Math.sin(a) * q, S * d * 0.55, 0, 7);
+          x.fill();
+        });
+        x.fillStyle = "#ffffff90";
+        x.beginPath();
+        x.ellipse(mx - S * 0.28, cy - S * 0.36, S * 0.24, S * 0.11, -0.6, 0, 7);
+        x.fill();
+        P.forEach(p => {
+          p[3] += 1150 * dt;
+          p[0] += p[2] * dt;
+          p[1] += p[3] * dt;
+          p[5] += dt;
+          const k = Math.min(1, Math.max(0, 1 - p[5] / 0.7) * 1.8);
+          x.fillStyle = VERDE;
+          x.globalAlpha = 1;
+          x.beginPath();
+          x.arc(p[0], p[1], p[4] * k, 0, 7);
+          x.fill();
+        });
+        /* prima si toglie la tela, poi si apre il video: sopra al player non passa niente */
+        if (w > 0.5) {
+          togli();
+          return t.a.click();
+        }
+      }
+      requestAnimationFrame(giro);
+    };
+    if (!fermo) salta();
+    requestAnimationFrame(giro);
+  };
+  /* i segni di chi è perso: cambi di direzione e corse lunghe. Un tocco su un video vuol dire che ha trovato */
+  let pY = 0,
+    pD = 0,
+    pI = 0,
+    pC = 0,
+    pT = 0;
+  addEventListener(
+    "scroll",
+    () => {
+      if (!acceso) return;
+      const d = scrollY - pY;
+      pY = scrollY;
+      if (!d || Math.abs(d) > innerHeight * 1.5) return; /* un salto non è uno scorrere */
+      if (d * pD < 0) {
+        pI > 140 && segna(1);
+        pI = 0;
+      }
+      pD = d;
+      pI += Math.abs(d);
+      pC += Math.abs(d);
+      if (pC > innerHeight * 3) {
+        segna(1);
+        pC = 0;
+      }
+      clearTimeout(pT);
+      pT = setTimeout(() => segna(0) && tendi(), 480);
+    },
+    { passive: true }
+  );
+  document.addEventListener(
+    "pointerdown",
+    e => {
+      if (e.target.closest("a[data-id]")) segni = [];
+      if (tesa && !tesa.b.contains(e.target)) tesa.lascia();
+    },
+    true
+  );
   const semina = () => {
     if (!acceso || M.gs) return;
     riempi();
@@ -2316,6 +2573,7 @@ float a=smoothstep(1.,-.6,d);gl_FragColor=vec4(min(c,1.)*a,a);}`;
   };
   const viaGocce = () => {
     clearTimeout(miraT);
+    tesa && tesa.lascia(1);
     document.querySelectorAll(".gd,.gd-tela").forEach(e => e.remove());
   };
   const giroGocce = () => {
@@ -2371,6 +2629,7 @@ float a=smoothstep(1.,-.6,d);gl_FragColor=vec4(min(c,1.)*a,a);}`;
   addEventListener("hashchange", () => {
     if (!acceso) return;
     look("");
+    tesa && tesa.lascia(1);
     semina();
     if (inGiro) {
       inGiro = false;
@@ -2603,7 +2862,7 @@ float a=smoothstep(1.,-.6,d);gl_FragColor=vec4(min(c,1.)*a,a);}`;
   };
   btn.addEventListener("click", () => {
     navigator.vibrate && navigator.vibrate(8);
-    aperto ? chiudi() : apri();
+    aperto ? (chiudi(), segna(1.5) && setTimeout(tendi, 500)) : apri();
   });
   document.addEventListener("pointerdown", e => {
     if (aperto && !gc.contains(e.target) && !e.target.closest(".modal,#gcs")) chiudi();
