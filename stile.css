@@ -1694,7 +1694,7 @@ footer a {
   min-height: min(56svh, 440px);
   padding: 44px 20px 30px;
   margin-bottom: 12px;
-  border-radius: 32px;
+  border-radius: clamp(64px, 22vw, 96px);
   overflow: hidden;
   text-align: center;
   text-decoration: none;

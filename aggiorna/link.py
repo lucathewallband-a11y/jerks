@@ -29,7 +29,7 @@ def copertina(i):
 def pagina(x, i, cop):
     nome, w, h = cop
     t = html.escape(f"{x['artista']} – {x['titolo']}")
-    d = html.escape(x["descrizione"] or "Guardalo su DRP. Un anno di musica.")
+    d = html.escape(x["descrizione"] or "Guardalo su DRP. Drop the music.")
     return f"""<!DOCTYPE html>
 <html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{t} | DRP</title>
 <meta name="description" content="{d}"><meta name="theme-color" content="#141414">
