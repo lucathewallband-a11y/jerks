@@ -7765,17 +7765,17 @@ nav.tab a[href="#diary"] {
 .gdb:active {
   transform: scale(0.97);
 }
-#drl {
+:is(#drl, #drc) {
   align-items: stretch;
 }
-#drl .pw {
+:is(#drl, #drc) .pw {
   display: flex;
   flex-direction: column;
 }
-#drl .gdb {
+:is(#drl, #drc) .gdb {
   margin-top: auto;
 }
-#drl .c {
+:is(#drl, #drc) .c {
   margin-bottom: 9px;
 }
 #oro {
@@ -8480,8 +8480,8 @@ nav.tab a[href="#diary"] {
   --zc: 255, 194, 26;
   --za: 0.6;
 }
-/* DROP CURIOSITY: sono fatti, non brani, quindi niente Droppa e cuore. I commenti sì */
-#zap[data-z="Curiosity"] :is(#zdr, #zfav) {
+/* DROP CURIOSITY: niente cuore. Droppa c'è, coi colori di Droppina, e serve per le carte Curiosity (Luca, 30 dic 2026) */
+#zap[data-z="Curiosity"] #zfav {
   display: none;
 }
 /* Pop-Punk Italy e Lava Music come Netflix (Luca, 29 dic 2026): pezzo in evidenza in Home, file in grande per live e documentari */
@@ -9954,7 +9954,7 @@ b.von {
   gap: 8px;
   margin-top: 10px;
 }
-/* in Curiosity Droppa e cuore non ci sono: col video largo i commenti prendono il posto del cuore */
+/* in Curiosity il cuore non c'è: col video largo i commenti prendono il posto del cuore */
 @media (max-aspect-ratio: 3/4) {
   #zap.lar[data-z="Curiosity"] #zcom {
     top: auto;
