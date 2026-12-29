@@ -55,11 +55,41 @@ def scrivi_contenuti(D):
     scrivi("contenuti.json", "[\n" + ",\n".join(json.dumps(x, ensure_ascii=False) for x in D) + "\n]\n")
 
 
+def catalogo():
+    """Il testo di catalogo.json: contenuti.json e mipiace.json insieme, per colonne, come li scarica l'app (pesa la metà). Si rifà a ogni versione: mai toccarlo a mano."""
+    D, M = leggi("contenuti.json"), leggi("mipiace.json")
+    fissi = {"link", "titolo", "artista", "uscita", "ora", "durata", "sezione", "genere"}
+    sezioni, generi = (sorted({x.get(k, "") for x in D}) for k in ("sezione", "genere"))
+    C = dict(sezioni=sezioni, generi=generi, id=[], quando=[], titolo=[], artista=[], durata=[], sezione=[], genere=[], mi=[], v=[], altro={})
+    for n, x in enumerate(D):
+        m = re.search(r"(?:v=|youtu\.be/|shorts/|embed/)([\w-]{11})", x["link"])
+        i = m[1] if m else x["link"]
+        resto = {k: v for k, v in x.items() if k not in fissi and v != ""}
+        if not m:   # TikTok e Dailymotion: serve il link intero
+            resto["link"] = x["link"]
+        if x.get("ora") and x["ora"][:10] != x["uscita"]:
+            resto["uscita"] = x["uscita"]
+        for k, v in dict(id=i, quando=x.get("ora") or x["uscita"], titolo=x["titolo"], artista=x["artista"], durata=x["durata"],
+                         sezione=sezioni.index(x["sezione"]), genere=generi.index(x.get("genere", "")), mi=M["mi"].get(i, 0), v=M["v"].get(i, 0)).items():
+            C[k].append(v)
+        if resto:
+            C["altro"][n] = resto
+    return "{\n" + ",\n".join(json.dumps(k) + ":" + json.dumps(v, ensure_ascii=False, separators=(",", ":")) for k, v in C.items()) + "\n}\n"
+
+
 def alza_versione():
     """Da chiamare quando cambia qualcosa nell'app: chi ha già DRP sul telefono scarica il nuovo solo se la versione sale.
-    I .json si chiedono con la versione. I file .js e .css con la loro impronta (?v=...), così si riscaricano solo se sono cambiati davvero."""
+    Rifà catalogo.json e le impronte (?v=...) dei file, così dal telefono si riscarica solo quello che è cambiato davvero:
+    quelle dei .js e .css scritti nella pagina, e in IMP quelle dei .json e dei file che app.js carica dopo."""
+    scrivi("catalogo.json", catalogo())
+    impronta = lambda f: hashlib.sha256(testo(f).encode()).hexdigest()[:8]
     pagina = testo("index.html")
-    pagina = re.sub(r'((?:src|href)="([\w-]+\.(?:js|css))\?v=)\w+"', lambda m: f'{m[1]}{hashlib.sha256(testo(m[2]).encode()).hexdigest()[:8]}"', pagina)
+    if not re.search(r"\bIMP=\{", pagina):
+        sys.exit("In index.html manca IMP con le impronte: è finita la riga vecchia unendo due rami. Rimettere quella di main.")
+    pagina = re.sub(r'((?:src|href)="([\w-]+\.(?:js|css))\?v=)\w+"', lambda m: f'{m[1]}{impronta(m[2])}"', pagina)
+    dopo = sorted(set(re.findall(r'\bdati\("(\w+)"\)', testo(CODICE))) | set(re.search(r'"([\w ]+)"\.split\(" "\)\.forEach\(dati\)', pagina)[1].split()))
+    file = [f + ".json" for f in dopo] + re.findall(r'\bcon\("([\w.]+)"\)', testo(CODICE))
+    pagina = re.sub(r"\bIMP=\{.*?\}", "IMP=" + json.dumps({f: impronta(f) for f in file}, separators=(",", ":")), pagina, count=1)
     v = int(re.search(r'const VER="(\d+)"', pagina)[1]) + 1
     scrivi("index.html", re.sub(r'const VER="\d+"', f'const VER="{v}"', pagina, count=1))
     scrivi("version.json", json.dumps({"v": str(v)}) + "\n")

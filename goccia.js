@@ -38,7 +38,7 @@
   const gc = document.createElement("div");
   gc.id = "gc";
   /* Un tizio col cappuccio, e il cappuccio è la goccia (scelto da Luca il 25 dic 2026 tra tre). La felpa è un'immagine 3D (goccia/felpa-*.webp, fatta con Blender), gli occhi sono disegnati qui sopra, così si muovono. */
-  const VV = new URLSearchParams((document.currentScript || {}).src?.split("?")[1] || "").get("v") || "";
+  const VV = "96"; /* versione delle immagini delle felpe: alzarla se si rifanno, qui e in index.html (#gcon) */
   const OC = {
     "": "M-23-11Q-16-14-4-14L15-15Q25-15 24-6Q22 6 14 11Q-2 18-15 12Q-25 5-23-11z",
     felice: "M-24 7Q-16-14 1-14Q18-14 24 7Q12-2 0-2Q-13-2-24 7z",

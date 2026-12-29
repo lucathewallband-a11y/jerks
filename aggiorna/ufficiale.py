@@ -75,15 +75,15 @@ def _voce(i, s, canale, quando, corto=False):
     return dict(id=i, canale=canale, nome=s.get("channelTitle", ""), titolo=s["title"], quando=quando, corto=corto, desc=s.get("description", ""), v=1, mi=0)
 
 
-def caricamenti(canale, dal):
-    """Tutti i caricamenti del canale da quella data. UU = tutti, UUSH = i suoi Short. Costa 1 unità ogni 50."""
+def caricamenti(canale, dal, pagine=99):
+    """Tutti i caricamenti del canale da quella data (con pagine=1, al massimo gli ultimi 50). UU = tutti, UUSH = i suoi Short. Costa 1 unità ogni 50."""
     def elenco(lista):
         o, pagina = [], None
-        while True:
+        for _ in range(pagine):
             try:
                 r = api("playlistItems", part="snippet,contentDetails", maxResults=50, playlistId=lista + canale[2:], pageToken=pagina)
             except SenzaDati as e:
-                if " 404" in str(e):   # il canale non ha Short
+                if " 404" in str(e):   # il canale non ha Short, o non ha niente
                     return o
                 raise
             q = [(datetime.datetime.fromisoformat(x["contentDetails"]["videoPublishedAt"]).astimezone(ROMA), x) for x in r.get("items", [])
@@ -91,9 +91,11 @@ def caricamenti(canale, dal):
             o += [(d, x) for d, x in q if d >= dal]
             pagina = r.get("nextPageToken")
             if not pagina or (q and q[-1][0] < dal):
-                return o
-    corti = {x["contentDetails"]["videoId"] for _, x in elenco("UUSH")}
-    return [_voce(x["contentDetails"]["videoId"], x["snippet"], canale, d, x["contentDetails"]["videoId"] in corti) for d, x in elenco("UU")]
+                break
+        return o
+    tutti = elenco("UU")
+    corti = {x["contentDetails"]["videoId"] for _, x in elenco("UUSH")} if tutti else set()
+    return [_voce(x["contentDetails"]["videoId"], x["snippet"], canale, d, x["contentDetails"]["videoId"] in corti) for d, x in tutti]
 
 
 def cerca(testo, dal):
