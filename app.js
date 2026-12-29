@@ -688,7 +688,6 @@
         .sort(() => Math.random() - 0.5)
         .slice(0, 8);
       $("trz").hidden = !T.length;
-      (T.length ? $("trz") : $("t10")).after($("dmg"), $("gcon"));
       if (EMBED && T.length) {
         const t = T.map(v => `<i><img alt="" loading="lazy" src="https://i.ytimg.com/vi/${v[0]}/mqdefault.jpg"></i>`).join("");
         $("dgr").innerHTML = `<div class="dgt">${t + t}</div>`;
@@ -4574,7 +4573,7 @@
   const ytDi = () => {
     const on = ytOn();
     $("ytp").classList.toggle("on", on);
-    $("ytpt").textContent = on ? "YouTube Premium acceso" : "Migliora la tua esperienza su DRP con YouTube Premium";
+    $("ytpt").textContent = on ? "YouTube Premium acceso" : "Migliora DRP con YouTube Premium";
     $("ytpb").textContent = on ? "Gestisci" : YTM === "si" ? "Collegalo ai video" : "Scopri come";
     ["si", "ios", "no"].forEach(k => ($("yt-" + k).hidden = k !== YTM));
     $("ytp2").textContent = on ? "Acceso su questo dispositivo." : "Torna qui e accendi.";
