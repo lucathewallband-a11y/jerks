@@ -205,7 +205,6 @@
     gc.classList.remove("ap");
     btn.setAttribute("aria-expanded", "false");
     q("#gcf")?.remove();
-    giroVia();
   };
   const riga = v =>
     `<a class="gcv" href="${X.yt(v[0])}" data-id="${v[0]}"><span class="hi">${X.thumb(v[0])}</span><span class="ht"><b>${esc(v[1])}</b><small>${esc(v[2])}</small><span class="m">${X.conti(v).join(" · ")}</span></span></a>`;
@@ -292,7 +291,6 @@
   addEventListener("resize", posto);
   const chiedi = (t, daTasto) => {
     sveglia();
-    giroVia();
     umore("pensa");
     const r = rispondi(t, daTasto);
     setTimeout(
@@ -539,7 +537,7 @@
       () => ({
         t: "La musica italiana degli ultimi 365 giorni, da guardare. Scorri, droppi quello che ti gasa e ti fai il tuo Diary.",
         b: [
-          ["Spiegamelo", giro],
+          ["Spiegamelo", giroGocce],
           ["Apri DRP", () => dentro("#drop"), 1]
         ]
       })
@@ -562,7 +560,7 @@
         b: [
           ["Trovami il pezzo giusto", () => passo1()],
           ["Una scaletta", "fammi una scaletta di mezz'ora"],
-          ["Fammi fare un giro", giro]
+          ["Fammi fare un giro", giroGocce]
         ]
       })
     ],
@@ -1583,7 +1581,7 @@
           };
       }
     }
-    if (/\b(fammi fare un )?giro\b|\btour\b(?! di )|mostrami l app|esplor/.test(n)) return { fai: giro };
+    if (/\b(fammi fare un )?giro\b|\btour\b(?! di )|mostrami l app|esplor/.test(n)) return { fai: () => giroGocce() };
     if (/^(falli|falle|fallo|falla) (partire|andare)|^(parti|play|mettil[ie])$/.test(n) && coda.length) {
       return { fai: suona };
     }
@@ -1845,82 +1843,290 @@
   const lookPagina = () =>
     location.hash === "#gold" ? "oro" : location.hash.startsWith("#s-punk") ? "rosa" : location.hash.startsWith("#s-lava") ? "azzurra" : "";
 
-  /* ---------- il giro dell'app ---------- */
-  let giroN = 0,
-    inGiro = false,
-    luce = null;
-  const spegni = () => {
-    if (luce) {
-      luce.classList.remove("gc-luce");
-      luce = null;
-    }
-  };
-  const giroVia = () => {
-    spegni();
-    giroN = 0;
-  };
-  /* La presentazione (Luca, 29 dic 2026: "dinamica, non rendiamola pesante"): [cosa illumina, cosa dice, felpa, pagina] */
-  const GIRO = [
-    ["", "DRP è la musica italiana degli ultimi 365 giorni. Da guardare. Al giorno 366 un pezzo esce e fa spazio."],
-    [".dropgo", "Il cuore è questo. Tocchi e parte un video. Ti gasa? Lo droppi. Se no, scorri."],
-    [".dropcu", "Di là la musica, di qua i fatti. Soldi, dissing, aneddoti: gli artisti quando non cantano."],
-    ["#t10", "La Top 50 dell'anno. Sopra hai le novità, più giù le uscite della settimana, i live e i concerti."],
-    ["#ctk", "Questo è il contest. Tocca e guarda cosa si vince e come si partecipa.", "rosa"],
-    [".ud2", "Ogni genere ha il suo tasto DROP. Rosa per il punk, azzurro per la Campania. C'è pure quello trap.", "rosa"],
-    ["#dmg", "Drop Magazine. Recensioni vere, senza peli sulla lingua."],
-    ['nav.tab a[href="#diary"]', "Il Diary è il tuo profilo: cosa droppi tu, cosa droppano gli amici, le novità dei tuoi artisti."],
-    ["", "E queste sono le carte. Droppi un pezzo, punti sull'artista e se in settimana ci credono in tanti la carta è tua.", "oro", "#gold"]
-  ];
-  const giro = () => {
-    vai("#home");
-    setTimeout(() => tappa(1), location.hash === "#home" ? 80 : 200);
-  };
-  /* il cambio di pagina lo fa il giro, quindi non lo interrompe */
+  let inGiro = false;
+  /* il cambio di pagina lo fa lui, quindi il fumetto resta */
   const cambia = h => {
     if (location.hash === h) return;
     inGiro = true;
     vai(h);
   };
-  const ceTappa = ([s]) => {
-    const e = s && document.querySelector(s);
-    return !s || (e && !e.hidden && e.offsetHeight);
+
+  /* ---------- le gocce (Luca, 29 dic 2026: "più interattivo, che ti metta delle gocce nei punti di spiegazione: vuoi sapere cos'è questo?") ----------
+     Quando Droppino è acceso lascia una goccia prima di ogni punto importante. Sta nella pagina, in fila con le sezioni, quindi non copre mai niente.
+     La tocchi, si apre lì e si prova; poi la goccia vola da lui e il suo bordo si riempie. [id, prima di cosa, domanda, spiegazione, scena, tasto, azione, pagina] */
+  const GOCCE = [
+    ["drop", ".dropgo", "Vuoi sapere cosa fa questo?", "Parte un video. Se ti gasa lo droppi, se no scorri. Provalo qui: tieni o butta?", "pila", "Aprilo davvero", () => dentro("#drop"), ""],
+    ["anno", "#feat", "Perché qui è tutta roba nuova?", "Un pezzo su DRP vive 365 giorni. Trascina: al 366 cade.", "anno", "Fammi vedere le novità", () => vai("#s-mese"), ""],
+    ["top", "#t10", "Chi decide questa classifica?", "I mi piace su YouTube. Tocca i cuori e guarda chi sale.", "gara", "Tutta la Top 50", () => vai("#top50"), ""],
+    ["generi", ".ud2", "Perché ci sono più tasti DROP?", "Ogni genere ha il suo colore. Toccane uno e guardami.", "tinte", "", null, ""],
+    ["mag", "#dmg", "Vuoi sapere chi scrive qui?", "Drop Magazine: recensioni vere, senza peli sulla lingua.", "", "Leggi", () => vai("#magazine"), ""],
+    ["diary", "#dst", "Vuoi sapere a cosa serve il Diary?", "È la tua faccia su DRP: quello che droppi, i tuoi artisti, gli amici e i commenti.", "", "", null, "#diary"],
+    ["carte", "#gdg", "Vuoi sapere come si vince una carta?", "Droppi un pezzo, punti sull'artista. Se in settimana ci credono in tanti, è tua. Girala.", "carta", "", null, "#gold"]
+  ];
+  const GOCCIA = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1.8c3.6 4.6 7.4 8.600 7.400 13a7.400 7.400 0 0 1-14.800 0c0-4.400 3.800-8.400 7.400-13z" fill="currentColor"/></svg>';
+  const prese = () => (Array.isArray(M.go) ? M.go.filter(k => GOCCE.some(g => g[0] === k)) : []);
+  const riempi = () => gc.style.setProperty("--pieno", (prese().length / GOCCE.length) * 100 + "%");
+  const cop = v => `<i style="background-image:url(https://i.ytimg.com/vi/${v[0]}/mqdefault.jpg)"></i>`;
+  const belli = n => {
+    const A = new Set();
+    return veri(X.V())
+      .filter(v => v[5] === "mv" && /^[\w-]{11}$/.test(v[0]) && !X.NODROP.test(v[2]))
+      .sort(X.piu)
+      .filter(v => !A.has(v[2]) && A.add(v[2]))
+      .slice(0, n);
   };
-  const tappa = k => {
-    spegni();
-    while (k <= GIRO.length && !ceTappa(GIRO[k - 1])) k++;
-    if (k > GIRO.length) return fine();
-    const [s, t, l, h] = GIRO[k - 1],
-      e = s && document.querySelector(s),
-      u = k === GIRO.length;
-    if (h) cambia(h);
-    if (e) {
-      luce = e;
-      e.classList.add("gc-luce");
+  /* le scene: piccole cose da toccare, dentro la goccia aperta */
+  const SCENE = {
+    pila: e => {
+      const L = belli(5);
+      let k = 0;
+      e.innerHTML = `<div class="gd-pila"></div><div class="gd-due"><button type="button" class="s">Scorri</button><button type="button">${GOCCIA}Droppa</button></div>`;
+      const P = e.firstChild,
+        metti = () => {
+          P.innerHTML = [2, 1, 0].map(j => L[(k + j) % L.length]).map(cop).join("");
+          P.setAttribute("aria-label", L[k % L.length][1]);
+        };
+      metti();
+      let va = false;
+      e.querySelectorAll("button").forEach((b, n) =>
+        b.addEventListener("click", () => {
+          if (va) return;
+          va = true;
+          navigator.vibrate && navigator.vibrate(n ? 18 : 6);
+          P.lastChild.className = n ? "su" : "giu";
+          if (n) schizzo(P);
+          setTimeout(() => {
+            k++;
+            metti();
+            va = false;
+          }, 380);
+        })
+      );
+    },
+    anno: e => {
+      const v = belli(1)[0];
+      e.innerHTML = `<div class="gd-anno"><div class="gd-pz">${cop(v)}</div><b>Giorno 1</b></div><input type="range" min="1" max="366" value="1" aria-label="Giorni dall'uscita">`;
+      const p = e.querySelector(".gd-pz"),
+        b = e.querySelector("b"),
+        r = e.querySelector("input");
+      let giu = false;
+      r.addEventListener("input", () => {
+        const g = +r.value;
+        b.textContent = "Giorno " + g;
+        p.style.setProperty("--v", g / 366);
+        if (g > 365 !== giu) {
+          giu = g > 365;
+          p.classList.toggle("cade", giu);
+          if (giu) {
+            b.textContent = "Fuori. Avanti il prossimo.";
+            navigator.vibrate && navigator.vibrate([10, 30, 22]);
+          }
+        } else if (giu) b.textContent = "Fuori. Avanti il prossimo.";
+      });
+    },
+    gara: e => {
+      const L = belli(3).map((v, i) => ({ v, c: 2 - i }));
+      e.innerHTML = `<div class="gd-gara">${L.map((x, i) => `<button type="button" aria-label="Mi piace a ${esc(x.v[1])}">${cop(x.v)}<span>${esc(x.v[1])}</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.500S3.500 15.500 3.500 9.300A4.600 4.600 0 0 1 12 6.800a4.600 4.600 0 0 1 8.500 2.500c0 6.200-8.500 11.200-8.500 11.200z" fill="currentColor"/></svg></button>`).join("")}</div>`;
+      const B = [...e.querySelectorAll("button")],
+        ord = () => [...L.keys()].sort((a, b) => L[b].c - L[a].c).forEach((i, p) => (B[i].style.translate = "0 " + p * 60 + "px"));
+      ord();
+      B.forEach((b, i) =>
+        b.addEventListener("click", () => {
+          L[i].c += 1.2;
+          navigator.vibrate && navigator.vibrate(8);
+          b.classList.remove("cu");
+          void b.offsetWidth;
+          b.classList.add("cu");
+          ord();
+        })
+      );
+    },
+    tinte: e => {
+      const T = [
+        ["verde", "Tutto", "#drop", "#2df08a"],
+        ["rosa", "Punk", "#punk", "#ff62a6"],
+        ["azzurra", "Lava", "#indietano", "#43bcfa"]
+      ];
+      e.innerHTML = `<div class="gd-tinte">${T.map(t => `<button type="button" style="--t:${t[3]}">${GOCCIA}${t[1]}</button>`).join("")}</div><button type="button" class="gd-va" hidden></button>`;
+      const w = e.querySelector(".gd-va");
+      let h = "";
+      [...e.querySelectorAll(".gd-tinte button")].forEach((b, i) =>
+        b.addEventListener("click", () => {
+          h = T[i][2];
+          look(T[i][0]);
+          salta();
+          schizzi();
+          e.querySelectorAll(".si").forEach(x => x.classList.remove("si"));
+          b.classList.add("si");
+          w.hidden = false;
+          w.textContent = i ? "Apri DROP " + T[i][1].toUpperCase() : "Apri DROP";
+          w.style.setProperty("--t", T[i][3]);
+        })
+      );
+      w.addEventListener("click", () => dentro(h));
+    },
+    carta: e => {
+      e.innerHTML = `<button type="button" class="gd-carta" aria-label="Gira la carta"><span><i class="r"><img alt="" src="oro/retro.webp"></i><i class="f">${window.zapOro.una()}</i></span></button>`;
+      const b = e.firstChild;
+      b.addEventListener("click", () => {
+        b.classList.toggle("gira");
+        navigator.vibrate && navigator.vibrate(12);
+        if (b.classList.contains("gira")) schizzo(b);
+      });
     }
-    if (e ? !e.closest(".dock") : !h) scrollTo({ top: e ? e.getBoundingClientRect().top + scrollY - 84 : 0, behavior: fermo ? "auto" : "smooth" });
-    parla({
-      t,
-      min: 1,
-      passo: [k, GIRO.length],
-      b: [[u ? "Ci sono" : "Avanti", () => (u ? fine() : tappa(k + 1))], ...(u ? [] : [["Basta così", chiudi, 1]])]
-    });
-    look(l || "");
-    giroN = k;
-    spinta(4, -1);
   };
-  const fine = () => {
-    giroVia();
-    look("");
-    cambia("#home");
-    scrollTo({ top: 0, behavior: fermo ? "auto" : "smooth" });
+  const schizzo = e => {
+    if (fermo || !e.animate) return;
+    for (let i = 0; i < 9; i++) {
+      const s = document.createElement("i"),
+        a = (i / 9) * 6.28 + Math.random() * 0.5,
+        d = 50 + Math.random() * 50;
+      s.className = "gd-sc";
+      e.appendChild(s);
+      s.animate(
+        [
+          { transform: "translate(-50%,-50%) scale(1)", opacity: 1 },
+          { transform: `translate(calc(-50% + ${Math.cos(a) * d}px),calc(-50% + ${Math.sin(a) * d}px)) scale(.2)`, opacity: 0 }
+        ],
+        { duration: 520, easing: "cubic-bezier(.1,.7,.3,1)" }
+      ).onfinish = () => s.remove();
+    }
+  };
+  /* dalla goccia aperta una goccia vola da lui, e il suo bordo si riempie */
+  const raccogli = (k, da) => {
+    if (prese().includes(k)) return;
+    const r = da.getBoundingClientRect(),
+      t = btn.getBoundingClientRect(),
+      fatto = () => {
+        riempi();
+        salta();
+        schizzi();
+        umore("felice", 1600);
+      };
+    M.go = [...prese(), k];
+    salva();
+    if (fermo || !da.animate) return fatto();
+    const g = document.createElement("i");
+    g.className = "gd-volo";
+    g.innerHTML = GOCCIA;
+    g.style.left = r.left + r.width / 2 - 15 + "px";
+    g.style.top = r.top + r.height / 2 - 15 + "px";
+    document.body.appendChild(g);
+    const x = t.left + t.width / 2 - r.left - r.width / 2,
+      y = t.top + t.height / 2 - r.top - r.height / 2;
+    g.animate(
+      [
+        { transform: "none" },
+        { transform: `translate(${x * 0.3}px,${Math.min(-40, y * 0.1)}px) scale(1.25)`, offset: 0.35, easing: "cubic-bezier(.6,0,.9,.5)" },
+        { transform: `translate(${x}px,${y}px) scale(.5)` }
+      ],
+      { duration: 720, easing: "ease-out" }
+    ).onfinish = () => {
+      g.remove();
+      fatto();
+    };
+  };
+  const altra = dopo_ => {
+    const L = [...document.querySelectorAll(".gd:not(.ap)")].filter(e => e.offsetHeight);
+    return L.find(e => dopo_.compareDocumentPosition(e) & 4) || L[0];
+  };
+  const apriGoccia = (e, G) => {
+    const [k, , , t, sc, bt, fa] = G;
+    document.querySelectorAll(".gd.ap").forEach(x => x !== e && asciuga(x));
+    if (aperto) chiudi();
+    raccogli(k, e.querySelector(".gd-g"));
+    e.classList.add("ap");
+    e.querySelector(".gd-b").setAttribute("aria-expanded", "true");
+    const d = document.createElement("div");
+    d.className = "gd-d";
+    d.innerHTML = `<div><p>${esc(t)}</p><div class="gd-s"></div><div class="gd-p"></div></div>`;
+    e.appendChild(d);
+    if (sc)
+      try {
+        SCENE[sc](d.querySelector(".gd-s"));
+      } catch (_) {
+        d.querySelector(".gd-s").innerHTML = "";
+      }
+    const p = d.querySelector(".gd-p"),
+      tasto_ = (s, f, c) => {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.textContent = s;
+        if (c) b.className = "s";
+        b.addEventListener("click", f);
+        p.appendChild(b);
+      };
+    if (bt) tasto_(bt, fa);
+    const resta = () => GOCCE.find(g => !prese().includes(g[0]) && document.querySelector(`.gd[data-g="${g[0]}"]`));
+    tasto_(
+      resta() ? "Prossima goccia" : "Finito",
+      () => {
+        const n = altra(e),
+          g = resta();
+        asciuga(e);
+        if (n) return setTimeout(() => prima(n), 340);
+        if (!g) return vinto();
+        vai(g[7] || "#home");
+        setTimeout(() => prima(document.querySelector(`.gd[data-g="${g[0]}"]`)), 500);
+      },
+      bt ? 1 : 0
+    );
+    requestAnimationFrame(() => requestAnimationFrame(() => d.classList.add("su")));
+  };
+  /* letta: si chiude e se ne va, la pagina torna com'era */
+  const asciuga = e => {
+    if (e.classList.contains("via")) return;
+    if (e.classList.contains("ap")) look("");
+    e.style.height = e.offsetHeight + "px";
+    void e.offsetHeight;
+    e.classList.add("via");
+    setTimeout(() => e.remove(), fermo ? 0 : 330);
+  };
+  const vinto = () =>
     parla({
-      t: "Tutto qui. Il resto scoprilo tu, e se ti perdi toccami.",
+      t: "Le hai prese tutte. Adesso DRP lo conosci come me.",
       u: "felice",
+      min: 1,
       b: [
         ["Apri DRP", () => dentro("#drop")],
         ["Trovami il pezzo giusto", () => passo1(), 1]
       ]
     });
+  const semina = () => {
+    if (!acceso || M.gs) return;
+    riempi();
+    const P = prese();
+    GOCCE.forEach((G, i) => {
+      if (P.includes(G[0]) || document.querySelector(`.gd[data-g="${G[0]}"]`)) return;
+      const t = document.querySelector(G[1]);
+      if (!t || t.hidden) return;
+      const e = document.createElement("div");
+      e.className = "gd";
+      e.dataset.g = G[0];
+      e.style.setProperty("--i", i);
+      e.innerHTML = `<button type="button" class="gd-b" aria-expanded="false"><span class="gd-g">${GOCCIA}</span><span>${esc(G[2])}</span></button>`;
+      e.firstChild.addEventListener("click", () => (e.classList.contains("ap") ? asciuga(e) : apriGoccia(e, G)));
+      t.before(e);
+    });
+  };
+  const viaGocce = () => document.querySelectorAll(".gd").forEach(e => e.remove());
+  const giroGocce = () => {
+    M.go = [];
+    M.gs = 0;
+    salva();
+    viaGocce();
+    cambia("#home");
+    semina();
+    const n = document.querySelector(".gd");
+    parla({ t: "Ho lasciato delle gocce in giro per l'app. Dove ne vedi una, toccala.", u: "felice", min: 1, b: [["Fammi vedere la prima", () => (chiudi(), prima(n))]] });
+  };
+  const prima = n => {
+    n = n && n.isConnected ? n : [...document.querySelectorAll(".gd")].find(e => e.offsetHeight);
+    if (!n) return;
+    n.scrollIntoView({ block: "center", behavior: fermo ? "auto" : "smooth" });
+    n.classList.remove("ehi");
+    void n.offsetWidth;
+    n.classList.add("ehi");
   };
 
   /* ---------- si accende solo col tasto in Home (Luca: "non fallo partire in automatico"), resta finché l'app è aperta ---------- */
@@ -1960,11 +2166,11 @@
   addEventListener("hashchange", () => {
     if (!acceso) return;
     look("");
+    semina();
     if (inGiro) {
       inGiro = false;
       return;
     }
-    if (giroN) giroVia();
     if (aperto && !q("#gcf.min") && !q("#gcq")?.value) chiudi();
   });
   const SS = "jerks-gc-on",
@@ -1972,6 +2178,7 @@
   const stato = on => {
     acceso = on;
     gc.classList.toggle("su", on);
+    on ? semina() : viaGocce();
     try {
       on ? sessionStorage.setItem(SS, "1") : sessionStorage.removeItem(SS);
     } catch (_) {}
@@ -2089,20 +2296,21 @@
       fine_();
     });
   };
-  /* La prima volta chiede se vuoi la presentazione (Luca, 29 dic 2026). Lo chiede una volta sola, anche a chi lo usava già. */
+  /* La prima volta presenta le gocce. Lo fa una volta sola, anche a chi lo usava già. */
   const saluta = () => {
-    const primo = !M.pr;
+    const primo = !M.go && !M.gs;
     M.ok = M.pr = 1;
+    M.go = prese();
     salva();
     sveglia();
     if (primo)
       return parla({
-        t: "Bella, sono Droppino. Ti spiego DRP in trenta secondi?",
+        t: "Bella, sono Droppino. Ho lasciato delle gocce in giro: dove ne vedi una, toccala e ti spiego.",
         u: "felice",
         min: 1,
         b: [
-          ["Sì, vai", giro],
-          ["No, faccio da solo", () => parla({ t: "Grande. Allora dimmi come stai e ci penso io.", u: "felice", b: BASE() }), 1]
+          ["Vediamo la prima", () => (chiudi(), prima())],
+          ["No, faccio da solo", () => { M.gs = 1; salva(); viaGocce(); parla({ t: "Grande. Allora dimmi come stai e ci penso io.", u: "felice", b: BASE() }); }, 1]
         ]
       });
     parla({ t: scegli(["Rieccomi. Che ti serve?", "Eccomi. Che cerchiamo?"]), u: "felice", b: BASE() });
@@ -2188,13 +2396,13 @@
     aperto ? chiudi() : apri();
   });
   document.addEventListener("pointerdown", e => {
-    if (aperto && !giroN && !gc.contains(e.target) && !e.target.closest(".modal,#gcs")) chiudi();
+    if (aperto && !gc.contains(e.target) && !e.target.closest(".modal,#gcs")) chiudi();
   });
   /* se scorri la pagina il fumetto si toglie di mezzo */
   addEventListener(
     "wheel",
     e => {
-      if (aperto && !giroN && !gc.contains(e.target) && !q("#gcq")?.value) chiudi();
+      if (aperto && !gc.contains(e.target) && !q("#gcq")?.value) chiudi();
     },
     { passive: true }
   );
