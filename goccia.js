@@ -326,6 +326,7 @@
     [/top ?(5|cinque) regist|regist[ai]|videomaker/, () => vai("#registi"), "Quelli dietro la camera. Finalmente un nome."],
     [/artisti piu droppati|piu droppat|in crescita|esploden/, () => vai("#droppati"), "Eccoli, i più amati."],
     [/(invi|scriv|mand)\w* .*articol|(mio|tuo) articolo/, () => vai("#magazine/invia"), "365 caratteri, un video e la tua firma."],
+    [/curiosit|gossip|aneddot|pettegolezz/, () => X.enterDrop("#curiosity"), "Gli artisti quando non cantano."],
     [/\bcontest\b|give ?away|concors[oi]\b|\bin palio\b|estrazion/, () => vai("#contest"), "Quello che c'è in palio sta qui. Dura venti giorni, poi si chiude."],
     [/magazine|recension|articol|archivio storico|critica/, () => vai("#magazine"), "Drop Magazine: chi manca da troppo e chi ha lasciato il segno."],
     [/under ?(30|trenta)|sotto i (30|trenta)/, () => vai("#under30"), "Sotto i trenta e già certificati."],
@@ -1796,6 +1797,7 @@
   const GIRO = [
     ["", "DRP è la musica italiana degli ultimi 365 giorni. Da guardare. Al giorno 366 un pezzo esce e fa spazio."],
     [".dropgo", "Il cuore è questo. Tocchi e parte un video. Ti gasa? Lo droppi. Se no, scorri."],
+    [".dropcu", "Di là la musica, di qua i fatti. Soldi, dissing, aneddoti: gli artisti quando non cantano."],
     ["#t10", "La Top 50 dell'anno. Sopra hai le uscite della settimana, più giù i live e i concerti."],
     [".ud2", "Ogni genere ha il suo tasto DROP. Rosa per il punk, azzurro per la Campania. C'è pure quello trap.", "rosa"],
     ["#dmg", "Drop Magazine. Recensioni vere, senza peli sulla lingua."],

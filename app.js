@@ -5,6 +5,8 @@
     VA = [],
     VN = [],
     DV = [],
+    /* CZ = clip di DROP CURIOSITY, DZ = DV + CZ: solo il motore del DROP legge DZ, così le clip non entrano in classifiche, gusti, ricerca e DROP normale */ CZ = [],
+    DZ = [],
     U30 = [],
     NUO = [];
   /* VA = solo Archivio (Luca, 25 dic 2026: "in archivio buttaci tutto"): chi ha compiuto 48 anni. Si vede nella pagina Archivio e nella ricerca, mai in Home o DROP. VN = i pezzi che stanno SOLO in Drop Lava (soloLava). DV = quello che possono suonare i DROP: V e in coda VN, stessi posti di V */ const byId =
@@ -393,6 +395,7 @@
             v[20] = 1;
           });
           DV = V.concat(VN);
+          DZ = DV.concat(CZ);
         }
         d.forEach(x => {
           const v = riga(x);
@@ -1470,9 +1473,9 @@
     taste = DrpGusti.impara(taste, v, r, forza);
     salvaGusti();
   };
-  const amati = () => (pkMode === "Pop-Punk" ? CUOREPK : pkMode === "Indietano" ? /./ : CUORE),
-    cuore = i => amati().test(DV[i][2]),
-    nuovo = i => !window.zapSeenHas(DV[i][0]);
+  const amati = () => (pkMode === "Pop-Punk" ? CUOREPK : pkMode === "Indietano" || pkMode === "Curiosity" ? /./ : CUORE),
+    cuore = i => amati().test(DZ[i][2]),
+    nuovo = i => !window.zapSeenHas(DZ[i][0]);
   const mix = (a, apri) =>
     DrpGusti.ordina(a, {
       catalogo: DV,
@@ -1492,7 +1495,9 @@
     "";
   const inPk = v => (pkMode === "Trap" ? trap(v) && v[16] !== "indietano" : pkMode === "Indietano" ? lava(v) : punk(v) && v[16] !== "indietano"),
     inDrop = v =>
-      v[20] && pkMode !== "Indietano"
+      pkMode === "Curiosity"
+        ? !!v[21]
+        : v[20] && pkMode !== "Indietano"
         ? false
         : !pkMode
           ? v[5] === "short" || v[16] === true
@@ -1508,6 +1513,21 @@
     builtMode = "";
     enterDrop(ids.every(id => byId(id)[10] === "Pop-Punk") ? "#punk" : "#drop");
   };
+  /* mai lo stesso artista a meno di tre posti, se si può; per il resto l'ordine resta quello */
+  const sparsi = (a, nome, chi = []) => {
+    const L = [...a],
+      F = [];
+    while (L.length) {
+      const j = Math.max(
+          0,
+          L.findIndex(x => !chi.includes(nome(x)))
+        ),
+        x = L.splice(j, 1)[0];
+      F.push(x);
+      chi = [...chi, nome(x)].slice(-3);
+    }
+    return F;
+  };
   const batch = () => {
     if (coda) {
       const m = coda.map(id => DV.findIndex(v => v[0] === id)).filter(i => i >= 0 && !via.has(DV[i][0]));
@@ -1516,6 +1536,19 @@
         m.forEach(i => codaS.add(DV[i][0]));
         return m;
       }
+    }
+    if (pkMode === "Curiosity") {
+      const T = CZ.map((_, j) => DV.length + j).filter(i => !via.has(DZ[i][0])),
+        S = T.filter(i => !bad.includes(DZ[i][0])),
+        M = S.length ? S : T,
+        U = new Set(order.slice(-Math.min(400, Math.floor(M.length * 0.7)))),
+        A = sh(M.filter(i => !U.has(i))),
+        L = [...A.filter(nuovo), ...A.filter(i => !nuovo(i))];
+      return sparsi(
+        L,
+        i => DZ[i][2],
+        order.slice(-3).map(i => DZ[i][2])
+      );
     }
     if (myMode) {
       const m = fav.map(id => DV.findIndex(v => v[0] === id && (v[5] === "short" || v[16]))).filter(i => i >= 0 && !via.has(DV[i][0]));
@@ -1535,8 +1568,8 @@
   };
   let zsrc = localStorage.getItem("jerks-src") === "tt" ? "tt" : "yt";
   const slide = (k, n) => {
-    const v = DV[k];
-    return `<section class="sl${v[5] === "short" ? " v" : ""}" data-i="${n}"><div class="vid">${v[5] === "short" && EMBED && !v[0].includes(":") ? `<img alt="" loading="lazy" decoding="async" src="https://i.ytimg.com/vi/${v[0]}/oar2.jpg" data-fb="https://i.ytimg.com/vi/${v[0]}/hqdefault.jpg">` : thumb(v[0])}<span class="nm">${esc(v[2])}</span></div><div class="info"><h3>${esc(v[1])}</h3><div class="a">${esc(v[2])}</div><div class="vw">${numV(v[11])}</div></div></section>`;
+    const v = DZ[k];
+    return `<section class="sl${v[5] === "short" ? " v" : ""}" data-i="${n}"><div class="vid">${v[5] === "short" && EMBED && !v[0].includes(":") ? `<img alt="" loading="lazy" decoding="async" src="https://i.ytimg.com/vi/${v[0]}/oar2.jpg" data-fb="https://i.ytimg.com/vi/${v[0]}/hqdefault.jpg">` : thumb(v[0])}<span class="nm">${esc(v[2])}</span></div><div class="info"><h3>${esc(v[1])}</h3><div class="a">${esc(v[2])}</div><div class="vw">${v[21] ? esc(v[21]) : numV(v[11])}</div></div></section>`;
   };
   const addSlides = (ks, from) => {
     $("slides").insertAdjacentHTML("beforeend", ks.map((k, j) => slide(k, from + j)).join(""));
@@ -1661,7 +1694,7 @@
   let tSt = 0,
     tT = 0;
   const TF = () => $("ttf");
-  const isTT = () => cur >= 0 && order.length && DV[order[cur]][0].startsWith("tt:");
+  const isTT = () => cur >= 0 && order.length && DZ[order[cur]][0].startsWith("tt:");
   const tPost = (type, value) => {
     try {
       TF().contentWindow.postMessage({ type, value, "x-tiktok-player": true }, "*");
@@ -1775,7 +1808,7 @@
     giro();
   };
   const play = n => {
-    const v = DV[order[n]];
+    const v = DZ[order[n]];
     const st = startAt(v);
     if (P && pReady && !v[0].startsWith("tt:")) voce();
     if (v[0].startsWith("tt:")) {
@@ -1881,7 +1914,7 @@
       return;
     }
     if (e.target !== P || cur < 0) return;
-    if (rotto(e)) markBad(DV[order[cur]][0]);
+    if (rotto(e)) markBad(DZ[order[cur]][0]);
     skipCh();
   };
   let wdT = 0;
@@ -1897,7 +1930,7 @@
       if (e.data === 5 && qPend) {
         qPend = false;
         qReady = true;
-        qSt = startAt(DV.find(x => x[0] === qId) || []);
+        qSt = startAt(DZ.find(x => x[0] === qId) || []);
       }
       return;
     }
@@ -1926,7 +1959,7 @@
       e.data === 0 &&
       cur >= 0 &&
       !isTT() &&
-      codaS.has(DV[order[cur]][0])
+      codaS.has(DZ[order[cur]][0])
     ) {
       skipCh();
       return;
@@ -1947,7 +1980,7 @@
       if (!Q.cueVideoById) return;
       const k = order[n + 1];
       if (k == null) return;
-      const v = DV[k];
+      const v = DZ[k];
       if (!v || v[0].includes(":")) {
         qId = null;
         return;
@@ -2024,8 +2057,8 @@
   let visione = null,
     piuAvanti = -1; /* il posto più lontano raggiunto: prima di lì è un ritorno */
   const iniziaVisione = (n, ritorno) => {
-    visione = $("zap").classList.contains("on")
-      ? { v: DV[order[n]], ms: 0, da: document.hidden ? 0 : Date.now(), ritorno, partito: false, salvato: false, automatico: false }
+    visione = $("zap").classList.contains("on") && pkMode !== "Curiosity"
+      ? { v: DZ[order[n]], ms: 0, da: document.hidden ? 0 : Date.now(), ritorno, partito: false, salvato: false, automatico: false }
       : null;
   };
   const fermaOrologio = () => {
@@ -2050,7 +2083,7 @@
   });
   /* Come TikTok: il video dopo è già pronto e resta, dal successivo in poi la fila si rifà con quello che si è appena capito. */
   const rimescola = n => {
-    if (cur !== n || myMode || !$("zap").classList.contains("on") || order.slice(n + 1).some(i => codaS.has(DV[i][0]))) return;
+    if (cur !== n || myMode || pkMode === "Curiosity" || !$("zap").classList.contains("on") || order.slice(n + 1).some(i => codaS.has(DZ[i][0]))) return;
     const da = n + 2;
     if (order.length < da) return;
     const vecchi = order.slice(da);
@@ -2080,7 +2113,7 @@
     clearTimeout(dw);
     dw = setTimeout(() => {
       if (cur !== n || !$("zap").classList.contains("on")) return;
-      window.zapSeenAdd(DV[order[n]][0]);
+      window.zapSeenAdd(DZ[order[n]][0]);
     }, 6000);
     if (n >= order.length - 3) {
       const add = batch().slice(0, 40),
@@ -2089,7 +2122,7 @@
       addSlides(add, from);
     }
     if (!EMBED || !$("zap").classList.contains("on")) return;
-    if (DV[order[n]][0].startsWith("tt:")) {
+    if (DZ[order[n]][0].startsWith("tt:")) {
       loadApi();
       play(n);
       return;
@@ -3125,6 +3158,84 @@
       V.length ? cnDraw() : addEventListener("jerks-dati", cnDraw, { once: true });
     })
     .catch(() => {});
+  /* Curiosity (Luca, 29 dic 2026): clip brevi sugli artisti ma non sui brani: aneddoti, soldi, live su Twitch. UNICO posto con contenuti fino a 4 anni fa, non 365 giorni.
+     curiosity.json = [{id, artista, titolo, canale, data, v: 1 = ha la copertina verticale, largo: 1 = video orizzontale}], i nuovi in testa: li aggiunge aggiorna/curiosity.py.
+     Nella finestra niente va sopra al player: è una regola di YouTube. */
+  let CU = [],
+    cuK = -1,
+    cuDa = null;
+  const cuCard = (x, i) =>
+      `<button type="button" class="cuc" data-cu="${i}"><span class="cui"><img loading="lazy" alt=""${x.v ? "" : ' class="z"'} src="https://i.ytimg.com/vi/${x.id}/${x.v ? "oardefault" : "hq2"}.jpg"></span><b>${esc(x.artista)}</b><small>${esc(x.titolo)}</small></button>`,
+    cuVia = () => {
+      if (cuK < 0) return;
+      cuK = -1;
+      $("cuv").hidden = true;
+      $("cuvf").innerHTML = "";
+      document.body.classList.remove("cuon");
+      if (cuDa && cuDa.isConnected) cuDa.focus({ preventScroll: true });
+    },
+    cuApri = i => {
+      const x = CU[i];
+      if (!x) return cuVia();
+      cuK = i;
+      $("cuvn").textContent = x.artista;
+      $("cuvt").textContent = `${x.titolo} · ${x.canale}, ${x.data.slice(0, 4)}`;
+      $("cuvy").href = "https://www.youtube.com/watch?v=" + x.id;
+      $("cuvi").disabled = !i;
+      $("cuvo").disabled = i === CU.length - 1;
+      $("cuvf").classList.toggle("largo", !!x.largo);
+      $("cuvf").innerHTML =
+        `<iframe title="${esc(x.artista + ", " + x.titolo)}" allow="autoplay; encrypted-media; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin" src="https://www.youtube.com/embed/${x.id}?autoplay=1&playsinline=1&rel=0"></iframe>`;
+      $("cuv").hidden = false;
+      document.body.classList.add("cuon");
+    };
+  document.addEventListener("click", e => {
+    const b = e.target.closest("[data-cu]");
+    if (!b) return;
+    cuDa = b;
+    cuApri(+b.dataset.cu);
+    $("cuvx").focus({ preventScroll: true });
+  });
+  $("cuvx").addEventListener("click", cuVia);
+  $("cuvi").addEventListener("click", () => cuApri(cuK - 1));
+  $("cuvo").addEventListener("click", () => cuApri(cuK + 1));
+  addEventListener("hashchange", cuVia);
+  addEventListener("keydown", e => {
+    if (cuK < 0) return;
+    if (e.key === "Escape") cuVia();
+    else if (e.key === "ArrowLeft" && cuK) cuApri(cuK - 1);
+    else if (e.key === "ArrowRight" && cuK < CU.length - 1) cuApri(cuK + 1);
+  });
+  Promise.all([dati("curiosity"), naP])
+    .then(([L]) => {
+      const d = new Date();
+      d.setFullYear(d.getFullYear() - 4);
+      const dal = d.toISOString().slice(0, 10);
+      CU = sparsi(
+        (Array.isArray(L) ? L : []).filter(
+          x => x && /^[\w-]{11}$/.test(x.id) && x.artista && x.data >= dal && !fuori({ artista: x.artista, titolo: x.titolo, sezione: "talk" })
+        ),
+        x => x.artista
+      );
+      $("cug").innerHTML = CU.map(cuCard).join("");
+      $("cur").hidden = CU.length < 4;
+      CZ = CU.map(x => {
+        const v = [x.id, x.titolo, x.artista, x.data.slice(0, 7), 0, x.largo ? "mv" : "short", "", "", 0, "", "Curiosity", 0];
+        v[21] = x.canale + ", " + x.data.slice(0, 4);
+        return v;
+      });
+      DZ = DV.concat(CZ);
+      if (EMBED)
+        $("dgc").innerHTML = (t => `<div class="dgt">${t + t}</div>`)(
+          sh(CU.filter(x => x.v))
+            .slice(0, 10)
+            .map(x => `<i><img alt="" loading="lazy" src="https://i.ytimg.com/vi/${x.id}/oardefault.jpg"></i>`)
+            .join("")
+        );
+      /* aperta dal link prima che arrivassero le clip */
+      if (location.hash === "#curiosity" && V.length) route();
+    })
+    .catch(() => {});
   /* Contest e giveaway (Luca, 29 dic 2026): contest.json = [{id, tipo "giveaway" o "contest", titolo, premio, testo, come:[passi], inizio "AAAA-MM-GG",
      giorni (se manca 20), link e tasto = dove si partecipa, regole:[righe], vincitore = da scrivere quando c'è}]. Compare il giorno d'inizio, si chiude da solo a
      mezzanotte (ora italiana) dell'ultimo giorno e resta altri 14 giorni come chiuso. Prima di metterne uno: le regole sui premi sono nel README. */
@@ -3201,7 +3312,7 @@
   $("feed").addEventListener("click", e => {
     if (!EMBED) {
       const sl = e.target.closest(".sl");
-      if (sl) location.href = yt(DV[order[+sl.dataset.i]][0]);
+      if (sl) location.href = yt(DZ[order[+sl.dataset.i]][0]);
       return;
     }
     if (!e.target.closest(".sl") || Date.now() - sndAt < 500) return;
@@ -3225,8 +3336,8 @@
   let lastTap = 0,
     tapT = 0;
   const dblLike = e => {
-    const v = cur >= 0 ? DV[order[cur]] : null;
-    if (!v) return;
+    const v = cur >= 0 ? DZ[order[cur]] : null;
+    if (!v || v[21]) return;
     if (!isFav(v[0])) toggleFav(v[0]);
     const h = document.createElement("i");
     h.className = "burst";
@@ -3366,7 +3477,7 @@
       if (np && !$("nup").classList.contains("on")) $("nup").scrollTop = 0;
       $("nup").classList.toggle("on", np);
     }
-    ["top50:t5p", "under30:u3p", "droppati:dpp", "mieidrop:mdp"].forEach(x => {
+    ["top50:t5p", "under30:u3p", "droppati:dpp", "mieidrop:mdp", "curiosity-tutte:cup"].forEach(x => {
       const [a, i] = x.split(":"),
         o = h === "#" + a;
       if (o && a === "mieidrop") drawMiei();
@@ -3428,6 +3539,7 @@
         h === "#cerca" ||
         h === "#sponsor" ||
         h === "#contest" ||
+        h === "#curiosity-tutte" ||
         h === "#negozio" ||
         h.startsWith("#magazine") ||
         h.startsWith("#concerti") ||
@@ -3447,6 +3559,7 @@
         h === "#negozio" ||
         h === "#sponsor" ||
         h === "#contest" ||
+        h === "#curiosity-tutte" ||
         h.startsWith("#magazine") ||
         h.startsWith("#concerti") ||
         h === "#registi" ||
@@ -3465,12 +3578,12 @@
       drawFav();
       setTimeout(oroNuove, 450);
     }
-    const on = h === "#drop" || h === "#punk" || h === "#indietano" || h === "#trap" || h === "#myzap";
+    const on = h === "#drop" || h === "#punk" || h === "#indietano" || h === "#trap" || h === "#curiosity" || h === "#myzap";
     if (on) {
       myMode = h === "#myzap";
-      pkMode = h === "#punk" ? "Pop-Punk" : h === "#indietano" ? "Indietano" : h === "#trap" && "Trap";
+      pkMode = h === "#punk" ? "Pop-Punk" : h === "#indietano" ? "Indietano" : h === "#trap" ? "Trap" : h === "#curiosity" && "Curiosity";
     }
-    if (on && V.length && builtMode !== h) {
+    if (on && V.length && builtMode !== h && (h !== "#curiosity" || CZ.length)) {
       builtMode = h;
       pkT = "";
       hide();
@@ -3509,7 +3622,7 @@
   // L'app installata resta aperta a lungo: qui si accorge da sola delle novità e toglie subito dal DROP chi non c'è più.
   {
     const o = new IntersectionObserver(L => L.forEach(e => e.target.classList.toggle("fermo", !e.isIntersecting)));
-    document.querySelectorAll(".dropgo,.droppk,.dropin,.droptr").forEach(e => o.observe(e));
+    document.querySelectorAll(".dropgo,.dropcu,.droppk,.dropin,.droptr").forEach(e => o.observe(e));
   }
   /* Avviso toccato con DRP già aperta */ if ("serviceWorker" in navigator)
     navigator.serviceWorker.addEventListener("message", e => {
@@ -3607,13 +3720,13 @@
       });
     const resto = order
       .slice(da)
-      .filter(k => myMode || inDrop(DV[k]))
-      .filter(k => !via.has(DV[k][0]));
+      .filter(k => myMode || inDrop(DZ[k]))
+      .filter(k => !via.has(DZ[k][0]));
     order.length = da;
     const nuovi = resto.length > 3 ? resto : resto.concat(batch().slice(0, 40));
     order.push(...nuovi);
     addSlides(nuovi, da);
-    if (on && cur >= 0 && via.has(DV[order[cur]][0])) goTo(cur + 1);
+    if (on && cur >= 0 && via.has(DZ[order[cur]][0])) goTo(cur + 1);
   };
   document.addEventListener("visibilitychange", () => aggiorna(true));
   addEventListener("pageshow", e => {
@@ -3647,6 +3760,10 @@
   document.querySelector(".droptr").addEventListener("click", e => {
     e.preventDefault();
     enterDrop("#trap");
+  });
+  document.querySelector(".dropcu").addEventListener("click", e => {
+    e.preventDefault();
+    enterDrop("#curiosity");
   });
   $("zout").addEventListener("click", () => {
     location.hash = outTo;
@@ -3716,7 +3833,7 @@
   const syncDr = () => {
     const b = $("zdr");
     if (cur < 0 || !order.length) return;
-    const f = dr.includes(drSett() + ":" + DV[order[cur]][0]);
+    const f = dr.includes(drSett() + ":" + DZ[order[cur]][0]);
     b.classList.toggle("on", f);
     b.setAttribute("aria-pressed", f);
     b.lastElementChild.textContent = f ? "Droppata" : "Droppa";
@@ -3780,7 +3897,7 @@
   $("zdr").addEventListener("click", e => {
     e.stopPropagation();
     if (cur < 0 || !order.length || Date.now() - drAt < 700) return;
-    const v = DV[order[cur]],
+    const v = DZ[order[cur]],
       k = drSett() + ":" + v[0],
       su = !dr.includes(k);
     bump(v, su ? 1 : 0, DrpGusti.PESI.cuoreODrop);
@@ -4398,7 +4515,7 @@
     }
     const z = $("zfav");
     if (z && cur >= 0 && order.length) {
-      const f = isFav(DV[order[cur]][0]);
+      const f = isFav(DZ[order[cur]][0]);
       z.classList.toggle("on", f);
       z.setAttribute("aria-pressed", f);
     }
@@ -4816,10 +4933,10 @@
     }
   };
   const shareV = async (id, b) => {
-    const v = byId(id);
+    const v = byId(id) || CZ.find(x => x[0] === id);
     if (!v) return;
     /* v/ID = paginetta con copertina e titolo (aggiorna/link.py): i link #v-ID restano validi */ const url = new URL(
-        /^[\w-]{11}$/.test(id) ? "v/" + id : "./#v-" + id,
+        v[21] ? yt(id) : /^[\w-]{11}$/.test(id) ? "v/" + id : "./#v-" + id,
         location.href
       ).href,
       text = v[2] + " – " + v[1] + " su DRP";
@@ -4867,7 +4984,7 @@
       }
     });
   }
-  window.zapCurId = () => (cur >= 0 && order.length ? DV[order[cur]][0] : null);
+  window.zapCurId = () => (cur >= 0 && order.length ? DZ[order[cur]][0] : null);
   $("unm").addEventListener("click", () => {
     if (!snd) $("snd").click();
   });
@@ -4878,7 +4995,7 @@
   });
   $("zfav").addEventListener("click", e => {
     e.stopPropagation();
-    if (cur >= 0) toggleFav(DV[order[cur]][0]);
+    if (cur >= 0) toggleFav(DZ[order[cur]][0]);
   });
   const CWK = "jerks-cw";
   let cw = null;

@@ -6855,6 +6855,14 @@ nav.tab a[href="#diary"] {
   --zc: 178, 186, 200;
   --za: 0.64;
 }
+#zap[data-z="Curiosity"] {
+  --zc: 255, 194, 26;
+  --za: 0.6;
+}
+/* DROP CURIOSITY: sono fatti, non brani, quindi niente Droppa, cuore e commenti */
+#zap[data-z="Curiosity"] :is(#zdr, #zfav, #zcom) {
+  display: none;
+}
 /* Pop-Punk Italy e Lava Music come Netflix (Luca, 29 dic 2026): pezzo in evidenza in Home, file in grande per live e documentari */
 .mvhero.bill {
   margin: 0;
@@ -7228,5 +7236,226 @@ button.prp::after {
   }
   .prd {
     padding: 28px 36px;
+  }
+}
+/* Curiosity: pagina #curiosity-tutte e finestra col player */
+.cuc {
+  flex: 0 0 150px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+.cui {
+  display: block;
+  aspect-ratio: 150 / 230;
+  margin-bottom: 8px;
+  overflow: hidden;
+  border-radius: var(--r);
+  background: var(--s1);
+}
+.cui img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.cui img.z {
+  transform: scale(1.36);
+}
+.cuc b,
+.cuc small {
+  display: block;
+  overflow: hidden;
+  font-size: 15px;
+  line-height: 1.3;
+}
+.cuc b {
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.cuc small {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  color: var(--mut);
+  font-size: 14px;
+}
+.cuc.fin .cui {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.cug {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 22px 12px;
+  padding: 8px 16px 32px;
+}
+.cuon {
+  overflow: hidden;
+}
+.cuv {
+  position: fixed;
+  inset: 0;
+  z-index: 9000;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: calc(8px + var(--sat)) 12px calc(8px + var(--sab));
+  background: #000;
+}
+.cuh,
+.cub {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  max-width: 620px;
+}
+.cuh p {
+  flex: 1;
+  margin: 0;
+}
+.cuh b,
+.cuh small {
+  display: block;
+  line-height: 1.3;
+}
+.cuh small {
+  color: var(--mut);
+  font-size: 14px;
+}
+.cuh button {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font-size: 28px;
+}
+.cuf {
+  flex: 1;
+  min-height: 0;
+  max-width: 100%;
+  aspect-ratio: 9 / 16;
+  overflow: hidden;
+  border-radius: 12px;
+  background: #111;
+}
+.cuf.largo {
+  flex: none;
+  width: min(100%, 960px);
+  aspect-ratio: 16 / 9;
+}
+.cuf iframe {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+.cub button,
+.cub a {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 52px;
+  min-height: 44px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 22px;
+  background: var(--s2);
+  color: var(--ink);
+  font: 650 15px Archivo, system-ui, sans-serif;
+  text-decoration: none;
+}
+.cub a {
+  flex: 1;
+}
+.cub button:disabled {
+  opacity: 0.35;
+}
+/* DROP CURIOSITY (Luca, 29 dic 2026): subito sotto il DROP. DROP = la musica, DROP CURIOSITY = i fatti. Più basso del DROP, per non rubargli la scena */
+.dropcu {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  min-height: 148px;
+  padding: 20px 26px 20px 20px;
+  border-radius: 48px;
+  overflow: hidden;
+  isolation: isolate;
+  text-decoration: none;
+  color: var(--ink);
+  background: #14110a;
+}
+.dropcu::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  border: 3px solid #ffc21a;
+  pointer-events: none;
+}
+.dropcu .dgi::after {
+  background: linear-gradient(100deg, rgba(14, 11, 4, 0.9) 25%, rgba(14, 11, 4, 0.5));
+}
+.dropcu b {
+  display: block;
+  font-weight: 900;
+  font-stretch: 125%;
+  font-size: clamp(25px, 7.6vw, 54px);
+  line-height: 0.98;
+  letter-spacing: -1px;
+}
+.dropcu small {
+  display: block;
+  margin-top: 8px;
+  font-size: clamp(17px, 4.6vw, 24px);
+  line-height: 1.1;
+  font-weight: 800;
+  font-stretch: 115%;
+  color: #ffc21a;
+}
+.dropcu .orb {
+  width: 76px;
+  height: 76px;
+  color: #14110a;
+  background: #ffc21a;
+}
+.dropcu .orb::before {
+  border-color: #ffc21a;
+}
+.dropcu:active .orb {
+  animation: none;
+  transform: scale(0.88);
+}
+.cur .seeall {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  min-height: 44px;
+  padding: 0 14px;
+}
+@media (min-width: 600px) {
+  .dropcu {
+    min-height: 190px;
+    gap: 30px;
+  }
+  .dropcu b {
+    white-space: nowrap;
+  }
+  .dropcu .orb {
+    width: 104px;
+    height: 104px;
   }
 }
