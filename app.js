@@ -6595,7 +6595,10 @@
       l.onload = () => {
         const s = document.createElement("script");
         s.src = con("goccia.js");
-        document.body.appendChild(s);
+        const k = document.createElement("script");
+        k.src = con("sapere.js");
+        k.onload = k.onerror = () => document.body.appendChild(s);
+        document.body.appendChild(k);
       };
       document.head.appendChild(l);
     };
