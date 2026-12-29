@@ -11,7 +11,9 @@ uniform vec2 R;      // schermo in pixel
 uniform float W,F,T; // larghezza di Droppino, altezza dei piedi, tempo
 uniform vec3 B[18];  // gocce: x, y, raggio
 uniform float M,V,L,E,P,S,O,Q; // forma, pelle che si apre, lampo, occhi, pozza, onda d'urto, luce, ballo
+uniform float H,N; // giallo di Droppina, apertura del varco
 uniform sampler2D I,D,X;
+vec3 K(vec3 c){float m=min(min(c.r,c.g),c.b);return mix(c,m+(c.g-m)*vec3(1.16,.8,.1),H);}
 float h1(vec2 p){return fract(sin(dot(p,vec2(41.3,289.1)))*43758.5453);}
 float no(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h1(i),h1(i+vec2(1,0)),f.x),mix(h1(i+vec2(0,1)),h1(i+1.),f.x),f.y);}
 float sm(float a,float b,float k){float h=max(k-abs(a-b),0.)/k;return min(a,b)-h*h*k*.25;}
@@ -33,12 +35,12 @@ vec3 fondo(vec2 p){
   vec3 c=mix(vec3(.018,.024,.022),vec3(.03,.3,.17),exp(-r*r*1.5)*O);
   float a=atan(p.x,p.y-.55),q=.5+.5*sin(a*9.+T*.7);q*=.5+.5*sin(a*5.-T*1.1+1.);
   c+=vec3(.05,.6,.32)*q*q*O*.42*smoothstep(.3,1.,r)*exp(-r*.9);
-  return c;
+  return K(c);
 }
 vec3 dietro(vec2 p){ // fondo con la scritta: il liquido la piega come una lente
   vec3 c=fondo(p);
   float w=R.x/W;vec2 u=vec2(p.x/w+.5,(p.y-.93)/w/.5);
-  if(u.y>0.&&u.y<1.&&u.x>0.&&u.x<1.){float x=texture(X,vec2(u.x,1.-u.y)).a;c=mix(c,vec3(.13,.89,.49)*(1.+L),x);}
+  if(u.y>0.&&u.y<1.&&u.x>0.&&u.x<1.){float x=texture(X,vec2(u.x,1.-u.y)).a;c=mix(c,K(vec3(.13,.89,.49)*(1.+L)),x);}
   return c;
 }
 void main(){
@@ -47,22 +49,22 @@ void main(){
   vec3 c=dietro(p);
   float d=campo(p),px=1.6/W;
   float br=exp(-max(d,0.)*7.);
-  c+=vec3(.06,.8,.42)*br*.34*(1.-.5*V);
+  c+=K(vec3(.06,.8,.42))*br*.34*(1.-.5*V);
   if(d<px){
     vec2 e=vec2(.016,0.);
     vec2 g=vec2(campo(p+e)-d,campo(p+e.yx)-d)/e.x;
     float s=clamp(-d/.24,0.,1.),z=sqrt(max(s*(2.-s),0.));
     float mo=no(p*5.+vec2(0,T*1.7))-.5;
     vec3 n=normalize(vec3(g*(1.-z)*1.5+vec2(mo*.6,(no(p*4.5-T)-.5)*.6),.28+z));
-    vec3 l=mix(vec3(.02,.36,.18),vec3(.13,.89,.49),clamp(.32+n.y*.42+z*.3,0.,1.));
-    l+=vec3(.05,.5,.27)*mo*.55*z;
-    l=mix(l,dietro(p-n.xy*.22)*1.3+vec3(.01,.12,.06),.34*(1.-z*.4));
+    vec3 l=mix(mix(vec3(.02,.36,.18),vec3(.74,.4,.02),H),K(vec3(.13,.89,.49)),clamp(.32+n.y*.42+z*.3,0.,1.));
+    l+=K(vec3(.05,.5,.27))*mo*.55*z;
+    l=mix(l,dietro(p-n.xy*.22)*1.3+K(vec3(.01,.12,.06)),.34*(1.-z*.4));
     float f=pow(1.-n.z,2.4);
-    l+=vec3(.35,1.,.68)*f*.62;
+    l+=K(vec3(.35,1.,.68))*f*.62;
     vec3 r=reflect(vec3(0,0,-1),n);
     l+=smoothstep(.85,.94,dot(r,normalize(vec3(-.55,.7,.42))))*vec3(.95);
     l+=smoothstep(.93,.97,dot(r,normalize(vec3(.75,.25,.5))))*vec3(.6);
-    l+=smoothstep(.55,.95,r.y*-1.)*vec3(.0,.18,.1);
+    l+=smoothstep(.55,.95,r.y*-1.)*K(vec3(.0,.18,.1));
     float A=smoothstep(px,-px,d);
     // la pelle liquida si apre dal basso e sotto c'è lui
     if(V>.001){
@@ -73,19 +75,27 @@ void main(){
       vec4 im=(u.x>0.&&u.x<1.&&u.y>0.&&u.y<1.)?texture(I,vec2(u.x,1.-u.y)):vec4(0);
       im.a*=smoothstep(.0,.07,b.y);
       l=mix(l,im.rgb*im.a+mix(l,dietro(p),V>.999&&b.y>.09?1.:0.)*(1.-im.a),q);
-      l+=vec3(.55,1.,.75)*exp(-abs(w-y)*34.)*1.1*step(V,.999);
+      l+=K(vec3(.55,1.,.75))*exp(-abs(w-y)*34.)*1.1*step(V,.999);
     }
     c=mix(c,l,A);
   }
   // gli occhi si accendono: lama di luce orizzontale
   if(E>.001){
     vec2 q=p-vec2(0,.593);
-    for(int i=0;i<2;i++){vec2 k=q-vec2(i==0?-.096:.093,0.);c+=vec3(.75,1.,.9)*E*(.012/(abs(k.y)*abs(k.y)*260.+.02+k.x*k.x*.1*3.)+.35*exp(-dot(k,k)*70.))*exp(-abs(k.x)*.9);}
+    for(int i=0;i<2;i++){vec2 k=q-vec2(i==0?-.096:.093,0.);c+=K(vec3(.75,1.,.9))*E*(.012/(abs(k.y)*abs(k.y)*260.+.02+k.x*k.x*.1*3.)+.35*exp(-dot(k,k)*70.))*exp(-abs(k.x)*.9);}
   }
-  c+=vec3(.7,1.,.85)*L*(.35+.9*exp(-dot(p,p)*1.2));
+  c+=K(vec3(.7,1.,.85))*L*(.35+.9*exp(-dot(p,p)*1.2));
   c*=1.-.2*dot(gl_FragCoord.xy/R-.5,gl_FragCoord.xy/R-.5)*2.;
   c+=(h1(gl_FragCoord.xy+T)-.5)*.012;
-  o=vec4(c,1);
+  // il varco: il liquido si buca e di la' c'e' gia' DROP CURIOSITY
+  float ve=1.;
+  if(N>.001){
+    vec2 q=(p-vec2(0,.72))*vec2(1.,.86);
+    float a=atan(q.y,q.x),r=length(q)+N*(.035*sin(a*3.+T*3.)+.025*sin(a*7.-T*5.))-N;
+    ve=smoothstep(-px,px,r);
+    c+=K(vec3(.5,1.,.7))*exp(-max(r,0.)*13.)*.9;
+  }
+  o=vec4(c*ve,ve);
 }`;
   const lin = (t, a, b) => Math.min(1, Math.max(0, (t - a) / (b - a))),
     dol = x => x * x * (3 - 2 * x),
@@ -153,6 +163,24 @@ void main(){
       ap: 1
     };
   };
+  /* Droppina (Luca, 29 dic 2026: "la stessa identica animazione, ma ti porta in tutto un altro mondo"): stessa entrata, poi torna liquida, allaga lo schermo e dentro si apre il varco. VARCO = quando si può cambiare pagina sotto, FINE = quando togliere tutto */
+  const TUFFO = t => {
+    const s = ENTRA(Math.min(t, 3.36)),
+      a = lin(t, 3.16, 3.9);
+    if (t < 3.1) return s;
+    return {
+      ...s,
+      b: a ? [[0, 0.5 + 0.25 * a, 0.12 + 4.2 * a * a * a]] : [],
+      V: 1 - dol(lin(t, 3.12, 3.5)),
+      M: t < 3.95 ? 1 : 0.002,
+      P: 0.62 + 1.6 * a * a,
+      Q: 0,
+      k: "felice",
+      L: 0.45 * Math.exp(-(((t - 3.86) * 9) ** 2)),
+      S: t < 4.12 ? 0 : (t - 4.12) * 3,
+      N: 2.3 * lin(t, 4.08, 4.95) ** 1.5
+    };
+  };
   const img = u =>
     new Promise((ok, no) => {
       const i = new Image();
@@ -160,8 +188,8 @@ void main(){
       i.onerror = no;
       i.src = u;
     });
-  let FO = null;
-  const forma = () => (FO = FO || img("goccia/forma.png?v=1"));
+  const FO = {};
+  const forma = (n = "forma") => (FO[n] = FO[n] || img(`goccia/${n}.png?v=1`));
   /* la scritta, una lettera alla volta */
   const scritta = (x, t, S, esce) => {
     const c = x.canvas,
@@ -193,13 +221,13 @@ void main(){
   };
   return {
     pronta: () => forma().catch(() => {}),
-    avvia: async (o, src, S, OC, esce) => {
+    /* ina = Droppina */ avvia: async (o, src, S, OC, esce, ina) => {
       const c = document.createElement("canvas"),
-        gl = c.getContext("webgl2", { alpha: false, antialias: false, powerPreference: "high-performance" });
+        gl = c.getContext("webgl2", { alpha: !!ina, antialias: false, powerPreference: "high-performance" });
       if (!gl) return null;
       const fine = () => gl.getExtension("WEBGL_lose_context")?.loseContext();
       try {
-        const [a, d] = await Promise.all([img(src), forma()]);
+        const [a, d] = await Promise.all([img(src), forma(ina ? "forma-ina" : "forma")]);
         const pr = gl.createProgram();
         for (const [k, s] of [
           [gl.VERTEX_SHADER, VS],
@@ -277,7 +305,7 @@ void main(){
         }
         tex(2, x.canvas);
         ["I", "D", "X"].forEach((n, i) => gl.uniform1i(U(n), i));
-        const u = Object.fromEntries(["R", "W", "F", "T", "B", ..."MVLEPSOQ"].map(n => [n, U(n)]));
+        const u = Object.fromEntries(["R", "W", "F", "T", "B", ..."MVLEPSOQHN"].map(n => [n, U(n)]));
         /* nitidezza che si adatta: se il telefono fatica, scende da sola */
         let q = Math.min(devicePixelRatio, 1.75),
           vivo = true,
@@ -301,7 +329,7 @@ void main(){
           }
           prima = ora;
           const t = (ora - t0) / 1e3,
-            s = (esce ? ESCE : ENTRA)(t);
+            s = (ina ? TUFFO : esce ? ESCE : ENTRA)(t);
           if (t < 2.4) {
             scritta(x, t, S, esce);
             gl.activeTexture(gl.TEXTURE2);
@@ -317,6 +345,8 @@ void main(){
           gl.uniform1f(u.W, Math.min(innerWidth * 0.74, innerHeight * 0.42, 380) * q);
           gl.uniform1f(u.F, innerHeight * 0.24 * q);
           gl.uniform1f(u.T, t);
+          gl.uniform1f(u.H, ina ? 1 : 0);
+          gl.uniform1f(u.N, s.N || 0);
           gl.uniform3fv(u.B, G);
           for (const k of "MVLEPSOQ") gl.uniform1f(u[k], s[k]);
           gl.drawArrays(gl.TRIANGLES, 0, 3);
@@ -335,7 +365,11 @@ void main(){
         return null;
       }
     },
+    prontaIna: () => Promise.all([forma("forma-ina"), img("goccia/droppina.webp?v=1")]).catch(() => {}),
+    VARCO: 3.98,
+    FINE: 4.95,
     ENTRA,
-    ESCE
+    ESCE,
+    TUFFO
   };
 })();
