@@ -13,9 +13,9 @@
 <meta name="apple-mobile-web-app-title" content="DRP">
 <link rel="preconnect" href="https://www.youtube-nocookie.com"><link rel="preconnect" href="https://i.ytimg.com"><link rel="preconnect" href="https://www.youtube.com"><link rel="dns-prefetch" href="https://rr1---sn-hpa7kn7s.googlevideo.com">
 <link rel="preload" as="font" type="font/woff2" crossorigin href="font/archivo.woff2">
-<link rel="preload" as="script" href="gusti.js?v=c6314d00"><link rel="preload" as="script" href="app.js?v=ef10c751">
+<link rel="preload" as="script" href="gusti.js?v=c6314d00"><link rel="preload" as="script" href="app.js?v=00733473">
 <script>/* Versione e dati partono subito, mentre il resto della pagina sta ancora arrivando. IMP = impronta di ogni file (la fa aggiorna/versione.py): cambia solo se cambia il file, così si riscarica solo quello. */
-const VER="234",IMP={"banner.json":"37517e5f","catalogo.json":"486d6f77","concerti.json":"891197e9","contest.json":"37517e5f","curiosity.json":"75f6e3c3","indietano.json":"47908a3f","magazine.json":"3a56a3a9","merch.json":"feea73a1","napoli.json":"962e803c","nascite.json":"3dfbc378","nuove.json":"824e83e3","oro.json":"e9de5225","punk.json":"0b74863c","registi.json":"f56630d1","shop.json":"3b07f7d9","trap.json":"cc2c90b8","under25.json":"7907d9e7","inchiostro.js":"51f3db81","goccia.css":"c28669fa","goccia.js":"9c22c945"},DATI={},con=f=>f+"?v="+(IMP[f]||VER),dati=n=>DATI[n]||((DATI[n]=fetch(con(n+".json")).then(r=>{if(!r.ok)throw Error(n);return r.json()})).catch(()=>{}),DATI[n]);"catalogo banner under25 nuove nascite indietano trap napoli".split(" ").forEach(dati)</script>
+const VER="235",IMP={"banner.json":"37517e5f","catalogo.json":"486d6f77","concerti.json":"891197e9","contest.json":"37517e5f","curiosity.json":"75f6e3c3","indietano.json":"47908a3f","magazine.json":"3a56a3a9","merch.json":"feea73a1","napoli.json":"962e803c","nascite.json":"3dfbc378","nuove.json":"824e83e3","oro.json":"e9de5225","punk.json":"0b74863c","registi.json":"f56630d1","shop.json":"3b07f7d9","trap.json":"cc2c90b8","under25.json":"7907d9e7","inchiostro.js":"51f3db81","goccia.css":"c28669fa","goccia.js":"d16d0687"},DATI={},con=f=>f+"?v="+(IMP[f]||VER),dati=n=>DATI[n]||((DATI[n]=fetch(con(n+".json")).then(r=>{if(!r.ok)throw Error(n);return r.json()})).catch(()=>{}),DATI[n]);"catalogo banner under25 nuove nascite indietano trap napoli".split(" ").forEach(dati)</script>
 <link rel="stylesheet" href="stile.css?v=eb012c55">
 <link rel="stylesheet" href="intro.css?v=f37d44af">
 </head>
@@ -30,13 +30,13 @@ const VER="234",IMP={"banner.json":"37517e5f","catalogo.json":"486d6f77","concer
  <section class="cur" id="cur" aria-label="Drop Curiosity" hidden><a class="dropcu" href="#curiosity"><div class="dgi" id="dgc" aria-hidden="true"></div><span class="orb"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1.8c3.6 4.6 7.4 8.6 7.4 13a7.4 7.4 0 0 1-14.8 0c0-4.4 3.8-8.4 7.4-13z" fill="currentColor"/><path d="M8.300 11.600h7.400a1.300 1.300 0 0 1 1.300 1.300v3a1.300 1.300 0 0 1-1.300 1.300h-3.200l-2.200 2v-2h-2a1.300 1.300 0 0 1-1.300-1.300v-3a1.300 1.300 0 0 1 1.300-1.300z" fill="#ffc21a"/><path d="M9.500 14.400h0M12 14.400h0M14.500 14.400h0" fill="none" stroke="currentColor" stroke-width="1.600" stroke-linecap="round"/></svg></span><span><b>DROP CURIOSITY</b><small>Drop the facts</small></span></a>
  <a class="seeall" href="#curiosity-tutte">Vedi tutto ›</a></section>
  <button type="button" class="ytp" id="ytp" aria-haspopup="dialog"><span class="ytg" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 1.8c3.6 4.6 7.4 8.6 7.4 13a7.4 7.4 0 0 1-14.8 0c0-4.400 3.8-8.400 7.400-13z" fill="#0a0a0b"/><path d="M12 9.700q.700 3.900 4.600 4.600-3.900.700-4.600 4.600-.700-3.900-4.600-4.600 3.900-.700 4.600-4.600z" fill="#fff"/></svg></span><span class="ytx"><span id="ytpt">Migliora la tua esperienza con DRP</span> <b id="ytpb">collegando il tuo YouTube Premium</b></span><svg class="ytv" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5.500l6.500 6.500L9 18.500"/></svg></button>
- <div class="mo" id="sette" hidden></div>
+ <div id="feat" hidden></div>
  <div class="cw" id="cw" hidden role="button" tabindex="0"><div class="cwp"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M7 4.5l13 7.5-13 7.5z" fill="currentColor"/></svg></div><div class="cwi"><b>Continua a guardare</b><span class="cwt"></span><span class="cwa"></span><div class="cwbar"><i></i></div></div><button type="button" class="cwx" aria-label="Rimuovi">×</button></div>
  <div class="t10" id="t10" hidden></div>
  <div class="t10" id="apd" hidden></div>
  <div id="scout" hidden><h2>Chi ha più Gold Card</h2><div class="zrail" id="scr"></div></div>
  <button type="button" class="gcon" id="gcon"><b>Hai bisogno di aiuto?</b><span class="gn-p">Attiva Droppino</span><span class="gn-f" aria-hidden="true"><img src="goccia/felpa-verde.webp?v=96" alt="" width="460" height="552"><svg viewBox="0 0 460 552"><g transform="translate(186 280) scale(-1 1)"><path d="M-23-11Q-16-14-4-14L15-15Q25-15 24-6Q22 6 14 11Q-2 18-15 12Q-25 5-23-11z"/></g><g transform="translate(273 280)"><path d="M-23-11Q-16-14-4-14L15-15Q25-15 24-6Q22 6 14 11Q-2 18-15 12Q-25 5-23-11z"/></g></svg></span></button>
- <div id="feat" hidden></div>
+ <div class="mo" id="sette" hidden></div>
  <div class="mo" id="livm" hidden></div>
  <div class="mo" id="con" hidden></div>
  <div class="t10" id="u25" hidden></div>
@@ -196,7 +196,7 @@ const VER="234",IMP={"banner.json":"37517e5f","catalogo.json":"486d6f77","concer
 </div>
 
 <script src="gusti.js?v=c6314d00"></script>
-<script src="app.js?v=ef10c751"></script>
+<script src="app.js?v=00733473"></script>
 <script type="module" src="account.js?v=e2bf303f"></script>
 </body>
 </html>

@@ -1798,7 +1798,7 @@
     ["", "DRP è la musica italiana degli ultimi 365 giorni. Da guardare. Al giorno 366 un pezzo esce e fa spazio."],
     [".dropgo", "Il cuore è questo. Tocchi e parte un video. Ti gasa? Lo droppi. Se no, scorri."],
     [".dropcu", "Di là la musica, di qua i fatti. Soldi, dissing, aneddoti: gli artisti quando non cantano."],
-    ["#t10", "La Top 50 dell'anno. Sopra hai le uscite della settimana, più giù i live e i concerti."],
+    ["#t10", "La Top 50 dell'anno. Sopra hai le novità, più giù le uscite della settimana, i live e i concerti."],
     [".ud2", "Ogni genere ha il suo tasto DROP. Rosa per il punk, azzurro per la Campania. C'è pure quello trap.", "rosa"],
     ["#dmg", "Drop Magazine. Recensioni vere, senza peli sulla lingua."],
     ['nav.tab a[href="#diary"]', "Il Diary è il tuo profilo: cosa droppi tu, cosa droppano gli amici, le novità dei tuoi artisti."],

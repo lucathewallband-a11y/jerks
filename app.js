@@ -690,13 +690,12 @@
         `<div class="t10r">${C.slice(0, FILA).join("")}${fin("#top50", "t1", "im", "Mostra tutti")}</div>`;
       el.hidden = false;
     };
-  /* In Home un video sta in una fila sola (Luca, 29 dic 2026: "ridondanti"): ogni fila salta quelli già usciti nelle file sopra, nell'ordine di CASA. Se ne resterebbero meno di 10 si vede com'è. Nelle pagine "Vedi tutto" ci sono sempre tutti. */
-  const CASA = ["sette", "t10", "mese", "livemese", "u25", "nuo", "trap", "mv", "live", "story", "talk"],
+  /* In Home un video sta in una fila sola (Luca, 29 dic 2026: "ridondanti"): ogni fila salta quelli già usciti nelle file sopra, nell'ordine di CASA. Novità sta in testa e può ripetersi con la Top 50 (Luca). Se ne resterebbero meno di 10 si vede com'è. Nelle pagine "Vedi tutto" ci sono sempre tutti. */
+  const CASA = ["mese", "t10", "sette", "livemese", "u25", "nuo", "trap", "mv", "live", "story", "talk"],
     inCasa = {};
   const nuoviIn = (k, L) => {
     const S = new Set(
         CASA.slice(0, CASA.indexOf(k))
-          .filter(() => k !== "mese") /* Novità può ripetere le file sopra (Luca, 29 dic 2026) */
           .flatMap(x => inCasa[x] || [])
       ),
       F = L.filter(v => !S.has(v[0])),
