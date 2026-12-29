@@ -212,6 +212,34 @@ service cloud.firestore {
       allow create, update: if mio(uid) && memoriaOk(request.resource.data);
     }
 
+    // "I vostri concerti": quello che chi ha un account sceglie di mostrare dal Diary, una riga per concerto (id: utente_giorno_artista).
+    // Senza voti (v) è solo "ci vado" o "c'ero" e il nickname non si può mettere. Con i voti è una recensione: nickname vero e concerto già passato.
+    // La legge chi ha fatto l'accesso; la toglie chi l'ha scritta o l'account di DRP.
+    match /vostri/{id} {
+      function capo() { return mio('sOysWpSYUITi2WzErwbY1SjX8lC3'); }
+      function corto(d, k, a) { return !(k in d) || (d[k] is string && d[k].size() <= a); }
+      function voto(x) { return x is int && x >= 1 && x <= 5; }
+      function recensione(d) {
+        return d.v is list && d.v.size() == 3 && voto(d.v[0]) && voto(d.v[1]) && voto(d.v[2])
+          && corto(d, 'r', 365)
+          && nome(d.n) && d.n == get(/databases/$(database)/documents/profiles/$(request.auth.uid)).data.n
+          && timestamp.date(int(d.g[0:4]), int(d.g[5:7]), int(d.g[8:10])) <= request.time + duration.value(14, 'h');
+      }
+      function vostroOk(d) {
+        return d.keys().hasOnly(['u', 'n', 'a', 's', 'g', 'c', 'l', 'r', 'v', 't']) && d.keys().hasAll(['u', 'a', 's', 'g', 't'])
+          && mio(d.u) && id == d.u + '_' + d.g + '_' + d.s
+          && d.g is string && d.g.matches('(19|20)[0-9]{2}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])')
+          && d.s is string && d.s.matches('[a-z0-9-]{1,24}')
+          && d.a is string && d.a.size() >= 1 && d.a.size() <= 60 && corto(d, 'c', 40) && corto(d, 'l', 60)
+          && ('v' in d ? recensione(d) : !('n' in d) && !('r' in d));
+      }
+      allow get: if dentro();
+      allow list: if dentro() && request.query.limit <= 300;
+      allow create: if vostroOk(request.resource.data) && request.resource.data.t == request.time;
+      allow update: if vostroOk(request.resource.data) && request.resource.data.t in [resource.data.t, request.time];
+      allow delete: if capo() || mio(resource.data.u);
+    }
+
     // Avvisi personali: tipi accesi (u uscite, a amici, c concerti), città e telefoni. Li vede e li cambia solo il proprietario.
     // Li legge anche aggiorna/avvisi.py, che non passa da queste regole. "stato/avvisi" (la chiave segreta) resta vietato a tutti.
     match /avvisi/{uid} {

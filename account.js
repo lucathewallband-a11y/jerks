@@ -655,6 +655,7 @@ if (!FB) {
     const pd = localStorage.getItem("jerks-pd");
     await setDoc(doc(db, "profiles", me.uid), o, { mergeFields: Object.keys(o) });
     if (localStorage.getItem("jerks-pd") === pd) localStorage.removeItem("jerks-pd");
+    voNick(prof.n);
     paint();
     setDoc(bref(), { n: prof.n, ws, t: serverTimestamp() }).catch(() => {});
     board();
@@ -1236,6 +1237,73 @@ if (!FB) {
     }
   };
   if (location.hash.startsWith("#magazine")) window.zapArt.leggi();
+  // "I vostri concerti" (Luca, 29 dic 2026): "vostri/{utente_giorno_artista}" = {u,a,s,g,c,l,t} e, se è una recensione, anche {n nickname, v voti, r testo}.
+  // C'è solo quello che uno ha scelto di mostrare; il resto rimane in "memoria". Se le regole Firestore non ci sono ancora non si vede niente.
+  let voU = null,
+    voM = null;
+  const voCol = collection(db, "vostri"),
+    voL = q => q.docs.map(d => ({ id: d.id, ...d.data() })),
+    voEntra = u => {
+      if (voU) voU();
+      voU = voM = null;
+      window.DRPV && window.DRPV.entrato(!!u, null);
+      if (!u) return;
+      voU = onSnapshot(
+        query(voCol, where("u", "==", u.uid), limit(300)),
+        s => {
+          if (me !== u) return;
+          const primo = !voM;
+          voM = new Map(voL(s).map(d => [d.id, d]));
+          window.DRPV && window.DRPV.entrato(true, voM, primo);
+        },
+        e => console.warn("jerks vostri", e)
+      );
+    };
+  window.zapVos = {
+    io: () => (me ? me.uid : ""),
+    capo: () => !!me && me.uid === FOND,
+    miei: () => voM,
+    bloccato: u => soB.has(u),
+    leggi: async (s, n) => {
+      try {
+        return voL(await getDocs(s ? query(voCol, where("s", "==", s), limit(300)) : query(voCol, orderBy("t", "desc"), limit(n))));
+      } catch (e) {
+        console.warn("jerks vostri", e);
+        return null;
+      }
+    },
+    metti: async d => {
+      const u = me && me.uid;
+      if (!u) return "Entra col tuo account.";
+      const id = u + "_" + d.g + "_" + d.s,
+        c = voM && voM.get(id),
+        o = { u, a: d.a, s: d.s, g: d.g, /* chi corregge non torna in cima */ t: c && c.t && !c.v === !d.v ? c.t : serverTimestamp() };
+      if (d.c) o.c = d.c;
+      if (d.l) o.l = d.l;
+      try {
+        if (d.v) {
+          /* il nickname si rilegge: la regola vuole quello salvato adesso */ const p = await getDoc(doc(db, "profiles", u));
+          o.n = p.exists() && p.data().n;
+          if (!o.n) return "Prima scegli il tuo nickname nel Diary.";
+          o.v = d.v;
+          if (d.r) o.r = d.r;
+        }
+        await setDoc(doc(db, "vostri", id), o);
+        return "ok";
+      } catch (e) {
+        console.warn("jerks vostri", e);
+        return "Non è partito. Riprova.";
+      }
+    },
+    togli: id => arV(deleteDoc(doc(db, "vostri", id))),
+    segnala: id => arV(addDoc(collection(db, "reports"), { u: id, by: me.uid, t: serverTimestamp() })),
+    apri: async u => {
+      const p = await avOf(u);
+      if (p) openPub(u, p, 0);
+    }
+  };
+  /* cambia il nickname: si aggiorna anche sulle recensioni già mostrate */ const voNick = n =>
+    voM && voM.forEach((d, id) => d.v && d.n !== n && updateDoc(doc(db, "vostri", id), { n }).catch(e => console.warn("jerks vostri", e)));
   // Seguirsi: chi vuole seguire manda una richiesta, l'altro accetta o rifiuta. "follow/{chi_segue}_{seguito}" = {f,o,s,t}, s 0 = in attesa, 1 = accettata. Il legame vale nei due sensi (Luca, 28 dic 2026: "biunivoca"): basta una riga accettata, in una direzione qualsiasi, e i due si seguono a vicenda. Se si sono chiesti a vicenda, è come accettato. "blocchi/{chi_blocca}_{bloccato}" = {u,b,t}, lo vede solo chi blocca.
   // Se le regole Firestore non ci sono ancora la prima lettura fallisce e di tutto questo non si vede niente.
   const soF = new Map(),
@@ -1878,6 +1946,7 @@ if (!FB) {
     prEntra(u);
     window.DRPM && window.DRPM.entrato();
     soEntra(u);
+    voEntra(u);
     avEntra(u);
     drOk = false;
     memOk = "";

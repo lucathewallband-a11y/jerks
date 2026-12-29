@@ -326,6 +326,7 @@
     [/top ?(5|cinque) regist|regist[ai]|videomaker/, () => vai("#registi"), "Quelli dietro la camera. Finalmente un nome."],
     [/artisti piu droppati|piu droppat|in crescita|esploden/, () => vai("#droppati"), "Eccoli, i più amati."],
     [/(invi|scriv|mand)\w* .*articol|(mio|tuo) articolo/, () => vai("#magazine/invia"), "365 caratteri, un video e la tua firma."],
+    [/(vostri|nostri) concert|recension\w* .*concert|concert\w* .*recension|chi (va|c ?e|c ?era) .*concert/, () => vai("#vostri"), "Com'è andata, detto da chi c'era."],
     [/curiosit|gossip|aneddot|pettegolezz/, () => X.enterDrop("#curiosity"), "Gli artisti quando non cantano."],
     [/\bcontest\b|give ?away|concors[oi]\b|\bin palio\b|estrazion/, () => vai("#contest"), "Quello che c'è in palio sta qui. Dura venti giorni, poi si chiude."],
     [/magazine|recension|articol|archivio storico|critica/, () => vai("#magazine"), "Drop Magazine: chi manca da troppo e chi ha lasciato il segno."],
