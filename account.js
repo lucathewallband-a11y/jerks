@@ -620,7 +620,8 @@ if (!FB) {
     $("pvis").textContent = (p.v || 0) + 1 + (p.v ? " visite" : " visita");
     $("pdrl").innerHTML = window.zapDr ? window.zapDr.carte(p.dr) : "";
     window.zapOro.mostra(oroU.get(id));
-    window.zapAlbumPub && window.zapAlbumPub(p.al, $("palbum"), $("paff"), p.ap);
+    window.zapAlbumPub && window.zapAlbumPub(p.al, $("palbum"), p.ap);
+    window.zapAff.scheda(p);
     skin($("pub"), p.sk || 0);
     $("prep").textContent = "Segnala";
     $("pub").classList.add("on");
@@ -1244,6 +1245,8 @@ if (!FB) {
     [soF, soD, soB].forEach(m => m.clear());
     soOn = false;
     soG = [];
+    siL = [];
+    siK = "";
     $("gente").hidden = true;
     soDraw();
   };
@@ -1446,6 +1449,80 @@ if (!FB) {
     soQ = Date.now();
     [...soF.keys(), ...soD.keys()].forEach(i => delete avc[i]);
     soDraw();
+  };
+  // "Chi ti somiglia" (Luca, 29 dic 2026): chi ha almeno un artista preferito in comune con te, dal più affine. I conti li fa affinita.js.
+  // Si legge solo col Diary aperto, e di nuovo quando cambiano i tuoi artisti o dopo dieci minuti: al massimo SIMAX profili a volta.
+  // Fuori chi hai bloccato e chi segui già: qui si trova gente nuova. Con tanti iscritti SIMAX andrà ripensato, Firestore ne dà i primi e non i migliori.
+  const SIMAX = 60,
+    SIMIN = 3;
+  let siL = [],
+    siK = "",
+    siQ = 0,
+    siT = 0;
+  const siDraw = () => {
+    const alb = window.zapAlbum.get(),
+      box = $("sil"),
+      vuoto = t => {
+        const p = document.createElement("p");
+        p.className = "empty";
+        p.textContent = t;
+        box.replaceChildren(p);
+      };
+    $("siw").hidden = !me || !soOn;
+    if (!me || !soOn) return;
+    if (alb.length < SIMIN) {
+      vuoto("Scegli almeno tre artisti preferiti e ti diciamo chi ha i tuoi gusti.");
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "sos si";
+      b.dataset.add = "1";
+      b.textContent = "Scegli i tuoi artisti";
+      box.append(b);
+      return;
+    }
+    if (siK !== me.uid + alb.join("|")) return siL.length ? undefined : vuoto("Cerco…");
+    const L = siL
+      .filter(([i]) => i !== me.uid && !soB.has(i) && !soF.has(i) && !soAmico(i))
+      .map(([i, p]) => [i, p, window.zapAff.di(p)])
+      .filter(x => x[2].artisti.length)
+      .sort((a, b) => b[2].perc - a[2].perc)
+      .slice(0, 8);
+    if (!L.length) return vuoto("Per ora nessun altro ha i tuoi artisti. Più gente arriva, più è facile.");
+    box.replaceChildren(
+      ...L.map(([i, p, r]) => {
+        const n = document.createElement("b");
+        n.className = "afp";
+        n.textContent = r.perc + "%";
+        n.setAttribute("aria-label", "Affinità " + r.perc + "%");
+        const x = soRiga(i, p, n);
+        x.querySelector(".sot span").textContent = "In comune: " + window.zapAff.nomi(r.artisti, 2);
+        return x;
+      })
+    );
+  };
+  const siLeggi = async () => {
+    siT = 0;
+    if (!me || !soOn || !$("tu").classList.contains("on")) return;
+    /* sta ancora scegliendo: si aspetta che chiuda */ if (!$("apick").hidden) return (siT = setTimeout(siLeggi, 1000));
+    const u = me.uid,
+      alb = window.zapAlbum.get(),
+      k = u + alb.join("|");
+    if (alb.length < SIMIN || (siK === k && Date.now() - siQ < 6e5)) return;
+    try {
+      const q = await getDocs(query(collection(db, "profiles"), where("al", "array-contains-any", alb), limit(SIMAX)));
+      if (!me || me.uid !== u) return;
+      siL = q.docs.map(d => [d.id, d.data()]);
+      siK = k;
+      siQ = Date.now();
+      siDraw();
+    } catch (e) {
+      console.warn("jerks simili", e);
+      if (me && me.uid === u && !siL.length) $("siw").hidden = true;
+    }
+  };
+  window.zapSimili = () => {
+    siDraw();
+    if (!siT) siT = setTimeout(siLeggi, 400);
   };
   // Link al proprio Diary: "#u-CODICE". Lo apre solo chi è entrato, come tutti i Diary; chi non lo è trova prima l'accesso.
   let uAtt = "";

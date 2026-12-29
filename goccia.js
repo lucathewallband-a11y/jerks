@@ -433,6 +433,13 @@
       })
     ],
     [
+      /affinit|(chi|gente|utent\w*|qualcuno|persone).*(somigli|stess\w+ gust|gusti simil|gusti ugual|miei gust)/,
+      () => ({
+        t: "Nel Diary, sotto agli amici, c'è Chi ti somiglia: gente coi tuoi stessi artisti preferiti. Apri il Diary di qualcuno e vedi quanto siete affini.",
+        b: [["Vai al Diary", () => vai("#diary/te")]]
+      })
+    ],
+    [
       /figurin|artisti preferit/,
       () => ({ t: "Gli artisti preferiti stanno nel Diary. Tocca Modifica e scegli i tuoi.", b: [["Vai al Diary", () => vai("#diary/io")]] })
     ],
