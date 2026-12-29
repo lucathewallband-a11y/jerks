@@ -17,7 +17,7 @@ Su **Firebase** (progetto `jerks-app`), mai su GitHub. Accesso con Google, dati 
 | Raccolta | Cosa contiene |
 | --- | --- |
 | `users/{uid}` | Preferiti e brani droppati (privati) |
-| `memoria/{uid}` | Gusti del DROP, video visti, video a metà, preferenze di Droppino, carte già scoperte, "I miei concerti" (privati) |
+| `memoria/{uid}` | Gusti del DROP, video visti, video a metà, preferenze di Droppino, carte già scoperte, "I miei concerti" con racconti e voti (privati) |
 | `profiles/{uid}` | Diary: nickname, foto, artisti preferiti |
 | `follow`, `blocchi` | Chi segue chi, chi ha bloccato chi |
 | `gold` | Puntate settimanali di Gold Drop |

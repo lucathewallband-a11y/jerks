@@ -3049,7 +3049,8 @@ nav.tab a.on .gr {
   }
 }
 @media (max-width: 800px) {
-  body:has(input:focus) .dock,
+  body:has(input:not([type="radio"]):focus) .dock,
+  body:has(#krt:focus) .dock,
   body:has(#mood:focus) .dock {
     visibility: hidden;
   }
@@ -4828,6 +4829,465 @@ nav.tab a.on .gr {
   padding: 0 4px;
   margin-left: auto;
 }
+/* Il Diary come profilo (Luca, 29 dic 2026) */
+#tu .dtop {
+  display: flex;
+  justify-content: space-between;
+}
+#dset {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  padding: 0;
+}
+#dset.on {
+  background: var(--ink);
+  color: var(--k);
+}
+#tu .me {
+  padding-bottom: 18px;
+}
+.dst {
+  display: flex;
+  gap: 8px;
+}
+.dst button {
+  flex: 1;
+  min-width: 0;
+  min-height: 64px;
+  padding: 8px 4px;
+  border: 0;
+  border-radius: 16px;
+  background: rgba(10, 10, 11, 0.4);
+  color: var(--ink);
+}
+.dst b {
+  display: block;
+  font-weight: 850;
+  font-size: 24px;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+.dst span {
+  font-size: 13px;
+  color: #d0d0d5;
+}
+.dlv {
+  margin-top: 16px;
+}
+.dlr {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 2px 12px;
+}
+.dlr b {
+  font-weight: 800;
+  font-size: 17px;
+}
+.dlr span,
+.dlv p {
+  font-size: 14px;
+  color: #d0d0d5;
+}
+.dlv p {
+  margin: 8px 0 0;
+}
+.dlb {
+  height: 8px;
+  margin-top: 8px;
+  border-radius: 99px;
+  background: rgba(255, 255, 255, 0.16);
+  overflow: hidden;
+}
+.dlb i {
+  display: block;
+  height: 100%;
+  border-radius: 99px;
+  background: var(--y);
+}
+.dsh {
+  margin-top: 16px;
+}
+.dtb {
+  position: sticky;
+  top: 0;
+  z-index: 4;
+  display: flex;
+  margin: 18px -16px 0;
+  padding: var(--sat) 8px 0;
+  background: var(--bg);
+  border-bottom: 1px solid var(--line);
+}
+.dtb button {
+  position: relative;
+  flex: 1;
+  min-height: 50px;
+  padding: 0 4px;
+  border: 0;
+  background: none;
+  color: var(--mut);
+  font-weight: 700;
+  font-size: 15px;
+}
+.dtb button.on {
+  color: var(--ink);
+}
+.dtb button.on::after {
+  content: "";
+  position: absolute;
+  inset: auto 14px -1px;
+  height: 3px;
+  border-radius: 3px 3px 0 0;
+  background: var(--y);
+}
+.dp {
+  min-height: 60vh;
+}
+.dp > .hand:first-child,
+.dp > :first-child:not([hidden]) > .hand:first-child,
+.dp > [hidden]:first-child + div > .hand:first-child {
+  margin-top: 24px;
+}
+.dp > .cnt {
+  margin: 28px 0 22px;
+}
+.dvu {
+  margin-top: 24px !important;
+}
+.dn {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  min-height: 76px;
+  padding: 8px 0;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  background: none;
+  color: var(--ink);
+  text-align: left;
+  text-decoration: none;
+}
+.dn:last-child {
+  border-bottom: 0;
+}
+.dni {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 92px;
+  aspect-ratio: 16/9;
+  border-radius: 10px;
+  overflow: hidden;
+  background: var(--s1);
+}
+.dni img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.dni svg {
+  fill: var(--y);
+  width: 26px;
+  height: 26px;
+}
+.dnt {
+  flex: 1;
+  min-width: 0;
+}
+.dnt b,
+.dnt span {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.dnt b {
+  font-size: 15px;
+  line-height: 1.3;
+}
+.dnt span {
+  margin-top: 2px;
+  font-size: 13px;
+  color: var(--mut);
+}
+.dn em {
+  flex: none;
+  padding: 3px 8px;
+  border-radius: 99px;
+  background: var(--y);
+  color: var(--k);
+  font-style: normal;
+  font-weight: 800;
+  font-size: 11px;
+}
+.dgs > div {
+  display: grid;
+  grid-template-columns: 96px 1fr 44px;
+  align-items: center;
+  gap: 12px;
+  min-height: 36px;
+  font-size: 15px;
+}
+.dgs i {
+  height: 10px;
+  border-radius: 99px;
+  background: var(--s1);
+  overflow: hidden;
+}
+.dgs u {
+  display: block;
+  height: 100%;
+  border-radius: 99px;
+  background: var(--y);
+}
+.dgs b {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.dga {
+  margin: 10px 0 0;
+  font-size: 15px;
+  color: var(--mut);
+}
+.dga b {
+  color: var(--ink);
+}
+.dtr {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.dtr li {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 64px;
+  border-bottom: 1px solid var(--line);
+}
+.dtr li:last-child {
+  border-bottom: 0;
+}
+.dtr i {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: 2px dashed var(--mut);
+  color: var(--k);
+}
+.dtr .si i {
+  border: 0;
+  background: var(--y);
+}
+.dtr svg {
+  width: 22px;
+  height: 22px;
+}
+.dtr div {
+  flex: 1;
+  min-width: 0;
+}
+.dtr div b,
+.dtr div span {
+  display: block;
+}
+.dtr div span,
+.dtr em {
+  font-size: 13px;
+  color: var(--mut);
+  font-style: normal;
+}
+.krd {
+  padding: 16px;
+  border-radius: 16px;
+  background: var(--s1);
+}
+.krd b,
+.krd span {
+  display: block;
+}
+.krd > b,
+.krd label b {
+  font-weight: 800;
+  font-size: 18px;
+}
+.krd span,
+.krd small {
+  font-size: 13px;
+  color: var(--mut);
+}
+.krd p {
+  margin: 12px 0 0;
+  line-height: 1.5;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+.krd p:empty {
+  display: none;
+}
+.kvia.si {
+  width: auto;
+  padding: 0 14px;
+  border-radius: 99px;
+  background: var(--ink);
+  color: var(--k);
+  font-size: 13px;
+  font-weight: 700;
+}
+#tu .hand {
+  scroll-margin-top: calc(76px + var(--sat));
+}
+#kra > .btn,
+#kra > .catb {
+  margin-top: 14px;
+}
+.krg {
+  display: grid;
+  gap: 12px;
+}
+.krd > label,
+.kr2 label {
+  display: block;
+  margin-bottom: 12px;
+  font-size: 13px;
+  color: var(--mut);
+}
+.krd .sq {
+  margin-top: 6px;
+  background: var(--bg);
+}
+.kr2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+.kr2 label,
+.kr2 input {
+  min-width: 0;
+}
+.krd #krx {
+  display: block;
+  margin: 6px auto 0;
+}
+.krd textarea {
+  font-family: inherit;
+  background: var(--bg);
+  display: block;
+  width: 100%;
+  height: auto;
+  padding: 12px 14px;
+  border-radius: 14px;
+  resize: vertical;
+  line-height: 1.45;
+}
+.krd #krc {
+  margin: -4px 0 8px;
+  text-align: right;
+}
+.krr,
+.krd dl > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.krd .krr b {
+  font-weight: 700;
+  font-size: 15px;
+}
+/* le stelle sono scritte dalla quinta alla prima e girate: così si accendono anche tutte quelle prima */
+.krv {
+  display: flex;
+  flex-direction: row-reverse;
+  margin-right: -6px;
+}
+.krv input {
+  position: absolute;
+  opacity: 0;
+  width: 1px;
+  height: 1px;
+}
+.krv label {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 46px;
+  font-size: 28px;
+  line-height: 1;
+  color: rgba(255, 255, 255, 0.24);
+  cursor: pointer;
+}
+.krv input:checked ~ label {
+  color: var(--y);
+}
+.krv input:focus-visible + label {
+  outline: 2px solid var(--ink);
+  border-radius: 10px;
+}
+.krd #krp {
+  margin: 6px 0 12px;
+}
+.krd dl {
+  margin: 12px 0 0;
+}
+.krd dl > div {
+  min-height: 32px;
+}
+.krd dt {
+  font-size: 15px;
+}
+.krd dd {
+  margin: 0;
+}
+.krd .krs {
+  font-size: 18px;
+  letter-spacing: 2px;
+  color: var(--y);
+}
+.krs i {
+  font-style: normal;
+  color: rgba(255, 255, 255, 0.24);
+}
+.krd small {
+  display: block;
+  margin-top: 10px;
+  text-align: center;
+}
+@media (min-width: 900px) {
+  #kra {
+    max-width: 640px;
+  }
+  .dst {
+    max-width: 520px;
+  }
+  .dlv {
+    max-width: 520px;
+  }
+  #dsh {
+    width: auto;
+    padding-inline: 28px;
+  }
+  .dtb button {
+    flex: 0 0 120px;
+  }
+  .dgs {
+    max-width: 640px;
+  }
+  .dtr {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    column-gap: 40px;
+  }
+}
+
 /* seguirsi (Luca, 28 dic 2026) */
 .sor {
   display: flex;
@@ -5182,7 +5642,8 @@ nav.tab a[href="#diary"] {
   min-width: 0;
   margin-top: 6px;
 }
-#kfd {
+#kfd,
+#kra2 {
   line-height: 22px;
   padding-block: 15px;
   -webkit-appearance: none;
@@ -5190,7 +5651,8 @@ nav.tab a[href="#diary"] {
   text-align: left;
   color-scheme: dark;
 }
-#kfd::-webkit-date-and-time-value {
+#kfd::-webkit-date-and-time-value,
+#kra2::-webkit-date-and-time-value {
   text-align: left;
 }
 #kform .btn {

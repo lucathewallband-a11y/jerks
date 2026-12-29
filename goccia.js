@@ -410,7 +410,7 @@
     [
       /gold drop|(vinc|funzion|prend).*cart|carta d oro|carte d oro|\bgold\b|puntat|puntar|scommett/,
       () => ({
-        t: "Droppa un pezzo, poi nel Diary tocca Gold Drop e punta su chi sta per esplodere. Hai 20 minuti per ripensarci. Se in settimana ci credono in tanti, la carta è tua.",
+        t: "Droppa un pezzo, poi nel Diary, sotto Drop, tocca Gold Drop e punta su chi sta per esplodere. Hai 20 minuti per ripensarci. Se in settimana ci credono in tanti, la carta è tua.",
         b: [
           ["Vai al Diary", () => vai("#diary")],
           ["Vedi l'album", () => vai("#gold"), 1]
@@ -421,7 +421,7 @@
     [
       /(come|cosa|che).*(dropp)|tasto droppa|droppare/,
       () => ({
-        t: "Apri DRP e tocca la goccia su un pezzo che ti gasa. Finisce nel tuo drop della settimana, nel Diary.",
+        t: "Apri DRP e tocca la goccia su un pezzo che ti gasa. Finisce nel tuo drop della settimana, nel Diary sotto Drop.",
         b: [["Apri DRP", () => dentro("#drop")]]
       })
     ],
@@ -434,13 +434,13 @@
     ],
     [
       /figurin|artisti preferit/,
-      () => ({ t: "Gli artisti preferiti stanno nel Diary. Tocca Modifica e scegli i tuoi.", b: [["Vai al Diary", () => vai("#diary")]] })
+      () => ({ t: "Gli artisti preferiti stanno nel Diary, sotto Io. Tocca Modifica e scegli i tuoi.", b: [["Vai al Diary", () => vai("#diary/io")]] })
     ],
     [
       /mi piace|cuore|preferit|salvat|salvar|salvo/,
       () => ({
-        t: "Tocca Salva sotto a un video, o il cuore dentro DRP. Li ritrovi nel Diary.",
-        b: [["I miei mi piace", () => vai("#diary")]]
+        t: "Tocca Salva sotto a un video, o il cuore dentro DRP. Li ritrovi nel Diary, sotto Drop.",
+        b: [["I miei mi piace", () => vai("#diary/drop")]]
       })
     ],
     [
@@ -487,7 +487,7 @@
     [
       /nickname|foto profilo|cambi.*(foto|faccia|nome|colore)/,
       () => ({
-        t: "Nel Diary: tocca la faccia per cambiarla. Nome e colore sono più in basso.",
+        t: "Nel Diary: tocca la faccia per cambiarla. Nome, colore e avvisi stanno nel tasto in alto a destra.",
         b: [["Vai al Diary", () => vai("#diary")]]
       })
     ],
@@ -1360,7 +1360,7 @@
           t: "Ancora poco. Metti qualche mi piace, o dimmi chi ti gasa.",
           b: [
             ["Trovami il pezzo giusto", () => passo1()],
-            ["Scelgo gli artisti", () => vai("#diary"), 1]
+            ["Scelgo gli artisti", () => vai("#diary/io"), 1]
           ]
         };
       return {
@@ -1801,7 +1801,7 @@
     ["#t10", "La Top 50 dell'anno. Sopra hai le uscite della settimana, più giù i live e i concerti."],
     [".ud2", "Ogni genere ha il suo tasto DROP. Rosa per il punk, azzurro per la Campania. C'è pure quello trap.", "rosa"],
     ["#dmg", "Drop Magazine. Recensioni vere, senza peli sulla lingua."],
-    ['nav.tab a[href="#diary"]', "Il Diary è casa tua: i pezzi che droppi, i mi piace, i tuoi artisti."],
+    ['nav.tab a[href="#diary"]', "Il Diary è il tuo profilo: cosa droppi tu, cosa droppano gli amici, le novità dei tuoi artisti."],
     ["", "E queste sono le carte. Droppi un pezzo, punti sull'artista e se in settimana ci credono in tanti la carta è tua.", "oro", "#gold"]
   ];
   const giro = () => {
