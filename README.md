@@ -20,6 +20,8 @@ Su **Firebase** (progetto `jerks-app`), mai su GitHub. Accesso con Google, dati 
 | `memoria/{uid}` | Gusti del DROP, video visti, video a metà, preferenze di Droppino, carte già scoperte, "I miei concerti" con racconti e voti, la città (privati) |
 | `profiles/{uid}` | Diary: nickname, foto, artisti preferiti |
 | `vostri/{uid_giorno_artista}` | "I vostri concerti": solo quello che uno sceglie di mostrare. Senza voti è anonimo a schermo, coi voti è una recensione col nickname. Da togliere quando si cancella un account |
+| `commenti/{id}` | Commenti sotto a video (`v:`), articoli (`m:`) e recensioni (`c:`). L'id comincia col tempo al contrario, così i primi letti sono i più nuovi. Da togliere quando si cancella un account |
+| `ritmo/{uid}` | Freno contro lo spam dei commenti (uno ogni 5 secondi, 100 al giorno) e quando uno ha letto le risposte |
 | `follow`, `blocchi` | Chi segue chi, chi ha bloccato chi |
 | `gold` | Puntate settimanali di Gold Drop |
 | `board` | Chi droppa di più |
@@ -79,6 +81,7 @@ I pesi sono tutti in cima a [`gusti.js`](gusti.js), in `PESI`. L'ispirazione è 
 | `affinita.js` | Quanto si somigliano i gusti di due utenti, da 0 a 100: artisti preferiti, generi, drop della settimana. Solo calcoli, pesi in cima. La lista "Chi ti somiglia" la legge `account.js` |
 | `prove/` | Prove automatiche: `node --test prove/*.test.js` |
 | `account.js` | Tutto quello che parla con Firebase: accesso, preferiti, profili, amici, avvisi |
+| `commenti.js` | I commenti: sotto ai video, nel DROP, in Curiosity, nel Magazine, sulle recensioni, e l'attività nel Diary. I dati li prende da `account.js` (`zapCm`). Nel DROP il foglio sta sotto al video, mai sopra: lo vieta YouTube |
 | `intro.js`, `intro.css` | L'animazione di apertura |
 | `goccia.js`, `goccia.css` | Droppino, l'assistente |
 | `inchiostro.js` | Le animazioni di Drop Magazine: l'entrata con la goccia e quelle di Ultimo, Olly e 22simba |

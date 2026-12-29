@@ -3758,10 +3758,6 @@ nav.tab a.on .gr {
     margin-top: -66px;
   }
 }
-#zcom,
-#csheet {
-  display: none !important;
-}
 @media (min-aspect-ratio: 3/4) {
   #zfav,
   #zshare {
@@ -7036,11 +7032,6 @@ nav.tab a[href="#diary"] {
 #mfav.on {
   background: var(--p);
 }
-.csbox,
-.clist,
-.cform {
-  display: none;
-}
 @media (min-width: 900px) {
   .dropgo {
     min-height: 460px;
@@ -8354,8 +8345,8 @@ nav.tab a[href="#diary"] {
   --zc: 255, 194, 26;
   --za: 0.6;
 }
-/* DROP CURIOSITY: sono fatti, non brani, quindi niente Droppa, cuore e commenti */
-#zap[data-z="Curiosity"] :is(#zdr, #zfav, #zcom) {
+/* DROP CURIOSITY: sono fatti, non brani, quindi niente Droppa e cuore. I commenti sì */
+#zap[data-z="Curiosity"] :is(#zdr, #zfav) {
   display: none;
 }
 /* Pop-Punk Italy e Lava Music come Netflix (Luca, 29 dic 2026): pezzo in evidenza in Home, file in grande per live e documentari */
@@ -9235,4 +9226,521 @@ b.von {
 }
 .voz .tim b {
   font-size: 40px;
+}
+/* COMMENTI (Luca, 29 dic 2026), vedi commenti.js. Colori da qui: --cc campo, --cl filo, --cu testo spento, così stanno bene anche sulla carta del Magazine */
+.cm {
+  --cc: var(--s2);
+  --cl: var(--line);
+  --cu: var(--mut);
+}
+#cmmod {
+  margin-top: 34px;
+  padding-top: 22px;
+  border-top: 1px solid var(--cl);
+  scroll-margin-top: 12px;
+}
+.cmh {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+.cmh h3 {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 800;
+  font-stretch: 112%;
+}
+.cmh small {
+  font-size: 14px;
+  color: var(--cu);
+}
+#cfog .cmh {
+  display: none;
+}
+.cmo p {
+  margin: 8px 0 14px;
+  color: var(--cu);
+}
+.cmf {
+  margin-top: 14px;
+}
+.cmi {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+}
+.cmi textarea {
+  flex: 1;
+  min-height: 48px;
+  padding: 12px 14px;
+  border: 0;
+  border-radius: var(--r);
+  background: var(--cc);
+  color: inherit;
+  font: 500 16px/1.45 Archivo, system-ui, sans-serif;
+  resize: none;
+}
+.cmi textarea::placeholder {
+  color: var(--cu);
+  opacity: 1;
+}
+.cmi .btn {
+  flex: none;
+  min-height: 48px;
+}
+.cmi .btn:disabled {
+  opacity: 0.45;
+}
+.cmm {
+  margin: 0;
+  font-size: 14px;
+  color: var(--cu);
+}
+.cmm:not(:empty) {
+  padding-top: 8px;
+}
+.cmr {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 14px;
+  font-weight: 650;
+}
+.cmr button {
+  width: 44px;
+  height: 44px;
+  border: 0;
+  background: none;
+  color: inherit;
+  font-size: 22px;
+}
+.cml {
+  margin-top: 18px;
+}
+.cme {
+  margin: 0;
+  color: var(--cu);
+}
+.cmc {
+  display: flex;
+  gap: 12px;
+  padding: 10px 0 4px;
+}
+.cmav {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  overflow: hidden;
+  background: var(--cc);
+  color: inherit;
+  font-weight: 800;
+  font-size: 16px;
+}
+.cmav img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.cmq {
+  margin-left: 26px;
+  padding-left: 14px;
+  border-left: 2px solid var(--cl);
+}
+.cmq .cmav {
+  width: 32px;
+  height: 32px;
+  font-size: 13px;
+}
+.cmt {
+  flex: 1;
+}
+.cmw {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--cu);
+}
+.cmn {
+  /* 44px da toccare senza allargare la riga */
+  margin: -12px 0;
+  padding: 12px 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font: 750 15px/20px Archivo, system-ui, sans-serif;
+  text-align: left;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.cmw span {
+  flex: none;
+}
+.cmt > p {
+  margin: 2px 0 0;
+  font-size: 16px;
+  line-height: 1.42;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+.cmx {
+  display: block;
+  font-size: 13px;
+  color: var(--cu);
+}
+.cmg {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 18px;
+}
+.cmg button,
+.cma2 {
+  min-height: 40px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--cu);
+  font: 650 13px Archivo, system-ui, sans-serif;
+}
+.cma2 {
+  min-height: 44px;
+  font-size: 14px;
+}
+.cmc.nuovo {
+  animation: cmnu 1.6s var(--ease);
+}
+@keyframes cmnu {
+  from {
+    background: color-mix(in srgb, var(--y) 24%, transparent);
+    box-shadow: 0 0 0 8px color-mix(in srgb, var(--y) 24%, transparent);
+  }
+}
+.cmap b:not(:empty) {
+  margin-left: 6px;
+  color: var(--y);
+}
+.krd.tik .cmap b {
+  display: inline;
+}
+.cmti {
+  margin-top: 12px;
+  display: flex;
+  justify-content: space-between;
+}
+.cmti .catb {
+  margin-left: 0;
+}
+.krd.tik .cmap b {
+  color: inherit;
+}
+/* il Magazine è carta colorata: tutto in inchiostro */
+#mgp .cm {
+  --cc: rgba(0, 0, 0, 0.11);
+  --cl: rgba(0, 0, 0, 0.3);
+  --cu: rgba(0, 0, 0, 0.74);
+  margin-top: 40px;
+  padding-top: 24px;
+  border-top: 2px solid var(--ink);
+}
+#mgp .cm textarea:focus-visible {
+  outline-color: var(--ink);
+}
+/* il foglio */
+#csheet {
+  top: var(--vt, 0px);
+  bottom: var(--vb, 0px);
+  background: none;
+}
+#csheet::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  background: rgba(0, 0, 0, 0.6);
+}
+#cfog {
+  flex: 1 1 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+#cfog .cml {
+  order: 1;
+  flex: 1;
+  min-height: 0;
+  margin: 0 -18px;
+  padding: 0 18px 12px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+#cfog .cmf {
+  order: 2;
+  margin: 0 -18px;
+  padding: 10px 18px 12px;
+  border-top: 1px solid var(--cl);
+}
+/* nel DROP e in Curiosity il video resta in vista, piccolo in alto, e il foglio sta sotto. Mai sopra al player: YouTube lo vieta, e lo vuole di almeno 200 pixel */
+.cmon {
+  --ct: calc(var(--sat) + 8px);
+  --ch: max(200px, 30dvh);
+  --cw: min(420px, 47vw);
+}
+.cmon #csheet {
+  z-index: 9001;
+}
+.cmon #csheet::before {
+  content: none;
+}
+.cmon .dock {
+  display: none;
+}
+.cmon .csbox {
+  width: 100%;
+  height: 100%;
+  max-height: none;
+  animation: none;
+}
+.cmon #feed {
+  overflow: hidden;
+}
+.cmon #zap :is(.zbtn, .info, .hint, #zout, #unm, .zsrc, .ztip) {
+  display: none !important;
+}
+.cmon #zap#zap .sl {
+  padding: var(--ct) 0 0;
+}
+.cmon #zap#zap .sl .vid {
+  margin: 0;
+  max-width: calc(100% - 24px);
+}
+.cmon .cuv :is(.cuh, .cub) {
+  display: none;
+}
+@media (max-aspect-ratio: 3/4) {
+  .cmon #csheet {
+    top: calc(var(--ct) + var(--ch) + 10px);
+  }
+  .cmon #zap#zap .sl {
+    align-items: flex-start;
+    justify-content: center;
+  }
+  .cmon #zap#zap .sl .vid,
+  .cmon .cuv .cuf {
+    flex: none;
+    width: min(100% - 24px, var(--ch) * 1.7778);
+    height: var(--ch);
+    aspect-ratio: auto;
+  }
+  .cmon .cuv {
+    justify-content: flex-start;
+    padding: var(--ct) 0 0;
+  }
+}
+@media (min-aspect-ratio: 3/4) {
+  .cmon #csheet {
+    left: auto;
+    width: var(--cw);
+  }
+  .cmon .csbox {
+    border-radius: 0;
+    padding-top: var(--sat);
+  }
+  .cmon :is(#zap, .cuv) {
+    right: var(--cw);
+  }
+  .cmon #zap#zap {
+    --zt: calc(16px + var(--sat));
+    --zb: calc(16px + var(--sab));
+  }
+  .cmon #zap#zap .sl {
+    padding: var(--zt) 0 var(--zb);
+    justify-content: center;
+  }
+  .cmon #zap#zap .sl:not(.v) .vid {
+    width: calc(100% - 24px);
+  }
+}
+/* tasto nel DROP: cuore, commenti, condividi in colonna sotto a Droppa */
+#zcom {
+  right: 23px;
+  top: calc(var(--zt) + var(--zh) / 2);
+  margin-top: 109px;
+}
+#zcom svg {
+  width: 25px;
+  height: 25px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+#zcn {
+  position: absolute;
+}
+#zcn:not(:empty) {
+  top: -5px;
+  right: -5px;
+  min-width: 22px;
+  padding: 0 5px;
+  border-radius: 11px;
+  background: var(--y);
+  color: var(--k);
+  font: 800 12px/22px Archivo, system-ui, sans-serif;
+  text-align: center;
+}
+#zap:not(.lar) #zdr {
+  margin-top: -71px;
+}
+#zap:not(.lar) #zfav {
+  margin-top: 45px;
+}
+#zap:not(.lar) #zshare {
+  margin-top: 173px;
+}
+#zap.lar #zcom {
+  top: calc(var(--zt) + var(--zh) / 2 + 28.13vw - 25px);
+  right: 104px;
+  margin-top: 10px;
+}
+@media (min-aspect-ratio: 3/4) {
+  #zcom {
+    right: calc(50% - var(--zw) / 2 - 94px);
+  }
+  #zap.lar #zcom {
+    right: 30px;
+    top: calc(var(--zt) + var(--zh) / 2);
+    margin-top: 109px;
+  }
+  #zap.lar #zdr {
+    margin-top: -71px;
+  }
+  #zap.lar #zfav {
+    margin-top: 45px;
+  }
+  #zap.lar #zshare {
+    margin-top: 173px;
+  }
+}
+@media (min-aspect-ratio: 3/4) and (max-height: 600px) {
+  /* telefono steso: a destra in quattro non ci stanno, i commenti vanno a sinistra del video */
+  #zap#zap #zcom {
+    right: auto;
+    left: calc(30px + env(safe-area-inset-left, 0px));
+    margin-top: -27px;
+  }
+}
+/* Diary: l'attività, come messaggi appuntati */
+#cma,
+#cms {
+  display: grid;
+  gap: 18px;
+}
+#cms {
+  margin-top: 34px;
+}
+#cms h4 {
+  margin: 0;
+  font-size: 17px;
+}
+#cma > .sos {
+  justify-self: start;
+}
+.cat {
+  --cc: var(--s2);
+  position: relative;
+  display: flex;
+  gap: 12px;
+}
+.cat .cmav {
+  border-radius: 0;
+  width: 48px;
+  height: 48px;
+  clip-path: polygon(0 4%, 97% 0, 100% 95%, 4% 100%);
+}
+.cab {
+  flex: 1;
+  padding: 0 0 14px;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+}
+.cab:disabled {
+  color: var(--ink);
+}
+.cah {
+  display: flex;
+  gap: 5px;
+  align-items: baseline;
+  font-size: 14px;
+  color: var(--mut);
+}
+.cah b {
+  color: var(--ink);
+  font-weight: 800;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.cah span {
+  flex: none;
+}
+.cah time {
+  flex: none;
+  margin-left: auto;
+  font-size: 13px;
+}
+.cat q {
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  margin: 4px 0;
+  font-size: 17px;
+  font-weight: 700;
+  line-height: 1.35;
+  quotes: none;
+  overflow-wrap: anywhere;
+}
+.cat small {
+  display: block;
+  font-size: 13px;
+  color: var(--mut);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.cat em {
+  position: absolute;
+  top: -8px;
+  left: -4px;
+  padding: 3px 7px;
+  background: var(--y);
+  color: var(--k);
+  font-style: normal;
+  font-weight: 800;
+  font-size: 12px;
+  rotate: -6deg;
+}
+.cag {
+  display: flex;
+  gap: 8px;
+  margin-top: 10px;
+}
+/* in Curiosity Droppa e cuore non ci sono: col video largo i commenti prendono il posto del cuore */
+@media (max-aspect-ratio: 3/4) {
+  #zap.lar[data-z="Curiosity"] #zcom {
+    top: auto;
+    right: 23px;
+    margin: 0;
+    bottom: calc(var(--navh) + 36px + var(--sab));
+  }
 }

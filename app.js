@@ -1965,6 +1965,7 @@
       e.data === 0 &&
       cur >= 0 &&
       !isTT() &&
+      !document.body.classList.contains("cmon") &&
       codaS.has(DZ[order[cur]][0])
     ) {
       skipCh();
@@ -2114,6 +2115,7 @@
     const nuovoPosto = n > piuAvanti;
     piuAvanti = Math.max(piuAvanti, n);
     cur = n;
+    window.DRPC && window.DRPC.drop(DZ[order[n]][0]);
     iniziaVisione(n, !nuovoPosto);
     if (nuovoPosto) setTimeout(rimescola, 350, n);
     clearTimeout(dw);
@@ -2798,12 +2800,13 @@
     const k = r.link || {},
       n = MG.concat(MGU)[(MG.concat(MGU).indexOf(r) + 1) % (MG.length + MGU.length)],
       g = mgG(r);
-    B.innerHTML = `<article class="mga"><div class="mgg">${mgI(r, 1)}</div><div class="mgw">${mgN(r)}<h2>${esc(r.titolo)}</h2><p class="mgz">${esc(r.testo)}</p>${r.da ? `<p class="mgd"><b>${g}</b> ${esc(r.conta)}</p>${mgTac(g)}` : r.opera ? `<p class="mgo">${esc(r.opera)}</p>` : ""}${k.id || k.url ? `<a class="mgx" ${k.id ? `href="${yt(k.id)}" data-id="${esc(k.id)}"` : `href="${esc(k.url)}" target="_blank" rel="noopener"`}><span class="mgxf">${mgI({ ...r, foto: k.id || r.foto }) + mgI({ ...r, foto: k.id || r.foto }).replace('"mgi"', '"mgi vero"')}</span><em><svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d="M8 4.5l12 7.500-12 7.500z" fill="currentColor"/></svg></em><b>${esc(k.titolo)}</b><small>${esc(k.nota)}</small></a>` : ""}</div>${n !== r ? `<a class="mgv" style="${mgS(n)}" href="#magazine/${esc(n.id)}">${mgI(n)}<div><p>Gira pagina</p>${mgN(n)}<h3>${esc(n.titolo)}</h3></div></a>` : ""}</article>`;
+    B.innerHTML = `<article class="mga"><div class="mgg">${mgI(r, 1)}</div><div class="mgw">${mgN(r)}<h2>${esc(r.titolo)}</h2><p class="mgz">${esc(r.testo)}</p>${r.da ? `<p class="mgd"><b>${g}</b> ${esc(r.conta)}</p>${mgTac(g)}` : r.opera ? `<p class="mgo">${esc(r.opera)}</p>` : ""}${k.id || k.url ? `<a class="mgx" ${k.id ? `href="${yt(k.id)}" data-id="${esc(k.id)}"` : `href="${esc(k.url)}" target="_blank" rel="noopener"`}><span class="mgxf">${mgI({ ...r, foto: k.id || r.foto }) + mgI({ ...r, foto: k.id || r.foto }).replace('"mgi"', '"mgi vero"')}</span><em><svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d="M8 4.5l12 7.500-12 7.500z" fill="currentColor"/></svg></em><b>${esc(k.titolo)}</b><small>${esc(k.nota)}</small></a>` : ""}<section class="cm" aria-label="Commenti"></section></div>${n !== r ? `<a class="mgv" style="${mgS(n)}" href="#magazine/${esc(n.id)}">${mgI(n)}<div><p>Gira pagina</p>${mgN(n)}<h3>${esc(n.titolo)}</h3></div></a>` : ""}</article>`;
     if (v) P.prepend(v);
     if (!zitto && window.DRPI) {
       const via = () => v && v.remove();
       window.DRPI.articolo(r, eri ? B : null, P, punto, () => location.hash === "#magazine/" + r.id).then(via, via);
     } else if (v) v.remove();
+    window.DRPC && window.DRPC.metti(B.querySelector(".cm"), "m:" + r.id);
     if (MG.includes(r)) mgAt = MG.indexOf(r);
     mgFit(B);
     const c = B.querySelector(".mgd b");
@@ -3297,7 +3300,7 @@
           ? `<h2 class="voh">Le recensioni</h2><div class="vog">${R.map(d =>
               krBiglietto(
                 { ...d, a: a.artista },
-                `<button type="button" class="catb" data-vot="${d.u === io || window.zapVos.capo() ? "via" : "segnala"}" data-voi="${esc(d.id)}">${d.u === io || window.zapVos.capo() ? "Togli" : "Segnala"}</button>`,
+                `<div class="cmti"><button type="button" class="catb cmap" data-cmk="c:${esc(d.id)}">Commenti<b></b></button><button type="button" class="catb" data-vot="${d.u === io || window.zapVos.capo() ? "via" : "segnala"}" data-voi="${esc(d.id)}">${d.u === io || window.zapVos.capo() ? "Togli" : "Segnala"}</button></div>`,
                 d.u === io ? '<b class="von">La tua</b>' : `<button type="button" class="von" data-vou="${esc(d.u)}">${esc(d.n || "")}</button>`
               )
             ).join("")}</div>`
@@ -3315,7 +3318,10 @@
       if (window.zapOspite !== false) b.innerHTML = window.zapOspite ? voInvito() : '<p class="empty">Un attimo…</p>';
       else if (VO === undefined) b.innerHTML = '<p class="empty">Un attimo…</p>';
       else if (!VO) b.innerHTML = '<p class="empty">Non si carica. Riprova tra poco.</p>';
-      else if (s) b.innerHTML = voScheda(s);
+      else if (s) {
+        b.innerHTML = voScheda(s);
+        window.DRPC && window.DRPC.conti(b);
+      }
       else if (!voBuoni().length) b.innerHTML = voInvito();
       else {
         /* chi sta cercando non perde il cursore */ if (!$("voq"))
@@ -3745,6 +3751,9 @@
       $("cuvn").textContent = x.artista;
       $("cuvt").textContent = `${x.titolo} · ${x.canale}, ${x.data.slice(0, 4)}`;
       $("cuvy").href = "https://www.youtube.com/watch?v=" + x.id;
+      $("cuvc").dataset.cmk = "v:" + x.id;
+      $("cuvc").querySelector("b").textContent = "";
+      window.DRPC && window.DRPC.conti($("cuv"));
       $("cuvi").disabled = !i;
       $("cuvo").disabled = i === CU.length - 1;
       $("cuvf").classList.toggle("largo", !!x.largo);
@@ -4020,7 +4029,7 @@
     }
     if (h !== "#u") $("pub").classList.remove("on");
     {
-      /* #diary/io apre il Diary in quel punto */ const m = /^#diary\/(te|drop|carte|concerti|io|set)$/.exec(h);
+      /* #diary/io apre il Diary in quel punto */ const m = /^#diary\/(te|commenti|drop|carte|concerti|io|set)$/.exec(h);
       if (m) {
         history.replaceState(null, "", "#diary");
         /* prima si apre e si disegna */ setTimeout(() => dvVai(m[1]), 60);
@@ -5221,7 +5230,10 @@
   ];
   /* porta a un punto della pagina: concerti, te, drop, carte, io, set */ const dvVai = (s, piano) =>
       $("dp-" + s).scrollIntoView({ block: "start", behavior: piano && !matchMedia("(prefers-reduced-motion:reduce)").matches ? "smooth" : "auto" }),
-    dvApri = () => window.zapAmiciRileggi && window.zapAmiciRileggi();
+    dvApri = () => {
+      window.zapAmiciRileggi && window.zapAmiciRileggi();
+      window.DRPC && window.DRPC.diary();
+    };
   const dvPezzi = () => [...new Set(dr.filter(x => x[10] === ":").map(x => x.slice(11)))],
     /* settimane di fila con almeno un drop; quella in corso conta solo se c'è già */ dvSerie = () => {
       const W = new Set(dr.filter(x => x[10] === ":").map(x => x.slice(0, 10))),
@@ -5839,7 +5851,7 @@
   $("zcom").addEventListener("click", e => {
     e.stopPropagation();
     const v = window.zapCurId();
-    if (v && window.zapComOpen) window.zapComOpen(v);
+    if (v && window.DRPC) window.DRPC.foglio("v:" + v, true);
   });
   $("zfav").addEventListener("click", e => {
     e.stopPropagation();
@@ -6156,11 +6168,12 @@
     if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
     $("mnc").innerHTML =
       `<img alt="" src="https://i.ytimg.com/vi/${v[0]}/mqdefault.jpg"><span>${esc(v[2])}<strong>${esc(v[1])}</strong></span>`;
-    const auto = !fermo && mn.soli < 4;
+    /* chi legge o scrive i commenti non si sposta */ const fermi = () => !!window.DRPC && window.DRPC.occupato(),
+      auto = !fermo && mn.soli < 4 && !fermi();
     $("mnb").hidden = !auto;
     $("mns").textContent = "";
     $("mnx").hidden = false;
-    $("mnx").scrollIntoView({ block: "nearest" });
+    if (!fermi()) $("mnx").scrollIntoView({ block: "nearest" });
     if (!auto) return;
     let n = 8;
     B.style.transition = "none";
@@ -6169,6 +6182,11 @@
     B.style.transition = "";
     const passo = () => {
       if (mn.giro !== giro) return;
+      if (fermi()) {
+        $("mnb").hidden = true;
+        $("mns").textContent = "";
+        return;
+      }
       if (!document.hidden) {
         if (!n) {
           mn.soli++;
@@ -6276,6 +6294,7 @@
     $("myt").href = yt(id);
     $("myt").textContent = id.startsWith("tt:") ? "Apri su TikTok" : id.startsWith("dm:") ? "Apri su Dailymotion" : "Apri su YouTube";
     $("modal").classList.add("on");
+    window.DRPC && window.DRPC.finestra(id);
     syncFav();
   };
   addEventListener("message", e => {
@@ -6336,6 +6355,7 @@
     if (curV) saveCW(nowT());
     curV = null;
     $("modal").classList.remove("on");
+    window.DRPC && window.DRPC.finestra("");
   };
   if (history.state && history.state.m) history.replaceState(null, "");
   new MutationObserver(() => {
@@ -6481,7 +6501,45 @@
   document.getElementById("gcon").addEventListener("click", () => {
     if (!window.zapGoccia) window.DRPA = 1;
   });
+  /* Sotto a cosa sta un commento (commenti.js): v:VIDEO, m:ARTICOLO, c:RECENSIONE. {t titolo, s sotto, i immagine, apri}; null se è scaduto o tolto */ const posto = k => {
+    const id = k.slice(2);
+    if (k[0] === "v") {
+      const v = byId(id),
+        cu = v ? -1 : CU.findIndex(x => x.id === id);
+      if (v) return { t: v[2] + " – " + v[1], i: thumb(id), apri: () => window.zapOpen(id, true) };
+      if (cu >= 0)
+        return {
+          t: CU[cu].artista + " – " + CU[cu].titolo,
+          i: thumb(id),
+          apri: () => {
+            cuApri(cu);
+            window.DRPC.foglio(k);
+          }
+        };
+      /* i video legati a un articolo */ const g = mgV(id);
+      return g ? { t: g[2] + " – " + g[1], i: thumb(id), apri: () => openV(id, 0, false, true) } : null;
+    }
+    if (k[0] === "m") {
+      const r = MG.concat(MGU).find(x => x.id === id);
+      if (!r && !id.startsWith("u-")) return null;
+      return { t: r ? r.artista + " – " + r.titolo : "Un articolo del Magazine", i: "", apri: () => (location.hash = "#magazine/" + id) };
+    }
+    const m = /_\d{4}-\d\d-\d\d_([a-z0-9-]+)$/.exec(id);
+    if (!m) return null;
+    const a = voA(m[1], m[1].replace(/-/g, " "));
+    return {
+      t: "Recensione di " + a.artista,
+      i: cnImg(a),
+      apri: () => {
+        location.hash = "#vostri/" + m[1];
+        setTimeout(() => window.DRPC.foglio(k), 250);
+      }
+    };
+  };
+  /* i commenti nel DROP: il video si fa piccolo in alto e il foglio sta sotto, mai sopra al player */ const piega = () => cur >= 0 && $("zap").classList.contains("on") && place(cur);
   window.DRPX = {
+    posto,
+    piega,
     CN: () => CNA,
     V: () => V,
     DV: () => DV,
