@@ -141,6 +141,8 @@
       };
     const A = chi(n),
       T = TEMI.find(t => t[1].test(n));
+    if (/\bcart[ae]\b|droppar|\bdroppa\b|puntat|fusion/.test(n))
+      return { t: "Droppi una clip e finisce nel tuo Diary. Lì punti sull'artista: se ci credete almeno in tre, venerdì la carta Curiosity è tua.", b: BASE() };
     if (/\bdroppino\b/.test(n)) return { t: "Droppino? Lui la musica, io i fatti. Lavoriamo bene perché non ci pestiamo i piedi.", b: BASE() };
     if (/chi sei|come ti chiami|sei (vera|un ?ai|una persona|un robot|umana)|cosa (fai|sai)/.test(n))
       return { t: "Droppina, un programma col cappuccio. So quello che gli artisti hanno detto davanti a una telecamera. Il resto sono voci, e le voci non le porto.", b: BASE() };
@@ -386,7 +388,7 @@
     );
   };
 
-  /* ---------- le sue gocce: cadono sul tasto vero, uno alla volta, e se ne vanno quando lo fai (Luca, 29 dic 2026: "attiva l'audio, scorri, prova a droppare"). Mai sopra al player. In DROP CURIOSITY non si droppa: l'ultima porta nel DROP e cade sul tasto Droppa. ---------- */
+  /* ---------- le sue gocce: cadono sul tasto vero, uno alla volta, e se ne vanno quando lo fai (Luca, 29 dic 2026: "attiva l'audio, scorri, prova a droppare"). Mai sopra al player. L'ultima cade sul tasto Droppa, che qui serve per le carte Curiosity. ---------- */
   const GO = '<svg viewBox="4 1 16 22" aria-hidden="true"><path d="M12 1.8c3.6 4.6 7.4 8.6 7.4 13a7.4 7.4 0 0 1-14.8 0c0-4.4 3.8-8.4 7.4-13z"/></svg>';
   let gT = 0,
     gE = null,
@@ -402,7 +404,6 @@
   const PASSI = {
     audio: ["", "unm"],
     scorri: ["Scorri", "dropb", () => $("feed").scrollBy({ top: $("feed").clientHeight, behavior: "smooth" })],
-    drop: ["Prova a droppare", "dropb", () => (location.hash = "#drop")],
     droppa: ["", "zdr"]
   };
   const metti = k => {
@@ -433,28 +434,14 @@
       n = 0;
     gT = setInterval(() => {
       const h = location.hash;
-      if (h === "#drop" && gP && (gP === "drop" || gP === "droppa")) {
-        if ($("zdr").classList.contains("on") || ++n > 60) return spegni();
-        return metti("droppa");
-      }
       if (h !== "#curiosity") return !scena && spegni();
       if (scena || document.body.classList.contains("cmon")) return gE && ((gP = ""), gE.remove());
       const id = window.zapCurId();
       if (id && !da) da = id;
       if (da && id && id !== da) scorso = true;
       if ($("unm").hidden) sentito = true;
-      metti(!sentito ? "audio" : !scorso ? "scorri" : "drop");
+      if (sentito && scorso && ($("zdr").classList.contains("on") || ++n > 60)) return spegni();
+      metti(!sentito ? "audio" : !scorso ? "scorri" : "droppa");
     }, 250);
   };
-  /* dentro a un DROP il tasto verde passa al prossimo: con la goccia sopra porta nel DROP */
-  $("dropb").addEventListener(
-    "click",
-    e => {
-      if (gP !== "drop") return;
-      e.preventDefault();
-      e.stopImmediatePropagation();
-      location.hash = "#drop";
-    },
-    true
-  );
 })();

@@ -70,35 +70,74 @@
 .cupag:not(.dpno) #gc {
   display: none;
 }
-/* in DROP CURIOSITY sta dove negli altri DROP c'è Droppa */
+/* in DROP CURIOSITY sta in alto a destra col suo "Spegni"; al posto solito c'è Droppa (Luca, 30 dic 2026: "sul tasto droppa ci hai messo il tasto spegni"). Col video largo scende a sinistra, sotto al video. Mai sopra al player */
 #zdp {
   display: none;
-  width: 66px;
-  height: 66px;
-  right: 17px;
-  top: calc(var(--zt) + var(--zh) / 2);
-  margin-top: -18px;
+  width: 54px;
+  height: 54px;
+  right: 23px;
+  top: calc(var(--zt) - 2px);
 }
 #zap[data-z="Curiosity"] #zdp {
   display: block;
 }
-#zap.lar #zdp {
-  top: calc(var(--zt) + var(--zh) / 2 + 28.13vw - 25px);
-  margin-top: 4px;
+#zap[data-z="Curiosity"] #zdr {
+  background: radial-gradient(circle at 34% 26%, #ffe28a, #ffc21a 48%, #ee8a0c);
+  --y: #ffc21a;
+}
+#zap[data-z="Curiosity"] #zdr.on {
+  background: rgba(28, 19, 4, 0.78);
+}
+#zap[data-z="Curiosity"] #drp {
+  --y: #ffc21a;
+}
+#zap[data-z="Curiosity"] #drp > i {
+  background: radial-gradient(
+    closest-side,
+    rgba(64, 38, 4, 0.95),
+    rgba(84, 50, 5, 0.94) 68%,
+    rgba(160, 98, 10, 0.6) 84%,
+    rgba(255, 194, 26, 0)
+  );
+}
+/* senza il cuore la colonna si stringe */
+#zap:not(.lar)[data-z="Curiosity"] #zdr {
+  margin-top: -37px;
+}
+#zap:not(.lar)[data-z="Curiosity"] #zcom {
+  margin-top: 74px;
+}
+#zap:not(.lar)[data-z="Curiosity"] #zshare {
+  margin-top: 134px;
+}
+@media (max-aspect-ratio: 3/4) {
+  #zap.lar #zdp {
+    top: calc(var(--zt) + var(--zh) / 2 + 28.13vw - 25px);
+    right: auto;
+    left: 13px;
+  }
 }
 @media (min-aspect-ratio: 3/4) {
   #zdp {
-    right: calc(50% - var(--zw) / 2 - 100px);
+    right: calc(50% - var(--zw) / 2 - 94px);
   }
   #zap.lar #zdp {
-    right: 24px;
-    top: calc(var(--zt) + var(--zh) / 2);
-    margin-top: -14px;
+    right: 30px;
   }
 }
 @media (min-aspect-ratio: 3/4) and (max-height: 600px) {
   #zap#zap #zdp {
-    margin-top: -62px;
+    right: auto;
+    left: calc(27px + env(safe-area-inset-left, 0px));
+    top: calc(var(--zt) + 6px);
+    width: 48px;
+    height: 48px;
+  }
+  #zap#zap[data-z="Curiosity"] #zcom {
+    margin-top: -20px;
+  }
+  #zap#zap[data-z="Curiosity"] #zshare {
+    margin-top: 22px !important;
   }
 }
 /* il foglio */
@@ -486,13 +525,17 @@
   padding: 0;
   font-size: 13px;
   border-radius: 13px;
-  top: calc(var(--zt) + var(--zh) / 2 + 53px);
+  top: calc(var(--zt) + 56px);
 }
 #zap[data-z="Curiosity"] #zdpx {
   display: block;
 }
-#zap.lar #zdpx {
-  top: calc(var(--zt) + var(--zh) / 2 + 28.13vw + 50px);
+@media (max-aspect-ratio: 3/4) {
+  #zap.lar #zdpx {
+    top: calc(var(--zt) + var(--zh) / 2 + 28.13vw - 11px);
+    right: auto;
+    left: 75px;
+  }
 }
 @media (min-aspect-ratio: 3/4) {
   #zdpx {
@@ -500,12 +543,13 @@
   }
   #zap.lar #zdpx {
     right: 24px;
-    top: calc(var(--zt) + var(--zh) / 2 + 57px);
   }
 }
 @media (min-aspect-ratio: 3/4) and (max-height: 600px) {
   #zap#zap #zdpx {
-    top: calc(var(--zt) + var(--zh) / 2 + 9px);
+    right: auto;
+    left: calc(18px + env(safe-area-inset-left, 0px));
+    top: calc(var(--zt) + 58px);
   }
 }
 .cmon #zdpx,
