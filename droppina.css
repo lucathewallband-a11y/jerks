@@ -67,7 +67,7 @@
 .cupag #dpb {
   display: block;
 }
-.cupag #gc {
+.cupag:not(.dpno) #gc {
   display: none;
 }
 /* in DROP CURIOSITY sta dove negli altri DROP c'è Droppa */
@@ -93,7 +93,7 @@
   #zap.lar #zdp {
     right: 24px;
     top: calc(var(--zt) + var(--zh) / 2);
-    margin-top: 14px;
+    margin-top: -14px;
   }
 }
 @media (min-aspect-ratio: 3/4) and (max-height: 600px) {
@@ -448,6 +448,88 @@
     animation: none !important;
   }
   .dpg-c {
+    display: none;
+  }
+}
+
+/* spegni: sempre scritto, sempre giallo su nero */
+.dpoff {
+  position: relative;
+  flex: none;
+  min-height: 36px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 16px 16px 4px 16px;
+  background: #ffc21a;
+  color: #191100;
+  font: inherit;
+  font-weight: 800;
+  font-size: 14px;
+  white-space: nowrap;
+  touch-action: manipulation;
+}
+.dpoff::after {
+  content: "";
+  position: absolute;
+  inset: -5px;
+}
+#dptop {
+  margin-left: auto;
+}
+#zdpx {
+  display: none;
+  position: absolute;
+  z-index: 6;
+  right: 17px;
+  width: 66px;
+  min-height: 26px;
+  padding: 0;
+  font-size: 13px;
+  border-radius: 13px;
+  top: calc(var(--zt) + var(--zh) / 2 + 53px);
+}
+#zap[data-z="Curiosity"] #zdpx {
+  display: block;
+}
+#zap.lar #zdpx {
+  top: calc(var(--zt) + var(--zh) / 2 + 28.13vw + 50px);
+}
+@media (min-aspect-ratio: 3/4) {
+  #zdpx {
+    right: calc(50% - var(--zw) / 2 - 100px);
+  }
+  #zap.lar #zdpx {
+    right: 24px;
+    top: calc(var(--zt) + var(--zh) / 2 + 57px);
+  }
+}
+@media (min-aspect-ratio: 3/4) and (max-height: 600px) {
+  #zap#zap #zdpx {
+    top: calc(var(--zt) + var(--zh) / 2 + 9px);
+  }
+}
+.cmon #zdpx,
+.dpno :is(#dpb, #zdp, #zdpx, .dpg) {
+  display: none !important;
+}
+/* si scioglie e cade */
+.dpciao :is(#dpb, #zdp) {
+  animation: dpciao 0.42s cubic-bezier(0.5, 0, 0.8, 0.4) both;
+}
+.dpciao #zdpx {
+  opacity: 0;
+}
+@keyframes dpciao {
+  35% {
+    transform: scale(0.8, 1.2);
+  }
+  100% {
+    transform: translateY(70px) scale(0.15, 0.5);
+    opacity: 0;
+  }
+}
+@media (max-width: 385px) {
+  #dptop span {
     display: none;
   }
 }
