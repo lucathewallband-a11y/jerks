@@ -284,4 +284,135 @@
   z.className = "zbtn";
   $("zap").insertBefore(z, $("zfav"));
   window.DRPINAprova = rispondi;
+
+  /* ---------- l'entrata: la scena di liquido di Droppino, che qui allaga lo schermo e si apre su DROP CURIOSITY ---------- */
+  const OCCHI = { "": FACCIA.match(/ d="([^"]+)"/)[1], felice: "M-24 7Q-16-14 1-14Q18-14 24 7Q12-2 0-2Q-13-2-24 7z" };
+  let scena = null;
+  window.DRPINAentra = vai => {
+    if (scena) return;
+    navigator.vibrate && navigator.vibrate(8);
+    const arriva = () => {
+      vai();
+      gocce();
+    };
+    if (!window.DRPL || !DRPL.TUFFO || matchMedia("(prefers-reduced-motion:reduce)").matches) return arriva();
+    const o = document.createElement("div"),
+      T = [],
+      fra = (s, f) => T.push(setTimeout(f, s * 1e3));
+    let ferma = null,
+      andata = false,
+      chiusa = false;
+    scena = o;
+    o.id = "dpsc";
+    o.setAttribute("aria-hidden", "true");
+    const passa = () => {
+      if (andata) return;
+      andata = true;
+      arriva();
+    };
+    const via = () => {
+      if (chiusa) return;
+      chiusa = true;
+      T.forEach(clearTimeout);
+      passa();
+      ferma && ferma();
+      o.remove();
+      scena = null;
+    };
+    document.body.appendChild(o);
+    o.addEventListener("click", via);
+    /* se il telefono non ce la fa o ci mette troppo, si entra e basta */
+    const tardi = setTimeout(via, 1200);
+    DRPL.avvia(o, "goccia/droppina.webp?v=1", "DROPPINA", OCCHI, false, true).then(
+      f => {
+        clearTimeout(tardi);
+        if (chiusa) return f && f();
+        if (!f) return via();
+        ferma = f;
+        o.classList.add("via");
+        const v = k => navigator.vibrate && navigator.vibrate(k);
+        fra(0.47, () => v([22, 40, 12]));
+        fra(2.08, () => v(14));
+        fra(3.7, () => v([10, 30, 30]));
+        fra(DRPL.VARCO, passa);
+        fra(DRPL.FINE, via);
+      },
+      () => {
+        clearTimeout(tardi);
+        via();
+      }
+    );
+  };
+
+  /* ---------- le sue gocce: cadono sul tasto vero, uno alla volta, e se ne vanno quando lo fai (Luca, 29 dic 2026: "attiva l'audio, scorri, prova a droppare"). Mai sopra al player. In DROP CURIOSITY non si droppa: l'ultima porta nel DROP e cade sul tasto Droppa. ---------- */
+  const GO = '<svg viewBox="4 1 16 22" aria-hidden="true"><path d="M12 1.8c3.6 4.6 7.4 8.6 7.4 13a7.4 7.4 0 0 1-14.8 0c0-4.4 3.8-8.4 7.4-13z"/></svg>';
+  let gT = 0,
+    gE = null,
+    gP = "";
+  const spegni = () => {
+    clearInterval(gT);
+    gE && gE.remove();
+    gE = null;
+    gP = "";
+    $("zap").classList.remove("cong");
+  };
+  /* [scritta, su quale tasto, cosa fa toccando la scritta] */
+  const PASSI = {
+    audio: ["", "unm"],
+    scorri: ["Scorri", "dropb", () => $("feed").scrollBy({ top: $("feed").clientHeight, behavior: "smooth" })],
+    drop: ["Prova a droppare", "dropb", () => (location.hash = "#drop")],
+    droppa: ["", "zdr"]
+  };
+  const metti = k => {
+    const [t, i, f] = PASSI[k],
+      r = $(i).getBoundingClientRect();
+    if (gP !== k) {
+      gE && gE.remove();
+      gP = k;
+      gE = document.createElement("div");
+      gE.className = "dpg " + k;
+      gE.innerHTML = `<i class="dpg-o"></i><i class="dpg-c">${GO}</i>${t ? `<button type="button">${GO}${t}</button>` : ""}`;
+      f &&
+        gE.lastElementChild.addEventListener("click", e => {
+          e.stopPropagation();
+          f();
+        });
+      $("zap").appendChild(gE);
+    }
+    gE.hidden = !r.width;
+    gE.style.cssText = `left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px`;
+  };
+  const gocce = () => {
+    spegni();
+    $("zap").classList.add("cong");
+    let da = null,
+      scorso = false,
+      sentito = false,
+      n = 0;
+    gT = setInterval(() => {
+      const h = location.hash;
+      if (h === "#drop" && gP && (gP === "drop" || gP === "droppa")) {
+        if ($("zdr").classList.contains("on") || ++n > 60) return spegni();
+        return metti("droppa");
+      }
+      if (h !== "#curiosity") return !scena && spegni();
+      if (scena || document.body.classList.contains("cmon")) return gE && ((gP = ""), gE.remove());
+      const id = window.zapCurId();
+      if (id && !da) da = id;
+      if (da && id && id !== da) scorso = true;
+      if ($("unm").hidden) sentito = true;
+      metti(!sentito ? "audio" : !scorso ? "scorri" : "drop");
+    }, 250);
+  };
+  /* dentro a un DROP il tasto verde passa al prossimo: con la goccia sopra porta nel DROP */
+  $("dropb").addEventListener(
+    "click",
+    e => {
+      if (gP !== "drop") return;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      location.hash = "#drop";
+    },
+    true
+  );
 })();

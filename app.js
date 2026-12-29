@@ -6579,9 +6579,14 @@
   };
   addEventListener("hashchange", dpDove);
   setTimeout(dpDove);
+  /* Dalla Home Droppina ti porta dentro DROP CURIOSITY (Luca, 29 dic 2026: "ti porta in tutto un altro mondo"): la scena è in droppina.js, si prepara quando il riquadro è in vista */
+  new IntersectionObserver((L, o) => {
+    if (!L.some(e => e.isIntersecting)) return;
+    o.disconnect();
+    dpina().then(() => window.DRPL && DRPL.prontaIna());
+  }).observe($("gcona"));
   $("gcona").addEventListener("click", () => {
-    location.hash = "#curiosity-tutte";
-    dpina().then(() => window.DRPINAapri && setTimeout(() => location.hash === "#curiosity-tutte" && window.DRPINAapri(), 350));
+    dpina().then(() => (window.DRPINAentra ? window.DRPINAentra(() => enterDrop("#curiosity")) : enterDrop("#curiosity")));
   });
   /* Droppino, la goccia assistente: sta in goccia.js e goccia.css e si carica a Home già pronta. Qui le si passano solo i dati. Parte SOLO dal tasto #gcon in Home. */
   document.getElementById("gcon").addEventListener("click", () => {
