@@ -4240,6 +4240,18 @@
     const o = new IntersectionObserver(L => L.forEach(e => e.target.classList.toggle("fermo", !e.isIntersecting)));
     document.querySelectorAll(".dropgo,.dropcu,.droppk,.dropin,.droptr").forEach(e => o.observe(e));
   }
+  /* Android e computer: l'icona di DRP con un tocco, senza cercarla nel menu di Chrome. Il browser lo permette solo se non c'è già; su iPhone non esiste */ let instA = null;
+  addEventListener("beforeinstallprompt", e => {
+    instA = e;
+    $("insw").hidden = false;
+  });
+  addEventListener("appinstalled", () => ($("insw").hidden = true));
+  $("insb").addEventListener("click", () => {
+    if (!instA) return;
+    /* vale per una volta sola: se dice di no, Chrome lo ripropone più avanti */ instA.prompt();
+    instA = null;
+    $("insw").hidden = true;
+  });
   /* Avviso toccato con DRP già aperta */ if ("serviceWorker" in navigator)
     navigator.serviceWorker.addEventListener("message", e => {
       const h = e.data && e.data.vai;
