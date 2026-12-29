@@ -900,7 +900,6 @@
     ];
     const GEN = ["Pop", "Rap", "Indie", "Rock", "Pop-Punk", "Cantautori", "Dance", "Indietano"];
     const SECS = [
-      ["new", "Appena droppati", v => v[5] !== "short" && v[5] !== "talk"],
       /* Archivio (Luca, 25 dic 2026): tutti i videoclip degli ultimi 365 giorni, anche quelli di Sanremo, divisi in file per genere (il mese si sceglie coi tasti). Ci entra tutto, anche chi è escluso dalle altre sezioni (VA) e i video senza riprese */ [
         "mv",
         "Archivio",
@@ -922,8 +921,7 @@
       v => v[5] === "sanremo"
     ]; /* Niente più fila né pagina Sanremo (Luca, 25 dic 2026): resta solo il nome per la ricerca, le canzoni stanno nelle altre file */
     const base = k => {
-      const L = (k === "mv" ? V.concat(VA) : k === "lava" ? DV : V).filter(SK[k][2]);
-      return k === "new" ? L.sort((a, b) => b[15].localeCompare(a[15]) || b[11] - a[11]).slice(0, 30) : L;
+      return (k === "mv" ? V.concat(VA) : k === "lava" ? DV : V).filter(SK[k][2]);
     };
     /* Trap Zone, Lava Music e Pop-Punk hanno anche le file della Home, solo coi loro artisti e con le stesse regole (Luca, 28 dic 2026) */ const ZONE =
         { trap, lava, punk: v => v[10] === "Pop-Punk" },
@@ -976,7 +974,7 @@
       `<div class="yrs">${["Tutti", ...yrsOf(k)].map(y => `<button type="button" data-k="${k}" data-y="${y}">${y === "Tutti" ? "Sempre" : y}</button>`).join("")}</div>`;
     const secRow = c => `${capo(c[1], "#s-" + c[0])}${adSec(c[0])}<div class="rail" id="r-${c[0]}"></div>`;
     $("pkad").innerHTML = adSec("punk");
-    $("rows").innerHTML = SECS.map((c, i) => (i === 2 ? ad(0) : i === 3 ? ad(1) : "") + secRow(c)).join("") + ad(2);
+    $("rows").innerHTML = SECS.map((c, i) => (i === 1 ? ad(0) : i === 2 ? ad(1) : "") + secRow(c)).join("") + ad(2);
     {
       const nz = t =>
         String(t || "")
@@ -1097,8 +1095,7 @@
       const r = $("r-" + k);
       if (!r) return;
       const G = girati(base(k)).filter(v => !v[18] && !v[19]),
-        M = G.filter(vm),
-        L = (k === "new" && M.length >= FILA ? M : G).sort(piu).slice(0, FILA);
+        L = G.sort(piu).slice(0, FILA);
       r.innerHTML = L.length ? L.map(card).join("") + fin("#s-" + k, "c", "th") : '<p class="mvno">Niente qui. Prova un altro filtro.</p>';
       r.scrollLeft = 0;
     };
@@ -3091,13 +3088,14 @@
       h = h.replace("#recensioni", "#magazine");
       history.replaceState(null, "", h);
     }
-    if (/^#s-oggi\b/.test(h)) {
+    /* "Appena droppati" tolta da Luca il 29 dic 2026: i vecchi link vanno alle uscite della settimana */
+    if (/^#s-(oggi|new)\b/.test(h)) {
       history.replaceState(null, "", "#s-settimana");
       h = "#s-settimana";
     }
     if (
       h.startsWith("#s-") &&
-      !["new", "mv", "punk", "trap", "lava", "live", "story", "talk", "mese", "livemese", "settimana"].includes(h.slice(3).split("/")[0])
+      !["mv", "punk", "trap", "lava", "live", "story", "talk", "mese", "livemese", "settimana"].includes(h.slice(3).split("/")[0])
     ) {
       history.replaceState(null, "", "#home");
       h = "#home";
