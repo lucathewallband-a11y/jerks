@@ -748,7 +748,7 @@
       el.hidden = false;
     };
   /* In Home un video sta in una fila sola (Luca, 29 dic 2026: "ridondanti"): ogni fila salta quelli già usciti nelle file sopra, nell'ordine di CASA. Novità sta in testa e può ripetersi con la Top 50 (Luca). Se ne resterebbero meno di 10 si vede com'è. Nelle pagine "Vedi tutto" ci sono sempre tutti. */
-  const CASA = ["mese", "t10", "sette", "livemese", "u25", "novtrap", "mv", "live", "story", "talk"],
+  const CASA = ["mese", "ade", "t10", "u25", "novtrap", "mv", "live", "story", "talk"],
     inCasa = {};
   const nuoviIn = (k, L) => {
     const S = new Set(
@@ -762,18 +762,8 @@
   };
   let SF_via = () => {};
   /* HOME NUOVA (Luca, 31 dic 2026: "dai più contenuto alla landing page, snelliscila", "come nel 2006 Facebook"): prima la musica, e al posto di tre file (settimana, live, concerti)
-     un racconto solo di quello che succede, "Adesso su DRP". In prova: solo il suo account (account.js chiama DRPH). */
-  const casaN = () => document.documentElement.classList.contains("nuova");
+     un racconto solo di quello che succede, "Adesso su DRP". L'ordine è in index.html. */
   let drawAde = () => {};
-  const casaOrdine = () => {
-    let q = document.querySelector("main > .due");
-    ["feat", "cw", "ade", "masc", "t10", "ytp", "ctk", "merch"].forEach(k => {
-      const e = $(k);
-      q.after(e);
-      q = e;
-    });
-  };
-  if (casaN()) casaOrdine();
   const start = () => {
     $("spc").href = CONTATTO;
     $("topad").innerHTML = adTop();
@@ -886,24 +876,8 @@
       const h = Math.floor(etaOra(v) / 36e5);
       return h < 1 ? "adesso" : h === 1 ? "1 ora fa" : h + " ore fa";
     };
-    const drawSette = () => {
-      const el = $("sette"),
-        L = V.filter(diSette).sort(piu);
-      inCasa.sette = L.slice(0, FILA).map(v => v[0]);
-      el.hidden = !L.length;
-      el.innerHTML = L.length
-        ? capo("Usciti questa settimana", "#s-settimana") +
-          `<div class="mor">${L.slice(0, FILA)
-            .map(
-              v =>
-                `<a class="mc" href="${yt(v[0])}" data-id="${v[0]}"><div class="im">${thumb(v[0])}<span class="ago">${oreTxt(v)}</span><span class="du">${v[4]}</span></div><h3>${esc(v[1])}</h3><div class="m">${esc(v[2])}</div>${cont(v)}</a>`
-            )
-            .join("")}${fin("#s-settimana", "mc", "im")}</div>`
-        : "";
-    };
     setInterval(() => {
       if (V.length && !document.hidden) {
-        drawSette();
         drawNews();
         drawAde();
       }
@@ -930,23 +904,8 @@
     const drawLast = () => filaNovita($("feat"), "Novità", "#s-mese", nuoviIn("mese", V.filter(novita).sort(piu)));
     /* "Live di questo mese" (Luca, 28 dic 2026): i live usciti negli ultimi 30 giorni, per mi piace, sotto "Novità". Poi restano in "Archivio live" fino a un anno. Senza live la fila sparisce. */
     const liveMese = v => v[5] === "live" && !v[17] && daysOut(v[15]) >= 0 && daysOut(v[15]) <= 30;
-    const drawLiveM = () => {
-      const el = $("livm"),
-        L = V.filter(liveMese).sort(piu);
-      el.hidden = !L.length;
-      el.innerHTML = L.length
-        ? capo("Live di questo mese", "#s-livemese") +
-          `<div class="mor">${nuoviIn("livemese", L)
-            .map(
-              v =>
-                `<a class="mc" href="${yt(v[0])}" data-id="${v[0]}"><div class="im">${thumb(v[0])}<span class="ago">${outTxt(daysOut(v[15]))}</span><span class="du">${v[4]}</span></div><h3>${esc(v[1])}</h3><div class="m">${esc(v[2])}</div>${cont(v)}</a>`
-            )
-            .join("")}${fin("#s-livemese", "mc", "im")}</div>`
-        : "";
-    };
     drawAde = () => {
       const el = $("ade");
-      if (!casaN()) return;
       const S = V.filter(diSette).sort(piu),
         gia = new Set(),
         uno = v => !gia.has(v[2]) && gia.add(v[2]),
@@ -972,26 +931,15 @@
       /* un po' di tutto, mai due concerti di fila; se una voce manca il posto lo prende un'altra */
       const R = [];
       [U, C, U, L, M, U, C, L, U, U].forEach(x => R.length < 6 && x.length && R.push(x.shift()));
+      inCasa.ade = [...R.join("").matchAll(/data-id="([^"]+)"/g)].map(x => x[1]);
       el.hidden = R.length < 3;
       el.innerHTML = el.hidden
         ? ""
         : `<div class="rowh"><h2>Adesso su DRP</h2></div><div class="nar">${R.join("")}</div><nav class="nlk"><a href="#s-settimana">Uscite</a><a href="#s-livemese">Live</a><a href="#concerti">Concerti</a></nav>`;
     };
     drawAde();
-    window.DRPH = () => {
-      if (casaN()) return;
-      try {
-        localStorage.setItem("jerks-nuova", "1");
-      } catch (_) {}
-      document.documentElement.classList.add("nuova");
-      casaOrdine();
-      drawAde();
-      ["punk", "lava", "trap"].forEach(rowDraw);
-    };
     drawNews();
-    drawSette();
     drawLast();
-    drawLiveM();
     drawU25();
     drawCW();
     const COL = {
@@ -1235,12 +1183,12 @@
         d = new Date(Date.now() - 6e1 * 864e5).toISOString().slice(0, 10);
       return L.find(v => v[15].slice(0, 10) >= d && (MI[v[0]] || 0) >= (MI[(L[9] || L[0])[0]] || 0) / 2) || L[0];
     };
-    /* Le file degli artisti spinti, Short compresi: una a testa, o una sola insieme finché qualcuno ha meno di tre video */
-    const fileSu = () => {
+    /* Le file degli artisti spinti, Short compresi: una a testa, o una sola insieme in Home e finché qualcuno ha meno di tre video */
+    const fileSu = casa => {
       const di = a => V.filter(v => spinto(v, [a])).sort(piu),
         G = PNK.su.map(a => [a, di(a)]).filter(x => x[1].length),
         R =
-          G.length > 1 && (casaN() || G.some(x => x[1].length < 3))
+          G.length > 1 && (casa || G.some(x => x[1].length < 3))
             ? [[G.map(x => x[0]).join(" e "), V.filter(v => spinto(v)).sort(piu)]]
             : G;
       return R.map(
@@ -1248,17 +1196,9 @@
           `<div class="rowh"><h2${t.length > 20 ? ' class="lu"' : ""}>${esc(t)}</h2></div><div class="rail">${L.slice(0, FILA).map(card).join("")}</div>`
       ).join("");
     };
-    /* La vetrina in Home di Pop-Punk Italy e Lava Music: il pezzo in evidenza (Luca, 29 dic 2026: la Top 10 qui è ridondante, sta nella pagina) */
-    const vetrina = k => {
-      const h = evid(k);
-      if (!h || !$("b-" + k)) return;
-      $("b-" + k).innerHTML =
-        `<div class="hb">${EMBED ? heroImg(h[0]) : ""}</div><div class="hx"><span class="hg">In evidenza</span><h4>${esc(h[1])}</h4><b>${esc(h[2])}</b><div class="ha"><a class="hp" href="${yt(h[0])}" data-id="${h[0]}">▶ Guarda</a><a class="hp hs" href="#s-${k}">Esplora</a></div></div>`;
-      if (k === "punk") $("su-punk").innerHTML = fileSu();
-    };
     const rowDraw = k => {
       sSync(k);
-      if (STILI[k]) vetrina(k);
+      if (k === "punk") $("su-punk").innerHTML = fileSu(true);
       /* Novità Trap, Pop-Punk e Lava, sotto ai tasti DROP (Luca, 29 dic 2026): identiche alla fila generale. Novità Trap salta i pezzi già in Novità (Luca, 30 dic 2026) */
       if (ZONE[k]) {
         const N = base(k)
@@ -1266,7 +1206,7 @@
           .sort(piu)
           .slice(0, FILA);
         if (k === "trap") inCasa.novtrap = N.map(v => v[0]);
-        filaNovita($("nov-" + k), { trap: "Novità Trap", punk: "Novità Punk", lava: "Novità Lava" }[k], casaN() && k !== "trap" ? `#s-${k}` : `#s-${k}/novita`, N);
+        filaNovita($("nov-" + k), { trap: "Novità Trap", punk: "Novità Punk", lava: "Novità Lava" }[k], k !== "trap" ? `#s-${k}` : `#s-${k}/novita`, N);
       }
       const r = $("r-" + k);
       if (!r) return;
@@ -3303,8 +3243,6 @@
     voNomi.clear();
     CN = CNA.flatMap(a => a.date).sort((x, y) => x.g.localeCompare(y.g) || x.a.artista.localeCompare(y.a.artista, "it"));
     drawAde();
-    $("con").hidden = !CN.length;
-    if (CN.length) $("con").innerHTML = cnFila("Concerti in programmazione", "#concerti", CN);
     const m = cnRotta(location.hash);
     if (m) cnApri(m[1], m[2]);
     drawKc();
