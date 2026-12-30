@@ -3,6 +3,7 @@
   /* id -> [ultima uscita prima del ritorno, chi è tornato se non è l'artista del pezzo], per Drop News */ const ORA = {};
   /* id -> momento esatto di uscita, per "Usciti questa settimana" */ let V = [],
     VA = [],
+    /* VS = i video vecchi di Naska e Simone Panetti ("sempre": true), unica eccezione ai 365 giorni (Luca, 30 dic 2026): solo Pop-Punk Italy, DROP PUNK e ricerca, mai in classifiche e novità. v[22] = 1 */ VS = [],
     VN = [],
     DV = [],
     /* CZ = clip di DROP CURIOSITY, DZ = DV + CZ: solo il motore del DROP legge DZ, così le clip non entrano in classifiche, gusti, ricerca e DROP normale */ CZ = [],
@@ -392,7 +393,14 @@
             v[19] = neom(v) ? 1 : 0;
             v[20] = 1;
           });
-          DV = V.concat(VN);
+          VS = d
+            .filter(x => x.sempre && daysLeft(x.uscita) <= 0 && !fuori(x))
+            .map(riga)
+            .filter(v => v[0]);
+          VS.forEach(v => {
+            v[22] = 1;
+          });
+          DV = V.concat(VN, VS);
           DZ = DV.concat(CZ);
         }
         d.forEach(x => {
@@ -1068,7 +1076,7 @@
       const hfind = q => {
         const n = nz(q).trim();
         if (n.length < 2) return null;
-        return trova(V.concat(VA, VN), n);
+        return trova(V.concat(VA, VN, VS), n);
       };
       const hdraw = () => {
         const L = hfind(hq.value);
@@ -1133,7 +1141,7 @@
     /* In evidenza: il videoclip girato più amato degli ultimi due mesi, se no dell'anno */
     const evid = k => {
       /* in Pop-Punk Italy prima gli artisti spinti, uno al giorno */
-      const S = k === "punk" ? V.filter(v => v[5] === "mv" && spinto(v)).sort(piu) : [],
+      const S = k === "punk" ? V.concat(VS).filter(v => v[5] === "mv" && spinto(v)).sort(piu) : [],
         SG = girati(S),
         SP = SG.length ? SG : S;
       if (SP.length) return SP[Math.floor(Date.now() / 864e5) % SP.length];
@@ -1145,11 +1153,12 @@
     };
     /* Le file degli artisti spinti, Short compresi: una a testa, o una sola insieme finché qualcuno ha meno di tre video */
     const fileSu = () => {
-      const di = a => V.filter(v => spinto(v, [a])).sort(piu),
+      const T = V.concat(VS),
+        di = a => T.filter(v => spinto(v, [a])).sort(piu),
         G = PNK.su.map(a => [a, di(a)]).filter(x => x[1].length),
         R =
           G.length > 1 && G.some(x => x[1].length < 3)
-            ? [[G.map(x => x[0]).join(" e "), V.filter(v => spinto(v)).sort(piu)]]
+            ? [[G.map(x => x[0]).join(" e "), T.filter(v => spinto(v)).sort(piu)]]
             : G;
       return R.map(
         ([t, L]) =>
@@ -1250,7 +1259,7 @@
         });
         const piene = STILI[k].map((g, i) => (girati(L).some(v => inStile(k, v, g) && v[5] === "mv" && !v[19]) ? S[i] : "")),
           soli = [...art]
-            .filter(x => x[1].length > 4)
+            .filter(x => x[1].length > 4 && !spinto(x[1][0]))
             .sort((a, b) => mi(b[1]) - mi(a[1]))
             .slice(0, 5)
             .map(([a, x]) => fila("Tutto " + esc(a), x, ""));
@@ -1525,7 +1534,7 @@
     inDrop = v =>
       pkMode === "Curiosity"
         ? !!v[21]
-        : v[20] && pkMode !== "Indietano"
+        : (v[20] && pkMode !== "Indietano") || (v[22] && pkMode !== "Pop-Punk")
         ? false
         : !pkMode
           ? v[5] === "short" || v[16] === true
@@ -1598,11 +1607,18 @@
     );
   };
   /* DROP PUNK: gli artisti spinti aprono e poi tornano ogni quattro video, a turno. Lo stesso video mai prima di dodici. */
-  let suGiro = 0;
+  let suGiro = 0,
+    suFila = [];
   const spingi = (L, M) => {
     if (pkMode !== "Pop-Punk" || pkT) return L;
-    const S = M.filter(i => spinto(DZ[i]));
+    let S = M.filter(i => spinto(DZ[i]));
     if (!S.length || S.length === M.length) return L;
+    if (suFila.length !== S.length || S.some(i => !suFila.includes(i))) {
+      /* mescolati e alternati: uno di Naska, uno di Panetti, chi finisce ricomincia dopo */
+      const G = PNK.su.map(a => sh(S.filter(i => spinto(DZ[i], [a]))));
+      suFila = S.map((_, n) => G.map(g => g[n])).flat().filter((i, n, T) => i != null && T.indexOf(i) === n);
+    }
+    S = suFila;
     const F = [],
       altri = L.filter(i => !S.includes(i)),
       /* quanti video fa è uscito l'ultimo spinto */ fa = [...order].reverse().findIndex(i => S.includes(i));
@@ -6728,8 +6744,7 @@
           " " +
           v[3].toLowerCase() +
           " · " +
-          leftTxt(daysLeft(v[15])) +
-          " · " +
+          (v[22] ? "" : leftTxt(daysLeft(v[15])) + " · ") +
           numV(v[11])
         : "";
     }
