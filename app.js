@@ -4611,8 +4611,25 @@
   {
     const s = document.createElement("script");
     s.src = con("tasti.js");
+    s.async = false;
     document.body.appendChild(s);
   }
+  /* tutto il resto della stessa vernice dell'intro (liquido.js): IN PROVA, per ora solo Luca (account.js chiama liquidoSi). Dopo il suo sì: chiamarla qui per tutti */
+  window.liquidoSi = () => {
+    window.liquidoSi = () => {};
+    try {
+      localStorage.setItem("jerks-liquido", "1");
+    } catch (_) {}
+    const l = document.createElement("link");
+    l.rel = "stylesheet";
+    l.href = con("liquido.css");
+    document.head.appendChild(l);
+    const s = document.createElement("script");
+    s.src = con("liquido.js");
+    s.async = false; // dopo tasti.js
+    document.body.appendChild(s);
+  };
+  if (localStorage.getItem("jerks-liquido")) window.liquidoSi();
   $("zout").addEventListener("click", () => {
     location.hash = outTo;
   });
