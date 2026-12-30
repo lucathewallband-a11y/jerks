@@ -190,35 +190,49 @@ void main(){
     });
   const FO = {};
   const forma = (n = "forma") => (FO[n] = FO[n] || img(`goccia/${n}.png?v=1`));
-  /* la scritta, una lettera alla volta */
+  /* la scritta, una lettera alla volta; "|" va a capo e ogni riga riempie la larghezza */
   const scritta = (x, t, S, esce) => {
     const c = x.canvas,
       w = c.width,
       h = c.height,
-      n = S.length;
+      R = S.split("|"),
+      passo = R.length > 1 ? 0.032 : esce ? 0.06 : 0.055;
     x.clearRect(0, 0, w, h);
-    let z = Math.min(h * 0.92, (w * 1.2) / n);
     x.fillStyle = "#000";
     x.textBaseline = "alphabetic";
-    x.font = `900 ${z}px ${getComputedStyle(document.body).fontFamily}`;
-    if ("fontStretch" in x) x.fontStretch = "expanded";
-    const L = [...S].map(l => x.measureText(l).width * 0.95),
-      tot = L.reduce((a, b) => a + b, 0),
-      k = Math.min(1, (w * 0.94) / tot);
-    let p = (w - tot * k) / 2;
-    [...S].forEach((l, i) => {
-      const a = esce ? molla((t - 0.42 - i * 0.06) * 1.3) * (1 - lin(t, 1.7 + i * 0.04, 1.95 + i * 0.04)) : molla((t - 0.72 - i * 0.055) * 1.3);
-      if (a > 0.01) {
-        x.save();
-        x.translate(p + (L[i] * k) / 2, h * 0.93);
-        x.scale(k * (0.7 + 0.3 * a), k * a);
-        x.globalAlpha = Math.min(1, a * 1.6);
-        x.fillText(l, -L[i] / 2 / 0.95, 0);
-        x.restore();
-      }
-      p += L[i] * k;
-    });
+    /* su uno schermo largo e basso la scritta su due righe si stringe, sennò esce in alto */
+    const lui = Math.min(innerWidth * 0.74, innerHeight * 0.42, 380),
+      largo = R.length > 1 ? Math.min(0.94, ((innerHeight * 0.76 - lui * 0.85 - 16) / innerWidth) * 2.25) : 0.94;
+    let y = h * 0.93,
+      i = S.length - R.length + 1;
+    for (const riga of R.reverse()) {
+      const z = Math.min((h * 0.92) / (R.length > 1 ? 1.45 : 1), (w * 1.2) / riga.length);
+      x.font = `900 ${z}px ${getComputedStyle(document.body).fontFamily}`;
+      if ("fontStretch" in x) x.fontStretch = "expanded";
+      const L = [...riga].map(l => x.measureText(l).width * 0.95),
+        tot = L.reduce((a, b) => a + b, 0),
+        k = Math.min(1, (w * largo) / tot);
+      let p = (w - tot * k) / 2;
+      i -= riga.length;
+      [...riga].forEach((l, n) => {
+        const j = i + n,
+          a = esce ? molla((t - 0.42 - j * passo) * 1.3) * (1 - lin(t, 1.7 + j * passo * 0.66, 1.95 + j * passo * 0.66)) : molla((t - 0.72 - j * passo) * 1.3);
+        if (a > 0.01) {
+          x.save();
+          x.translate(p + (L[n] * k) / 2, y);
+          x.scale(k * (0.7 + 0.3 * a), k * a);
+          x.globalAlpha = Math.min(1, a * 1.6);
+          x.fillText(l, -L[n] / 2 / 0.95, 0);
+          x.restore();
+        }
+        p += L[n] * k;
+      });
+      y -= z * k * 0.72 + h * 0.05;
+    }
   };
+  /* l'uscita si ferma un attimo sulla scritta, così si fa in tempo a leggerla (RESTA = quanto) */
+  const RESTA = 0.55,
+    indugia = t => (t < 1.05 ? t : t < 1.4 + RESTA ? 1.05 + ((t - 1.05) * 0.35) / (0.35 + RESTA) : t - RESTA);
   return {
     pronta: () => forma().catch(() => {}),
     /* ina = Droppina */ avvia: async (o, src, S, OC, esce, ina) => {
@@ -328,7 +342,7 @@ void main(){
             dim();
           }
           prima = ora;
-          const t = (ora - t0) / 1e3,
+          const t = esce && !ina ? indugia((ora - t0) / 1e3) : (ora - t0) / 1e3,
             s = (ina ? TUFFO : esce ? ESCE : ENTRA)(t);
           if (t < 2.4) {
             scritta(x, t, S, esce);
@@ -368,6 +382,7 @@ void main(){
     prontaIna: () => Promise.all([forma("forma-ina"), img("goccia/droppina.webp?v=1")]).catch(() => {}),
     VARCO: 3.98,
     FINE: 4.95,
+    RESTA,
     ENTRA,
     ESCE,
     TUFFO

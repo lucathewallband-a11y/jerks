@@ -2392,12 +2392,13 @@ body.zapping .wrap svg * {
 }
 .masc h2 {
   margin: 0;
+  text-align: center; /* tutti e due al centro, col loro titolo (Luca, 30 dic 2026: "mettili più centrati") */
 }
 .masc > div {
   --h: clamp(92px, 26vw, 116px); /* piccoli (Luca: "troppo grossi, enormi") */
   display: flex;
-  gap: 14px;
-  margin-left: -6px;
+  justify-content: center;
+  gap: clamp(22px, 7vw, 40px);
 }
 .gcon {
   --l: #21e27c;
