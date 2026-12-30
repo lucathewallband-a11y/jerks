@@ -6,6 +6,27 @@ service cloud.firestore {
     function mio(uid) { return dentro() && request.auth.uid == uid; }
     function nome(n) { return n is string && n.size() >= 2 && n.size() <= 20; }
 
+    // Due nickname sono lo stesso nome se cambiano solo maiuscole, accenti, spazi, punti, trattini o segni invisibili.
+    // La stessa regola sta in account.js (nomeK) e in aggiorna/avvisi.py (nome_k): cambiarle insieme.
+    function chiaveNome(n) {
+      return 'n:' + n.lower().replace('[\\s\\p{Z}\\p{Cc}\\p{Cf}\\p{M}._/-]', '')
+        .replace('[àáâãäåăąāÀÁÂÃÄÅĂĄĀ]', 'a')
+        .replace('[çćčÇĆČ]', 'c')
+        .replace('[đďĐĎ]', 'd')
+        .replace('[èéêëęěēėÈÉÊËĘĚĒĖ]', 'e')
+        .replace('[ğĞ]', 'g')
+        .replace('[ìíîïīıÌÍÎÏĪİ]', 'i')
+        .replace('[łŁ]', 'l')
+        .replace('[ñńňÑŃŇ]', 'n')
+        .replace('[òóôõöøőōÒÓÔÕÖØŐŌ]', 'o')
+        .replace('[řŘ]', 'r')
+        .replace('[šśşșŠŚŞȘ]', 's')
+        .replace('[ťțţŤȚŢ]', 't')
+        .replace('[ùúûüůűūÙÚÛÜŮŰŪ]', 'u')
+        .replace('[ýÿÝŸ]', 'y')
+        .replace('[žźżŽŹŻ]', 'z');
+    }
+
     // Preferiti e selezioni di tutte le settimane (dr): li legge e li scrive solo il proprietario.
     match /users/{uid} {
       allow read, delete: if mio(uid);
@@ -30,14 +51,38 @@ service cloud.firestore {
         && (!('dr' in d) || (d.dr is list && d.dr.size() <= 100));
     }
     match /profiles/{uid} {
+      // un nickname nuovo passa solo se, con la stessa scrittura, è prenotato per chi lo mette (raccolta "nomi")
+      function nomeMio() {
+        return getAfter(/databases/$(database)/documents/nomi/$(chiaveNome(request.resource.data.n))).data.u == uid;
+      }
       allow read: if dentro();
       allow delete: if mio(uid);
-      allow create: if mio(uid) && profiloOk(request.resource.data) && !('v' in request.resource.data);
+      allow create: if mio(uid) && profiloOk(request.resource.data) && !('v' in request.resource.data) && nomeMio();
       allow update: if (mio(uid) && profiloOk(request.resource.data)
+            && (request.resource.data.n == resource.data.n || nomeMio())
             && request.resource.data.get('v', 0) == resource.data.get('v', 0))
         || (dentro() && request.auth.uid != uid
             && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['v'])
             && request.resource.data.v == resource.data.get('v', 0) + 1);
+    }
+
+    // Nickname unici (Luca, 30 dic 2026): una riga per nome, id = chiaveNome(nickname), u = di chi è. Si prenota solo il nome che si ha
+    // nel profilo, quindi uno a testa. Se chi l'aveva ha cambiato nome o non c'è più, il nome torna libero.
+    match /nomi/{id} {
+      function lUsa(u) {
+        let p = /databases/$(database)/documents/profiles/$(u);
+        return exists(p) && chiaveNome(get(p).data.n) == id;
+      }
+      function prenota(d) {
+        return mio(d.u) && d.keys().hasOnly(['u', 't']) && d.t == request.time
+          && id.matches('n:[a-z\\P{L}]+') // solo lettere latine: niente nomi copiati con lettere di altri alfabeti
+          && chiaveNome(getAfter(/databases/$(database)/documents/profiles/$(request.auth.uid)).data.n) == id;
+      }
+      allow get: if dentro();
+      allow create: if prenota(request.resource.data);
+      allow update: if prenota(request.resource.data) && (mio(resource.data.u) || !lUsa(resource.data.u));
+      allow delete: if mio(resource.data.u) && (!existsAfter(/databases/$(database)/documents/profiles/$(request.auth.uid))
+        || chiaveNome(getAfter(/databases/$(database)/documents/profiles/$(request.auth.uid)).data.n) != id);
     }
 
     // Classifica: ognuno il suo punteggio, al massimo un canale ogni 3 secondi.
