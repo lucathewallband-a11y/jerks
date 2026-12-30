@@ -2189,9 +2189,29 @@
     va: () => !!(P && pReady && !ytWait && !isTT() && P.getPlayerState && P.getPlayerState() === 1),
     vaiA: goTo,
     dove: () => cur,
-    fine: () => {
+    chi: () => (cur >= 0 ? DZ[order[cur]] : null),
+    ce: n => !!slEl(n),
+    /* se la clip la toglie lei non è una scelta della persona: non conta nei gusti */
+    salta: n => {
+      if (visione) visione.automatico = true;
+      goTo(n);
+    },
+    ferma: () => {
+      calma = true;
+      if (visione) visione.automatico = true;
+      clearTimeout(ytWT);
+      ytWait = false;
+      P.pauseVideo();
+      hide();
+    },
+    sposta: n => {
+      const el = calma && slEl(n);
+      if (el) $("feed").scrollTo({ top: el.offsetTop, behavior: "instant" });
+    },
+    fine: n => {
       if (!calma) return;
       calma = false;
+      if (n > cur && slEl(n) && $("zap").classList.contains("on")) return tune(n);
       if (cur < 0 || !$("zap").classList.contains("on")) return;
       const el = slEl(cur);
       if (el) $("feed").scrollTo({ top: el.offsetTop, behavior: "instant" });
@@ -2228,6 +2248,7 @@
       hide();
       return;
     }
+    if (pkMode === "Pop-Punk" && window.DRPINApunk) window.DRPINApunk();
     if (DZ[order[n]][0].startsWith("tt:")) {
       loadApi();
       play(n);
@@ -6968,12 +6989,12 @@
   window.DRPINA = `<span class="dpv" aria-hidden="true"><img src="goccia/droppina.webp?v=1" alt="" width="440" height="528"><svg viewBox="0 0 460 552"><g transform="translate(187 280) scale(-1 1)"><path d="${DPO}"/></g><g transform="translate(273 280)"><path d="${DPO}"/></g></svg></span>`;
   /* Ogni sì dà soddisfazione (Luca, 30 dic 2026: "devi essere sempre appagato visivamente"): quando un cuore o una puntata si accende, dal tasto schizzano gocce di vernice. Mai verso un player. Droppa ha già la sua onda */
   const SPR = "#zfav, #mfav, .cmcu, .gdb",
-    spruzza = b => {
+    spruzza = (b, col) => {
       const r = b.getBoundingClientRect(),
         x = r.left + r.width / 2,
         y = r.top + r.height / 2,
         P = [...document.querySelectorAll("iframe")].map(f => f.getBoundingClientRect()).filter(q => q.width > 40 && q.height > 40),
-        c = b.classList.contains("cu") ? "#ffb81f" : getComputedStyle(b).getPropertyValue("--y") || "#21e27c";
+        c = col || b.classList.contains("cu") ? col || "#ffb81f" : getComputedStyle(b).getPropertyValue("--y") || "#21e27c";
       for (let i = 0; i < 14; i++) {
         const a = ((i + Math.random() * 0.8) / 14) * 6.283,
           l = 16 + Math.random() * 22,
@@ -6999,6 +7020,7 @@
       b.animate([{ scale: 1 }, { scale: 0.82, offset: 0.2 }, { scale: 1.16, offset: 0.55 }, { scale: 1 }], { duration: 380, easing: "ease-out" });
       navigator.vibrate && navigator.vibrate(9);
     };
+  window.zapSpruzza = spruzza;
   addEventListener(
     "click",
     e => {
@@ -7051,7 +7073,7 @@
       }));
   const dpDove = () => {
     document.body.classList.toggle("cupag", location.hash === "#curiosity-tutte");
-    if (location.hash.startsWith("#curiosity")) dpina();
+    if (location.hash.startsWith("#curiosity") || location.hash === "#punk") dpina();
   };
   addEventListener("hashchange", dpDove);
   setTimeout(dpDove);
@@ -7183,5 +7205,39 @@
       document.head.appendChild(l);
     };
     setTimeout(G, 900);
+  }
+  /* le due goccine appese tra Pop-Punk e Lava: "Chiudi app", la sigla di chiusura (ciao.js). Si carica solo quando ci si avvicina */
+  {
+    const b = $("chiudi");
+    let pronta;
+    const carica = () =>
+      (pronta ||= new Promise((si, no) => {
+        const l = document.createElement("link"),
+          s = document.createElement("script");
+        l.rel = "stylesheet";
+        l.href = con("ciao.css");
+        s.src = con("ciao.js");
+        l.onload = () => document.body.appendChild(s);
+        s.onload = si;
+        l.onerror = s.onerror = () => {
+          pronta = null;
+          no();
+        };
+        document.head.appendChild(l);
+      }));
+    /* prima che arrivino i dati la Home è corta e il tasto sembra già vicino: si guarda solo dopo */
+    (function G() {
+      if (!V.length) return setTimeout(G, 1200);
+      new IntersectionObserver((e, io) => e.some(x => x.isIntersecting) && (io.disconnect(), carica().catch(() => {})), { rootMargin: "500px" }).observe(b);
+    })();
+    b.addEventListener("click", () => {
+      if (b.classList.contains("giu")) return;
+      b.classList.add("giu");
+      try {
+        if (P && pReady) P.pauseVideo();
+      } catch (_) {}
+      const su = () => setTimeout(() => b.classList.remove("giu"), 700);
+      Promise.all([carica(), new Promise(f => setTimeout(f, 260))]).then(() => DRPCIAO()).catch(() => {}).then(su);
+    });
   }
 }

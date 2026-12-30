@@ -460,7 +460,8 @@
   let giri = [],
     ultimoKeep = -RIPOSO,
     keepE = null;
-  const keep = () => {
+  /* muta = solo la macchia, senza scritta e senza lei, e sotto si passa alla clip dopo */
+  const keep = muta => {
     const o = document.createElement("div"),
       c = document.createElement("canvas"),
       g = c.getContext("2d"),
@@ -469,12 +470,14 @@
       D = Math.min(2, devicePixelRatio || 1),
       R = Math.hypot(W, H),
       piano = fermo.matches,
-      T0 = performance.now();
+      T0 = performance.now(),
+      TIENI = muta ? 1.1 : 2,
+      poi = muta ? C.dove() + 1 : undefined;
     let raf = 0;
     keepE = o;
     o.id = "dpkeep";
-    o.setAttribute("role", "status");
-    /* lei nell'angolo che ti guarda male (Luca, 30 dic 2026): solo qui gli occhi sono storti, una palpebra più giù dell'altra. Buffa, non cattiva */ o.innerHTML = `<b>KEEP<br>CALM!</b><span class="dpm" aria-hidden="true"><img src="goccia/droppina.webp?v=1" alt=""><svg viewBox="0 0 460 552"><g class="m1"><path d="M-27 0Q0-5 27 3Q22 21 0 21Q-23 20-27 0z"/></g><g class="m2"><path d="M26-17Q3-17-24-6Q-25 22 1 23Q27 21 26-17z"/></g></svg></span>`;
+    muta ? o.setAttribute("aria-hidden", "true") : o.setAttribute("role", "status");
+    /* lei nell'angolo che ti guarda male (Luca, 30 dic 2026): solo qui gli occhi sono storti, una palpebra più giù dell'altra. Buffa, non cattiva */ if (!muta) o.innerHTML = `<b>KEEP<br>CALM!</b><span class="dpm" aria-hidden="true"><img src="goccia/droppina.webp?v=1" alt=""><svg viewBox="0 0 460 552"><g class="m1"><path d="M-27 0Q0-5 27 3Q22 21 0 21Q-23 20-27 0z"/></g><g class="m2"><path d="M26-17Q3-17-24-6Q-25 22 1 23Q27 21 26-17z"/></g></svg></span>`;
     o.prepend(c);
     c.width = W * D;
     c.height = H * D;
@@ -487,7 +490,7 @@
       cancelAnimationFrame(raf);
       removeEventListener("hashchange", via);
       o.remove();
-      C.fine();
+      C.fine(poi);
     };
     addEventListener("hashchange", via);
     if (piano) {
@@ -511,7 +514,7 @@
     setTimeout(() => navigator.vibrate && navigator.vibrate([35, 30, 15]), 230);
     const frame = () => {
       const t = (performance.now() - T0) / 1e3;
-      if (t > 2.6) return via();
+      if (t > TIENI + 0.6) return via();
       raf = requestAnimationFrame(frame);
       g.clearRect(0, 0, W, H);
       if (t < 0.24) {
@@ -519,11 +522,14 @@
         const q = t / 0.24;
         return tondo(cx, cy + (1 - q) * H * 0.16, R * (0.012 + 0.16 * q * q * q));
       }
-      if (t < 2) {
+      if (t < TIENI) {
         const q = out((t - 0.24) / 0.2),
           p = out((t - 0.5) / 0.32),
           r = R * (0.16 + 0.1 * q + 0.42 * p);
-        if (p >= 1) return g.fillRect(0, 0, W, H);
+        if (p >= 1) {
+          muta && C.sposta(poi);
+          return g.fillRect(0, 0, W, H);
+        }
         tondo(cx, cy, r);
         B.forEach(b => {
           const L = r + R * b.l * 0.42 * q,
@@ -544,7 +550,7 @@
         return;
       }
       /* cola via: il bordo di sopra scende a gocce */
-      const q = (t - 2) / 0.6,
+      const q = (t - TIENI) / 0.6,
         giu = q * q * (H * 1.5),
         y = x => giu - H * 0.3 + F.reduce((n, [f, w]) => n + Math.sin((x / W) * 3.1 * w + f), 0) * H * 0.05 * Math.min(1, q * 2.5);
       g.beginPath();
@@ -637,4 +643,60 @@
     giri = [];
   });
   window.DRPINAdispetto = cambia;
+
+  /* ---------- DROP PUNK (Luca, 30 dic 2026): ogni tanto passa anche di qui, e ha i suoi gusti. Sui suoi preferiti impazzisce: entra nel tasto Droppa e scuote la testa. Sugli altri, di rado, una macchia gialla o un salto alla clip dopo.
+     NESSUNA scritta e nessuna spiegazione, da nessuna parte: "sembra una cosa randomica, non si dice perché". Niente che possa offendere chi sta nel video. Per rivederla si torna su, e quella non la tocca più. ---------- */
+  const SUOI = /(^|[^a-z0-9])(la sad|the[øo]|plant|fiks|naska|bnkr44|villabanks|articolo 31|dari)(?![a-z0-9])/i,
+    piace = v => SUOI.test(v[2] + " " + v[1]),
+    inPunk = () => location.hash === "#punk" && !document.hidden && !document.body.classList.contains("dpno") && !fermo.matches && !keepE,
+    fatte = new Set();
+  let pT = 0,
+    pE = null,
+    nPunk = 0,
+    uPunk = performance.now() - 40e3,
+    uGioia = -1e9;
+  const gioia = () => {
+    if (!inPunk() || occupato() || pE) return;
+    const b = $("zdr"),
+      r = b.getBoundingClientRect();
+    if (!r.width) return;
+    uGioia = performance.now();
+    fatte.add(C.chi()[0]);
+    const o = document.createElement("div");
+    pE = o;
+    o.id = "dpgio";
+    o.setAttribute("aria-hidden", "true");
+    o.innerHTML = `<span class="dpt">${FACCIA}</span>`;
+    o.querySelector("svg").innerHTML = `<g transform="translate(187 280)"><path d="${OCCHI.felice}"/></g><g transform="translate(273 280)"><path d="${OCCHI.felice}"/></g>`;
+    o.style.cssText = `left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px`;
+    $("zap").appendChild(o);
+    [250, 900, 1550].forEach(t => setTimeout(() => o.isConnected && window.zapSpruzza(b, "#ffc21a"), t));
+    setTimeout(() => {
+      o.remove();
+      if (pE === o) pE = null;
+    }, 2700);
+  };
+  const dispetto = come => {
+    const v = C.chi();
+    if (!v || !inPunk() || occupato() || pE || piace(v) || fatte.has(v[0]) || performance.now() - toccato > 45e3 || !C.va()) return;
+    if ($("zdr").classList.contains("on") || $("zfav").classList.contains("on") || $("zfav").getAttribute("aria-pressed") === "true" || !C.ce(C.dove() + 1)) return;
+    fatte.add(v[0]);
+    nPunk++;
+    uPunk = performance.now();
+    if (come) return C.salta(C.dove() + 1);
+    C.ferma();
+    keep(true);
+  };
+  /* la chiama app.js a ogni clip nuova di DROP PUNK. Al massimo tre dispetti per visita, uno ogni cento secondi */
+  window.DRPINApunk = () => {
+    clearTimeout(pT);
+    const v = C.chi(),
+      n = performance.now();
+    if (!v || !inPunk()) return;
+    if (piace(v)) {
+      if (!fatte.has(v[0]) && n - uGioia > 45e3) pT = setTimeout(gioia, 1500);
+    } else if (nPunk < 3 && n - uPunk > 100e3 && Math.random() < 0.4) pT = setTimeout(dispetto, 4000 + Math.random() * 6000, Math.random() < 0.5);
+  };
+  addEventListener("hashchange", () => clearTimeout(pT));
+  window.DRPINApunkProva = { gioia, dispetto, piace };
 })();
