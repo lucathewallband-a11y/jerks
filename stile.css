@@ -7212,10 +7212,10 @@ nav.tab a[href="#diary"] {
     transition-duration: 0.01ms !important;
   }
 }
-/* Le carte: la felpa col cappuccio, quattro materiali (cartaH in app.js) */
+/* Le carte: un rettangolo morbido, quattro materiali (cartaH in app.js) */
 .dc {
-  --tx: #2a1500;
-  --mu: #5a3608;
+  --tx: #fff6df;
+  --mu: #cfae72;
   --et: #ffd987;
   --lu: 255, 196, 96;
   --sg: url(oro/d/sagoma.webp);
@@ -7233,25 +7233,21 @@ nav.tab a[href="#diary"] {
 }
 .k-punk {
   --tx: #fff;
-  --mu: #ffe3f0;
+  --mu: #e59abf;
   --et: #ff8cc4;
   --lu: 255, 92, 170;
 }
 .k-lava {
   --tx: #fff;
-  --mu: #e2f4ff;
+  --mu: #8fc0e0;
   --et: #86d5ff;
   --lu: 110, 205, 255;
 }
-/* la punta dall'altra parte, come lei */
 .k-cur {
-  --tx: #170c00;
-  --mu: #573700;
+  --tx: #fffbea;
+  --mu: #d9b64f;
   --et: #ffc62e;
   --lu: 255, 190, 40;
-  --sg: url(oro/d/sagoma-c.webp);
-  --bu: url(oro/d/busto-c.webp);
-  --bo: url(oro/d/bordo-c.webp);
 }
 .dc > * {
   position: absolute;
@@ -7274,8 +7270,8 @@ nav.tab a[href="#diary"] {
 .dc .t::before {
   content: "";
   position: absolute;
-  inset: 14cqw 0 50cqw;
-  background: radial-gradient(44% 50% at 52% 56%, rgba(0, 0, 0, 0.5), transparent);
+  inset: 8cqw 0 20cqw;
+  background: radial-gradient(46% 50% at 50% 56%, rgba(0, 0, 0, 0.5), transparent);
 }
 .dc .r {
   position: absolute;
@@ -7289,7 +7285,7 @@ nav.tab a[href="#diary"] {
   display: block;
   filter: contrast(1.06) saturate(1.08);
 }
-/* la luce del cappuccio addosso alla persona */
+/* la luce della carta addosso alla persona */
 .dc .r::after {
   content: "";
   position: absolute;
@@ -7297,13 +7293,13 @@ nav.tab a[href="#diary"] {
   background: linear-gradient(97deg, rgba(var(--lu), 0.75) 18%, rgba(var(--lu), 0) 42%, rgba(var(--lu), 0) 58%, rgba(var(--lu), 0.95) 84%);
   mix-blend-mode: soft-light;
 }
-/* foto intera (gruppi, loghi, persone lontane): riempie il cappuccio */
+/* foto intera (gruppi, loghi, persone lontane): riempie la carta */
 .dc .r2 > div {
   position: absolute;
-  left: 9cqw;
-  width: 82cqw;
-  top: 16cqw;
-  height: 78cqw;
+  left: 3cqw;
+  width: 94cqw;
+  top: 5.5cqw;
+  height: 104cqw;
   overflow: hidden;
 }
 .dc .r2 img {
@@ -7315,54 +7311,27 @@ nav.tab a[href="#diary"] {
 }
 .dc .r2.go svg {
   position: absolute;
-  left: 31cqw;
+  left: 30cqw;
   top: 26cqw;
-  width: 38cqw;
+  width: 40cqw;
   fill: var(--et);
-}
-/* l'etichetta cucita in fondo alla felpa */
-.dc .v {
-  left: 50%;
-  top: 133.2cqw;
-  transform: translateX(-50%);
-  display: flex;
-  align-items: center;
-  gap: 1.4cqw;
-  height: 7cqw;
-  padding: 0 3cqw 0 2.4cqw;
-  border-radius: 1.1cqw;
-  background: #0b0b0b;
-  box-shadow: 0 0.5cqw 1.2cqw rgba(0, 0, 0, 0.45);
-}
-.dc .v svg {
-  display: block;
-  width: 3.4cqw;
-  fill: var(--et);
-}
-.dc .v small {
-  font-size: 4.1cqw;
-  font-stretch: 80%;
-  font-weight: 850;
-  letter-spacing: 0.05em;
-  line-height: 1;
-  color: #fff;
 }
 .dc .n {
-  left: 11cqw;
-  right: 11cqw;
-  top: 98.5cqw;
+  left: 7cqw;
+  right: 7cqw;
+  top: 94cqw;
   font-weight: 850;
   font-stretch: var(--s, 92%);
   font-size: var(--z);
-  line-height: 14cqw; /* niente flex qui: con le misure in cqw Safari centra il nome su una larghezza zero e lo taglia */
+  line-height: 16cqw; /* niente flex qui: con le misure in cqw Safari centra il nome su una larghezza zero e lo taglia */
   letter-spacing: -0.015em;
   white-space: nowrap;
   text-transform: uppercase;
 }
 .dc .q {
-  left: 16cqw;
-  right: 16cqw;
-  top: 112.5cqw;
+  left: 12cqw;
+  right: 12cqw;
+  top: 111.5cqw;
   display: flex;
 }
 .dc .q span {
@@ -7373,38 +7342,50 @@ nav.tab a[href="#diary"] {
   display: block;
   font-weight: 800;
   font-stretch: 80%;
-  font-size: 7.6cqw;
+  font-size: 8.4cqw;
   line-height: 1;
 }
 .dc .q i {
   display: block;
-  margin-top: 0.7cqw;
+  margin-top: 1cqw;
   font-style: normal;
-  font-weight: 700;
-  font-size: 3.7cqw;
+  font-weight: 650;
+  font-size: 3.9cqw;
   line-height: 1;
   color: var(--mu);
 }
 .dc .p {
-  left: 14.5cqw;
-  right: 14.5cqw;
-  top: 126.4cqw;
-  font-size: 4.3cqw;
-  font-weight: 750;
+  left: 9cqw;
+  right: 9cqw;
+  top: 127.5cqw;
+  font-size: 4.6cqw;
+  font-weight: 650;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  line-height: 1.3;
+  line-height: 1.25;
 }
 .dc .n + .p {
-  top: 114cqw;
+  top: 113cqw;
   font-size: 5.6cqw;
   white-space: normal;
   display: -webkit-box;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
 }
-/* riflesso arcobaleno leggero sulla felpa, si muove col dito */
+/* il tipo, piccolo in fondo */
+.dc .v {
+  left: 0;
+  right: 0;
+  top: 135.8cqw;
+  font-size: 3.9cqw;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  text-indent: 0.14em;
+  line-height: 1;
+  color: var(--et);
+}
+/* riflesso arcobaleno leggero sul bordo, si muove col dito */
 .dc .h {
   inset: 0;
   pointer-events: none;
@@ -7441,16 +7422,12 @@ nav.tab a[href="#diary"] {
     transform: translateX(60%);
   }
 }
-/* ancora da vincere: la felpa a luci spente, nel cappuccio solo la sagoma */
+/* ancora da vincere: la stessa carta a luci spente, con la sagoma nera */
 .dc.co :is(.f, .d) {
   filter: grayscale(0.5) brightness(0.34);
 }
 .dc.sg :is(.f, .d) {
   filter: brightness(0.62);
-}
-.dc:is(.co, .sg) {
-  --tx: #fff;
-  --mu: #eee;
 }
 .dc:is(.co, .sg) .r {
   background: #050505;
@@ -7488,10 +7465,6 @@ nav.tab a[href="#diary"] {
   -webkit-mask: url(oro/d/alone.webp) 0 0/100% 100%;
   mask: url(oro/d/alone.webp) 0 0/100% 100%;
   animation: oal 5s ease-in-out infinite alternate;
-}
-#oro.cu .al {
-  -webkit-mask-image: url(oro/d/alone-c.webp);
-  mask-image: url(oro/d/alone-c.webp);
 }
 @keyframes oal {
   from {

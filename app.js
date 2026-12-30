@@ -4951,7 +4951,7 @@
   };
   const dataC = s => +s.slice(8) + " " + MESI[+s.slice(5, 7) - 1].slice(0, 3) + " " + s.slice(0, 4);
   const oroN = n => (n ? fmtV(n).replace(" mila", "K").replace(" mln", "M") : "–");
-  /* LE CARTE (Luca, 30 dic 2026: prima "sempre deve sembrare una carta", "si devono vedere le tipologie diverse", poi "un po' stile droppino", mai più "FIFA 22"). La carta è la sua felpa: punta in cima, bordo del cappuccio, laccetti, e al posto del volto l'artista. Oro liquido, rosa punk con la macchia nera, azzurro bagnato, giallo di lei con la punta dall'altra parte. Immagini in oro/d/, fatte in 3D da jerks/oro/famiglia/felpa/.
+  /* LE CARTE (Luca, 30 dic 2026: "sempre a forma di carta", "massimo una gocciolina al centro sopra", "non esageriamo con le forme"). Un rettangolo con gli angoli morbidi, uguale per tutte; il tipo lo dice il materiale: oro fuso, vernice rosa colata, acqua, lacca gialla. Bocciate: scudo stile FIFA, felpa, goccia. Immagini in oro/d/, fatte in 3D da jerks/oro/famiglia/carta/.
      k = tipo, a = artista, x = {i posto, q numeri, p riga sotto, co coperta, sg aspetta venerdì} */
   const KN = { gold: "GOLD", punk: "PUNK", lava: "LAVA", cur: "CURIOSITY" },
     kDi = a => ({ pk: "punk", az: "lava" })[tipo(a)] || "gold";
@@ -4959,8 +4959,8 @@
     const A = CA[a];
     if (A && A.length > 3 && EMBED) {
       /* la persona riempie sempre lo stesso spazio: testa sotto al bordo, spalle dentro al nome */
-      const k = Math.min(190, Math.max(112, 78 / (A[10] - A[8]))),
-        t = ritaglio(a, k, Math.min(19 - A[8] * k, 26), 51, 1);
+      const k = Math.min(215, Math.max(128, 90 / (A[10] - A[8]))),
+        t = ritaglio(a, k, Math.min(14.5 - A[8] * k, 24), 50, 1);
       return `<div class="t">${vuota ? t.replace(/<img[^>]*>/, "") : t}</div>`;
     }
     const f = !vuota && fotoC(a);
@@ -4968,8 +4968,8 @@
   };
   const cartaH = (k, a, x = {}) => {
     const n = a.length,
-      z = n < 8 ? 13.6 : (n > 14 ? 108 : n > 9 ? 105 : 103) / n;
-    return `<div class="dc k-${k}${x.co ? " co" : ""}${x.sg ? " sg" : ""}" style="--z:${z.toFixed(1)}cqw;--s:${n > 10 ? 78 : 92}%;--d:${-(x.i || 0) * 1.3}s"><img class="f" alt="" loading="lazy" src="oro/d/${k}-fondo.webp">${cartaF(a, x.co || x.sg)}<img class="d" alt="" loading="lazy" src="oro/d/${k}-cornice.webp"><div class="h"></div><div class="n">${esc(a)}</div>${x.q ? `<div class="q">${x.q.map(([b, i]) => `<span><b>${b}</b><i>${i}</i></span>`).join("")}</div>` : ""}${x.p ? `<div class="p">${x.p}</div>` : ""}<div class="v">${GOC}<small>${KN[k]}</small></div><div class="l"></div></div>`;
+      z = n < 8 ? 15.5 : (n > 14 ? 124 : n > 9 ? 120 : 117) / n;
+    return `<div class="dc k-${k}${x.co ? " co" : ""}${x.sg ? " sg" : ""}" style="--z:${z.toFixed(1)}cqw;--s:${n > 10 ? 78 : 92}%;--d:${-(x.i || 0) * 1.3}s"><img class="f" alt="" loading="lazy" src="oro/d/${k}-fondo.webp">${cartaF(a, x.co || x.sg)}<img class="d" alt="" loading="lazy" src="oro/d/${k}-cornice.webp"><div class="h"></div><div class="n">${esc(a)}</div>${x.q ? `<div class="q">${x.q.map(([b, i]) => `<span><b>${b}</b><i>${i}</i></span>`).join("")}</div>` : ""}${x.p ? `<div class="p">${x.p}</div>` : ""}<div class="v">${KN[k]}</div><div class="l"></div></div>`;
   };
   const numeri = c => [
     [oroN(c.mi), "mi piace"],
