@@ -2364,6 +2364,9 @@
       return;
     }
     if (pkMode === "Pop-Punk" && window.DRPINApunk) window.DRPINApunk();
+    /* in ogni DROP: se non c'è ancora si carica con calma, dopo il primo video */
+    if (window.DRPINAsalta) window.DRPINAsalta();
+    else if (!n) setTimeout(() => dpina().then(() => window.DRPINAsalta && $("zap").classList.contains("on") && window.DRPINAsalta()), 2500);
     if (DZ[order[n]][0].startsWith("tt:")) {
       loadApi();
       play(n);
