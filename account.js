@@ -871,7 +871,12 @@ if (!FB) {
       return;
     }
     const ha = new Set([...(oroU.get(doU) || []), ...doHa].map(c => c.a));
-    $("dol").innerHTML = window.zapOro.scelta($("doq").value, ha) || '<p class="mvno">Nessuna carta con questo nome.</p>';
+    const k = doU + ":" + [...ha].sort().join();
+    if ($("dol").dataset.k !== k || !$("dol").querySelector("[data-dona]")) {
+      $("dol").innerHTML = window.zapOro.scelta(ha) + '<p class="mvno">Nessuna carta con questo nome.</p>';
+      $("dol").dataset.k = k;
+    }
+    $("dol").querySelector(".mvno").hidden = !!window.zapOro.filtra($("dol"), $("doq").value);
   };
   const doCarte = async (u, n) => {
     doU = u;

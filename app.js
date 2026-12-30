@@ -4978,10 +4978,10 @@
     const [, , m, x, y, w, b] = c,
       l = k * 0.95,
       iw = l / w;
-    return `<div class="r" style="--m:url(oro/${String(m).padStart(3, "0")}.webp);--b:${b};--k:${c[12] || 1};left:${(sx - l / 2).toFixed(1)}cqw;top:${top.toFixed(1)}cqw;width:${l.toFixed(1)}cqw;height:${k.toFixed(1)}cqw"><img alt="" ${lazy ? 'loading="lazy" ' : ""}referrerpolicy="no-referrer" src="${fotoU(c)}" style="${fotoP(c)}width:${iw.toFixed(1)}cqw;height:${iw.toFixed(1)}cqw;left:${(-x * iw).toFixed(1)}cqw;top:${(-y * iw).toFixed(1)}cqw" onerror="this.parentNode.style.display='none'"></div>`;
+    return `<div class="r" style="--m:url(oro/${String(m).padStart(3, "0")}.webp);--b:${b};--k:${c[12] || 1};left:${(sx - l / 2).toFixed(1)}cqw;top:${top.toFixed(1)}cqw;width:${l.toFixed(1)}cqw;height:${k.toFixed(1)}cqw"><img alt="" ${lazy ? 'loading="lazy" ' : ""}referrerpolicy="no-referrer" src="${fotoU(c, lazy === 2 && 640)}" style="${fotoP(c)}width:${iw.toFixed(1)}cqw;height:${iw.toFixed(1)}cqw;left:${(-x * iw).toFixed(1)}cqw;top:${(-y * iw).toFixed(1)}cqw" onerror="${lazy === 2 ? "this.remove()" : "this.parentNode.style.display='none'"}"></div>`;
   };
   /* chi non ha un canale suo (pubblica solo dall'etichetta) o è appena arrivato: l'immagine del suo video, come nel resto dell'app. Così nessuna carta resta vuota */
-  const fotoC = a => (CA[a] && CA[a].length ? fotoI(CA[a]) : EMBED ? figImg(a, DV.concat(VN).filter(v => primo(v) === a)) : "");
+  const fotoC = a => (CA[a] && CA[a].length ? fotoI(CA[a], 640) : EMBED ? figImg(a, DV.concat(VN).filter(v => primo(v) === a)) : "");
   const taglio = (a, W, H, giu, su, lazy) => {
     const c = CA[a];
     if (!c || c.length < 4) return "";
@@ -5004,16 +5004,24 @@
       /* il volto sta sempre alla stessa altezza (nel ritaglio è al 45%); si ingrandisce solo se le spalle non arrivano all'orlo */
       const k = Math.min(146, Math.max(120, 44 / Math.max(0.2, A[10] - 0.45))),
         y = Math.max(48, Math.min(56, Math.max(8 + (0.45 - A[8]) * k, 93 - (A[10] - 0.45) * k))),
-        t = ritaglio(a, k, A[11] ? Math.min(y - 0.45 * k, 5 - A[8] * k) : y - 0.45 * k, 50, 1);
+        t = ritaglio(a, k, A[11] ? Math.min(y - 0.45 * k, 5 - A[8] * k) : y - 0.45 * k, 50, 2);
       return `<div class="t">${vuota ? t.replace(/<img[^>]*>/, "") : t + t.replace(/^<div class="r"/, '<div class="o"').replace(/<img[^>]*>/, "<i></i><i></i>")}</div>`;
     }
     const f = !vuota && fotoC(a);
     return `<div class="r2${f ? "" : " go"}">${f ? `<div>${f}</div>` : GOC}</div>`;
   };
+  /* CON POCA RETE (Luca, 30 dic 2026, "Dona una carta" su 4G: di Plant si vedevano solo le scritte): fondi e cornici sono dieci file in tutto, si scaricano una volta e prima che servano. Finché non ci sono, sotto c'è già la carta disegnata col suo colore (.dc::before) e la sagoma dell'artista */
+  let preso = 0;
+  const precarte = () => {
+    if (preso) return;
+    preso = 1;
+    for (const k in KN) for (const p of ["cornice", "fondo"]) new Image().src = `oro/d/${k}-${p}.webp`;
+  };
+  addEventListener("load", () => setTimeout(() => (navigator.connection || {}).saveData || (window.requestIdleCallback || setTimeout)(precarte), 5000));
   const cartaH = (k, a, x = {}) => {
     const n = a.length,
       z = n < 8 ? 15.5 : (n > 14 ? 124 : n > 9 ? 120 : 117) / n;
-    return `<div class="dc k-${k}${x.co ? " co" : ""}${x.sg ? " sg" : ""}" style="--z:${z.toFixed(1)}cqw;--s:${n > 10 ? 78 : 92}%;--d:${-(x.i || 0) * 1.3}s"><img class="f" alt="" loading="lazy" src="oro/d/${k}-fondo.webp">${cartaF(a, x.co || x.sg)}<img class="d" alt="" loading="lazy" src="oro/d/${k}-cornice.webp"><div class="h"></div><div class="n">${esc(a)}</div>${x.q ? `<div class="q">${x.q.map(([b, i]) => `<span><b>${b}</b><i>${i}</i></span>`).join("")}</div>` : ""}${x.p ? `<div class="p">${x.p}</div>` : ""}<div class="v">${KN[k]}</div><div class="l"></div></div>`;
+    return `<div class="dc k-${k}${x.co ? " co" : ""}${x.sg ? " sg" : ""}" style="--z:${z.toFixed(1)}cqw;--s:${n > 10 ? 78 : 92}%;--d:${-(x.i || 0) * 1.3}s"><img class="f" alt="" fetchpriority="high" loading="lazy" src="oro/d/${k}-fondo.webp">${cartaF(a, x.co || x.sg)}<img class="d" alt="" fetchpriority="high" loading="lazy" src="oro/d/${k}-cornice.webp"><div class="h"></div><div class="n">${esc(a)}</div>${x.q ? `<div class="q">${x.q.map(([b, i]) => `<span><b>${b}</b><i>${i}</i></span>`).join("")}</div>` : ""}${x.p ? `<div class="p">${x.p}</div>` : ""}<div class="v">${KN[k]}</div><div class="l"></div></div>`;
   };
   const numC = c => [
     [oroN(c.mi), "mi piace"],
@@ -5152,6 +5160,14 @@
       film = ap && zero && !matchMedia("(prefers-reduced-motion:reduce)").matches;
     o.className = c.cu ? "cu" : "";
     o.innerHTML = `<div class="rg"></div>${ap ? Array.from({ length: 26 }, (_, k) => `<i class="sc" style="--a:${k * 13.8 + Math.random() * 9}deg;--q:${28 + Math.random() * 50}vmax"></i>`).join("") : ""}<div class="gi"><div class="dv0"><div class="gt"><i class="al"></i>${c.cu ? cuH(c) : oroH(c)}</div></div>${ap ? '<div class="dr"><img alt="" src="oro/d/retro.webp"></div>' : ""}</div>${film ? '<video class="ofv" src="oro/top/vinta.mp4" muted playsinline preload="auto" disableremoteplayback aria-hidden="true"></video>' : ""}<div class="lu"></div><div class="ob">${zero ? '<button type="button" class="btn riv">Rivedi l\'apertura</button>' : ""}<button type="button" class="btn vai">${ap && i < L.length - 1 ? "La prossima" : "Chiudi"}</button></div>`;
+    /* in grande la foto piena: si cambia solo quando è arrivata, intanto resta quella piccola */
+    o.querySelectorAll(".dc :is(.r, .r2) img").forEach(m => {
+      if (!/=s640-/.test(m.src)) return;
+      const g = new Image();
+      g.referrerPolicy = "no-referrer";
+      g.onload = () => (m.src = g.src);
+      g.src = m.src.replace("=s640-", "=s900-");
+    });
     o.hidden = false;
     void o.offsetWidth;
     /* NIENTE SPOILER (Luca, 30 dic 2026: "non si deve vedere che carta sta uscendo"): il dorso è uno solo per tutte, anche rosa, azzurre e Curiosity, e gira da tutti e due i lati. La carta vera compare solo sotto al lampo (.dv0 in stile.css), quindi non dipende da come il telefono nasconde le facce in 3D. */ if (ap) {
@@ -5519,16 +5535,26 @@
       const p = posti()[0];
       return p ? oroH({ ...daV(p[1], ""), a: p[0] }, 0) : "";
     },
-    scelta: (t, ha) => {
-      const n = s => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim(),
-        q = n(t);
+    /* le carte si disegnano una volta sola; mentre scrivi si nascondono e basta. Prima a ogni lettera si rifacevano tutte e le immagini ripartivano da capo */
+    scelta: ha => {
+      precarte();
       return mieOro()
-        .filter(c => !q || n(c.a).includes(q))
         .map(
           (c, i) =>
             `<button type="button" data-dona="${esc(c.id)}" data-a="${esc(c.a)}"${ha.has(c.a) ? ' disabled aria-label="' + esc(c.a) + ', ce l\'ha già"' : ' aria-label="' + esc(c.a) + '"'}>${oroH({ ...c, d: 0 }, i)}</button>`
         )
         .join("");
+    },
+    filtra: (el, t) => {
+      const n = s => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim(),
+        q = n(t);
+      let v = 0;
+      el.querySelectorAll("[data-dona]").forEach(b => {
+        b.classList.remove("si");
+        b.hidden = !!q && !n(b.dataset.a).includes(q);
+        v += !b.hidden;
+      });
+      return v;
     },
     mostra: (V, D) => {
       const L = [...(V || [])];
