@@ -4862,7 +4862,7 @@
     if (!PKA || PKA.n !== DV.length) {
       const c = {};
       DV.forEach(v => {
-        if (!v[16]) return;
+        if (!inAlbum(v)) return;
         const a = primo(v);
         (c[a] = c[a] || [0, 0, 0])[v[10] === "Pop-Punk" ? 1 : v[10] === "Indietano" ? 2 : 0]++;
       });
@@ -4883,17 +4883,19 @@
       ["pk", "ogk", "pogk", "pog2", "gdk"],
       ["az", "ogz", "pogz", "pog3", "gdz"]
     ];
+  const inAlbum = v =>
+    !v[19] && v[5] !== "talk" && v[5] !== "story" && (!!v[16] || v[5] === "short" || CUORE.test(primo(v)) || CUOREPK.test(primo(v)));
   const posti = () => {
     const o = new Map();
-    /* gli artisti di Medaglie d'Oro stanno quasi tutti solo in Lava Music (VN): senza, le loro carte azzurre sparivano dall'album */
-    V.concat(VN.filter(v => v[10] === "Indietano" && !v[19]))
-      .filter(v => v[16] && !NODROP.test(v[2]))
-      .sort(piu)
+    /* Un posto per chiunque possa uscire in un DROP, Short e DROP LAVA compresi (neomelodici no), e sempre per i riferimenti di Luca, anche quando di loro nell'anno ci sono solo live: così mancava Olly (Luca, 30 dic 2026) */
+    /* sulla carta va un pezzo scelto per i DROP, se c'è */
+    DV.filter(v => inAlbum(v) && !NODROP.test(v[2]))
+      .sort((a, b) => !!b[16] - !!a[16] || (a[5] === "short") - (b[5] === "short") || piu(a, b))
       .forEach(v => {
         const a = primo(v);
         if (!o.has(a)) o.set(a, v);
       });
-    return [...o];
+    return [...o].sort((a, b) => piu(a[1], b[1]));
   };
   /* Carte donate da Luca (29 dic 2026): stanno in Firestore "doni", nell'album si vedono come le altre con scritto "dono di Luca". In Gold Top contano come quelle vinte (Luca, 30 dic 2026). */
   let DONI = [];
@@ -5350,10 +5352,15 @@
   const drawAp = () => {
     const A = ARTS(),
       fuoriLava = new Set(V.map(primo)),
+      /* qui solo chi ha un video scelto per i DROP: l'album è più largo */ droppati = new Set(
+        V.concat(VN.filter(v => v[10] === "Indietano" && !v[19]))
+          .filter(v => v[16])
+          .map(primo)
+      ),
       dei = z =>
         posti()
           .map(x => x[0])
-          .filter(a => (z === "az" ? tipo(a) === z || NPL.a.has(nomeP(a)) : tipo(a) === z && (z || fuoriLava.has(a))))
+          .filter(a => droppati.has(a) && (z === "az" ? tipo(a) === z || NPL.a.has(nomeP(a)) : tipo(a) === z && (z || fuoriLava.has(a))))
           .slice(0, 30),
       riga = (el, t, L, c, g, h = "#droppati") => {
         L = L.filter(a => A.has(a) && !NODROP.test(a));
