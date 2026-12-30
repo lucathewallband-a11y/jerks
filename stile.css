@@ -7852,17 +7852,22 @@ nav.tab a[href="#diary"] {
   position: relative;
   width: min(78vw, calc((100dvh - 150px - var(--sat) - var(--sab)) * 0.676), 420px);
   aspect-ratio: 800/1184;
-  transform-style: preserve-3d;
   margin-bottom: 26px;
 }
 #oro .gi > div {
   position: absolute;
   inset: 0;
-  -webkit-backface-visibility: hidden;
-  backface-visibility: hidden;
 }
+/* il dorso c'è solo mentre si apre: finito il lampo sparisce */
 #oro .gi > .dr {
-  transform: rotateY(180deg);
+  opacity: 0;
+}
+#oro.at,
+#oro.ap {
+  animation: none;
+}
+#oro.at :is(.gi, .ob) {
+  visibility: hidden;
 }
 #oro .gi > .dr img {
   width: 100%;
@@ -7875,46 +7880,87 @@ nav.tab a[href="#diary"] {
   transform: rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
   transition: transform 0.18s linear;
 }
-#oro.ap .gi {
-  animation: ogi 2.2s both;
+/* 3,4 secondi: cade di dorso, resta sospesa, gira sempre più forte (dorso da tutti e due i lati), lampo al 72%, e solo lì la carta vera */
+#oro.ap .dr {
+  animation: ogi 3.4s both;
 }
 @keyframes ogi {
   0% {
-    transform: translateY(-120vh) rotateY(180deg) scale(0.7);
+    opacity: 1;
+    transform: perspective(1100px) translateY(-120vh) scale(0.7);
     animation-timing-function: cubic-bezier(0.2, 0.8, 0.3, 1);
   }
-  30% {
-    transform: rotateY(180deg) scale(0.86);
+  20% {
+    opacity: 1;
+    transform: perspective(1100px) scale(0.86);
     animation-timing-function: ease-in-out;
   }
-  48% {
-    transform: rotateY(176deg) scale(0.8);
-    animation-timing-function: cubic-bezier(0.5, 0, 0.2, 1);
+  32% {
+    transform: perspective(1100px) rotateY(9deg) scale(0.88);
+    animation-timing-function: ease-in-out;
   }
-  82% {
-    transform: rotateY(-8deg) scale(1.05);
+  44% {
+    transform: perspective(1100px) rotateY(-14deg) scale(0.8);
+    animation-timing-function: cubic-bezier(0.6, 0, 0.9, 0.6);
+  }
+  72% {
+    opacity: 1;
+    transform: perspective(1100px) rotateY(1080deg) scale(0.94);
+    animation-timing-function: step-start;
+  }
+  72.1%,
+  100% {
+    opacity: 0;
+    transform: none;
+  }
+}
+#oro.ap .dv0 {
+  animation: oca 3.4s both;
+}
+@keyframes oca {
+  0%,
+  72% {
+    visibility: hidden;
+    opacity: 0;
+    transform: scale(1.16);
+    animation-timing-function: step-end;
+  }
+  72.1% {
+    visibility: visible;
+    opacity: 1;
+    transform: scale(1.16);
+    animation-timing-function: cubic-bezier(0.2, 0.9, 0.3, 1);
   }
   100% {
+    visibility: visible;
+    opacity: 1;
     transform: none;
   }
 }
 #oro .lu {
   position: absolute;
   inset: 0;
-  background: radial-gradient(circle at 50% 46%, #fff6d0, rgba(255, 196, 70, 0.7) 30%, transparent 68%);
+  background: radial-gradient(circle 54dvh at 50% 47%, #fff4cf 40%, #ffe08c 74%, rgba(255, 196, 70, 0.35) 86%, transparent);
   opacity: 0;
   pointer-events: none;
 }
 #oro.ap .lu {
-  animation: olu 2.2s both;
+  animation: olu 3.4s both;
 }
 @keyframes olu {
   0%,
-  52% {
+  22% {
     opacity: 0;
   }
-  64% {
-    opacity: 0.62;
+  44% {
+    opacity: 0.12;
+  }
+  60% {
+    opacity: 0.3;
+  }
+  69%,
+  74% {
+    opacity: 1;
   }
   100% {
     opacity: 0;
@@ -7931,7 +7977,7 @@ nav.tab a[href="#diary"] {
   opacity: 0;
 }
 #oro.ap .sc {
-  animation: osc 1.7s 1.25s cubic-bezier(0.1, 0.7, 0.3, 1) both;
+  animation: osc 1.7s 2.45s cubic-bezier(0.1, 0.7, 0.3, 1) both;
 }
 @keyframes osc {
   0% {
@@ -7958,7 +8004,7 @@ nav.tab a[href="#diary"] {
   color: #221500;
 }
 #oro.ap .ob {
-  animation: ofi 0.4s 2s both;
+  animation: ofi 0.4s 3.2s both;
 }
 /* Artisti più droppati: copertine. La stessa foto due volte, uguale di luce: sotto lo sfondo tinto del colore della fila, sopra solo l'artista in bianco e nero (sagoma), e il numero in mezzo. Stessa luce sui due strati = nessun alone sul bordo. */
 .adr {
@@ -8074,7 +8120,8 @@ nav.tab a[href="#diary"] {
 }
 @media (prefers-reduced-motion: reduce) {
   .nuo,
-  #oro.ap .gi,
+  #oro.ap .dr,
+  #oro.ap .dv0,
   #oro.ap .lu,
   #oro.ap .sc,
   #oro .rg,

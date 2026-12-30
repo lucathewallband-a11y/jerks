@@ -4917,12 +4917,20 @@
     const c = L[i],
       o = $("oro");
     o.className = c.cu ? "cu" : "";
-    o.innerHTML = `<div class="rg"></div>${ap ? Array.from({ length: 26 }, (_, k) => `<i class="sc" style="--a:${k * 13.8 + Math.random() * 9}deg;--q:${28 + Math.random() * 50}vmax"></i>`).join("") : ""}<div class="gi"><div class="dv0"><div class="gt">${c.cu ? cuH(c) : `<i class="al"></i>${oroH(c)}`}</div></div><div class="dr"><img alt="" src="oro/${c.cu ? "c-retro.svg" : pk(c.a) + "retro.webp"}"></div></div><div class="lu"></div><div class="ob"><button type="button" class="btn">${ap && i < L.length - 1 ? "La prossima" : "Chiudi"}</button></div>`;
+    o.innerHTML = `<div class="rg"></div>${ap ? Array.from({ length: 26 }, (_, k) => `<i class="sc" style="--a:${k * 13.8 + Math.random() * 9}deg;--q:${28 + Math.random() * 50}vmax"></i>`).join("") : ""}<div class="gi"><div class="dv0"><div class="gt">${c.cu ? cuH(c) : `<i class="al"></i>${oroH(c)}`}</div></div>${ap ? '<div class="dr"><img alt="" src="oro/retro.webp"></div>' : ""}</div><div class="lu"></div><div class="ob"><button type="button" class="btn">${ap && i < L.length - 1 ? "La prossima" : "Chiudi"}</button></div>`;
     o.hidden = false;
     void o.offsetWidth;
-    if (ap) {
-      o.classList.add("ap");
-      navigator.vibrate && setTimeout(() => navigator.vibrate([20, 60, 60]), 1250);
+    /* NIENTE SPOILER (Luca, 30 dic 2026: "non si deve vedere che carta sta uscendo"): il dorso è uno solo per tutte, anche rosa, azzurre e Curiosity, e gira da tutti e due i lati. La carta vera compare solo sotto al lampo (.dv0 in stile.css), quindi non dipende da come il telefono nasconde le facce in 3D. */ if (ap) {
+      o.classList.add("at");
+      const via = () => {
+          if (!d.isConnected || !o.classList.contains("at")) return;
+          o.classList.replace("at", "ap");
+          navigator.vibrate && setTimeout(() => d.isConnected && navigator.vibrate([20, 60, 60]), 2450);
+          setTimeout(() => d.isConnected && o.classList.add("fuo"), matchMedia("(prefers-reduced-motion:reduce)").matches ? 0 : 3000);
+        },
+        d = o.querySelector(".dr img");
+      d.decode().then(via, via);
+      setTimeout(via, 1500);
     }
     o.dataset.ap = ap ? 1 : "";
     o.querySelector(".btn").focus({ preventScroll: true });
@@ -4964,6 +4972,7 @@
   };
   $("oro").addEventListener("click", e => {
     e.stopPropagation();
+    /* mentre gira un tocco non la chiude */ if (!$("oro").classList.contains("fuo") && $("oro").dataset.ap) return;
     if (e.target.closest(".btn")) {
       if ($("oro").dataset.ap && oroI < oroL.length - 1) oroApri(oroL, oroI + 1, true);
       else oroVia();
