@@ -93,6 +93,6 @@ FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
 OTHER DEALINGS IN THE FONT SOFTWARE.
 
 ---
-font/vernice.woff2 (DRP Vernice) is a renamed subset of a font by Tyler Finck.
-Copyright (c) 2010, Tyler Finck <hello@sursly.com>, with Reserved Font Name: "Knewave".
 Licensed under the same SIL Open Font License, Version 1.1.
+font/schizzi.woff2 (DRP Schizzi) is a renamed subset of Anton.
+Copyright 2020 The Anton Project Authors (https://github.com/googlefonts/AntonFont.git)
