@@ -7323,7 +7323,7 @@ nav.tab a[href="#diary"] {
 /* l'etichetta cucita in fondo alla felpa */
 .dc .v {
   left: 50%;
-  top: 134.5cqw;
+  top: 133.2cqw;
   transform: translateX(-50%);
   display: flex;
   align-items: center;
@@ -7360,8 +7360,8 @@ nav.tab a[href="#diary"] {
   text-transform: uppercase;
 }
 .dc .q {
-  left: 14cqw;
-  right: 14cqw;
+  left: 16cqw;
+  right: 16cqw;
   top: 112.5cqw;
   display: flex;
 }
@@ -7386,9 +7386,9 @@ nav.tab a[href="#diary"] {
   color: var(--mu);
 }
 .dc .p {
-  left: 13cqw;
-  right: 13cqw;
-  top: 127.3cqw;
+  left: 14.5cqw;
+  right: 14.5cqw;
+  top: 126.4cqw;
   font-size: 4.3cqw;
   font-weight: 750;
   white-space: nowrap;
