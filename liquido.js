@@ -542,9 +542,9 @@ void main(){
     ROSA = [1, 0.27, 0.58],
     CROMO = [0.72, 0.75, 0.8],
     TINTE = [
-      ["#ctk,#pkz,#nov-punk,#b-punk,#apk,#su-punk,.k-punk,#ctp", ROSA],
-      ["#nov-lava,#b-lava,#lvz,#su-lava,#cop", [0.1, 0.62, 0.97]],
-      ["#feat,#ade,#merch,#sette,#u25,#sug,#pro", V],
+      ["#ctk,#pkz,#nov-punk,#apk,#su-punk,.k-punk,#ctp", ROSA],
+      ["#nov-lava,#lvz,#su-lava,#cop", [0.1, 0.62, 0.97]],
+      ["#feat,#ade,#merch,#u25,#sug,#pro", V],
       ["#cup", [1, 0.72, 0.05]]
     ],
     tinta = e => {
