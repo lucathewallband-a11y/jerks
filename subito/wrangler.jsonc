@@ -5,6 +5,7 @@
   "compatibility_date": "2026-12-01",
   "workers_dev": true,
   "preview_urls": false,
+  "triggers": { "crons": ["*/5 * * * *"] }, // giro(): quello rimasto in fila
   "observability": { "enabled": false }, // niente registro: passano codici utente
   "kv_namespaces": [{ "binding": "KV", "id": "5a087e6bfad847e6875451434e895ca7" }]
 }

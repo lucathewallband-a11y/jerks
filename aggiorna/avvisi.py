@@ -495,6 +495,11 @@ def main():
         ora[o] = list(dict.fromkeys(s for s in p.get("dr") or [] if isinstance(s, str) and re.fullmatch(r"\d{4}-\d\d-\d\d:.{1,40}", s)))[:100]
         if o in prima:   # la prima volta si prende solo nota
             droppati[o] = [di[s[11:]] for s in ora[o] if s not in prima[o] and s[11:] in di]
+    # Gli amici sanno subito dal servizio immediato (/drop): qui restano solo quelli che lui non ha raggiunto.
+    voci, saputi = [f"{o}:{x['link'][-11:]}" for o, L in droppati.items() for x in L], {}
+    for i in range(0, len(voci), 40):
+        saputi.update((subito(drop=voci[i:i + 40]) or {}).get("drop", {}))
+    nuovi_per = lambda u, o: [x for x in droppati.get(o, []) if u not in saputi.get(f"{o}:{x['link'][-11:]}", [])]
 
     # Prima si segna cosa è stato detto, poi si manda: se qualcosa si rompe a metà si perde un avviso, non se ne mandano due uguali.
     db.scrivi("stato/avvisi", {"priv": stato["priv"], "usc": sorted(recenti), "con": sorted(concerti), "ami": ora})
@@ -512,7 +517,7 @@ def main():
                     usc.append((miei[m], m in primi, b))
         con = [(n, d) for n, d in date if "c" in k and x.get("c") and x["c"] == (d.get("z") or d["c"]) and persone({"artista": n, "titolo": ""})[0] & set(miei)]
         con.sort(key=lambda z: z[1]["g"])
-        ami = [(profili["profiles/" + o].get("n") or "Un amico", droppati[o]) for o in segue.get(u, []) if droppati.get(o)]
+        ami = [(profili["profiles/" + o].get("n") or "Un amico", nuovi_per(u, o)) for o in segue.get(u, []) if nuovi_per(u, o)]
         msg = componi(usc, con, ami)
         if not msg:
             continue
