@@ -36,5 +36,22 @@
   "img": [
    "merch/calzini-3.webp"
   ]
+ },
+ {
+  "nome": "Peluche",
+  "stato": "In arrivo",
+  "colore": "#ffc52b",
+  "img": [
+   "merch/peluche.webp",
+   "merch/peluche-mano.webp"
+  ]
+ },
+ {
+  "nome": "Peluche da zaino",
+  "stato": "In arrivo",
+  "colore": "#e4e6e1",
+  "img": [
+   "merch/peluche-zaino.webp"
+  ]
  }
 ]

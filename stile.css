@@ -56,6 +56,8 @@
 }
 html {
   -webkit-tap-highlight-color: transparent;
+  /* niente zoom col doppio tocco: spostava tutta la pagina. Con due dita si ingrandisce ancora */
+  touch-action: manipulation;
   -webkit-text-size-adjust: 100%;
   background: var(--bg);
 }
@@ -176,7 +178,21 @@ img {
   gap: 12px;
   height: 60px;
 }
+/* la scritta è un tasto: si tocca per tutta l'altezza della testata */
+.logo {
+  flex: none;
+  border: 0;
+  background: none;
+  height: 60px;
+  margin-left: -16px;
+  padding: 0 0 0 16px;
+  touch-action: manipulation;
+}
+.logo:active b {
+  transform: scale(0.94);
+}
 .logo b {
+  transition: transform 0.15s;
   display: flex;
   align-items: center;
   line-height: 1;
@@ -2385,7 +2401,7 @@ body.zapping .wrap svg * {
   gap: 4px 18px;
   align-items: center;
 }
-/* Le due mascotte (Luca, 30 dic 2026: "senza il contorno, pulsanti parte dell'app, non una casella"): escono dal nero della Home, ognuna con la sua luce dietro. Verde = musica (Droppino), giallo = fatti (Droppina); niente nomi né scritte, solo loro due (Luca: "i nomi teniamoli per noi"). Il tasto di #gcon quando è acceso lo cambia goccia.js.
+/* Le due mascotte (Luca, 30 dic 2026: "senza il contorno, pulsanti parte dell'app, non una casella"): escono dal nero della Home, ognuna con la sua luce dietro. Verde = musica (Droppino), giallo = fatti (Droppina); sotto solo "Musica" e "Fatti", mai i loro nomi (Luca: "i nomi teniamoli per noi"). Il tasto di #gcon quando è acceso lo cambia goccia.js.
    Arrivano dall'intro e restano qui a pulsare piano, un battito lui e uno lei: solo quando si vedono (.vivi la mette app.js) */
 .masc {
   margin: 0 0 32px;
@@ -2434,6 +2450,15 @@ body.zapping .wrap svg * {
 .gn-x,
 .gn-p {
   display: none;
+}
+/* cosa fa ognuno (Luca, 30 dic 2026: "sotto metti musica e fatti"): mai i loro nomi */
+.gn-n {
+  display: block;
+  margin-top: 2px;
+  text-align: center;
+  font-size: 15px;
+  font-weight: 750;
+  line-height: 1.2;
 }
 .gn-f {
   position: relative;
@@ -4251,6 +4276,9 @@ nav.tab a.on .gr {
 .met span {
   padding: 0;
 }
+.met h2 + span {
+  margin-left: 0;
+}
 .met a {
   background: #141414;
   color: #fff;
@@ -5112,21 +5140,13 @@ nav.tab a.on .gr {
   --line: rgba(255, 255, 255, 0.16);
   --filo: rgba(255, 255, 255, 0.24);
 }
-/* lo sfondo sta fermo e la pagina ci scorre sopra: uno strato suo, così il telefono non lo ridisegna a ogni scatto */
-.dv::before {
-  content: "";
-  display: block;
-  position: sticky;
-  top: 0;
-  height: 100vh;
-  height: 100lvh;
-  margin-bottom: -100vh;
-  margin-bottom: -100lvh;
+/* lo sfondo sta fermo e la pagina ci scorre sopra: è lo sfondo del riquadro stesso, che non scorre col contenuto. Mai uno strato a parte: su iPhone
+   finiva sopra alla pagina e nel profilo aperto da Gold Top restava solo la carta (Luca, 30 dic 2026) */
+.dv {
   background:
     url("sfondi/diary-grana.webp?v=1") 0 0/90px,
-    var(--sf) 50% 50%/cover no-repeat;
-  transform: translateZ(0);
-  pointer-events: none;
+    var(--sf) 50% 50%/cover no-repeat,
+    var(--bg);
 }
 .dv .pg {
   position: relative;
@@ -6869,7 +6889,58 @@ nav.tab a[href="#diary"] {
   display: none;
   overflow-y: auto;
   overscroll-behavior: contain;
-  padding: calc(12px + var(--sat)) 16px calc(24px + var(--sab));
+  --mt: calc(56px + var(--sat));
+  top: var(--mt);
+  padding: 4px 16px calc(24px + var(--sab));
+}
+/* Volume e Chiudi: una barra sua, sopra alla finestra che scorre. Si vede sempre e non passa mai sul player (regola di YouTube). */
+.mtop {
+  position: fixed;
+  z-index: 12;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: calc(56px + var(--sat));
+  padding: var(--sat) max(16px, calc((100% - 960px) / 2)) 0;
+  display: none;
+  align-items: center;
+  gap: 16px;
+  background: var(--bg);
+}
+.modal.on + .mtop {
+  display: flex;
+}
+.mtop .btn {
+  margin-left: auto;
+  min-height: 40px;
+  padding: 0 20px;
+}
+.mvol {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.mvol[hidden] {
+  display: none;
+}
+.mvol button {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin-left: -10px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #fff;
+  cursor: pointer;
+}
+.mvol input {
+  width: 132px;
+  height: 32px;
+  margin: 0;
+  accent-color: var(--y);
+  cursor: pointer;
 }
 .modal.on {
   display: grid;
@@ -6881,9 +6952,12 @@ nav.tab a[href="#diary"] {
   margin: auto;
 }
 /* sul computer il video lascia posto alla carta "Prossimo", che deve vedersi senza scorrere */
-@media (min-width: 900px) and (min-height: 600px) {
+@media (min-width: 900px) {
   .mbox {
-    width: min(960px, 100%, max(480px, calc((100vh - 300px) * 16 / 9)));
+    width: min(960px, 100%, max(480px, calc((100vh - 390px) * 16 / 9)));
+  }
+  .mtop {
+    padding-inline: calc((100% - min(960px, 100% - 32px, max(480px, calc((100vh - 390px) * 16 / 9)))) / 2);
   }
 }
 .screen {
@@ -7181,6 +7255,34 @@ nav.tab a[href="#diary"] {
 }
 #mfav.on {
   background: var(--p);
+}
+/* sul computer i tasti stanno accanto al titolo: così sotto al video si vede tutto senza scorrere */
+@media (min-width: 900px) and (min-height: 760px) {
+  .mgiu {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    column-gap: 20px;
+  }
+  .mgiu > p,
+  .mgiu > h3 {
+    grid-column: 1;
+    min-width: 0;
+  }
+  .mgiu > .mnx {
+    grid-column: 1 / -1;
+    grid-row: 4;
+  }
+  .mgiu > .row {
+    grid-column: 2;
+    grid-row: 1 / 4;
+    align-self: end;
+    flex-wrap: nowrap;
+  }
+  .mgiu > .row .btn {
+    min-height: 44px;
+    padding: 0 14px;
+    white-space: nowrap;
+  }
 }
 @media (min-width: 900px) {
   .dropgo {
@@ -8781,11 +8883,13 @@ nav.tab a[href="#diary"] {
 .prc span {
   font-weight: 900;
   font-stretch: 118%;
-  font-size: clamp(32px, 10vw, 54px);
+  position: relative;
+  z-index: 1;
+  font-size: clamp(24px, 7.9vw, 54px);
   line-height: 0.98;
   letter-spacing: -1px;
 }
-.prc img {
+.prc > img {
   position: absolute;
   inset: 0;
   width: 100%;
@@ -9203,7 +9307,7 @@ button.prp::after {
   font-size: 15px;
   font-weight: 650;
 }
-/* La carta del contest in Home: il titolo sul palco, la folla sotto (contest/folla.svg, sagome disegnate a codice) */
+/* La carta del contest in Home: il titolo sul palco, sotto la scena 3D (ctScena in app.js) */
 .ctk {
   display: block;
   margin: 34px 0 6px;
@@ -9220,7 +9324,7 @@ button.prp::after {
   position: relative;
   isolation: isolate;
   overflow: hidden;
-  padding: 18px 18px 218px;
+  padding: 60px 18px 286px;
   background:
     conic-gradient(from 151deg at 12% -12%, transparent 0 1deg, rgba(255, 79, 154, 0.62) 9deg 15deg, transparent 25deg),
     conic-gradient(from 184deg at 88% -12%, transparent 0 1deg, rgba(255, 79, 154, 0.62) 10deg 16deg, transparent 25deg),
@@ -9248,7 +9352,7 @@ button.prp::after {
   font-style: normal;
 }
 .ctp h2 {
-  margin: 30px 0 0;
+  margin: 18px 0 0;
   font-size: clamp(56px, 18.5vw, 84px);
   font-weight: 900;
   font-stretch: 112%;
@@ -9257,97 +9361,98 @@ button.prp::after {
   text-align: center;
   text-wrap: balance;
 }
-/* loro due in mezzo alla folla: dietro la sala, davanti la prima fila */
+/* loro due in mezzo alla folla: strati della stessa scena, dal fondo alla prima fila */
 .sco {
-  --w: min(150px, 39.5%);
   position: absolute;
   z-index: -1;
-  inset: auto 0 -1px;
-  height: 250px;
+  inset: 0;
+  overflow: hidden;
 }
-.sco i {
+.sco div {
   position: absolute;
-  inset: auto 0 0;
-  height: 190px;
-  background: url(contest/folla.svg) 50% 100% / auto 190px repeat-x;
+  left: 50%;
+  bottom: -14px;
+  width: max(100%, 690px);
+  aspect-ratio: 1500/630;
+  translate: -50% 0;
 }
-.sco .pri {
-  height: 150px;
-  background: url(contest/prima-fila.svg) 42% 100% / auto 150px repeat-x;
-}
-.sco b {
+.sco .luci {
   position: absolute;
-  bottom: 4px;
-  left: calc(50% - var(--w) + 4px);
-  width: var(--w);
-  aspect-ratio: 460/552;
-  transform-origin: 50% 100%;
+  top: -14px;
+  left: 50%;
+  width: max(100%, 690px);
+  height: auto;
+  translate: -50% 0;
 }
-.sco .lei {
-  left: calc(50% - 4px);
-}
-.sco img,
-.sco svg {
+.sco div img {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
 }
-.sco path {
-  fill: none;
-  stroke: #fff;
-  stroke-width: 13;
-  stroke-linecap: round;
+@media (min-width: 800px) {
+  .ctk .sco div {
+    bottom: -34px;
+  }
 }
-.sco .bra {
-  inset: auto auto 2% -13%;
-  width: 56%;
-  height: auto;
-  transform-origin: 50% 95%;
-  rotate: -9deg;
+/* la nebbia del palco: i fari passano anche davanti a loro, e in basso si va al buio */
+.sco::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(#0000 86%, #0b0b0c),
+    conic-gradient(from 151deg at 12% -12%, transparent 0 1deg, rgba(255, 79, 154, 0.07) 9deg 15deg, transparent 25deg),
+    conic-gradient(from 184deg at 88% -12%, transparent 0 1deg, rgba(255, 79, 154, 0.07) 10deg 16deg, transparent 25deg),
+    radial-gradient(60% 34% at 50% 74%, rgba(255, 110, 170, 0.03), transparent);
 }
-.sco .lei .bra {
-  inset: auto -13% 2% auto;
-  rotate: 9deg;
-}
-/* il pogo: uno su, l'altra giù */
-.sco.vivi b {
+/* saltano tutti sullo stesso tempo: loro due di più, la gente intorno appena */
+.sco.vivi div img {
+  --s: -1.7%;
   animation: scs 0.92s infinite;
 }
-.sco.vivi .lei {
-  animation-delay: -0.46s;
+.sco.vivi .lui {
+  --s: -3.6%;
 }
-.sco.vivi .bra {
-  animation: scb 1.84s ease-in-out infinite alternate;
+.sco.vivi .lei {
+  --s: -3.6%;
+  animation-delay: -0.12s;
+}
+.sco.vivi .davanti {
+  --s: -2.4%;
+  animation-delay: -0.5s;
+}
+.sco.vivi .fumo {
+  animation: scf 9s ease-in-out infinite alternate;
+}
+@keyframes scf {
+  from {
+    transform: translateX(-3%);
+  }
+  to {
+    transform: translateX(3%) scale(1.06);
+  }
 }
 @keyframes scs {
   0%,
   100% {
-    transform: scale(1.03, 0.96);
+    transform: none;
     animation-timing-function: cubic-bezier(0.2, 0.7, 0.4, 1);
   }
   45% {
-    transform: translateY(-15px) scale(0.99, 1.015);
+    transform: translateY(var(--s));
     animation-timing-function: cubic-bezier(0.6, 0, 0.8, 0.4);
   }
 }
-@keyframes scb {
-  from {
-    transform: rotate(-5deg);
-  }
-  to {
-    transform: rotate(6deg);
-  }
-}
 @media (prefers-reduced-motion: reduce) {
-  .sco.vivi b,
-  .sco.vivi .bra {
+  .sco.vivi div img,
+  .sco.vivi .fumo {
     animation: none;
   }
 }
 /* la stessa scena in testa al contest, nella sua pagina */
 .ctp.pag {
-  height: 250px;
+  height: 310px;
   margin: 0 0 16px;
   padding: 0;
   border-radius: 20px;
@@ -9360,6 +9465,30 @@ button.prp::after {
   font-size: 20px;
   font-weight: 700;
   line-height: 1.25;
+}
+.ctd .ctq,
+.ctc .ctq {
+  margin: 0 0 6px;
+  font-size: 27px;
+  font-weight: 850;
+  font-stretch: 108%;
+  line-height: 1.12;
+  text-wrap: balance;
+}
+.ctc .ctq {
+  margin: 0 0 16px;
+  font-size: 29px;
+}
+/* con la frase forte il nome del contest fa da occhiello */
+.ctc h3:has(+ .ctq) {
+  margin: 0 0 8px;
+  font-size: 17px;
+}
+.ctd .cts2 {
+  margin-bottom: 16px;
+  color: var(--mut);
+  font-size: 16px;
+  font-weight: 500;
 }
 .ctd .ctx {
   font-size: 17px;
@@ -10330,58 +10459,328 @@ b.von {
   overflow: visible;
 }
 
-/* "Chiudi app" (Luca, 30 dic 2026: "non dico segreto, però simpatico da trovare"): due goccine che dormono appese tra Pop-Punk e Lava. Tirate, aprono gli occhi e parte la sigla (ciao.js) */
+/* "Chiudi app" (Luca, 30 dic 2026: "non dico segreto, però simpatico da trovare", "centrato in quello spazietto", "al livello dell'intro"): la goccia lucida che pulsa, loro due che si affacciano da dietro. Apre la schermata con "Spegni" (ciao.js) */
 .chiudi {
+  position: relative;
   display: block;
-  margin: 2px auto 20px;
-  padding: 0 22px 8px;
+  width: 190px;
+  margin: 18px auto 34px;
+  padding: 118px 0 0;
   border: 0;
   background: none;
-  color: var(--mut);
+  color: #fff;
   font: inherit;
-  font-size: 13px;
-  font-weight: 700;
   cursor: pointer;
 }
-.chiudi svg {
+/* la luce verde e arancio, che respira con la goccia */
+.chiudi::before {
+  content: "";
+  position: absolute;
+  inset: -34px -40px 0;
+  background: radial-gradient(closest-side, rgba(33, 226, 124, 0.34), transparent), radial-gradient(circle at 74% 58%, rgba(255, 160, 26, 0.16), transparent 36%);
+  animation: chl 3.2s ease-in-out infinite;
+  pointer-events: none;
+}
+@keyframes chl {
+  50% {
+    opacity: 0.55;
+    scale: 0.92;
+  }
+}
+.cht {
+  position: relative;
   display: block;
-  margin: 0 auto 6px;
-  overflow: visible;
+  font-size: 14px;
+  font-weight: 750;
+  line-height: 1.2;
 }
-.ch1,
-.ch2 {
-  transform-origin: 22px 0;
-  transition: transform 0.24s cubic-bezier(0.3, 1.6, 0.5, 1);
-  animation: chd 3.6s ease-in-out infinite alternate;
+.chg {
+  position: absolute;
+  left: 50%;
+  top: 8px;
+  width: 84px;
+  height: 101px;
+  margin-left: -42px;
+  background: url(goccia/goccia-3d.webp) 50%/contain no-repeat;
+  filter: drop-shadow(0 5px 14px rgba(0, 0, 0, 0.55));
+  transform-origin: 50% 90%;
+  transition: transform 0.35s cubic-bezier(0.3, 1.9, 0.5, 1);
+  animation: chp 3.2s ease-in-out infinite;
 }
-.ch2 {
-  transform-origin: 60px 0;
-  animation-duration: 4.3s;
-}
-@keyframes chd {
-  from {
-    rotate: -5deg;
+@keyframes chp {
+  50% {
+    scale: 1.045 0.975;
   }
-  to {
-    rotate: 5deg;
+}
+.chg svg {
+  position: absolute;
+  left: 50%;
+  top: 47%;
+  width: 30px;
+  margin-left: -15px;
+  fill: none;
+  stroke: #fff;
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  filter: drop-shadow(0 1px 3px rgba(0, 50, 25, 0.7));
+}
+/* loro due: in fondo sfumano, spuntano da dietro la goccia */
+.chf {
+  position: absolute;
+  inset: 0 0 auto;
+  height: 108px;
+  overflow: hidden;
+  -webkit-mask-image: linear-gradient(#000 74%, transparent 97%);
+  mask-image: linear-gradient(#000 74%, transparent 97%);
+}
+.chf i {
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  width: 78px;
+  aspect-ratio: 345/414;
+  margin-left: -88px;
+  background: url(goccia/facce.webp?v=1) 0 50%/200% 300%;
+  transform: translate(var(--x, 0), 4%) rotate(-13deg);
+  transition: transform 0.35s cubic-bezier(0.3, 1.7, 0.5, 1);
+  animation: chs 6.4s ease-in-out infinite;
+}
+.chf i + i {
+  margin-left: 10px;
+  background-position-x: 100%;
+  transform: translate(calc(-1 * var(--x, 0px)), 4%) rotate(13deg);
+  animation-name: chs2;
+  animation-delay: -2.7s;
+}
+/* si nascondono dietro la goccia, poi si riaffacciano */
+@keyframes chs {
+  0%,
+  58%,
+  100% {
+    translate: 0 0;
+  }
+  65%,
+  74% {
+    translate: 42px 14px;
+  }
+  81% {
+    translate: -5px 0;
   }
 }
-.chs {
-  opacity: 0;
+@keyframes chs2 {
+  0%,
+  58%,
+  100% {
+    translate: 0 0;
+  }
+  65%,
+  74% {
+    translate: -42px 14px;
+  }
+  81% {
+    translate: 5px 0;
+  }
 }
-.chiudi:active :is(.ch1, .ch2),
-.chiudi.giu :is(.ch1, .ch2) {
-  transform: scaleY(1.22);
+@media (hover: hover) {
+  .chiudi:hover .chf i {
+    --x: -5px;
+  }
 }
-.chiudi:is(:active, .giu) .chs {
-  opacity: 1;
+.chiudi:is(:active, .giu) .chf i {
+  --x: -8px;
+  background-position-y: 100%;
+  animation: none;
 }
-.chiudi:is(:active, .giu) .chd {
-  opacity: 0;
+.chiudi:is(:active, .giu) .chg {
+  transform: scale(1.12, 0.84);
 }
 @media (prefers-reduced-motion: reduce) {
-  .ch1,
-  .ch2 {
+  .chiudi::before,
+  .chg,
+  .chf i {
     animation: none;
+  }
+}
+/* Le mascotte in "Chi manca" e "Il prossimo sei tu" (Luca, 30 dic 2026). Lui sbuca dal posto vuoto nel muro e si guarda intorno; se scrivi guarda il campo, se imbuchi sorride */
+.sgp {
+  position: absolute;
+  z-index: -1;
+  top: 24px;
+  right: 22px;
+  width: 118px;
+  aspect-ratio: 16/9;
+  border-radius: 8px;
+  background: #050506;
+  box-shadow:
+    inset 0 6px 14px #000,
+    0 0 0 1.5px rgba(255, 255, 255, 0.3);
+  transform: rotate(-9deg);
+}
+.sgp i {
+  position: absolute;
+  inset: -90% 0 0;
+  overflow: hidden;
+  border-radius: 0 0 8px 8px;
+}
+.sgp b {
+  position: absolute;
+  left: 15%;
+  bottom: -22px;
+  width: 72%;
+  aspect-ratio: 460/552;
+  transform: rotate(9deg);
+  transform-origin: 50% 100%;
+}
+.sgp b > *,
+.prv > * {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.sgp .oc path {
+  fill: #fff;
+}
+.sgp .ri,
+.prv .ri {
+  fill: none;
+  stroke: #fff;
+  stroke-width: 13;
+  stroke-linecap: round;
+}
+.sgp .ri,
+.sgk:has(#sgm.ok) .oc {
+  opacity: 0;
+}
+.sgk:has(#sgm.ok) .ri {
+  opacity: 1;
+}
+.sgp .oc {
+  transition: transform 0.35s ease;
+}
+.sgk.vivi .sgp b {
+  animation: sgcerca 7s ease-in-out infinite;
+}
+.sgk.vivi .oc {
+  animation: sgocchi 7s ease-in-out infinite;
+}
+.sgk.vivi:has(#sga:focus) .sgp b,
+.sgk.vivi:has(#sga:focus) .oc {
+  animation: none;
+}
+.sgk:has(#sga:focus) .oc {
+  transform: translate(-22px, 26px);
+}
+.sgk.vivi:has(#sgm.ok) .sgp b {
+  animation: sgsalta 0.5s ease-out 3;
+}
+@keyframes sgcerca {
+  0%,
+  8%,
+  100% {
+    transform: translateY(16px) rotate(9deg);
+  }
+  18%,
+  44% {
+    transform: rotate(3deg);
+  }
+  54%,
+  84% {
+    transform: rotate(14deg);
+  }
+}
+@keyframes sgocchi {
+  0%,
+  16%,
+  100% {
+    transform: none;
+  }
+  24%,
+  46% {
+    transform: translate(-26px, 6px);
+  }
+  56%,
+  82% {
+    transform: translate(24px, 6px);
+  }
+}
+@keyframes sgsalta {
+  50% {
+    transform: translateY(-9px) rotate(9deg);
+  }
+}
+/* Lei ti passa il microfono */
+.prv {
+  position: absolute;
+  right: 2px;
+  bottom: -14px;
+  width: 34%;
+  max-width: 210px;
+  aspect-ratio: 460/552;
+}
+.prv .bra {
+  inset: auto auto 7% -11%;
+  width: 50%;
+  height: auto;
+  transform-origin: 50% 95%;
+  rotate: -7deg;
+}
+/* sul telefono sotto c'è il nero del modulo: la felpa ci sfuma dentro invece di finire tagliata */
+.prc:has(.prv)::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0;
+  height: 30px;
+  background: linear-gradient(rgba(11, 11, 12, 0), #0b0b0c);
+}
+.prc.vivi .prv {
+  animation: prdondola 3.6s ease-in-out infinite alternate;
+  transform-origin: 50% 100%;
+}
+.prc.vivi .bra {
+  animation: prpassa 1.8s ease-in-out infinite alternate;
+}
+@keyframes prdondola {
+  from {
+    transform: rotate(-1.5deg);
+  }
+  to {
+    transform: rotate(2deg);
+  }
+}
+@keyframes prpassa {
+  from {
+    transform: scale(0.98) rotate(1deg);
+  }
+  to {
+    transform: scale(1.06) rotate(-4deg);
+  }
+}
+@media (min-width: 700px) {
+  .sgp {
+    top: 50%;
+    right: 12%;
+    width: 230px;
+    margin-top: -40px;
+  }
+  .sgp b {
+    bottom: -42px;
+  }
+  .prv {
+    bottom: -24px;
+  }
+  .prc:has(.prv)::after {
+    display: none;
+  }
+  .sgk > .sgp {
+    max-width: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sgk.vivi .sgp b,
+  .sgk.vivi .oc,
+  .prc.vivi .prv,
+  .prc.vivi .bra {
+    animation: none !important;
   }
 }
