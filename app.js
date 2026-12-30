@@ -2012,7 +2012,7 @@
       return;
     }
     if (e.target !== P) return;
-    if (calma) {
+    if (calma || attesa) {
       if (e.data === 1 || e.data === 3) P.pauseVideo();
       return;
     }
@@ -2218,6 +2218,9 @@
       play(cur);
     }
   };
+  let attesa = false,
+    attesaT = 0,
+    ultimoTune = 0;
   const tune = n => {
     if (n === cur || !order.length || calma) return;
     chiudiVisione();
@@ -2259,7 +2262,24 @@
       loadApi();
       return;
     }
-    play(n);
+    /* Chi scorre veloce carica solo il video su cui si ferma: ogni video chiesto a YouTube puo' portare una pubblicita', e quelli saltati ne chiedevano una per niente (30 dic 2026). */
+    const presto = Date.now() - ultimoTune < 600;
+    ultimoTune = Date.now();
+    clearTimeout(attesaT);
+    attesa = presto;
+    if (!presto) {
+      play(n);
+      return;
+    }
+    clearTimeout(ytWT);
+    ytWait = false;
+    P.pauseVideo();
+    hide();
+    attesaT = setTimeout(() => {
+      if (!attesa) return;
+      attesa = false;
+      if (cur === n && !calma && $("zap").classList.contains("on")) play(n);
+    }, 400);
   };
   if (!localStorage.getItem("jerks-sw")) $("zhint").hidden = false;
   $("feed").addEventListener(
