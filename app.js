@@ -4023,7 +4023,7 @@
         .querySelectorAll(".ctc:not(.via) .ctt b")
         .forEach((b, i) => {
           const c = [...A.filter(c => c.tipo === "giveaway"), ...A.filter(c => c.tipo === "contest")][i];
-          if (c) b.textContent = ctManca(c.al - o);
+          if (c && c.inizio) b.textContent = ctManca(c.al - o);
         });
   };
   ctDraw();
