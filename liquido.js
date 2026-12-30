@@ -175,18 +175,6 @@ void main(){
   }
   const H = D.documentElement;
   H.classList.add("liquido");
-  /* contorni e numeri della Top 50: IN PROVA, solo account di Luca (account.js chiama DRPQ.contorno). Dopo il suo sì: classe `contorno` sempre */
-  const ct = () => {
-    try {
-      localStorage.setItem("jerks-contorno", "1");
-    } catch (_) {}
-    if (H.classList.contains("contorno")) return;
-    H.classList.add("contorno");
-    cerca();
-  };
-  try {
-    if (localStorage.getItem("jerks-contorno")) H.classList.add("contorno");
-  } catch (_) {}
   const hex = s => {
       const m = /#([0-9a-f]{6})/i.exec(s || "");
       if (m) return [0, 2, 4].map(i => parseInt(m[1].substr(i, 2), 16) / 255);
@@ -532,6 +520,7 @@ void main(){
   const nuovo = (a, p, tipo, v, dove, fisso, piu) => {
     const tela = (piu && piu.tela) || D.createElement("canvas"),
       b = { a, p, tipo, var: v, fisso, tela, x: tela.getContext("2d"), i: conta++, toc: -9, tx: 0, ty: 0, ...piu };
+    tela.width = tela.height = 0; // di suo una tela è 300x150: prima di essere misurata allargherebbe la pagina
     tela.className = "lq";
     tela.setAttribute("aria-hidden", "true");
     dove(tela);
@@ -603,7 +592,7 @@ void main(){
       nuovo(a, a.querySelector(".ai"), solo ? 3 : 1, "--c", t => a.querySelector(solo ? ".no2" : ".kti").after(t));
     });
     D.querySelectorAll("#vos .vov, #vobox .vov").forEach(a => L.has(a) || nuovo(a, a, 2, "--", t => a.prepend(t), [0.05, 0.5, 0.28]));
-    if (H.classList.contains("contorno")) contorni();
+    contorni();
     D.querySelectorAll(".rf > span").forEach(a => L.has(a) || nuovo(a, a, 2, "--fc", t => a.prepend(t)));
   };
   let att = 0;
@@ -631,5 +620,5 @@ void main(){
     cerca();
     avanti();
   });
-  window.DRPQ = { contorno: ct, L: () => L, nitido: v => (v && ((nitido = v), rifai()), nitido) };
+  window.DRPQ = { L: () => L, nitido: v => (v && ((nitido = v), rifai()), nitido) };
 })();
