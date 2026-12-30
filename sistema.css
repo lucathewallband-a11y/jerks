@@ -1119,7 +1119,7 @@ body {
   font-size: calc(clamp(68px, 19.5vw, 150px) * var(--f, 1));
   line-height: 0.88;
   letter-spacing: -0.02em;
-  text-shadow: 0 6px 40px rgba(0, 0, 0, 0.5);
+  text-shadow: none; /* l'ombra verrebbe tagliata a rettangolo */
 }
 .topad .dma .ti {
   font-size: clamp(20px, 2.6vw, 30px);
