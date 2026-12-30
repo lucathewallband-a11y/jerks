@@ -1,7 +1,7 @@
 /* Intro d'apertura (Luca, 29 dic 2026: "a livello di tutta l'app... nello stile nostro"). Due gocce, verde e gialla, si rincorrono e si scontrano;
    verde e arancio girano in un turbine, sempre staccati (Luca: "non una caramella"). Il turbine diventa il logo: la scia verde le lettere, l'arancio il punto
    esclamativo. Droppino e Droppina, piccolissimi, surfano sulle scie (Luca: "piccolini che navigano sopra quel mare"); alla fine
-   entrano dai lati, ti guardano e accennano un sorriso, si apre la Home e loro scendono al loro posto (#masc, dove pulsano).
+   si affacciano dai bordi, sorridono e rientrano, si apre la Home (dove stanno in #masc e pulsano).
    È calcolata dalla scheda grafica (parente di goccia-liquido.js). Se il telefono non ce la fa: il logo semplice, che si apre a goccia.
    Parte solo all'apertura dalla Home, una volta per apertura. Intanto sotto l'app si carica: il logo resta finché la Home è pronta (al massimo 6 secondi). Un tocco la salta. */
 (() => {
@@ -95,7 +95,7 @@ flat in vec4 Z[2];    // i due surfisti: dove poggiano, larghezza, inclinazione
 uniform float M,F,U,O,J,G,Y,Q,E; // quanto si vedono i surfisti, lampo, onda d'urto, luce, occhio del turbine, logo, arancio rimasto nel punto esclamativo, larghezza del turbine, lampo d'oro
 uniform float W;      // occhi: 0 chiusi, 1 aperti, 2 che sorridono
 uniform float C;      // giro del turbine
-uniform float V,P;    // il saluto finale: quanta luce verde e oro c'è dietro, il lampo della foto addosso a loro
+uniform float V,P;    // loro due affacciati ai bordi (V > 0), quanta luce hanno addosso
 uniform vec4 N;       // la goccia che si apre: centro, grandezza, quanto e' spesso il bordo
 uniform sampler2D I,X;
 ${RUMORE}float sm(float a,float b,float k){float h=max(k-abs(a-b),0.)/k;return min(a,b)-h*h*k*.25;}
@@ -137,7 +137,7 @@ vec2 campo(vec2 p){ // distanza dal liquido, e di quanto vince l'arancio sul ver
   }
   float c=v.x-v.y,d=max(min(v.x,v.y),(.007-abs(c)*.5)*(1.-G)-G);
   c-=(1.-Y)*3.;
-  if(N.w>.0001){d=V>0.?min(d,orlo(p)):sm(d,orlo(p),.07);}
+  if(N.w>.0001){d=sm(d,orlo(p),.07);}
   return vec2(d,c);
 }
 vec4 viso(vec2 u,int i){
@@ -178,7 +178,6 @@ void main(){
     float q=p.x-p.y*.35-(fract(T*.42)*3.-1.2);l+=G*step(.99,G)*exp(-q*q*160.)*.4;
     c=mix(c,l,smoothstep(px,-px,d));
   }
-  if(V>0.)c=mix(c,mix(vec3(.03,.42,.22),vec3(.6,.38,.04),smoothstep(-.35,.35,p.x))*(.25+.95*exp(-dot(p,p)*3.5)),V*(N.z>.0001?smoothstep(-.004,.02,orlo(p)):1.));
   // i surfisti: piccolissimi, coi piedi nell'onda, la schiuma sotto e la loro ombra sul liquido
   if(M>.001&&V<=0.)for(int i=0;i<2;i++){
     vec2 q=p-Z[i].xy;float z=Z[i].z,n=sin(Z[i].w),m=cos(Z[i].w);q=mat2(m,-n,n,m)*q/z;
@@ -210,8 +209,8 @@ void main(){
     const URTO = 0.85,
       ATTESA = 0.55,
       LOGO = 2.4,
-      FERMO = 3.45,
-      USCITA = 1.7;
+      FERMO = 3.2,
+      USCITA = 1.98;
     /* gli schizzi dello scontro: metà verdi a sinistra, metà gialli a destra */
     const SC = Array.from({ length: 14 }, (_, i) => {
       const a = Math.PI / 2 + ((i + 0.5) / 14) * 2 * Math.PI,
@@ -245,30 +244,26 @@ void main(){
         su = molla(lin(t, 1.1, 1.8)),
         r = (0.36 - 0.1 * lin(t, 1.1, 2.1)) * (1 - 0.85 * giu),
         z = 0.108 * su * (1 - 0.75 * giu);
-      /* uscita, in secondi: loro due entrano lisci dai lati, si fermano composti, ti guardano e accennano un sorriso (lampo morbido); poi si apre la goccia e scendono verso il loro posto in Home.
-         Simpatici ma con stile (Luca: "meno scemi, che escono dai lati"): niente saltelli né smorfie. E mai inquietanti: mai il buio dietro, mai la faccia vuota, mai gli occhi che brillano */
+      /* uscita, in secondi: il logo resta fermo e loro due si affacciano dai bordi, come da una finestra: guardano, sorridono e rientrano dal lato da cui sono venuti (Luca). Poi la goccia del punto esclamativo si apre sulla Home.
+         Simpatici ma composti: niente saltelli né smorfie, mai il buio dietro, mai la faccia vuota, mai gli occhi che brillano */
       const x = e * USCITA,
-        SGUARDO = 0.72,
-        giuu = lin(x, 1.02, 1.5) ** 2.2,
         faccia = i => {
-          const entra = 1 - (1 - lin(x, i > 0 ? 0.07 : 0, i > 0 ? 0.67 : 0.6)) ** 4;
-          return [
-            i * (largo / 2 + 0.25 + (0.225 - largo / 2 - 0.25) * entra - 0.02 * giuu),
-            0.03 - (alto / 2 + 0.45) * giuu,
-            0.42 + 0.03 * dol(lin(x, 0.4, 1.1)) - 0.14 * giuu,
-            i * (0.2 * (1 - entra) + 0.05 * dol(lin(x, SGUARDO, SGUARDO + 0.25)))
-          ];
-        };
-      const y = lin(x, 0.95, USCITA),
-        n = y ? 0.022 * molla(lin(y, 0, 0.3)) + 3.1 * lin(y, 0.18, 1) ** 2.6 : 0;
+          const w = x - (i > 0 ? 0.1 : 0), // lei un attimo dopo
+            fuori = (1 - lin(w, 0, 0.45)) ** 3 + dol(lin(w, 0.92, 1.24)); // 1 = nascosto oltre il bordo, 0 = affacciato
+          return [i * (largo / 2 - 0.115 + 0.42 * fuori), i * -0.32 - 0.03 * fuori, 0.43, i * (0.34 - 0.16 * fuori)];
+        },
+        y = lin(x, 1.12, USCITA),
+        k = lw / 443,
+        n = y ? 0.022 * molla(lin(y, 0, 0.3)) + 3.1 * lin(y, 0.18, 1) ** 2.6 : 0,
+        c = dol(lin(y, 0.1, 0.6));
       return {
         b,
         A: e ? [...faccia(-1), ...faccia(1)] : [r, z, 0, 0, r * 0.94, z, 0, 0],
         M: e ? 1 : lin(t, 1.1, 1.2) * (1 - lin(t, 2.38, 2.46)),
-        V: e ? 0.001 + 0.999 * dol(lin(x, 0, 0.45)) : 0,
-        P: 0.35 * lin(x, SGUARDO, SGUARDO + 0.05) * colpo(x, SGUARDO, 5),
-        F: 1.05 * colpo(t, URTO, 7) + 0.35 * colpo(t, 2.78, 8) + 0.3 * lin(x, SGUARDO, SGUARDO + 0.07) * colpo(x, SGUARDO, 5),
-        U: x > SGUARDO ? (x - SGUARDO) * 1.9 : t > 2.78 ? (t - 2.78) * 1.9 : t > URTO ? (t - URTO) * 1.9 : 0,
+        V: e ? 0.001 : 0,
+        P: 0.4,
+        F: 1.05 * colpo(t, URTO, 7) + 0.35 * colpo(t, 2.78, 8),
+        U: y > 0.12 ? (y - 0.12) * 2.4 : t > 2.78 ? (t - 2.78) * 1.9 : t > URTO ? (t - URTO) * 1.9 : 0,
         O: 0.35 + 0.65 * lin(t, 2.4, 3),
         J: 0,
         G: dol(lin(t, LOGO, LOGO + 0.44)),
@@ -277,8 +272,8 @@ void main(){
         C,
         E: t < 1.6 ? lin(t, 0, URTO) : 0,
         lw: lw * (1 - 0.3 * colpo(t, 2.48, 5) * Math.cos((t - 2.48) * 13)) * (1 + 0.012 * Math.sin(v * 2.4) * lin(t, FERMO, FERMO + 0.5)),
-        N: [0, 0.02, n, 0.03 * lin(y, 0, 0.2) + 0.07 * lin(y, 0.2, 0.7)],
-        W: e ? 1 + dol(lin(x, SGUARDO - 0.04, SGUARDO + 0.06)) : 1 + lin(t, 1.55, 1.6)
+        N: [199.5 * k * (1 - c), -36 * k * (1 - c), n, 0.03 * lin(y, 0, 0.2) + 0.07 * lin(y, 0.2, 0.7)],
+        W: e ? 1 + dol(lin(x, 0.58, 0.68)) : 1 + lin(t, 1.55, 1.6)
       };
     };
     const prossimo = self.requestAnimationFrame ? f => self.requestAnimationFrame(f) : f => setTimeout(() => f(performance.now()), 16);
@@ -504,7 +499,7 @@ void main(){
         an(q(".n-t"), a, 0, 420, "cubic-bezier(.2,.8,.2,1)");
       } else if (che === "esce") {
         fatto = true;
-        an(q(".n-t"), [{ opacity: 1 }, { opacity: 0 }], 0, 160);
+        an(q(".n-t"), [{ opacity: 1 }, { opacity: 0 }], 1050, 160);
         q(".n-b").style.visibility = "hidden";
       } else if (che === "fine") togli();
       else if (che === "no") {
