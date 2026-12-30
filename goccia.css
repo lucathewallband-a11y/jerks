@@ -1,8 +1,8 @@
 /* scritte dipinte sugli schizzi di Droppino */
 @font-face {
-  font-family: "DRP Vernice";
+  font-family: "DRP Schizzi";
   font-display: swap;
-  src: url(font/vernice.woff2) format("woff2");
+  src: url(font/schizzi.woff2) format("woff2");
 }
 /* Drop, la goccia assistente (goccia.js) */
 /* sta nella barra in basso: mai sopra alle scritte (Luca, 25 dic 2026) */
@@ -464,7 +464,7 @@ svg.gc-s {
   display: grid;
   place-content: center;
   rotate: -7deg;
-  font-family: "DRP Vernice", Archivo, sans-serif;
+  font-family: "DRP Schizzi", Archivo, sans-serif;
   font-weight: 400;
   line-height: 0.86;
   white-space: pre;
@@ -487,10 +487,6 @@ svg.gc-s {
   align-items: center;
   font-style: normal;
   transform: scaleY(var(--a, 1));
-}
-#gcc i b {
-  display: inline-block;
-  font-weight: 400;
 }
 #gcc button:active svg {
   transform: scale(1.1, 0.88);

@@ -1,7 +1,7 @@
 /* Intro d'apertura (Luca, 29 dic 2026: "a livello di tutta l'app... nello stile nostro"). Due gocce, verde e gialla, si rincorrono e si scontrano;
    verde e arancio girano in un turbine, sempre staccati (Luca: "non una caramella"). Il turbine diventa il logo: la scia verde le lettere, l'arancio il punto
    esclamativo. Droppino e Droppina, piccolissimi, surfano sulle scie (Luca: "piccolini che navigano sopra quel mare"); alla fine
-   arrivano a saltelli, ti guardano e sorridono come in una foto, si apre la Home e loro scendono al loro posto (#masc, dove pulsano).
+   entrano dai lati, ti guardano e accennano un sorriso, si apre la Home e loro scendono al loro posto (#masc, dove pulsano).
    È calcolata dalla scheda grafica (parente di goccia-liquido.js). Se il telefono non ce la fa: il logo semplice, che si apre a goccia.
    Parte solo all'apertura dalla Home, una volta per apertura. Intanto sotto l'app si carica: il logo resta finché la Home è pronta (al massimo 6 secondi). Un tocco la salta. */
 (() => {
@@ -219,7 +219,7 @@ void main(){
       return [Math.cos(a) * 1.15 * f, Math.sin(a) * 1.5 * f + 0.2, 0.018 + 0.026 * Math.abs(Math.sin(i * 3.1 + 0.5)), i < 7 ? 0 : 1];
     });
     /* t = scena, v = tempo vero (le gocce continuano a girare anche se si aspettano le immagini), e = uscita da 0 a 1 */
-    const scena = (t, v, e, lw, alto) => {
+    const scena = (t, v, e, lw, alto, largo) => {
       const b = [];
       if (t < URTO) {
         const r = 0.17 + 1.15 * (1 - lin(t, 0, 0.5)) ** 2 - 0.17 * lin(t, 0.6, URTO) ** 2;
@@ -245,32 +245,29 @@ void main(){
         su = molla(lin(t, 1.1, 1.8)),
         r = (0.36 - 0.1 * lin(t, 1.1, 2.1)) * (1 - 0.85 * giu),
         z = 0.108 * su * (1 - 0.75 * giu);
-      /* uscita, in secondi: loro due arrivano a saltelli, guardano in camera, sorridono (il lampo di una foto) e dondolano la testa; poi si apre la goccia e scendono verso il loro posto in Home.
-         Simpatici, non inquietanti (Luca): mai il buio dietro, mai la faccia vuota, mai gli occhi che brillano */
+      /* uscita, in secondi: loro due entrano lisci dai lati, si fermano composti, ti guardano e accennano un sorriso (lampo morbido); poi si apre la goccia e scendono verso il loro posto in Home.
+         Simpatici ma con stile (Luca: "meno scemi, che escono dai lati"): niente saltelli né smorfie. E mai inquietanti: mai il buio dietro, mai la faccia vuota, mai gli occhi che brillano */
       const x = e * USCITA,
-        SGUARDO = 0.62,
-        vicini = dol(lin(x, 0, 0.5)),
-        giuu = lin(x, 0.98, 1.46) ** 2.2,
-        largo = 0.1 + 0.32 * vicini - 0.12 * giuu,
+        SGUARDO = 0.72,
+        giuu = lin(x, 1.02, 1.5) ** 2.2,
         faccia = i => {
-          const w = Math.max(0, x - (i > 0 ? 0.07 : 0)), // lei parte un attimo dopo
-            salto = 0.13 * Math.abs(Math.sin((Math.min(w, 0.56) / 0.28) * Math.PI)) * (1 - 0.55 * lin(w, 0.28, 0.3));
+          const entra = 1 - (1 - lin(x, i > 0 ? 0.07 : 0, i > 0 ? 0.67 : 0.6)) ** 4;
           return [
-            i * (0.07 + 0.125 * vicini - 0.02 * giuu),
-            -0.05 + salto - (alto / 2 + 0.4) * giuu,
-            largo,
-            i * (0.05 + 0.1 * Math.sin((w - 0.1) * 9)) * lin(x, 0.05, 0.3)
+            i * (largo / 2 + 0.25 + (0.225 - largo / 2 - 0.25) * entra - 0.02 * giuu),
+            0.03 - (alto / 2 + 0.45) * giuu,
+            0.42 + 0.03 * dol(lin(x, 0.4, 1.1)) - 0.14 * giuu,
+            i * (0.2 * (1 - entra) + 0.05 * dol(lin(x, SGUARDO, SGUARDO + 0.25)))
           ];
         };
-      const y = lin(x, 0.92, USCITA),
+      const y = lin(x, 0.95, USCITA),
         n = y ? 0.022 * molla(lin(y, 0, 0.3)) + 3.1 * lin(y, 0.18, 1) ** 2.6 : 0;
       return {
         b,
         A: e ? [...faccia(-1), ...faccia(1)] : [r, z, 0, 0, r * 0.94, z, 0, 0],
-        M: e ? lin(x, 0, 0.1) : lin(t, 1.1, 1.2) * (1 - lin(t, 2.38, 2.46)),
-        V: e ? 0.001 + 0.999 * dol(lin(x, 0, 0.35)) : 0,
+        M: e ? 1 : lin(t, 1.1, 1.2) * (1 - lin(t, 2.38, 2.46)),
+        V: e ? 0.001 + 0.999 * dol(lin(x, 0, 0.45)) : 0,
         P: 0.35 * lin(x, SGUARDO, SGUARDO + 0.05) * colpo(x, SGUARDO, 5),
-        F: 1.05 * colpo(t, URTO, 7) + 0.35 * colpo(t, 2.78, 8) + 0.5 * lin(x, SGUARDO, SGUARDO + 0.05) * colpo(x, SGUARDO, 5),
+        F: 1.05 * colpo(t, URTO, 7) + 0.35 * colpo(t, 2.78, 8) + 0.3 * lin(x, SGUARDO, SGUARDO + 0.07) * colpo(x, SGUARDO, 5),
         U: x > SGUARDO ? (x - SGUARDO) * 1.9 : t > 2.78 ? (t - 2.78) * 1.9 : t > URTO ? (t - URTO) * 1.9 : 0,
         O: 0.35 + 0.65 * lin(t, 2.4, 3),
         J: 0,
@@ -281,7 +278,7 @@ void main(){
         E: t < 1.6 ? lin(t, 0, URTO) : 0,
         lw: lw * (1 - 0.3 * colpo(t, 2.48, 5) * Math.cos((t - 2.48) * 13)) * (1 + 0.012 * Math.sin(v * 2.4) * lin(t, FERMO, FERMO + 0.5)),
         N: [0, 0.02, n, 0.03 * lin(y, 0, 0.2) + 0.07 * lin(y, 0.2, 0.7)],
-        W: e ? 2 - lin(x, 0.3, 0.35) + lin(x, SGUARDO - 0.03, SGUARDO + 0.03) : 1 + lin(t, 1.55, 1.6)
+        W: e ? 1 + dol(lin(x, SGUARDO - 0.04, SGUARDO + 0.06)) : 1 + lin(t, 1.55, 1.6)
       };
     };
     const prossimo = self.requestAnimationFrame ? f => self.requestAnimationFrame(f) : f => setTimeout(() => f(performance.now()), 16);
@@ -342,7 +339,7 @@ void main(){
       };
       const G = new Float32Array(56);
       const disegna = (t, v, e) => {
-        const z = scena(t, v, e, lw, H / lato);
+        const z = scena(t, v, e, lw, H / lato, W / lato);
         G.fill(0);
         z.b.slice(0, 14).forEach((g, i) => G.set(g, i * 4));
         gl.uniform2f(u.R, c.width, c.height);
