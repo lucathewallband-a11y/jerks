@@ -743,7 +743,7 @@
       el.hidden = false;
     };
   /* In Home un video sta in una fila sola (Luca, 29 dic 2026: "ridondanti"): ogni fila salta quelli già usciti nelle file sopra, nell'ordine di CASA. Novità sta in testa e può ripetersi con la Top 50 (Luca). Se ne resterebbero meno di 10 si vede com'è. Nelle pagine "Vedi tutto" ci sono sempre tutti. */
-  const CASA = ["mese", "t10", "sette", "livemese", "u25", "novtrap", "trap", "mv", "live", "story", "talk"],
+  const CASA = ["mese", "t10", "sette", "livemese", "u25", "novtrap", "mv", "live", "story", "talk"],
     inCasa = {};
   const nuoviIn = (k, L) => {
     const S = new Set(
@@ -1196,10 +1196,10 @@
     const rowDraw = k => {
       sSync(k);
       if (STILI[k]) vetrina(k);
-      /* Novità Trap, Pop-Punk e Lava, sotto ai tasti DROP (Luca, 29 dic 2026): identiche alla fila generale, quindi possono ripeterla */
+      /* Novità Trap, Pop-Punk e Lava, sotto ai tasti DROP (Luca, 29 dic 2026): identiche alla fila generale. Novità Trap salta i pezzi già in Novità (Luca, 30 dic 2026) */
       if (ZONE[k]) {
         const N = base(k)
-          .filter(v => inFila(k, v, "Novità"))
+          .filter(v => inFila(k, v, "Novità") && (k !== "trap" || !(inCasa.mese || []).includes(v[0])))
           .sort(piu)
           .slice(0, FILA);
         if (k === "trap") inCasa.novtrap = N.map(v => v[0]);
@@ -1207,7 +1207,7 @@
       }
       const r = $("r-" + k);
       if (!r) return;
-      /* in Trap Zone solo i brani: documentari e interviste hanno già la loro fila più giù */ const G = girati(base(k)).filter(v => !v[18] && !v[19] && (k !== "trap" || vm(v))),
+      const G = girati(base(k)).filter(v => !v[18] && !v[19]),
         L = nuoviIn(k, G.sort(piu));
       r.innerHTML = L.length ? L.map(card).join("") + fin("#s-" + k, "c", "th") : '<p class="mvno">Niente qui. Prova un altro filtro.</p>';
       r.scrollLeft = 0;
