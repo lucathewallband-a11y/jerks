@@ -4915,12 +4915,21 @@
       .filter(p => !h.has(p.a));
   };
   // La faccia: il pezzo di foto giusto, scontornato con la sagoma e portato alla luce delle altre. k = altezza del ritaglio in centesimi di larghezza (cqw): il viso ne occupa un terzo, sempre nello stesso punto.
-  // Da dove viene la foto: solo l'immagine del canale YouTube ufficiale dell'artista (fonti.json dice quale), mai un volto preso da un video. oro.json: [immagine, lato in pixel, riquadro x,y,lato] = immagine intera (band, loghi, disegni); [] = nessuna fonte certa, resta la goccia; con gli altri numeri = volto scontornato.
-  const fotoU = (c, n) => `https://yt3.googleusercontent.com/${c[0]}=s${n || c[1]}-c-k-c0x00ffffff-no-rj`;
+  // Da dove viene la foto: solo l'immagine del canale YouTube ufficiale dell'artista (fonti.json dice quale), o, se lì c'è solo un logo, la copertina ufficiale di un video suo dove c'è solo lui. oro.json: [immagine, lato in pixel, riquadro x,y,lato] = immagine intera (band, loghi, disegni); [] = nessuna fonte certa, resta la goccia; con gli altri numeri = volto scontornato.
+  /* chi sul canale ha solo un logo: "v:id:x" = copertina ufficiale di un video suo, dove c'è solo lui, "b:immagine:x" = copertina del canale; x = quale quadrato della foto larga, in percento */
+  const fotoL = c => /^([vb]):(.+):(\d+)$/.exec(c[0]);
+  const fotoU = (c, n) => {
+    const l = fotoL(c);
+    return l ? (l[1] === "v" ? `https://i.ytimg.com/vi/${l[2]}/maxresdefault.jpg` : `https://yt3.googleusercontent.com/${l[2]}=w1280`) : `https://yt3.googleusercontent.com/${c[0]}=s${n || c[1]}-c-k-c0x00ffffff-no-rj`;
+  };
+  const fotoP = c => {
+    const l = fotoL(c);
+    return l ? `object-fit:cover;object-position:${l[3]}% 50%;` : "";
+  };
   const fotoI = (c, n, riga) => {
     const t = c.length === 3 && c[2],
       x = t && (riga ? Math.max(0, Math.min(1 - t[2], (t[0] + t[2] * 0.125 - 0.125) / 0.75)) : t[0]);
-    return `<img alt="" loading="lazy" referrerpolicy="no-referrer" src="${fotoU(c, n)}"${t ? ` style="inset:0;width:100%;height:100%;object-fit:cover;transform-origin:0 0;transform:scale(${(1 / t[2]).toFixed(2)}) translate(${(-x * 100).toFixed(1)}%,${-t[1] * 100}%)"` : ""}>`;
+    return `<img alt="" loading="lazy" referrerpolicy="no-referrer" src="${fotoU(c, n)}"${t ? ` style="inset:0;width:100%;height:100%;object-fit:cover;${fotoP(c)}transform-origin:0 0;transform:scale(${(1 / t[2]).toFixed(2)}) translate(${(-x * 100).toFixed(1)}%,${-t[1] * 100}%)${t[3] ? `;filter:brightness(${t[3]})` : ""}"` : fotoL(c) ? ` style="${fotoP(c)}"` : ""}>`;
   };
   const ritaglio = (a, k, top, sx, lazy) => {
     const c = CA[a];
@@ -4928,7 +4937,7 @@
     const [, , m, x, y, w, b] = c,
       l = k * 0.95,
       iw = l / w;
-    return `<div class="r" style="--m:url(oro/${String(m).padStart(3, "0")}.webp);--b:${b};--k:${c[12] || 1};left:${(sx - l / 2).toFixed(1)}cqw;top:${top.toFixed(1)}cqw;width:${l.toFixed(1)}cqw;height:${k.toFixed(1)}cqw"><img alt="" ${lazy ? 'loading="lazy" ' : ""}referrerpolicy="no-referrer" src="${fotoU(c)}" style="width:${iw.toFixed(1)}cqw;height:${iw.toFixed(1)}cqw;left:${(-x * iw).toFixed(1)}cqw;top:${(-y * iw).toFixed(1)}cqw" onerror="this.parentNode.style.display='none'"></div>`;
+    return `<div class="r" style="--m:url(oro/${String(m).padStart(3, "0")}.webp);--b:${b};--k:${c[12] || 1};left:${(sx - l / 2).toFixed(1)}cqw;top:${top.toFixed(1)}cqw;width:${l.toFixed(1)}cqw;height:${k.toFixed(1)}cqw"><img alt="" ${lazy ? 'loading="lazy" ' : ""}referrerpolicy="no-referrer" src="${fotoU(c)}" style="${fotoP(c)}width:${iw.toFixed(1)}cqw;height:${iw.toFixed(1)}cqw;left:${(-x * iw).toFixed(1)}cqw;top:${(-y * iw).toFixed(1)}cqw" onerror="this.parentNode.style.display='none'"></div>`;
   };
   /* chi non ha un canale suo (pubblica solo dall'etichetta) o è appena arrivato: l'immagine del suo video, come nel resto dell'app. Così nessuna carta resta vuota */
   const fotoC = a => (CA[a] && CA[a].length ? fotoI(CA[a]) : EMBED ? figImg(a, DV.concat(VN).filter(v => primo(v) === a)) : "");
@@ -5317,7 +5326,7 @@
         T = Math.min(-v0 * ih, Math.max(H - v1 * ih, 57 - cy * ih)),
         q = v => v.toFixed(1) + "cqw",
         mw = w * iw,
-        im = `<img alt="" loading="lazy" referrerpolicy="no-referrer" src="${fotoU(c)}" style="width:${q(iw)};height:${q(ih)};left:${q(L)};top:${q(T)}">`;
+        im = `<img alt="" loading="lazy" referrerpolicy="no-referrer" src="${fotoU(c)}" style="${fotoP(c)}width:${q(iw)};height:${q(ih)};left:${q(L)};top:${q(T)}">`;
       st = `--lu:${lu.toFixed(2)};--co:${co.toFixed(2)};--m:url(oro/${String(m).padStart(3, "0")}.webp);--mx:${q(L + x * iw)};--my:${q(T + y * ih)};--mw:${q(mw)};--mh:${q(mw / 0.95)}`;
       f = im;
       dav = la > 1 || n > 9;
