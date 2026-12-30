@@ -77,7 +77,7 @@
 .metallo .topad .dma::after {
   background:
     linear-gradient(rgba(12, 13, 16, 0.5), transparent 26%),
-    linear-gradient(transparent 34%, rgba(12, 13, 16, 0.78) 86%);
+    linear-gradient(transparent 22%, rgba(12, 13, 16, 0.6) 55%, rgba(12, 13, 16, 0.86) 90%);
 }
 
 /* ---------- titoli di cromo ---------- */
@@ -90,6 +90,7 @@
   background-clip: text;
   -webkit-text-fill-color: transparent;
   padding-bottom: 0.14em; /* sennò le code di g e p restano tagliate */
+  margin-bottom: -0.14em;
   text-shadow: none;
 }
 .metallo .udg > h2 small {
