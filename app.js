@@ -3959,12 +3959,26 @@
   let CT = [],
     ctOra = "";
   const ctAperto = () => CT.find(c => c.diary && c.inizio && Date.now() >= c.dal && Date.now() < c.al);
+  /* Sotto palco ci sono sempre loro due (Luca, 30 dic 2026), visti dal palco: saltano in prima fila, lui fa le corna, lei riprende col telefono.
+     Teste e felpe sono le stesse della Home, le braccia le fa contest/braccia.py (cartella del progetto). Si muovono solo quando si vedono */
+  const ctScena = () =>
+      `<div class="sco" aria-hidden="true"><i></i>${[
+        ["lui", "corna", "felpa-verde.webp?v=96"],
+        ["lei", "telefono", "droppina.webp?v=1"]
+      ]
+        .map(
+          ([k, b, f]) =>
+            `<b class="${k}"><img class="bra" src="contest/${b}.webp" alt="" width="340" height="595"><img src="goccia/${f}" alt="" width="440" height="528"><svg viewBox="0 0 460 552"><path d="M160 286Q184 256 210 286M250 286Q274 256 298 286"/></svg></b>`
+        )
+        .join("")}<i class="pri"></i></div>`,
+    ctOcchio = new IntersectionObserver(L => L.forEach(x => x.target.classList.toggle("vivi", x.isIntersecting))),
+    ctGuarda = q => q.querySelectorAll(".sco").forEach(x => ctOcchio.observe(x));
   const ctUno = c => {
     const via = Date.now() >= c.al,
       link = c.diary ? "#diary/concerti" : /^(https:\/\/|#[a-z])/.test(c.link || "") ? c.link : "",
       ult = new Date(c.al - 36e5 * 12),
       pr = !c.inizio;
-    return `<article class="ctc${via ? " via" : ""}"><p class="ctt">${pr ? "<b>In arrivo</b>" : via ? "Chiuso" : `Ancora <b>${ctManca(c.al - Date.now())}</b>`}</p><h3>${esc(c.titolo)}</h3>${c.premio ? `<p class="ctx"><small>In palio</small>${esc(c.premio)}</p>` : ""}${
+    return `<article class="ctc${via ? " via" : ""}">${via ? "" : `<div class="ctp pag">${ctScena()}</div>`}<p class="ctt">${pr ? "<b>In arrivo</b>" : via ? "Chiuso" : `Ancora <b>${ctManca(c.al - Date.now())}</b>`}</p><h3>${esc(c.titolo)}</h3>${c.premio ? `<p class="ctx"><small>In palio</small>${esc(c.premio)}</p>` : ""}${
       via
         ? `<p>${c.vincitore ? `Ha vinto <b>${esc(c.vincitore)}</b>.` : "Stiamo scegliendo chi vince."}</p>`
         : `${c.testo ? `<p>${esc(c.testo)}</p>` : ""}${(c.come || []).length ? `<ol>${c.come.map(x => `<li>${esc(x)}</li>`).join("")}</ol>` : ""}${link && !pr ? `<a class="btn full" data-ct="${esc(c.titolo)}" href="${esc(link)}"${link[0] === "#" ? "" : ' target="_blank" rel="noopener"'}>${esc(c.tasto || "Partecipa")}</a>` : ""}<p class="ctf">${pr ? `Il giorno del via lo trovi qui. Da lì hai ${c.giorni || 20} giorni.${c.diary ? " Intanto puoi già scrivere la recensione nel Diary." : ""}` : `Si chiude il ${ult.getDate()} ${MESI[ult.getMonth()]} a mezzanotte.`}</p>`
@@ -3984,7 +3998,8 @@
     if (!a) K.dataset.k = "";
     else if (K.dataset.k !== a.id + a.inizio) {
       K.dataset.k = a.id + a.inizio;
-      K.innerHTML = `<div class="ctp"><p><span>${a.tipo === "contest" ? "Contest" : "Giveaway"}</span><em></em></p><h2>${esc(a.titolo)}</h2><i aria-hidden="true"></i></div><div class="ctd"><p>${esc(a.breve || a.testo || "")}</p>${a.vinci || a.premio ? `<p class="ctx"><small>Cosa vinci</small>${esc(a.vinci || a.premio)}</p>` : ""}<span class="btn full">${a.inizio ? "Partecipa" : "Come funziona"}</span></div>`;
+      K.innerHTML = `<div class="ctp"><p><span>${a.tipo === "contest" ? "Contest" : "Giveaway"}</span><em></em></p><h2>${esc(a.titolo)}</h2>${ctScena()}</div><div class="ctd"><p>${esc(a.breve || a.testo || "")}</p>${a.vinci || a.premio ? `<p class="ctx"><small>Cosa vinci</small>${esc(a.vinci || a.premio)}</p>` : ""}<span class="btn full">${a.inizio ? "Partecipa" : "Come funziona"}</span></div>`;
+      ctGuarda(K);
     }
     if (a) K.querySelector("em").textContent = a.inizio ? "Ancora " + ctManca(a.al - o).replace(/ e .*/, "") : "In arrivo";
     if (k !== ctOra || !$("ctbox").firstChild) {
@@ -3998,6 +4013,7 @@
           return `<section><h2>${n}</h2>${M.some(c => o < c.al) ? "" : `<p class="ctv">${vuoto}</p>`}${M.map(ctUno).join("")}</section>`;
         })
         .join("");
+      ctGuarda($("ctbox"));
     } else
       $("ctbox")
         .querySelectorAll(".ctc:not(.via) .ctt b")
