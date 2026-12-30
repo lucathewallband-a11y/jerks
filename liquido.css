@@ -3,6 +3,15 @@
   position: absolute;
   max-width: none;
   pointer-events: none;
+  /* finché liquido.js non la misura non occupa niente: di suo è 300x150 e su iPhone le file scorrevano in su, con le copertine tagliate a metà */
+  top: 0;
+  left: 0;
+  width: 0;
+  height: 0;
+}
+/* le file scorrono solo di lato, qualunque cosa sporga */
+.liquido :is(.rail, .mor, .t10r, .mgr, .zrail) {
+  overflow-y: hidden;
 }
 #fl {
   position: fixed;
