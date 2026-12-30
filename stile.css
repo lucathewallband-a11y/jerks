@@ -7212,12 +7212,15 @@ nav.tab a[href="#diary"] {
     transition-duration: 0.01ms !important;
   }
 }
-/* Le carte: una famiglia, quattro materiali (cartaH in app.js) */
+/* Le carte: la felpa col cappuccio, quattro materiali (cartaH in app.js) */
 .dc {
-  --ac: #ffd987;
-  --tx: #fff3d6;
-  --mu: #d9b068;
+  --tx: #2a1500;
+  --mu: #5a3608;
+  --et: #ffd987;
   --lu: 255, 196, 96;
+  --sg: url(oro/d/sagoma.webp);
+  --bu: url(oro/d/busto.webp);
+  --bo: url(oro/d/bordo.webp);
   position: relative;
   display: block;
   width: 100%;
@@ -7229,32 +7232,26 @@ nav.tab a[href="#diary"] {
   user-select: none;
 }
 .k-punk {
-  --ac: #ff7dba;
-  --tx: #fff0f7;
-  --mu: #ff9ccb;
+  --tx: #fff;
+  --mu: #ffe3f0;
+  --et: #ff8cc4;
   --lu: 255, 92, 170;
 }
 .k-lava {
-  --ac: #7fd2ff;
-  --tx: #effaff;
-  --mu: #8cc9ee;
+  --tx: #fff;
+  --mu: #e2f4ff;
+  --et: #86d5ff;
   --lu: 110, 205, 255;
 }
-/* la sola col piede chiaro: gialla sotto, scritte nere */
+/* la punta dall'altra parte, come lei */
 .k-cur {
-  --ac: #2a1700;
   --tx: #170c00;
-  --mu: #5e3a00;
+  --mu: #573700;
+  --et: #ffc62e;
   --lu: 255, 190, 40;
-}
-.dc.k-cur .n {
-  text-shadow: none;
-}
-.dc.k-cur .q::before {
-  background: linear-gradient(90deg, transparent, #2a1700 25% 75%, transparent);
-}
-.dc.k-cur .r2.go svg {
-  fill: #ffc21a;
+  --sg: url(oro/d/sagoma-c.webp);
+  --bu: url(oro/d/busto-c.webp);
+  --bo: url(oro/d/bordo-c.webp);
 }
 .dc > * {
   position: absolute;
@@ -7266,17 +7263,18 @@ nav.tab a[href="#diary"] {
   height: 100%;
   pointer-events: none;
 }
-.dc .t {
+.dc .t,
+.dc .r2 {
   inset: 0;
   overflow: hidden;
-  -webkit-mask: url(oro/d/busto.webp) 0 0/100% 100%;
-  mask: url(oro/d/busto.webp) 0 0/100% 100%;
+  -webkit-mask: var(--bu) 0 0/100% 100%;
+  mask: var(--bu) 0 0/100% 100%;
 }
 /* un'ombra larga dietro alla persona, così si stacca da qualunque fondo */
 .dc .t::before {
   content: "";
   position: absolute;
-  inset: 14cqw 0 20cqw;
+  inset: 14cqw 0 50cqw;
   background: radial-gradient(44% 50% at 52% 56%, rgba(0, 0, 0, 0.5), transparent);
 }
 .dc .r {
@@ -7291,7 +7289,7 @@ nav.tab a[href="#diary"] {
   display: block;
   filter: contrast(1.06) saturate(1.08);
 }
-/* la luce della carta addosso alla persona */
+/* la luce del cappuccio addosso alla persona */
 .dc .r::after {
   content: "";
   position: absolute;
@@ -7299,21 +7297,14 @@ nav.tab a[href="#diary"] {
   background: linear-gradient(97deg, rgba(var(--lu), 0.75) 18%, rgba(var(--lu), 0) 42%, rgba(var(--lu), 0) 58%, rgba(var(--lu), 0.95) 84%);
   mix-blend-mode: soft-light;
 }
-/* foto intera (gruppi, loghi, persone lontane): dentro una goccia col suo filo di metallo */
-.dc .r2 {
-  left: 13cqw;
-  width: 74cqw;
-  top: 15cqw;
-  height: 82cqw;
-  filter: drop-shadow(0 0 0.7cqw var(--ac)) drop-shadow(0 1.5cqw 3cqw rgba(0, 0, 0, 0.55));
-}
+/* foto intera (gruppi, loghi, persone lontane): riempie il cappuccio */
 .dc .r2 > div {
-  position: relative;
-  width: 100%;
-  height: 100%;
+  position: absolute;
+  left: 9cqw;
+  width: 82cqw;
+  top: 16cqw;
+  height: 78cqw;
   overflow: hidden;
-  -webkit-mask: url(oro/d/goccia.svg) 50%/100% 100%;
-  mask: url(oro/d/goccia.svg) 50%/100% 100%;
 }
 .dc .r2 img {
   position: absolute;
@@ -7322,80 +7313,74 @@ nav.tab a[href="#diary"] {
   height: 100%;
   object-fit: cover;
 }
-.dc .r2.go {
-  display: grid;
-  place-items: center;
-}
 .dc .r2.go svg {
-  width: 44cqw;
-  fill: var(--ac);
+  position: absolute;
+  left: 31cqw;
+  top: 26cqw;
+  width: 38cqw;
+  fill: var(--et);
 }
+/* l'etichetta cucita in fondo alla felpa */
 .dc .v {
-  left: 9.5cqw;
-  top: 21cqw;
-  filter: drop-shadow(0 0.3cqw 0.8cqw rgba(0, 0, 0, 0.9));
+  left: 50%;
+  top: 134.5cqw;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 1.4cqw;
+  height: 7cqw;
+  padding: 0 3cqw 0 2.4cqw;
+  border-radius: 1.1cqw;
+  background: #0b0b0b;
+  box-shadow: 0 0.5cqw 1.2cqw rgba(0, 0, 0, 0.45);
 }
 .dc .v svg {
   display: block;
-  width: 10cqw;
-  margin: 0 auto;
-  fill: #fff;
+  width: 3.4cqw;
+  fill: var(--et);
 }
 .dc .v small {
-  display: block;
-  margin-top: 1.4cqw;
-  font-size: 4.3cqw;
-  font-stretch: 75%;
+  font-size: 4.1cqw;
+  font-stretch: 80%;
   font-weight: 850;
-  letter-spacing: 0.03em;
+  letter-spacing: 0.05em;
   line-height: 1;
   color: #fff;
 }
 .dc .n {
-  left: 7cqw;
-  right: 7cqw;
-  top: 94.5cqw;
+  left: 11cqw;
+  right: 11cqw;
+  top: 98.5cqw;
   font-weight: 850;
   font-stretch: var(--s, 92%);
   font-size: var(--z);
-  line-height: 15cqw; /* niente flex qui: con le misure in cqw Safari centra il nome su una larghezza zero e lo taglia */
+  line-height: 14cqw; /* niente flex qui: con le misure in cqw Safari centra il nome su una larghezza zero e lo taglia */
   letter-spacing: -0.015em;
   white-space: nowrap;
   text-transform: uppercase;
-  text-shadow: 0 0.4cqw 2cqw rgba(0, 0, 0, 0.75);
 }
 .dc .q {
-  left: 11cqw;
-  right: 11cqw;
-  top: 110.5cqw;
+  left: 14cqw;
+  right: 14cqw;
+  top: 112.5cqw;
   display: flex;
-}
-.dc .q::before {
-  content: "";
-  position: absolute;
-  left: 0;
-  right: 0;
-  top: 0;
-  height: 0.35cqw;
-  background: linear-gradient(90deg, transparent, var(--ac) 25%, #fff 50%, var(--ac) 75%, transparent);
 }
 .dc .q span {
   flex: 1;
-  padding-top: 3.4cqw;
   white-space: nowrap;
 }
 .dc .q b {
   display: block;
   font-weight: 800;
   font-stretch: 80%;
-  font-size: 8cqw;
+  font-size: 7.6cqw;
   line-height: 1;
 }
 .dc .q i {
   display: block;
-  margin-top: 1.1cqw;
+  margin-top: 0.7cqw;
   font-style: normal;
-  font-weight: 650;
+  font-weight: 700;
   font-size: 3.7cqw;
   line-height: 1;
   color: var(--mu);
@@ -7403,48 +7388,39 @@ nav.tab a[href="#diary"] {
 .dc .p {
   left: 13cqw;
   right: 13cqw;
-  top: 129.5cqw;
+  top: 127.3cqw;
   font-size: 4.3cqw;
-  font-weight: 650;
-  color: var(--ac);
+  font-weight: 750;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  line-height: 1.25;
+  line-height: 1.3;
 }
-/* il fatto della Curiosity merita due righe */
-.dc.k-cur .q + .p {
-  top: 128cqw;
-  font-size: 4.2cqw;
-  font-weight: 750;
-  line-height: 1.12;
+.dc .n + .p {
+  top: 114cqw;
+  font-size: 5.6cqw;
   white-space: normal;
   display: -webkit-box;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
 }
-.dc.k-cur .n + .p {
-  top: 113cqw;
-  font-size: 5.6cqw;
-  white-space: normal;
-}
-/* foglia olografica sul bordo */
+/* riflesso arcobaleno leggero sulla felpa, si muove col dito */
 .dc .h {
   inset: 0;
   pointer-events: none;
-  -webkit-mask: url(oro/d/bordo.webp) 0 0/100% 100%;
-  mask: url(oro/d/bordo.webp) 0 0/100% 100%;
+  -webkit-mask: var(--bo) 0 0/100% 100%;
+  mask: var(--bo) 0 0/100% 100%;
   background: linear-gradient(118deg, #ff6fb0, #ffc27a 14%, #ffe9c0 24%, #6fbcff 38%, #a47dff 52%, #ff6fb0 64%, #ffc27a 76%, #8fd8ff 88%, #a47dff)
     var(--hx, 30%) var(--hy, 30%) / 260% 260%;
-  mix-blend-mode: color-dodge;
-  opacity: 0.2;
+  mix-blend-mode: soft-light;
+  opacity: 0.22;
 }
 .dc .l {
   inset: 0;
   pointer-events: none;
   overflow: hidden;
-  -webkit-mask: url(oro/d/sagoma.webp) 0 0/100% 100%;
-  mask: url(oro/d/sagoma.webp) 0 0/100% 100%;
+  -webkit-mask: var(--sg) 0 0/100% 100%;
+  mask: var(--sg) 0 0/100% 100%;
   mix-blend-mode: screen;
 }
 .dc .l::before {
@@ -7465,12 +7441,16 @@ nav.tab a[href="#diary"] {
     transform: translateX(60%);
   }
 }
-/* ancora da vincere: la stessa carta a luci spente, con la sagoma nera */
+/* ancora da vincere: la felpa a luci spente, nel cappuccio solo la sagoma */
 .dc.co :is(.f, .d) {
-  filter: grayscale(0.55) brightness(0.36);
+  filter: grayscale(0.5) brightness(0.34);
 }
 .dc.sg :is(.f, .d) {
-  filter: brightness(0.6);
+  filter: brightness(0.62);
+}
+.dc:is(.co, .sg) {
+  --tx: #fff;
+  --mu: #eee;
 }
 .dc:is(.co, .sg) .r {
   background: #050505;
@@ -7483,19 +7463,8 @@ nav.tab a[href="#diary"] {
 .dc:is(.co, .sg) .r2.go svg {
   fill: #050505;
 }
-.dc:is(.co, .sg) .r2 {
-  filter: none;
-}
-.k-cur:is(.co, .sg) {
-  --tx: #fff2cc;
-  --ac: #ffd35a;
-}
 .dc.co :is(.n, .v) {
   opacity: 0.55;
-}
-.dc.sg .p {
-  top: 113cqw;
-  font-size: 5.6cqw;
 }
 #oro .h {
   opacity: 0.62;
@@ -7519,6 +7488,10 @@ nav.tab a[href="#diary"] {
   -webkit-mask: url(oro/d/alone.webp) 0 0/100% 100%;
   mask: url(oro/d/alone.webp) 0 0/100% 100%;
   animation: oal 5s ease-in-out infinite alternate;
+}
+#oro.cu .al {
+  -webkit-mask-image: url(oro/d/alone-c.webp);
+  mask-image: url(oro/d/alone-c.webp);
 }
 @keyframes oal {
   from {
