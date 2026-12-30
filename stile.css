@@ -9560,7 +9560,7 @@ button.prp::after {
   position: relative;
   isolation: isolate;
   overflow: hidden;
-  padding: 60px 18px 286px;
+  padding: 18px 18px 20px;
   background:
     conic-gradient(from 151deg at 12% -12%, transparent 0 1deg, rgba(255, 79, 154, 0.62) 9deg 15deg, transparent 25deg),
     conic-gradient(from 184deg at 88% -12%, transparent 0 1deg, rgba(255, 79, 154, 0.62) 10deg 16deg, transparent 25deg),
@@ -9571,14 +9571,13 @@ button.prp::after {
 .ctp p {
   display: flex;
   align-items: center;
-  justify-content: space-between;
   gap: 10px;
   margin: 0;
   font-size: 15px;
   font-weight: 750;
 }
 .ctp p span {
-  padding: 6px 13px;
+  padding: 4px 11px;
   border-radius: 99px;
   background: #ff4f9a;
   color: #14060d;
@@ -9588,14 +9587,20 @@ button.prp::after {
   font-style: normal;
 }
 .ctp h2 {
-  margin: 18px 0 0;
-  font-size: clamp(56px, 18.5vw, 84px);
+  margin: 14px 0 0;
+  font-size: 27px;
   font-weight: 900;
   font-stretch: 112%;
-  line-height: 0.86;
-  letter-spacing: -2.5px;
-  text-align: center;
-  text-wrap: balance;
+  line-height: 1;
+  letter-spacing: -0.6px;
+}
+.ctp .ctq {
+  display: block;
+  max-width: 47%;
+  margin: 7px 0 0;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.3;
 }
 /* loro due in mezzo alla folla: strati della stessa scena, dal fondo alla prima fila */
 .sco {
@@ -9626,9 +9631,48 @@ button.prp::after {
   width: 100%;
   height: 100%;
 }
-@media (min-width: 800px) {
+/* in Home la scena sta a destra e la scritta a sinistra, sul buio */
+.ctk .sco div {
+  left: auto;
+  right: -100px;
+  bottom: -10px;
+  width: 416px;
+  translate: none;
+}
+.ctk .sco .luci {
+  display: none;
+}
+.ctk .sco::after {
+  background: linear-gradient(90deg, #14060d 34%, rgba(20, 6, 13, 0.6) 48%, transparent 62%);
+}
+@media (max-width: 359px) {
+  .ctp h2 {
+    font-size: 23px;
+  }
   .ctk .sco div {
-    bottom: -34px;
+    right: -92px;
+    width: 350px;
+  }
+}
+@media (min-width: 800px) {
+  .ctp h2 {
+    font-size: 36px;
+  }
+  .ctp .ctq {
+    font-size: 18px;
+  }
+  .ctk .ctp {
+    padding: 30px 34px 32px;
+  }
+  .ctk .sco div {
+    right: 2%;
+    width: 600px;
+    bottom: -40px;
+    -webkit-mask-image: linear-gradient(90deg, transparent, #000 26% 76%, transparent);
+    mask-image: linear-gradient(90deg, transparent, #000 26% 76%, transparent);
+  }
+  .ctk .sco::after {
+    background: none;
   }
 }
 /* la nebbia del palco: i fari passano anche davanti a loro, e in basso si va al buio */
@@ -9693,16 +9737,6 @@ button.prp::after {
   padding: 0;
   border-radius: 20px;
 }
-.ctd {
-  padding: 10px 20px 20px;
-}
-.ctd p {
-  margin: 0 0 14px;
-  font-size: 20px;
-  font-weight: 700;
-  line-height: 1.25;
-}
-.ctd .ctq,
 .ctc .ctq {
   margin: 0 0 6px;
   font-size: 27px;
@@ -9719,31 +9753,6 @@ button.prp::after {
 .ctc h3:has(+ .ctq) {
   margin: 0 0 8px;
   font-size: 17px;
-}
-.ctd .cts2 {
-  margin-bottom: 16px;
-  color: var(--mut);
-  font-size: 16px;
-  font-weight: 500;
-}
-.ctd .ctx {
-  font-size: 17px;
-}
-.ctd small {
-  color: #ff8fbd;
-}
-@media (min-width: 800px) {
-  .ctk {
-    display: grid;
-    grid-template-columns: 1.5fr 1fr;
-  }
-  .ctp h2 {
-    font-size: clamp(76px, 8vw, 104px);
-  }
-  .ctd {
-    align-self: center;
-    padding: 28px 34px;
-  }
 }
 /* Il contest dentro al racconto del concerto */
 .krq {
