@@ -619,6 +619,13 @@ main .mo {
   #dpb {
     --navh: 58px;
   }
+  /* la finestra dell'assistente: qui sotto non c'è la barra, il buio arriva in fondo */
+  .dock #gc::before {
+    inset: 0;
+  }
+  .dock #gcf {
+    bottom: 28px;
+  }
   /* il Diary resta una colonna */
   .dv .wrap {
     max-width: 1240px;
