@@ -288,10 +288,10 @@
       }, r.tac);
   };
   /* le opzioni sono schizzi del suo colore (Luca, 30 dic 2026: "invece dell'interfaccia in quadrati, a gocce"; poi "schizzo più che goccia, stile nostro"): escono da lui e, toccate, scoppiano */
-  /* ...e la scritta è dipinta a pennello (Luca, 30 dic 2026): ogni riga riempie la macchia, ogni lettera sta un po' storta per conto suo, sempre allo stesso modo */
+  /* la scritta, a righe che riempiono la macchia. Con la scheda grafica la disegna lo shader (scritta()), questa è la riserva */
   const dipinta = t => {
-    let k = t.length;
     return t
+      .toUpperCase()
       .split(" ")
       .reduce((L, p) => {
         const u = L[L.length - 1];
@@ -299,15 +299,7 @@
         else L.push(p);
         return L;
       }, [])
-      .map(
-        x =>
-          `<i>${[...x]
-            .map(l => {
-              const h = Math.sin(++k * 12.9898) * 43758.5;
-              return l === " " ? `<b>&nbsp;</b>` : `<b style="transform:translateY(${(Math.sin(k * 2.1) * 4).toFixed(1)}%) rotate(${((h - Math.floor(h)) * 14 - 7).toFixed(1)}deg)">${esc(l)}</b>`;
-            })
-            .join("")}</i>`
-      )
+      .map(x => `<i>${esc(x).replace(/ /g, "&nbsp;")}</i>`)
       .join(" ");
   };
   /* le righe corte vengono grandi, quelle lunghe si allungano in alto; tutte insieme stanno nel cuore della macchia */
@@ -315,7 +307,7 @@
   const misura = c => {
     if (!penna) return;
     c.querySelectorAll("em").forEach(s => {
-      penna.font = '100px "DRP Vernice", Archivo, sans-serif';
+      penna.font = '100px "DRP Schizzi", Archivo, sans-serif';
       const I = [...s.querySelectorAll("i")],
         F = I.map(i => /* una riga sola sta nel punto più largo */ Math.min(24, (I.length > 1 ? 5800 : 6800) / Math.max(1, penna.measureText(i.textContent).width))),
         A = F.map(f => Math.min(1.5, Math.max(1, 21 / f))),
@@ -326,7 +318,7 @@
       });
     });
   };
-  document.fonts && document.fonts.load('20px "DRP Vernice"').then(() => q("#gcc") && misura(q("#gcc")), () => {});
+  document.fonts && document.fonts.load('20px "DRP Schizzi"').then(() => q("#gcc") && misura(q("#gcc")), () => {});
   const OPZ = n => {
     let p = "";
     for (let i = 0; i < 11; i++) {
@@ -341,22 +333,156 @@
   /* ...e sono di liquido vero, in WebGL: partono da lui (o dalla goccia appena toccata) come una goccia sola, si staccano, tremano, scappano dal dito.
      Se il telefono non regge restano le gocce disegnate, con la stessa uscita. */
   const VS = "attribute vec2 a;void main(){gl_Position=vec4(a,0.,1.);}";
-  const FS = `precision highp float;uniform vec2 R;uniform float D,T,K;uniform vec3 C;uniform vec4 P[8];uniform vec2 V[8];uniform vec3 S[5];uniform float A[8];
+  /* vernice vera, spessa (Luca, 30 dic 2026: "alza la qualità", "i contorni sono fatti malissimo", "un po' di tridimensionalità").
+     Lo schizzo: bracci tutti diversi che escono morbidi dalla macchia e si assottigliano, gocce schizzate via, bordo alto con la sua ombra, luci da studio.
+     La scritta è vernice anche lei: lettere nere lucide su una colata bianca, in rilievo. Arriva già pronta in X: distanza dal bordo e verso della pendenza (scritte()). */
+  const FS = `precision highp float;uniform vec2 R;uniform float D,T,K;uniform vec3 C;uniform vec4 P[8];uniform vec2 V[8];uniform vec3 S[5];uniform float A[8];uniform sampler2D X;
 float unisci(float a,float b,float k){float h=max(k-abs(a-b),0.)/k;return min(a,b)-h*h*k*.25;}
 float caso(float n){return fract(sin(n*12.9898)*43758.5453);}
-/* uno schizzo: la macchia, i bracci storti con la punta tonda, qualche goccia che si è staccata. e = quanto è spiaccicato; in basso cola */
-float schizzo(vec2 q,float r,float w,float e){float d=length(q)-r*(1.+.05*sin(atan(q.y,q.x)*2.+w*3.));if(e<.02)return d;float n=11.,u=6.28318/n,s=floor(atan(q.y,q.x)/u+.5);
-for(int i=-1;i<2;i++){float k=mod(s+float(i)+n,n),h=caso(k+w*7.1),h2=caso(k*3.7+w*2.3),a=(k+(h2-.5)*.55)*u;vec2 v=vec2(cos(a),sin(a));float giu=smoothstep(.75,1.,v.y);
-float L=r*(1.04+.42*h*h+giu*.16)*e,b=r*(.055+.075*h2),t=clamp(dot(q,v),0.,L);float m=length(q-v*t)-b*mix(1.7,.75,t/L);m=min(m,length(q-v*L)-b*1.35);d=unisci(d,m,r*.2);
-if(h2>.52)d=min(d,length(q-v*(L+r*(.2+.12*h)*e))-b*.85*e);}return d;}
-float campo(vec2 p){float d=1e4;for(int i=0;i<8;i++){vec4 g=P[i];if(g.z<1.)continue;vec2 q=p-g.xy,v=V[i];float l=length(v);if(l>.01){vec2 u=v/l;q-=u*dot(q,u)*(1.-1./(1.+l));q*=1.+l*.35;}
+vec2 piega(vec2 q,vec2 v){float l=length(v);if(l>.01){vec2 u=v/l;q-=u*dot(q,u)*(1.-1./(1.+l));q*=1.+l*.35;}return q;}
+/* e = quanto è spiaccicato; in basso cola */
+float schizzo(vec2 q,float r,float w,float e){float l=length(q);if(l>r*2.1)return l-r*1.85;float g=atan(q.y,q.x);
+float d=l-r*(1.+e*(.045*sin(g*2.+w*3.)+.03*sin(g*3.-w*5.)+.018*sin(g*7.+w)));if(e<.02)return d;float n=13.,u=6.28318/n,s=floor(g/u+.5);
+for(int i=-1;i<2;i++){float k=mod(s+float(i)+n,n),h=caso(k+w*7.1),j=caso(k*3.7+w*2.3),m=caso(k*1.9+w*4.7),a=(k+(j-.5)*.8)*u;vec2 v=vec2(cos(a),sin(a)),o=vec2(-v.y,v.x);
+float giu=smoothstep(.6,1.,v.y),L=r*(1.05+.1*m+.42*h*h*h+giu*(.08+.2*j))*e,x=dot(q,v),y=dot(q,o);y-=r*.1*(m-.5)*smoothstep(.7,1.4,x/r);
+float t=clamp(x/L,0.,1.),z=smoothstep(.62,1.,t),b=r*mix(.17+.07*j,.02+.05*m*m,pow(z,.6))+r*(.02+.045*j*h)*smoothstep(.86,1.,t);
+float c=length(vec2(x-clamp(x,0.,L),y))-b;d=unisci(d,c,r*.13);
+if(j>.45){float f=r*(.028+.05*m*j)*e,F=L+r*(.13+.2*m)*e;d=min(d,length(vec2((x-F)*mix(.62,1.,j),y+r*.05*(h-.5)))-f);}
+if(m>.7)d=min(d,length(vec2((x-L-r*.42*e)*.8,y-r*.06))-r*.022*e);}
+return d;}
+float campo(vec2 p){float d=1e4;for(int i=0;i<8;i++){vec4 g=P[i];if(g.z<1.)continue;vec2 q=piega(p-g.xy,V[i]);
 q*=1.+.012*sin(T*1.7+g.w);d=unisci(d,schizzo(q,g.z,g.w,A[i]),K);}
 for(int i=0;i<5;i++){if(S[i].z>.5)d=unisci(d,length(p-S[i].xy)-S[i].z,min(K,9.));}return d;}
-void main(){vec2 p=vec2(gl_FragCoord.x,R.y-gl_FragCoord.y)/D;float d=campo(p);if(d>1.5){gl_FragColor=vec4(0.);return;}
-vec2 g=vec2(campo(p+vec2(1.,0.))-d,campo(p+vec2(0.,1.))-d);float z=clamp(-d/20.,0.,1.),o=1.-z;vec3 N=normalize(vec3(g*o*1.2,.5+z));
-vec3 c=C*(1.+.1*z);c=mix(c,C*.72,o*o*smoothstep(.1,1.,g.y)*.7);
-float s=pow(max(dot(N,normalize(vec3(-.6,-.6,.75))),0.),60.);c+=s*.6;
-float a=smoothstep(1.,-.6,d);gl_FragColor=vec4(min(c,1.)*a,a);}`;
+/* luci da studio riflesse: un pannello in alto a sinistra, una striscia in basso a destra */
+float luci(vec3 n){vec3 r=reflect(vec3(0.,0.,-1.),n);float a=smoothstep(.17,.1,abs(r.x*.8-r.y*.6+.02))*smoothstep(.42,.56,-r.y*.8-r.x*.6)*smoothstep(1.,.86,-r.y*.8-r.x*.6);
+return a*.9+.38*smoothstep(.09,.02,abs(r.x*.6+r.y*.8-.86))*smoothstep(.55,.2,abs(r.x*.8-r.y*.6));}
+void main(){vec2 p=vec2(gl_FragCoord.x,R.y-gl_FragCoord.y)/D;float d=campo(p),px=.75/D,alto=2.6;
+vec3 buio=C*C*.3;vec2 on=vec2(0.);
+vec3 c=buio*.62;float al=1.;if(d>px)al=smoothstep(px,-px,campo(p-vec2(0.,alto)));else{
+vec2 g=vec2(0.),k2=vec2(1.7,0.);if(d>-11.)g=vec2(campo(p+k2)-campo(p-k2),campo(p+k2.yx)-campo(p-k2.yx))/3.4;
+float s=clamp(-d/9.,0.,1.),h=sqrt(s*(2.-s)),o=(1.-s)/max(h,.22);
+on=vec2(sin(p.y*.085+T*.9+sin(p.x*.05)*2.),sin(p.x*.075-T*.7+sin(p.y*.06)*2.))*.07*s;
+vec3 N=normalize(vec3(g*o*.8+on,1.));
+float lu=dot(N,normalize(vec3(-.45,-.62,.64)));
+c=mix(buio,C,smoothstep(-.15,.78,lu));c+=C*.16*smoothstep(.6,1.,lu);
+c+=(C*.5+.5)*luci(N)*.85;c+=C*pow(1.-N.z,3.)*.35*smoothstep(0.,.5,N.y);c=mix(buio*.62,min(c,1.),smoothstep(px,-px,d));}
+for(int i=0;i<8;i++){vec4 G=P[i];if(G.z<9.||A[i]<.35)continue;vec2 q=piega(p-G.xy,V[i])/G.z;q=vec2(q.x*.9925-q.y*-.1219,q.x*-.1219*-1.+q.y*.9925);if(max(abs(q.x),abs(q.y))>.99)continue;
+float vi=smoothstep(.45,.85,A[i]);q/=mix(.55,1.,vi);
+float ci=float(i),ri=floor(ci/4.);vec2 ba=vec2((ci-ri*4.)*.25,ri*.5),sc=vec2(.125,.25);
+#define TX(v) texture2D(X,ba+(clamp(v,-.985,.985)+1.)*sc)
+vec4 t=TX(q);float e=(t.r-.5)*.7,w=.062,pt=px/G.z;vec2 gt=t.gb*2.-1.;
+float om=(TX(q-vec2(.035,.085)).r-.5)*.7-w;c*=1.-.5*smoothstep(.05,-.03,om)*vi;
+float fi=(TX(q-vec2(0.,.05)).r-.5)*.7-w;float cf=smoothstep(pt,-pt,fi)*vi;c=mix(c,mix(vec3(.5),C,.35)*.62,cf);al=max(al,cf);
+float ew=e-w,k=clamp(-ew/.04,0.,1.);vec3 M=normalize(vec3(gt*(1.-k)*1.3,1.));
+vec3 bi=vec3(.98)*mix(.7,1.,smoothstep(.1,.72,dot(M,vec3(-.45,-.62,.64))));cf=smoothstep(pt,-pt,ew)*vi;c=mix(c,bi,cf);al=max(al,cf);
+k=clamp(-e/.075,0.,1.);float hk=sqrt(k*(2.-k));M=normalize(vec3(gt*(1.-k)*1.15+on*.6,.55+hk*.5));
+vec3 ne=mix(vec3(.012,.03,.022),buio*.55,.5*smoothstep(.1,.9,dot(M,vec3(-.45,-.62,.64))));
+ne+=vec3(.9,1.,.95)*pow(max(dot(M,normalize(vec3(-.42,-.6,.72))),0.),26.)*1.1*smoothstep(0.,.5,k)*(1.-.6*smoothstep(.7,1.,k));ne+=C*.35*smoothstep(.45,.9,M.y)*(1.-k);
+c=mix(c,ne,smoothstep(pt,-pt,e)*vi);}
+gl_FragColor=vec4(min(c,1.)*al,al);}`;
+  /* le scritte per lo shader: righe che riempiono la macchia, più alte al centro come una bombatura; poi la distanza dal bordo, calcolata punto per punto */
+  const LSC = 256,
+    fatte = {};
+  const scritta = b => {
+    const I = [...b.querySelectorAll("em:last-child i")].map(i => i.textContent.replace(/\u00a0/g, " ").toUpperCase()),
+      y = I.join("|");
+    if (fatte[y]) return fatte[y];
+    const n = LSC,
+      a = document.createElement("canvas"),
+      z = document.createElement("canvas");
+    a.width = a.height = z.width = z.height = n;
+    const x = a.getContext("2d"),
+      v = z.getContext("2d", { willReadFrequently: true });
+    x.font = '100px "DRP Schizzi", Archivo, sans-serif';
+    x.textBaseline = "alphabetic";
+    x.fillStyle = "#fff";
+    const M = I.map(t => x.measureText(t)),
+      alte = 72 /* altezza delle maiuscole a 100px, corretta sotto */,
+      cap = x.measureText("H").actualBoundingBoxAscent || alte,
+      nr = I.length,
+      largo = nr > 2 ? [0.62, 0.72, 0.62, 0.52] : nr > 1 ? [0.68, 0.7] : [0.84],
+      gap = 0.055 * n;
+    let H = M.map((m, i) => {
+      const lw = (largo[i] || 0.7) * n,
+        k = Math.min(lw / m.width, (0.4 * n) / cap);
+      return { k, h: Math.max(cap * k, Math.min((nr > 1 ? 0.26 : 0.3) * n, cap * k * (nr > 1 ? 1.6 : 1.9))) };
+    });
+    const tot = H.reduce((t, h) => t + h.h, 0) + gap * (nr - 1),
+      st = Math.min(1, (0.62 * n) / tot);
+    let cy = (n - tot * st) / 2;
+    I.forEach((t, i) => {
+      const h = H[i];
+      x.setTransform(h.k * Math.min(1, st * 1.15), 0, 0, (h.h / cap) * st, n / 2, cy + h.h * st);
+      x.fillText(t, -M[i].width / 2, 0);
+      cy += (h.h + gap) * st;
+    });
+    for (let i = 0; i < n; i++) {
+      const u = (i / n) * 2 - 1,
+        k = 1.1 - 0.42 * u * u;
+      v.drawImage(a, i, 0, 1, n, i, (n - n * k) / 2, 1, n * k);
+    }
+    /* distanza esatta (Felzenszwalb), con i bordi sfumati per non avere scalini */
+    const px = v.getImageData(0, 0, n, n).data,
+      edt = fuori => {
+        const g = new Float32Array(n * n),
+          f = new Float32Array(n),
+          V = new Int16Array(n),
+          Z = new Float32Array(n + 1);
+        for (let i = 0; i < n * n; i++) {
+          const q = px[i * 4 + 3] / 255,
+            w = fuori ? q : 1 - q;
+          g[i] = w >= 0.99 ? 0 : w <= 0.01 ? 1e8 : Math.max(0, 0.5 - w) ** 2;
+        }
+        const riga = (o, s) => {
+          for (let i = 0; i < n; i++) f[i] = g[o + i * s];
+          let k = 0;
+          V[0] = 0;
+          Z[0] = -1e9;
+          Z[1] = 1e9;
+          for (let i = 1; i < n; i++) {
+            let c;
+            while ((c = (f[i] + i * i - f[V[k]] - V[k] * V[k]) / (2 * (i - V[k]))) <= Z[k]) k--;
+            V[++k] = i;
+            Z[k] = c;
+            Z[k + 1] = 1e9;
+          }
+          k = 0;
+          for (let i = 0; i < n; i++) {
+            while (Z[k + 1] < i) k++;
+            g[o + i * s] = (i - V[k]) ** 2 + f[V[k]];
+          }
+        };
+        for (let i = 0; i < n; i++) riga(i, n);
+        for (let i = 0; i < n; i++) riga(i * n, 1);
+        return g;
+      },
+      fu = edt(true),
+      de = edt(false);
+    let d = new Float32Array(n * n);
+    for (let i = 0; i < d.length; i++) d[i] = ((Math.sqrt(fu[i]) - Math.sqrt(de[i])) * 2) / n;
+    const liscia = (d, giri) => {
+      for (let g = 0; g < giri; g++) {
+        const s = g % 2 ? n : 1,
+          e = d.slice();
+        for (let i = 2 * s; i < d.length - 2 * s; i++) e[i] = (d[i] * 2 + d[i - s] + d[i + s] + (d[i - 2 * s] + d[i + 2 * s]) * 0.5) / 5;
+        d = e;
+      }
+      return d;
+    };
+    d = liscia(d, 4);
+    const m = liscia(d, 4),
+      T = new Uint8Array(n * n * 4),
+      B = k => Math.max(0, Math.min(255, Math.round(k)));
+    for (let i = 0; i < d.length; i++) {
+      const gx = ((m[i + 1] ?? 0) - (m[i - 1] ?? 0)) * (n / 4),
+        gy = ((m[i + n] ?? 0) - (m[i - n] ?? 0)) * (n / 4);
+      T[i * 4] = B(127.5 + (d[i] / 0.7) * 255);
+      T[i * 4 + 1] = B(127.5 + gx * 127);
+      T[i * 4 + 2] = B(127.5 + gy * 127);
+      T[i * 4 + 3] = 255;
+    }
+    return (fatte[y] = T);
+  };
   let liq = null,
     natoDa = null;
   const liquida = L => {
@@ -392,6 +518,10 @@ float a=smoothstep(1.,-.6,d);gl_FragColor=vec4(min(c,1.)*a,a);}`;
           liq = false;
         });
         liq = { c, w, u: n => w.getUniformLocation(k, n) };
+        w.bindTexture(w.TEXTURE_2D, w.createTexture());
+        for (const f of [w.TEXTURE_WRAP_S, w.TEXTURE_WRAP_T]) w.texParameteri(w.TEXTURE_2D, f, w.CLAMP_TO_EDGE);
+        for (const f of [w.TEXTURE_MIN_FILTER, w.TEXTURE_MAG_FILTER]) w.texParameteri(w.TEXTURE_2D, f, w.LINEAR);
+        w.texImage2D(w.TEXTURE_2D, 0, w.RGBA, LSC * 4, LSC * 2, 0, w.RGBA, w.UNSIGNED_BYTE, null);
         ["R", "D", "T", "K", "C", "P", "V", "S", "A"].forEach(n => (liq[n] = liq.u(n)));
       } catch (_) {
         liq = false;
@@ -412,6 +542,10 @@ float a=smoothstep(1.,-.6,d);gl_FragColor=vec4(min(c,1.)*a,a);}`;
       S = new Float32Array(15),
       A = new Float32Array(8);
     natoDa = null;
+    /* il carattere può arrivare un attimo dopo: allora si rifanno */
+    const scrivi = () => giro === liq.giro && L.forEach((b, i) => w.texSubImage2D(w.TEXTURE_2D, 0, (i % 4) * LSC, (i >> 2) * LSC, LSC, LSC, w.RGBA, w.UNSIGNED_BYTE, scritta(b)));
+    if (!document.fonts || document.fonts.check('20px "DRP Schizzi"')) scrivi();
+    else document.fonts.load('20px "DRP Schizzi"').then(scrivi, scrivi);
     G.classList.add("gl");
     f.prepend(c);
     const tocca = e => {
@@ -422,6 +556,7 @@ float a=smoothstep(1.,-.6,d);gl_FragColor=vec4(min(c,1.)*a,a);}`;
     f.onpointerleave = f.onpointerup = f.onpointercancel = () => (dito.x = -999);
     let ult = n0,
       conta = 0,
+      da45 = n0,
       lar = 0,
       alt = 0;
     const passo = ora => {
@@ -434,7 +569,7 @@ float a=smoothstep(1.,-.6,d);gl_FragColor=vec4(min(c,1.)*a,a);}`;
         y0 = K.top - 46,
         W = Math.min(innerWidth, F.right + 14) - x0,
         H = Math.max(d.top + 26, K.bottom + 10) - y0,
-        D = Math.min(liq.lento ? 1 : 1.75, devicePixelRatio || 1),
+        D = Math.min([2.5, 1.75, 1.25][liq.lento || 0], devicePixelRatio || 1),
         T = Math.max(0, ora - n0) / 1000;
       if (Math.abs(W - lar) > 1 || Math.abs(H - alt) > 1) {
         lar = W;
@@ -449,9 +584,13 @@ float a=smoothstep(1.,-.6,d);gl_FragColor=vec4(min(c,1.)*a,a);}`;
       c.style.top = y0 - F.top + "px";
       /* molle: passi corti e uguali, così non esplodono se il telefono rallenta */
       /* telefono in affanno: meno punti, stessa scena */
-      if (!liq.lento && ++conta === 45 && T > 1.4) {
-        liq.lento = 1;
-        lar = 0;
+      if (++conta === 45) {
+        if (ora - da45 > 1900 && (liq.lento || 0) < 2) {
+          liq.lento = (liq.lento || 0) + 1;
+          lar = 0;
+        }
+        conta = 0;
+        da45 = ora;
       }
       let dt = Math.max(0, Math.min(0.05, (ora - ult) / 1000));
       ult = ora;
@@ -462,7 +601,7 @@ float a=smoothstep(1.,-.6,d);gl_FragColor=vec4(min(c,1.)*a,a);}`;
         const r = o.b.getBoundingClientRect(),
           tx = r.left + r.width / 2,
           ty = r.top + r.height / 2,
-          R = r.width * 0.385,
+          R = r.width * 0.43,
           via = T > 0.1 + o.i * 0.075;
         for (let k = 0; k < N; k++) {
           const dx = o.x - dito.x,
@@ -488,9 +627,6 @@ float a=smoothstep(1.,-.6,d);gl_FragColor=vec4(min(c,1.)*a,a);}`;
           m = Math.min(0.55, v / 1500) / (v || 1);
         V[o.i * 2] = o.vx * m;
         V[o.i * 2 + 1] = o.vy * m;
-        o.t.style.transform = `translate(${(o.x - tx).toFixed(1)}px,${(o.y - ty).toFixed(1)}px) scale(${Math.min(1.12, o.r / R).toFixed(3)})`;
-        o.t.style.opacity = Math.max(0, Math.min(1, (o.e - 0.4) * 2.5));
-        /* la vernice la spinge: si allarga e trema con la macchia */ o.t.style.transform = `scale(${Math.max(0.3, Math.min(1.06, o.e)).toFixed(3)})`;
       });
       /* goccioline che salgono da lui, si attaccano e si staccano */
       for (let i = 0; i < 5; i++) {
