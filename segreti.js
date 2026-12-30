@@ -14,6 +14,9 @@ window.DRPSEG = (() => {
       e.innerHTML = h;
       return e;
     },
+    /* la Leggendaria piccola: la disegna DRPLEGG; finché non c'è, coperta con la goccia e il nome */
+    GO = '<svg viewBox="4 1 16 22" aria-hidden="true"><path d="M12 1.8c3.6 4.6 7.4 8.6 7.4 13a7.4 7.4 0 0 1-14.8 0c0-4.4 3.8-8.4 7.4-13z"/></svg>',
+    mini = (a, y = U.anno()) => (window.DRPLEGG ? window.DRPLEGG.mini(a, y) : `<i class="uvm">${GO}<b>${a}</b></i>`),
     vibra = v => navigator.vibrate && navigator.vibrate(v),
     clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)),
     attesa = ms => new Promise(f => setTimeout(f, ms)),
@@ -22,10 +25,10 @@ window.DRPSEG = (() => {
     GIALLO = [1, 0.72, 0.05];
   /* n nome, i indizio da coperto, c colore della vernice */
   const S = {
-    cade: { n: "Drop the music", i: "Sotto al nome c'è una frase. Scrivila in Cerca.", c: VERDE },
-    buio: { n: "Al buio", i: "In Cerca trovi tutto. Anche il contrario della luce.", c: [0.36, 0.3, 0.9] },
-    scontro: { n: "Frontale", i: "In Home due si guardano da lontano. Trascinali vicini.", c: VERDE, c2: ARANCIO },
-    fiamme: { n: "Accendini", i: "Ai concerti l'accendino si tiene premuto. Prova sul titolo.", c: [1, 0.3, 0.06] },
+    cade: { n: "Balorda", i: "Sanremo 2025, il pezzo che ha vinto. Scrivi il titolo in Cerca.", c: VERDE },
+    buio: { n: "Al buio", i: "L'oro puro ne ha 24. Togline 6: tanti tocchi, sull'insegna di Trap Zone.", c: [0.36, 0.3, 0.9] },
+    scontro: { n: "Frontale", i: "Juli fa incontrare le voci. In Home due si guardano e basta. Avvicinali.", c: VERDE, c2: ARANCIO },
+    fiamme: { n: "Accendini", i: "Ai concerti, chi arriva Ultimo accende il titolo. Tienilo premuto.", c: [1, 0.3, 0.06] },
     theo: { c: GIALLO },
     calma: { c: GIALLO },
     salta: { c: GIALLO }
@@ -176,7 +179,7 @@ void main(){
     !aperto &&
     !D.body.classList.contains("zapping") &&
     !D.querySelector(".modal.on, .sheet:not([hidden]), #oro:not([hidden]), #cuv:not([hidden]), #drp") &&
-    ![...D.querySelectorAll("iframe")].some(f => {
+    ![...D.querySelectorAll("iframe:not(#mscalda)")].some(f => {
       const r = f.getBoundingClientRect();
       return r.width > 40 && r.height > 40 && r.bottom > 0 && r.top < innerHeight && getComputedStyle(f).visibility !== "hidden";
     });
@@ -194,9 +197,10 @@ void main(){
     const n = U.quanti(),
       tot = U.ID.length,
       s = S[k],
+      carta = U.carta(k),
       o = el(
         "",
-        `<div class="uvw">${img("ap-" + k, "ap")}${img("ch-" + k, "ch")}${img("tappo", "tp")}</div><canvas aria-hidden="true"></canvas><div class="uvt1" role="status">${s.n ? `<b>${s.n}</b>` : ""}<span role="img" aria-label="${n} trovati su ${tot}">${U.ID.map((_, i) => `<i${i < n ? ' class="si"' : ""}></i>`).join("")}</span><button type="button" class="hbtn">${n === tot ? "Li hai trovati tutti ›" : "Guardali ›"}</button></div>`
+        `<div class="uvw">${img("ap-" + k, "ap")}${img("ch-" + k, "ch")}${img("tappo", "tp")}</div><canvas aria-hidden="true"></canvas><div class="uvt1" role="status">${s.n ? `<b>${s.n}</b>` : ""}<span role="img" aria-label="${n} trovati su ${tot}">${U.ID.map((_, i) => `<i${i < n ? ' class="si"' : ""}></i>`).join("")}</span><button type="button" class="hbtn">${n === tot ? "Platinum ›" : "Guardali ›"}</button></div>${carta ? `<div class="uvca">${mini(carta)}</div>` : ""}`
       ),
       cv = o.querySelector("canvas"),
       /* la vernice sta dietro al guscio aperto */ w = o.querySelector(".uvw");
@@ -233,7 +237,11 @@ void main(){
       vibra([18, 40, 60]);
       const r = w.getBoundingClientRect();
       o.classList.add("f2");
-      setTimeout(() => o.classList.add("f3"), 1450);
+      setTimeout(() => {
+        const r = w.getBoundingClientRect();
+        if (carta && window.DRPLEGG && aperto === o) window.DRPLEGG.esce(carta, U.anno(), r).then(() => o.classList.add("f3"), () => o.classList.add("f3"));
+        else o.classList.add("f3");
+      }, 1450);
       vernice({ tela: cv, c1: s.c, c2: s.c2, x: r.left + r.width / 2, y: r.top + r.height * 0.6, largo: 0.62 });
     });
   };
@@ -243,7 +251,7 @@ void main(){
   };
 
   /* ---------- le scene ---------- */
-  /* 1. Drop the music: cade tutto quello che si vede, rimbalza, resta lì un attimo e torna su */
+  /* 1. Balorda: cade tutto quello che si vede, rimbalza, resta lì un attimo e torna su */
   const cade = async () => {
     if (location.hash && location.hash !== "#home") location.hash = "#home";
     scrollTo({ top: 0, behavior: "instant" });
@@ -732,7 +740,7 @@ void main(){
     if (!b) return;
     D.querySelectorAll(".uvg").forEach(e => e.classList.toggle("qui", e.dataset.k === qui));
     b.innerHTML = !qui
-      ? "<p>Sette gusci. Dentro ognuno, qualcosa che l'app non ti ha detto.</p>"
+      ? "<p>Sette segreti, nascosti nell'app. Tocca un guscio.</p>"
       : si
         ? s.n
           ? `<p>${s.n}</p><button type="button" class="hbtn" data-ri="${qui}">Rifallo</button>`
@@ -741,36 +749,37 @@ void main(){
   };
   const disegna = () => {
     const n = U.quanti(),
-      A = U.daScegliere(),
-      L = U.leggendarie(),
-      y = new Date().getFullYear(),
-      pronta = !!window.DRPLEGG;
+      y = U.anno(),
+      V = U.leggendarie(),
+      /* quest'anno e poi le collezioni passate */ anni = [...new Set([...(U.carta(U.ID[0]) ? [String(y)] : []), ...Object.keys(V).sort().reverse()])].filter(a => +a === y || V[a].length);
+    $("uvp").classList.toggle("pt", n === U.ID.length);
     $("uvbox").innerHTML =
       `<p class="uvn" aria-label="${n} trovati su 7">${n}<small>/7</small></p><div class="uvi" id="uvi" aria-live="polite"></div><div class="uvc">` +
       U.ID.map(
         (k, i) =>
           `<button type="button" class="uvg${U.ha(k) ? " si" : ""}" data-k="${k}" style="--q:${-(i * 1.37).toFixed(2)}s;--k:${S[k].c.map(x => Math.round(x * 255))}" aria-label="${U.ha(k) ? S[k].n || "Trovato" : "Ancora chiuso"}">${img((U.ha(k) ? "ap-" : "ch-") + k)}</button>`
       ).join("") +
-      `</div><div class="uvl"><i style="--p:${Math.round(((A.length ? 7 : n) / 7) * 100)}%"><svg viewBox="4 1 16 22" aria-hidden="true"><path d="M12 1.8c3.6 4.6 7.4 8.6 7.4 13a7.4 7.4 0 0 1-14.8 0c0-4.4 3.8-8.4 7.4-13z"/></svg></i><div><b>${
-        A.length ? "La Leggendaria è tua" : L[y] ? "La tua Leggendaria: " : "La Leggendaria"
-      }</b><p>${
-        A.length
-          ? pronta
-            ? "Scegli l'artista. Uno solo, chi vuoi tu."
-            : "La carta sta arrivando. Il tuo posto è già segnato."
-          : L[y]
-            ? "La trovi tra le tue carte. L'anno prossimo se ne sceglie un'altra."
-            : "Trovali tutti e sette e scegli una carta Leggendaria, dell'artista che vuoi tu."
-      }</p>${A.length && pronta ? `<button type="button" class="btn" data-le="${A[0]}">Scegli la tua Leggendaria</button>` : ""}</div></div>
-<p class="uvz">Il 1° gennaio si richiudono tutti. Le carte restano.${!localStorage.getItem("jerks-mu") ? ' <a href="#diary">Entra</a>, così quelli che trovi non li perdi.' : ""}</p>`;
-    if (L[y] && !A.length) $("uvbox").querySelector(".uvl b").append(L[y]);
+      "</div>" +
+      anni
+        .map(a => {
+          const L = V[a] || [],
+            /* tutte e sette dello stesso anno: Platinum, per sempre (Luca) */ pt = L.length === U.ID.length,
+            ora = +a === y;
+          return (
+            `<h2 class="uvh">${pt ? "Leggendarie Platinum" : "Leggendarie"} ${a}</h2><p class="uvz">${pt ? "Tutte e sette. Non scadono mai." : ora ? "Una in ogni guscio. Tutte e sette diventano Platinum." : "Le tue, per sempre."}</p><div class="uvl${pt ? " pt" : ""}">` +
+            (ora ? U.ID.map(k => (L.includes(U.carta(k)) ? U.carta(k) : "")) : L).map(c => (c ? `<button type="button" data-le="${c}" data-an="${a}" aria-label="Leggendaria di ${c}">${mini(c, +a)}</button>` : `<i class="uvm no">${GO}</i>`)).join("") +
+            "</div>"
+          );
+        })
+        .join("") +
+      `<p class="uvz">Il 1° gennaio i gusci si richiudono. Le carte restano.${localStorage.getItem("jerks-mu") ? "" : ' <a href="#diary">Entra</a>, così quello che trovi non lo perdi.'}</p>`;
     info();
   };
   $("uvbox").addEventListener("click", e => {
     const b = e.target.closest(".uvg"),
       r = e.target.closest("[data-ri]"),
       l = e.target.closest("[data-le]");
-    if (l) return window.DRPLEGG && window.DRPLEGG.scegli(+l.dataset.le);
+    if (l) return window.DRPLEGG && window.DRPLEGG.esce(l.dataset.le, +l.dataset.an);
     if (r) {
       const k = r.dataset.ri;
       if (k === "scontro") {

@@ -4648,8 +4648,8 @@
     s.async = false;
     document.body.appendChild(s);
   }
-  /* tutto il resto della stessa vernice dell'intro: per tutti dal 30 dic 2026, col sì di Luca */
-  {
+  /* tutto il resto della stessa vernice dell'intro: per tutti dal 30 dic 2026, col sì di Luca. Parte a pagina letta: prima metallo.js deve aver messo il fondo (#mtl) */
+  addEventListener("DOMContentLoaded", () => {
     const l = document.createElement("link");
     l.rel = "stylesheet";
     l.href = con("liquido.css");
@@ -4658,7 +4658,7 @@
     s.src = con("liquido.js");
     s.async = false; // dopo tasti.js
     document.body.appendChild(s);
-  }
+  });
   $("zout").addEventListener("click", () => {
     location.hash = outTo;
   });
@@ -7676,13 +7676,16 @@
       Promise.all([carica(), new Promise(f => setTimeout(f, 260))]).then(() => DRPCIAO()).catch(() => {}).then(su);
     });
   }
-  /* ---------- I sette segreti (Luca, 31 dic 2026: "fai una sezione degli easter eggs che si resettano il primo gennaio di ogni anno"; "se completi i 7 segreti hai una carta leggendaria a scelta").
+  /* ---------- I sette segreti (Luca, 31 dic 2026: "fai una sezione degli easter eggs che si resettano il primo gennaio di ogni anno"; "sette carte per sette segreti": ognuno ha dentro la sua Leggendaria).
      Qui il conto e gli inneschi; pagina, scene e guscio che si apre stanno in segreti.js, caricato solo quando serve. "theo", "calma" e "salta" li segnala droppina.js con l'evento "drp-uovo": nella pagina restano muti, non si spiega perché succedono.
-     "jerks-uo" = {s: {segreto: quando}, f: {anno: quando li ha finiti}, l: {anno: artista della Leggendaria}}. Nell'account viaggia dentro "memoria", alla voce "uo" di p. Vale chi è stato trovato quest'anno: il 1° gennaio si richiudono da soli, f e l restano. ---------- */
+     "jerks-uo" = {s: {segreto: quando}, l: {anno: [segreti trovati]}}. Nell'account viaggia dentro "memoria", alla voce "uo" di p. Vale chi è stato trovato quest'anno: il 1° gennaio si richiudono da soli, l resta: sono le carte vinte. ---------- */
   const UOID = ["cade", "buio", "theo", "scontro", "calma", "salta", "fiamme"],
-    uoAnno = t => new Date(t || Date.now()).getFullYear();
+    /* la prima edizione è il 2027: chi ne trova uno prima di Capodanno è già dentro */ uoAnno = t => Math.max(2027, new Date(t || Date.now()).getFullYear()),
+    /* quale carta c'è in ogni guscio, anno per anno. Le sette del 2027 le ha scelte Luca. Un anno senza riga = segreti senza carte */ UOCARTE = {
+      2027: { cade: "Olly", buio: "18K", theo: "Macello", scontro: "Juli", calma: "ANNA", salta: "22simba", fiamme: "Ultimo" }
+    };
   function uoUnisci(a, b) {
-    const U = { s: {}, f: {}, l: {} };
+    const U = { s: {}, l: {} };
     for (const o of [a, b]) {
       if (!o || typeof o !== "object") continue;
       for (const k of UOID) {
@@ -7690,11 +7693,9 @@
           v = U.s[k] || 0;
         /* anno più nuovo; nello stesso anno conta la prima volta */ if (t && (!v || uoAnno(t) > uoAnno(v) || (uoAnno(t) === uoAnno(v) && t < v))) U.s[k] = t;
       }
-      for (const [y, t] of Object.entries(o.f || {})) if (/^20\d\d$/.test(y) && +t) U.f[y] = Math.min(U.f[y] || Infinity, +t);
-      for (const [y, n] of Object.entries(o.l || {})) if (/^20\d\d$/.test(y) && typeof n === "string" && !U.l[y]) U.l[y] = n.slice(0, 80);
+      const vinte = Object.entries(o.l || {}).concat(UOID.filter(k => +(o.s || {})[k]).map(k => [uoAnno(o.s[k]), [k]]));
+      for (const [y, L] of vinte) if (/^20\d\d$/.test(y) && Array.isArray(L)) U.l[y] = UOID.filter(k => L.includes(k) || (U.l[y] || []).includes(k));
     }
-    const V = UOID.filter(k => U.s[k] && uoAnno(U.s[k]) === uoAnno());
-    /* trovati metà su un telefono e metà su un altro */ if (V.length === UOID.length) U.f[uoAnno()] ||= Math.max(...V.map(k => U.s[k]));
     return U;
   }
   let UO = uoUnisci();
@@ -7737,8 +7738,13 @@
     ID: UOID,
     ha: uoHa,
     quanti: () => UOID.filter(uoHa).length,
-    leggendarie: () => ({ ...UO.l }),
-    /* anni finiti con la carta ancora da scegliere */ daScegliere: () => Object.keys(UO.f).filter(y => !UO.l[y]),
+    anno: () => uoAnno(),
+    /* la Leggendaria dentro a un guscio di quest'anno */ carta: k => (UOCARTE[uoAnno()] || {})[k] || "",
+    /* tutte le carte vinte: {2027: ["Olly", ...]}. Luca le ha tutte, qualunque sia il conto dei segreti ("sono il capo", 31 dic 2026) */ leggendarie: () => {
+      const V = Object.fromEntries(Object.entries(UO.l).map(([y, L]) => [y, L.map(k => (UOCARTE[y] || {})[k]).filter(Boolean)]));
+      if (zero) for (const y in UOCARTE) if (+y <= uoAnno()) V[y] = UOID.map(k => UOCARTE[y][k]);
+      return V;
+    },
     trova: k => {
       if (!UOID.includes(k) || uoHa(k)) return false;
       uoMetti(uoUnisci({ ...UO, s: { ...UO.s, [k]: Date.now() } }));
@@ -7748,25 +7754,41 @@
     }
   };
   addEventListener("drp-uovo", e => window.DRPUOVA.trova(e.detail));
-  addEventListener("drp-leggendaria", e => {
-    const { anno, artista } = e.detail || {};
-    if (!UO.f[anno] || UO.l[anno] || !artista) return;
-    uoMetti(uoUnisci({ ...UO, l: { ...UO.l, [anno]: String(artista) } }));
-    memo();
-  });
   uoRiga();
-  /* 1 e 2: due parole in Cerca */ ["hq", "sq2"].forEach(i =>
+  /* I nostri quattro stanno sparsi nell'app, ognuno dove c'entra col suo artista (Luca, 31 dic 2026: "magari devi risolvere qualche testo, qualcosa di musica italiana, però più di quello"). Già trovati non si mettono più in mezzo: si rifanno dalla pagina */
+  /* 1, Olly: in Cerca il titolo del pezzo che ha vinto Sanremo 2025 */ ["hq", "sq2"].forEach(i =>
     $(i).addEventListener("input", e => {
-      const n = e.target.value.toLowerCase().replace(/[^a-z ]/g, "").trim(),
-        k = n === "drop the music" ? "cade" : /^(al )?buio$/.test(n) ? "buio" : "";
-      if (!k) return;
+      if (!/^balorda nostalgia$/.test(e.target.value.toLowerCase().trim()) || uoHa("cade")) return;
       e.target.value = "";
       e.target.dispatchEvent(new Event("input"));
       e.target.blur();
-      uoScena(k);
+      uoScena("cade");
     })
   );
-  /* 3: in Home uno trascinato addosso all'altro. In verticale la pagina scorre come sempre */ {
+  /* 2, 18K: diciotto tocchi sull'insegna di Trap Zone, che a ogni tocco perde luce. Dopo tre secondi senza tocchi si riaccende */ {
+    const h = document.querySelector("#trz h2");
+    let n = 0,
+      t = 0;
+    const su = () => {
+      n = 0;
+      h.style.opacity = "";
+    };
+    h.addEventListener("click", () => {
+      if (uoHa("buio")) return;
+      clearTimeout(t);
+      n++;
+      if (n === 3) uova().catch(() => {});
+      if (n >= 18) {
+        uoScena("buio");
+        return (t = setTimeout(su, 1500));
+      }
+      h.style.opacity = 1 - n * 0.05;
+      h.animate([{ opacity: 0.15 }, { opacity: 1, offset: 0.3 }, { opacity: 0.3, offset: 0.45 }, { opacity: 1 - n * 0.05 }], { duration: 190 });
+      navigator.vibrate && navigator.vibrate(6);
+      t = setTimeout(su, 3000);
+    });
+  }
+  /* 3, Juli che fa incontrare le voci: in Home uno trascinato addosso all'altro. In verticale la pagina scorre come sempre */ {
     const A = [$("gcon"), $("gcona")];
     let d = null;
     const giu = () => {
@@ -7815,7 +7837,7 @@
     });
     ["pointerup", "pointercancel"].forEach(k => addEventListener(k, giu));
   }
-  /* 4: nei Concerti si tiene premuto il titolo, come un accendino */ {
+  /* 4, Ultimo: nei Concerti si tiene premuto il titolo, come un accendino */ {
     let t = 0;
     const b = $("cotit"),
       no = () => clearTimeout(t);

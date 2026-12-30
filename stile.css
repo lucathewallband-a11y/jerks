@@ -11078,6 +11078,12 @@ b.von {
   -webkit-mask: none;
   mask: none;
 }
+#trz h2 {
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
 #cotit {
   touch-action: none;
   user-select: none;
