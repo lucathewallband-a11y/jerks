@@ -4607,6 +4607,23 @@
       window.DRPT ? window.DRPT.parti(e.currentTarget, vai, doveVideo) : vai();
     })
   );
+  /* DRP di metallo (metallo.css): IN PROVA, per ora solo Luca (account.js chiama metalloSi). Dopo il suo sì: mettere metallo.css tra i fogli di index.html e caricare metallo.js per tutti */
+  window.metalloSi = () => {
+    window.metalloSi = () => {};
+    try {
+      localStorage.setItem("jerks-metallo", "1");
+    } catch (_) {}
+    const l = document.createElement("link");
+    l.rel = "stylesheet";
+    l.href = con("metallo.css");
+    l.onload = () => {
+      const s = document.createElement("script");
+      s.src = con("metallo.js");
+      document.body.appendChild(s);
+    };
+    document.head.appendChild(l);
+  };
+  if (localStorage.getItem("jerks-metallo")) window.metalloSi();
   /* tasti di vernice viva: per tutti dal 30 dic 2026, col sì di Luca */
   {
     const s = document.createElement("script");
