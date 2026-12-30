@@ -647,7 +647,8 @@
           ? Math.round(n / 1e3) + " mila"
           : String(n);
   let MI = {};
-  const TUTTI = new Map();
+  const TUTTI = new Map(),
+    /* tutte le clip di curiosity.json, anche scadute: servono al verdetto delle carte Curiosity */ CUT = new Map();
   /* Ordine di OGNI elenco di video, senza eccezioni (Luca, 25 dic 2026): Top 50, categorie, Archivio, registi, ricerca. Dal più al meno piaciuto su YouTube; a caso restano solo DROP e DROP PUNK. I mi piace stanno in mipiace.json, riletto ogni giorno dall'accesso ufficiale di YouTube; a pari merito, o se manca il numero, contano le visualizzazioni */ const piu =
     (a, b) => (MI[b[0]] || 0) - (MI[a[0]] || 0) || b[11] - a[11];
   /* Sotto ogni video: mi piace e visualizzazioni (Luca, 25 dic 2026) */ const conti = v =>
@@ -3784,8 +3785,14 @@
     else if (e.key === "ArrowLeft" && cuK) cuApri(cuK - 1);
     else if (e.key === "ArrowRight" && cuK < CU.length - 1) cuApri(cuK + 1);
   });
+  const cuRiga = x => {
+    const v = [x.id, x.titolo, x.artista, x.data.slice(0, 7), 0, x.largo ? "mv" : "short", "", "", 0, "", "Curiosity", 0];
+    v[21] = x.canale + ", " + x.data.slice(0, 4);
+    return v;
+  };
   Promise.all([dati("curiosity"), naP])
     .then(([L]) => {
+      (Array.isArray(L) ? L : []).forEach(x => x && x.id && x.artista && x.data && CUT.set(x.id, cuRiga(x)));
       const d = new Date();
       d.setFullYear(d.getFullYear() - 4);
       const dal = d.toISOString().slice(0, 10);
@@ -3797,12 +3804,13 @@
       );
       cuPag();
       $("cur").hidden = CU.length < 4;
-      CZ = CU.map(x => {
-        const v = [x.id, x.titolo, x.artista, x.data.slice(0, 7), 0, x.largo ? "mv" : "short", "", "", 0, "", "Curiosity", 0];
-        v[21] = x.canale + ", " + x.data.slice(0, 4);
-        return v;
-      });
+      CZ = CU.map(cuRiga);
       DZ = DV.concat(CZ);
+      if (CUT.size) {
+        CUW = vintiDa(CUV, 1);
+        czSi();
+      }
+      if ($("tu").classList.contains("on")) drawDr();
       if (EMBED)
         $("dgc").innerHTML = (t => `<div class="dgt">${t + t}</div>`)(
           sh(CU.filter(x => x.v))
@@ -4411,6 +4419,8 @@
     $("modal").classList.add("on");
   });
   let cardF = null;
+  /* le clip Curiosity sono arrivate: solo allora si possono contare le puntate */ let czSi;
+  const czP = new Promise(z => (czSi = z));
   let fav = [];
   try {
     fav = JSON.parse(localStorage.getItem("jerks-fav") || "[]");
@@ -4436,10 +4446,16 @@
     drCarte = L =>
       drVid(drOra(L))
         .map(v => cardF(v))
-        .join("");
+        .join("") +
+      drClip(drOra(L))
+        .map(i => cuCard(CU[i], i))
+        .join(""),
+    /* le clip di DROP CURIOSITY droppate, dalla più recente: posti in CU */ drClip = L =>
+      [...new Set(L.map(x => String(x).slice(11)))].map(id => CU.findIndex(x => x.id === id)).filter(i => i >= 0);
   const drawDr = () => {
     drawOro();
     $("drl").innerHTML = drRiga() || '<p class="empty">Apri DRP e droppa i pezzi che ti gasano</p>';
+    drawCc();
     const A = drVid(dr);
     $("dral").innerHTML =
       A.slice(0, 10)
@@ -4538,7 +4554,7 @@
     const v = DZ[order[cur]],
       k = drSett() + ":" + v[0],
       su = !dr.includes(k);
-    bump(v, su ? 1 : 0, DrpGusti.PESI.cuoreODrop);
+    /* le clip non sono musica: non toccano i gusti */ if (!v[21]) bump(v, su ? 1 : 0, DrpGusti.PESI.cuoreODrop);
     if (visione) visione.salvato = su;
     localStorage.setItem("jerks-drd", "1");
     drSalva(su ? [k, ...dr] : dr.filter(x => x !== k));
@@ -4550,7 +4566,7 @@
       drAnima();
       if (zero)
         setTimeout(() => {
-          if ($("zap").classList.contains("on")) oroApri([daV(v, drSett())], 0, true);
+          if ($("zap").classList.contains("on")) oroApri([v[21] ? { a: primo(v), id: v[0], s: drSett(), cu: 1 } : daV(v, drSett())], 0, true);
         }, 1750);
     }
   });
@@ -4562,7 +4578,9 @@
   const GDMAX = 3;
   let CRE = { vinti: {} },
     CA = {};
-  const primo = v => (v[10] === "Indietano" && delGiro(v)[0]) || nomiV(v)[0];
+  /* in una clip Curiosity "Olly e Juli" sono due persone, "Benji & Fede" un duo solo */ const nomiC = v =>
+    /^Benji (e|&) Fede/.test(v[2]) ? ["Benji & Fede"] : v[2].split(/\s*(?:,|&|\se\s)\s*/);
+  const primo = v => (v[10] === "Curiosity" ? nomiC(v)[0] : (v[10] === "Indietano" && delGiro(v)[0]) || nomiV(v)[0]);
   const GOC =
     '<svg viewBox="4 1 16 22" aria-hidden="true"><path d="M12 1.8c3.6 4.6 7.4 8.6 7.4 13a7.4 7.4 0 0 1-14.8 0c0-4.4 3.8-8.4 7.4-13z"/></svg>';
   const GDV0 = "2026-12-25",
@@ -4571,6 +4589,7 @@
       const v = byId(i) || TUTTI.get(i);
       return v ? primo(v) : null;
     },
+    /* la carta Curiosity si vince coi pezzi e con le clip di DROP CURIOSITY (Luca, 30 dic 2026) */ artCu = i => artDi(i) || (CUT.has(i) ? primo(CUT.get(i)) : null),
     setPiu = (s, n) => {
       const d = new Date(s + "T12:00:00Z");
       d.setUTCDate(d.getUTCDate() + n);
@@ -4582,12 +4601,12 @@
       for (let s = GDV0; Date.parse(setPiu(s, 7) + "T01:00:00Z") <= Date.now(); s = setPiu(s, 7)) L.push(s);
       return L;
     };
-  const verdetto = (D, prima) => {
+  const verdetto = (D, prima, di = artDi) => {
     const n = {},
       u = {},
       w = [];
     D.forEach(x =>
-      new Set(x.v.slice(0, GDMAX).map(artDi).filter(Boolean)).forEach(a => {
+      new Set(x.v.slice(0, GDMAX).map(di).filter(Boolean)).forEach(a => {
         n[a] = (n[a] || 0) + 1;
       })
     );
@@ -4600,20 +4619,22 @@
       )
     );
     D.forEach(x => {
-      const L = x.v.slice(0, GDMAX).filter(i => w.includes(artDi(i)));
+      const L = x.v.slice(0, GDMAX).filter(i => w.includes(di(i)));
       if (L.length) u[x.u] = L;
     });
     return { n, w, u };
   };
-  const vintiDa = G =>
+  const vintiDa = (G, cu) =>
     Object.fromEntries(
       Object.entries(G).map(([s, g]) => {
         const o = {};
         if (g.w.length)
-          TUTTI.forEach((v, i) => {
-            const a = primo(v);
-            if (g.w.includes(a)) o[i] = [a, g.n[a], v[1], MI[i] || 0, v[11]];
-          });
+          [TUTTI, ...(cu ? [CUT] : [])].forEach(M =>
+            M.forEach((v, i) => {
+              const a = primo(v);
+              if (!o[i] && g.w.includes(a)) o[i] = [a, g.n[a], v[1], MI[i] || 0, v[11]];
+            })
+          );
         return [s, o];
       })
     );
@@ -4635,7 +4656,7 @@
       .forEach(x => {
         const i = x.slice(11),
           w = (k === "*" ? CRE.vinti : CUW)[s],
-          v = byId(i),
+          v = byId(i) || (k === "+" && CUT.get(i)),
           n = w && w[i] ? w[i][0] : v ? primo(v) : null;
         if (n && !a.includes(n) && a.length < GDMAX) {
           a.push(n);
@@ -4818,7 +4839,7 @@
   };
   const ccNome = (t, m = 13.5) => `style="font-size:${Math.min(m, 100 / t.length).toFixed(1)}cqw"`;
   const cuH = c => {
-    const v = (posti().find(p => p[0] === c.a) || [])[1],
+    const v = (posti().find(p => p[0] === c.a) || [])[1] || DV.filter(v => primo(v) === c.a).sort(piu)[0],
       t = v ? v[1] : "";
     return `<div class="cc"><img class="f" alt="" src="oro/c-fondo.svg"><div class="ct">${ccFoto(c.a, 51)}</div><img class="f" alt="" src="oro/c-luce.svg"><div class="cg">${esc(v ? GEN[v[10]] || v[10] : "")}</div><div class="cn" ${ccNome(c.a)}>${esc(c.a)}</div>${v ? `<div class="cq"><span><b>${oroN(MI[v[0]] || 0)}</b>mi piace</span><span><b${t.length > 9 ? ` style="font-size:${Math.max(3.9, 58 / t.length).toFixed(1)}cqw"` : ""}>${esc(t)}</b>il più amato</span></div>` : ""}</div>`;
   };
@@ -5022,7 +5043,7 @@
     '<svg viewBox="0 0 16 20" aria-hidden="true"><path d="M3 8V5.5a5 5 0 0 1 10 0V8h.5A1.5 1.5 0 0 1 15 9.5v8a1.5 1.5 0 0 1-1.5 1.5h-11A1.5 1.5 0 0 1 1 17.5v-8A1.5 1.5 0 0 1 2.5 8zm2.4 0h5.2V5.5a2.6 2.6 0 0 0-5.2 0z"/></svg>';
   setInterval(() => {
     if (document.hidden) return;
-    document.querySelectorAll("#drl .gdb.on:not(.fix)").forEach(b => {
+    document.querySelectorAll("#drw .gdb.on:not(.fix)").forEach(b => {
       const m = gdA(drSett() + b.dataset.gk + b.dataset.gd),
         t = b.querySelector("small");
       if (m) {
@@ -5034,6 +5055,21 @@
       }
     });
   }, 5000);
+  /* il tasto della puntata sotto a un drop: k "*" Gold Drop, "+" Curiosity */ const gdBtn = (v, k, P) => {
+    const on = P.some(p => p.id === v[0]),
+      no = !on && (P.some(p => p.a === primo(v)) || P.length >= GDMAX),
+      m = on ? gdA(drSett() + k + v[0]) : 0;
+    return `<button type="button" class="gdb${k === "+" ? " cu" : ""}${on ? " on" : ""}${on && !m ? " fix" : ""}" data-gd="${v[0]}" data-gk="${k}" aria-pressed="${on}"${no || (on && !m) ? " disabled" : ""}>${on && !m ? LUC : GOC}${on ? `Ci credo${m ? `<small>${m} min</small>` : ""}` : GK[k]}</button>`;
+  };
+  /* le clip droppate in DROP CURIOSITY: quelle della settimana si puntano per la carta, le altre restano da rivedere */ const drawCc = () => {
+    const P = punti(drSett(), "+"),
+      S = new Set([...drClip(drOra(dr)), ...drClip(P.map(p => drSett() + "+" + p.id))]),
+      L = [...S, ...drClip(dr).filter(i => !S.has(i))].slice(0, 40);
+    $("drcw").hidden = !L.length;
+    $("drc").innerHTML = L.map(
+      i => `<div class="pw">${cuCard(CU[i], i)}${S.has(i) ? `<div class="gdd">${gdBtn(CUT.get(CU[i].id), "+", P)}</div>` : ""}</div>`
+    ).join("");
+  };
   const drRiga = () => {
     const s = drSett(),
       PP = Object.keys(GK).map(k => [k, punti(s, k)]);
@@ -5044,12 +5080,7 @@
       .sort(piu)
       .map(
         v =>
-          `<div class="pw">${cardF(v)}<div class="gdd">${PP.map(([k, P]) => {
-            const on = P.some(p => p.id === v[0]),
-              no = !on && (P.some(p => p.a === primo(v)) || P.length >= GDMAX),
-              m = on ? gdA(s + k + v[0]) : 0;
-            return `<button type="button" class="gdb${k === "+" ? " cu" : ""}${on ? " on" : ""}${on && !m ? " fix" : ""}" data-gd="${v[0]}" data-gk="${k}" aria-pressed="${on}"${no || (on && !m) ? " disabled" : ""}>${on && !m ? LUC : GOC}${on ? `Ci credo${m ? `<small>${m} min</small>` : ""}` : GK[k]}</button>`;
-          }).join("")}</div></div>`
+          `<div class="pw">${cardF(v)}<div class="gdd">${PP.map(([k, P]) => gdBtn(v, k, P)).join("")}</div></div>`
       )
       .join("");
   };
@@ -5068,10 +5099,12 @@
       if (su) gdSu(k, Date.now());
       localStorage.setItem("jerks-drd", "1");
       navigator.vibrate && navigator.vibrate(su ? [12, 40, 25] : 10);
-      const x = $("drl").scrollLeft;
+      const x = $("drl").scrollLeft,
+        xc = $("drc").scrollLeft;
       drSalva(su ? [k, ...dr] : dr.filter(y => y !== k));
       if (!su) gdSu(k, 0);
       $("drl").scrollLeft = x;
+      $("drc").scrollLeft = xc;
       window.zapDrPush && window.zapDrPush();
       return;
     }
@@ -5180,11 +5213,11 @@
     sett: drSett,
     ids: k => punti(drSett(), k).map(p => p.id),
     /* Curiosity: verdetti che mancano, chiusura di una settimana, carte di un altro utente */
-    cuVoti: () => datiP.then(() => CUV),
+    cuVoti: () => Promise.all([datiP, czP]).then(() => CUV),
     cuChiudi: (s, D) => {
-      CUV[s] = verdetto(D, (CUV[setPiu(s, -7)] || {}).n || {});
+      CUV[s] = verdetto(D, (CUV[setPiu(s, -7)] || {}).n || {}, artCu);
       localStorage.setItem("jerks-cuv", JSON.stringify(CUV));
-      CUW = vintiDa(CUV);
+      CUW = vintiDa(CUV, 1);
       if ($("gdp2").classList.contains("on")) drawGold();
       if ($("tu").classList.contains("on")) {
         drawDr();
@@ -5192,7 +5225,7 @@
       }
     },
     cuMostra: u => {
-      const A = [...new Set(Object.values(CUV).flatMap(g => (g.u[u] || []).map(artDi)))].filter(Boolean);
+      const A = [...new Set(Object.values(CUV).flatMap(g => (g.u[u] || []).map(artCu)))].filter(Boolean);
       pubC = A.map(a => ({ a, cu: 1 }));
       $("pogu").innerHTML = pubC.map((c, i) => `<button type="button" data-cup="${i}" aria-label="Curiosity: ${esc(c.a)}">${cuH(c)}</button>`).join("");
       $("pog4").hidden = !pubC.length;
@@ -5281,7 +5314,7 @@
   addEventListener("jerks-dati", () =>
     oroP.then(k => {
       CRE.vinti = vintiDa(GDV);
-      CUW = vintiDa(CUV);
+      CUW = vintiDa(CUV, 1);
       CA = k;
       drawAp();
       datiSi();
