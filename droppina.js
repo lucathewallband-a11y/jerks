@@ -143,9 +143,9 @@
       T = TEMI.find(t => t[1].test(n));
     if (/\bcart[ae]\b|droppar|\bdroppa\b|puntat|fusion/.test(n))
       return { t: "Droppi una clip e finisce nel tuo Diary. Lì punti sull'artista: se ci credete almeno in tre, venerdì la carta Curiosity è tua.", b: BASE() };
-    if (/\bdroppino\b/.test(n)) return { t: "Droppino? Lui la musica, io i fatti. Lavoriamo bene perché non ci pestiamo i piedi.", b: BASE() };
+    if (/\bdroppino\b/.test(n)) return { t: "Quello verde? Lui la musica, io i fatti. Lavoriamo bene perché non ci pestiamo i piedi.", b: BASE() };
     if (/chi sei|come ti chiami|sei (vera|un ?ai|una persona|un robot|umana)|cosa (fai|sai)/.test(n))
-      return { t: "Droppina, un programma col cappuccio. So quello che gli artisti hanno detto davanti a una telecamera. Il resto sono voci, e le voci non le porto.", b: BASE() };
+      return { t: "Un programma col cappuccio. So quello che gli artisti hanno detto davanti a una telecamera. Il resto sono voci, e le voci non le porto.", b: BASE() };
     if (A.length > 1) {
       const L = di(A[0]).filter(x => di(A[1]).includes(x)),
         [a, b] = A.map(k => dati().nomi.get(k));
@@ -166,7 +166,7 @@
     const W = n.split(" ").filter(w => w.length > 3 && !VUOTE.has(w)),
       P = W.length ? dati().filter(x => W.some(w => (" " + x.t + " ").includes(" " + w + " "))) : [];
     if (P.length) return { t: uno(["Qualcosa l'ho trovato.", "Guarda qua."]), v: prendi(P), b: BASE() };
-    if (/ascolt|canzon|musica|brano|album|concert|playlist|classific/.test(n)) return { t: "Per la musica c'è Droppino, lo trovi in Home. Io faccio i fatti.", b: BASE() };
+    if (/ascolt|canzon|musica|brano|album|concert|playlist|classific/.test(n)) return { t: "Per la musica c'è quello verde, lo trovi in Home. Io faccio i fatti.", b: BASE() };
     if (/sorprend|caso|qualcosa|gossip|racconta|noia|annoi|dimmi|novit|cosa c/.test(n)) return { t: uno(["Questa la sapevi?", "Pesco io.", "Fidati."]), v: prendi(dati()), b: BASE() };
     if (/^(ciao|ehi|hey|we|bella|yo|salve|buongiorno|buonasera)\b/.test(n)) return { t: "Ciao. Dimmi un nome e vediamo cosa ha combinato.", b: BASE() };
     if (/grazie|grande|brava|sei forte/.test(n)) return { t: "Lo so. Andiamo avanti?", b: BASE() };
@@ -180,8 +180,8 @@
   foglio.hidden = true;
   foglio.setAttribute("role", "dialog");
   foglio.setAttribute("aria-modal", "true");
-  foglio.setAttribute("aria-label", "Droppina");
-  foglio.innerHTML = `<div class="sbox dpbox"><div class="dph"><span class="dpf"><span class="dpt">${FACCIA}</span></span><b>Droppina</b><button type="button" class="dpoff" data-dpoff>Spegni</button><button type="button" class="sx" id="dpx" aria-label="Chiudi">×</button></div><p id="dpq" aria-live="polite"></p><div id="dpl"></div><div id="dpc"></div><form id="dpm"><input id="dpi" placeholder="Un nome, un fatto…" autocomplete="off" enterkeyhint="send" aria-label="Chiedi a Droppina"><button aria-label="Chiedi"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M5 12h13M12.500 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.600" stroke-linecap="round" stroke-linejoin="round"/></svg></button></form></div>`;
+  foglio.setAttribute("aria-label", "Assistente dei fatti");
+  foglio.innerHTML = `<div class="sbox dpbox"><div class="dph"><span class="dpf"><span class="dpt">${FACCIA}</span></span><b></b><button type="button" class="dpoff" data-dpoff>Spegni</button><button type="button" class="sx" id="dpx" aria-label="Chiudi">×</button></div><p id="dpq" aria-live="polite"></p><div id="dpl"></div><div id="dpc"></div><form id="dpm"><input id="dpi" placeholder="Un nome, un fatto…" autocomplete="off" enterkeyhint="send" aria-label="Chiedi un fatto"><button aria-label="Chiedi"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M5 12h13M12.500 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.600" stroke-linecap="round" stroke-linejoin="round"/></svg></button></form></div>`;
   document.body.appendChild(foglio);
   let mostrate = [],
     da = null;
@@ -225,7 +225,7 @@
     /* durante una clip mostra subito le altre dello stesso artista */
     const L = c ? di(nz(c.artista)).filter(x => x.c !== c) : [];
     parla({
-      t: L.length ? `${c.artista}, sì. Ne vuoi ancora?` : uno(["Sono Droppina. Di chi vuoi sapere?", "Sono Droppina. Dimmi un nome."]),
+      t: L.length ? `${c.artista}, sì. Ne vuoi ancora?` : uno(["Di chi vuoi sapere?", "Dimmi un nome."]),
       v: prendi(L),
       b: BASE()
     });
@@ -276,7 +276,7 @@
     const b = document.createElement("button");
     b.type = "button";
     b.id = id;
-    b.setAttribute("aria-label", "Droppina, chiedi un fatto");
+    b.setAttribute("aria-label", "Chiedi un fatto");
     b.innerHTML = `<span class="dpt">${FACCIA}</span>`;
     b.addEventListener("click", apri);
     return b;
@@ -292,7 +292,7 @@
   zx.className = "dpoff";
   zx.dataset.dpoff = "";
   zx.textContent = "Spegni";
-  zx.setAttribute("aria-label", "Spegni Droppina");
+  zx.setAttribute("aria-label", "Spegni l'assistente");
   z.after(zx);
   const cima = document.createElement("button");
   cima.type = "button";
@@ -302,7 +302,7 @@
   const accesa = si => {
     document.body.classList.toggle("dpno", !si);
     si ? localStorage.removeItem("jerks-dpno") : localStorage.setItem("jerks-dpno", "1");
-    cima.innerHTML = (si ? "Spegni" : "Accendi") + "<span> Droppina</span>";
+    cima.textContent = si ? "Spegnila" : "Accendila";
     cima.setAttribute("aria-label", cima.textContent);
     cima.toggleAttribute("data-dpoff", si);
   };
@@ -369,7 +369,7 @@
     o.addEventListener("click", via);
     /* se il telefono non ce la fa o ci mette troppo, si entra e basta */
     const tardi = setTimeout(via, 1200);
-    DRPL.avvia(o, "goccia/droppina.webp?v=1", "DROPPINA", OCCHI, false, true).then(
+    DRPL.avvia(o, "goccia/droppina.webp?v=1", "", OCCHI, false, true).then(
       f => {
         clearTimeout(tardi);
         if (chiusa) return f && f();
