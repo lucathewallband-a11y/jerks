@@ -1,8 +1,8 @@
-/* scritte dipinte sugli schizzi di Droppino */
+/* scritte tagliate a mano sugli schizzi */
 @font-face {
-  font-family: "DRP Schizzi";
+  font-family: "DRP Taglio";
   font-display: swap;
-  src: url(font/schizzi.woff2) format("woff2");
+  src: url(font/taglio.woff2) format("woff2");
 }
 /* Drop, la goccia assistente (goccia.js) */
 /* sta nella barra in basso: mai sopra alle scritte (Luca, 25 dic 2026) */
@@ -414,83 +414,23 @@ svg.gc-s {
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
-  gap: 18px 20px;
-  padding: 14px 4px 16px;
+  gap: 10px 14px;
+  padding: 8px 0 10px;
 }
+/* il disegno sta sulla tela (.gc-liq): qui resta solo il posto dove si tocca */
 #gcc button {
-  position: relative;
   flex: none;
-  width: min(28%, 102px);
-  aspect-ratio: 1;
+  width: min(47%, 160px);
+  height: min(112px, 15vh);
   margin: 0;
   padding: 0;
   border: 0;
   background: none;
-  color: #07130c;
-  container-type: inline-size;
   touch-action: manipulation;
 }
-#gcc svg {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  overflow: visible;
-  transform-origin: 50% 100%;
-  animation: gco 3.4s ease-in-out infinite;
-}
-#gcc button:nth-child(2n) svg {
-  animation-delay: -1.3s;
-}
-#gcc button:nth-child(3n) svg {
-  animation-delay: -2.3s;
-}
-@keyframes gco {
-  50% {
-    transform: scale(0.97, 1.035);
-  }
-}
-#gcc .a {
-  fill: var(--b);
-  stroke: var(--b);
-  stroke-linecap: round;
-}
-#gcc .a circle {
-  stroke: none;
-}
 #gcc span {
-  position: absolute;
-  inset: 0;
-  display: grid;
-  place-content: center;
-  rotate: -7deg;
-  font-family: "DRP Schizzi", Archivo, sans-serif;
-  font-weight: 400;
-  line-height: 0.86;
-  white-space: pre;
-}
-/* il contorno bianco (Luca, 30 dic 2026) è una copia dietro: così non mangia le lettere vicine */
-#gcc em {
-  grid-area: 1/1;
-  display: grid;
-  place-content: center;
-  justify-items: center;
-  font-style: normal;
-}
-#gcc em:first-child {
-  color: #fff;
-  -webkit-text-stroke: 4.5px #fff;
-  stroke-linejoin: round;
-}
-#gcc i {
-  display: flex;
-  align-items: center;
-  font-style: normal;
-  transform: scaleY(var(--a, 1));
-}
-#gcc button:active svg {
-  transform: scale(1.1, 0.88);
-  animation: none;
+  opacity: 0;
+  font-size: 12px;
 }
 /* sotto ai video le gocce stanno in una riga che scorre, più piccole */
 #gcl:not(:empty) + #gcc {
@@ -507,37 +447,26 @@ svg.gc-s {
   display: none;
 }
 #gcl:not(:empty) + #gcc button {
-  width: 84px;
+  width: 122px;
+  height: 86px;
 }
 .gc-liq {
   position: absolute;
   z-index: -1;
   pointer-events: none;
 }
-#gcc.gl {
-  overflow-y: visible;
-}
-#gcc.gl svg {
-  visibility: hidden;
-}
-#gcc.gl span {
-  opacity: 0;
-}
-.gc-sb {
+/* toccato: finisce di scoppiare mentre arriva la risposta */
+.gc-liq.va {
   position: fixed;
   z-index: 60;
-  border-radius: 50%;
-  pointer-events: none;
 }
 @media (max-height: 620px) {
   #gcc {
-    gap: 8px 14px;
-  }
-  #gcc button {
-    width: min(28%, 86px);
+    gap: 6px 12px;
   }
   #gcl:not(:empty) + #gcc button {
-    width: 76px;
+    width: 104px;
+    height: 74px;
   }
   #gct {
     font-size: 21px;
@@ -553,9 +482,6 @@ svg.gc-s {
   min-height: 63px;
 }
 @media (hover: hover) {
-  #gcc button:hover .a {
-    fill: color-mix(in srgb, var(--b) 78%, #fff);
-  }
   .gcv:hover .hi {
     transform: scale(1.03);
   }
@@ -1048,10 +974,5 @@ svg.gc-s {
 @media (prefers-reduced-motion: reduce) {
   #gc * {
     animation: none !important;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  #gcc svg {
-    animation: none;
   }
 }
