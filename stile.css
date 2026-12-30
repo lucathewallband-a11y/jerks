@@ -3978,6 +3978,9 @@ nav.tab a.on .gr {
 #vop .mor {
   margin-inline: 0;
 }
+#con h2.lu {
+  font-size: clamp(14px, 4.5vw, 22px);
+}
 #cop .mvtop .hbtn,
 #vop .mvtop .hbtn {
   flex: none;
@@ -4098,7 +4101,10 @@ nav.tab a.on .gr {
 #mvrows .t10r {
   margin-inline: 0;
 }
+#sette .rowh,
 #feat .rowh,
+#livm .rowh,
+#con .rowh,
 #nov-trap .rowh,
 #nov-punk .rowh,
 #nov-lava .rowh,
@@ -4108,7 +4114,10 @@ nav.tab a.on .gr {
 #apn .rowh {
   margin-top: 0;
 }
+#sette .rowh h2,
 #feat .rowh h2,
+#livm .rowh h2,
+#con .rowh h2,
 #nov-trap .rowh h2,
 #nov-punk .rowh h2,
 #nov-lava .rowh h2,
