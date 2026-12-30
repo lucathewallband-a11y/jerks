@@ -118,7 +118,7 @@ service cloud.firestore {
     }
 
     // Carte donate: solo l'account di DRP, solo a chi è tra i suoi amici. id = chi riceve + "_" + video. Le vede chi ha fatto l'accesso
-    // (sono nell'album pubblico); le toglie l'account di DRP o chi le ha ricevute. Non contano in Gold Top.
+    // (sono nell'album pubblico); le toglie l'account di DRP o chi le ha ricevute. Contano in Gold Top come quelle vinte.
     match /doni/{id} {
       function capo() { return mio('sOysWpSYUITi2WzErwbY1SjX8lC3'); }
       function riga(a, b) { return /databases/$(database)/documents/follow/$(a + '_' + b); }
