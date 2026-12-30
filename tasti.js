@@ -70,7 +70,7 @@ float corpo(vec2 p){
   float d=rq(u,c-2.,Z.z);
   for(int i=0;i<6;i++){vec4 j=J[i];if(j.z<.1)continue;
     float l=j.y;d=sm(d,cap(p,vec2(j.x,Z.y-10.),10.+l,j.z*1.05,j.z*(.72+.35*smoothstep(4.,20.,l))),15.);
-    if(j.w>0.)d=sm(d,length((p-vec2(j.x,Z.y+l+j.w))*vec2(1.,.82))-j.z*.8*smoothstep(40.,24.,j.w+l*.6),6.);
+    if(j.w>0.)d=sm(d,length((p-vec2(j.x,Z.y+l+j.w))*vec2(1.,.82))-j.z*.8*smoothstep(18.,7.,j.w),6.);
   }
   return d;
 }
@@ -270,9 +270,9 @@ void main(){
     const R = caso(b.i * 97 + 11),
       n = Math.max(3, Math.min(6, Math.round(b.w / 75)));
     b.j = Array.from({ length: n }, (_, i) => {
-      /* una lunga, due medie, le altre appena accennate: in fila uguali sembrano una frangia */
+      /* mai oltre 34 px sotto al tasto (per s), goccia che cade compresa: il foglio di stile lascia quello spazio, così un tasto non cola sull'altro (Luca, 30 dic 2026). Una lunga, due medie, le altre appena accennate: in fila uguali sembrano una frangia */
       const g = [1, 0.2, 0.6, 0.12, 0.8, 0.3][(i * 2 + b.i) % 6];
-      return { x: b.ang + ((b.w - b.ang * 2) * (i + 0.1 + R() * 0.8)) / n, r: 4 + g * 4.4 + R(), l: 2 + g * 25, p: 8 + R() * 7, f: R() * 12, cade: g > 0.5 };
+      return { x: b.ang + ((b.w - b.ang * 2) * (i + 0.1 + R() * 0.8)) / n, r: 4 + g * 4.4 + R(), l: 2 + g * 14, p: 8 + R() * 7, f: R() * 12, cade: g > 0.5 };
     });
     return true;
   };
@@ -308,8 +308,8 @@ void main(){
       /* cresce piano, si assottiglia, la goccia si stacca e cade, il resto torna su */
       const c = ((t + j.f) % j.p) / j.p,
         su = c < 0.72 ? 0.35 + 0.65 * (c / 0.72) ** 1.6 : 0.35 + 0.65 * Math.exp(-(c - 0.72) * 14),
-        ca = lin(c, 0.72, 0.86);
-      J.set([j.x, j.l * su, j.r, j.cade && ca > 0 && ca < 1 ? 1 + 44 * ca * ca : 0], i * 4);
+        ca = lin(c, 0.72, 0.8);
+      J.set([j.x, j.l * su, j.r, j.cade && ca > 0 && ca < 1 ? 1 + 18 * ca * ca : 0], i * 4);
     });
     gl.uniform4fv(u.J, J);
     const tt = t - b.toc;

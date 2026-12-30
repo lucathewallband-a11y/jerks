@@ -1616,11 +1616,30 @@ body {
   text-shadow: 0 1px 0 rgba(255, 255, 255, 0.28);
 }
 .due {
-  gap: 24px;
-  margin-bottom: 26px;
+  gap: 44px; /* le gocce scendono al massimo di 34 px: non toccano mai il tasto sotto */
+  margin-bottom: 44px;
+}
+.due .dropgo,
+.due .dropcu {
+  height: 176px;
+}
+.droptr {
+  min-height: 156px;
+}
+.droptr,
+.ud2 {
+  margin-bottom: 58px; /* spazio per le gocce prima della fila sotto */
+}
+.ud2 {
+  gap: 20px;
+}
+.ud2 > a {
+  --g: 82px;
+  gap: 12px;
+  min-height: 208px;
 }
 .due .vivo {
-  --g: 112px;
+  --g: 98px;
   gap: 12px;
   padding-left: 18px;
 }
@@ -1628,36 +1647,57 @@ body {
   font-size: calc(var(--n) * 0.96);
 }
 .dropgo.vivo {
-  z-index: 1; /* le sue gocce cadono sopra a quello giallo */
+  z-index: 1;
 }
 @media (max-width: 374px) {
+  .due .dropgo,
+  .due .dropcu {
+    height: 160px;
+  }
   .due .vivo {
-    --g: 88px;
+    --g: 80px;
     gap: 8px;
     padding-left: 14px;
   }
 }
 @media (min-width: 600px) {
   .due {
-    gap: 34px;
-    margin-bottom: 38px;
+    gap: 52px;
+    margin-bottom: 52px;
   }
-  .ud2 > a.vivo {
-    --g: 128px;
+  .due .dropgo,
+  .due .dropcu {
+    height: 238px;
+  }
+  .droptr {
+    min-height: 196px;
+  }
+  .droptr,
+  .ud2 {
+    margin-bottom: 72px;
+  }
+  .ud2 > a {
+    --g: 118px;
+    min-height: 268px;
     gap: 10px;
   }
   .due .vivo {
-    --g: 152px;
+    --g: 134px;
     gap: 26px;
     padding-left: 40px;
   }
 }
 @media (min-width: 1200px) {
   .due {
-    gap: 18px;
+    gap: 28px;
+    margin-bottom: 68px;
+  }
+  .due .dropgo,
+  .due .dropcu {
+    height: clamp(230px, 20vw, 330px);
   }
   .due .vivo {
-    --g: clamp(146px, 12.8vw, 212px);
+    --g: clamp(128px, 11.2vw, 186px);
     gap: 1.6vw;
     padding-left: 28px;
   }
