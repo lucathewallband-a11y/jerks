@@ -299,6 +299,7 @@ window.DRPC = (() => {
     R.sort((a, b) => dove(a) - dove(b));
     const VR = box.righe || (box.righe = new Map()),
       firma = [],
+      monta = [],
       /* la stessa riga si riusa: rifarla chiuderebbe quello che uno sta toccando */ fila = (d, sotto) => {
         const q = sotto && d.a && cerca(k, d.r),
           come = (sotto ? "s" : "") + (q && q.r ? "@" : "") + (d.r && !sotto ? "x" : "");
@@ -329,7 +330,8 @@ window.DRPC = (() => {
         });
         q.append(b);
       }
-      q.append(...(tutte ? S : S.slice(-2)).map(x => fila(x, true)));
+      const V = (tutte ? S : S.slice(-2)).map(x => fila(x, true));
+      /* solo se si ridisegna davvero: appenderle qui le toglierebbe dalla pagina */ monta.push(() => q.append(...V));
       N.push(q);
     });
     if (R.length > quanti) {
@@ -349,6 +351,7 @@ window.DRPC = (() => {
         ),
         prima = fermo && fermo !== O.querySelector("[data-cid]") ? fermo.getBoundingClientRect().top : null;
       O.firma = f;
+      monta.forEach(x => x());
       O.replaceChildren(...N);
       if (prima !== null && fermo.isConnected) {
         const di = fermo.getBoundingClientRect().top - prima;
