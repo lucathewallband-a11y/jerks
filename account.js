@@ -548,7 +548,7 @@ if (!FB) {
     cmSincro = async () => {
       try {
         const t = Date.parse((await fetch("version.json?t=" + Date.now(), { method: "HEAD", cache: "no-store" })).headers.get("date"));
-        const s = t - Date.now();
+        /* la data arriva senza i millesimi */ const s = t + 900 - Date.now();
         if (!t) return false;
         const cambia = Math.abs(s - (cmS || 0)) > 3000;
         cmS = Math.abs(s) > 3000 ? s : 0;
@@ -573,6 +573,8 @@ if (!FB) {
     $("sob").textContent = n > 9 ? "9+" : n || "";
     $("sob").setAttribute("aria-label", T.join(", "));
   };
+  /* La conferma dipinta di ogni invio (inviato.js): si chiama solo dopo il sì di Firestore */ const inviato = t => window.zapInviato && window.zapInviato(t),
+    segnalata = ok => (ok && inviato("Segnalazione inviata"), ok);
   window.zapCm = {
     io: () => (me ? me.uid : ""),
     capo: () => !!me && me.uid === FOND,
@@ -682,6 +684,7 @@ if (!FB) {
         }
         /* avviso immediato a chi viene risposto, o a chi ha scritto la recensione o l'articolo; se non parte ci pensa GitHub più tardi */ if (d.r || d.a)
           avDi("risposta", { id: d.id });
+        if (typeof d !== "string") inviato(d.r ? "Risposta inviata" : "Commento inviato");
         return d;
       } catch (e) {
         console.warn("jerks commenti", e);
@@ -689,7 +692,7 @@ if (!FB) {
       }
     },
     togli: id => arV(deleteDoc(doc(db, "commenti", id))),
-    segnala: id => arV(addDoc(collection(db, "reports"), { u: "k:" + id, by: me.uid, t: serverTimestamp() })),
+    segnala: id => arV(addDoc(collection(db, "reports"), { u: "k:" + id, by: me.uid, t: serverTimestamp() })).then(segnalata),
     /* solo per l'account di DRP: i commenti segnalati, [{id, n quante volte, R le segnalazioni, d il commento}] */ segnalati: async () => {
       try {
         const m = new Map();
@@ -885,6 +888,7 @@ if (!FB) {
       }
       doC = null;
       b.textContent = c.a + " donata";
+      inviato("Carta donata");
       setTimeout(() => {
         if (!doC) b.hidden = true;
       }, 1600);
@@ -905,6 +909,7 @@ if (!FB) {
     try {
       await addDoc(collection(db, "reports"), { u: pick, by: me.uid, t: serverTimestamp() });
       $("prep").textContent = "Segnalato, grazie";
+      segnalata(true);
     } catch (e) {
       $("prep").textContent = "Riprova";
     }
@@ -1084,6 +1089,7 @@ if (!FB) {
         document.activeElement && $("sgf").contains(document.activeElement) && document.activeElement.blur();
         $("sgf").reset();
         sgM("Imbucata!", 1);
+        inviato("Proposta inviata");
         if (!sgCalmo())
           $("sgw").animate([{ filter: "none" }, { filter: "brightness(1.9)", offset: 0.25 }, { filter: "none" }], {
             duration: 1100,
@@ -1269,6 +1275,7 @@ if (!FB) {
             await setDoc(doc(db, "candidati", id), { u, v: o.v, a: o.a, b: o.b, s: 0, t: serverTimestamp() });
             esito = "ok";
             prM("Ricevuto! Ora tocca a noi.", 1);
+            inviato("Video inviato");
             prMie();
             if (u === FOND) prLeggi();
           }
@@ -1466,7 +1473,7 @@ if (!FB) {
         return null;
       }
     },
-    invia: async o => {
+    invia: async (o, detto = "Articolo inviato") => {
       const u = me.uid,
         g = new Date().toISOString().slice(0, 10);
       try {
@@ -1488,6 +1495,7 @@ if (!FB) {
             s: 0,
             t: serverTimestamp()
           });
+          inviato(detto);
           return "ok";
         }
         return "Per oggi basta così. Torna domani.";
@@ -1550,6 +1558,7 @@ if (!FB) {
           if (d.r) o.r = d.r;
         }
         await setDoc(doc(db, "vostri", id), o);
+        inviato(d.v ? "Recensione inviata" : "Concerto condiviso");
         return "ok";
       } catch (e) {
         console.warn("jerks vostri", e);
@@ -1557,7 +1566,7 @@ if (!FB) {
       }
     },
     togli: id => arV(deleteDoc(doc(db, "vostri", id))),
-    segnala: id => arV(addDoc(collection(db, "reports"), { u: id, by: me.uid, t: serverTimestamp() })),
+    segnala: id => arV(addDoc(collection(db, "reports"), { u: id, by: me.uid, t: serverTimestamp() })).then(segnalata),
     apri: async u => {
       const p = await avOf(u);
       if (p) openPub(u, p, 0);
@@ -1684,6 +1693,8 @@ if (!FB) {
       try {
         if (fa === "segui" && soF.size >= SOMAX) throw 0;
         await soFa[fa](id);
+        if (fa === "segui") inviato("Richiesta inviata");
+        if (fa === "accetta") inviato("Richiesta accettata");
         if (fa === "segui") avDi("nuova", { id: me.uid + "_" + id });
         if (fa === "accetta") avDi("nuova", { id: id + "_" + me.uid });
       } catch (e) {

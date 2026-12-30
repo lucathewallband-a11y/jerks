@@ -45,7 +45,7 @@
     boh: "M-23-3Q-10-5 0-5L17-6Q25-6 23 1Q18 11 5 12Q-10 13-18 9Q-24 5-23-3z",
     dorme: "M-22 5Q0 12 22 5Q23 9 20 11Q0 17-20 11Q-23 9-22 5z"
   };
-  gc.innerHTML = `<button type="button" id="gcb" aria-label="Droppino, l'assistente" aria-expanded="false"><span class="gc-w"><span class="gc-c"><span class="gc-j"><img class="gc-s" alt="" draggable="false"><svg class="gc-s" viewBox="0 0 460 552" aria-hidden="true"><g class="gc-pu"><g transform="translate(186 280) scale(-1 1)"><path class="gc-o"/></g><g transform="translate(273 280)"><path class="gc-o"/></g></g></svg></span></span></span><span class="gc-zz" aria-hidden="true"><i>z</i><i>z</i></span></button>`;
+  gc.innerHTML = `<button type="button" id="gcb" aria-label="L'assistente della musica" aria-expanded="false"><span class="gc-w"><span class="gc-c"><span class="gc-j"><img class="gc-s" alt="" draggable="false"><svg class="gc-s" viewBox="0 0 460 552" aria-hidden="true"><g class="gc-pu"><g transform="translate(186 280) scale(-1 1)"><path class="gc-o"/></g><g transform="translate(273 280)"><path class="gc-o"/></g></g></svg></span></span></span><span class="gc-zz" aria-hidden="true"><i>z</i><i>z</i></span></button>`;
   /* Sta nella barra in basso, accanto a Home e Cerca: così è sempre lì da toccare e non copre mai le scritte (Luca, 25 dic 2026). */
   document.querySelector(".dock").prepend(gc);
   const q = s => gc.querySelector(s),
@@ -217,8 +217,8 @@
       f = document.createElement("div");
       f.id = "gcf";
       f.setAttribute("role", "dialog");
-      f.setAttribute("aria-label", "Droppino");
-      f.innerHTML = `<button type="button" id="gco"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M12 3v9M6.600 6.800a8 8 0 1 0 10.800 0" fill="none" stroke="currentColor" stroke-width="2.600" stroke-linecap="round"/></svg>Spegni Droppino</button><button type="button" id="gcx" aria-label="Chiudi"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.600" stroke-linecap="round"/></svg></button><p id="gct" aria-live="polite"></p><div id="gcl"></div><div id="gcc"></div><form id="gcm"><input id="gcq" maxlength="200" autocomplete="off" enterkeyhint="send" placeholder="Chiedi a Droppino" aria-label="Chiedi a Droppino"><button type="submit" aria-label="Manda"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M12 19V5M5.500 11.500L12 5l6.500 6.500" fill="none" stroke="currentColor" stroke-width="2.800" stroke-linecap="round" stroke-linejoin="round"/></svg></button></form>`;
+      f.setAttribute("aria-label", "Assistente della musica");
+      f.innerHTML = `<button type="button" id="gco"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M12 3v9M6.600 6.800a8 8 0 1 0 10.800 0" fill="none" stroke="currentColor" stroke-width="2.600" stroke-linecap="round"/></svg>Spegni</button><button type="button" id="gcx" aria-label="Chiudi"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.600" stroke-linecap="round"/></svg></button><p id="gct" aria-live="polite"></p><div id="gcl"></div><div id="gcc"></div><form id="gcm"><input id="gcq" maxlength="200" autocomplete="off" enterkeyhint="send" placeholder="Chiedimi" aria-label="Chiedi all'assistente"><button type="submit" aria-label="Manda"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M12 19V5M5.500 11.500L12 5l6.500 6.500" fill="none" stroke="currentColor" stroke-width="2.800" stroke-linecap="round" stroke-linejoin="round"/></svg></button></form>`;
       gc.prepend(f);
       f.querySelector("#gcx").addEventListener("click", chiudi);
       f.querySelector("#gco").addEventListener("click", () => congeda());
@@ -840,7 +840,7 @@ float a=smoothstep(1.,-.6,d);gl_FragColor=vec4(min(c,1.)*a,a);}`;
     [/graffett|clippy|\bword\b/, () => ({ t: "La graffetta? Una leggenda. Io però ho il cappuccio.", u: "felice" })],
     [
       /chi sei|come ti chiami|cosa sei|presentati/,
-      () => ({ t: "Droppino. Faccio una cosa sola: ti porto al pezzo giusto. Cosa cerchi?", b: BASE() })
+      () => ({ t: "Il tuo assistente. Faccio una cosa sola: ti porto al pezzo giusto. Cosa cerchi?", b: BASE() })
     ],
     [
       /cosa (sai|puoi) fare|che sai fare|aiut|\bhelp\b|non capisco|come si usa/,
@@ -2400,7 +2400,7 @@ float a=smoothstep(1.,-.6,d);gl_FragColor=vec4(min(c,1.)*a,a);}`;
     c.height = H * D;
     b.type = "button";
     b.className = "gd-tesa";
-    b.setAttribute("aria-label", `Droppino ti propone ${t.v[1]}, ${t.v[2]}`);
+    b.setAttribute("aria-label", `Per te: ${t.v[1]}, ${t.v[2]}`);
     document.body.append(c, b);
     let fase = "sospesa",
       dal = T0,
@@ -2689,8 +2689,9 @@ float a=smoothstep(1.,-.6,d);gl_FragColor=vec4(min(c,1.)*a,a);}`;
     } catch (_) {}
     if (!tasto) return;
     tasto.classList.toggle("su", on);
-    tasto.querySelector("b").textContent = on ? "Droppino è con te" : "Hai bisogno di aiuto?";
-    tasto.querySelector(".gn-p").textContent = on ? "Spegni Droppino" : "Attiva Droppino";
+    tasto.querySelector("b").textContent = on ? "Sono con te" : "Hai bisogno di aiuto?";
+    tasto.querySelector(".gn-p").textContent = on ? "Spegni" : "Attiva";
+    tasto.setAttribute("aria-label", on ? "Spegni l'assistente della musica" : "Assistente della musica");
   };
   /* il palco dell'entrata e dell'uscita: buio, scritta grande, pozza, goccia e lui in grande */
   let scena = null;
@@ -2810,7 +2811,7 @@ float a=smoothstep(1.,-.6,d);gl_FragColor=vec4(min(c,1.)*a,a);}`;
     sveglia();
     if (primo)
       return parla({
-        t: "Ciao, sono Droppino. Non ti spiego DRP. Te lo mostro. Tu scorri, io colpisco.",
+        t: "Ciao. Non ti spiego DRP. Te lo mostro. Tu scorri, io colpisco.",
         u: "felice",
         min: 1,
         b: [
@@ -2829,7 +2830,7 @@ float a=smoothstep(1.,-.6,d);gl_FragColor=vec4(min(c,1.)*a,a);}`;
       stato(true);
       return saluta();
     }
-    const { o, f, occhi, fra, via: togli } = palco("DROPPINO");
+    const { o, f, occhi, fra, via: togli } = palco("");
     occhi("dorme");
     let finita = false;
     const via = () => {
@@ -2853,7 +2854,7 @@ float a=smoothstep(1.,-.6,d);gl_FragColor=vec4(min(c,1.)*a,a);}`;
         fill: "forwards"
       }).onfinish = via;
     };
-    liquido(o, "DROPPINO", false, si => {
+    liquido(o, "", false, si => {
       const botto = () => navigator.vibrate && navigator.vibrate([22, 40, 12]);
       if (si) {
         fra(470, botto);

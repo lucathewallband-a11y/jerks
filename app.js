@@ -3,6 +3,7 @@
   /* id -> [ultima uscita prima del ritorno, chi è tornato se non è l'artista del pezzo], per Drop News */ const ORA = {};
   /* id -> momento esatto di uscita, per "Usciti questa settimana" */ let V = [],
     VA = [],
+    /* VS = i video vecchi di Naska e Simone Panetti ("sempre": true), unica eccezione ai 365 giorni (Luca, 30 dic 2026): solo Pop-Punk Italy, DROP PUNK e ricerca, mai in classifiche e novità. v[22] = 1 */ VS = [],
     VN = [],
     DV = [],
     /* CZ = clip di DROP CURIOSITY, DZ = DV + CZ: solo il motore del DROP legge DZ, così le clip non entrano in classifiche, gusti, ricerca e DROP normale */ CZ = [],
@@ -235,12 +236,13 @@
   const trap = v => !TRP.no.has(v[0]) && (TRP.si.has(v[0]) || (v[10] === "Rap" && nomiV(v).some(a => TRP.a.has(nomeP(a)))));
   /* POP-PUNK ITALY si allarga (Luca, 29 dic 2026: "emo punk, emo trap puro, qualche sfumatura del genere che va attraverso il pop punk"): punk.json = {emo:[nomi], emotrap:[nomi]}.
    "emo" = chi, tra i pezzi di genere "Pop-Punk", sta nella fila Emo punk. "emotrap" = artisti di altri generi (Rap, Pop) che entrano anche qui e restano dove sono, Trap Zone compresa: conta il primo nome del pezzo. */
-  let PNK = { emo: new Set(), trap: new Set() };
+  /* "spinta" = gli artisti che Luca vuole vedere ovunque nel Pop-Punk (30 dic 2026: "Naska lo devi super spammare su pop punk", "e spamma anche tanto Panetti"): il pezzo in evidenza, una fila tutta loro e un posto fisso in DROP PUNK. Conta solo dove si vedono: numeri e classifiche restano quelli veri. */ let PNK = { emo: new Set(), trap: new Set(), su: [] };
   const emoT = v => PNK.trap.has(nomeP(nomiV(v)[0])),
     punk = v => v[10] === "Pop-Punk" || (emoT(v) && !v[20]);
+  const spinto = (v, S = PNK.su) => punk(v) && nomiV(v).some(a => S.some(b => nomeP(b) === nomeP(a)));
   const punkP = dati("punk")
     .then(j => {
-      if (j) PNK = { emo: new Set((j.emo || []).map(nomeP)), trap: new Set((j.emotrap || []).map(nomeP)) };
+      if (j) PNK = { emo: new Set((j.emo || []).map(nomeP)), trap: new Set((j.emotrap || []).map(nomeP)), su: j.spinta || [] };
     })
     .catch(() => {});
   const trapP = dati("trap")
@@ -275,7 +277,7 @@
         };
     })
     .catch(() => {});
-  const CUOREPK = /\bWEL\b|sunset radio|last confidence|cara calma|millefiori|saphe/i;
+  const CUOREPK = /\bWEL\b|sunset radio|last confidence|cara calma|millefiori|saphe|\bnaska\b|simone panetti/i;
   // Questi restano nel resto dell'app ma non escono in DROP.
   const NODROP =
     /annalisa|fedez|\barisa\b|pausini|tiziano ferro|mengoni|\blda\b|achille lauro|tommaso paradiso|amoroso|kolors|\bj-?ax\b|gabbani/i;
@@ -391,7 +393,14 @@
             v[19] = neom(v) ? 1 : 0;
             v[20] = 1;
           });
-          DV = V.concat(VN);
+          VS = d
+            .filter(x => x.sempre && daysLeft(x.uscita) <= 0 && !fuori(x))
+            .map(riga)
+            .filter(v => v[0]);
+          VS.forEach(v => {
+            v[22] = 1;
+          });
+          DV = V.concat(VN, VS);
           DZ = DV.concat(CZ);
         }
         d.forEach(x => {
@@ -1067,7 +1076,7 @@
       const hfind = q => {
         const n = nz(q).trim();
         if (n.length < 2) return null;
-        return trova(V.concat(VA, VN), n);
+        return trova(V.concat(VA, VN, VS), n);
       };
       const hdraw = () => {
         const L = hfind(hq.value);
@@ -1131,11 +1140,30 @@
     };
     /* In evidenza: il videoclip girato più amato degli ultimi due mesi, se no dell'anno */
     const evid = k => {
+      /* in Pop-Punk Italy prima gli artisti spinti, uno al giorno */
+      const S = k === "punk" ? V.concat(VS).filter(v => v[5] === "mv" && spinto(v)).sort(piu) : [],
+        SG = girati(S),
+        SP = SG.length ? SG : S;
+      if (SP.length) return SP[Math.floor(Date.now() / 864e5) % SP.length];
       const L = girati(base(k))
           /* in copertina di Pop-Punk Italy sempre chi fa pop punk o emo punk, non l'emo trap */ .filter(v => v[5] === "mv" && !v[18] && !v[19] && (k !== "punk" || v[10] === "Pop-Punk"))
           .sort(piu),
         d = new Date(Date.now() - 6e1 * 864e5).toISOString().slice(0, 10);
       return L.find(v => v[15].slice(0, 10) >= d && (MI[v[0]] || 0) >= (MI[(L[9] || L[0])[0]] || 0) / 2) || L[0];
+    };
+    /* Le file degli artisti spinti, Short compresi: una a testa, o una sola insieme finché qualcuno ha meno di tre video */
+    const fileSu = () => {
+      const T = V.concat(VS),
+        di = a => T.filter(v => spinto(v, [a])).sort(piu),
+        G = PNK.su.map(a => [a, di(a)]).filter(x => x[1].length),
+        R =
+          G.length > 1 && G.some(x => x[1].length < 3)
+            ? [[G.map(x => x[0]).join(" e "), T.filter(v => spinto(v)).sort(piu)]]
+            : G;
+      return R.map(
+        ([t, L]) =>
+          `<div class="rowh"><h2${t.length > 20 ? ' class="lu"' : ""}>${esc(t)}</h2></div><div class="rail">${L.slice(0, FILA).map(card).join("")}</div>`
+      ).join("");
     };
     /* La vetrina in Home di Pop-Punk Italy e Lava Music: il pezzo in evidenza (Luca, 29 dic 2026: la Top 10 qui è ridondante, sta nella pagina) */
     const vetrina = k => {
@@ -1143,6 +1171,7 @@
       if (!h || !$("b-" + k)) return;
       $("b-" + k).innerHTML =
         `<div class="hb">${EMBED ? heroImg(h[0]) : ""}</div><div class="hx"><span class="hg">In evidenza</span><h4>${esc(h[1])}</h4><b>${esc(h[2])}</b><div class="ha"><a class="hp" href="${yt(h[0])}" data-id="${h[0]}">▶ Guarda</a><a class="hp hs" href="#s-${k}">Esplora</a></div></div>`;
+      if (k === "punk") $("su-punk").innerHTML = fileSu();
     };
     const rowDraw = k => {
       sSync(k);
@@ -1230,11 +1259,12 @@
         });
         const piene = STILI[k].map((g, i) => (girati(L).some(v => inStile(k, v, g) && v[5] === "mv" && !v[19]) ? S[i] : "")),
           soli = [...art]
-            .filter(x => x[1].length > 4)
+            .filter(x => x[1].length > 4 && !spinto(x[1][0]))
             .sort((a, b) => mi(b[1]) - mi(a[1]))
             .slice(0, 5)
             .map(([a, x]) => fila("Tutto " + esc(a), x, ""));
         return (
+          (k === "punk" && fOf(k).y === "Tutti" ? fileSu() : "") +
           (t50.length
             ? capo("Top 10", `#s-${k}/${slug(T)}`, "Top 50") +
               `<div class="t10r">${t50.slice(0, FILA).map(top50C).join("")}${fin(`#s-${k}/${slug(T)}`, "t1", "im", "Top 50")}</div>`
@@ -1504,7 +1534,7 @@
     inDrop = v =>
       pkMode === "Curiosity"
         ? !!v[21]
-        : v[20] && pkMode !== "Indietano"
+        : (v[20] && pkMode !== "Indietano") || (v[22] && pkMode !== "Pop-Punk")
         ? false
         : !pkMode
           ? v[5] === "short" || v[16] === true
@@ -1568,10 +1598,50 @@
     /* quello appena passato non torna subito, se c'è altro da far uscire */
     const M = S.length ? S : T,
       U = new Set(order.slice(-Math.min(60, M.length >> 1)));
-    return mix(
-      M.filter(i => !U.has(i)),
-      !order.length
+    return spingi(
+      mix(
+        M.filter(i => !U.has(i)),
+        !order.length
+      ),
+      M
     );
+  };
+  /* DROP PUNK: gli artisti spinti aprono e poi tornano ogni quattro video, a turno. Lo stesso video mai prima di dodici. */
+  let suFila = [];
+  const spingi = (L, M) => {
+    if (pkMode !== "Pop-Punk" || pkT) return L;
+    let S = M.filter(i => spinto(DZ[i]));
+    if (!S.length || S.length === M.length) return L;
+    if (suFila.length !== S.length || S.some(i => !suFila.includes(i))) {
+      /* mescolati e alternati: uno di Naska, uno di Panetti, chi finisce ricomincia dopo */
+      const G = PNK.su.map(a => sh(S.filter(i => spinto(DZ[i], [a]))));
+      suFila = S.map((_, n) => G.map(g => g[n])).flat().filter((i, n, T) => i != null && T.indexOf(i) === n);
+    }
+    S = suFila;
+    const F = [],
+      altri = L.filter(i => !S.includes(i)),
+      /* quanti video fa è uscito l'ultimo spinto */ fa = [...order].reverse().findIndex(i => S.includes(i));
+    let passo = fa < 0 ? 4 : fa + 1;
+    /* quello che manca da più tempo, e se si può non lo stesso artista di prima: si guarda la fila vera, che dopo ogni video si rifà */
+    const prossimo = () => {
+      const T = [...order, ...F],
+        prima = [...T].reverse().find(i => S.includes(i)),
+        chi = prima == null ? null : PNK.su.find(a => spinto(DZ[prima], [a])),
+        L = S.filter(i => !T.slice(-11).includes(i)).sort((a, b) => T.lastIndexOf(a) - T.lastIndexOf(b));
+      return L.find(i => !(chi && spinto(DZ[i], [chi]))) ?? L[0] ?? -1;
+    };
+    altri.forEach(i => {
+      if (passo >= 4) {
+        const x = prossimo();
+        if (x >= 0) {
+          F.push(x);
+          passo = 1;
+        }
+      }
+      F.push(i);
+      passo++;
+    });
+    return F;
   };
   let zsrc = localStorage.getItem("jerks-src") === "tt" ? "tt" : "yt";
   const slide = (k, n) => {
@@ -2119,9 +2189,29 @@
     va: () => !!(P && pReady && !ytWait && !isTT() && P.getPlayerState && P.getPlayerState() === 1),
     vaiA: goTo,
     dove: () => cur,
-    fine: () => {
+    chi: () => (cur >= 0 ? DZ[order[cur]] : null),
+    ce: n => !!slEl(n),
+    /* se la clip la toglie lei non è una scelta della persona: non conta nei gusti */
+    salta: n => {
+      if (visione) visione.automatico = true;
+      goTo(n);
+    },
+    ferma: () => {
+      calma = true;
+      if (visione) visione.automatico = true;
+      clearTimeout(ytWT);
+      ytWait = false;
+      P.pauseVideo();
+      hide();
+    },
+    sposta: n => {
+      const el = calma && slEl(n);
+      if (el) $("feed").scrollTo({ top: el.offsetTop, behavior: "instant" });
+    },
+    fine: n => {
       if (!calma) return;
       calma = false;
+      if (n > cur && slEl(n) && $("zap").classList.contains("on")) return tune(n);
       if (cur < 0 || !$("zap").classList.contains("on")) return;
       const el = slEl(cur);
       if (el) $("feed").scrollTo({ top: el.offsetTop, behavior: "instant" });
@@ -2158,6 +2248,7 @@
       hide();
       return;
     }
+    if (pkMode === "Pop-Punk" && window.DRPINApunk) window.DRPINApunk();
     if (DZ[order[n]][0].startsWith("tt:")) {
       loadApi();
       play(n);
@@ -3530,7 +3621,7 @@
       /* la foto è quella del suo video più visto su DRP; se non ce n'è, MGNO = senza video */
       const n = "-" + cnS(d.a) + "-",
         v = V.filter(v => ("-" + cnS(v[2]) + "-").includes(n)).sort((a, b) => (b[11] || 0) - (a[11] || 0))[0],
-        q1 = await window.zapArt.invia({ v: v ? v[0] : MGNO, p: 50, z: 120, c: 4, a: d.a.slice(0, 30), i: `${c.titolo} ${d.v.join("")} ${d.g} ${d.c || d.l || ""}`.slice(0, 50).trim(), x });
+        q1 = await window.zapArt.invia({ v: v ? v[0] : MGNO, p: 50, z: 120, c: 4, a: d.a.slice(0, 30), i: `${c.titolo} ${d.v.join("")} ${d.g} ${d.c || d.l || ""}`.slice(0, 50).trim(), x }, "Recensione inviata");
       if (q1 !== "ok") return no(q1);
       krSi = "";
       krMie = (await window.zapArt.miei()) || [];
@@ -6683,8 +6774,7 @@
           " " +
           v[3].toLowerCase() +
           " · " +
-          leftTxt(daysLeft(v[15])) +
-          " · " +
+          (v[22] ? "" : leftTxt(daysLeft(v[15])) + " · ") +
           numV(v[11])
         : "";
     }
@@ -6904,9 +6994,75 @@
     if (document.activeElement) document.activeElement.blur();
     if ((await window.zapPro.manda({ v: prV, a, b })) === "ok") prVuoto();
   });
+  /* le due mascotte in Home pulsano solo quando sono sullo schermo */
+  new IntersectionObserver(L => $("masc").classList.toggle("vivi", L[L.length - 1].isIntersecting)).observe($("masc"));
   /* Droppina, l'assistente di DROP CURIOSITY (droppina.js): si carica solo quando si entra lì. Dalla Home (#gcona) apre la pagina e si presenta. Gli occhi sono disegnati sopra all'immagine, così sbatte le palpebre. */
   const DPO = "M-24-1C-21-13-9-19 4-18C16-17 24-12 33-9C28-4 26 0 24 4C19 13 10 17 0 17C-14 17-24 10-24-1z";
   window.DRPINA = `<span class="dpv" aria-hidden="true"><img src="goccia/droppina.webp?v=1" alt="" width="440" height="528"><svg viewBox="0 0 460 552"><g transform="translate(187 280) scale(-1 1)"><path d="${DPO}"/></g><g transform="translate(273 280)"><path d="${DPO}"/></g></svg></span>`;
+  /* Ogni sì dà soddisfazione (Luca, 30 dic 2026: "devi essere sempre appagato visivamente"): quando un cuore o una puntata si accende, dal tasto schizzano gocce di vernice. Mai verso un player. Droppa ha già la sua onda */
+  const SPR = "#zfav, #mfav, .cmcu, .gdb",
+    spruzza = (b, col) => {
+      const r = b.getBoundingClientRect(),
+        x = r.left + r.width / 2,
+        y = r.top + r.height / 2,
+        P = [...document.querySelectorAll("iframe")].map(f => f.getBoundingClientRect()).filter(q => q.width > 40 && q.height > 40),
+        c = col || b.classList.contains("cu") ? col || "#ffb81f" : getComputedStyle(b).getPropertyValue("--y") || "#21e27c";
+      for (let i = 0; i < 14; i++) {
+        const a = ((i + Math.random() * 0.8) / 14) * 6.283,
+          l = 16 + Math.random() * 22,
+          d = 4 + Math.random() * 7,
+          X = Math.cos(a) * (r.width / 2 + l),
+          Y = Math.sin(a) * (r.height / 2 + l);
+        /* tutto il volo deve restare fuori dai player */ if (
+          P.some(q => Math.max(x, x + X) + d > q.left && Math.min(x, x + X) - d < q.right && Math.max(y, y + Y + 12) + d > q.top && Math.min(y, y + Y) - d < q.bottom)
+        )
+          continue;
+        const g = document.createElement("i");
+        g.style.cssText = `position:fixed;z-index:96;pointer-events:none;left:${x - d / 2}px;top:${y - d / 2}px;width:${d}px;height:${d}px;border-radius:50%;background:${i % 5 ? c : "#fff"}`;
+        document.body.append(g);
+        g.animate(
+          [
+            { transform: `translate(${X * 0.45}px,${Y * 0.45}px) scale(.5)`, opacity: 1 },
+            { transform: `translate(${X}px,${Y}px)`, opacity: 1, offset: 0.55, easing: "ease-in" },
+            { transform: `translate(${X}px,${Y + 12}px) scale(.2)`, opacity: 0 }
+          ],
+          { duration: 520 + Math.random() * 160, easing: "cubic-bezier(.1,.8,.3,1)" }
+        ).onfinish = () => g.remove();
+      }
+      b.animate([{ scale: 1 }, { scale: 0.82, offset: 0.2 }, { scale: 1.16, offset: 0.55 }, { scale: 1 }], { duration: 380, easing: "ease-out" });
+      navigator.vibrate && navigator.vibrate(9);
+    };
+  window.zapSpruzza = spruzza;
+  addEventListener(
+    "click",
+    e => {
+      const b = e.target.closest && e.target.closest(SPR);
+      if (!b || b.getAttribute("aria-pressed") === "true" || b.classList.contains("on") || matchMedia("(prefers-reduced-motion:reduce)").matches) return;
+      const k = b.dataset.gk,
+        id = b.dataset.gd;
+      setTimeout(() => {
+        /* la riga delle puntate si ridisegna: si cerca il tasto nuovo */ const n = b.isConnected ? b : id && document.querySelector(`#drw .gdb[data-gd="${id}"][data-gk="${CSS.escape(k)}"]`);
+        if (n && (n.getAttribute("aria-pressed") === "true" || n.classList.contains("on"))) spruzza(n);
+      }, 40);
+    },
+    true
+  );
+  /* La conferma di ogni invio (inviato.js): si scarica alla prima, e la chiama account.js solo quando è andato davvero */ let invQui = null;
+  window.zapInviato = t => {
+    invQui =
+      invQui ||
+      new Promise((si, no) => {
+        const s = document.createElement("script");
+        s.src = con("inviato.js");
+        s.onload = si;
+        s.onerror = no;
+        document.body.appendChild(s);
+      });
+    invQui.then(
+      () => window.DRPinviato(t),
+      () => (invQui = null)
+    );
+  };
   let dpQui = null;
   const dpina = () =>
     (dpQui =
@@ -6929,7 +7085,7 @@
       }));
   const dpDove = () => {
     document.body.classList.toggle("cupag", location.hash === "#curiosity-tutte");
-    if (location.hash.startsWith("#curiosity")) dpina();
+    if (location.hash.startsWith("#curiosity") || location.hash === "#punk") dpina();
   };
   addEventListener("hashchange", dpDove);
   setTimeout(dpDove);
@@ -7061,5 +7217,39 @@
       document.head.appendChild(l);
     };
     setTimeout(G, 900);
+  }
+  /* le due goccine appese tra Pop-Punk e Lava: "Chiudi app", la sigla di chiusura (ciao.js). Si carica solo quando ci si avvicina */
+  {
+    const b = $("chiudi");
+    let pronta;
+    const carica = () =>
+      (pronta ||= new Promise((si, no) => {
+        const l = document.createElement("link"),
+          s = document.createElement("script");
+        l.rel = "stylesheet";
+        l.href = con("ciao.css");
+        s.src = con("ciao.js");
+        l.onload = () => document.body.appendChild(s);
+        s.onload = si;
+        l.onerror = s.onerror = () => {
+          pronta = null;
+          no();
+        };
+        document.head.appendChild(l);
+      }));
+    /* prima che arrivino i dati la Home è corta e il tasto sembra già vicino: si guarda solo dopo */
+    (function G() {
+      if (!V.length) return setTimeout(G, 1200);
+      new IntersectionObserver((e, io) => e.some(x => x.isIntersecting) && (io.disconnect(), carica().catch(() => {})), { rootMargin: "500px" }).observe(b);
+    })();
+    b.addEventListener("click", () => {
+      if (b.classList.contains("giu")) return;
+      b.classList.add("giu");
+      try {
+        if (P && pReady) P.pauseVideo();
+      } catch (_) {}
+      const su = () => setTimeout(() => b.classList.remove("giu"), 700);
+      Promise.all([carica(), new Promise(f => setTimeout(f, 260))]).then(() => DRPCIAO()).catch(() => {}).then(su);
+    });
   }
 }

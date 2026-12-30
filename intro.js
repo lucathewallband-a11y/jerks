@@ -1,6 +1,7 @@
 /* Intro d'apertura (Luca, 29 dic 2026: "a livello di tutta l'app... nello stile nostro"). Due gocce, verde e gialla, si rincorrono e si scontrano;
    verde e arancio girano in un turbine, sempre staccati (Luca: "non una caramella"). Il turbine diventa il logo: la scia verde le lettere, l'arancio il punto
-   esclamativo. Droppino e Droppina, piccolissimi, surfano sulle scie (Luca: "piccolini che navigano sopra quel mare"); poi si entra in Home passando dentro la goccia del punto esclamativo.
+   esclamativo. Droppino e Droppina, piccolissimi, surfano sulle scie (Luca: "piccolini che navigano sopra quel mare"); alla fine
+   arrivano a saltelli, ti guardano e sorridono come in una foto, si apre la Home e loro scendono al loro posto (#masc, dove pulsano).
    È calcolata dalla scheda grafica (parente di goccia-liquido.js). Se il telefono non ce la fa: il logo semplice, che si apre a goccia.
    Parte solo all'apertura dalla Home, una volta per apertura. Intanto sotto l'app si carica: il logo resta finché la Home è pronta (al massimo 6 secondi). Un tocco la salta. */
 (() => {
@@ -70,11 +71,12 @@ float no(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h1(i)
 precision highp float;
 in vec2 a;
 uniform vec4 A[2]; // Droppino e Droppina: distanza dal centro, larghezza
-uniform float T,C;
+uniform float T,C,V;
 flat out vec4 Z[2]; // dove poggiano, larghezza, inclinazione
 ${RUMORE}
 void main(){
   gl_Position=vec4(a,0,1);
+  if(V>0.){Z[0]=A[0];Z[1]=A[1];return;} // lo sguardo finale: x, y, larghezza, inclinazione
   for(int i=0;i<2;i++){
     float r=A[i].x,f=float(1-i),n=0.,g=0.;vec2 q=vec2(0); // lui sull'onda arancio, lei su quella verde
     for(int j=0;j<4;j++){g=(C+.5-f*.5-.6*log(r)-n)*6.28318;q=vec2(cos(g),sin(g))*r;n=(no(q*5.+vec2(T*1.3,f*7.))-.5)*.2*smoothstep(.03,.2,r);}
@@ -93,6 +95,7 @@ flat in vec4 Z[2];    // i due surfisti: dove poggiano, larghezza, inclinazione
 uniform float M,F,U,O,J,G,Y,Q,E; // quanto si vedono i surfisti, lampo, onda d'urto, luce, occhio del turbine, logo, arancio rimasto nel punto esclamativo, larghezza del turbine, lampo d'oro
 uniform float W;      // occhi: 0 chiusi, 1 aperti, 2 che sorridono
 uniform float C;      // giro del turbine
+uniform float V,P;    // il saluto finale: quanta luce verde e oro c'è dietro, il lampo della foto addosso a loro
 uniform vec4 N;       // la goccia che si apre: centro, grandezza, quanto e' spesso il bordo
 uniform sampler2D I,X;
 ${RUMORE}float sm(float a,float b,float k){float h=max(k-abs(a-b),0.)/k;return min(a,b)-h*h*k*.25;}
@@ -122,6 +125,7 @@ float goccia(vec2 p){ // la forma del marchio, alta circa 2, con la punta in su
   if(k>a*1.423)return length(p-vec2(0,1.423));
   return dot(p,vec2(a,b))-.74;
 }
+float orlo(vec2 p){return abs(goccia((p-N.xy)/N.z)*N.z-N.w*.5)-N.w*(.8+.35*sin(atan(p.y-N.y,p.x-N.x)*5.+T*8.));} // il bordo liquido della goccia che si apre
 vec2 campo(vec2 p){ // distanza dal liquido, e di quanto vince l'arancio sul verde: i due colori non si toccano mai
   vec2 v=vec2(9.);
   for(int i=0;i<14;i++){if(B[i].z>.001){int j=int(B[i].w);v[j]=sm(v[j],length(p-B[i].xy)-B[i].z,.06);}}
@@ -133,7 +137,7 @@ vec2 campo(vec2 p){ // distanza dal liquido, e di quanto vince l'arancio sul ver
   }
   float c=v.x-v.y,d=max(min(v.x,v.y),(.007-abs(c)*.5)*(1.-G)-G);
   c-=(1.-Y)*3.;
-  if(N.w>.0001){float e=abs(goccia((p-N.xy)/N.z)*N.z-N.w*.5)-N.w*(.8+.35*sin(atan(p.y-N.y,p.x-N.x)*5.+T*8.));d=sm(d,e,.07);}
+  if(N.w>.0001){d=V>0.?min(d,orlo(p)):sm(d,orlo(p),.07);}
   return vec2(d,c);
 }
 vec4 viso(vec2 u,int i){
@@ -147,10 +151,12 @@ vec3 dietro(vec2 p){
 }
 void main(){
   vec2 p=(gl_FragCoord.xy-R*.5)/S;
+  vec2 p0=p;
   if(U>0.&&U<2.5){float r=length(p),k=r-U;p-=normalize(p+1e-4)*.05*exp(-k*k*120.)*(1.-U/2.5);}
   float px=1.5/S,ho=9.;
   if(N.z>.0001)ho=goccia((p-N.xy)/N.z)*N.z;
   if(ho<-px){o=vec4(0);return;}
+  float a=smoothstep(-px,px,ho);
   vec3 c=dietro(p);
   vec2 k=campo(p);float d=k.x,h=smoothstep(-.1,.1,k.y);
   c+=K(vec3(.06,.8,.42),h)*exp(-max(d,0.)*13.)*.3;
@@ -172,8 +178,9 @@ void main(){
     float q=p.x-p.y*.35-(fract(T*.42)*3.-1.2);l+=G*step(.99,G)*exp(-q*q*160.)*.4;
     c=mix(c,l,smoothstep(px,-px,d));
   }
+  if(V>0.)c=mix(c,mix(vec3(.03,.42,.22),vec3(.6,.38,.04),smoothstep(-.35,.35,p.x))*(.25+.95*exp(-dot(p,p)*3.5)),V*(N.z>.0001?smoothstep(-.004,.02,orlo(p)):1.));
   // i surfisti: piccolissimi, coi piedi nell'onda, la schiuma sotto e la loro ombra sul liquido
-  if(M>.001)for(int i=0;i<2;i++){
+  if(M>.001&&V<=0.)for(int i=0;i<2;i++){
     vec2 q=p-Z[i].xy;float z=Z[i].z,n=sin(Z[i].w),m=cos(Z[i].w);q=mat2(m,-n,n,m)*q/z;
     float f=length((q-vec2(0,.02))*vec2(1.,3.2)),t=.05*sin(q.x*26.+T*21.);
     c*=1.-.45*M*exp(-dot(q-vec2(.1,.3),q-vec2(.1,.3))*5.)*step(d,0.);
@@ -181,10 +188,19 @@ void main(){
     vec2 u=vec2(q.x+.5,q.y/1.2+.08);
     if(u.x>.004&&u.x<.996&&u.y>0.&&u.y<1.){vec4 im=viso(u,i);c=mix(c,im.rgb*1.08,im.a*M*smoothstep(.1,.16,u.y+t*.4));}
   }
-  c+=mix(mix(vec3(.75,1.,.85),vec3(1.,.93,.7),smoothstep(-.3,.3,p.x)),vec3(1.1,.74,.16),E)*F*(.3+1.2*exp(-dot(p,p)*7.));
-  c+=(h1(gl_FragCoord.xy+T)-.5)*.012;
-  float a=smoothstep(-px,px,ho);
-  o=vec4(clamp(c,0.,1.)*a,a);
+  c*=a;
+  // lo sguardo: grandi, davanti al logo; la goccia che si apre li spinge giu
+  if(V>0.)for(int i=0;i<2;i++){
+    vec2 q=p0-Z[i].xy;float z=Z[i].z,n=sin(Z[i].w),m=cos(Z[i].w);q=mat2(m,-n,n,m)*q/z;
+    vec2 u=vec2(q.x+.5,q.y/1.2+.5),e=vec2(abs(q.x+.004)-.105,q.y);
+    if(u.x>.004&&u.x<.996&&u.y>0.&&u.y<1.){
+      float k=smoothstep(.02,.34,u.y)*M;if(N.z>.0001)k*=a*smoothstep(0.,.012,orlo(p));
+      vec4 im=viso(u,i);k*=im.a;c=mix(c,im.rgb*(.8+.35*P),k);
+    }
+  }
+  c+=a*mix(mix(vec3(.75,1.,.85),vec3(1.,.93,.7),smoothstep(-.3,.3,p.x)),vec3(1.1,.74,.16),E)*F*(.3+1.2*exp(-dot(p,p)*7.));
+  c+=(h1(gl_FragCoord.xy+T)-.5)*.012*a;
+  o=vec4(clamp(c,0.,a),a);
 }`;
     const lin = (t, a, b) => Math.min(1, Math.max(0, (t - a) / (b - a))),
       dol = x => x * x * (3 - 2 * x),
@@ -194,8 +210,8 @@ void main(){
     const URTO = 0.85,
       ATTESA = 0.55,
       LOGO = 2.4,
-      FERMO = 3.65,
-      USCITA = 0.95;
+      FERMO = 3.45,
+      USCITA = 1.7;
     /* gli schizzi dello scontro: metà verdi a sinistra, metà gialli a destra */
     const SC = Array.from({ length: 14 }, (_, i) => {
       const a = Math.PI / 2 + ((i + 0.5) / 14) * 2 * Math.PI,
@@ -203,7 +219,7 @@ void main(){
       return [Math.cos(a) * 1.15 * f, Math.sin(a) * 1.5 * f + 0.2, 0.018 + 0.026 * Math.abs(Math.sin(i * 3.1 + 0.5)), i < 7 ? 0 : 1];
     });
     /* t = scena, v = tempo vero (le gocce continuano a girare anche se si aspettano le immagini), e = uscita da 0 a 1 */
-    const scena = (t, v, e, lw) => {
+    const scena = (t, v, e, lw, alto) => {
       const b = [];
       if (t < URTO) {
         const r = 0.17 + 1.15 * (1 - lin(t, 0, 0.5)) ** 2 - 0.17 * lin(t, 0.6, URTO) ** 2;
@@ -229,16 +245,33 @@ void main(){
         su = molla(lin(t, 1.1, 1.8)),
         r = (0.36 - 0.1 * lin(t, 1.1, 2.1)) * (1 - 0.85 * giu),
         z = 0.108 * su * (1 - 0.75 * giu);
-      /* uscita: la goccia del punto esclamativo si gonfia, arriva al centro e ti passa addosso */
-      const k = lw / 443,
-        n = e ? 0.022 * molla(lin(e, 0, 0.3)) + 3.1 * lin(e, 0.18, 1) ** 2.6 : 0,
-        c = dol(lin(e, 0.1, 0.6));
+      /* uscita, in secondi: loro due arrivano a saltelli, guardano in camera, sorridono (il lampo di una foto) e dondolano la testa; poi si apre la goccia e scendono verso il loro posto in Home.
+         Simpatici, non inquietanti (Luca): mai il buio dietro, mai la faccia vuota, mai gli occhi che brillano */
+      const x = e * USCITA,
+        SGUARDO = 0.62,
+        vicini = dol(lin(x, 0, 0.5)),
+        giuu = lin(x, 0.98, 1.46) ** 2.2,
+        largo = 0.1 + 0.32 * vicini - 0.12 * giuu,
+        faccia = i => {
+          const w = Math.max(0, x - (i > 0 ? 0.07 : 0)), // lei parte un attimo dopo
+            salto = 0.13 * Math.abs(Math.sin((Math.min(w, 0.56) / 0.28) * Math.PI)) * (1 - 0.55 * lin(w, 0.28, 0.3));
+          return [
+            i * (0.07 + 0.125 * vicini - 0.02 * giuu),
+            -0.05 + salto - (alto / 2 + 0.4) * giuu,
+            largo,
+            i * (0.05 + 0.1 * Math.sin((w - 0.1) * 9)) * lin(x, 0.05, 0.3)
+          ];
+        };
+      const y = lin(x, 0.92, USCITA),
+        n = y ? 0.022 * molla(lin(y, 0, 0.3)) + 3.1 * lin(y, 0.18, 1) ** 2.6 : 0;
       return {
         b,
-        A: [r, z, 0, 0, r * 0.94, z, 0, 0],
-        M: lin(t, 1.1, 1.2) * (1 - lin(t, 2.38, 2.46)),
-        F: 1.05 * colpo(t, URTO, 7) + 0.35 * colpo(t, 2.78, 8),
-        U: e > 0.12 ? (e - 0.12) * 2.4 : t > 2.78 ? (t - 2.78) * 1.9 : t > URTO ? (t - URTO) * 1.9 : 0,
+        A: e ? [...faccia(-1), ...faccia(1)] : [r, z, 0, 0, r * 0.94, z, 0, 0],
+        M: e ? lin(x, 0, 0.1) : lin(t, 1.1, 1.2) * (1 - lin(t, 2.38, 2.46)),
+        V: e ? 0.001 + 0.999 * dol(lin(x, 0, 0.35)) : 0,
+        P: 0.35 * lin(x, SGUARDO, SGUARDO + 0.05) * colpo(x, SGUARDO, 5),
+        F: 1.05 * colpo(t, URTO, 7) + 0.35 * colpo(t, 2.78, 8) + 0.5 * lin(x, SGUARDO, SGUARDO + 0.05) * colpo(x, SGUARDO, 5),
+        U: x > SGUARDO ? (x - SGUARDO) * 1.9 : t > 2.78 ? (t - 2.78) * 1.9 : t > URTO ? (t - URTO) * 1.9 : 0,
         O: 0.35 + 0.65 * lin(t, 2.4, 3),
         J: 0,
         G: dol(lin(t, LOGO, LOGO + 0.44)),
@@ -247,8 +280,8 @@ void main(){
         C,
         E: t < 1.6 ? lin(t, 0, URTO) : 0,
         lw: lw * (1 - 0.3 * colpo(t, 2.48, 5) * Math.cos((t - 2.48) * 13)) * (1 + 0.012 * Math.sin(v * 2.4) * lin(t, FERMO, FERMO + 0.5)),
-        N: [199.5 * k * (1 - c), -36 * k * (1 - c), n, 0.03 * lin(e, 0, 0.2) + 0.07 * lin(e, 0.2, 0.7)],
-        W: 1 + lin(t, 1.55, 1.6)
+        N: [0, 0.02, n, 0.03 * lin(y, 0, 0.2) + 0.07 * lin(y, 0.2, 0.7)],
+        W: e ? 2 - lin(x, 0.3, 0.35) + lin(x, SGUARDO - 0.03, SGUARDO + 0.03) : 1 + lin(t, 1.55, 1.6)
       };
     };
     const prossimo = self.requestAnimationFrame ? f => self.requestAnimationFrame(f) : f => setTimeout(() => f(performance.now()), 16);
@@ -286,7 +319,7 @@ void main(){
       gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
       gl.enableVertexAttribArray(gl.getAttribLocation(pr, "a"));
       gl.vertexAttribPointer(gl.getAttribLocation(pr, "a"), 2, gl.FLOAT, false, 0, 0);
-      const u = Object.fromEntries(["R", "S", "T", "LW", "B", "A", ..."MFUOJGYQECWNIX"].map(n => [n, gl.getUniformLocation(pr, n)]));
+      const u = Object.fromEntries(["R", "S", "T", "LW", "B", "A", ..."MFUOJGYQECWVPNIX"].map(n => [n, gl.getUniformLocation(pr, n)]));
       ["I", "X"].forEach((n, i) => {
         gl.uniform1i(u[n], i);
         gl.activeTexture(gl.TEXTURE0 + i);
@@ -309,7 +342,7 @@ void main(){
       };
       const G = new Float32Array(56);
       const disegna = (t, v, e) => {
-        const z = scena(t, v, e, lw);
+        const z = scena(t, v, e, lw, H / lato);
         G.fill(0);
         z.b.slice(0, 14).forEach((g, i) => G.set(g, i * 4));
         gl.uniform2f(u.R, c.width, c.height);
@@ -319,7 +352,7 @@ void main(){
         gl.uniform4fv(u.B, G);
         gl.uniform4fv(u.A, z.A);
         gl.uniform4fv(u.N, z.N);
-        for (const k of "MFUOJGYQECW") gl.uniform1f(u[k], z[k]);
+        for (const k of "MFUOJGYQECWVP") gl.uniform1f(u[k], z[k]);
         gl.drawArrays(gl.TRIANGLES, 0, 3);
       };
       /* la misura: la scena più pesante in piccolo, tre volte, aspettando davvero che sia finita. Vale la più veloce: la prima paga l'avvio */
