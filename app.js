@@ -4884,7 +4884,7 @@
       });
     return [...o];
   };
-  /* Carte donate da Luca (29 dic 2026): stanno in Firestore "doni", nell'album si vedono come le altre con scritto "dono di Luca". Non contano in Gold Top, dove valgono solo quelle vinte. */
+  /* Carte donate da Luca (29 dic 2026): stanno in Firestore "doni", nell'album si vedono come le altre con scritto "dono di Luca". In Gold Top contano come quelle vinte (Luca, 30 dic 2026). */
   let DONI = [];
   const daDono = x => {
     const v = byId(x.i) || (posti().find(p => p[0] === x.a) || [])[1];
@@ -5413,6 +5413,7 @@
       }
     },
     vinti: () => datiP.then(() => CRE.vinti || {}),
+    dono: daDono,
     /* le mie carte ricevute: se sono nuove si aprono da sole nel Diary, come quelle vinte */
     doni: L => {
       const k = L.map(x => x.a).join();

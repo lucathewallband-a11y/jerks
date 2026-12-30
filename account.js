@@ -180,7 +180,8 @@ if (!FB) {
       return [...m.values()];
     };
   let oroU = new Map(),
-    scO = false;
+    scO = false,
+    scR = false /* da rifare appena finisce */;
   /* Curiosity: come sotto, sulla raccolta curio. A parte, così se qui va male le Gold non se ne accorgono */
   const scoutCu = async () => {
     try {
@@ -198,7 +199,11 @@ if (!FB) {
     }
   };
   const scout = async () => {
-    if (!me || scO) return;
+    if (!me) return;
+    if (scO) {
+      scR = true;
+      return;
+    }
     scO = true;
     scoutCu();
     try {
@@ -224,7 +229,16 @@ if (!FB) {
           })
         )
       );
-      oroU = new Map([...U].map(([u, m]) => [u, [...m.values()].reverse()]));
+      const O = new Map([...U].map(([u, m]) => [u, [...m.values()].reverse()]));
+      /* Le carte donate da Luca valgono come quelle vinte (Luca, 30 dic 2026: "quando io regalo una carta gold mettilo comunque in classifica"). Lo stesso artista conta una volta sola. */
+      const doni = await getDocs(collection(db, "doni")).catch(e => (console.warn("jerks doni", e), []));
+      doni.forEach(d => {
+        const x = d.data();
+        if (!O.has(x.u)) O.set(x.u, []);
+        const c = O.get(x.u);
+        if (!c.some(k => k.a === x.a)) c.push(window.zapOro.dono(x));
+      });
+      oroU = O;
       const forza = c => c.reduce((n, x) => n + (+x.x || 0), 0),
         L = [...oroU].sort((a, b) => b[1].length - a[1].length || forza(b[1]) - forza(a[1])).slice(0, 20),
         leggi = (...k) =>
@@ -248,6 +262,10 @@ if (!FB) {
       console.warn("jerks scout", e);
     } finally {
       scO = false;
+      if (scR) {
+        scR = false;
+        scout();
+      }
     }
   };
   // Un artista come immagine si salva per nome ("fig:Olly" dopo il prefisso che le regole Firestore chiedono): la copertina resta su YouTube, qui non si copia. Se l'artista esce dall'app torna l'iniziale.
@@ -913,6 +931,7 @@ if (!FB) {
       doC = null;
       b.textContent = c.a + " donata";
       inviato("Carta donata");
+      scout();
       setTimeout(() => {
         if (!doC) b.hidden = true;
       }, 1600);
@@ -1653,10 +1672,17 @@ if (!FB) {
             e => console.warn("jerks segui", e)
           )
         );
+    let doVis = null;
     soU.push(
       onSnapshot(
         query(collection(db, "doni"), where("u", "==", u.uid)),
-        s => me && me.uid === u.uid && window.zapOro.doni(s.docs.map(d => d.data())),
+        s => {
+          if (!me || me.uid !== u.uid) return;
+          window.zapOro.doni(s.docs.map(d => d.data()));
+          /* carta arrivata o tolta ad app aperta: Gold Top si rifà subito */
+          if (doVis !== null && doVis !== s.size) scout();
+          doVis = s.size;
+        },
         e => console.warn("jerks doni", e)
       )
     );
