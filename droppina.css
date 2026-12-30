@@ -670,17 +670,6 @@
 }
 #dpkeep.piano {
   background: #ffc21a;
-  animation: dpk-p 1.9s both;
-}
-@keyframes dpk-p {
-  0%,
-  100% {
-    opacity: 0;
-  }
-  18%,
-  82% {
-    opacity: 1;
-  }
 }
 /* cambia lei la clip: ride, poi la scritta per tornare indietro */
 .dpride #zdp {
