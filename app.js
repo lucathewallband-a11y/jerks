@@ -670,20 +670,20 @@
       shPage();
     })
     .catch(() => {});
-  // Merch (merch.json): i capi, SENZA la parola DROP perché per i vestiti è già registrata da altri, [{nome, prezzo (facoltativo), stato, colore, img: [...]}]. Fila in Home e pagina #merch. Per ora solo vetrina: quando si vende si aggiunge "link" (https) e la scritta dello stato diventa un tasto.
+  // Merch (merch.json): i capi, SENZA la parola DROP perché per i vestiti è già registrata da altri, [{nome, prezzo (facoltativo), stato, colore, img: [...], gruppo}]. Il gruppo (Streetwear o Gadget) divide file e pagina. Fila in Home e pagina #merch. Per ora solo vetrina: quando si vende si aggiunge "link" (https) e la scritta dello stato diventa un tasto.
   dati("merch")
     .then(L => {
       L = (Array.isArray(L) ? L : []).filter(x => x && x.nome && x.img && x.img.length);
       if (!L.length) return;
       const c = x => (/^#[0-9a-f]{6}$/i.test(x.colore || "") ? x.colore : "#e4e6e1"),
-        sub = x => [x.prezzo, x.stato].filter(Boolean).join(" · ");
+        sub = x => [x.prezzo, x.stato].filter(Boolean).join(" · "),
+        gruppi = f => [...new Set(L.map(x => x.gruppo || ""))].map(g => f(g, L.filter(x => (x.gruppo || "") === g))).join("");
       $("merch").innerHTML =
-        `<div class="rowh"><h2>Merch</h2><a class="seeall" href="#merch">Vedi tutto ›</a></div><div class="mor">${L.map(x => `<a class="mc" href="#merch"><div class="im" style="background:${c(x)}"><img loading="lazy" alt="" src="${esc(x.img[0])}"></div><h3>${esc(x.nome)}</h3><div class="m">${esc(sub(x))}</div></a>`).join("")}</div>`;
+        `<div class="rowh"><h2>Merch</h2><a class="seeall" href="#merch">Vedi tutto ›</a></div>${gruppi((g, N) => `${g ? `<h3 class="megh">${esc(g)}</h3>` : ""}<div class="mor">${N.map(x => `<a class="mc" href="#merch"><div class="im" style="background:${c(x)}"><img loading="lazy" alt="" src="${esc(x.img[0])}"></div><h3>${esc(x.nome)}</h3><div class="m">${esc(sub(x))}</div></a>`).join("")}</div>`)}`;
       $("merch").hidden = false;
-      $("megrid").innerHTML = L.map(
-        x =>
-          `<section class="mei" style="background:${c(x)}"><div class="mef">${x.img.map((u, i) => `<img loading="lazy" alt="${i ? "" : esc(x.nome)}" src="${esc(u)}">`).join("")}</div><div class="met"><h2>${esc(x.nome)}</h2>${x.prezzo ? `<b>${esc(x.prezzo)}</b>` : ""}${/^https:/.test(x.link || "") ? `<a href="${esc(x.link)}" target="_blank" rel="noopener">Da coppare ↗</a>` : `<span>${esc(x.stato || "")}</span>`}</div></section>`
-      ).join("");
+      const capo = x =>
+        `<section class="mei" style="background:${c(x)}"><div class="mef">${x.img.map((u, i) => `<img loading="lazy" alt="${i ? "" : esc(x.nome)}" src="${esc(u)}">`).join("")}</div><div class="met"><h2>${esc(x.nome)}</h2>${x.prezzo ? `<b>${esc(x.prezzo)}</b>` : ""}${/^https:/.test(x.link || "") ? `<a href="${esc(x.link)}" target="_blank" rel="noopener">Da coppare ↗</a>` : `<span>${esc(x.stato || "")}</span>`}</div></section>`;
+      $("megrid").innerHTML = gruppi((g, N) => (g ? `<h2 class="megh">${esc(g)}</h2>` : "") + N.map(capo).join(""));
     })
     .catch(() => {});
   const secOf = d => {

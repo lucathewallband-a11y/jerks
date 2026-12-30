@@ -4210,6 +4210,22 @@ nav.tab a.on .gr {
 #merch .im img {
   background: none;
 }
+.megh {
+  margin: 0;
+  padding: 0 0 10px;
+  font-size: 17px;
+  font-weight: 700;
+}
+.mor + .megh {
+  padding-top: 26px;
+}
+#megrid .megh {
+  max-width: 1132px;
+  margin: 0 auto;
+  padding: 26px 16px 14px;
+  font-size: 26px;
+  font-weight: 800;
+}
 .mei {
   color: #141414;
   padding: 0 0 30px;
