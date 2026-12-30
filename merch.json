@@ -52,12 +52,12 @@
   "gruppo": "Gadget"
  },
  {
-  "nome": "Felpa arancione",
+  "nome": "Felpa gialla",
   "stato": "In arrivo",
-  "colore": "#f7d3ad",
+  "colore": "#f8e6b4",
   "img": [
-   "merch/felpa-arancione-retro.webp",
-   "merch/felpa-arancione-fronte.webp"
+   "merch/felpa-gialla-retro.webp",
+   "merch/felpa-gialla-fronte.webp"
   ],
   "gruppo": "Gadget"
  },
