@@ -4556,6 +4556,8 @@
   document.querySelector('nav.tab a[href="#home"]').addEventListener("click", () => {
     if (!location.hash || location.hash === "#home") scrollTo({ top: 0, behavior: "smooth" });
   });
+  /* la scritta DRP! in alto riporta in cima alla Home */
+  $("incima").addEventListener("click", () => scrollTo({ top: 0, behavior: "smooth" }));
   document.addEventListener("click", e => {
     if (!EMBED) return;
     const a = e.target.closest("[data-id]");
