@@ -261,15 +261,12 @@
     q("#gcl").scrollLeft = 0;
     const c = q("#gcc");
     c.innerHTML = "";
-    c.classList.remove("gl");
-    if (liq) {
-      liq.giro++;
-      liq.c.remove();
-    }
+    stacca();
     (r.b || []).forEach(([t, a]) => {
       const b = document.createElement("button");
       b.type = "button";
-      b.innerHTML = OPZ(c.children.length) + `<span aria-hidden="true"><em>${dipinta(t)}</em><em>${dipinta(t)}</em></span>`;
+      b.righe = righe(t);
+      b.innerHTML = `<span aria-hidden="true">${esc(t)}</span>`;
       b.setAttribute("aria-label", t);
       b.addEventListener("click", () => {
         scoppia(b);
@@ -277,9 +274,8 @@
       });
       c.appendChild(b);
     });
-    misura(c);
     posto();
-    if (!r.serio) sgorga();
+    if (c.children.length) liquida([...c.children], fermo || !!r.serio);
     umore(r.u || "", r.u === "felice" ? 2600 : 0);
     if (r.u === "felice") salta();
     if (r.tac)
@@ -287,10 +283,11 @@
         if (!gc.matches(":hover") && !q("#gcq")?.value) chiudi();
       }, r.tac);
   };
-  /* le opzioni sono schizzi del suo colore (Luca, 30 dic 2026: "invece dell'interfaccia in quadrati, a gocce"; poi "schizzo più che goccia, stile nostro"): escono da lui e, toccate, scoppiano */
-  /* la scritta, a righe che riempiono la macchia. Con la scheda grafica la disegna lo shader (scritta()), questa è la riserva */
-  const dipinta = t => {
-    return t
+  /* le opzioni sono schizzi del suo colore (Luca, 30 dic 2026: "schizzo più che goccia, stile nostro"; poi "più in movimento" e "snelliscila").
+     Inchiostro piatto da serigrafia, lettere tagliate a mano ("DRP Taglio"). Una goccia parte da lui e si spiaccica, le lettere sbattono dentro una a una,
+     da fermi respirano e colano, al tocco lo schizzo scoppia sul posto. Tela 2D, niente scheda grafica. */
+  const righe = t =>
+    t
       .toUpperCase()
       .split(" ")
       .reduce((L, p) => {
@@ -298,407 +295,484 @@
         if (u && (u + p).length < 9 && (u.length < 4 || p.length < 4)) L[L.length - 1] = u + " " + p;
         else L.push(p);
         return L;
-      }, [])
-      .map(x => `<i>${esc(x).replace(/ /g, "&nbsp;")}</i>`)
-      .join(" ");
+      }, []);
+  const TAU = Math.PI * 2,
+    BIA = "#f4f5ed",
+    NER = "#0b0d0c",
+    CAP = 86,
+    TAGLIO = '100px "DRP Taglio", Archivo, sans-serif',
+    VOLO = 0.3,
+    PRIMA = 0.1,
+    PASSO = 0.042,
+    CADE = 0.12;
+  const sorte = s => () => {
+    s = (s + 0x6d2b79f5) | 0;
+    let t = Math.imul(s ^ (s >>> 15), 1 | s);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   };
-  /* le righe corte vengono grandi, quelle lunghe si allungano in alto; tutte insieme stanno nel cuore della macchia */
-  const penna = document.createElement("canvas").getContext("2d");
-  const misura = c => {
-    if (!penna) return;
-    c.querySelectorAll("em").forEach(s => {
-      penna.font = '100px "DRP Schizzi", Archivo, sans-serif';
-      const I = [...s.querySelectorAll("i")],
-        F = I.map(i => /* una riga sola sta nel punto più largo */ Math.min(24, (I.length > 1 ? 5800 : 6800) / Math.max(1, penna.measureText(i.textContent).width))),
-        A = F.map(f => Math.min(1.5, Math.max(1, 21 / f))),
-        k = Math.min(1, 49 / F.reduce((t, f, i) => t + f * A[i] * 0.86, 0));
-      I.forEach((i, n) => {
-        i.style.cssText = `font-size:${(F[n] * k).toFixed(1)}cqw;height:${(A[n] * 0.86).toFixed(2)}em`;
-        i.style.setProperty("--a", A[n].toFixed(2));
+  const liscio = (a, b, x) => {
+    x = Math.min(1, Math.max(0, (x - a) / (b - a)));
+    return x * x * (3 - 2 * x);
+  };
+  const rimbalzo = (t, f, d) => (t <= 0 ? 0 : 1 - Math.exp(-d * t) * Math.cos(f * t)),
+    esce = (t, k) => (t <= 0 ? 0 : 1 - Math.exp(-k * t));
+  const telina = (w, h) => {
+    const c = document.createElement("canvas");
+    c.width = w;
+    c.height = h;
+    return c;
+  };
+  /* stampa consumata: una piastrella di puntini saltati, fatta una volta sola */
+  let piastra = null;
+  const usura = () => {
+    if (piastra) return piastra;
+    const N = 512,
+      c = telina(N, N),
+      x = c.getContext("2d"),
+      im = x.createImageData(N, N),
+      r = sorte(7),
+      O = [
+        [2, 1],
+        [5, 0.75],
+        [64, 0.85],
+        [170, 0.7]
+      ].map(([p, q]) => {
+        const n = Math.ceil(N / p);
+        return [q, n, Float32Array.from({ length: n * n }, () => r() * 2 - 1)];
       });
-    });
-  };
-  document.fonts && document.fonts.load('20px "DRP Schizzi"').then(() => q("#gcc") && misura(q("#gcc")), () => {});
-  const OPZ = n => {
-    let p = "";
-    for (let i = 0; i < 11; i++) {
-      const h = (k => k - Math.floor(k))(Math.sin((i + n * 7.1) * 12.9898) * 43758.5),
-        a = (i + (h - 0.5) * 0.5) * 0.5712,
-        L = 39 + h * 11,
-        g = 2.5 + h * 3;
-      p += `<path d="M50 50L${50 + Math.cos(a) * L} ${50 + Math.sin(a) * L}" stroke-width="${g * 2}"/>`;
-    }
-    return `<svg viewBox="0 0 100 100" aria-hidden="true"><g class="a"><circle cx="50" cy="50" r="38"/>${p}</g></svg>`;
-  };
-  /* ...e sono di liquido vero, in WebGL: partono da lui (o dalla goccia appena toccata) come una goccia sola, si staccano, tremano, scappano dal dito.
-     Se il telefono non regge restano le gocce disegnate, con la stessa uscita. */
-  const VS = "attribute vec2 a;void main(){gl_Position=vec4(a,0.,1.);}";
-  /* vernice vera, spessa (Luca, 30 dic 2026: "alza la qualità", "i contorni sono fatti malissimo", "un po' di tridimensionalità").
-     Lo schizzo: bracci tutti diversi che escono morbidi dalla macchia e si assottigliano, gocce schizzate via, bordo alto con la sua ombra, luci da studio.
-     La scritta è vernice anche lei: lettere nere lucide su una colata bianca, in rilievo. Arriva già pronta in X: distanza dal bordo e verso della pendenza (scritte()). */
-  const FS = `precision highp float;uniform vec2 R;uniform float D,T,K;uniform vec3 C;uniform vec4 P[8];uniform vec2 V[8];uniform vec3 S[5];uniform float A[8];uniform sampler2D X;
-float unisci(float a,float b,float k){float h=max(k-abs(a-b),0.)/k;return min(a,b)-h*h*k*.25;}
-float caso(float n){return fract(sin(n*12.9898)*43758.5453);}
-vec2 piega(vec2 q,vec2 v){float l=length(v);if(l>.01){vec2 u=v/l;q-=u*dot(q,u)*(1.-1./(1.+l));q*=1.+l*.35;}return q;}
-/* e = quanto è spiaccicato; in basso cola */
-float schizzo(vec2 q,float r,float w,float e){float l=length(q);if(l>r*2.1)return l-r*1.85;float g=atan(q.y,q.x);
-float d=l-r*(1.+e*(.045*sin(g*2.+w*3.)+.03*sin(g*3.-w*5.)+.018*sin(g*7.+w)));if(e<.02)return d;float n=13.,u=6.28318/n,s=floor(g/u+.5);
-for(int i=-1;i<2;i++){float k=mod(s+float(i)+n,n),h=caso(k+w*7.1),j=caso(k*3.7+w*2.3),m=caso(k*1.9+w*4.7),a=(k+(j-.5)*.8)*u;vec2 v=vec2(cos(a),sin(a)),o=vec2(-v.y,v.x);
-float giu=smoothstep(.6,1.,v.y),L=r*(1.05+.1*m+.42*h*h*h+giu*(.08+.2*j))*e,x=dot(q,v),y=dot(q,o);y-=r*.1*(m-.5)*smoothstep(.7,1.4,x/r);
-float t=clamp(x/L,0.,1.),z=smoothstep(.62,1.,t),b=r*mix(.17+.07*j,.02+.05*m*m,pow(z,.6))+r*(.02+.045*j*h)*smoothstep(.86,1.,t);
-float c=length(vec2(x-clamp(x,0.,L),y))-b;d=unisci(d,c,r*.13);
-if(j>.45){float f=r*(.028+.05*m*j)*e,F=L+r*(.13+.2*m)*e;d=min(d,length(vec2((x-F)*mix(.62,1.,j),y+r*.05*(h-.5)))-f);}
-if(m>.7)d=min(d,length(vec2((x-L-r*.42*e)*.8,y-r*.06))-r*.022*e);}
-return d;}
-float campo(vec2 p){float d=1e4;for(int i=0;i<8;i++){vec4 g=P[i];if(g.z<1.)continue;vec2 q=piega(p-g.xy,V[i]);
-q*=1.+.012*sin(T*1.7+g.w);d=unisci(d,schizzo(q,g.z,g.w,A[i]),K);}
-for(int i=0;i<5;i++){if(S[i].z>.5)d=unisci(d,length(p-S[i].xy)-S[i].z,min(K,9.));}return d;}
-/* luci da studio riflesse: un pannello in alto a sinistra, una striscia in basso a destra */
-float luci(vec3 n){vec3 r=reflect(vec3(0.,0.,-1.),n);float a=smoothstep(.17,.1,abs(r.x*.8-r.y*.6+.02))*smoothstep(.42,.56,-r.y*.8-r.x*.6)*smoothstep(1.,.86,-r.y*.8-r.x*.6);
-return a*.9+.38*smoothstep(.09,.02,abs(r.x*.6+r.y*.8-.86))*smoothstep(.55,.2,abs(r.x*.8-r.y*.6));}
-void main(){vec2 p=vec2(gl_FragCoord.x,R.y-gl_FragCoord.y)/D;float d=campo(p),px=.75/D,alto=2.6;
-vec3 buio=C*C*.3;vec2 on=vec2(0.);
-vec3 c=buio*.62;float al=1.;if(d>px)al=smoothstep(px,-px,campo(p-vec2(0.,alto)));else{
-vec2 g=vec2(0.),k2=vec2(1.7,0.);if(d>-11.)g=vec2(campo(p+k2)-campo(p-k2),campo(p+k2.yx)-campo(p-k2.yx))/3.4;
-float s=clamp(-d/9.,0.,1.),h=sqrt(s*(2.-s)),o=(1.-s)/max(h,.22);
-on=vec2(sin(p.y*.085+T*.9+sin(p.x*.05)*2.),sin(p.x*.075-T*.7+sin(p.y*.06)*2.))*.07*s;
-vec3 N=normalize(vec3(g*o*.8+on,1.));
-float lu=dot(N,normalize(vec3(-.45,-.62,.64)));
-c=mix(buio,C,smoothstep(-.15,.78,lu));c+=C*.16*smoothstep(.6,1.,lu);
-c+=(C*.5+.5)*luci(N)*.85;c+=C*pow(1.-N.z,3.)*.35*smoothstep(0.,.5,N.y);c=mix(buio*.62,min(c,1.),smoothstep(px,-px,d));}
-for(int i=0;i<8;i++){vec4 G=P[i];if(G.z<9.||A[i]<.35)continue;vec2 q=piega(p-G.xy,V[i])/G.z;q=vec2(q.x*.9925-q.y*-.1219,q.x*-.1219*-1.+q.y*.9925);if(max(abs(q.x),abs(q.y))>.99)continue;
-float vi=smoothstep(.45,.85,A[i]);q/=mix(.55,1.,vi);
-float ci=float(i),ri=floor(ci/4.);vec2 ba=vec2((ci-ri*4.)*.25,ri*.5),sc=vec2(.125,.25);
-#define TX(v) texture2D(X,ba+(clamp(v,-.985,.985)+1.)*sc)
-vec4 t=TX(q);float e=(t.r-.5)*.7,w=.062,pt=px/G.z;vec2 gt=t.gb*2.-1.;
-float om=(TX(q-vec2(.035,.085)).r-.5)*.7-w;c*=1.-.5*smoothstep(.05,-.03,om)*vi;
-float fi=(TX(q-vec2(0.,.05)).r-.5)*.7-w;float cf=smoothstep(pt,-pt,fi)*vi;c=mix(c,mix(vec3(.5),C,.35)*.62,cf);al=max(al,cf);
-float ew=e-w,k=clamp(-ew/.04,0.,1.);vec3 M=normalize(vec3(gt*(1.-k)*1.3,1.));
-vec3 bi=vec3(.98)*mix(.7,1.,smoothstep(.1,.72,dot(M,vec3(-.45,-.62,.64))));cf=smoothstep(pt,-pt,ew)*vi;c=mix(c,bi,cf);al=max(al,cf);
-k=clamp(-e/.075,0.,1.);float hk=sqrt(k*(2.-k));M=normalize(vec3(gt*(1.-k)*1.15+on*.6,.55+hk*.5));
-vec3 ne=mix(vec3(.012,.03,.022),buio*.55,.5*smoothstep(.1,.9,dot(M,vec3(-.45,-.62,.64))));
-ne+=vec3(.9,1.,.95)*pow(max(dot(M,normalize(vec3(-.42,-.6,.72))),0.),26.)*1.1*smoothstep(0.,.5,k)*(1.-.6*smoothstep(.7,1.,k));ne+=C*.35*smoothstep(.45,.9,M.y)*(1.-k);
-c=mix(c,ne,smoothstep(pt,-pt,e)*vi);}
-gl_FragColor=vec4(min(c,1.)*al,al);}`;
-  /* le scritte per lo shader: righe che riempiono la macchia, più alte al centro come una bombatura; poi la distanza dal bordo, calcolata punto per punto */
-  const LSC = 256,
-    fatte = {};
-  const scritta = b => {
-    const I = [...b.querySelectorAll("em:last-child i")].map(i => i.textContent.replace(/\u00a0/g, " ").toUpperCase()),
-      y = I.join("|");
-    if (fatte[y]) return fatte[y];
-    const n = LSC,
-      a = document.createElement("canvas"),
-      z = document.createElement("canvas");
-    a.width = a.height = z.width = z.height = n;
-    const x = a.getContext("2d"),
-      v = z.getContext("2d", { willReadFrequently: true });
-    x.font = '100px "DRP Schizzi", Archivo, sans-serif';
-    x.textBaseline = "alphabetic";
-    x.fillStyle = "#fff";
-    const M = I.map(t => x.measureText(t)),
-      alte = 72 /* altezza delle maiuscole a 100px, corretta sotto */,
-      cap = x.measureText("H").actualBoundingBoxAscent || alte,
-      nr = I.length,
-      largo = nr > 2 ? [0.62, 0.72, 0.62, 0.52] : nr > 1 ? [0.68, 0.7] : [0.84],
-      gap = 0.055 * n;
-    let H = M.map((m, i) => {
-      const lw = (largo[i] || 0.7) * n,
-        k = Math.min(lw / m.width, (0.4 * n) / cap);
-      return { k, h: Math.max(cap * k, Math.min((nr > 1 ? 0.26 : 0.3) * n, cap * k * (nr > 1 ? 1.6 : 1.9))) };
-    });
-    const tot = H.reduce((t, h) => t + h.h, 0) + gap * (nr - 1),
-      st = Math.min(1, (0.62 * n) / tot);
-    let cy = (n - tot * st) / 2;
-    I.forEach((t, i) => {
-      const h = H[i];
-      x.setTransform(h.k * Math.min(1, st * 1.15), 0, 0, (h.h / cap) * st, n / 2, cy + h.h * st);
-      x.fillText(t, -M[i].width / 2, 0);
-      cy += (h.h + gap) * st;
-    });
-    for (let i = 0; i < n; i++) {
-      const u = (i / n) * 2 - 1,
-        k = 1.1 - 0.42 * u * u;
-      v.drawImage(a, i, 0, 1, n, i, (n - n * k) / 2, 1, n * k);
-    }
-    /* distanza esatta (Felzenszwalb), con i bordi sfumati per non avere scalini */
-    const px = v.getImageData(0, 0, n, n).data,
-      edt = fuori => {
-        const g = new Float32Array(n * n),
-          f = new Float32Array(n),
-          V = new Int16Array(n),
-          Z = new Float32Array(n + 1);
-        for (let i = 0; i < n * n; i++) {
-          const q = px[i * 4 + 3] / 255,
-            w = fuori ? q : 1 - q;
-          g[i] = w >= 0.99 ? 0 : w <= 0.01 ? 1e8 : Math.max(0, 0.5 - w) ** 2;
+    for (let j = 0; j < N; j++)
+      for (let i = 0; i < N; i++) {
+        let v = 0;
+        for (const [q, n, g] of O) {
+          const a = (i / N) * n,
+            b = (j / N) * n,
+            m = a | 0,
+            k = b | 0,
+            u = a - m,
+            w = b - k,
+            m1 = (m + 1) % n,
+            k0 = k * n,
+            k1 = ((k + 1) % n) * n;
+          v += q * ((g[k0 + m] * (1 - u) + g[k0 + m1] * u) * (1 - w) + (g[k1 + m] * (1 - u) + g[k1 + m1] * u) * w);
         }
-        const riga = (o, s) => {
-          for (let i = 0; i < n; i++) f[i] = g[o + i * s];
-          let k = 0;
-          V[0] = 0;
-          Z[0] = -1e9;
-          Z[1] = 1e9;
-          for (let i = 1; i < n; i++) {
-            let c;
-            while ((c = (f[i] + i * i - f[V[k]] - V[k] * V[k]) / (2 * (i - V[k]))) <= Z[k]) k--;
-            V[++k] = i;
-            Z[k] = c;
-            Z[k + 1] = 1e9;
-          }
-          k = 0;
-          for (let i = 0; i < n; i++) {
-            while (Z[k + 1] < i) k++;
-            g[o + i * s] = (i - V[k]) ** 2 + f[V[k]];
-          }
-        };
-        for (let i = 0; i < n; i++) riga(i, n);
-        for (let i = 0; i < n; i++) riga(i * n, 1);
-        return g;
-      },
-      fu = edt(true),
-      de = edt(false);
-    let d = new Float32Array(n * n);
-    for (let i = 0; i < d.length; i++) d[i] = ((Math.sqrt(fu[i]) - Math.sqrt(de[i])) * 2) / n;
-    const liscia = (d, giri) => {
-      for (let g = 0; g < giri; g++) {
-        const s = g % 2 ? n : 1,
-          e = d.slice();
-        for (let i = 2 * s; i < d.length - 2 * s; i++) e[i] = (d[i] * 2 + d[i - s] + d[i + s] + (d[i - 2 * s] + d[i + 2 * s]) * 0.5) / 5;
-        d = e;
+        im.data[(j * N + i) * 4 + 3] = 255 * liscio(1.33, 1.5, v);
       }
-      return d;
-    };
-    d = liscia(d, 4);
-    const m = liscia(d, 4),
-      T = new Uint8Array(n * n * 4),
-      B = k => Math.max(0, Math.min(255, Math.round(k)));
-    for (let i = 0; i < d.length; i++) {
-      const gx = ((m[i + 1] ?? 0) - (m[i - 1] ?? 0)) * (n / 4),
-        gy = ((m[i + n] ?? 0) - (m[i - n] ?? 0)) * (n / 4);
-      T[i * 4] = B(127.5 + (d[i] / 0.7) * 255);
-      T[i * 4 + 1] = B(127.5 + gx * 127);
-      T[i * 4 + 2] = B(127.5 + gy * 127);
-      T[i * 4 + 3] = 255;
+    x.putImageData(im, 0, 0);
+    return (piastra = c);
+  };
+  /* una macchia: corpo, bracci tutti diversi, goccioline */
+  const macchia = (seme, rx, ry) => {
+    const r = sorte(seme * 97 + 5),
+      n = 15 + ((r() * 4) | 0),
+      B = [],
+      G = [],
+      f = [r() * TAU, r() * TAU, r() * TAU];
+    for (let i = 0; i < n; i++) {
+      const lungo = r() < 0.3;
+      B.push({ a: ((i + 0.15 + r() * 0.7) / n) * TAU, l: lungo ? 22 + r() * 15 : 7 + r() * 9, b: 5 + r() * 5, v: 1 + r() * 1.3, t: (lungo ? 3.1 : 2.6) + r() * 2.4, f: r() * TAU, k: 5 + r() * 5 });
     }
-    return (fatte[y] = T);
+    for (let i = 0; i < 18; i++) {
+      const b = B[(r() * n) | 0];
+      G.push({ a: b.a + (r() - 0.5) * 0.3, d: b.l + 12 + r() ** 2 * 26, s: 0.7 + r() ** 3 * 2.8, e: 1 + r() * 1.1, f: r() * TAU, k: 5 + r() * 6 });
+    }
+    const giu = b => Math.sin(b.a) - Math.abs(Math.cos(b.a)) * 0.4;
+    return { rx, ry, B, G, cola: B.reduce((a, b) => (giu(b) > giu(a) ? b : a)), bordo: a => 1 + 0.06 * Math.sin(2 * a + f[0]) + 0.045 * Math.sin(3 * a + f[1]) + 0.03 * Math.sin(5 * a + f[2]) };
+  };
+  /* e = quanto è aperta, br = quanto escono i bracci, tr = tremolio a scatti */
+  const versa = (x, m, e, br, tr, T) => {
+    x.beginPath();
+    for (let i = 0; i <= 72; i++) {
+      const a = (i / 72) * TAU,
+        w = m.bordo(a) * e * (1 + tr * 0.006 * Math.sin(a * 7 + tr * 9));
+      x.lineTo(Math.cos(a) * m.rx * w, Math.sin(a) * m.ry * w);
+    }
+    x.fill();
+    const k = Math.min(1, e * 1.2);
+    for (const b of m.B) {
+      const c = Math.cos(b.a),
+        s = Math.sin(b.a),
+        h = Math.hypot(c / m.rx, s / m.ry),
+        vx = c / m.rx / h + c,
+        vy = s / m.ry / h + s,
+        q = Math.hypot(vx, vy),
+        o = m.bordo(b.a) * e,
+        l = b.l * br * (1 + 0.05 * Math.sin(T * 1.7 + b.f)) + Math.sin(tr * 3 + b.f) * 0.5;
+      if (l < 1) continue;
+      const w = b.b * k,
+        z = b.v * k,
+        t = b.t * k;
+      x.save();
+      x.transform(vx / q, vy / q, -vy / q, vx / q, c * m.rx * o, s * m.ry * o);
+      x.beginPath();
+      x.moveTo(-6, -w * 1.7);
+      x.quadraticCurveTo(l * 0.16, -z * 1.2, l * 0.62, -z * 0.8);
+      x.quadraticCurveTo(l * 0.82, -z * 0.8, l - t * 0.2, -t);
+      x.arc(l, 0, t, -1.75, 1.75);
+      x.quadraticCurveTo(l * 0.82, z * 0.8, l * 0.62, z * 0.8);
+      x.quadraticCurveTo(l * 0.16, z * 1.2, -6, w * 1.7);
+      x.fill();
+      x.restore();
+    }
+  };
+  const spruzzi = (x, m, t, forza) => {
+    for (const g of m.G) {
+      const d = g.d * esce(t, g.k) * forza,
+        q = m.bordo(g.a) * Math.min(1, t * 14),
+        s = g.s * Math.min(1, t * 9);
+      if (s < 0.05) continue;
+      x.beginPath();
+      x.ellipse(Math.cos(g.a) * (m.rx * q + d), Math.sin(g.a) * (m.ry * q + d), s * (g.e + 2.2 * Math.exp(-7 * t)), s, g.a, 0, TAU);
+      x.fill();
+    }
+  };
+  /* le lettere: ognuna un timbrino già stampato, nero dietro e bianco consumato davanti. Maiuscole e minuscole del carattere sono due tagli diversi, si alternano */
+  const timbri = (R0, larg, alt, seme, D) => {
+    const r = sorte(seme * 31 + 1),
+      mis = telina(1, 1).getContext("2d"),
+      U = [];
+    mis.font = TAGLIO;
+    const R = R0.map((t, j) => {
+        let w = 0;
+        const L = [...t].map((c, i) => {
+          const k = (i + j) % 2 && /[A-ZÀÈÉÌÒÙÇÑÄÖÜ]/.test(c) ? c.toLowerCase() : c,
+            a = c === " " ? 20 : mis.measureText(k).width,
+            o = { c: k, x: w + a / 2, a };
+          w += a + (c === " " ? 0 : 1.5);
+          return o;
+        });
+        return { L: L.filter(o => o.c !== " "), w, s: Math.min((alt * 1.75) / CAP, larg / w) };
+      }),
+      gap = 4.5,
+      tot = R.reduce((s, q) => s + q.s * CAP, 0) + gap * (R.length - 1),
+      k = Math.min(1, (alt * (R.length > 1 ? 2.6 : 1.75)) / tot);
+    let y = (-tot * k) / 2;
+    for (const q of R) {
+      const s = q.s * k,
+        h = s * CAP,
+        sx = Math.min(1.2, larg / (q.w * s));
+      for (const o of q.L) {
+        const p = 9,
+          w = o.a * s * sx + p * 2,
+          a = h + p * 2,
+          sc = [r() * 200, r() * 200],
+          /* il contorno che la stacca dal fondo e dalle vicine */ bordo = col =>
+            stampa(x => {
+              x.lineJoin = "round";
+              x.lineWidth = 6.4 / s;
+              x.strokeStyle = x.fillStyle = col;
+              x.strokeText(o.c, 0, 0);
+              x.fillText(o.c, 0, 0);
+            }),
+          stampa = f => {
+            const e = telina(Math.ceil(w * D), Math.ceil(a * D)),
+              x = e.getContext("2d");
+            x.setTransform(s * sx * D, 0, 0, s * D, (w / 2) * D, (p + h) * D);
+            x.font = TAGLIO;
+            x.textAlign = "center";
+            f(x);
+            return e;
+          },
+          tinta = col =>
+            stampa(x => {
+              x.fillStyle = col;
+              x.fillText(o.c, 0, 0);
+              x.setTransform(D / 2, 0, 0, D / 2, -sc[0] * D, -sc[1] * D);
+              x.globalCompositeOperation = "destination-out";
+              x.fillStyle = x.createPattern(usura(), "repeat");
+              x.fillRect(0, 0, 2000, 2000);
+            });
+        U.push({
+          x: (o.x - q.w / 2) * s * sx,
+          y: y + h / 2 + (r() - 0.5) * h * 0.05,
+          w,
+          h: a,
+          g: (r() - 0.5) * 0.06,
+          f: r() * TAU,
+          tinta,
+          bianca: tinta(BIA),
+          bordo,
+          ombra: bordo(NER)
+        });
+      }
+      y += h + gap;
+    }
+    return U;
+  };
+  /* un fotogramma. t = secondi dall'uscita, toc = {i, t} */
+  const dipingi = (x, W, H, D, Q, da, colore, t, toc, quieta) => {
+    const scatto = quieta ? 0 : Math.floor(t * 7) % 3,
+      tt = toc ? t - toc.t : -1,
+      p = Math.max(0, tt - 0.1);
+    x.setTransform(D, 0, 0, D, 0, 0);
+    x.clearRect(0, 0, W, H);
+    const S = Q.map((o, i) => {
+      const h = t - o.t0 - VOLO,
+        mio = tt >= 0 && i === toc.i;
+      let e = rimbalzo(h, 21, 8.5),
+        br = rimbalzo(h - 0.015, 15, 6),
+        sx = 1,
+        sy = 1,
+        dx = 0,
+        dy = 0,
+        gi = 0,
+        sc = o.s * (1 + 0.07 * o.su);
+      o.U.forEach((l, k) => {
+        const z = h - PRIMA - k * PASSO - CADE;
+        if (z <= 0 || z > 0.4) return;
+        const u = Math.exp(-15 * z);
+        e += 0.018 * u;
+        br += 0.05 * u;
+        dy += 2.6 * u * Math.cos(50 * z);
+        dx += (l.x > 0 ? 1 : -1) * u;
+      });
+      const q = quieta ? 0 : Math.max(0, h - 1.1),
+        v = Math.min(1, q);
+      sc *= 1 + 0.014 * v * Math.sin(q * 2.3 + i * 1.3);
+      dy += 1.5 * v * Math.sin(q * 1.55 + i * 2);
+      gi += 0.009 * v * Math.sin(q * 1.2 + i);
+      if (mio) {
+        const giu = liscio(0, 0.07, tt) * (1 - liscio(0.09, 0.16, tt));
+        sx += 0.13 * giu;
+        sy -= 0.2 * giu;
+        e *= 1 + 0.3 * rimbalzo(p, 24, 9);
+        br *= 1 + 0.5 * esce(p, 16);
+        sc *= 1 - liscio(0.3, 0.5, p);
+      } else if (tt >= 0) {
+        const a = Math.atan2(o.y - Q[toc.i].y, o.x - Q[toc.i].x);
+        dx += Math.cos(a) * 26 * esce(p, 9);
+        dy += Math.sin(a) * 26 * esce(p, 9);
+        sc *= 1 - liscio(0.03 + i * 0.02, 0.24 + i * 0.02, p);
+      }
+      return { o, h, e, br, sx: sx * sc, sy: sy * sc, dx, dy, gi, mio };
+    });
+    const metti = s => {
+      x.save();
+      x.translate(s.o.x + s.dx, s.o.y + s.dy);
+      x.rotate(s.gi);
+      x.scale(s.sx, s.sy);
+    };
+    for (const s of S) {
+      const { o, h } = s,
+        m = o.m;
+      x.fillStyle = s.mio && p > 0 ? BIA : colore;
+      if (h < 0) {
+        /* la goccia in volo */
+        const v = (h + VOLO) / VOLO;
+        if (v <= 0) continue;
+        const F = k => [da[0] + (o.x - da[0]) * k + Math.sin(k * Math.PI) * (o.x > da[0] + 150 ? 40 : -26), da[1] + (o.y - da[1]) * k],
+          k = v ** 1.25,
+          [a, b] = F(k),
+          [c, d] = F(k - 0.02),
+          g = 5 + 5 * k;
+        x.save();
+        x.translate(a, b);
+        x.rotate(Math.atan2(b - d, a - c));
+        x.beginPath();
+        x.arc(0, 0, g, -1.35, 1.35);
+        x.quadraticCurveTo(-g * 0.6, g * 0.8, -g * 4.2, 0);
+        x.quadraticCurveTo(-g * 0.6, -g * 0.8, g * Math.cos(1.35), -g * Math.sin(1.35));
+        x.fill();
+        for (let i = 1; i < 4; i++) {
+          x.beginPath();
+          x.arc(-g * (4.4 + i * 1.5), Math.sin(i * 9) * 4, 3.4 - i * 0.8, 0, TAU);
+          x.fill();
+        }
+        x.restore();
+        continue;
+      }
+      metti(s);
+      versa(x, m, s.e, s.br, scatto, t);
+      spruzzi(x, m, h, 1 + (s.mio ? 0.5 * esce(p, 12) : 0));
+      /* ogni tanto cola una goccia */
+      const c = (h - 1.3) % (3.1 + (o.seme % 4) * 0.4),
+        b = m.cola;
+      if (!quieta && h > 1.3 && c < 1.3) {
+        const r = 2.8 * liscio(0, 0.55, c) * (1 - liscio(1, 1.3, c)),
+          f = Math.max(0, c - 0.6);
+        x.beginPath();
+        x.ellipse(Math.cos(b.a) * (m.rx + b.l), m.ry * m.bordo(b.a) + b.l * 0.9 + 3 * liscio(0, 0.6, c) + 150 * f * f, r * 0.85, r * (1 + f * 1.4), 0, 0, TAU);
+        x.fill();
+      }
+      x.restore();
+    }
+    x.globalCompositeOperation = "destination-out";
+    x.save();
+    x.scale(0.5, 0.5);
+    x.fillStyle = x.createPattern(usura(), "repeat");
+    x.fillRect(0, 0, W * 2, H * 2);
+    x.restore();
+    x.globalCompositeOperation = "source-over";
+    for (const s of S) {
+      if (s.h < PRIMA) continue;
+      const { o, h } = s,
+        nera = s.mio && p > 0,
+        q = quieta ? 0 : Math.max(0, h - 1.6),
+        w = nera ? esce(p, 13) : 0;
+      metti(s);
+      x.transform(1, -0.075, -0.06, 1, 0, 0);
+      for (const che of nera ? ["chiara", "nera"] : ["ombra", "bianca"])
+        o.U.forEach((l, k) => {
+          const z = h - PRIMA - k * PASSO;
+          if (z <= 0) return;
+          if (nera && !l.nera) {
+            l.nera = l.tinta(NER);
+            l.chiara = l.bordo(BIA);
+          }
+          const c = Math.min(1, z / CADE),
+            d = z - CADE,
+            /* ogni tanto passa un'onda: le lettere saltano una dopo l'altra */ on = ((q + 9 - (o.seme % 5) * 0.5) % 3.4) - k * 0.05,
+            su = q > 0 && on > 0 && on < 0.32 ? Math.sin((on / 0.32) * Math.PI) : 0,
+            z1 = (d < 0 ? 1.8 - 0.8 * c * c : 1 - 0.2 * Math.exp(-13 * d) * Math.cos(34 * d)) * (1 + su * 0.08) * (1 + 0.1 * w);
+          x.save();
+          x.globalAlpha = Math.min(1, c * 2.4);
+          x.translate(l.x * (1 + 0.1 * w), (l.y - su * 4.5) * (1 + 0.1 * w));
+          x.rotate(l.g + (d < 0 ? (k % 2 ? 0.5 : -0.5) * (1 - c) : 0) + 0.012 * Math.sin(scatto * 2.1 + l.f) + (l.x / 90) * 0.15 * w);
+          x.scale(z1, z1);
+          x.drawImage(l[che], -l.w / 2, -l.h / 2, l.w, l.h);
+          x.restore();
+        });
+      x.restore();
+    }
   };
   let liq = null,
-    natoDa = null;
-  const liquida = L => {
-    /* una tela sola, riusata: i telefoni ne reggono poche */
-    if (liq === false) return false;
-    if (!liq)
-      try {
-        const c = document.createElement("canvas"),
-          w = c.getContext("webgl", { alpha: true, premultipliedAlpha: true, antialias: false }),
-          k = w.createProgram();
-        [
-          [w.VERTEX_SHADER, VS],
-          [w.FRAGMENT_SHADER, FS]
-        ].forEach(([t, z]) => {
-          const h = w.createShader(t);
-          w.shaderSource(h, z);
-          w.compileShader(h);
-          if (!w.getShaderParameter(h, w.COMPILE_STATUS)) throw new Error(w.getShaderInfoLog(h));
-          w.attachShader(k, h);
-        });
-        w.linkProgram(k);
-        w.useProgram(k);
-        w.bindBuffer(w.ARRAY_BUFFER, w.createBuffer());
-        w.bufferData(w.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), w.STATIC_DRAW);
-        w.enableVertexAttribArray(0);
-        w.bindAttribLocation(k, 0, "a");
-        w.vertexAttribPointer(w.getAttribLocation(k, "a"), 2, w.FLOAT, false, 0, 0);
-        c.className = "gc-liq";
-        c.setAttribute("aria-hidden", "true");
-        c.addEventListener("webglcontextlost", () => {
-          c.remove();
-          q("#gcc")?.classList.remove("gl");
-          liq = false;
-        });
-        liq = { c, w, u: n => w.getUniformLocation(k, n) };
-        w.bindTexture(w.TEXTURE_2D, w.createTexture());
-        for (const f of [w.TEXTURE_WRAP_S, w.TEXTURE_WRAP_T]) w.texParameteri(w.TEXTURE_2D, f, w.CLAMP_TO_EDGE);
-        for (const f of [w.TEXTURE_MIN_FILTER, w.TEXTURE_MAG_FILTER]) w.texParameteri(w.TEXTURE_2D, f, w.LINEAR);
-        w.texImage2D(w.TEXTURE_2D, 0, w.RGBA, LSC * 4, LSC * 2, 0, w.RGBA, w.UNSIGNED_BYTE, null);
-        ["R", "D", "T", "K", "C", "P", "V", "S", "A"].forEach(n => (liq[n] = liq.u(n)));
-      } catch (_) {
-        liq = false;
-        return false;
-      }
-    if (L.length > 8) return false;
-    const { c, w } = liq,
+    natoDa = null,
+    lento = 0;
+  const SEMI = [7, 4, 12, 9, 15, 3, 21, 8],
+    PUNTA = matchMedia("(hover:hover)").matches;
+  /* via la tela: se ne hanno appena toccato uno, prima finisce di scoppiare */
+  const stacca = () => {
+    if (!liq) return;
+    if (liq.toc && liq.c.isConnected) {
+      liq.c.classList.add("va");
+      liq.c.style.left = liq.x + "px";
+      liq.c.style.top = liq.y + "px";
+      liq.libera = true;
+      document.body.appendChild(liq.c);
+    } else liq.c.remove();
+    liq = null;
+  };
+  const liquida = (L, quieta) => {
+    stacca();
+    const c = telina(1, 1),
+      x = c.getContext("2d"),
       G = q("#gcc"),
       f = q("#gcf"),
-      dito = { x: -999, y: -999 },
       d = btn.getBoundingClientRect(),
       da = natoDa || [d.left + d.width / 2, d.top + 4],
-      B = L.map((b, i) => ({ b, t: b.querySelector("span"), x: da[0], y: da[1], vx: 0, vy: 0, r: 6, vr: 0, e: 0, ve: 0, i })),
-      n0 = performance.now(),
-      giro = (liq.giro = (liq.giro || 0) + 1),
-      P = new Float32Array(32),
-      V = new Float32Array(16),
-      S = new Float32Array(15),
-      A = new Float32Array(8);
+      io = (liq = { c, toc: null, libera: false, L }),
+      attesa = natoDa ? 0.22 : 0,
+      nitido = Math.min(2.5, devicePixelRatio || 1);
     natoDa = null;
-    /* il carattere può arrivare un attimo dopo: allora si rifanno */
-    const scrivi = () => giro === liq.giro && L.forEach((b, i) => w.texSubImage2D(w.TEXTURE_2D, 0, (i % 4) * LSC, (i >> 2) * LSC, LSC, LSC, w.RGBA, w.UNSIGNED_BYTE, scritta(b)));
-    if (!document.fonts || document.fonts.check('20px "DRP Schizzi"')) scrivi();
-    else document.fonts.load('20px "DRP Schizzi"').then(scrivi, scrivi);
-    G.classList.add("gl");
+    c.className = "gc-liq";
+    c.setAttribute("aria-hidden", "true");
     f.prepend(c);
-    const tocca = e => {
-      dito.x = e.clientX;
-      dito.y = e.clientY;
-    };
-    f.onpointermove = f.onpointerdown = tocca;
-    f.onpointerleave = f.onpointerup = f.onpointercancel = () => (dito.x = -999);
-    let ult = n0,
-      conta = 0,
-      da45 = n0,
+    let Q = null,
+      T = 0,
+      ult = 0,
       lar = 0,
-      alt = 0;
+      alt = 0,
+      x0 = 0,
+      y0 = 0,
+      fine = 0,
+      colore = "",
+      conta = 0,
+      da45 = 0,
+      gia = "";
+    const prepara = () => {
+      Q = L.map((b, i) => {
+        const una = b.righe.length < 2,
+          k = una ? 1.1 : 1,
+          seme = SEMI[i % 8] + (i >> 3) * 30;
+        return { b, seme, su: 0, m: macchia(seme, 68 * k, una ? 31 : 52), U: timbri(b.righe, 146 * k, una ? 33 : 39, seme, nitido), t0: i * Math.min(0.2, 1 / L.length) };
+      });
+      fine = Math.max(...Q.map(o => o.t0 + VOLO + PRIMA + o.U.length * PASSO + CADE)) + 0.4;
+      T = quieta ? fine : -attesa;
+    };
+    const via = () => Q || prepara();
+    /* il carattere può arrivare un attimo dopo */
+    if (!document.fonts || document.fonts.check('20px "DRP Taglio"')) via();
+    else {
+      document.fonts.load('20px "DRP Taglio"').then(via, via);
+      setTimeout(via, 1500);
+    }
     const passo = ora => {
-      if (giro !== liq.giro || !c.isConnected) return;
+      if ((liq !== io && !io.libera) || !c.isConnected) return;
       requestAnimationFrame(passo);
-      if (document.hidden) return;
-      const F = f.getBoundingClientRect(),
-        K = G.getBoundingClientRect(),
-        x0 = Math.max(0, F.left - 14),
-        y0 = K.top - 46,
-        W = Math.min(innerWidth, F.right + 14) - x0,
-        H = Math.max(d.top + 26, K.bottom + 10) - y0,
-        D = Math.min([2.5, 1.75, 1.25][liq.lento || 0], devicePixelRatio || 1),
-        T = Math.max(0, ora - n0) / 1000;
-      if (Math.abs(W - lar) > 1 || Math.abs(H - alt) > 1) {
-        lar = W;
-        alt = H;
-        c.width = W * D;
-        c.height = H * D;
-        c.style.width = W + "px";
-        c.style.height = H + "px";
-        w.viewport(0, 0, c.width, c.height);
-      }
-      c.style.left = x0 - F.left + "px";
-      c.style.top = y0 - F.top + "px";
-      /* molle: passi corti e uguali, così non esplodono se il telefono rallenta */
-      /* telefono in affanno: meno punti, stessa scena */
-      if (++conta === 45) {
-        if (ora - da45 > 1900 && (liq.lento || 0) < 2) {
-          liq.lento = (liq.lento || 0) + 1;
+      if (document.hidden || !Q) return (ult = 0);
+      const dt = ult ? (ora - ult) / 1000 : 0;
+      /* da fermi bastano trenta disegni al secondo: la batteria ringrazia */
+      if (ult && T > fine && !io.toc && dt < 0.026) return;
+      ult = ora;
+      if (!quieta) T += Math.min(0.05, dt);
+      if (!io.libera) {
+        const F = f.getBoundingClientRect(),
+          K = G.getBoundingClientRect(),
+          W = Math.min(innerWidth, F.right + 14) - (x0 = Math.max(0, F.left - 14)),
+          H = Math.max(d.top + 26, K.bottom + 10) - (y0 = K.top - 46);
+        /* telefono in affanno: meno punti, stessa scena */
+        if (T < fine && ++conta === 30) {
+          if (ora - da45 > 1300 && da45 && lento < 2) {
+            lento++;
+            lar = 0;
+          }
+          conta = 0;
+          da45 = ora;
+        }
+        const D = Math.min([2.5, 1.75, 1.25][lento], nitido);
+        colore = getComputedStyle(gc).getPropertyValue("--b").trim();
+        for (const o of Q) {
+          const r = o.b.getBoundingClientRect();
+          o.x = r.left + r.width / 2 - x0;
+          o.y = r.top + r.height / 2 - y0;
+          o.s = 0.74 * Math.min(r.width / 160, r.height / 112);
+          o.su += ((PUNTA && !quieta && o.b.matches(":hover") ? 1 : 0) - o.su) * 0.3;
+        }
+        if (quieta) {
+          const ora1 = [W, H, colore, ...Q.map(o => [o.x, o.y, o.s])].join();
+          if (ora1 === gia) return;
+          gia = ora1;
           lar = 0;
         }
-        conta = 0;
-        da45 = ora;
-      }
-      let dt = Math.max(0, Math.min(0.05, (ora - ult) / 1000));
-      ult = ora;
-      const N = Math.max(1, Math.ceil(dt / 0.008));
-      dt /= N;
-      P.fill(0);
-      B.forEach(o => {
-        const r = o.b.getBoundingClientRect(),
-          tx = r.left + r.width / 2,
-          ty = r.top + r.height / 2,
-          R = r.width * 0.43,
-          via = T > 0.1 + o.i * 0.075;
-        for (let k = 0; k < N; k++) {
-          const dx = o.x - dito.x,
-            dy = o.y - dito.y,
-            di = Math.hypot(dx, dy) || 1,
-            sp = di < 95 && di > 2 ? ((95 - di) / 95) * 900 : 0;
-          if (via) {
-            o.vx += ((tx - o.x) * 130 - o.vx * 13 + (dx / di) * sp) * dt;
-            o.vy += ((ty - o.y) * 130 - o.vy * 13 + (dy / di) * sp) * dt;
-            o.vr += ((R - o.r) * 190 - o.vr * 13) * dt;
-          } else o.vr += ((13 + 5 * Math.sin(T * 40) - o.r) * 190 - o.vr * 12) * dt;
-          /* quando arriva si spiaccica, con il contraccolpo */
-          const giunta = o.giu || (o.giu = via && Math.hypot(tx - o.x, ty - o.y) < 26);
-          o.ve += (((giunta ? 1 : 0) - o.e) * 320 - o.ve * 15) * dt;
-          o.e += o.ve * dt;
-          o.x += o.vx * dt;
-          o.y += o.vy * dt;
-          o.r += o.vr * dt;
+        if (Math.abs(W - lar) > 1 || Math.abs(H - alt) > 1) {
+          lar = W;
+          alt = H;
+          c.width = W * D;
+          c.height = H * D;
+          c.style.width = W + "px";
+          c.style.height = H + "px";
+          io.D = D;
         }
-        P.set([o.x - x0, o.y - y0, Math.max(1, o.r), o.i * 2.3], o.i * 4);
-        A[o.i] = Math.max(0, o.e);
-        const v = Math.hypot(o.vx, o.vy),
-          m = Math.min(0.55, v / 1500) / (v || 1);
-        V[o.i * 2] = o.vx * m;
-        V[o.i * 2 + 1] = o.vy * m;
-      });
-      /* goccioline che salgono da lui, si attaccano e si staccano */
-      for (let i = 0; i < 5; i++) {
-        const u = (T * (0.17 + i * 0.021) + i * 0.23) % 1,
-          a = B[(i * 2 + Math.floor(T * 0.17 + i * 0.23)) % B.length];
-        S[i * 3] = da[0] + (a.x - da[0]) * u + Math.sin(u * 7 + i) * 16 - x0;
-        S[i * 3 + 1] = Math.max(da[1], K.bottom) + (a.y + 20 - Math.max(da[1], K.bottom)) * u - y0;
-        S[i * 3 + 2] = T < 0.7 ? 0 : (3 + (i % 3) * 1.8) * Math.sin(u * Math.PI);
+        io.x = x0;
+        io.y = y0;
+        c.style.left = x0 - F.left + "px";
+        c.style.top = y0 - F.top + "px";
+        /* toccato ma le opzioni sono rimaste: tornano */
+        if (io.toc && T - io.toc.t > 1.5) {
+          io.toc = null;
+          T = 0;
+        }
+      } else if (T - io.toc.t > 0.65) {
+        c.remove();
+        c.width = c.height = 0;
+        return;
       }
-      const m = getComputedStyle(gc).getPropertyValue("--b").trim(),
-        h = parseInt(m.slice(1), 16);
-      w.uniform2f(liq.R, c.width, c.height);
-      w.uniform1f(liq.D, D);
-      w.uniform1f(liq.T, T);
-      /* appiccicose mentre escono, poi ognuna per conto suo */ w.uniform1f(liq.K, 2 + 16 * Math.max(0, 1 - Math.max(0, T - 0.35) / 0.7));
-      w.uniform3f(liq.C, ((h >> 16) & 255) / 255, ((h >> 8) & 255) / 255, (h & 255) / 255);
-      w.uniform4fv(liq.P, P);
-      w.uniform2fv(liq.V, V);
-      w.uniform3fv(liq.S, S);
-      w.uniform1fv(liq.A, A);
-      w.drawArrays(w.TRIANGLES, 0, 3);
+      dipingi(x, lar, alt, io.D, Q, [da[0] - x0, da[1] - y0], colore, T, io.toc, quieta);
+    };
+    io.tocca = b => {
+      const i = L.indexOf(b);
+      if (Q && !quieta && i >= 0 && !io.toc) io.toc = { i, t: (T = Math.max(T, Q[i].t0 + VOLO + 0.05)) };
     };
     requestAnimationFrame(passo);
-    return true;
-  };
-  const sgorga = () => {
-    const L = [...gc.querySelectorAll("#gcc button")];
-    if (fermo || !L[0]?.animate) return;
-    if (liquida(L)) return;
-    const d = btn.getBoundingClientRect(),
-      fila = !!q("#gcl").innerHTML;
-    L.forEach((b, i) => {
-      const r = b.getBoundingClientRect(),
-        x = fila ? 0 : d.left + d.width / 2 - r.left - r.width / 2,
-        y = fila ? 40 : d.top - r.top - r.height / 2;
-      b.animate(
-        [
-          { transform: `translate(${x}px,${y}px) scale(.12)`, opacity: 0 },
-          { transform: `translate(${x * 0.55}px,${y * 0.2}px) scale(.62,.9)`, opacity: 1, offset: 0.45 },
-          { transform: "translate(0,-9px) scale(1.12,.9)", offset: 0.72 },
-          { transform: "scale(.95,1.06)", offset: 0.87 },
-          { transform: "none" }
-        ],
-        { duration: 620, delay: 90 + i * 60, easing: "ease-out", fill: "backwards" }
-      );
-    });
   };
   const scoppia = b => {
     navigator.vibrate && navigator.vibrate(12);
-    if (fermo || !b.animate) return;
+    if (fermo || !liq) return;
     const r = b.getBoundingClientRect();
     natoDa = [r.left + r.width / 2, r.top + r.height / 2];
     setTimeout(() => (natoDa = null), 1500);
-    const col = getComputedStyle(gc).getPropertyValue("--b");
-    for (let i = 0; i < 14; i++) {
-      const s = document.createElement("i"),
-        a = (i / 14) * 6.28 + Math.random() * 0.4,
-        d = 46 + Math.random() * 62,
-        g = 7 + Math.random() * 15;
-      s.className = "gc-sb";
-      s.style.cssText = `left:${r.left + r.width / 2}px;top:${r.top + r.height / 2}px;width:${g}px;height:${g}px;background:${col}`;
-      document.body.appendChild(s);
-      s.animate(
-        [
-          { transform: `translate(-50%,-50%) translate(${Math.cos(a) * 26}px,${Math.sin(a) * 26}px)`, opacity: 1 },
-          { transform: `translate(-50%,-50%) translate(${Math.cos(a) * d}px,${Math.sin(a) * d + 26}px) scale(.15)`, opacity: 0.9 }
-        ],
-        { duration: 430 + Math.random() * 160, easing: "cubic-bezier(.1,.7,.4,1)" }
-      ).onfinish = () => s.remove();
-    }
+    liq.tocca(b);
   };
-  /* le parole stanno sopra alla barra, vicino a lui */
   const posto = () => {
     const f = q("#gcf");
     if (!f) return;

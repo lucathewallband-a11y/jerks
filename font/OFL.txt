@@ -94,5 +94,5 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 
 ---
 Licensed under the same SIL Open Font License, Version 1.1.
-font/schizzi.woff2 (DRP Schizzi) is a renamed subset of Anton.
-Copyright 2020 The Anton Project Authors (https://github.com/googlefonts/AntonFont.git)
+font/taglio.woff2 (DRP Taglio) is a renamed, modified version of League Gothic.
+Copyright 2010 The League Gothic Project Authors (https://github.com/theleagueof/league-gothic)
