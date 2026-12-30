@@ -544,7 +544,7 @@ void main(){
     TINTE = [
       ["#ctk,#pkz,#nov-punk,#b-punk,#apk,#su-punk,.k-punk,#ctp", ROSA],
       ["#nov-lava,#b-lava,#lvz,#su-lava,#cop", [0.1, 0.62, 0.97]],
-      ["#feat,#merch,#sette,#u25,#sug,#pro", V],
+      ["#feat,#ade,#merch,#sette,#u25,#sug,#pro", V],
       ["#cup", [1, 0.72, 0.05]]
     ],
     tinta = e => {
@@ -558,7 +558,7 @@ void main(){
         g = !!a.closest(".nvt");
       nuovo(a, a, 4, "", t => (a.parentElement.classList.add("lqp"), a.after(t)), c, { cromo: c === CROMO, grande: g, c });
     });
-    D.querySelectorAll("#ctk,.ad2 .dma,#sgk,#pro .prk,main .mvhero.bill").forEach(a => {
+    D.querySelectorAll("#ctk,#ade .nar,.ad2 .dma,#sgk,#pro .prk,main .mvhero.bill").forEach(a => {
       if (L.has(a)) return;
       const c = tinta(a),
         perno = D.createElement("div");
