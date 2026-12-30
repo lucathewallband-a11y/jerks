@@ -787,7 +787,7 @@
     nClip = 0;
   });
   /* QUESTO NO (Luca, 31 dic 2026): certi video, in qualunque DROP, non li vuole vedere: fa di no con la testa e passa oltre. Muta, il perché non si dice da nessuna parte, nemmeno qui. Tornando su, lo lascia stare. Al massimo tre per visita, uno al minuto. */
-  let NO = [],
+  let NO = ["Ditonellapiaga", "DrefGold", "Mecna"],
     sT = 0,
     nNo = 0,
     uNo = -1e9,
