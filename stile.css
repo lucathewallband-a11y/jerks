@@ -10515,58 +10515,89 @@ b.von {
   overflow: visible;
 }
 
-/* "Chiudi app" (Luca, 30 dic 2026: "non dico segreto, però simpatico da trovare"): due goccine che dormono appese tra Pop-Punk e Lava. Tirate, aprono gli occhi e parte la sigla (ciao.js) */
+/* "Chiudi app" (Luca, 30 dic 2026: "non dico segreto, però simpatico da trovare", "più carino, centrato in quello spazietto"): i due sbirciano da dietro il tasto, tra Pop-Punk e Lava. Toccati saltano su e parte il saluto (ciao.js) */
 .chiudi {
+  position: relative;
   display: block;
-  margin: 2px auto 20px;
-  padding: 0 22px 8px;
+  width: 156px;
+  margin: 26px auto 36px;
+  padding: 56px 0 0;
   border: 0;
   background: none;
-  color: var(--mut);
+  color: #fff;
   font: inherit;
-  font-size: 13px;
-  font-weight: 700;
   cursor: pointer;
 }
-.chiudi svg {
+.cht {
+  position: relative;
   display: block;
-  margin: 0 auto 6px;
-  overflow: visible;
+  padding: 11px 0;
+  border-radius: 99px;
+  background: #2a2a2a;
+  font-size: 14px;
+  font-weight: 750;
+  line-height: 1.2;
 }
-.ch1,
-.ch2 {
-  transform-origin: 22px 0;
-  transition: transform 0.24s cubic-bezier(0.3, 1.6, 0.5, 1);
-  animation: chd 3.6s ease-in-out infinite alternate;
+/* la finestrella: sotto al bordo del tasto non si vedono */
+.chf {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: -14px;
+  height: 72px;
+  overflow: hidden;
 }
-.ch2 {
-  transform-origin: 60px 0;
-  animation-duration: 4.3s;
+.chf i {
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  width: 64px;
+  aspect-ratio: 345/414;
+  margin-left: -62px;
+  background: url(goccia/facce.webp?v=1) 0 50%/200% 300%;
+  transform: translateY(var(--g, 26%)) rotate(-5deg);
+  transition: transform 0.3s cubic-bezier(0.3, 1.7, 0.5, 1);
+  animation: chs 5.6s ease-in-out infinite;
 }
-@keyframes chd {
-  from {
-    rotate: -5deg;
+.chf i + i {
+  margin-left: -2px;
+  background-position-x: 100%;
+  transform: translateY(var(--g, 26%)) rotate(5deg);
+  animation-delay: -5.1s;
+}
+/* fanno capolino, si abbassano, tornano su */
+@keyframes chs {
+  0%,
+  52%,
+  100% {
+    translate: 0 0;
   }
-  to {
-    rotate: 5deg;
+  58%,
+  66% {
+    translate: 0 48%;
+  }
+  72% {
+    translate: 0 -9%;
+  }
+  80% {
+    translate: 0 0;
   }
 }
-.chs {
-  opacity: 0;
+@media (hover: hover) {
+  .chiudi:hover .chf i {
+    --g: 18%;
+  }
 }
-.chiudi:active :is(.ch1, .ch2),
-.chiudi.giu :is(.ch1, .ch2) {
-  transform: scaleY(1.22);
+.chiudi:is(:active, .giu) .chf i {
+  --g: 12%;
+  background-position-y: 100%;
+  animation: none;
 }
-.chiudi:is(:active, .giu) .chs {
-  opacity: 1;
-}
-.chiudi:is(:active, .giu) .chd {
-  opacity: 0;
+.chiudi:active .cht {
+  background: #383838;
 }
 @media (prefers-reduced-motion: reduce) {
-  .ch1,
-  .ch2 {
+  .chf i {
     animation: none;
   }
 }
