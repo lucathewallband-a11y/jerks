@@ -232,12 +232,15 @@
 /* goccia lucida (DRPTASTO in goccia.js): il disegno ha già la scritta, quella vera resta per chi legge con la voce */
 #dpc:has(.lucido) {
   gap: 14px;
-  padding: 10px 22px 24px;
-  margin-bottom: -10px;
+  padding: 10px 22px 46px;
+  margin-bottom: -32px;
+  /* il campo sotto resta toccabile */
+  pointer-events: none;
 }
 #dpc .lucido,
 #dpc .lucido:first-child {
   position: relative;
+  pointer-events: auto;
   padding: 0;
   background: none;
   color: transparent;

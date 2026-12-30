@@ -517,18 +517,110 @@
     z.stroke();
     return { m: f, W, H, t, g };
   };
-  /* la stessa goccia, gialla e ferma, per i tasti dell'altro assistente (droppina.js) */
+  /* le colature non stanno mai ferme (Luca: "sono sempre animate le gocce, giusto?"): si allungano e si ritirano, la più lunga si carica, lascia cadere una goccia e torna su.
+     Il pezzo sotto al tasto si ridisegna a colonne larghe un numero intero di punti, così non restano righe. Torna la goccia che cade: [x, y, raggio, quanto è allungata] */
+  const cola = (o, h) => {
+    const { m, W, H, g } = o,
+      D = g.width / W,
+      y0 = Math.round((H / 2 + m.ry + 1) * D),
+      alto = g.height - y0,
+      v = (o.v ||= telina(g.width, alto)),
+      x = v.getContext("2d"),
+      per = 3.4 + (o.seme % 5) * 0.45,
+      f = Math.max(0, h - 0.9 - (o.seme % 7) * 0.23),
+      u = f % per,
+      via = Math.min(1, h * 1.5),
+      /* quanto è lunga ogni colatura */ K = m.C.map((c, i) => (i ? 1 + via * 0.3 * Math.sin(h * (1.5 + i * 0.5) + o.seme + i * 2) : 1 + 0.62 * (u / per) ** 2 + (f > per ? 0.5 * Math.exp(-6 * u) * Math.cos(15 * u) : 0))),
+      largo = Math.round(2 * D);
+    x.clearRect(0, 0, v.width, alto);
+    let fatto = 0;
+    const pezzo = (da, a, k) => a > da && x.drawImage(g, da, y0, a - da, alto, da, 0, a - da, alto * k);
+    m.C.map((c, i) => [Math.round((W / 2 + c.x) * D), K[i], c.t * 2.6 * D])
+      .sort((a, b) => a[0] - b[0])
+      .forEach(([cx, k, q], i, L) => {
+        const da = Math.max(fatto, Math.round(cx - q), i ? Math.round((L[i - 1][0] + cx) / 2) : 0),
+          a = Math.min(g.width, Math.round(cx + q), L[i + 1] ? Math.round((L[i + 1][0] + cx) / 2) : 1e9);
+        pezzo(fatto, da, 1);
+        for (let p = da; p < a; p += largo) {
+          const e = Math.min(a, p + largo);
+          pezzo(p, e, 1 + (k - 1) * liscio(1, 0.45, Math.abs((p + e) / 2 - cx) / q));
+        }
+        fatto = a;
+      });
+    pezzo(fatto, g.width, 1);
+    o.y0 = y0 / D;
+    const b = m.C[0];
+    return f > per && u < 0.55 ? [b.x, m.ry + b.l * 1.62 + 170 * u * u, (b.t - 0.5) * (1 - liscio(0.32, 0.55, u)), 1.15 + u] : null;
+  };
+  const corpo = (x, o) => {
+    const D = o.g.width / o.W,
+      y = Math.round(o.y0 * D);
+    x.drawImage(o.g, 0, 0, o.g.width, y, -o.W / 2, -o.H / 2, o.W, y / D);
+    x.drawImage(o.v, -o.W / 2, -o.H / 2 + y / D, o.W, o.v.height / D);
+  };
+  const goccina = (x, c, colore) => {
+    if (!c || c[2] < 0.25) return;
+    const w = (60 * c[2]) / 11;
+    x.drawImage(palla(colore, 2), c[0] - w / 2, c[1] - (w * c[3]) / 2, w, w * c[3]);
+  };
+  /* la luce che passa sopra al disegno già fatto */
+  const lustra = (x, W, H, k) => {
+    if (k < 0 || k > 1) return;
+    const a = -160 + (W + H * 0.5 + 320) * k,
+      g = x.createLinearGradient(a - 46, 0, a + 46, 34);
+    g.addColorStop(0, "rgba(255,255,255,0)");
+    g.addColorStop(0.5, "rgba(255,255,255,.24)");
+    g.addColorStop(1, "rgba(255,255,255,0)");
+    x.globalCompositeOperation = "source-atop";
+    x.fillStyle = g;
+    x.fillRect(0, 0, W, H);
+    x.globalCompositeOperation = "source-over";
+  };
+  /* la stessa goccia, gialla, per i tasti dell'altro assistente (droppina.js): ogni tasto ha la sua telina, un solo giro le muove tutte */
+  let gialli = [],
+    giroG = 0,
+    primaG = 0;
+  const muovi = ora => {
+    gialli = gialli.filter(o => o.b.isConnected);
+    giroG = gialli.length && !fermo ? requestAnimationFrame(muovi) : 0;
+    if (giroG && ora - primaG < 30) return;
+    primaG = ora;
+    if (document.hidden || !gialli.length || !gialli[0].b.offsetParent) return;
+    for (const o of gialli) {
+      const q = o.b.getBoundingClientRect();
+      if (o.fatta && (q.right < -30 || q.left > innerWidth + 30)) continue;
+      o.fatta = true;
+      const h = fermo ? 0 : (ora - o.nata) / 1000,
+        x = o.x,
+        D = o.c.width / o.W,
+        c = cola(o, h),
+        s = 0.016 * Math.sin(h * 2.4 + o.seme) * Math.min(1, h);
+      x.setTransform(D, 0, 0, D, 0, 0);
+      x.clearRect(0, 0, o.W, o.H);
+      x.translate(o.W / 2, o.H / 2 + 1.2 * Math.sin(h * 1.6 + o.seme) * Math.min(1, h));
+      x.scale(1 + s, 1 - s);
+      goccina(x, c, o.colore);
+      corpo(x, o);
+      x.setTransform(D, 0, 0, D, 0, 0);
+      lustra(x, o.W, o.H, h > 1 ? ((h + 2.6 - o.i * 0.18) % 5.2) / 1.1 : -1);
+      x.translate(o.W / 2, o.H / 2 + 1.2 * Math.sin(h * 1.6 + o.seme) * Math.min(1, h));
+      x.drawImage(o.t, -o.W / 2, -o.H / 2, o.W, o.H);
+    }
+  };
   window.DRPTASTO = (b, i, colore) => {
     const D = Math.min(2, devicePixelRatio || 1),
-      o = goccione(b.textContent, SEMI[i % 8], rgb(colore), D, 22),
-      x = o.g.getContext("2d");
-    x.setTransform(1, 0, 0, 1, 0, 0);
-    x.drawImage(o.t, 0, 0);
-    o.g.style.cssText = `width:${o.W}px;height:${o.H}px;margin:${-o.H / 2}px 0 0 ${-o.W / 2}px`;
-    o.g.setAttribute("aria-hidden", "true");
+      col = rgb(colore),
+      seme = SEMI[i % 8],
+      o = goccione(b.textContent, seme, col, D, 22),
+      c = telina(o.W * D, o.H * D);
+    Object.assign(o, { b, i, c, seme, colore: col, x: c.getContext("2d"), nata: performance.now() });
+    c.style.cssText = `width:${o.W}px;height:${o.H}px;margin:${-o.H / 2}px 0 0 ${-o.W / 2}px`;
+    c.setAttribute("aria-hidden", "true");
     b.style.width = 2 * o.m.rx + "px";
     b.classList.add("lucido");
-    b.append(o.g);
+    b.append(c);
+    gialli.push(o);
+    if (!giroG) giroG = requestAnimationFrame(muovi);
   };
   let palle = {};
   const palla = (colore, D) => (palle[colore + D] ||= lucida(x => (x.beginPath(), x.arc(0, 0, 11, 0, TAU), x.fill()), 60, 60, D, colore, 19));
@@ -603,32 +695,16 @@
         const d = (0.55 + 0.45 * esce(h, g.k)) * via;
         tonda(o.x + s.dx + g.x * d * s.sc, o.y + s.dy + g.y * d * s.sc, g.s * s.sc * gi * Math.min(1, h * 9), 1 + 1.4 * Math.exp(-7 * h), Math.atan2(g.y, g.x));
       });
-      /* ogni tanto la colatura lunga lascia andare una goccia */
-      const c = (h - 1.4) % (3.8 + (o.seme % 4) * 0.6),
-        b = m.C[0];
-      if (!quieta && !s.mio && h > 1.4 && c < 1.3) {
-        const f = Math.max(0, c - 0.6);
-        tonda(o.x + s.dx + b.x * s.sc, o.y + s.dy + (m.ry + b.l + 5 * liscio(0, 0.6, c) + 130 * f * f) * s.sc, (b.t - 0.6) * liscio(0, 0.4, c) * (1 - liscio(0.95, 1.25, c)) * s.sc, 1.1 + f, Math.PI / 2);
-      }
+      const c = cola(o, quieta ? 0 : h);
       x.globalAlpha = s.op;
       metti(s);
-      x.drawImage(o.g, -o.W / 2, -o.H / 2, o.W, o.H);
+      if (!quieta && !s.mio) goccina(x, c, colore);
+      corpo(x, o);
       x.restore();
       x.globalAlpha = 1;
     }
     /* la luce che passa, una dopo l'altra */
-    const k = quieta || tt >= 0 ? 9 : ((t + 2.6) % 5.2) / 1.1;
-    if (k < 1) {
-      const a = -160 + (W + H * 0.5 + 320) * k,
-        g = x.createLinearGradient(a - 46, 0, a + 46, 34);
-      g.addColorStop(0, "rgba(255,255,255,0)");
-      g.addColorStop(0.5, "rgba(255,255,255,.3)");
-      g.addColorStop(1, "rgba(255,255,255,0)");
-      x.globalCompositeOperation = "source-atop";
-      x.fillStyle = g;
-      x.fillRect(0, 0, W, H);
-      x.globalCompositeOperation = "source-over";
-    }
+    if (!quieta && tt < 0) lustra(x, W, H, ((t + 2.6) % 5.2) / 1.1);
     for (const s of S) {
       const u = liscio(PRIMA, PRIMA + SCRIVE, s.h);
       if (!u) continue;
