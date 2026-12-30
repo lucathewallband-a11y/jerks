@@ -4604,17 +4604,12 @@
       window.DRPT ? window.DRPT.parti(e.currentTarget, vai, doveVideo) : vai();
     })
   );
-  /* tasti di vernice viva (tasti.js): IN PROVA, per ora li vede solo Luca (account.js li accende). Dopo il suo sì: togliere la condizione e chiamare tastiVivi() per tutti */
-  window.tastiVivi = () => {
-    window.tastiVivi = () => {};
-    try {
-      localStorage.setItem("jerks-tasti", "1");
-    } catch (_) {}
+  /* tasti di vernice viva: per tutti dal 30 dic 2026, col sì di Luca */
+  {
     const s = document.createElement("script");
     s.src = con("tasti.js");
     document.body.appendChild(s);
-  };
-  if (localStorage.getItem("jerks-tasti")) setTimeout(() => window.tastiVivi(), 300);
+  }
   $("zout").addEventListener("click", () => {
     location.hash = outTo;
   });

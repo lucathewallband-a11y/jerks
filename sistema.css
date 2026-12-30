@@ -1615,7 +1615,7 @@ body {
   -webkit-text-fill-color: currentColor;
   text-shadow: 0 1px 0 rgba(255, 255, 255, 0.28);
 }
-.due:has(.vivo) {
+.due {
   gap: 24px;
   margin-bottom: 26px;
 }
@@ -1638,7 +1638,7 @@ body {
   }
 }
 @media (min-width: 600px) {
-  .due:has(.vivo) {
+  .due {
     gap: 34px;
     margin-bottom: 38px;
   }
@@ -1653,7 +1653,7 @@ body {
   }
 }
 @media (min-width: 1200px) {
-  .due:has(.vivo) {
+  .due {
     gap: 18px;
   }
   .due .vivo {
@@ -1673,4 +1673,12 @@ body {
   width: 100%;
   height: 100%;
   pointer-events: none;
+}
+/* la frase dell'assistente nasce accanto al tasto DROP: da affiancati va sotto a tutti e due, sennò diventa una terza colonna e li stringe */
+@media (min-width: 1200px) {
+  .due > .gd {
+    grid-row: 2;
+    grid-column: 1 / span 2;
+    margin-top: 22px;
+  }
 }
