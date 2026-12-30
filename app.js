@@ -6957,6 +6957,7 @@
     else $("sgm").textContent = "Non c'è rete. Riprova tra poco.";
   });
   /* Proponiti a DRP (Luca, 29 dic 2026): chi fa musica incolla il link del suo video, Luca decide se entra. Invio, elenco e scelte stanno in account.js (window.zapPro); qui il modulo e l'anteprima della copertina. */
+  const PRC = $("prc").innerHTML;
   let prV = "",
     prScritto = false;
   const prM = (t, ok) => {
@@ -6968,7 +6969,7 @@
       prScritto = false;
       $("prf").reset();
       $("prn").hidden = true;
-      $("prc").innerHTML = "<span>Il prossimo<br>sei tu?</span>";
+      $("prc").innerHTML = PRC;
     };
   /* "Artista - Titolo (Official Video)" -> [artista, titolo]; senza trattino il nome è quello del canale */
   const prLegge = (t, canale) => {
@@ -6984,7 +6985,7 @@
     if (!v) {
       prV = "";
       $("prn").hidden = true;
-      $("prc").innerHTML = "<span>Il prossimo<br>sei tu?</span>";
+      $("prc").innerHTML = PRC;
       if (s.length > 15) prM("Questo non è il link di un video YouTube.");
       return false;
     }
@@ -7040,6 +7041,9 @@
     if (document.activeElement) document.activeElement.blur();
     if ((await window.zapPro.manda({ v: prV, a, b })) === "ok") prVuoto();
   });
+  /* Una mascotte per sezione, col gesto di quella sezione (Luca, 30 dic 2026: "senza esagerare"): lui cerca chi manca dal buco nel muro di copertine, lei ti passa il microfono. Si muovono solo quando si vedono; i gesti stanno in stile.css */
+  const maVivi = new IntersectionObserver(L => L.forEach(x => x.target.classList.toggle("vivi", x.isIntersecting)));
+  ["sgk", "prc"].forEach(k => maVivi.observe($(k)));
   /* le due mascotte in Home pulsano solo quando sono sullo schermo */
   new IntersectionObserver(L => $("masc").classList.toggle("vivi", L[L.length - 1].isIntersecting)).observe($("masc"));
   /* Droppina, l'assistente di DROP CURIOSITY (droppina.js): si carica solo quando si entra lì. Dalla Home (#gcona) apre la pagina e si presenta. Gli occhi sono disegnati sopra all'immagine, così sbatte le palpebre. */
