@@ -1502,7 +1502,7 @@
     salvaGusti();
   };
   const amati = () => (pkMode === "Pop-Punk" ? CUOREPK : pkMode === "Indietano" || pkMode === "Curiosity" ? /./ : CUORE),
-    cuore = i => amati().test(DZ[i][2]),
+    /* un audio con la copertina ferma non apre mai il DROP e non esce più spesso degli altri: i live di Olly ci sono perché li ha voluti Luca (30 dic 2026) */ cuore = i => !DZ[i][17] && amati().test(DZ[i][2]),
     nuovo = i => !window.zapSeenHas(DZ[i][0]);
   const mix = (a, apri) =>
     DrpGusti.ordina(a, {
