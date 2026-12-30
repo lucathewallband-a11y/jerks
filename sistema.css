@@ -1550,7 +1550,7 @@ body {
 @media (min-width: 1200px) {
   .due {
     --n: clamp(34px, 3.05vw, 60px);
-    grid-auto-flow: column;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   .due .dropgo,
   .due .dropcu {
@@ -1716,9 +1716,15 @@ body {
 }
 /* la frase dell'assistente nasce accanto al tasto DROP: da affiancati va sotto a tutti e due, sennò diventa una terza colonna e li stringe */
 @media (min-width: 1200px) {
+  /* posti scritti a mano: lasciandoli scegliere al browser, su Safari per Mac DROP finiva largo il doppio, sopra a DROP CURIOSITY (Luca, 30 dic 2026) */
+  .due > .dropgo {
+    grid-area: 1 / 1 / 2 / 2;
+  }
+  .due > .cur {
+    grid-area: 1 / 2 / 2 / 3;
+  }
   .due > .gd {
-    grid-row: 2;
-    grid-column: 1 / span 2;
+    grid-area: 2 / 1 / 3 / 3;
     margin-top: 22px;
   }
 }
