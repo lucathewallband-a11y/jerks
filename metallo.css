@@ -11,7 +11,7 @@
   /* cromo chiaro: tasti */
   --cromo: linear-gradient(176deg, #fff 4%, #dfe3ea 30%, #a4abb8 49%, #eef1f5 54%, #c3c9d3 80%, #f7f8fa);
   /* cromo per le scritte: la riga scura dell'orizzonte sta bassa e non scende sotto il grigio chiaro */
-  --cromot: linear-gradient(177deg, #fff 18%, #dde2ea 42%, #929bab 57%, #f3f5f8 63%, #b4bcc9 92%);
+  --cromot: linear-gradient(177deg, #fff 14%, #e6eaf0 38%, #b9c1cd 58%, #f1f3f7 74%, #c3cad5 96%);
   /* acciaio brunito: superfici */
   --acciaio: linear-gradient(158deg, #3c4048 0%, #23262b 24%, #15171a 47%, #292c32 62%, #17191d 82%, #202329);
   /* lamina: si posa sopra a qualsiasi colore pieno e lo fa diventare metallo */
@@ -90,7 +90,6 @@
   background-clip: text;
   -webkit-text-fill-color: transparent;
   padding-bottom: 0.14em; /* sennò le code di g e p restano tagliate */
-  margin-bottom: -0.14em;
   text-shadow: none;
 }
 .metallo .udg > h2 small {
@@ -101,10 +100,10 @@
   filter: drop-shadow(0 6px 18px rgba(0, 0, 0, 0.5));
 }
 .metallo #pkz .rowh h3 {
-  background-image: linear-gradient(177deg, #ffe3ef 16%, #ff7fb4 42%, #c42a69 57%, #ffb5d3 64%, #f2528f 92%);
+  background-image: linear-gradient(177deg, #ffe3ef 16%, #ff9cc5 38%, #f0629b 58%, #ffb5d3 74%, #f76ba1 96%);
 }
 .metallo #lvz .rowh h3 {
-  background-image: linear-gradient(177deg, #e2f5ff 16%, #6cc9ff 42%, #1674b4 57%, #aee2ff 64%, #38a5e8 92%);
+  background-image: linear-gradient(177deg, #e2f5ff 16%, #86d2ff 38%, #3f9fdc 58%, #aee2ff 74%, #4fb2ef 96%);
 }
 /* il riflesso si sposta mentre scorri, dove il browser lo sa fare da solo */
 @supports (animation-timeline: view()) {
