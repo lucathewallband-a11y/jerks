@@ -42,6 +42,16 @@
   "gruppo": "Streetwear"
  },
  {
+  "nome": "Adesivo",
+  "stato": "In arrivo",
+  "colore": "#cdd1cb",
+  "img": [
+   "merch/adesivo-goccia.webp",
+   "merch/adesivo-goccia-pc.webp"
+  ],
+  "gruppo": "Streetwear"
+ },
+ {
   "nome": "Felpa verde",
   "stato": "In arrivo",
   "colore": "#bfe3cb",
@@ -77,6 +87,26 @@
   "colore": "#e4e6e1",
   "img": [
    "merch/peluche-zaino.webp"
+  ],
+  "gruppo": "Gadget"
+ },
+ {
+  "nome": "Adesivo verde",
+  "stato": "In arrivo",
+  "colore": "#bfe3cb",
+  "img": [
+   "merch/adesivo-verde.webp",
+   "merch/adesivi-pc.webp"
+  ],
+  "gruppo": "Gadget"
+ },
+ {
+  "nome": "Adesivo giallo",
+  "stato": "In arrivo",
+  "colore": "#f8e6b4",
+  "img": [
+   "merch/adesivo-giallo.webp",
+   "merch/adesivi-pc.webp"
   ],
   "gruppo": "Gadget"
  }
