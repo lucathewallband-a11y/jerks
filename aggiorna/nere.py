@@ -4,7 +4,7 @@ Si guardano solo i video nuovi: aggiorna/nere-visti.txt tiene quelli già misura
 import io, json, os, re, urllib.request
 from concurrent.futures import ThreadPoolExecutor
 from PIL import Image
-from comune import REPO, esito, leggi, scrivi, testo
+from comune import REPO, alza_versione, esito, leggi, scrivi, testo
 
 BUIO, MASSIMO = 26, 1.5   # oltre 1,5 volte si taglierebbe troppa scena: meglio le bande
 
@@ -52,6 +52,7 @@ def main():
     nere = {i: z for i, z in sorted(nere.items()) if i in ora}
     if nere != prima:
         scrivi("nere.json", json.dumps(nere, separators=(",", ":")) + "\n")
+        alza_versione()
         esito("Copertine senza bande nere")
     scrivi("aggiorna/nere-visti.txt", "\n".join(sorted(visti & ora)) + "\n")
 

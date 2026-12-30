@@ -120,7 +120,7 @@
   min-height: 44px;
   margin-block: -6px;
 }
-main > :is(.t10, .mo, .masc, .trz, .udg, .dmg, .sug, .pro, .zappers, #scout),
+main > :is(.t10, .mo, .masc, .trz, .udg, .dmg, .sug, .pro, .zappers),
 #rows > * {
   margin-block: 0 var(--sez);
 }
@@ -444,6 +444,7 @@ main .mo {
 .mtop #mclose {
   width: 44px;
   min-height: 44px;
+  gap: 0;
   padding: 0;
   font-size: 0;
 }

@@ -6368,7 +6368,7 @@
     const o = $("mcov");
     o.hidden = false;
     o.className = "mcov " + m;
-    o.innerHTML = `<img alt="" src="https://i.ytimg.com/vi/${mp.id}/mqdefault.jpg">` + h;
+    o.innerHTML = `<img alt="" src="https://i.ytimg.com/vi/${mp.id}/sddefault.jpg">` + h;
   };
   const mpVia = () => {
     $("mcov").hidden = true;
