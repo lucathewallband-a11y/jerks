@@ -5178,20 +5178,110 @@
     oroSalta = () => {
       const o = $("oro"),
         d = o.querySelector(".dr"),
+        v = o.classList.contains("f3") && o.querySelector(".ofv"),
         A = o.classList.contains("ap") && d ? o.getAnimations({ subtree: true }).filter(a => /^(ogi|oca|ocf|ofl|olu|olf|osc|ofi)$/.test(a.animationName)) : [];
+      if (v) return void (v.currentTime < 4.7 && (v.currentTime = 4.8));
       if (!A.some(a => a.currentTime < oroLampo - 250)) return;
       A.forEach(a => (a.currentTime = oroLampo - 200));
       oroFine(d, 200, 750);
+    };
+  /* Il film della carta vinta. Ogni fotogramma è doppio: a sinistra i colori, a destra dove è pieno (bianco) e dove si vede la carta (nero). FLZ = la larghezza dell'inquadratura nel tempo, le stesse chiavi di regia/tempi.py: la carta vera segue lo zoom. */
+  const FLZ = [[0, 3.95], [0.4, 3.8], [0.72, 3.62], [1.35, 3.3], [2.05, 3.14], [2.6, 3.3], [3.1, 3.36], [3.6, 3.2], [4.15, 2.86], [4.35, 2.88], [5.05, 3.509]],
+    flz = t => {
+      const K = FLZ,
+        n = K.length - 1;
+      if (t <= K[0][0]) return K[0][1];
+      if (t >= K[n][0]) return K[n][1];
+      const i = K.findIndex(k => k[0] > t) - 1,
+        g = j => (j < 1 || j >= n || (K[j + 1][1] - K[j][1]) * (K[j][1] - K[j - 1][1]) <= 0 ? 0 : (K[j + 1][1] - K[j - 1][1]) / (K[j + 1][0] - K[j - 1][0])),
+        d = K[i + 1][0] - K[i][0],
+        u = (t - K[i][0]) / d,
+        q = u * u,
+        c = q * u;
+      return (2 * c - 3 * q + 1) * K[i][1] + (c - 2 * q + u) * d * g(i) + (3 * q - 2 * c) * K[i + 1][1] + (c - q) * d * g(i + 1);
+    },
+    oroGl = c => {
+      const g = c.getContext("webgl", { premultipliedAlpha: true, alpha: true, antialias: false });
+      if (!g) return null;
+      const p = g.createProgram(),
+        s = (k, t) => {
+          const x = g.createShader(k);
+          g.shaderSource(x, t);
+          g.compileShader(x);
+          g.attachShader(p, x);
+        };
+      s(g.VERTEX_SHADER, "attribute vec2 a;varying vec2 v;void main(){v=vec2(a.x*.5+.5,.5-a.y*.5);gl_Position=vec4(a,0.,1.);}");
+      s(g.FRAGMENT_SHADER, "precision mediump float;varying vec2 v;uniform sampler2D t;void main(){float x=clamp(v.x,.002,.998)*.5;float a=smoothstep(.06,.94,texture2D(t,vec2(x+.5,v.y)).r);gl_FragColor=vec4(texture2D(t,vec2(x,v.y)).rgb*a,a);}");
+      g.linkProgram(p);
+      if (!g.getProgramParameter(p, g.LINK_STATUS)) return null;
+      g.useProgram(p);
+      g.bindBuffer(g.ARRAY_BUFFER, g.createBuffer());
+      g.bufferData(g.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), g.STATIC_DRAW);
+      g.enableVertexAttribArray(0);
+      g.bindAttribLocation(p, 0, "a");
+      g.vertexAttribPointer(g.getAttribLocation(p, "a"), 2, g.FLOAT, false, 0, 0);
+      g.bindTexture(g.TEXTURE_2D, g.createTexture());
+      [[g.TEXTURE_WRAP_S, g.CLAMP_TO_EDGE], [g.TEXTURE_WRAP_T, g.CLAMP_TO_EDGE], [g.TEXTURE_MIN_FILTER, g.LINEAR], [g.TEXTURE_MAG_FILTER, g.LINEAR]].forEach(([k, x]) => g.texParameteri(g.TEXTURE_2D, k, x));
+      return v => {
+        if (c.width !== v.videoWidth / 2) {
+          c.width = v.videoWidth / 2;
+          c.height = v.videoHeight;
+          g.viewport(0, 0, c.width, c.height);
+        }
+        g.texImage2D(g.TEXTURE_2D, 0, g.RGB, g.RGB, g.UNSIGNED_BYTE, v);
+        g.drawArrays(g.TRIANGLE_STRIP, 0, 4);
+        return !g.isContextLost();
+      };
+    },
+    oroFilm = (o, v) => {
+      const c = o.querySelector(".ofc"),
+        k = o.querySelector(".dv0"),
+        fine = () => {
+          if (!v.isConnected) return;
+          clearTimeout(guardia);
+          k.style.transform = "";
+          o.classList.add("fscop", "fgoc", "fuo");
+          v.pause();
+        },
+        passo = (_, m) => {
+          if (!v.isConnected || o.classList.contains("fuo")) return;
+          const t = m ? m.mediaTime : v.currentTime;
+          let ok = v.readyState > 1;
+          try {
+            if (ok) ok = v._g(v);
+            else ok = true;
+          } catch (_) {
+            ok = false;
+          }
+          if (!ok) return fine();
+          k.style.transform = `scale(${(3.509 / flz(t)).toFixed(4)})`;
+          if (t > 0.72 && !v._b) (v._b = 1), navigator.vibrate && navigator.vibrate(30);
+          if (t >= 3.27) o.classList.add("fscop");
+          if (t >= 4.95 && !o.classList.contains("fgoc")) {
+            o.classList.add("fgoc");
+            navigator.vibrate && navigator.vibrate([20, 60, 60]);
+          }
+          if (v.ended || t >= 5.36) return fine();
+          v._n();
+        };
+      v._n = () => (v.requestVideoFrameCallback ? v.requestVideoFrameCallback(passo) : requestAnimationFrame(() => passo()));
+      v.addEventListener("ended", fine, { once: true });
+      /* se il telefono si inceppa la carta esce lo stesso */
+      const guardia = setTimeout(fine, 12000);
+      c.classList.add("ofc-on");
+      v._n();
     };
   const oroApri = (L, i, ap) => {
     oroL = L;
     oroI = i;
     const c = L[i],
       o = $("oro"),
-      /* Luca, 30 dic 2026: la scena di Gold Top anche quando si vince. Loro due coprono d'oro il dorso, uguale per tutte (oro/top/vinta.mp4, da film.py). Se il telefono non fa partire il video resta il dorso che gira. PROVA: per ora solo nell'account di Luca (zero), che può rivederla dal tasto; per tutti resta il dorso che gira finché non dice di sì. */
+      tipoC = c.cu ? "cur" : kDi(c.a),
+      /* Luca, 30 dic 2026: quando si vince, loro due coprono la carta col liquido del SUO colore ("sempre coerente a livello cromatico"): cinque film in oro/top/film/, uno per tipo, scelti con la stessa regola che disegna la carta. Dove il liquido cola c'è un buco e sotto si vede la carta vera. PROVA: per ora solo nell'account di Luca (zero), che può rivederlo dal tasto; per tutti resta il dorso che gira finché non dice di sì. */
       film = ap && zero && !matchMedia("(prefers-reduced-motion:reduce)").matches;
     o.className = c.cu ? "cu" : "";
-    o.innerHTML = `<div class="rg"></div>${ap ? Array.from({ length: 26 }, (_, k) => `<i class="sc" style="--a:${k * 13.8 + Math.random() * 9}deg;--q:${28 + Math.random() * 50}vmax"></i>`).join("") : ""}<div class="gi"><div class="dv0"><div class="gt"><i class="al"></i>${c.cu ? cuH(c) : oroH(c)}</div></div>${ap ? '<div class="dr"><img alt="" src="oro/d/retro.webp"></div>' : ""}</div>${film ? '<video class="ofv" src="oro/top/vinta.mp4" muted playsinline preload="auto" disableremoteplayback aria-hidden="true"></video>' : ""}<div class="lu"></div><div class="ob">${zero ? '<button type="button" class="btn riv">Rivedi l\'apertura</button>' : ""}<button type="button" class="btn vai">${ap && i < L.length - 1 ? "La prossima" : "Chiudi"}</button></div>`;
+    o.dataset.k = tipoC;
+    o.innerHTML = `<div class="rg"></div>${ap ? Array.from({ length: 26 }, (_, k) => `<i class="sc" style="--a:${k * 13.8 + Math.random() * 9}deg;--q:${28 + Math.random() * 50}vmax"></i>`).join("") : ""}<div class="gi"><div class="dv0"><div class="gt"><i class="al"></i>${c.cu ? cuH(c) : oroH(c)}</div></div>${ap ? '<div class="dr"><img alt="" src="oro/d/retro.webp"></div>' : ""}${film ? `<video class="ofv" src="oro/top/film/${tipoC}.mp4" muted playsinline preload="auto" disableremoteplayback aria-hidden="true"></video><canvas class="ofc" aria-hidden="true"></canvas>` : ""}</div><div class="lu"></div><div class="ob">${zero ? '<button type="button" class="btn riv">Rivedi l\'apertura</button>' : ""}<button type="button" class="btn vai">${ap && i < L.length - 1 ? "La prossima" : "Chiudi"}</button></div>`;
     /* in grande la foto piena: si cambia solo quando è arrivata, intanto resta quella piccola */
     o.querySelectorAll(".dc :is(.r, .r2) img").forEach(m => {
       if (!/=s640-/.test(m.src)) return;
@@ -5208,14 +5298,15 @@
         v = o.querySelector(".ofv"),
         via = f => {
           if (!d.isConnected || !o.classList.contains("at")) return;
-          o.classList.replace("at", "ap");
-          if (f) o.classList.add("gira3d");
-          else if (v) v.remove();
-          const T = f ? 3300 : 2450;
-          oroFine(d, T, matchMedia("(prefers-reduced-motion:reduce)").matches ? 0 : T + 550);
+          o.classList.replace("at", f ? "f3" : "ap");
+          if (f) return oroFilm(o, v);
+          if (v) v.remove();
+          oroFine(d, 2450, matchMedia("(prefers-reduced-motion:reduce)").matches ? 0 : 3000);
         },
         gira = () => d.decode().then(() => via(), () => via());
-      if (film) {
+      const gl = film && oroGl(o.querySelector(".ofc"));
+      if (gl) {
+        v._g = gl;
         v.muted = true;
         v.addEventListener("playing", () => via(1), { once: true });
         v.addEventListener("error", gira, { once: true });
@@ -5264,7 +5355,7 @@
   };
   $("oro").addEventListener("click", e => {
     e.stopPropagation();
-    /* mentre si apre un tocco non la chiude, va dritto al lampo */ if (!$("oro").classList.contains("fuo") && $("oro").dataset.ap) return zero ? oroSalta() : undefined;
+    /* mentre si apre un tocco non la chiude, va dritto alla carta */ if (!$("oro").classList.contains("fuo") && $("oro").dataset.ap) return zero ? oroSalta() : undefined;
     if (e.target.closest(".riv")) oroApri([oroL[oroI]], 0, true);
     else if (e.target.closest(".btn")) {
       if ($("oro").dataset.ap && oroI < oroL.length - 1) oroApri(oroL, oroI + 1, true);
@@ -5273,7 +5364,7 @@
   });
   $("oro").addEventListener("pointermove", e => {
     const g = $("oro").querySelector(".gt");
-    if (!g) return;
+    if (!g || ($("oro").dataset.ap && !$("oro").classList.contains("fuo"))) return;
     g.classList.add("tk");
     g.style.setProperty("--hx", ((e.clientX / innerWidth) * 100).toFixed(1) + "%");
     g.style.setProperty("--hy", ((e.clientY / innerHeight) * 100).toFixed(1) + "%");
