@@ -570,7 +570,7 @@
       f = n.length < 6 ? 1.4 : n.length < 9 ? 1.12 : n.length < 13 ? 0.8 : n.length < 20 ? 0.68 : 0.54,
       im = (q, k) =>
         EMBED
-          ? `<img class="${k}" alt="" decoding="async" src="https://i.ytimg.com/vi/${v[0]}/${q}.jpg" data-hq="https://i.ytimg.com/vi/${v[0]}/hqdefault.jpg">`
+          ? `<img class="${k}"${k === "fg" ? ` data-y="${v[0]}"${NERE[v[0]] ? ` style="scale:${NERE[v[0]]}"` : ""}` : ""} alt="" decoding="async" src="https://i.ytimg.com/vi/${v[0]}/${q}.jpg" data-hq="https://i.ytimg.com/vi/${v[0]}/hqdefault.jpg">`
           : "";
     return `<div class="${c}"><a class="dma" href="${yt(v[0])}" data-id="${v[0]}" style="--f:${f};--x:${TAGLIO[v[0]] || "50%"}">${im("mqdefault", "bg")}<span class="ph">${im("maxresdefault", "fg")}</span><span class="tx2"><small>Fuori ora · ${+g.slice(8)} ${MESI[+g.slice(5, 7) - 1]}</small><b>${esc(n)}</b><span class="ti">${esc(v[1])}</span><span class="go">Guarda il video</span></span></a><a class="dmq" href="#sponsor">Il tuo banner qui ›</a></div>`;
   };
@@ -926,7 +926,7 @@
     /* La fila Novità, uguale per quella generale e per quelle di Trap, Pop-Punk e Lava */
     const filaNovita = (el, t, h, L) => {
       el.hidden = !L.length;
-      el.className = "mo";
+      el.className = "mo nvt";
       el.innerHTML = L.length
         ? capo(t, h) +
           `<div class="mor">${L.map(
