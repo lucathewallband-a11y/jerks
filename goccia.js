@@ -2911,7 +2911,7 @@
     scena = o;
     o.id = "gcs";
     o.setAttribute("aria-hidden", "true");
-    o.innerHTML = `<div class="gs-b"></div><div class="gs-t" style="--n:${t.length}${t.length > 5 ? ";--su:1.14" : ""}">${[...t].map((l, i) => `<i style="--i:${i}">${l}</i>`).join("")}</div><div class="gs-p"><i></i><i></i><i></i></div><svg class="gs-g" viewBox="0 0 24 24"><path d="M12 1.800c3.600 4.600 7.400 8.600 7.400 13a7.400 7.400 0 0 1-14.800 0c0-4.400 3.800-8.400 7.400-13z" fill="#21e27c"/></svg><div class="gs-m"><div class="gs-f"><img src="${tasto?.querySelector("img")?.src || "goccia/felpa-verde.webp?v=" + VV}" alt=""><svg viewBox="0 0 460 552"><g transform="translate(186 280) scale(-1 1)"><path/></g><g transform="translate(273 280)"><path/></g></svg></div></div>`;
+    o.innerHTML = `<div class="gs-b"></div><div class="gs-t"${t.includes("|") ? ' data-r style="--su:.86"' : ""}>${t.split("|").map((r, k) => `<span style="--n:${r.length}">${[...r].map((l, i) => `<i style="--i:${i / 2 + k * 2.5}">${l === " " ? "&nbsp;" : l}</i>`).join("")}</span>`).join("")}</div><div class="gs-p"><i></i><i></i><i></i></div><svg class="gs-g" viewBox="0 0 24 24"><path d="M12 1.800c3.600 4.600 7.400 8.600 7.400 13a7.400 7.400 0 0 1-14.800 0c0-4.400 3.800-8.400 7.400-13z" fill="#21e27c"/></svg><div class="gs-m"><div class="gs-f"><img src="${tasto?.querySelector("img")?.src || "goccia/felpa-verde.webp?v=" + VV}" alt=""><svg viewBox="0 0 460 552"><g transform="translate(186 280) scale(-1 1)"><path/></g><g transform="translate(273 280)"><path/></g></svg></div></div>`;
     document.body.appendChild(o);
     const O = [...o.querySelectorAll(".gs-f path")],
       T = [];
@@ -2956,13 +2956,14 @@
     return `translate(${b.left + b.width / 2 - a.left - a.width / 2}px,${b.top + b.height / 2 - a.top - a.height / 2}px) scale(${b.width / a.width})`;
   };
   /* Uscita di scena: salta dalla barra al centro, saluta, si tuffa nella pozza, la pozza torna goccia e vola via. Un tocco la salta. */
+  const ADDIO = "HASTA|LA VISTA"; /* Luca, 30 dic 2026: "quando lo spegne dice hasta la vista" */
   const congeda = () => {
     if (scena || !acceso) return;
     chiudi();
     umore("");
     if (fermo || !btn.animate) return stato(false);
     navigator.vibrate && navigator.vibrate(8);
-    const { o, f, occhi, fra, via } = palco("CIAO");
+    const { o, f, occhi, fra, via } = palco(ADDIO);
     let finita = false;
     const fine_ = () => {
       if (finita) return;
@@ -2978,19 +2979,20 @@
       [{ transform: da }, { transform: "translateY(-30px) scale(1.03)", offset: 0.8, easing: "ease-in-out" }, { transform: "none" }],
       { duration: 620, easing: VOLA }
     );
-    liquido(o, "CIAO", true, si => {
+    liquido(o, ADDIO, true, si => {
       if (si) {
         o.classList.add("arriva");
         fra(640, () => o.classList.add("la"));
-        fra(2060, () => navigator.vibrate && navigator.vibrate([12, 40, 22]));
-        fra(2560, () => o.classList.add("vuoto"));
-        fra(2800, fine_);
+        const R = DRPL.RESTA * 1000;
+        fra(2060 + R, () => navigator.vibrate && navigator.vibrate([12, 40, 22]));
+        fra(2560 + R, () => o.classList.add("vuoto"));
+        fra(2800 + R, fine_);
         return;
       }
       fra(630, () => o.classList.add("qui"));
       fra(760, () => occhi("felice"));
-      fra(1380, () => occhi("dorme"));
-      fra(1500, () => {
+      fra(1930, () => occhi("dorme"));
+      fra(2050, () => {
         f.animate(
           [
             { transform: "none" },
@@ -3000,12 +3002,12 @@
           { duration: 560, easing: "ease-out", fill: "forwards" }
         );
       });
-      fra(1960, () => {
+      fra(2510, () => {
         navigator.vibrate && navigator.vibrate([12, 40, 22]);
         o.classList.add("tuffo");
       });
-      fra(2720, fine_);
-      fra(4200, fine_);
+      fra(3270, fine_);
+      fra(4750, fine_);
     });
     o.addEventListener("pointerdown", e => {
       e.preventDefault();
