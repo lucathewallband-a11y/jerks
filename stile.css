@@ -7370,6 +7370,18 @@ nav.tab a[href="#diary"] {
 .dc > * {
   position: absolute;
 }
+/* la carta disegnata, sotto alle immagini: si vede solo finché non arrivano */
+.dc::before {
+  content: "";
+  position: absolute;
+  inset: 6.8cqw 3.8cqw 1.8cqw;
+  border-radius: 7cqw;
+  border: 2.4cqw solid rgb(var(--lu));
+  background: linear-gradient(rgba(var(--lu), 0.45), rgba(var(--lu), 0.12) 60%, transparent 62%) #0b0b0d;
+}
+.dc.co::before {
+  filter: brightness(0.34);
+}
 .dc .f,
 .dc .d {
   inset: 0;
@@ -7396,6 +7408,9 @@ nav.tab a[href="#diary"] {
   overflow: hidden;
   -webkit-mask: var(--m) 0 0/100% 100% no-repeat;
   mask: var(--m) 0 0/100% 100% no-repeat;
+}
+.dc .r {
+  background: #0b0b0d;
 }
 .dc .r img {
   position: absolute;
@@ -10469,8 +10484,30 @@ b.von {
     scale 0.2s,
     opacity 0.2s;
 }
-#dol button:disabled {
-  opacity: 0.28;
+#dol button[hidden] {
+  display: none;
+}
+#dol:not(.am) button {
+  position: relative;
+}
+/* già sua: carta spenta, e si dice perché */
+#dol button:disabled .dc {
+  filter: grayscale(0.6) brightness(0.45);
+}
+#dol button:disabled::after {
+  content: "Ce l'ha già";
+  position: absolute;
+  left: 50%;
+  top: 95%;
+  translate: -50% -50%;
+  padding: 5px 10px;
+  border-radius: 99px;
+  background: #f2f2f2;
+  color: #111;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 750;
+  white-space: nowrap;
 }
 #dol:has(.si) button:not(.si) {
   opacity: 0.4;
