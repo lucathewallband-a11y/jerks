@@ -10546,88 +10546,144 @@ b.von {
   overflow: visible;
 }
 
-/* "Chiudi app" (Luca, 30 dic 2026: "non dico segreto, però simpatico da trovare", "più carino, centrato in quello spazietto"): i due sbirciano da dietro il tasto, tra Pop-Punk e Lava. Toccati saltano su e parte il saluto (ciao.js) */
+/* "Chiudi app" (Luca, 30 dic 2026: "non dico segreto, però simpatico da trovare", "centrato in quello spazietto", "al livello dell'intro"): la goccia lucida che pulsa, loro due che si affacciano da dietro. Apre la schermata con "Spegni" (ciao.js) */
 .chiudi {
   position: relative;
   display: block;
-  width: 156px;
-  margin: 26px auto 36px;
-  padding: 56px 0 0;
+  width: 190px;
+  margin: 18px auto 34px;
+  padding: 118px 0 0;
   border: 0;
   background: none;
   color: #fff;
   font: inherit;
   cursor: pointer;
 }
+/* la luce verde e arancio, che respira con la goccia */
+.chiudi::before {
+  content: "";
+  position: absolute;
+  inset: -34px -40px 0;
+  background: radial-gradient(closest-side, rgba(33, 226, 124, 0.34), transparent), radial-gradient(circle at 74% 58%, rgba(255, 160, 26, 0.16), transparent 36%);
+  animation: chl 3.2s ease-in-out infinite;
+  pointer-events: none;
+}
+@keyframes chl {
+  50% {
+    opacity: 0.55;
+    scale: 0.92;
+  }
+}
 .cht {
   position: relative;
   display: block;
-  padding: 11px 0;
-  border-radius: 99px;
-  background: #2a2a2a;
   font-size: 14px;
   font-weight: 750;
   line-height: 1.2;
 }
-/* la finestrella: sotto al bordo del tasto non si vedono */
+.chg {
+  position: absolute;
+  left: 50%;
+  top: 8px;
+  width: 84px;
+  height: 101px;
+  margin-left: -42px;
+  background: url(goccia/goccia-3d.webp) 50%/contain no-repeat;
+  filter: drop-shadow(0 5px 14px rgba(0, 0, 0, 0.55));
+  transform-origin: 50% 90%;
+  transition: transform 0.35s cubic-bezier(0.3, 1.9, 0.5, 1);
+  animation: chp 3.2s ease-in-out infinite;
+}
+@keyframes chp {
+  50% {
+    scale: 1.045 0.975;
+  }
+}
+.chg svg {
+  position: absolute;
+  left: 50%;
+  top: 47%;
+  width: 30px;
+  margin-left: -15px;
+  fill: none;
+  stroke: #fff;
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  filter: drop-shadow(0 1px 3px rgba(0, 50, 25, 0.7));
+}
+/* loro due: in fondo sfumano, spuntano da dietro la goccia */
 .chf {
   position: absolute;
-  left: 0;
-  right: 0;
-  top: -14px;
-  height: 72px;
+  inset: 0 0 auto;
+  height: 108px;
   overflow: hidden;
+  -webkit-mask-image: linear-gradient(#000 74%, transparent 97%);
+  mask-image: linear-gradient(#000 74%, transparent 97%);
 }
 .chf i {
   position: absolute;
   bottom: 0;
   left: 50%;
-  width: 64px;
+  width: 78px;
   aspect-ratio: 345/414;
-  margin-left: -62px;
+  margin-left: -88px;
   background: url(goccia/facce.webp?v=1) 0 50%/200% 300%;
-  transform: translateY(var(--g, 26%)) rotate(-5deg);
-  transition: transform 0.3s cubic-bezier(0.3, 1.7, 0.5, 1);
-  animation: chs 5.6s ease-in-out infinite;
+  transform: translate(var(--x, 0), 4%) rotate(-13deg);
+  transition: transform 0.35s cubic-bezier(0.3, 1.7, 0.5, 1);
+  animation: chs 6.4s ease-in-out infinite;
 }
 .chf i + i {
-  margin-left: -2px;
+  margin-left: 10px;
   background-position-x: 100%;
-  transform: translateY(var(--g, 26%)) rotate(5deg);
-  animation-delay: -5.1s;
+  transform: translate(calc(-1 * var(--x, 0px)), 4%) rotate(13deg);
+  animation-name: chs2;
+  animation-delay: -2.7s;
 }
-/* fanno capolino, si abbassano, tornano su */
+/* si nascondono dietro la goccia, poi si riaffacciano */
 @keyframes chs {
   0%,
-  52%,
+  58%,
   100% {
     translate: 0 0;
   }
+  65%,
+  74% {
+    translate: 42px 14px;
+  }
+  81% {
+    translate: -5px 0;
+  }
+}
+@keyframes chs2 {
+  0%,
   58%,
-  66% {
-    translate: 0 48%;
-  }
-  72% {
-    translate: 0 -9%;
-  }
-  80% {
+  100% {
     translate: 0 0;
+  }
+  65%,
+  74% {
+    translate: -42px 14px;
+  }
+  81% {
+    translate: 5px 0;
   }
 }
 @media (hover: hover) {
   .chiudi:hover .chf i {
-    --g: 18%;
+    --x: -5px;
   }
 }
 .chiudi:is(:active, .giu) .chf i {
-  --g: 12%;
+  --x: -8px;
   background-position-y: 100%;
   animation: none;
 }
-.chiudi:active .cht {
-  background: #383838;
+.chiudi:is(:active, .giu) .chg {
+  transform: scale(1.12, 0.84);
 }
 @media (prefers-reduced-motion: reduce) {
+  .chiudi::before,
+  .chg,
   .chf i {
     animation: none;
   }
