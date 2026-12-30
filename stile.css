@@ -8839,11 +8839,13 @@ nav.tab a[href="#diary"] {
 .prc span {
   font-weight: 900;
   font-stretch: 118%;
-  font-size: clamp(32px, 10vw, 54px);
+  position: relative;
+  z-index: 1;
+  font-size: clamp(24px, 7.9vw, 54px);
   line-height: 0.98;
   letter-spacing: -1px;
 }
-.prc img {
+.prc > img {
   position: absolute;
   inset: 0;
   width: 100%;
@@ -10566,5 +10568,188 @@ b.von {
   .ch1,
   .ch2 {
     animation: none;
+  }
+}
+/* Le mascotte in "Chi manca" e "Il prossimo sei tu" (Luca, 30 dic 2026). Lui sbuca dal posto vuoto nel muro e si guarda intorno; se scrivi guarda il campo, se imbuchi sorride */
+.sgp {
+  position: absolute;
+  z-index: -1;
+  top: 24px;
+  right: 22px;
+  width: 118px;
+  aspect-ratio: 16/9;
+  border-radius: 8px;
+  background: #050506;
+  box-shadow:
+    inset 0 6px 14px #000,
+    0 0 0 1.5px rgba(255, 255, 255, 0.3);
+  transform: rotate(-9deg);
+}
+.sgp i {
+  position: absolute;
+  inset: -90% 0 0;
+  overflow: hidden;
+  border-radius: 0 0 8px 8px;
+}
+.sgp b {
+  position: absolute;
+  left: 15%;
+  bottom: -22px;
+  width: 72%;
+  aspect-ratio: 460/552;
+  transform: rotate(9deg);
+  transform-origin: 50% 100%;
+}
+.sgp b > *,
+.prv > * {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.sgp .oc path {
+  fill: #fff;
+}
+.sgp .ri,
+.prv .ri {
+  fill: none;
+  stroke: #fff;
+  stroke-width: 13;
+  stroke-linecap: round;
+}
+.sgp .ri,
+.sgk:has(#sgm.ok) .oc {
+  opacity: 0;
+}
+.sgk:has(#sgm.ok) .ri {
+  opacity: 1;
+}
+.sgp .oc {
+  transition: transform 0.35s ease;
+}
+.sgk.vivi .sgp b {
+  animation: sgcerca 7s ease-in-out infinite;
+}
+.sgk.vivi .oc {
+  animation: sgocchi 7s ease-in-out infinite;
+}
+.sgk.vivi:has(#sga:focus) .sgp b,
+.sgk.vivi:has(#sga:focus) .oc {
+  animation: none;
+}
+.sgk:has(#sga:focus) .oc {
+  transform: translate(-22px, 26px);
+}
+.sgk.vivi:has(#sgm.ok) .sgp b {
+  animation: sgsalta 0.5s ease-out 3;
+}
+@keyframes sgcerca {
+  0%,
+  8%,
+  100% {
+    transform: translateY(16px) rotate(9deg);
+  }
+  18%,
+  44% {
+    transform: rotate(3deg);
+  }
+  54%,
+  84% {
+    transform: rotate(14deg);
+  }
+}
+@keyframes sgocchi {
+  0%,
+  16%,
+  100% {
+    transform: none;
+  }
+  24%,
+  46% {
+    transform: translate(-26px, 6px);
+  }
+  56%,
+  82% {
+    transform: translate(24px, 6px);
+  }
+}
+@keyframes sgsalta {
+  50% {
+    transform: translateY(-9px) rotate(9deg);
+  }
+}
+/* Lei ti passa il microfono */
+.prv {
+  position: absolute;
+  right: 2px;
+  bottom: -14px;
+  width: 34%;
+  max-width: 210px;
+  aspect-ratio: 460/552;
+}
+.prv .bra {
+  inset: auto auto 7% -11%;
+  width: 50%;
+  height: auto;
+  transform-origin: 50% 95%;
+  rotate: -7deg;
+}
+/* sul telefono sotto c'è il nero del modulo: la felpa ci sfuma dentro invece di finire tagliata */
+.prc:has(.prv)::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0;
+  height: 30px;
+  background: linear-gradient(rgba(11, 11, 12, 0), #0b0b0c);
+}
+.prc.vivi .prv {
+  animation: prdondola 3.6s ease-in-out infinite alternate;
+  transform-origin: 50% 100%;
+}
+.prc.vivi .bra {
+  animation: prpassa 1.8s ease-in-out infinite alternate;
+}
+@keyframes prdondola {
+  from {
+    transform: rotate(-1.5deg);
+  }
+  to {
+    transform: rotate(2deg);
+  }
+}
+@keyframes prpassa {
+  from {
+    transform: scale(0.98) rotate(1deg);
+  }
+  to {
+    transform: scale(1.06) rotate(-4deg);
+  }
+}
+@media (min-width: 700px) {
+  .sgp {
+    top: 50%;
+    right: 12%;
+    width: 230px;
+    margin-top: -40px;
+  }
+  .sgp b {
+    bottom: -42px;
+  }
+  .prv {
+    bottom: -24px;
+  }
+  .prc:has(.prv)::after {
+    display: none;
+  }
+  .sgk > .sgp {
+    max-width: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sgk.vivi .sgp b,
+  .sgk.vivi .oc,
+  .prc.vivi .prv,
+  .prc.vivi .bra {
+    animation: none !important;
   }
 }
