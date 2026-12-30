@@ -4560,26 +4560,29 @@
     if ($("zap").classList.contains("on")) goTo(cur + 1);
     else enterDrop("#drop");
   });
-  document.querySelector(".dropgo").addEventListener("click", e => {
-    e.preventDefault();
-    enterDrop("#drop");
-  });
-  document.querySelector(".droppk").addEventListener("click", e => {
-    e.preventDefault();
-    enterDrop("#punk");
-  });
-  document.querySelector(".dropin").addEventListener("click", e => {
-    e.preventDefault();
-    enterDrop("#indietano");
-  });
-  document.querySelector(".droptr").addEventListener("click", e => {
-    e.preventDefault();
-    enterDrop("#trap");
-  });
-  document.querySelector(".dropcu").addEventListener("click", e => {
-    e.preventDefault();
-    enterDrop("#curiosity");
-  });
+  /* i tasti DROP: con tasti.js scoppiano e allagano lo schermo, senza si entra e basta. Il liquido non copre mai il player, per questo gli si dice dov'è */
+  const doveVideo = () => {
+    const r = [$("tv"), ...$("slides").querySelectorAll(".vid")].map(e => e.getBoundingClientRect()).find(r => r.width && r.height && r.top >= 0 && r.top < innerHeight / 2);
+    return r && [r.left, r.top, r.right, r.bottom];
+  };
+  Object.entries({ dropgo: "#drop", dropcu: "#curiosity", droptr: "#trap", droppk: "#punk", dropin: "#indietano" }).forEach(([k, h]) =>
+    document.querySelector("." + k).addEventListener("click", e => {
+      e.preventDefault();
+      const vai = () => enterDrop(h);
+      window.DRPT ? window.DRPT.parti(e.currentTarget, vai, doveVideo) : vai();
+    })
+  );
+  /* tasti di vernice viva (tasti.js): IN PROVA, per ora li vede solo Luca (account.js li accende). Dopo il suo sì: togliere la condizione e chiamare tastiVivi() per tutti */
+  window.tastiVivi = () => {
+    window.tastiVivi = () => {};
+    try {
+      localStorage.setItem("jerks-tasti", "1");
+    } catch (_) {}
+    const s = document.createElement("script");
+    s.src = con("tasti.js");
+    document.body.appendChild(s);
+  };
+  if (localStorage.getItem("jerks-tasti")) setTimeout(() => window.tastiVivi(), 300);
   $("zout").addEventListener("click", () => {
     location.hash = outTo;
   });

@@ -2356,11 +2356,11 @@ if (!FB) {
         window.zapAlbum.set([]);
         window.zapAp.set({});
         memVia();
-        ["jerks-song", "jerks-mood", "jerks-dirty", "jerks-pd"].forEach(k => localStorage.removeItem(k));
+        ["jerks-song", "jerks-mood", "jerks-dirty", "jerks-pd", "jerks-tasti"].forEach(k => localStorage.removeItem(k));
         $("mood").textContent = "";
       }
       memEntra(u);
-      if (u.uid === FOND) window.zapOro.accendi();
+      if (u.uid === FOND) (window.zapOro.accendi(), window.tastiVivi());
       scout();
       L.setAttribute("aria-label", "Diary");
       $("accm").textContent = "Dentro. I preferiti ora ti seguono ovunque.";

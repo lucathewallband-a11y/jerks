@@ -1579,3 +1579,98 @@ body {
     background: linear-gradient(rgba(10, 10, 11, 0.42), rgba(10, 10, 11, 0.66) 45%, rgba(10, 10, 11, 0.95));
   }
 }
+
+/* ---------- tasti DROP di vernice viva (tasti.js mette .vivo) ----------
+   La tela esce dal tasto: sotto ci sono le colature. Il nome diventa nero, perché ora il tasto è tutto del suo colore. */
+.vivo:is(.dropgo, .dropcu, .droptr, .droppk, .dropin) {
+  overflow: visible;
+  background: none;
+  box-shadow: none;
+}
+.vivo::after,
+.vivo .dgi {
+  display: none !important;
+}
+.vivo .orb {
+  visibility: hidden;
+}
+.tv {
+  position: absolute;
+  z-index: -1;
+  left: -14px;
+  top: -14px;
+  width: calc(100% + 28px);
+  height: calc(100% + 58px);
+  max-width: none;
+  opacity: 0;
+  pointer-events: none;
+}
+.vivo .tv {
+  opacity: 1;
+  transition: opacity 0.5s;
+}
+.vivo:is(.dropgo, .dropcu, .droptr, .droppk, .dropin) :is(b, small) {
+  color: #07090a;
+  background: none;
+  -webkit-text-fill-color: currentColor;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.28);
+}
+.due:has(.vivo) {
+  gap: 24px;
+  margin-bottom: 26px;
+}
+.due .vivo {
+  --g: 112px;
+  gap: 12px;
+  padding-left: 18px;
+}
+.due .dropcu.vivo b {
+  font-size: calc(var(--n) * 0.96);
+}
+.dropgo.vivo {
+  z-index: 1; /* le sue gocce cadono sopra a quello giallo */
+}
+@media (max-width: 374px) {
+  .due .vivo {
+    --g: 88px;
+    gap: 8px;
+    padding-left: 14px;
+  }
+}
+@media (min-width: 600px) {
+  .due:has(.vivo) {
+    gap: 34px;
+    margin-bottom: 38px;
+  }
+  .ud2 > a.vivo {
+    --g: 128px;
+    gap: 10px;
+  }
+  .due .vivo {
+    --g: 152px;
+    gap: 26px;
+    padding-left: 40px;
+  }
+}
+@media (min-width: 1200px) {
+  .due:has(.vivo) {
+    gap: 18px;
+  }
+  .due .vivo {
+    --g: clamp(146px, 12.8vw, 212px);
+    gap: 1.6vw;
+    padding-left: 28px;
+  }
+}
+.cur:has(.vivo) .seeall {
+  color: #07090a;
+  font-weight: 750;
+}
+.tonda {
+  position: fixed;
+  inset: 0;
+  z-index: 9500;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
