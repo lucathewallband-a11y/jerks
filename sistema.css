@@ -440,8 +440,24 @@ main .mo {
 #myt {
   --ic: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M10 5H5v14h14v-5M14 4h6v6M20 4l-9 9'/%3E%3C/svg%3E");
 }
-#mclose {
-  --ic: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round'%3E%3Cpath d='M5.5 5.5l13 13M18.5 5.5l-13 13'/%3E%3C/svg%3E");
+/* in alto a destra, sempre in vista: tondo, con la sola X */
+.mtop #mclose {
+  width: 44px;
+  min-height: 44px;
+  padding: 0;
+  font-size: 0;
+}
+.mtop #mclose::before {
+  content: "";
+  width: 20px;
+  height: 20px;
+  background: #fff;
+  -webkit-mask: var(--ic) 50%/contain no-repeat;
+  mask: var(--ic) 50%/contain no-repeat;
+  --ic: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.4' stroke-linecap='round'%3E%3Cpath d='M5 5l14 14M19 5L5 19'/%3E%3C/svg%3E");
+}
+.mgiu {
+  display: block;
 }
 .mnx {
   margin-top: 16px;
@@ -476,7 +492,7 @@ main .mo {
 @media (max-width: 699px) {
   /* sul telefono il video va da bordo a bordo */
   .modal {
-    padding-top: var(--sat);
+    padding-top: 0;
   }
   .screen:not(.v) {
     margin-inline: -16px;
@@ -491,14 +507,21 @@ main .mo {
 }
 /* sul computer: video grande a sinistra, tutto il resto accanto e sempre in vista */
 @media (min-width: 1180px) and (min-height: 560px) {
+  .modal,
+  .mtop {
+    --mw: min(1480px, 100% - 2 * var(--lato), calc((100vh - 110px) * 16 / 9 + 400px));
+  }
   .modal {
-    padding: 28px var(--lato);
+    padding: 8px 0 28px;
   }
   .modal.on {
     place-items: start center;
   }
+  .mtop {
+    padding-inline: calc((100% - var(--mw)) / 2);
+  }
   .mbox {
-    width: min(1480px, 100%, calc((100vh - 56px) * 16 / 9 + 400px));
+    width: var(--mw);
     display: grid;
     grid-template-columns: minmax(0, 1fr) 360px;
     grid-template-rows: auto auto 1fr;

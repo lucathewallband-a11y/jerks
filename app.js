@@ -6292,7 +6292,7 @@
     }
     drawCW();
   };
-  const nowT = () => (gotT ? lastT : s0 + (Date.now() - t0) / 1000);
+  const nowT = () => (gotT ? lastT : mp.vivo && !mp.parti ? s0 : s0 + (Date.now() - t0) / 1000);
   let lastT = 0;
   // Il player della finestra. Deve partire da solo SEMPRE: iPhone lo permette solo a un video muto, e il muto va scritto
   // nell'indirizzo del player (mute=1), non mandato dopo. Quindi su iPhone parte muto e l'audio si accende col tasto sotto al
@@ -6345,7 +6345,7 @@
     sessionStorage.setItem("jerks-ytf", "1");
     location.reload();
   });
-  const mp = { f: null, id: null, st: 0, alt: false, vivo: false, carico: false, stato: -1, parti: false, muto: false, n: 0, T: [], coda: false, cambio: false, sordo: false, tt: 0, pub: 0, ult: 0, tocco: 0 };
+  const mp = { f: null, id: null, st: 0, alt: false, vivo: false, carico: false, stato: -1, parti: false, muto: false, n: 0, T: [], coda: false, cambio: false, sordo: false, tt: 0, pub: 0, ult: 0, tocco: 0, mutoA: 0, fermo: 0, carica: 0, rifatti: 0 };
   const mpSay = (func, ...args) => {
     try {
       mp.f.contentWindow.postMessage(JSON.stringify({ event: "command", func, args, id: 1, channel: "widget" }), "*");
@@ -6394,14 +6394,50 @@
     Date.now() - mp.pub < 2500;
   const mpMuto = () => {
     if (mp.parti || mp.stato === 3 || mpPub()) return;
+    mpZitto();
+  };
+  const mpZitto = () => {
     mp.muto = true;
+    mp.mutoA = Date.now();
     mpSay("mute");
     mpSay("playVideo");
   };
+  /* La finestra si aggiusta da sola (Luca, 30 dic 2026: "autorisolvi questo coso da solo"). Finita la pubblicità Safari può rifiutare il video
+     vero, e una rete che cade lo lascia a girare: ogni secondo si guarda se cammina. Fermo da 3 secondi si richiama, da 6 riparte muto col
+     tasto dell'audio, da 10 (o 20 di caricamento) si rifà il player dal punto in cui era. La pubblicità che va non si tocca mai, e nemmeno la pausa. */ setInterval(() => {
+    if (!mp.f || !mp.id || !mp.vivo || mp.sordo || mp.coda || document.hidden || !navigator.onLine || mpPub()) {
+      mp.fermo = mp.carica = 0;
+      return;
+    }
+    const s = mp.stato;
+    if (s === 3) {
+      mp.fermo = 0;
+      mp.carica++;
+    } else {
+      mp.carica = 0;
+      if (s === -1 || (!mp.parti && s !== 1 && s !== 0)) mp.fermo++;
+      else mp.fermo = 0;
+    }
+    if (mp.fermo === 3) mpSay("playVideo");
+    if (mp.fermo === 6) {
+      mpZitto();
+      $("mau").hidden = false;
+    }
+    if (mp.fermo < 10 && mp.carica < 20) return;
+    mp.fermo = mp.carica = 0;
+    const n = mp.rifatti + 1,
+      da = mp.parti && gotT ? lastT : mp.st;
+    if (n > 2) {
+      mpKo(mp.id, true);
+      return;
+    }
+    mpVai(mp.id, da);
+    mp.rifatti = n;
+  }, 1000);
   const mpVai = (id, st, alt) => {
     mpFerma();
     if (mp.f) mp.f.remove();
-    Object.assign(mp, { id, st: st || 0, alt: !!alt, vivo: false, carico: false, stato: -1, parti: false, muto: IOS, coda: false, cambio: false, sordo: false, tt: 0, pub: 0 });
+    Object.assign(mp, { id, st: st || 0, alt: !!alt, vivo: false, carico: false, stato: -1, parti: false, muto: IOS, coda: false, cambio: false, sordo: false, tt: 0, pub: 0, fermo: 0, carica: 0, rifatti: 0 });
     $("mau").hidden = true;
     mpCov("att", "<i></i>");
     const f = (mp.f = document.createElement("iframe"));
@@ -6492,10 +6528,54 @@
     if (mp.f) mp.f.remove();
     mp.f = mp.id = null;
     mpVia();
+    $("mvol").hidden = true;
     $("mau").hidden = true;
     const x = $("mscreen").querySelector(".mfx");
     if (x) x.remove();
   };
+  // Volume (Luca, 30 dic 2026): sul Mac il player di YouTube ha solo acceso e spento. Comanda il suo volume con i comandi ufficiali e segue
+  // quello che si tocca nel player. Su iPhone, iPad e Android il volume è dei tasti del telefono: lì non c'è.
+  const MV = matchMedia("(hover:hover) and (pointer:fine)").matches && !IOS;
+  let mvT = 0,
+    mvMuto = null;
+  const mvDis = (vol, muto) => {
+    if (vol != null) $("mvr").value = vol;
+    if (muto === mvMuto) return;
+    mvMuto = muto;
+    $("mvm").setAttribute("aria-label", muto ? "Accendi l'audio" : "Togli l'audio");
+    $("mvm").innerHTML = `<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="${muto ? "M16 9l5 6M21 9l-5 6" : "M16 8.5a5 5 0 0 1 0 7M18.5 6a8.500 8.500 0 0 1 0 12"}" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/></svg>`;
+  };
+  const mvLegge = i => {
+    if (!MV) return;
+    if (typeof i.volume !== "number" && typeof i.muted !== "boolean") return;
+    $("mvol").hidden = false;
+    /* appena toccato: i messaggi in arrivo portano ancora il volume di prima */ if (Date.now() - mvT < 700) return;
+    mvDis(typeof i.volume === "number" ? i.volume : null, typeof i.muted === "boolean" ? i.muted : mvMuto);
+  };
+  const mvAudio = on => {
+    mvT = Date.now();
+    mpSay(on ? "unMute" : "mute");
+    mvDis(null, !on);
+    if (on) {
+      mp.muto = false;
+      $("mau").hidden = true;
+    }
+  };
+  $("mvm").addEventListener("click", () => {
+    const on = mvMuto || !+$("mvr").value;
+    if (on && !+$("mvr").value) {
+      $("mvr").value = 50;
+      mpSay("setVolume", 50);
+    }
+    mvAudio(on);
+  });
+  $("mvr").addEventListener("input", () => {
+    const n = +$("mvr").value;
+    mpSay("setVolume", n);
+    mvT = Date.now();
+    if (n && mvMuto) mvAudio(true);
+  });
+  mvDis(100, false);
   const mpDice = d => {
     if (!mp.id) return;
     if (!mp.vivo && (d.event === "onReady" || d.event === "initialDelivery")) {
@@ -6531,10 +6611,11 @@
       mpVia();
       $("mau").hidden = !mp.muto;
     }
-    if (mp.parti && mp.muto && d.info && d.info.muted === false) {
+    if (mp.muto && d.info && d.info.muted === false && (mp.parti || (mp.mutoA && Date.now() - mp.mutoA > 1500))) {
       mp.muto = false;
       $("mau").hidden = true;
     }
+    if (d.info) mvLegge(d.info);
   };
   // DRP consiglia (Luca, 28 dic 2026): a video finito, sotto al player, il prossimo parte da solo dopo 8 secondi. Il pezzo lo sceglie
   // Drop (zapGoccia.dopo). Dalla v321 (Luca, 30 dic 2026) il prossimo è sempre lì sotto anche durante il video: si tocca, o si scorre
@@ -6632,7 +6713,7 @@
         $("mns").textContent = "";
         return;
       }
-      if (!document.hidden) {
+      /* pubblicità in coda al video: si aspetta che finisca */ if (!document.hidden && !mpPub()) {
         if (!n) {
           mn.soli++;
           mnVai();
@@ -6768,7 +6849,7 @@
     }
     const era = mp.parti;
     mpFerma();
-    Object.assign(mp, { stato: -1, parti: false, cambio: true, tt: 0, pub: 0 });
+    Object.assign(mp, { stato: -1, parti: false, cambio: true, tt: 0, pub: 0, fermo: 0, carica: 0, rifatti: 0 });
     mpVia();
     /* chi scorre veloce carica solo l'ultimo su cui si ferma */ const presto = Date.now() - mp.tocco < 450;
     mp.tocco = Date.now();
@@ -6860,14 +6941,15 @@
     if (!d || !mp.f || e.source !== mp.f.contentWindow) return;
     mpDice(d);
     const t = d.info && d.info.currentTime;
-    if (typeof t === "number" && !mp.parti && !mp.cambio && !mp.coda) {
+    if (typeof t === "number" && !mp.cambio && !mp.coda) {
       if (mp.stato === -1 && mp.tt && t - mp.tt > 0.05 && t - mp.tt < 3) {
         mp.pub = Date.now();
         /* niente copertina sopra la pubblicità */ if (!$("mcov").classList.contains("ko")) mpVia();
+        if (mp.muto) $("mau").hidden = false;
       }
       mp.tt = t;
     }
-    if (typeof t === "number" && curV && mp.parti && t > 0) {
+    /* il tempo della pubblicità non è quello del video */ if (typeof t === "number" && curV && mp.parti && t > 0 && (mp.stato === 1 || mp.stato === 2)) {
       gotT = true;
       lastT = t;
       if (!saveCW.l || Date.now() - saveCW.l > 4000) {
@@ -6910,8 +6992,8 @@
   };
   const chiudi = () => {
     mnVia();
-    mpStop();
     if (curV) saveCW(nowT());
+    mpStop();
     curV = mn.pr = null;
     mn.prima = [];
     $("mnx").hidden = true;
