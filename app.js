@@ -525,7 +525,7 @@
     }
   };
   const adA = (b, c) =>
-    `<a class="${c}" href="${esc(adLink(b))}" target="_blank" rel="sponsored noopener"><i class="adl">Pubblicità</i>${/^https:/.test(b.img || "") ? `<img alt="${esc(b.nome || "")}" src="${esc(b.img)}">` : `<span>${esc(b.nome || "")}</span>`}</a>`;
+    `<a class="${c}" href="${esc(adLink(b))}" target="_blank" rel="sponsored noopener"><i class="nar">Pubblicità</i>${/^https:/.test(b.img || "") ? `<img alt="${esc(b.nome || "")}" src="${esc(b.img)}">` : `<span>${esc(b.nome || "")}</span>`}</a>`;
   // Banner dimostrativi (Luca, 25 dic 2026): dove non c'è un banner vero esce il singolo appena uscito di un artista scelto da lui, per far vedere come viene. Si aggiornano da soli da contenuti.json:
   // videoclip girati degli ultimi 60 giorni, uno per artista, prima i suoi riferimenti (CUORE, CUOREPK) e poi gli altri del DROP ("drop": true) dal più nuovo. In cima un riferimento, gli altri a rotazione.
   // Solo cose vere (nome, titolo, data) e mai la scritta "Pubblicità": nessuno ha pagato. Un banner vero in banner.json prende il posto.
@@ -761,6 +761,19 @@
     return R;
   };
   let SF_via = () => {};
+  /* HOME NUOVA (Luca, 31 dic 2026: "dai più contenuto alla landing page, snelliscila", "come nel 2006 Facebook"): prima la musica, e al posto di tre file (settimana, live, concerti)
+     un racconto solo di quello che succede, "Adesso su DRP". In prova: solo il suo account (account.js chiama DRPH). */
+  const casaN = () => document.documentElement.classList.contains("nuova");
+  let drawAde = () => {};
+  const casaOrdine = () => {
+    let q = document.querySelector("main > .due");
+    ["feat", "cw", "ade", "masc", "t10", "ytp", "ctk", "merch"].forEach(k => {
+      const e = $(k);
+      q.after(e);
+      q = e;
+    });
+  };
+  if (casaN()) casaOrdine();
   const start = () => {
     $("spc").href = CONTATTO;
     $("topad").innerHTML = adTop();
@@ -892,6 +905,7 @@
       if (V.length && !document.hidden) {
         drawSette();
         drawNews();
+        drawAde();
       }
     }, 6e5);
     // "Novità" (Luca, 29 dic 2026; prima era "Usciti questo mese", 30 giorni): SOLO videoclip ufficiali girati, ultimi 3 mesi, dal più al meno piaciuto su YouTube (Luca, 25 dic 2026): i primi in Home, tutti in #s-mese. Se non è uscito niente la fila sparisce.
@@ -929,6 +943,50 @@
             )
             .join("")}${fin("#s-livemese", "mc", "im")}</div>`
         : "";
+    };
+    drawAde = () => {
+      const el = $("ade");
+      if (!casaN()) return;
+      const S = V.filter(diSette).sort(piu),
+        gia = new Set(),
+        uno = v => !gia.has(v[2]) && gia.add(v[2]),
+        riga = (h, im, chi, t, q, id = "") =>
+          `<a class="nrg" href="${h}"${id}><div class="im">${im}</div><p><b>${esc(chi)}</b> ${t}<small>${esc(q)}</small></p></a>`,
+        video = (v, che) => riga(yt(v[0]), thumb(v[0]), v[2], `${che} <b>${esc(v[1])}</b>`, oreTxt(v), ` data-id="${v[0]}"`),
+        U = S.filter(v => v[5] !== "live" && uno(v)).map(v => video(v, "fuori con")),
+        L = V.filter(liveMese)
+          .sort(piu)
+          .filter(uno)
+          .map(v => video(v, "dal vivo:")),
+        quando = d => {
+          const n = -daysOut(d.g);
+          return n < 1 ? "Stasera" : n === 1 ? "Domani" : cnG(d.g);
+        },
+        C = cnUna(CN)
+          .filter(d => !d.x && -daysOut(d.g) <= 14 && cnImg(d.a)) /* solo chi ha una faccia da mostrare */
+          .map(d =>
+            riga(`#concerti/artisti/${d.a.s}`, cnImg(d.a), d.a.artista, `in concerto a <b>${esc(d.c)}</b>`, [quando(d), d.l].filter(Boolean).join(" · "))
+          ),
+        g = MG.length ? MG[Math.floor(Date.now() / 864e5) % MG.length] : 0,
+        M = g ? [riga("#magazine/" + g.id, thumb(g.foto), g.artista, `«${esc(g.titolo)}»`, "Drop Magazine")] : [];
+      /* un po' di tutto, mai due concerti di fila; se una voce manca il posto lo prende un'altra */
+      const R = [];
+      [U, C, U, L, M, U, C, L, U, U].forEach(x => R.length < 6 && x.length && R.push(x.shift()));
+      el.hidden = R.length < 3;
+      el.innerHTML = el.hidden
+        ? ""
+        : `<div class="rowh"><h2>Adesso su DRP</h2></div><div class="nar">${R.join("")}</div><nav class="nlk"><a href="#s-settimana">Uscite</a><a href="#s-livemese">Live</a><a href="#concerti">Concerti</a></nav>`;
+    };
+    drawAde();
+    window.DRPH = () => {
+      if (casaN()) return;
+      try {
+        localStorage.setItem("jerks-nuova", "1");
+      } catch (_) {}
+      document.documentElement.classList.add("nuova");
+      casaOrdine();
+      drawAde();
+      ["punk", "lava", "trap"].forEach(rowDraw);
     };
     drawNews();
     drawSette();
@@ -1182,7 +1240,7 @@
       const di = a => V.filter(v => spinto(v, [a])).sort(piu),
         G = PNK.su.map(a => [a, di(a)]).filter(x => x[1].length),
         R =
-          G.length > 1 && G.some(x => x[1].length < 3)
+          G.length > 1 && (casaN() || G.some(x => x[1].length < 3))
             ? [[G.map(x => x[0]).join(" e "), V.filter(v => spinto(v)).sort(piu)]]
             : G;
       return R.map(
@@ -1208,7 +1266,7 @@
           .sort(piu)
           .slice(0, FILA);
         if (k === "trap") inCasa.novtrap = N.map(v => v[0]);
-        filaNovita($("nov-" + k), { trap: "Novità Trap", punk: "Novità Punk", lava: "Novità Lava" }[k], `#s-${k}/novita`, N);
+        filaNovita($("nov-" + k), { trap: "Novità Trap", punk: "Novità Punk", lava: "Novità Lava" }[k], casaN() && k !== "trap" ? `#s-${k}` : `#s-${k}/novita`, N);
       }
       const r = $("r-" + k);
       if (!r) return;
@@ -3062,6 +3120,7 @@
           r && r.id && r.testo && r.foto && Array.isArray(r.p) && Array.isArray(r.l) && !FUORI.test(r.artista)
       );
       mgDraw();
+      drawAde();
       document.fonts &&
         document.fonts.ready.then(() => {
           mgFit($("dmg"));
@@ -3240,6 +3299,7 @@
     CNA.forEach(a => (a.date = a.date.map(d => ({ ...d, a }))));
     voNomi.clear();
     CN = CNA.flatMap(a => a.date).sort((x, y) => x.g.localeCompare(y.g) || x.a.artista.localeCompare(y.a.artista, "it"));
+    drawAde();
     $("con").hidden = !CN.length;
     if (CN.length) $("con").innerHTML = cnFila("Concerti in programmazione", "#concerti", CN);
     const m = cnRotta(location.hash);
