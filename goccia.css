@@ -463,12 +463,24 @@ svg.gc-s {
   inset: 0;
   display: grid;
   place-content: center;
-  justify-items: center;
   rotate: -7deg;
   font-family: "DRP Vernice", Archivo, sans-serif;
   font-weight: 400;
   line-height: 0.86;
   white-space: pre;
+}
+/* il contorno bianco (Luca, 30 dic 2026) è una copia dietro: così non mangia le lettere vicine */
+#gcc em {
+  grid-area: 1/1;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  font-style: normal;
+}
+#gcc em:first-child {
+  color: #fff;
+  -webkit-text-stroke: 4.5px #fff;
+  stroke-linejoin: round;
 }
 #gcc i {
   display: flex;

@@ -269,7 +269,7 @@
     (r.b || []).forEach(([t, a]) => {
       const b = document.createElement("button");
       b.type = "button";
-      b.innerHTML = OPZ(c.children.length) + `<span aria-hidden="true">${dipinta(t)}</span>`;
+      b.innerHTML = OPZ(c.children.length) + `<span aria-hidden="true"><em>${dipinta(t)}</em><em>${dipinta(t)}</em></span>`;
       b.setAttribute("aria-label", t);
       b.addEventListener("click", () => {
         scoppia(b);
@@ -314,10 +314,10 @@
   const penna = document.createElement("canvas").getContext("2d");
   const misura = c => {
     if (!penna) return;
-    c.querySelectorAll("span").forEach(s => {
+    c.querySelectorAll("em").forEach(s => {
       penna.font = '100px "DRP Vernice", Archivo, sans-serif';
       const I = [...s.querySelectorAll("i")],
-        F = I.map(i => /* una riga sola sta nel punto più largo */ Math.min(24, (I.length > 1 ? 5900 : 7000) / Math.max(1, penna.measureText(i.textContent).width))),
+        F = I.map(i => /* una riga sola sta nel punto più largo */ Math.min(24, (I.length > 1 ? 5800 : 6800) / Math.max(1, penna.measureText(i.textContent).width))),
         A = F.map(f => Math.min(1.5, Math.max(1, 21 / f))),
         k = Math.min(1, 49 / F.reduce((t, f, i) => t + f * A[i] * 0.86, 0));
       I.forEach((i, n) => {
