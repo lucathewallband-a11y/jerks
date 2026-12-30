@@ -3970,18 +3970,11 @@
   let CT = [],
     ctOra = "";
   const ctAperto = () => CT.find(c => c.diary && c.inizio && Date.now() >= c.dal && Date.now() < c.al);
-  /* Sotto palco ci sono sempre loro due (Luca, 30 dic 2026), visti dal palco: saltano in prima fila, lui fa le corna, lei riprende col telefono.
-     Teste e felpe sono le stesse della Home, le braccia le fa contest/braccia.py (cartella del progetto). Si muovono solo quando si vedono */
+  /* Sotto palco ci sono sempre loro due (Luca, 30 dic 2026, poi "più amalgamato"): si fanno un selfie in mezzo alla gente, col palco, chi canta e il maxischermo alle spalle.
+     La scena è una sola, in 3D, con le stesse luci per tutti (contest/scena3d.py, cartella del progetto): strati grandi uguali, dal fondo
+     alla prima fila, che saltano allo stesso tempo. Si muovono solo quando si vedono */
   const ctScena = () =>
-      `<div class="sco" aria-hidden="true"><i></i>${[
-        ["lui", "corna", "felpa-verde.webp?v=96"],
-        ["lei", "telefono", "droppina.webp?v=1"]
-      ]
-        .map(
-          ([k, b, f]) =>
-            `<b class="${k}"><img class="bra" src="contest/${b}.webp" alt="" width="340" height="595"><img src="goccia/${f}" alt="" width="440" height="528"><svg viewBox="0 0 460 552"><path d="M160 286Q184 256 210 286M250 286Q274 256 298 286"/></svg></b>`
-        )
-        .join("")}<i class="pri"></i></div>`,
+      `<div class="sco" aria-hidden="true"><img class="luci" src="contest/luci.webp" alt="" width="1500" height="180" decoding="async"><div>${["dietro", "fumo", "lui", "lei", "davanti"].map(k => `<img class="${k}" src="contest/${k}.webp" alt="" width="1500" height="630" decoding="async">`).join("")}</div></div>`,
     ctOcchio = new IntersectionObserver(L => L.forEach(x => x.target.classList.toggle("vivi", x.isIntersecting))),
     ctGuarda = q => q.querySelectorAll(".sco").forEach(x => ctOcchio.observe(x));
   const ctUno = c => {
