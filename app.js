@@ -971,8 +971,8 @@
       `<a class="c" href="${yt(v[0])}" data-id="${v[0]}"><div class="th" style="--bgc:${COL[v[5]][0]};--fg:${COL[v[5]][1]}">${thumb(v[0])}<div class="yr">${esc(v[2])}</div><span class="du">${v[4]}</span>${v[14] ? `<span class="lg">${esc(v[14])}</span>` : ""}</div><div class="tx"><span class="art">${esc(v[2])}</span><span class="vw num">${numeri(v)}</span><p class="ds2">${esc(v[7])}</p><h3>${esc(v[1])}</h3></div></a>`;
     cardF = card;
     drawFav();
-    /* Il genere si legge "Lava Music" (Luca, 28 dic 2026); nei dati e nelle carte resta "Indietano" */ const gT = g =>
-      g === "Indietano" ? "Lava Music" : g;
+    /* Il genere si legge "Lava Music" (Luca, 28 dic 2026) e "Punk" (30 dic 2026, prima "Pop-Punk Italy"); nei dati restano "Indietano" e "Pop-Punk" */ const gT = g =>
+      ({ Indietano: "Lava Music", "Pop-Punk": "Punk" })[g] || g;
     const MVY = [
       ...new Set(
         V.concat(VA)
@@ -991,7 +991,7 @@
     ];
     const SK = {};
     SECS.forEach(c => (SK[c[0]] = c));
-    SK.punk = ["punk", "Pop-Punk Italy", v => v[5] !== "short" && punk(v)];
+    SK.punk = ["punk", "Punk", v => v[5] !== "short" && punk(v)];
     SK.trap = ["trap", "Trap Zone", v => v[5] !== "short" && trap(v)];
     SK.lava = ["lava", "Lava Music", v => v[5] !== "short" && lava(v)];
     SK.mese = ["mese", "Novità", novita];
@@ -1231,7 +1231,7 @@
           .sort(piu)
           .slice(0, FILA);
         if (k === "trap") inCasa.novtrap = N.map(v => v[0]);
-        filaNovita($("nov-" + k), { trap: "Novità Trap", punk: "Novità Pop-Punk", lava: "Novità Lava" }[k], `#s-${k}/novita`, N);
+        filaNovita($("nov-" + k), { trap: "Novità Trap", punk: "Novità Punk", lava: "Novità Lava" }[k], `#s-${k}/novita`, N);
       }
       const r = $("r-" + k);
       if (!r) return;
@@ -3174,7 +3174,7 @@
           x => (t === "date" ? x[0] : cnS(x[0])) === k
         );
         if (x) {
-          tit = t === "date" ? cnM(x[0]) : x[0];
+          tit = t === "date" ? cnM(x[0]) : cnGen(x[0]);
           L = x[1];
         }
       }
@@ -3206,7 +3206,7 @@
               : t === "generi"
                 ? cnPer(d => d.a.genere)
                     .sort((a, b) => b[1].length - a[1].length)
-                    .map(x => cnFila(x[0], "#concerti/generi/" + cnS(x[0]), x[1]))
+                    .map(x => cnFila(cnGen(x[0]), "#concerti/generi/" + cnS(x[0]), x[1]))
                     .join("")
                 : cnPer(d => d.g.slice(0, 7))
                     .map(x => cnFila(cnM(x[0]), "#concerti/date/" + x[0], x[1]))
@@ -3214,6 +3214,8 @@
     p.scrollTop = torna ? cnPos[qui] || 0 : 0;
   };
   window.zapCitta = () => [...new Set(CN.map(cnZ))].filter(c => c !== "Estero");
+  /* il genere come si legge (nei dati e nei link resta "Pop-Punk") */
+  const cnGen = g => (g === "Pop-Punk" ? "Punk" : g);
   const cnRotta = h => /^#concerti(?:\/([a-z]+)(?:\/([\w-]+))?)?$/.exec(h);
   $("cobox").addEventListener("click", e => {
     const a = e.target.closest(".cnf a");
@@ -5043,7 +5045,7 @@
     $("gdu").innerHTML = cuAlbum();
   };
 /* CARTE CURIOSITY (Luca, 29 dic 2026): "meno FIFA, più drop", poi "la vorrei tenere così, con l'arancione di Droppina". Carta a forma di goccia (oro/c-*.svg), foto a colori, il pezzo più amato. Solo da collezione. c = {a artista} */
-  const GEN = { Indietano: "Lava Music", "Pop-Punk": "Pop-Punk" };
+  const GEN = { Indietano: "Lava Music", "Pop-Punk": "Punk" };
   const ccFoto = (a, sx, k = 112) => {
     const A = CA[a];
     if (!A || A.length < 4) {

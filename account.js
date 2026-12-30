@@ -1410,7 +1410,7 @@ if (!FB) {
     a.setAttribute("aria-label", "Artista");
     b.setAttribute("aria-label", "Titolo");
     g.setAttribute("aria-label", "Genere");
-    g.append(new Option("Scegli il genere", ""), ...prGen.map(k => new Option(k === "Indietano" ? "Lava Music" : k, k)));
+    g.append(new Option("Scegli il genere", ""), ...prGen.map(k => new Option({ Indietano: "Lava Music", "Pop-Punk": "Punk" }[k] || k, k)));
     avOf(x.u).then(p => {
       chi.textContent = "Da " + ((p && p.n) || "Drop") + " · " + ago(x.t);
     });

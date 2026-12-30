@@ -894,7 +894,7 @@
     ],
     [/drop ?trap|trap ?drop|drp ?trap/, () => X.enterDrop("#trap"), ""],
     [/trap ?zone|zona trap|sezione trap|^(la )?trap$/, () => vai("#s-trap"), "Trap. Solo trap. Alza il volume."],
-    [/pop ?punk italy|(mostra|tutt[oiae]|sezione|pagina|archivio).*(\bemo\b|punk)/, () => vai("#s-punk"), "Qui si poga."],
+    [/pop ?punk italy|^(apri|portami|vai|andiamo)(?!.*(drop|drp)).*punk|(mostra|tutt[oiae]|sezione|pagina|archivio).*(\bemo\b|punk)/, () => vai("#s-punk"), "Qui si poga."],
     [/drop ?punk|drp ?punk/, () => X.enterDrop("#punk"), ""],
     [
       /appena droppat|nuov[ei] uscit|appena uscit|ultime uscite|\bnuov[aie]\b|cosa c e di nuovo|freschi/,
@@ -1614,7 +1614,7 @@
       .filter(v => uno || (c[nz(X.primo(v))] = (c[nz(X.primo(v))] || 0) + 1) <= TAPPO);
   };
   /* quello che ha capito, detto in poche parole */
-  const gT = g => (g === "Indietano" ? "Indie napoletano" : g);
+  const gT = g => (g === "Indietano" ? "Indie napoletano" : g === "Pop-Punk" ? "Punk" : g);
   const detto = F => {
     const um = F.um && [...F.um].map(u => UM.find(x => x[0] === u)[3]).join(" e "),
       l = [];
@@ -1650,7 +1650,7 @@
       Cantautori: "i cantautori",
       Rock: "il rock",
       Dance: "la dance",
-      "Pop-Punk": "il pop punk",
+      "Pop-Punk": "il punk",
       Indietano: "l'indie napoletano"
     };
   /* i primi che ti piacciono e che c'entrano coi pezzi scelti */
