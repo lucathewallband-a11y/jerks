@@ -7,7 +7,8 @@
   "img": [
    "merch/felpa-retro-3.webp",
    "merch/felpa-fronte-3.webp"
-  ]
+  ],
+  "gruppo": "Streetwear"
  },
  {
   "nome": "Maglietta",
@@ -17,7 +18,8 @@
   "img": [
    "merch/maglietta-fronte-3.webp",
    "merch/maglietta-retro-3.webp"
-  ]
+  ],
+  "gruppo": "Streetwear"
  },
  {
   "nome": "Cappello",
@@ -26,7 +28,8 @@
   "colore": "#cdd1cb",
   "img": [
    "merch/cappello-3.webp"
-  ]
+  ],
+  "gruppo": "Streetwear"
  },
  {
   "nome": "Calze",
@@ -35,7 +38,28 @@
   "colore": "#a9b0a9",
   "img": [
    "merch/calzini-3.webp"
-  ]
+  ],
+  "gruppo": "Streetwear"
+ },
+ {
+  "nome": "Felpa verde",
+  "stato": "In arrivo",
+  "colore": "#bfe3cb",
+  "img": [
+   "merch/felpa-verde-retro.webp",
+   "merch/felpa-verde-fronte.webp"
+  ],
+  "gruppo": "Gadget"
+ },
+ {
+  "nome": "Felpa arancione",
+  "stato": "In arrivo",
+  "colore": "#f7d3ad",
+  "img": [
+   "merch/felpa-arancione-retro.webp",
+   "merch/felpa-arancione-fronte.webp"
+  ],
+  "gruppo": "Gadget"
  },
  {
   "nome": "Peluche",
@@ -44,7 +68,8 @@
   "img": [
    "merch/peluche.webp",
    "merch/peluche-mano.webp"
-  ]
+  ],
+  "gruppo": "Gadget"
  },
  {
   "nome": "Peluche da zaino",
@@ -52,6 +77,7 @@
   "colore": "#e4e6e1",
   "img": [
    "merch/peluche-zaino.webp"
-  ]
+  ],
+  "gruppo": "Gadget"
  }
 ]
