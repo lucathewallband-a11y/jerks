@@ -215,6 +215,12 @@
       })
     );
     $("dpl").scrollLeft = $("dpc").scrollLeft = 0;
+    /* gocce lucide come quelle dell'altro assistente (goccia.js), col suo giallo. Se manca il carattere restano i tasti semplici */
+    if (window.DRPTASTO && document.fonts)
+      document.fonts
+        .load("800 20px Archivo")
+        .then(() => [...$("dpc").children].forEach((b, i) => b.classList.contains("lucido") || DRPTASTO(b, i, "#ffc21a")))
+        .catch(() => {});
   };
   const apri = e => {
     if (e) {

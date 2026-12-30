@@ -1,9 +1,3 @@
-/* scritte tagliate a mano sugli schizzi */
-@font-face {
-  font-family: "DRP Taglio";
-  font-display: swap;
-  src: url(font/taglio.woff2) format("woff2");
-}
 /* Drop, la goccia assistente (goccia.js) */
 /* sta nella barra in basso: mai sopra alle scritte (Luca, 25 dic 2026) */
 #gc {
@@ -414,14 +408,14 @@ svg.gc-s {
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
-  gap: 10px 14px;
-  padding: 8px 0 10px;
+  gap: 6px 14px;
+  padding: 6px 0 8px;
 }
 /* il disegno sta sulla tela (.gc-liq): qui resta solo il posto dove si tocca */
 #gcc button {
   flex: none;
   width: min(47%, 160px);
-  height: min(112px, 15vh);
+  height: min(92px, 13vh);
   margin: 0;
   padding: 0;
   border: 0;
@@ -447,8 +441,8 @@ svg.gc-s {
   display: none;
 }
 #gcl:not(:empty) + #gcc button {
-  width: 122px;
-  height: 86px;
+  width: 138px;
+  height: 76px;
 }
 .gc-liq {
   position: absolute;
