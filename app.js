@@ -5149,29 +5149,61 @@
     }
     o.dataset.ap = "";
   };
+  /* T = quando arriva il lampo, fine = quando si può toccare la carta. Un tocco prima salta al lampo. */
+  let oroT = [],
+    oroLampo = 0;
+  const oroFine = (d, T, fine) => {
+      const o = $("oro");
+      oroT.forEach(clearTimeout);
+      oroLampo = T;
+      oroT = [
+        setTimeout(() => d.isConnected && navigator.vibrate && navigator.vibrate([20, 60, 60]), T),
+        setTimeout(() => d.isConnected && o.classList.add("fuo"), fine)
+      ];
+    },
+    oroSalta = () => {
+      const o = $("oro"),
+        d = o.querySelector(".dr"),
+        A = o.classList.contains("ap") && d ? o.getAnimations({ subtree: true }).filter(a => /^(ogi|oca|ocf|ofl|olu|olf|osc|ofi)$/.test(a.animationName)) : [];
+      if (!A.some(a => a.currentTime < oroLampo - 250)) return;
+      A.forEach(a => (a.currentTime = oroLampo - 200));
+      oroFine(d, 200, 750);
+    };
   const oroApri = (L, i, ap) => {
     oroL = L;
     oroI = i;
     const c = L[i],
-      o = $("oro");
+      o = $("oro"),
+      /* Luca, 30 dic 2026: la scena di Gold Top anche quando si vince. Loro due coprono d'oro il dorso, uguale per tutte (oro/top/vinta.mp4, da film.py). Se il telefono non fa partire il video resta il dorso che gira. PROVA: per ora solo nell'account di Luca (zero), che può rivederla dal tasto; per tutti resta il dorso che gira finché non dice di sì. */
+      film = ap && zero && !matchMedia("(prefers-reduced-motion:reduce)").matches;
     o.className = c.cu ? "cu" : "";
-    o.innerHTML = `<div class="rg"></div>${ap ? Array.from({ length: 26 }, (_, k) => `<i class="sc" style="--a:${k * 13.8 + Math.random() * 9}deg;--q:${28 + Math.random() * 50}vmax"></i>`).join("") : ""}<div class="gi"><div class="dv0"><div class="gt"><i class="al"></i>${c.cu ? cuH(c) : oroH(c)}</div></div>${ap ? '<div class="dr"><img alt="" src="oro/d/retro.webp"></div>' : ""}</div><div class="lu"></div><div class="ob"><button type="button" class="btn">${ap && i < L.length - 1 ? "La prossima" : "Chiudi"}</button></div>`;
+    o.innerHTML = `<div class="rg"></div>${ap ? Array.from({ length: 26 }, (_, k) => `<i class="sc" style="--a:${k * 13.8 + Math.random() * 9}deg;--q:${28 + Math.random() * 50}vmax"></i>`).join("") : ""}<div class="gi"><div class="dv0"><div class="gt"><i class="al"></i>${c.cu ? cuH(c) : oroH(c)}</div></div>${ap ? '<div class="dr"><img alt="" src="oro/d/retro.webp"></div>' : ""}</div>${film ? '<video class="ofv" src="oro/top/vinta.mp4" muted playsinline preload="auto" disableremoteplayback aria-hidden="true"></video>' : ""}<div class="lu"></div><div class="ob">${zero ? '<button type="button" class="btn riv">Rivedi l\'apertura</button>' : ""}<button type="button" class="btn vai">${ap && i < L.length - 1 ? "La prossima" : "Chiudi"}</button></div>`;
     o.hidden = false;
     void o.offsetWidth;
     /* NIENTE SPOILER (Luca, 30 dic 2026: "non si deve vedere che carta sta uscendo"): il dorso è uno solo per tutte, anche rosa, azzurre e Curiosity, e gira da tutti e due i lati. La carta vera compare solo sotto al lampo (.dv0 in stile.css), quindi non dipende da come il telefono nasconde le facce in 3D. */ if (ap) {
       o.classList.add("at");
-      const via = () => {
+      const d = o.querySelector(".dr img"),
+        v = o.querySelector(".ofv"),
+        via = f => {
           if (!d.isConnected || !o.classList.contains("at")) return;
           o.classList.replace("at", "ap");
-          navigator.vibrate && setTimeout(() => d.isConnected && navigator.vibrate([20, 60, 60]), 2450);
-          setTimeout(() => d.isConnected && o.classList.add("fuo"), matchMedia("(prefers-reduced-motion:reduce)").matches ? 0 : 3000);
+          if (f) o.classList.add("gira3d");
+          else if (v) v.remove();
+          const T = f ? 3300 : 2450;
+          oroFine(d, T, matchMedia("(prefers-reduced-motion:reduce)").matches ? 0 : T + 550);
         },
-        d = o.querySelector(".dr img");
-      d.decode().then(via, via);
-      setTimeout(via, 1500);
+        gira = () => d.decode().then(() => via(), () => via());
+      if (film) {
+        v.muted = true;
+        v.addEventListener("playing", () => via(1), { once: true });
+        v.addEventListener("error", gira, { once: true });
+        v.play().catch(gira);
+        setTimeout(gira, 2200);
+      } else gira();
+      setTimeout(() => via(), 3000);
     }
     o.dataset.ap = ap ? 1 : "";
-    o.querySelector(".btn").focus({ preventScroll: true });
+    o.querySelector(".vai").focus({ preventScroll: true });
     localStorage.setItem("jerks-orov", JSON.stringify([...new Set([...oroVis(), ...L.slice(0, i + 1).map(oroK)])].slice(-400)));
     memo();
   };
@@ -5210,8 +5242,9 @@
   };
   $("oro").addEventListener("click", e => {
     e.stopPropagation();
-    /* mentre gira un tocco non la chiude */ if (!$("oro").classList.contains("fuo") && $("oro").dataset.ap) return;
-    if (e.target.closest(".btn")) {
+    /* mentre si apre un tocco non la chiude, va dritto al lampo */ if (!$("oro").classList.contains("fuo") && $("oro").dataset.ap) return zero ? oroSalta() : undefined;
+    if (e.target.closest(".riv")) oroApri([oroL[oroI]], 0, true);
+    else if (e.target.closest(".btn")) {
       if ($("oro").dataset.ap && oroI < oroL.length - 1) oroApri(oroL, oroI + 1, true);
       else oroVia();
     } else if (!e.target.closest(".gi")) oroVia();
