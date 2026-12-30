@@ -3530,7 +3530,7 @@
       /* la foto è quella del suo video più visto su DRP; se non ce n'è, MGNO = senza video */
       const n = "-" + cnS(d.a) + "-",
         v = V.filter(v => ("-" + cnS(v[2]) + "-").includes(n)).sort((a, b) => (b[11] || 0) - (a[11] || 0))[0],
-        q1 = await window.zapArt.invia({ v: v ? v[0] : MGNO, p: 50, z: 120, c: 4, a: d.a.slice(0, 30), i: `${c.titolo} ${d.v.join("")} ${d.g} ${d.c || d.l || ""}`.slice(0, 50).trim(), x });
+        q1 = await window.zapArt.invia({ v: v ? v[0] : MGNO, p: 50, z: 120, c: 4, a: d.a.slice(0, 30), i: `${c.titolo} ${d.v.join("")} ${d.g} ${d.c || d.l || ""}`.slice(0, 50).trim(), x }, "Recensione inviata");
       if (q1 !== "ok") return no(q1);
       krSi = "";
       krMie = (await window.zapArt.miei()) || [];
@@ -6897,6 +6897,22 @@
   /* Droppina, l'assistente di DROP CURIOSITY (droppina.js): si carica solo quando si entra lì. Dalla Home (#gcona) apre la pagina e si presenta. Gli occhi sono disegnati sopra all'immagine, così sbatte le palpebre. */
   const DPO = "M-24-1C-21-13-9-19 4-18C16-17 24-12 33-9C28-4 26 0 24 4C19 13 10 17 0 17C-14 17-24 10-24-1z";
   window.DRPINA = `<span class="dpv" aria-hidden="true"><img src="goccia/droppina.webp?v=1" alt="" width="440" height="528"><svg viewBox="0 0 460 552"><g transform="translate(187 280) scale(-1 1)"><path d="${DPO}"/></g><g transform="translate(273 280)"><path d="${DPO}"/></g></svg></span>`;
+  /* La conferma di ogni invio (inviato.js): si scarica alla prima, e la chiama account.js solo quando è andato davvero */ let invQui = null;
+  window.zapInviato = t => {
+    invQui =
+      invQui ||
+      new Promise((si, no) => {
+        const s = document.createElement("script");
+        s.src = con("inviato.js");
+        s.onload = si;
+        s.onerror = no;
+        document.body.appendChild(s);
+      });
+    invQui.then(
+      () => window.DRPinviato(t),
+      () => (invQui = null)
+    );
+  };
   let dpQui = null;
   const dpina = () =>
     (dpQui =
