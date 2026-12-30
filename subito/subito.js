@@ -2,7 +2,7 @@
 // Non ha chiavi per leggere Firestore: usa il gettone di chi chiama, quindi vede solo quello che le regole permettono a lui.
 //   POST /io             chi chiama ha cambiato i suoi avvisi: si rilegge "avvisi/{lui}" e se ne tiene copia (60 giorni)
 //   POST /nuova {id}     id = "{chi segue}_{seguito}": se chi chiama ha davvero chiesto o accettato, parte l'avviso all'altro
-//   POST /risposta {id}  id = commento appena scritto da chi chiama, in risposta a un altro: parte l'avviso a chi viene risposto e a chi ha scritto più su nella stessa conversazione
+//   POST /risposta {id}  id = commento appena scritto da chi chiama: parte l'avviso a chi viene risposto (o a chi ha scritto la recensione o l'articolo) e a chi ha scritto più su nella stessa conversazione
 //   POST /bot {...}      solo GitHub (avvisi.yml su main): porta la chiave degli avvisi, chiede cosa è già stato detto, toglie gli account spariti
 const DB = "https://firestore.googleapis.com/v1/projects/jerks-app/databases/(default)/documents/";
 const GH = "https://token.actions.githubusercontent.com", REPO = "1509192336", FILE = "lucathewallband-a11y/jerks/.github/workflows/avvisi.yml@refs/heads/main";
@@ -84,14 +84,15 @@ const risposta = async (env, r) => {
   if (typeof id !== "string" || !/^\d{13}-[a-z0-9]{8}$/.test(id)) throw new No(400, "id");
   const x = await leggi(env, g, "commenti/" + id);
   if (!x) throw new No(404, "commento");
-  if (x.u !== u || !x.r) throw new No(403, "non tua");
+  if (x.u !== u || !(x.r || x.a)) throw new No(403, "non tua");
   if (Math.abs(Date.now() - Date.parse(x.t)) > 36e5) throw new No(403, "vecchia");
-  const b = x.x.replace(/\s+/g, " ").slice(0, 200), post = /^v:([\w-]+)$/.exec(x.k);
-  const esito = x.a && x.a !== u ? (await avvisa(env, g, u, x.a, "m|" + id, n => ({ t: n + " ti ha risposto", b, u: "#diary/commenti" }))).esito : "nessuno";
+  const b = x.x.replace(/\s+/g, " ").slice(0, 200), dove = "#c-" + id;   // l'app apre il post e porta a quel commento
+  const fatto = x.r ? " ti ha risposto" : x.k[0] === "c" ? " ha commentato la tua recensione" : " ha commentato il tuo articolo";
+  const esito = x.a && x.a !== u ? (await avvisa(env, g, u, x.a, "m|" + id, n => ({ t: n.slice(0, 40) + fatto, b, u: dove }))).esito : "nessuno";
   // Risposta a una risposta: si risale la conversazione (al massimo 8 gradini) e si avvisa anche chi ha scritto più su, una volta a testa
   const su = new Set();
   for (let r = x.r, n = 0; r && n < 8; n++) { const p = await leggi(env, g, "commenti/" + r); if (!p) break; if (p.u !== u && p.u !== x.a) su.add(p.u); r = p.r }
-  const altri = await Promise.all([...su].slice(0, 5).map(a => avvisa(env, g, u, a, `m|${id}|${a}`, n => ({ t: n + " ha risposto sotto a un tuo commento", b, u: post ? "#v-" + post[1] : "#diary/commenti" }), true)));
+  const altri = await Promise.all([...su].slice(0, 5).map(a => avvisa(env, g, u, a, `m|${id}|${a}`, n => ({ t: n.slice(0, 40) + " ha risposto sotto a un tuo commento", b, u: dove }), true)));
   return { esito, altri: altri.map(x => x.esito) };
 };
 // L'avviso ad a da parte di u, una volta sola per cosa. m = dal nickname al messaggio. sicuro = nessuna regola ha già controllato i blocchi

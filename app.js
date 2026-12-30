@@ -4145,6 +4145,15 @@
         if (byId(m[1])) setTimeout(() => window.zapOpen(m[1], /* arrivato da un link: senza un tocco YouTube non si può aprire */ true), 0);
       }
     }
+    /* "#c-<commento>": da un avviso, il commento giusto sotto al suo post */ {
+      const m = /^#c-(\d{13}-[a-z0-9]{8})$/.exec(h);
+      if (m) {
+        history.replaceState(null, "", "#home");
+        h = "#home";
+        const va = () => (window.DRPC ? window.DRPC.vai(m[1]) : setTimeout(va, 200));
+        setTimeout(va, 0);
+      }
+    }
     if (h === "#zap") {
       history.replaceState(null, "", "#drop");
       h = "#drop";
@@ -4427,6 +4436,7 @@
   );
   /* Ricaricare solo se non disturba: niente video o DROP aperti, niente testo a metà, niente accesso Google in corso */
   const libero = () =>
+    !(window.DRPC && window.DRPC.aperto()) &&
     !$("zap").classList.contains("on") &&
     !curV &&
     Date.now() - entro > 3e5 &&
