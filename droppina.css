@@ -721,3 +721,41 @@
 #zap.dpdi :is(.info .vw, #zhint) {
   visibility: hidden;
 }
+/* in DROP PUNK, sui suoi preferiti: entra nel tasto Droppa e scuote la testa */
+#dpgio {
+  position: fixed;
+  z-index: 12;
+  border-radius: 50%;
+  background: radial-gradient(circle at 50% 30%, #3a3a40, #1b1b1e 72%);
+  box-shadow: inset 0 0 0 3px #ffc21a;
+  pointer-events: none;
+  animation: dpgio 2.7s both;
+}
+#dpgio .dpv {
+  transform-origin: 50% 90%;
+  animation: dpgio-t 0.32s 0.2s ease-in-out 7 alternate;
+}
+#dpgio path {
+  animation: none;
+}
+@keyframes dpgio {
+  0%,
+  100% {
+    transform: scale(0);
+  }
+  10% {
+    transform: scale(1.12);
+  }
+  16%,
+  90% {
+    transform: none;
+  }
+}
+@keyframes dpgio-t {
+  from {
+    transform: rotate(-15deg) translateY(-3%);
+  }
+  to {
+    transform: rotate(15deg) translateY(7%);
+  }
+}
