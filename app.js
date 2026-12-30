@@ -7115,4 +7115,38 @@
     };
     setTimeout(G, 900);
   }
+  /* le due goccine appese tra Pop-Punk e Lava: "Chiudi app", la sigla di chiusura (ciao.js). Si carica solo quando ci si avvicina */
+  {
+    const b = $("chiudi");
+    let pronta;
+    const carica = () =>
+      (pronta ||= new Promise((si, no) => {
+        const l = document.createElement("link"),
+          s = document.createElement("script");
+        l.rel = "stylesheet";
+        l.href = con("ciao.css");
+        s.src = con("ciao.js");
+        l.onload = () => document.body.appendChild(s);
+        s.onload = si;
+        l.onerror = s.onerror = () => {
+          pronta = null;
+          no();
+        };
+        document.head.appendChild(l);
+      }));
+    /* prima che arrivino i dati la Home è corta e il tasto sembra già vicino: si guarda solo dopo */
+    (function G() {
+      if (!V.length) return setTimeout(G, 1200);
+      new IntersectionObserver((e, io) => e.some(x => x.isIntersecting) && (io.disconnect(), carica().catch(() => {})), { rootMargin: "500px" }).observe(b);
+    })();
+    b.addEventListener("click", () => {
+      if (b.classList.contains("giu")) return;
+      b.classList.add("giu");
+      try {
+        if (P && pReady) P.pauseVideo();
+      } catch (_) {}
+      const su = () => setTimeout(() => b.classList.remove("giu"), 700);
+      Promise.all([carica(), new Promise(f => setTimeout(f, 260))]).then(() => DRPCIAO()).catch(() => {}).then(su);
+    });
+  }
 }
