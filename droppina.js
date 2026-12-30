@@ -310,6 +310,8 @@
     navigator.vibrate && navigator.vibrate([12, 40, 22]);
     chiudi();
     spegni();
+    clearTimeout(dT);
+    togliDi();
     document.body.classList.add("dpciao");
     setTimeout(() => {
       document.body.classList.remove("dpciao");
@@ -444,4 +446,195 @@
       metti(!sentito ? "audio" : !scorso ? "scorri" : "droppa");
     }, 250);
   };
+
+  /* ---------- il suo carattere (Luca, 30 dic 2026: "una pazza", "ha un'anima sua", "tende a punirti"). Dispetti brevi, mai insulti, e non toglie mai niente. Spenta lei, spento tutto.
+     1. Scorri troppo veloce: uno schizzo giallo in faccia, KEEP CALM!, e torni dov'eri. Il player intanto è fermo e nascosto (zapCalma in app.js).
+     2. Ogni tanto cambia lei la clip. Di rado, solo se il video si vede e la persona ha toccato l'app da poco: niente visualizzazioni a vuoto. Un tocco e torni a quella di prima. ---------- */
+  const C = window.zapCalma,
+    fermo = matchMedia("(prefers-reduced-motion:reduce)"),
+    qui = () => location.hash === "#curiosity" && !document.hidden && !scena && !document.body.classList.contains("dpno"),
+    occupato = () => document.body.classList.contains("cmon") || !!document.querySelector("#drp, .sheet:not([hidden])") || !$("oro").hidden;
+  /* quante clip in quanto tempo, e ogni quanto al massimo */
+  const VELOCE = [5, 4500],
+    RIPOSO = 40e3;
+  let giri = [],
+    ultimoKeep = -RIPOSO,
+    keepE = null;
+  const keep = () => {
+    const o = document.createElement("div"),
+      c = document.createElement("canvas"),
+      g = c.getContext("2d"),
+      W = innerWidth,
+      H = innerHeight,
+      D = Math.min(2, devicePixelRatio || 1),
+      R = Math.hypot(W, H),
+      piano = fermo.matches,
+      T0 = performance.now();
+    let raf = 0;
+    keepE = o;
+    o.id = "dpkeep";
+    o.setAttribute("role", "status");
+    o.innerHTML = "<b>KEEP<br>CALM!</b>";
+    o.prepend(c);
+    c.width = W * D;
+    c.height = H * D;
+    g.scale(D, D);
+    g.fillStyle = "#ffc21a";
+    document.body.appendChild(o);
+    const via = () => {
+      if (keepE !== o) return;
+      keepE = null;
+      cancelAnimationFrame(raf);
+      removeEventListener("hashchange", via);
+      o.remove();
+      C.fine();
+    };
+    addEventListener("hashchange", via);
+    if (piano) {
+      o.classList.add("piano");
+      setTimeout(via, 1500);
+      return;
+    }
+    /* bracci storti con la punta tonda e gocce staccate, diversi ogni volta */
+    const k = () => Math.random(),
+      B = Array.from({ length: 15 }, (_, i) => ({ a: ((i + k() * 0.7) / 15) * 6.283, l: 0.34 + k() * 0.4, w: 0.028 + k() * 0.035, s: 0.6 + k() * 0.7 })),
+      S = Array.from({ length: 16 }, () => ({ a: k() * 6.283, l: 0.45 + k() * 0.55, r: 0.008 + k() * 0.024 })),
+      F = Array.from({ length: 4 }, (_, i) => [k() * 6.283, (i + 1.3) * (1.1 + k() * 0.5)]),
+      out = x => 1 - Math.pow(1 - Math.min(1, Math.max(0, x)), 3),
+      cx = W / 2,
+      cy = H * 0.46,
+      tondo = (x, y, r) => {
+        g.beginPath();
+        g.arc(x, y, Math.max(0, r), 0, 6.2832);
+        g.fill();
+      };
+    setTimeout(() => navigator.vibrate && navigator.vibrate([35, 30, 15]), 230);
+    const frame = () => {
+      const t = (performance.now() - T0) / 1e3;
+      if (t > 2.2) return via();
+      raf = requestAnimationFrame(frame);
+      g.clearRect(0, 0, W, H);
+      if (t < 0.24) {
+        /* ti arriva addosso */
+        const q = t / 0.24;
+        return tondo(cx, cy + (1 - q) * H * 0.16, R * (0.012 + 0.16 * q * q * q));
+      }
+      if (t < 1.6) {
+        const q = out((t - 0.24) / 0.2),
+          p = out((t - 0.5) / 0.32),
+          r = R * (0.16 + 0.1 * q + 0.42 * p);
+        if (p >= 1) return g.fillRect(0, 0, W, H);
+        tondo(cx, cy, r);
+        B.forEach(b => {
+          const L = r + R * b.l * 0.42 * q,
+            w = R * b.w * (1 - 0.3 * q),
+            x = Math.cos(b.a),
+            y = Math.sin(b.a),
+            m = r * 0.9,
+            e = w * 2.6;
+          g.beginPath();
+          g.moveTo(cx + x * m - y * e, cy + y * m + x * e);
+          g.quadraticCurveTo(cx + x * (r + w) - y * w * 0.5, cy + y * (r + w) + x * w * 0.5, cx + x * L - y * w * 0.5, cy + y * L + x * w * 0.5);
+          g.lineTo(cx + x * L + y * w * 0.5, cy + y * L - x * w * 0.5);
+          g.quadraticCurveTo(cx + x * (r + w) + y * w * 0.5, cy + y * (r + w) - x * w * 0.5, cx + x * m + y * e, cy + y * m - x * e);
+          g.fill();
+          tondo(cx + x * L, cy + y * L, w * b.s);
+        });
+        S.forEach(b => tondo(cx + Math.cos(b.a) * R * (0.12 + b.l * 0.6 * q), cy + Math.sin(b.a) * R * (0.12 + b.l * 0.6 * q), R * b.r * q));
+        return;
+      }
+      /* cola via: il bordo di sopra scende a gocce */
+      const q = (t - 1.6) / 0.6,
+        giu = q * q * (H * 1.5),
+        y = x => giu - H * 0.3 + F.reduce((n, [f, w]) => n + Math.sin((x / W) * 3.1 * w + f), 0) * H * 0.05 * Math.min(1, q * 2.5);
+      g.beginPath();
+      g.moveTo(0, H);
+      for (let x = 0; x <= W + 8; x += 8) g.lineTo(x, y(x));
+      g.lineTo(W, H);
+      g.fill();
+      o.lastElementChild.style.transform = `translateY(${Math.max(0, giu - H * 0.2)}px)`;
+    };
+    raf = requestAnimationFrame(frame);
+  };
+  /* la chiama app.js a ogni clip nuova. true = ferma tutto, arriva lo schizzo */
+  window.DRPINAscorri = () => {
+    togliDi();
+    clearTimeout(dT);
+    if (!qui() || keepE) return false;
+    const n = performance.now();
+    if (suo) {
+      suo = false;
+      return false;
+    }
+    giri = [...giri.filter(x => n - x < VELOCE[1]), n];
+    if (giri.length >= VELOCE[0] && n - ultimoKeep > RIPOSO && !occupato()) {
+      giri = [];
+      ultimoKeep = n;
+      keep();
+      return true;
+    }
+    forse();
+    return false;
+  };
+
+  const DISPETTI = ["Che noia. Indietro?", "Ho scelto io. Indietro?", "Meglio questa. Indietro?", "Mi annoiavo. Indietro?"];
+  let dT = 0,
+    dE = null,
+    suo = false,
+    quanti = 0,
+    ultimo = performance.now(),
+    toccato = performance.now();
+  ["pointerdown", "touchstart", "wheel", "keydown"].forEach(k => addEventListener(k, () => (toccato = performance.now()), { passive: true, capture: true }));
+  const togliDi = () => {
+    dE && dE.remove();
+    dE = null;
+    $("zap").classList.remove("dpdi");
+  };
+  const cambia = () => {
+    const n = performance.now();
+    if (!qui() || occupato() || keepE || gP || fermo.matches || n - toccato > 45e3 || !C.va() || $("zdr").classList.contains("on")) return;
+    const da = C.dove();
+    quanti++;
+    ultimo = n;
+    navigator.vibrate && navigator.vibrate([10, 40, 10, 40, 25]);
+    document.body.classList.add("dpride");
+    setTimeout(() => {
+      document.body.classList.remove("dpride");
+      if (!qui() || occupato() || C.dove() !== da) return;
+      suo = true;
+      C.vaiA(da + 1);
+      setTimeout(() => {
+        suo = false;
+        if (!qui() || C.dove() !== da + 1) return;
+        const r = $("dropb").getBoundingClientRect(),
+          b = document.createElement("button");
+        togliDi();
+        dE = b;
+        b.type = "button";
+        b.id = "dpdi";
+        b.innerHTML = GO + (r.width ? uno(DISPETTI) : "Indietro?");
+        b.style.cssText = r.width ? `right:${Math.max(8, innerWidth - r.right)}px;bottom:${innerHeight - r.top + 6}px` : "right:12px;bottom:12px";
+        b.addEventListener("click", e => {
+          e.stopPropagation();
+          togliDi();
+          suo = true;
+          C.vaiA(da);
+        });
+        $("zap").appendChild(b);
+        $("zap").classList.add("dpdi");
+        setTimeout(() => dE === b && togliDi(), 7000);
+      }, 900);
+    }, 800);
+  };
+  /* al massimo quattro volte per visita, mai due di fila in meno di un minuto e mezzo */
+  const forse = () => {
+    if (quanti > 3 || performance.now() - ultimo < 75e3 || Math.random() > 0.35) return;
+    dT = setTimeout(cambia, 8000 + Math.random() * 7000);
+  };
+  addEventListener("hashchange", () => {
+    clearTimeout(dT);
+    togliDi();
+    giri = [];
+  });
+  window.DRPINAdispetto = cambia;
 })();

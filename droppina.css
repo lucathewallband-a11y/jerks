@@ -577,3 +577,106 @@
     display: none;
   }
 }
+/* lo schizzo: KEEP CALM! */
+#dpkeep {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  touch-action: none;
+  overscroll-behavior: none;
+}
+#dpkeep canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+#dpkeep b {
+  position: relative;
+  margin-bottom: 8vh;
+  color: #191100;
+  font-family: Archivo, system-ui, sans-serif;
+  font-weight: 900;
+  font-stretch: 62%;
+  font-size: min(33vw, 25vh);
+  line-height: 0.84;
+  letter-spacing: -0.02em;
+  text-align: center;
+  rotate: -5deg;
+}
+#dpkeep:not(.piano) b {
+  animation: dpk-b 0.42s 0.5s cubic-bezier(0.2, 1.7, 0.4, 1) backwards;
+}
+@keyframes dpk-b {
+  from {
+    scale: 0.2;
+    opacity: 0;
+  }
+}
+#dpkeep.piano {
+  background: #ffc21a;
+  animation: dpk-p 1.5s both;
+}
+@keyframes dpk-p {
+  0%,
+  100% {
+    opacity: 0;
+  }
+  18%,
+  82% {
+    opacity: 1;
+  }
+}
+/* cambia lei la clip: ride, poi la scritta per tornare indietro */
+.dpride #zdp {
+  animation: dpride 0.8s ease-in-out;
+}
+@keyframes dpride {
+  0%,
+  100% {
+    transform: none;
+  }
+  12%,
+  36%,
+  60% {
+    transform: rotate(-15deg) scale(1.12);
+  }
+  24%,
+  48%,
+  72% {
+    transform: rotate(15deg) scale(1.12);
+  }
+  86% {
+    transform: translateY(6px) scale(1.1, 0.86);
+  }
+}
+#dpdi {
+  position: fixed;
+  z-index: 8;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 36px;
+  padding: 0 14px 0 11px;
+  border: 0;
+  border-radius: 18px 18px 4px 18px;
+  background: #ffc21a;
+  color: #191100;
+  font: inherit;
+  font-weight: 800;
+  font-size: 14px;
+  white-space: nowrap;
+  transform-origin: 100% 100%;
+  animation: dpg-t 0.5s cubic-bezier(0.2, 1.5, 0.4, 1) both;
+}
+#dpdi svg {
+  width: 13px;
+  height: 17px;
+  fill: currentColor;
+}
+#zap.dpdi :is(.info .vw, #zhint) {
+  visibility: hidden;
+}
