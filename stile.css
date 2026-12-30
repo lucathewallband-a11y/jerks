@@ -6875,7 +6875,58 @@ nav.tab a[href="#diary"] {
   display: none;
   overflow-y: auto;
   overscroll-behavior: contain;
-  padding: calc(12px + var(--sat)) 16px calc(24px + var(--sab));
+  --mt: calc(56px + var(--sat));
+  top: var(--mt);
+  padding: 4px 16px calc(24px + var(--sab));
+}
+/* Volume e Chiudi: una barra sua, sopra alla finestra che scorre. Si vede sempre e non passa mai sul player (regola di YouTube). */
+.mtop {
+  position: fixed;
+  z-index: 12;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: calc(56px + var(--sat));
+  padding: var(--sat) max(16px, calc((100% - 960px) / 2)) 0;
+  display: none;
+  align-items: center;
+  gap: 16px;
+  background: var(--bg);
+}
+.modal.on + .mtop {
+  display: flex;
+}
+.mtop .btn {
+  margin-left: auto;
+  min-height: 40px;
+  padding: 0 20px;
+}
+.mvol {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.mvol[hidden] {
+  display: none;
+}
+.mvol button {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin-left: -10px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #fff;
+  cursor: pointer;
+}
+.mvol input {
+  width: 132px;
+  height: 32px;
+  margin: 0;
+  accent-color: var(--y);
+  cursor: pointer;
 }
 .modal.on {
   display: grid;
@@ -6887,9 +6938,12 @@ nav.tab a[href="#diary"] {
   margin: auto;
 }
 /* sul computer il video lascia posto alla carta "Prossimo", che deve vedersi senza scorrere */
-@media (min-width: 900px) and (min-height: 600px) {
+@media (min-width: 900px) {
   .mbox {
-    width: min(960px, 100%, max(480px, calc((100vh - 300px) * 16 / 9)));
+    width: min(960px, 100%, max(480px, calc((100vh - 390px) * 16 / 9)));
+  }
+  .mtop {
+    padding-inline: calc((100% - min(960px, 100% - 32px, max(480px, calc((100vh - 390px) * 16 / 9)))) / 2);
   }
 }
 .screen {
@@ -7187,6 +7241,34 @@ nav.tab a[href="#diary"] {
 }
 #mfav.on {
   background: var(--p);
+}
+/* sul computer i tasti stanno accanto al titolo: così sotto al video si vede tutto senza scorrere */
+@media (min-width: 900px) and (min-height: 760px) {
+  .mgiu {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    column-gap: 20px;
+  }
+  .mgiu > p,
+  .mgiu > h3 {
+    grid-column: 1;
+    min-width: 0;
+  }
+  .mgiu > .mnx {
+    grid-column: 1 / -1;
+    grid-row: 4;
+  }
+  .mgiu > .row {
+    grid-column: 2;
+    grid-row: 1 / 4;
+    align-self: end;
+    flex-wrap: nowrap;
+  }
+  .mgiu > .row .btn {
+    min-height: 44px;
+    padding: 0 14px;
+    white-space: nowrap;
+  }
 }
 @media (min-width: 900px) {
   .dropgo {
