@@ -1,6 +1,6 @@
 /* DRP di metallo (Luca, 30 dic 2026: "mi rifai tutta quanta la grafica dell'applicazione con molte più sfumature, deve essere abbastanza metallizzato rispetto a quello che abbiamo fatto oggi").
    Lo stesso mondo della vernice viva e delle carte: acciaio brunito sotto, cromo sui titoli e sui tasti, lamina sui colori. La luce arriva sempre dall'alto a sinistra.
-   Vale solo con .metallo su <html> (la mette metallo.js). Fuori: carte, intro, Diary strappato (prende solo tasti e scritta), player.
+   Vale solo con .metallo su <html> (sta in index.html). Fuori: carte, intro, Diary strappato (prende solo tasti e scritta), player.
    Il cromo si usa sui pezzi che contano; testi piccoli e numeri restano tinta unita, sennò non si leggono. */
 .metallo {
   --bg: #0c0d10;

@@ -82,7 +82,7 @@ I pesi sono tutti in cima a [`gusti.js`](gusti.js), in `PESI`. L'ispirazione è 
 | `app.js`, `stile.css` | L'app: Home, DROP, ricerca, Diary, player. Qui stanno gli artisti esclusi (`MAI`, `VIA`) |
 | `sistema.css` | Il sistema grafico comune: misure, titoli, schede, tasti, finestra del video, barra laterale sul computer. Si carica dopo `stile.css` |
 | `tasti.js` | I tasti DROP di vernice viva e lo scoppio che apre il DROP. Senza webgl2 restano quelli disegnati in sistema.css |
-| `metallo.css`, `metallo.js` | La grafica di metallo (sfumature, cromo, fondo che cambia colore scorrendo). Per ora solo nell'account del fondatore (`metalloSi` in app.js). Toglierla = non chiamarla: il resto non cambia |
+| `metallo.css`, `metallo.js` | La grafica di metallo (sfumature, cromo, fondo che cambia colore scorrendo). Per tutti: vale con la classe `metallo` su `<html>`. Si carica dopo `sistema.css` |
 | `tasti/` | Le gocce lucide dei tasti DROP, una per colore. Stile comune in fondo a `sistema.css` |
 | `grana.png` | Grana finissima sopra alle luci sfumate (sistema.css), evita le righe nelle sfumature scure |
 | `nere.json` | Quanto ingrandire le copertine con le bande nere (lo fa `aggiorna/nere.py`) |
