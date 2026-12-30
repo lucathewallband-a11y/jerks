@@ -1942,6 +1942,10 @@
       return;
     }
     if (e.target !== P) return;
+    if (calma) {
+      if (e.data === 1 || e.data === 3) P.pauseVideo();
+      return;
+    }
     if (e.data === 3) carica = true;
     /* pubblicita' partita: si fa vedere subito, prima restava coperta 6 secondi e sembrava un caricamento */ if (
       e.data === -1 &&
@@ -2109,8 +2113,23 @@
     order.push(...nuovi);
     addSlides(nuovi, da);
   };
+  /* Lo scherzo di Droppina (droppina.js, Luca, 30 dic 2026): mentre il giallo copre lo schermo il player è nascosto e fermo, e la clip nuova non è ancora partita. Mai niente sopra a un video che va: lo vieta YouTube. */ let calma =
+    false;
+  window.zapCalma = {
+    va: () => !!(P && pReady && !ytWait && !isTT() && P.getPlayerState && P.getPlayerState() === 1),
+    vaiA: goTo,
+    dove: () => cur,
+    fine: () => {
+      if (!calma) return;
+      calma = false;
+      if (cur < 0 || !$("zap").classList.contains("on")) return;
+      const el = slEl(cur);
+      if (el) $("feed").scrollTo({ top: el.offsetTop, behavior: "instant" });
+      play(cur);
+    }
+  };
   const tune = n => {
-    if (n === cur || !order.length) return;
+    if (n === cur || !order.length || calma) return;
     chiudiVisione();
     if (cur < 0) piuAvanti = -1;
     const nuovoPosto = n > piuAvanti;
@@ -2131,6 +2150,14 @@
       addSlides(add, from);
     }
     if (!EMBED || !$("zap").classList.contains("on")) return;
+    if (pkMode === "Curiosity" && pReady && window.DRPINAscorri && window.DRPINAscorri()) {
+      calma = true;
+      clearTimeout(ytWT);
+      ytWait = false;
+      P.pauseVideo();
+      hide();
+      return;
+    }
     if (DZ[order[n]][0].startsWith("tt:")) {
       loadApi();
       play(n);
