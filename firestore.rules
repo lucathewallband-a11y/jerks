@@ -27,6 +27,26 @@ service cloud.firestore {
         .replace('[žźżŽŹŻ]', 'z');
     }
 
+    // Schizzo, il guardiano: chi è fermo non può scrivere niente che vedano gli altri. n 1 = fermo per 24 ore da t, 2 = account eliminato.
+    function libero() {
+      let p = /databases/$(database)/documents/schizzo/$(request.auth.uid);
+      return !exists(p) || get(p).data.n == 1 && request.time >= get(p).data.t + duration.value(24, 'h');
+    }
+    // Se lo scrive da sola l'app quando trova una frase vietata. Prima volta (o dopo 48 ore) n = 1; di nuovo entro 48 ore, n = 2 e non cambia più.
+    // Lo legge il proprietario; lo vede tutto e lo toglie solo l'account di DRP. I dati di chi è eliminato li cancella aggiorna/schizzo.py.
+    match /schizzo/{uid} {
+      function capo() { return mio('sOysWpSYUITi2WzErwbY1SjX8lC3'); }
+      function rigaOk(d) {
+        return d.keys().hasOnly(['n', 't', 'x']) && d.t == request.time && d.x is string && d.x.size() >= 1 && d.x.size() <= 365;
+      }
+      allow get: if mio(uid) || capo();
+      allow list, delete: if capo();
+      allow create: if mio(uid) && rigaOk(request.resource.data) && request.resource.data.n == 1;
+      allow update: if mio(uid) && rigaOk(request.resource.data) && resource.data.n == 1
+        && request.time >= resource.data.t + duration.value(24, 'h')
+        && request.resource.data.n == (request.time < resource.data.t + duration.value(48, 'h') ? 2 : 1);
+    }
+
     // Preferiti e selezioni di tutte le settimane (dr): li legge e li scrive solo il proprietario.
     match /users/{uid} {
       allow read, delete: if mio(uid);
@@ -57,9 +77,10 @@ service cloud.firestore {
       }
       allow read: if dentro();
       allow delete: if mio(uid);
-      allow create: if mio(uid) && profiloOk(request.resource.data) && !('v' in request.resource.data) && nomeMio();
+      allow create: if mio(uid) && profiloOk(request.resource.data) && !('v' in request.resource.data) && nomeMio() && libero();
       allow update: if (mio(uid) && profiloOk(request.resource.data)
             && (request.resource.data.n == resource.data.n || nomeMio())
+            && (request.resource.data.n == resource.data.n && request.resource.data.get('m', '') == resource.data.get('m', '') || libero())
             && request.resource.data.get('v', 0) == resource.data.get('v', 0))
         || (dentro() && request.auth.uid != uid
             && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['v'])
@@ -194,7 +215,7 @@ service cloud.firestore {
       }
       allow get: if capo() || sua();
       allow list, delete: if capo();
-      allow create: if sua() && oggi()
+      allow create: if sua() && oggi() && libero()
         && request.resource.data.keys().hasOnly(['u', 'a', 't'])
         && request.resource.data.u == request.auth.uid && request.resource.data.t == request.time
         && request.resource.data.a is string && request.resource.data.a.size() >= 2 && request.resource.data.a.size() <= 60;
@@ -223,7 +244,7 @@ service cloud.firestore {
       }
       allow get: if capo() || sua() || resource.data.s == 1;
       allow list: if capo() || resource.data.s == 1 || (dentro() && resource.data.u == request.auth.uid);
-      allow create: if sua() && oggi() && artOk(request.resource.data);
+      allow create: if sua() && oggi() && libero() && artOk(request.resource.data);
       allow update: if capo() && resource.data.s == 0 && request.resource.data.s == 1
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['s']);
       allow delete: if capo() || sua();
@@ -240,7 +261,7 @@ service cloud.firestore {
         return request.time >= d - duration.value(1, 'h') && request.time < d + duration.value(25, 'h');
       }
       allow read: if capo() || (dentro() && resource.data.u == request.auth.uid);
-      allow create: if sua() && oggi()
+      allow create: if sua() && oggi() && libero()
         && request.resource.data.keys().hasOnly(['u', 'v', 'a', 'b', 's', 't'])
         && request.resource.data.u == request.auth.uid && request.resource.data.t == request.time && request.resource.data.s == 0
         && request.resource.data.v is string && request.resource.data.v.matches('[A-Za-z0-9_-]{11}')
@@ -331,8 +352,8 @@ service cloud.firestore {
       }
       allow get: if dentro();
       allow list: if dentro() && request.query.limit <= 300;
-      allow create: if vostroOk(request.resource.data) && request.resource.data.t == request.time;
-      allow update: if vostroOk(request.resource.data) && request.resource.data.t in [resource.data.t, request.time];
+      allow create: if vostroOk(request.resource.data) && libero() && request.resource.data.t == request.time;
+      allow update: if vostroOk(request.resource.data) && libero() && request.resource.data.t in [resource.data.t, request.time];
       allow delete: if capo() || mio(resource.data.u);
     }
 
@@ -374,7 +395,7 @@ service cloud.firestore {
       }
       allow get: if dentro();
       allow list: if dentro() && request.query.limit <= 300;
-      allow create: if commentoOk(request.resource.data) && posto(request.resource.data)
+      allow create: if commentoOk(request.resource.data) && libero() && posto(request.resource.data)
         && exists(/databases/$(database)/documents/profiles/$(request.auth.uid))
         && getAfter(/databases/$(database)/documents/ritmo/$(request.auth.uid)).data.c == id
         && getAfter(/databases/$(database)/documents/ritmo/$(request.auth.uid)).data.t == request.time;

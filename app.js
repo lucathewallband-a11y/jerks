@@ -4419,7 +4419,7 @@
     }
   };
   addEventListener("hashchange", () => {
-    document.querySelectorAll(".sheet").forEach(s => (s.hidden = true));
+    document.querySelectorAll(".sheet:not(#patto)").forEach(s => (s.hidden = true));
     route();
   });
   // L'app installata resta aperta a lungo: qui si accorge da sola delle novità e toglie subito dal DROP chi non c'è più.
@@ -6244,7 +6244,7 @@
   });
   document.querySelectorAll(".sheet").forEach(sh =>
     sh.addEventListener("click", e => {
-      if (e.target === sh) sh.hidden = true;
+      if (e.target === sh && sh.id !== "patto") sh.hidden = true;
     })
   );
 
@@ -6353,6 +6353,7 @@
     else m.textContent = "";
     m.addEventListener("input", () => {
       if (m.textContent.length > 80) m.textContent = m.textContent.slice(0, 80);
+      if (window.PULITO.guarda(m.textContent)) return;
       localStorage.setItem("jerks-mood", m.textContent);
       daSalvare("m");
     });
@@ -7150,7 +7151,7 @@
       return;
     }
     const s = [...document.querySelectorAll(".sheet")].filter(x => !x.hidden).pop();
-    if (s) s.hidden = true;
+    if (s && s.id !== "patto") s.hidden = true;
   });
   $("cw").addEventListener("keydown", e => {
     if (e.target === $("cw") && (e.key === "Enter" || e.key === " ")) {

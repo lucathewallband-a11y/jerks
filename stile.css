@@ -6846,6 +6846,105 @@ nav.tab a[href="#diary"] {
 #inv a {
   color: var(--ink);
 }
+/* codice di condotta e Schizzo */
+#patto {
+  z-index: 96;
+  background: rgba(0, 0, 0, 0.82);
+}
+#schizzo {
+  z-index: 97;
+}
+.pal {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 12px;
+  font-size: 16px;
+  line-height: 1.4;
+  color: var(--mut);
+}
+.pal b,
+.pasz b {
+  color: var(--ink);
+}
+.pasz {
+  display: grid;
+  grid-template-columns: 76px 1fr;
+  gap: 14px;
+  align-items: center;
+  margin-top: 18px;
+  padding: 12px 14px;
+  border-radius: var(--r);
+  background: var(--s2);
+}
+.pasz p {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.4;
+  color: var(--mut);
+}
+#patto .btn.k {
+  margin-top: 10px;
+}
+#patto .invp,
+#schizzo .invp {
+  margin: 14px 0 0;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--mut);
+}
+#patto .invp a,
+#schizzo .invp a {
+  color: var(--ink);
+}
+.szf {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.szf .mac {
+  fill: #f6f6f7;
+}
+.szf .oc {
+  fill: #0a0a0b;
+}
+.szf .bo {
+  fill: none;
+  stroke: #0a0a0b;
+  stroke-width: 6;
+  stroke-linecap: round;
+}
+#schizzo .sbox {
+  text-align: center;
+  padding-top: 22px;
+}
+#schizzo .szf {
+  width: min(210px, 56vw);
+  margin: 0 auto 10px;
+  animation: szs 0.42s cubic-bezier(0.2, 1.7, 0.4, 1) both;
+}
+#schizzo h3 {
+  font-size: 26px;
+}
+#schizzo #szp {
+  max-width: 44ch;
+  margin: 10px auto 0;
+  font-size: 16px;
+  line-height: 1.45;
+  color: var(--mut);
+}
+@keyframes szs {
+  from {
+    transform: scale(0.2) rotate(-14deg);
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #schizzo .szf {
+    animation: none;
+  }
+}
 .sbox h4 {
   font-size: 17px;
   margin: 20px 0 12px;
