@@ -9269,7 +9269,7 @@ button.prp::after {
   font-size: 15px;
   font-weight: 650;
 }
-/* La carta del contest in Home: il titolo sul palco, la folla sotto (contest/folla.svg, sagome disegnate a codice) */
+/* La carta del contest in Home: il titolo sul palco, sotto la scena 3D (ctScena in app.js) */
 .ctk {
   display: block;
   margin: 34px 0 6px;
@@ -9286,7 +9286,7 @@ button.prp::after {
   position: relative;
   isolation: isolate;
   overflow: hidden;
-  padding: 18px 18px 218px;
+  padding: 60px 18px 286px;
   background:
     conic-gradient(from 151deg at 12% -12%, transparent 0 1deg, rgba(255, 79, 154, 0.62) 9deg 15deg, transparent 25deg),
     conic-gradient(from 184deg at 88% -12%, transparent 0 1deg, rgba(255, 79, 154, 0.62) 10deg 16deg, transparent 25deg),
@@ -9314,7 +9314,7 @@ button.prp::after {
   font-style: normal;
 }
 .ctp h2 {
-  margin: 30px 0 0;
+  margin: 18px 0 0;
   font-size: clamp(56px, 18.5vw, 84px);
   font-weight: 900;
   font-stretch: 112%;
@@ -9323,97 +9323,98 @@ button.prp::after {
   text-align: center;
   text-wrap: balance;
 }
-/* loro due in mezzo alla folla: dietro la sala, davanti la prima fila */
+/* loro due in mezzo alla folla: strati della stessa scena, dal fondo alla prima fila */
 .sco {
-  --w: min(150px, 39.5%);
   position: absolute;
   z-index: -1;
-  inset: auto 0 -1px;
-  height: 250px;
+  inset: 0;
+  overflow: hidden;
 }
-.sco i {
+.sco div {
   position: absolute;
-  inset: auto 0 0;
-  height: 190px;
-  background: url(contest/folla.svg) 50% 100% / auto 190px repeat-x;
+  left: 50%;
+  bottom: -14px;
+  width: max(100%, 690px);
+  aspect-ratio: 1500/630;
+  translate: -50% 0;
 }
-.sco .pri {
-  height: 150px;
-  background: url(contest/prima-fila.svg) 42% 100% / auto 150px repeat-x;
-}
-.sco b {
+.sco .luci {
   position: absolute;
-  bottom: 4px;
-  left: calc(50% - var(--w) + 4px);
-  width: var(--w);
-  aspect-ratio: 460/552;
-  transform-origin: 50% 100%;
+  top: -14px;
+  left: 50%;
+  width: max(100%, 690px);
+  height: auto;
+  translate: -50% 0;
 }
-.sco .lei {
-  left: calc(50% - 4px);
-}
-.sco img,
-.sco svg {
+.sco div img {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
 }
-.sco path {
-  fill: none;
-  stroke: #fff;
-  stroke-width: 13;
-  stroke-linecap: round;
+@media (min-width: 800px) {
+  .ctk .sco div {
+    bottom: -34px;
+  }
 }
-.sco .bra {
-  inset: auto auto 2% -13%;
-  width: 56%;
-  height: auto;
-  transform-origin: 50% 95%;
-  rotate: -9deg;
+/* la nebbia del palco: i fari passano anche davanti a loro, e in basso si va al buio */
+.sco::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(#0000 86%, #0b0b0c),
+    conic-gradient(from 151deg at 12% -12%, transparent 0 1deg, rgba(255, 79, 154, 0.07) 9deg 15deg, transparent 25deg),
+    conic-gradient(from 184deg at 88% -12%, transparent 0 1deg, rgba(255, 79, 154, 0.07) 10deg 16deg, transparent 25deg),
+    radial-gradient(60% 34% at 50% 74%, rgba(255, 110, 170, 0.03), transparent);
 }
-.sco .lei .bra {
-  inset: auto -13% 2% auto;
-  rotate: 9deg;
-}
-/* il pogo: uno su, l'altra giù */
-.sco.vivi b {
+/* saltano tutti sullo stesso tempo: loro due di più, la gente intorno appena */
+.sco.vivi div img {
+  --s: -1.7%;
   animation: scs 0.92s infinite;
 }
-.sco.vivi .lei {
-  animation-delay: -0.46s;
+.sco.vivi .lui {
+  --s: -3.6%;
 }
-.sco.vivi .bra {
-  animation: scb 1.84s ease-in-out infinite alternate;
+.sco.vivi .lei {
+  --s: -3.6%;
+  animation-delay: -0.12s;
+}
+.sco.vivi .davanti {
+  --s: -2.4%;
+  animation-delay: -0.5s;
+}
+.sco.vivi .fumo {
+  animation: scf 9s ease-in-out infinite alternate;
+}
+@keyframes scf {
+  from {
+    transform: translateX(-3%);
+  }
+  to {
+    transform: translateX(3%) scale(1.06);
+  }
 }
 @keyframes scs {
   0%,
   100% {
-    transform: scale(1.03, 0.96);
+    transform: none;
     animation-timing-function: cubic-bezier(0.2, 0.7, 0.4, 1);
   }
   45% {
-    transform: translateY(-15px) scale(0.99, 1.015);
+    transform: translateY(var(--s));
     animation-timing-function: cubic-bezier(0.6, 0, 0.8, 0.4);
   }
 }
-@keyframes scb {
-  from {
-    transform: rotate(-5deg);
-  }
-  to {
-    transform: rotate(6deg);
-  }
-}
 @media (prefers-reduced-motion: reduce) {
-  .sco.vivi b,
-  .sco.vivi .bra {
+  .sco.vivi div img,
+  .sco.vivi .fumo {
     animation: none;
   }
 }
 /* la stessa scena in testa al contest, nella sua pagina */
 .ctp.pag {
-  height: 250px;
+  height: 310px;
   margin: 0 0 16px;
   padding: 0;
   border-radius: 20px;
