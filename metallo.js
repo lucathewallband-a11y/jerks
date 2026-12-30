@@ -1,8 +1,7 @@
-/* DRP di metallo (metallo.css): mette le lastre colorate dietro alla Home e le cambia mentre scorri, una sezione un colore. IN PROVA: per ora lo accende solo l'account di Luca (metalloSi in app.js) */
+/* DRP di metallo (metallo.css): mette le lastre colorate dietro alla Home e le cambia mentre scorri, una sezione un colore */
 (() => {
   "use strict";
   const D = document;
-  D.documentElement.classList.add("metallo");
   /* sezione: colore. Chi non c'è resta acciaio */
   const DOVE = { due: "#1fd476", masc: "#1fd476", ytp: "#1fd476", ctk: "#e0327c", merch: "#8fa3c4", shop: "#6f8fd0", vos: "#1fd476", trz: "#aab6cf", udg: "#e83e86", pkz: "#e83e86", lvz: "#1f8fd8", dmg: "#9a6bff", apd: "#1fd476", t10: "#c98324" };
   const fondo = D.createElement("div"),
@@ -33,6 +32,4 @@
     const e = k === "due" ? D.querySelector(".due") : D.getElementById(k);
     e && o.observe(e);
   }
-  const m = D.querySelector('meta[name="theme-color"]');
-  if (m) m.content = "#15171b";
 })();
