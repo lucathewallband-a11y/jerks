@@ -9,9 +9,10 @@ window.DRPC = (() => {
     // Insulti d'odio: si fermano qui, prima di partire. Il resto lo segnala chi legge.
     ODIO = /\b(negr[oi]|negr[ae]|froci[oa]?|ricchion[ei]|finocchi[oa]? di merda|terron[ei]|mongoloid[ei]|ebre[oi] di merda|zingar[oi] di merda|ucciditi)\b/i,
     LINK = /https?:|www\./i,
-    CA = {}, // commenti già letti: k -> {L, q quando}
+    CA = {}, // commenti già letti: k -> {L, q quando, R l'ordine in cui si vedono finché il post resta aperto}
     NC = {}, // quanti: k -> [n, quando]
-    BZ = {}, // testi lasciati a metà: k -> {x, r}
+    BZ = {}, // testi lasciati a metà: k -> {x, r}. Copia in localStorage: se la pagina si ricarica non si perdono
+    VI = {}, // post seguiti dal vivo: k -> {via, q}
     MI = {}, // i miei cuori, in arrivo: k -> promessa
     APERTI = new Set(), // risposte aperte
     C = () => window.zapCm,
@@ -35,7 +36,7 @@ window.DRPC = (() => {
     setTimeout(g, 60);
   };
   // Gli ultimi commenti letti restano sul telefono: riaprendo si vedono subito, e intanto si chiedono quelli nuovi (Luca, 29 dic 2026: "è apparso dopo un poco").
-  // {io, P: {k: [quando, commenti]}, N: {utente: nickname}}. Si butta quando si esce o si cambia account.
+  // {io, P: {k: [quando, commenti]}, N: {utente: nickname}, B: {k: testo a metà}}. Si butta quando si esce o si cambia account.
   const TIENI = "jerks-cm";
   let TE = null;
   const tenuti = () => {
@@ -49,6 +50,19 @@ window.DRPC = (() => {
       TE = { io, P: {}, N: {} };
     }
     return TE;
+  };
+  /* i testi a metà sono di chi li ha scritti: cambiando account si ricomincia */ const bozze = () => {
+    Object.keys(BZ).forEach(k => delete BZ[k]);
+    if (dentro()) Object.assign(BZ, tenuti().B);
+  };
+  const bozza = () => {
+    if (!dentro()) return;
+    tenuti().B = Object.fromEntries(
+      Object.entries(BZ)
+        .filter(([, z]) => z.x && z.x.trim())
+        .slice(-10)
+    );
+    scrivi();
   };
   let teT = 0;
   const scrivi = () => {
@@ -126,7 +140,8 @@ window.DRPC = (() => {
   // ---- Un blocco di commenti dentro un riquadro ----
   const BOX = new Set();
   const cerca = (k, id) => ((CA[k] && CA[k].L) || []).find(d => d.id === id);
-  const conta = k => (CA[k] ? CA[k].L.filter(vero).length : NC[k] ? NC[k][0] : 0);
+  /* vale il numero più fresco dei due */ const conta = k =>
+    CA[k] && !(NC[k] && NC[k][1] > CA[k].q) ? CA[k].L.filter(vero).length : NC[k] ? NC[k][0] : 0;
   const numeri = k => {
     const n = kn(conta(k));
     BOX.forEach(b => {
@@ -167,14 +182,20 @@ window.DRPC = (() => {
           const S = await MI[d.k];
           d.m = !!S && S.has(d.id);
         }
+        delete d.hs;
+        d.toc = true;
         gira();
-        if (await C().cuore(d, d.m)) {
-          piaQ = 0;
-          if (CA[d.k]) conserva(d.k);
-          if (!$("cmp").hidden) piaciuti();
-        } else gira();
+        const bene = await C().cuore(d, d.m);
+        if (!bene) gira();
         d.occ = false;
+        /* intanto il server ha detto il numero vero */ if (d.hs != null) d.h = d.hs;
+        mostra();
+        if (!bene) return;
+        piaQ = 0;
+        if (CA[d.k]) conserva(d.k);
+        if (!$("cmp").hidden) piaciuti();
       });
+      b.mostra = mostra;
       return b;
     };
   const riga = (box, d, sotto) => {
@@ -184,9 +205,16 @@ window.DRPC = (() => {
       t = el("div", "cmt"),
       h = el("div", "cmw"),
       g = el("div", "cmg"),
+      quando = el("span"),
+      cu = cuore(d),
       mio = d.u === C().io();
     r.dataset.cid = d.id;
-    h.append(n, el("span", "", C().ago(d.t)));
+    /* dal vivo la riga resta la stessa e cambiano solo cuori e tempo */ r.mostra = () => {
+      quando.textContent = C().ago(d.t);
+      if (!d.occ) cu.mostra();
+    };
+    r.mostra();
+    h.append(n, quando);
     const p = el("p", "", d.x);
     /* risposta a una risposta: si dice a chi */ if (sotto && d.a) {
       const q = cerca(k, d.r);
@@ -202,10 +230,11 @@ window.DRPC = (() => {
     ri.addEventListener("click", () => {
       const z = BZ[k] || (BZ[k] = { x: "" });
       z.r = d.id;
+      bozza();
       risposta(box);
       box.querySelector("textarea").focus();
     });
-    g.append(ri, cuore(d));
+    g.append(ri, cu);
     /* togliere si può, ma dietro ai tre puntini: il posto in vista è del cuore (Luca, 29 dic 2026) */ if (mio || C().capo()) {
       const m = el("button", "cmp", "⋯"),
         tg = due(el("button", "", "Togli"), "Tocca ancora per toglierlo", async () => {
@@ -260,28 +289,49 @@ window.DRPC = (() => {
       if (c === d) R.push(d);
       else F.has(c.id) ? F.get(c.id).push(d) : F.set(c.id, [d]);
     });
-    /* prima chi ha più cuori, a pari cuori il più nuovo (Luca, 29 dic 2026). Quello appena scritto sta in cima finché non si rilegge.
-       Le risposte restano in ordine di tempo, se no il discorso non si segue */ R.sort((a, b) => !a.t - !b.t ? !b.t - !a.t : (b.h || 0) - (a.h || 0));
+    /* prima chi ha più cuori, a pari cuori il più nuovo (Luca, 29 dic 2026). L'ordine si decide aprendo il post e poi resta fermo: dal vivo le righe non scappano da sotto al dito.
+       Chi arriva intanto, e quello appena scritto, sta in cima. Le risposte restano in ordine di tempo, se no il discorso non si segue */ if (!CA[k].R)
+      CA[k].R = R.filter(d => !d.nuovo)
+        .sort((a, b) => (b.h || 0) - (a.h || 0))
+        .map(d => d.id);
+    const PO = new Map(CA[k].R.map((id, i) => [id, i])),
+      dove = d => (PO.has(d.id) ? PO.get(d.id) : -1);
+    R.sort((a, b) => dove(a) - dove(b));
+    const VR = box.righe || (box.righe = new Map()),
+      firma = [],
+      monta = [],
+      /* la stessa riga si riusa: rifarla chiuderebbe quello che uno sta toccando */ fila = (d, sotto) => {
+        const q = sotto && d.a && cerca(k, d.r),
+          come = (sotto ? "s" : "") + (q && q.r ? "@" : "") + (d.r && !sotto ? "x" : "");
+        let v = VR.get(d.id);
+        if (!v || v.d !== d || v.come !== come) {
+          v = { d, come, e: riga(box, d, sotto) };
+          if (d.r && !sotto) v.e.querySelector("p").before(el("small", "cmx", "Rispondeva a un commento tolto"));
+          VR.set(d.id, v);
+        } else v.e.mostra();
+        firma.push(d.id + come);
+        return v.e;
+      };
     const N = [],
       quanti = +box.dataset.n || PASSO;
     R.slice(0, quanti).forEach(d => {
-      const b = riga(box, d);
-      if (d.r) b.querySelector("p").before(el("small", "cmx", "Rispondeva a un commento tolto"));
-      N.push(b);
+      N.push(fila(d));
       const S = (F.get(d.id) || []).reverse();
       if (!S.length) return;
       const q = el("div", "cmq"),
         tutte = S.length < 4 || APERTI.has(d.id);
       if (!tutte) {
-        const p = S.length - 2,
-          b = el("button", "cma2", "Vedi altre " + p + " risposte");
+        const p = S.length - 2;
+        firma.push("+" + p);
+        const b = el("button", "cma2", "Vedi altre " + p + " risposte");
         b.addEventListener("click", () => {
           APERTI.add(d.id);
           lista(box);
         });
         q.append(b);
       }
-      q.append(...(tutte ? S : S.slice(-2)).map(x => riga(box, x, true)));
+      const V = (tutte ? S : S.slice(-2)).map(x => fila(x, true));
+      /* solo se si ridisegna davvero: appenderle qui le toglierebbe dalla pagina */ monta.push(() => q.append(...V));
       N.push(q);
     });
     if (R.length > quanti) {
@@ -290,10 +340,71 @@ window.DRPC = (() => {
         box.dataset.n = quanti + PASSO;
         lista(box);
       });
+      firma.push("altri");
       N.push(b);
     }
     if (!N.length) N.push(el("p", "cme", "Ancora niente. Comincia tu."));
-    O.replaceChildren(...N);
+    const f = firma.join() || "vuoto";
+    if (O.firma !== f || !O.firstChild) {
+      /* chi sta leggendo più in basso non deve sentirsi spostare la pagina */ const fermo = [...O.querySelectorAll("[data-cid]")].find(
+          e => e.getBoundingClientRect().bottom > 60
+        ),
+        prima = fermo && fermo !== O.querySelector("[data-cid]") ? fermo.getBoundingClientRect().top : null;
+      O.firma = f;
+      monta.forEach(x => x());
+      O.replaceChildren(...N);
+      if (prima !== null && fermo.isConnected) {
+        const di = fermo.getBoundingClientRect().top - prima;
+        let P = O.parentElement;
+        while (P && !(P.scrollHeight > P.clientHeight + 1 && /auto|scroll/.test(getComputedStyle(P).overflowY))) P = P.parentElement;
+        if (P && Math.abs(di) > 1) P.scrollTop += di;
+      }
+    }
+    mira(box);
+  };
+  // ---- Dritti a un commento: dal Diary, dall'archivio, da un avviso sul telefono ----
+  let MR = null;
+  const mira = box => {
+    if (!MR || MR.k !== box.dataset.k) return;
+    const k = MR.k,
+      id = MR.id,
+      d = cerca(k, id);
+    if (!d) return;
+    if (!box.querySelector(`[data-cid="${id}"]`)) {
+      /* sta dentro a una conversazione chiusa, o più in basso dei primi venti */ let c = d,
+        n = 0;
+      while (c.r && cerca(k, c.r) && n++ < 50) c = cerca(k, c.r);
+      if (!APERTI.has(c.id)) {
+        APERTI.add(c.id);
+        return lista(box);
+      }
+      if ((+box.dataset.n || PASSO) < CA[k].L.length) {
+        box.dataset.n = CA[k].L.length;
+        return lista(box);
+      }
+      return;
+    }
+    const m = MR;
+    clearTimeout(m.t);
+    /* la finestra deve finire di aprirsi */ m.t = setTimeout(
+      () => {
+        const e = MR === m && box.isConnected && box.dataset.k === k && box.querySelector(`[data-cid="${id}"]`);
+        if (!e || !e.offsetHeight) return;
+        MR = null;
+        e.scrollIntoView({ block: "center", behavior: matchMedia("(prefers-reduced-motion:reduce)").matches ? "auto" : "smooth" });
+        e.classList.remove("nuovo");
+        void e.offsetWidth;
+        e.classList.add("nuovo");
+      },
+      Math.max(0, m.da + 700 - Date.now())
+    );
+  };
+  /* p = il post (DRPX.posto). Se il commento non c'è più si arriva almeno alla sezione */ const portami = (p, k, id) => {
+    const m = (MR = { k, id, da: Date.now() });
+    /* si riparte dall'ordine giusto e dal server */ if (CA[k]) CA[k].R = null;
+    p.apri();
+    if (k[0] !== "c") setTimeout(() => MR === m && porta(k), 650);
+    setTimeout(() => MR === m && (MR = null), 12000);
   };
   const disegna = k => {
     BOX.forEach(b => {
@@ -334,6 +445,7 @@ window.DRPC = (() => {
     R.append(el("span"), x);
     x.addEventListener("click", () => {
       if (BZ[k]) delete BZ[k].r;
+      bozza();
       risposta(box);
     });
     a.rows = 1;
@@ -343,6 +455,7 @@ window.DRPC = (() => {
     a.value = (BZ[k] && BZ[k].x) || "";
     a.addEventListener("input", () => {
       (BZ[k] || (BZ[k] = {})).x = a.value;
+      bozza();
       m.textContent = a.value.length > MAX - 40 ? MAX - a.value.length + " caratteri" : "";
       b.disabled = !a.value.trim();
       alta();
@@ -360,21 +473,46 @@ window.DRPC = (() => {
       if (!t || b.disabled) return;
       if (LINK.test(t)) return void (m.textContent = "Niente link nei commenti.");
       if (ODIO.test(t)) return void (m.textContent = "Così non passa. Dillo senza offendere nessuno.");
-      b.disabled = true;
+      /* la risposta a un commento appena tolto non deve uscire come commento a sé */ const suo = BZ[k] && BZ[k].r,
+        p = suo ? cerca(k, suo) : null;
+      if (suo && !p) {
+        if (!CA[k] || !CA[k].q) return void (m.textContent = "Un attimo, i commenti stanno arrivando.");
+        delete BZ[k].r;
+        bozza();
+        risposta(box);
+        return void (m.textContent = "Il commento a cui rispondevi è stato tolto. Tocca Invia per scriverlo a parte.");
+      }
+      b.disabled = a.readOnly = true;
       m.textContent = "";
-      const d = await C().manda(k, t, BZ[k] && BZ[k].r ? cerca(k, BZ[k].r) : null);
+      const io = C().io(),
+        /* con poca rete parte lo stesso appena può: dirlo, invece di lasciare il tasto muto */ lento = setTimeout(
+          () => (m.textContent = "La rete è lenta. Aspetta, sta partendo…"),
+          6000
+        ),
+        r = await C().manda(k, t, p);
+      clearTimeout(lento);
+      a.readOnly = false;
       b.disabled = false;
-      if (typeof d === "string") return void (m.textContent = d);
+      if (!dentro() || C().io() !== io) return;
+      if (typeof r === "string") return void (m.textContent = r);
+      m.textContent = "";
       delete BZ[k];
+      bozza();
       a.value = "";
       b.disabled = true;
       alta();
-      risposta(box);
-      if (!CA[k]) CA[k] = { L: [], q: 0 };
+      if (!CA[k]) CA[k] = { L: [], q: 0, R: [] };
+      /* dal vivo può essere già arrivato */ let d = cerca(k, r.id);
+      if (!d) {
+        d = r;
+        d.nuovo = true;
+        CA[k].L.unshift(d);
+      }
       d.m = false;
-      d.nuovo = true;
-      CA[k].L.unshift(d);
+      CA[k].q = Date.now();
       conserva(k);
+      /* intanto può essere passato a un altro video */ if (box.dataset.k !== k || !f.isConnected) return void numeri(k);
+      risposta(box);
       if (d.r) {
         let c = d;
         while (c && c.r) c = cerca(k, c.r);
@@ -392,15 +530,117 @@ window.DRPC = (() => {
     f.append(R, r, m);
     return f;
   };
-  /* mette i commenti di k dentro un riquadro */ const metti = async (box, k) => {
+  // ---- Dal vivo (30 dic 2026): finché i commenti sono sullo schermo quelli nuovi, i tolti e i cuori arrivano da soli ----
+  const visibile = b => b.isConnected && b.dataset.k && b.querySelector(".cml") && b.offsetHeight > 0;
+  const arrivati = (k, D) => {
+    const v = VI[k],
+      V = new Map(CA[k] ? CA[k].L.map(d => [d.id, d]) : []),
+      ci = new Set(D.map(d => d.id));
+    /* lo stesso commento resta lo stesso oggetto: i tasti già disegnati continuano a valere */ const L = D.map(n => {
+      const d = V.get(n.id);
+      if (!d) return n;
+      const { h, ...resto } = n;
+      Object.assign(d, resto, { nuovo: false });
+      d.hs = h || 0;
+      if (!d.occ) d.h = d.hs;
+      return d;
+    });
+    /* appena scritto, e il server non l'ha ancora detto */ const miei = [...V.values()].filter(d => d.nuovo && !ci.has(d.id));
+    /* la prima volta si rimette in ordine: la copia sul telefono può essere vecchia */ CA[k] = {
+      L: [...miei, ...L],
+      q: Date.now(),
+      R: v.primo || !CA[k] ? null : CA[k].R
+    };
+    v.primo = false;
+    v.q = Date.now();
+    if (v.S) CA[k].L.forEach(d => d.m == null && (d.m = v.S.has(d.id)));
+    conserva(k);
+    disegna(k);
+    BOX.forEach(b => b.dataset.k === k && risposta(b));
+  };
+  const ascolta = k => {
+    if (VI[k] || !dentro()) return;
+    const io = C().io(),
+      v = (VI[k] = { via: null, primo: true, da: Date.now(), q: 0 }),
+      valgo = () => VI[k] === v && dentro() && C().io() === io;
+    v.via = C().ascolta(k, D => {
+      if (!valgo()) return;
+      /* il server ha chiuso: si riprova al giro dopo */ if (!D) {
+        v.rotto = Date.now();
+        return;
+      }
+      arrivati(k, D);
+    });
+    if (CA[k]) CA[k].L.forEach(d => (d.toc = false));
+    MI[k] = C().miei(k);
+    MI[k].then(S => {
+      if (!S || !valgo()) return;
+      v.S = S;
+      segnaMiei(k);
+    });
+  };
+  const segnaMiei = k => {
+    const S = VI[k] && VI[k].S;
+    if (!S || !CA[k]) return;
+    CA[k].L.forEach(d => {
+      /* toccati da poco: vale quello che si vede */ if (!d.occ && !d.toc) d.m = S.has(d.id);
+    });
+    conserva(k);
+    disegna(k);
+  };
+  const lascia = k => {
+    if (VI[k] && VI[k].via) VI[k].via();
+    delete VI[k];
+  };
+  const muta = (b, testo, riprova) => {
+    const L = b.querySelector(".cml");
+    if (!L || CA[b.dataset.k] || L.dataset.t === testo) return;
+    L.dataset.t = testo;
+    L.replaceChildren(el("p", "cme", testo));
+    if (!riprova) return;
+    const t = el("button", "cma2", "Riprova");
+    t.addEventListener("click", () => {
+      delete L.dataset.t;
+      L.replaceChildren(el("p", "cme", "Un attimo…"));
+      lascia(b.dataset.k);
+      ascolta(b.dataset.k);
+    });
+    L.append(t);
+  };
+  /* chi non si vede più non si segue, chi torna sullo schermo riparte */ const ronda = () => {
+    const S = new Set();
+    BOX.forEach(b => {
+      if (!b.isConnected) return BOX.delete(b);
+      if (visibile(b)) S.add(b.dataset.k);
+    });
+    Object.keys(VI).forEach(k => {
+      const v = VI[k];
+      if (!S.has(k) || (v.rotto && Date.now() - v.rotto > 8000)) lascia(k);
+    });
+    if (!dentro()) return;
+    S.forEach(ascolta);
+    BOX.forEach(b => {
+      const v = visibile(b) && VI[b.dataset.k],
+        da = v ? Date.now() - v.da : 0;
+      if (v && !v.q && da > 2500) muta(b, da > 2e4 ? "I commenti non si caricano." : "La rete è lenta, ci riprovo…", da > 2e4);
+      if (!v) return;
+      b.querySelectorAll("[data-cid]").forEach(r => r.mostra && r.mostra());
+      mira(b);
+    });
+  };
+  setInterval(ronda, 2500);
+  /* mette i commenti di k dentro un riquadro */ const metti = (box, k) => {
     if (!box) return;
     const io = dentro() ? C().io() : String(window.zapOspite);
-    if (box.dataset.k === k && box.dataset.io === io && box.firstChild && (!CA[k] || fresco(CA[k].q))) return;
-    const h = el("div", "cmh");
-    if (box.dataset.k !== k) delete box.dataset.n;
+    if (box.dataset.k === k && box.dataset.io === io && box.firstChild) return void (dentro() && ascolta(k));
+    const h = el("div", "cmh"),
+      prima = box.dataset.k;
+    if (prima !== k) delete box.dataset.n;
     box.dataset.k = k;
     box.dataset.io = io;
+    box.righe = null;
     BOX.add(box);
+    if (prima && prima !== k && ![...BOX].some(b => b !== box && b.dataset.k === prima)) lascia(prima);
     h.append(el("h3", "", "Commenti"), el("small", ""));
     if (!dentro()) {
       const v = el("div", "cmo");
@@ -418,52 +658,12 @@ window.DRPC = (() => {
     box.replaceChildren(h, modulo(box), L);
     ripesca(k);
     if (CA[k]) {
+      CA[k].R = null;
       lista(box);
       risposta(box);
       numeri(k);
-      if (fresco(CA[k].q)) return;
     }
-    const cuori = (MI[k] = C().miei(k));
-    let D = null;
-    /* se la rete manca si riprova da soli; quello che c'era resta dov'è */ for (const s of [0, 2, 5, 10]) {
-      if (s) await new Promise(r => setTimeout(r, s * 1000));
-      if (box.dataset.k !== k || box.dataset.io !== io || !L.isConnected) return;
-      if ((D = await C().leggi(k))) break;
-      if (!s && !CA[k]) L.replaceChildren(el("p", "cme", "La rete è lenta, ci riprovo…"));
-    }
-    if (!dentro() || C().io() !== io) return;
-    if (D) {
-      /* quello appena scritto resta anche se il server aveva già risposto; i miei cuori noti restano accesi mentre si ricontrollano */ const V = CA[k] ? CA[k].L : [],
-        prima = new Map(V.map(d => [d.id, d])),
-        ci = new Set(D.map(d => d.id));
-      D.forEach(d => prima.has(d.id) && (d.m = prima.get(d.id).m));
-      CA[k] = { L: [...V.filter(d => d.nuovo && !ci.has(d.id)), ...D], q: Date.now() };
-      conserva(k);
-      cuori.then(S => {
-        if (!S || !CA[k] || !dentro() || C().io() !== io) return;
-        let cambia = false;
-        CA[k].L.forEach(d => {
-          if (d.occ) return;
-          const si = S.has(d.id);
-          cambia = cambia || !!d.m !== si;
-          d.m = si;
-        });
-        conserva(k);
-        if (cambia) disegna(k);
-      });
-    }
-    if (box.dataset.k !== k) return;
-    if (!D && !CA[k]) {
-      const b = el("button", "cma2", "Riprova");
-      b.addEventListener("click", () => {
-        box.replaceChildren();
-        metti(box, k);
-      });
-      L.replaceChildren(el("p", "cme", "I commenti non si caricano."), b);
-      return;
-    }
-    disegna(k);
-    risposta(box);
+    ascolta(k);
   };
 
   // ---- Il foglio ----
@@ -503,7 +703,10 @@ window.DRPC = (() => {
   // ---- Quanti commenti, solo per i tasti che si vedono ----
   const chiedi = async k => {
     if (!dentro()) return;
-    if (!(NC[k] && fresco(NC[k][1])) && !(CA[k] && fresco(CA[k].q))) NC[k] = [await C().conta(k), Date.now()];
+    if (!VI[k] && !(NC[k] && fresco(NC[k][1])) && !(CA[k] && fresco(CA[k].q))) {
+      const n = await C().conta(k);
+      /* null = non si sa: non è zero, si richiede la prossima volta */ if (n != null && !VI[k]) NC[k] = [n, Date.now()];
+    }
     numeri(k);
   };
   const O = new IntersectionObserver(L =>
@@ -552,7 +755,10 @@ window.DRPC = (() => {
     diaryN = 3,
     RI = null,
     SC = null,
-    vistoPrima = -1;
+    vistoPrima = -1,
+    /* il server non risponde: si dice, non si fa finta che sia vuoto */ guasto = false,
+    guT = 0,
+    guN = 0;
   /* una riga dell'attività: chi (se non sono io), cosa ha fatto, il commento, il post. Toccandola si va al post */ const voce = (d, suo, cosa) => {
     const p = window.DRPX.posto(d.k),
       r = el("div", "cat" + (suo ? "" : " io")),
@@ -570,10 +776,8 @@ window.DRPC = (() => {
     t.append(h, el("q", "", d.x), el("small", "", p ? p.t : "Il post non c'è più"));
     t.disabled = !p;
     t.addEventListener("click", () => {
-      /* si torna sul post, e si vedono subito i commenti */ delete CA[d.k];
       $("carch").hidden = true;
-      p.apri();
-      if (d.k[0] !== "c") setTimeout(() => porta(d.k), 700);
+      portami(p, d.k, d.id);
     });
     r.append(a, t);
     return r;
@@ -590,7 +794,19 @@ window.DRPC = (() => {
       z = $("dp-commenti");
     z.hidden = !dentro();
     if (z.hidden) return;
-    if (!RI && !SC) return void B.replaceChildren(el("p", "empty", "Un attimo…"));
+    const manca = () => {
+      const p = el("p", "empty", "Non si carica, la rete è lenta. "),
+        b = el("button", "sos", "Riprova");
+      b.addEventListener("click", () => {
+        guN = 0;
+        diaryQ = 0;
+        guasto = false;
+        diary();
+      });
+      p.append(b);
+      return p;
+    };
+    if (!RI && !SC && !guasto) return void B.replaceChildren(el("p", "empty", "Un attimo…"));
     const L = (RI || []).filter(vero),
       N = L.slice(0, diaryN).map(d => {
         const r = voce(d, true, dice(d, true));
@@ -604,7 +820,7 @@ window.DRPC = (() => {
           attivita();
         })
       );
-    if (!N.length) N.push(el("p", "empty", "Qui trovi chi ti risponde. Apri un video e di' la tua."));
+    if (!N.length) N.push(RI ? el("p", "empty", "Qui trovi chi ti risponde. Apri un video e di' la tua.") : guasto ? manca() : el("p", "empty", "Un attimo…"));
     B.replaceChildren(...N);
     const M = (SC || []).slice(0, 6).map(d => voce(d, false, dice(d, false)));
     if (SC && SC.length > 6) {
@@ -612,7 +828,7 @@ window.DRPC = (() => {
       b.addEventListener("click", archivio);
       M.push(b);
     }
-    $("cmb").replaceChildren(...(M.length ? M : [el("p", "empty", SC ? "Non hai ancora scritto niente." : "Un attimo…")]));
+    $("cmb").replaceChildren(...(M.length ? M : [SC ? el("p", "empty", "Non hai ancora scritto niente.") : guasto ? manca() : el("p", "empty", "Un attimo…")]));
   };
   /* Archivio: tutto quello che ho scritto e che mi hanno scritto, dal più nuovo, diviso per mese. Si legge a pezzi */ let arN = 0;
   const archivio = async () => {
@@ -711,28 +927,58 @@ window.DRPC = (() => {
     const b = [...BOX].find(b => b.isConnected && b.dataset.k === k && b.id !== "cfog" && b.offsetHeight);
     if (b) b.scrollIntoView({ block: "start", behavior: matchMedia("(prefers-reduced-motion:reduce)").matches ? "auto" : "smooth" });
   };
-  const ricevuti = async () => {
-    const r = await C().ricevuti();
-    if (!r) return;
+  const inVista = () => {
+    const r = $("cma").getBoundingClientRect();
+    return r.height > 0 && r.top < innerHeight - 40 && r.bottom > 40;
+  };
+  /* chi mi scrive arriva dal vivo: il numero sul Diary e la lista si aggiornano da soli */ const ricevuti = r => {
+    if (!dentro()) return;
     RI = r.L;
     /* quello che era nuovo entrando resta segnato finché si sta qui */ if (vistoPrima < 0) vistoPrima = r.v;
+    if (!$("tu").classList.contains("on")) return;
+    attivita();
+    if (inVista() && !document.hidden) C().visto();
   };
   const diary = async () => {
     if (!dentro()) return;
     attivita();
     if (!$("cmp").hidden) piaciuti();
-    if (fresco(diaryQ)) return;
-    diaryQ = Date.now();
+    if (fresco(diaryQ) && RI) return;
     const io = C().io(),
-      [, S] = await Promise.all([ricevuti(), C().scritti()]);
+      S = fresco(diaryQ) && SC ? SC : await ((diaryQ = Date.now()), C().scritti());
     if (!dentro() || io !== C().io()) return;
     if (S) SC = S;
-    if (!RI) RI = [];
-    if (!S) diaryQ = 0;
+    else diaryQ = 0;
+    /* chi mi ha scritto arriva per conto suo (ricevuti): qui si aspetta un poco e, se non c'è, si dice */ clearTimeout(guT);
+    if (S && RI) {
+      guasto = false;
+      guN = 0;
+    } else {
+      if (guN) guasto = true;
+      if (guN++ < 6) guT = setTimeout(() => $("tu").classList.contains("on") && diary(), 4000);
+    }
     attivita();
     if (C().capo()) segnalati();
   };
   /* visti quando la sezione è davvero sullo schermo */ new IntersectionObserver(L => L[0].isIntersecting && RI && dentro() && C().visto(), { threshold: 0.2 }).observe($("cma"));
+  /* "#c-<commento>": da un avviso si arriva a quel commento, qualunque sia il post */ const vai = async id => {
+    const aspetta = async (f, ms) => {
+        for (const t = Date.now(); !f() && Date.now() - t < ms; ) await new Promise(r => setTimeout(r, 150));
+        return f();
+      },
+      diario = () => (location.hash = "#diary/commenti");
+    await aspetta(() => dentro() || window.zapOspite === true, 15000);
+    if (!dentro()) return diario();
+    let d = await C().uno(id);
+    if (d === undefined) {
+      await new Promise(r => setTimeout(r, 2500));
+      d = dentro() ? await C().uno(id) : null;
+    }
+    if (!d) return diario();
+    /* articoli e Curiosity si caricano dopo i video */ const p = await aspetta(() => window.DRPX && window.DRPX.posto(d.k), 6000);
+    if (!p) return diario();
+    via(() => portami(p, d.k, d.id));
+  };
 
   // ---- Solo per l'account di DRP: i commenti segnalati ----
   const segnalati = async () => {
@@ -777,6 +1023,10 @@ window.DRPC = (() => {
     finestra,
     occupato,
     diary,
+    ricevuti,
+    vai,
+    /* sta leggendo o scrivendo: la pagina non si ricarica da sola */ aperto: () =>
+      !$("csheet").hidden || !$("carch").hidden || [...BOX].some(b => b.isConnected && b.offsetHeight && b.querySelector("textarea") && b.querySelector("textarea").value.trim()),
     blocchi: () => {
       Object.keys(CA).forEach(disegna);
       attivita();
@@ -785,6 +1035,12 @@ window.DRPC = (() => {
       TE = null;
       if (!si) localStorage.removeItem(TIENI);
       BOX.forEach(b => delete b.dataset.io);
+      Object.keys(VI).forEach(lascia);
+      MR = null;
+      guasto = false;
+      guN = 0;
+      clearTimeout(guT);
+      bozze();
       Object.keys(CA).forEach(k => delete CA[k]);
       Object.keys(NC).forEach(k => delete NC[k]);
       RI = SC = null;
@@ -799,10 +1055,10 @@ window.DRPC = (() => {
       dropK = "";
       $("zcn").textContent = "";
       attivita();
-      BOX.forEach(b => (b.isConnected && b.dataset.k ? metti(b, b.dataset.k) : BOX.delete(b)));
+      [...BOX].forEach(b => (b.isConnected && b.dataset.k ? metti(b, b.dataset.k) : BOX.delete(b)));
       if (!si) return;
       if ($("zap").classList.contains("on") && window.zapCurId()) drop(window.zapCurId());
-      ricevuti().then(() => $("tu").classList.contains("on") && diary());
+      if ($("tu").classList.contains("on")) diary();
     }
   };
 })();

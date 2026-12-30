@@ -31,6 +31,7 @@ if (!FB) {
     limit,
     getDocs,
     getDocsFromServer,
+    getDocFromServer,
     documentId,
     startAfter,
     where,
@@ -523,6 +524,16 @@ if (!FB) {
     cmCol = collection(db, "commenti"),
     cmQ = (campo, v, n) => query(cmCol, where(campo, "==", v), limit(n)),
     cmL = q => q.docs.map(d => ({ id: d.id, ...d.data() })),
+    cmVivo = (q, f) =>
+      onSnapshot(
+        q,
+        { includeMetadataChanges: true },
+        s => !s.metadata.fromCache && !s.metadata.hasPendingWrites && f(cmL(s)),
+        e => {
+          console.warn("jerks commenti", e);
+          f(null);
+        }
+      ),
     cmLeggi = async (campo, v, n) => {
       try {
         // Solo dal server: con la rete che va e viene getDocs risponde "niente" dalla memoria, e i commenti sembravano spariti (Luca, 29 dic 2026).
@@ -532,9 +543,26 @@ if (!FB) {
         return null;
       }
     },
+    // L'orologio del telefono può essere sbagliato: scarto = quanto manca all'ora vera, chiesta al sito solo quando serve.
+    cmOra = () => Date.now() + (cmS || 0),
+    cmSincro = async () => {
+      try {
+        const t = Date.parse((await fetch("version.json?t=" + Date.now(), { method: "HEAD", cache: "no-store" })).headers.get("date"));
+        /* la data arriva senza i millesimi */ const s = t + 900 - Date.now();
+        if (!t) return false;
+        const cambia = Math.abs(s - (cmS || 0)) > 3000;
+        cmS = Math.abs(s) > 3000 ? s : 0;
+        return cambia;
+      } catch (_) {
+        return false;
+      }
+    },
     cmSuo = k => /^c:([^_]+)_/.exec(k) || /^m:u-([^_]+)_/.exec(k);
   let cmV = 0,
-    cmN = 0;
+    cmN = 0,
+    cmS = null,
+    cmR = null /* chi mi ha scritto, dal vivo */,
+    cmU = null;
   /* il numero sul Diary in basso: richieste di seguirsi e commenti nuovi */ let sobR = 0;
   const sobDraw = () => {
     const n = sobR + cmN,
@@ -555,7 +583,18 @@ if (!FB) {
     faccia: (el, p) => face(el, p && p.a, (p && p.n) || "Drop"),
     apri: u => (me && u === me.uid ? (location.hash = "#diary") : window.zapVos.apri(u)),
     bloccato: u => soB.has(u),
-    /* h = quanti cuori ha */ leggi: k => cmLeggi("k", k, 300),
+    /* h = quanti cuori ha. Dal vivo: f riceve la lista ogni volta che cambia, null se il server ha chiuso. Torna come smettere.
+       La memoria del telefono e quello che sta ancora partendo non contano: solo quello che dice il server */ ascolta: (k, f) =>
+      cmVivo(cmQ("k", k, 300), f),
+    uno: async id => {
+      try {
+        const s = await getDocFromServer(doc(db, "commenti", id));
+        return s.exists() ? { id: s.id, ...s.data() } : null;
+      } catch (e) {
+        console.warn("jerks commenti", e);
+        return undefined;
+      }
+    },
     /* i commenti di k a cui ho messo il cuore. A parte, così i commenti non aspettano */ miei: async k => {
       try {
         const S = await getDocsFromServer(query(collection(db, "cuori"), where("u", "==", me.uid), where("k", "==", k), limit(300)));
@@ -588,7 +627,7 @@ if (!FB) {
       try {
         return (await getCountFromServer(cmQ("k", k, 300))).data().count;
       } catch (_) {
-        return 0;
+        return null;
       }
     },
     /* un pezzo d'archivio: campo u = scritti da me, a = arrivati a me; dopo = l'ultimo id già letto */ archivio: async (campo, dopo) => {
@@ -603,21 +642,10 @@ if (!FB) {
       }
     },
     scritti: () => cmLeggi("u", me.uid, 30),
-    /* chi mi ha scritto; v = l'ultima volta che ho guardato */ ricevuti: async () => {
-      const u = me;
-      if (!u) return null;
-      const [L, s] = await Promise.all([cmLeggi("a", u.uid, 30), getDoc(doc(db, "ritmo", u.uid)).catch(() => null)]);
-      if (!L || !s || me !== u) return null;
-      const l = s.exists() && s.data().l;
-      cmV = Math.max(cmV, l ? l.toMillis() : 0);
-      cmN = L.filter(d => d.t && d.t.toMillis() > cmV).length;
-      sobDraw();
-      return { L, v: cmV };
-    },
     visto: () => {
       if (!me || !cmN) return;
       cmN = 0;
-      cmV = Date.now();
+      cmV = Math.max(cmOra(), ...(cmR || []).map(d => (d.t ? d.t.toMillis() : 0)));
       sobDraw();
       setDoc(doc(db, "ritmo", me.uid), { l: serverTimestamp() }, { merge: true }).catch(e => console.warn("jerks commenti", e));
     },
@@ -625,26 +653,39 @@ if (!FB) {
       if (!me) return "Entra col tuo account.";
       if (!navigator.onLine) return "Sei senza rete. Riprova tra poco.";
       const u = me.uid,
-        id = 9999999999999 - Date.now() + "-" + Array.from(crypto.getRandomValues(new Uint8Array(8)), n => (n % 36).toString(36)).join(""),
         suo = p ? p.u : (cmSuo(k) || [])[1],
-        d = { u, k, x, t: serverTimestamp() },
-        R = doc(db, "ritmo", u);
-      if (p) d.r = p.id;
-      if (suo && suo !== u) d.a = suo;
+        R = doc(db, "ritmo", u),
+        prova = async () => {
+          const s = await getDocFromServer(R),
+            v = (s.exists() && s.data()) || {},
+            svelto = () => v.t && cmOra() - v.t.toMillis() < 5000;
+          /* sembra di corsa: prima di dirlo si controlla che l'orologio del telefono sia giusto */ if (svelto() && (cmS === null || cmOra() < v.t.toMillis()))
+            await cmSincro();
+          if (svelto()) return "Piano, uno alla volta. Riprova tra qualche secondo.";
+          const oggi = v.i && cmOra() - v.i.toMillis() < 864e5;
+          if (oggi && v.q >= 100) return "Per oggi hai scritto tanto. Ci rivediamo domani.";
+          const id = 9999999999999 - cmOra() + "-" + Array.from(crypto.getRandomValues(new Uint8Array(8)), n => (n % 36).toString(36)).join(""),
+            d = { u, k, x, t: serverTimestamp() },
+            b = writeBatch(db);
+          if (p) d.r = p.id;
+          if (suo && suo !== u) d.a = suo;
+          b.set(doc(db, "commenti", id), d);
+          b.set(R, { t: serverTimestamp(), c: id, i: oggi ? v.i : serverTimestamp(), q: oggi ? v.q + 1 : 1 }, { merge: true });
+          await b.commit();
+          return { id, ...d, t: null };
+        };
       try {
-        const s = await getDoc(R),
-          v = (s.exists() && s.data()) || {},
-          ora = Date.now();
-        if (v.t && ora - v.t.toMillis() < 5000) return "Piano, uno alla volta. Riprova tra qualche secondo.";
-        const oggi = v.i && ora - v.i.toMillis() < 864e5;
-        if (oggi && v.q >= 100) return "Per oggi hai scritto tanto. Ci rivediamo domani.";
-        const b = writeBatch(db);
-        b.set(doc(db, "commenti", id), d);
-        b.set(R, { t: serverTimestamp(), c: id, i: oggi ? v.i : serverTimestamp(), q: oggi ? v.q + 1 : 1 }, { merge: true });
-        await b.commit();
-        /* avviso immediato a chi viene risposto; se non parte ci pensa GitHub più tardi */ if (d.r) avDi("risposta", { id });
-        inviato(d.r ? "Risposta inviata" : "Commento inviato");
-        return { id, ...d, t: null };
+        let d;
+        try {
+          d = await prova();
+        } catch (e) {
+          if (e.code !== "permission-denied" || !(await cmSincro())) throw e;
+          d = await prova();
+        }
+        /* avviso immediato a chi viene risposto, o a chi ha scritto la recensione o l'articolo; se non parte ci pensa GitHub più tardi */ if (d.r || d.a)
+          avDi("risposta", { id: d.id });
+        if (typeof d !== "string") inviato(d.r ? "Risposta inviata" : "Commento inviato");
+        return d;
       } catch (e) {
         console.warn("jerks commenti", e);
         return e.code === "permission-denied" && (p || suo) ? "Non è partito. Forse quello a cui rispondi non c'è più." : "Non è partito. Riprova.";
@@ -672,10 +713,36 @@ if (!FB) {
     },
     chiudi: R => arV(Promise.all(R.map(i => deleteDoc(doc(db, "reports", i)))))
   };
+  const cmRic = () => {
+    if (!cmR) return;
+    cmN = cmR.filter(d => d.t && d.t.toMillis() > cmV && !soB.has(d.u)).length;
+    sobDraw();
+    window.DRPC && window.DRPC.ricevuti({ L: cmR, v: cmV });
+  };
   const cmEntra = u => {
     cmV = cmN = 0;
+    cmR = null;
+    if (cmU) cmU();
+    cmU = null;
     sobDraw();
     window.DRPC && window.DRPC.entrato(!!u);
+    if (!u) return;
+    /* chi mi ha scritto, dal vivo; cmV = l'ultima volta che ho guardato */ (async () => {
+      for (let s = 0; me === u && !cmU; s = Math.min(60, s * 2 || 3)) {
+        if (s) await new Promise(r => setTimeout(r, s * 1000));
+        if (me !== u) return;
+        const x = await getDoc(doc(db, "ritmo", u.uid)).catch(() => null);
+        if (me !== u || cmU) return;
+        if (!x) continue;
+        const l = x.exists() && x.data().l;
+        cmV = Math.max(cmV, l ? l.toMillis() : 0);
+        cmU = cmVivo(cmQ("a", u.uid, 30), L => {
+          if (!L || me !== u) return;
+          cmR = L;
+          cmRic();
+        });
+      }
+    })();
   };
   const skin = (el, k) => {
     for (let i = 1; i < 5; i++) el.classList.remove("sk" + i);
@@ -1550,7 +1617,10 @@ if (!FB) {
                 M.set(x[altro], x);
               });
               P.add(M);
-              if (M === soB && window.DRPC) window.DRPC.blocchi();
+              if (M === soB && window.DRPC) {
+                window.DRPC.blocchi();
+                cmRic();
+              }
               if (P.size === 3) {
                 soOn = true;
                 soDraw();
@@ -2003,6 +2073,8 @@ if (!FB) {
               ? avD.k.some(x => x !== "a") && prof && !(prof.al || []).length
                 ? "Scegli i tuoi artisti preferiti qui sopra, così sappiamo di chi avvisarti."
                 : ""
+              : me && localStorage.getItem(AVK) === me.uid
+                ? "Su questo telefono si sono spenti. Tocca Accendi."
               : "Musica e drop al massimo due volte al giorno, le risposte subito. Mai di notte.")
     );
   };
@@ -2064,7 +2136,15 @@ if (!FB) {
     /* se il servizio aveva scartato questo telefono, la copia va rifatta anche se per noi non è cambiato niente */ localStorage.removeItem("jerks-avw");
     avIo();
   };
+  /* questo telefono era stato scartato: il suo indirizzo può essere morto, se ne chiede uno nuovo. Su iPhone si tiene: lì rifarlo può volere un tocco */ const avNuovo =
+    async s => {
+      if (AVIOS && s) return s;
+      if (s) await s.unsubscribe().catch(() => {});
+      return avSub();
+    };
+  let avQ = 0;
   const avEntra = async u => {
+    avQ = Date.now();
     avD = null;
     avId = "";
     avDraw();
@@ -2090,17 +2170,35 @@ if (!FB) {
       avReg = await navigator.serviceWorker.ready;
       let s = await avReg.pushManager.getSubscription();
       if (me !== u) return;
-      const mio = localStorage.getItem(AVK) === u.uid;
+      const mio = localStorage.getItem(AVK) === u.uid,
+        era = s;
       if (!s && mio && Notification.permission === "granted") s = await avSub();
       if (!s || me !== u) return;
       const id = await avImp(s.endpoint);
       if (avD && avD.d && avD.d[id]) avId = id;
-      else if (mio && avD) await avMetti(s, avD.k);
+      else if (mio && Notification.permission === "granted") {
+        if (era) s = await avNuovo(era);
+        if (me === u) await avMetti(s, avD && avD.k);
+      }
       if (me === u) avDraw();
     } catch (e) {
       console.warn("jerks avvisi", e);
     }
   };
+  /* DRP resta aperta per giorni: tornandoci si controlla che gli avvisi di questo telefono siano ancora accesi */ document.addEventListener(
+    "visibilitychange",
+    () => {
+      if (document.hidden || !me || avOcc || !AVOK || Date.now() - avQ < 6e5 || localStorage.getItem(AVK) !== me.uid) return;
+      avQ = Date.now();
+      const u = me;
+      getDocFromServer(doc(db, "avvisi", u.uid))
+        .then(x => {
+          const d = x.exists() && x.data().d;
+          if (me === u && !(avId && d && d[avId])) return avEntra(u);
+        })
+        .catch(() => {});
+    }
+  );
   const avSpegni = async () => {
     if (!me || !avId || !avD) return;
     const d = { ...avD.d };
@@ -2134,7 +2232,8 @@ if (!FB) {
     avFa(async () => {
       if ((await p) !== "granted") return "";
       const u = me,
-        s = (await avReg.pushManager.getSubscription()) || (await avSub());
+        era = await avReg.pushManager.getSubscription(),
+        s = era && localStorage.getItem(AVK) !== u.uid ? era : await avNuovo(era);
       if (me !== u) return "";
       await avMetti(s, avD && avD.k);
     });
