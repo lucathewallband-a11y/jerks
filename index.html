@@ -15,10 +15,10 @@
 <link rel="preload" as="font" type="font/woff2" crossorigin href="font/archivo.woff2">
 <link rel="preload" as="script" href="gusti.js?v=c6314d00"><link rel="preload" as="script" href="affinita.js?v=66b8add3"><link rel="preload" as="script" href="app.js?v=d91558f6">
 <script>/* Versione e dati partono subito, mentre il resto della pagina sta ancora arrivando. IMP = impronta di ogni file (la fa aggiorna/versione.py): cambia solo se cambia il file, così si riscarica solo quello. */
-const VER="431",IMP={"banner.json":"37517e5f","catalogo.json":"ad7bbddd","concerti.json":"9b4b7b4e","contest.json":"d2f6fcda","curiosity.json":"3275465c","indietano.json":"47908a3f","magazine.json":"3a56a3a9","merch.json":"b7c123c0","napoli.json":"cf6210a4","nascite.json":"0fe7b821","nere.json":"f2f74a41","oro.json":"92f00ef1","punk.json":"0049037d","registi.json":"f56630d1","shop.json":"3b07f7d9","trap.json":"2131715a","under25.json":"7907d9e7","inchiostro.js":"51f3db81","inviato.js":"62df934c","droppina.css":"589eb2e7","droppina.js":"60070395","goccia.css":"15f67ede","goccia.js":"24c74c0c","sapere.js":"6138442b","ciao.css":"2379bf3d","ciao.js":"486e2c4d"},DATI={},con=f=>f+"?v="+(IMP[f]||VER),dati=n=>DATI[n]||((DATI[n]=fetch(con(n+".json")).then(r=>{if(!r.ok)throw Error(n);return r.json()})).catch(()=>{}),DATI[n]);"catalogo banner under25 nascite indietano trap napoli".split(" ").forEach(dati)</script>
+const VER="433",IMP={"banner.json":"37517e5f","catalogo.json":"ad7bbddd","concerti.json":"9b4b7b4e","contest.json":"d2f6fcda","curiosity.json":"3275465c","indietano.json":"47908a3f","magazine.json":"3a56a3a9","merch.json":"b7c123c0","napoli.json":"cf6210a4","nascite.json":"0fe7b821","nere.json":"f2f74a41","oro.json":"92f00ef1","punk.json":"0049037d","registi.json":"f56630d1","shop.json":"3b07f7d9","trap.json":"2131715a","under25.json":"7907d9e7","inchiostro.js":"51f3db81","inviato.js":"62df934c","droppina.css":"589eb2e7","droppina.js":"60070395","goccia.css":"15f67ede","goccia.js":"24c74c0c","sapere.js":"6138442b","ciao.css":"2379bf3d","ciao.js":"486e2c4d"},DATI={},con=f=>f+"?v="+(IMP[f]||VER),dati=n=>DATI[n]||((DATI[n]=fetch(con(n+".json")).then(r=>{if(!r.ok)throw Error(n);return r.json()})).catch(()=>{}),DATI[n]);"catalogo banner under25 nascite indietano trap napoli".split(" ").forEach(dati)</script>
 <link rel="stylesheet" href="stile.css?v=38001879">
 <link rel="stylesheet" href="intro.css?v=86a7ca7d">
-<link rel="stylesheet" href="sistema.css?v=dd700110">
+<link rel="stylesheet" href="sistema.css?v=50bd48dc">
 </head>
 <body>
 <script src="intro.js?v=69e67679"></script>
@@ -28,9 +28,11 @@ const VER="431",IMP={"banner.json":"37517e5f","catalogo.json":"ad7bbddd","concer
 <main class="wrap">
  <section class="dnw" id="dnw" aria-label="Drop News" hidden></section>
  <div id="topad" class="topad"></div>
+ <div class="due">
  <a class="dropgo" href="#drop"><div class="dgi" id="dgi" aria-hidden="true"></div><span class="orb"><img src="tasti/drop.webp?v=1" alt="" width="384" height="516"></span><span><b>DRP</b><small>Drop the music</small></span></a>
  <section class="cur" id="cur" aria-label="Drop Curiosity" hidden><a class="dropcu" href="#curiosity"><div class="dgi" id="dgc" aria-hidden="true"></div><span class="orb"><img src="tasti/curiosity.webp?v=1" alt="" width="384" height="516"></span><span><b>DROP CURIOSITY</b><small>Drop the facts</small></span></a>
  <a class="seeall" href="#curiosity-tutte">Vedi tutto ›</a></section>
+ </div>
  <button type="button" class="ytp" id="ytp" aria-haspopup="dialog"><span class="ytg" aria-hidden="true"><img src="tasti/premium.webp?v=1" alt="" width="384" height="516"></span><span class="ytx"><span id="ytpt">Migliora la tua esperienza con DRP</span> <b id="ytpb">collegando il tuo YouTube Premium</b></span><svg class="ytv" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5.500l6.500 6.500L9 18.500"/></svg></button>
  <section class="masc" id="masc" aria-label="Hai bisogno di aiuto?"><h2>Hai bisogno di aiuto?</h2><div>
   <button type="button" class="gcon" id="gcon" aria-label="Assistente della musica"><b class="gn-x">Hai bisogno di aiuto?</b><span class="gn-f" aria-hidden="true"><img src="goccia/felpa-verde.webp?v=96" alt="" width="460" height="552"><svg viewBox="0 0 460 552"><g transform="translate(186 280) scale(-1 1)"><path d="M-23-11Q-16-14-4-14L15-15Q25-15 24-6Q22 6 14 11Q-2 18-15 12Q-25 5-23-11z"/></g><g transform="translate(273 280)"><path d="M-23-11Q-16-14-4-14L15-15Q25-15 24-6Q22 6 14 11Q-2 18-15 12Q-25 5-23-11z"/></g></svg></span><span class="gn-p">Attiva</span><span class="gn-n">Musica</span></button>
