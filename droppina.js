@@ -474,7 +474,7 @@
     keepE = o;
     o.id = "dpkeep";
     o.setAttribute("role", "status");
-    o.innerHTML = "<b>KEEP<br>CALM!</b>";
+    /* lei nell'angolo che ti guarda male (Luca, 30 dic 2026): solo qui gli occhi sono storti, una palpebra più giù dell'altra. Buffa, non cattiva */ o.innerHTML = `<b>KEEP<br>CALM!</b><span class="dpm" aria-hidden="true"><img src="goccia/droppina.webp?v=1" alt=""><svg viewBox="0 0 460 552"><g class="m1"><path d="M-27 0Q0-5 27 3Q22 21 0 21Q-23 20-27 0z"/></g><g class="m2"><path d="M26-17Q3-17-24-6Q-25 22 1 23Q27 21 26-17z"/></g></svg></span>`;
     o.prepend(c);
     c.width = W * D;
     c.height = H * D;
@@ -492,7 +492,7 @@
     addEventListener("hashchange", via);
     if (piano) {
       o.classList.add("piano");
-      setTimeout(via, 1500);
+      setTimeout(via, 1900);
       return;
     }
     /* bracci storti con la punta tonda e gocce staccate, diversi ogni volta */
@@ -511,7 +511,7 @@
     setTimeout(() => navigator.vibrate && navigator.vibrate([35, 30, 15]), 230);
     const frame = () => {
       const t = (performance.now() - T0) / 1e3;
-      if (t > 2.2) return via();
+      if (t > 2.6) return via();
       raf = requestAnimationFrame(frame);
       g.clearRect(0, 0, W, H);
       if (t < 0.24) {
@@ -519,7 +519,7 @@
         const q = t / 0.24;
         return tondo(cx, cy + (1 - q) * H * 0.16, R * (0.012 + 0.16 * q * q * q));
       }
-      if (t < 1.6) {
+      if (t < 2) {
         const q = out((t - 0.24) / 0.2),
           p = out((t - 0.5) / 0.32),
           r = R * (0.16 + 0.1 * q + 0.42 * p);
@@ -544,7 +544,7 @@
         return;
       }
       /* cola via: il bordo di sopra scende a gocce */
-      const q = (t - 1.6) / 0.6,
+      const q = (t - 2) / 0.6,
         giu = q * q * (H * 1.5),
         y = x => giu - H * 0.3 + F.reduce((n, [f, w]) => n + Math.sin((x / W) * 3.1 * w + f), 0) * H * 0.05 * Math.min(1, q * 2.5);
       g.beginPath();
@@ -552,7 +552,7 @@
       for (let x = 0; x <= W + 8; x += 8) g.lineTo(x, y(x));
       g.lineTo(W, H);
       g.fill();
-      o.lastElementChild.style.transform = `translateY(${Math.max(0, giu - H * 0.2)}px)`;
+      o.style.setProperty("--giu", Math.max(0, giu - H * 0.2) + "px");
     };
     raf = requestAnimationFrame(frame);
   };

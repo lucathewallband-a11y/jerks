@@ -606,6 +606,58 @@
   letter-spacing: -0.02em;
   text-align: center;
   rotate: -5deg;
+  translate: 0 var(--giu, 0);
+}
+/* spunta dall'angolo, storta, e stringe gli occhi */
+.dpm {
+  position: absolute;
+  right: max(-5vw, -30px);
+  bottom: -3vh;
+  width: min(54vw, 36vh);
+  aspect-ratio: 440/528;
+  translate: 0 var(--giu, 0);
+  rotate: -9deg;
+  transform-origin: 60% 100%;
+}
+.dpm img,
+.dpm svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.dpm path {
+  fill: #fff;
+}
+.dpm .m1 {
+  transform: translate(187px, 280px);
+}
+.dpm .m2 {
+  transform: translate(273px, 280px);
+}
+#dpkeep:not(.piano) .dpm {
+  animation: dpm 0.5s 0.72s cubic-bezier(0.2, 1.5, 0.4, 1) backwards;
+}
+#dpkeep:not(.piano) .dpm path {
+  animation: dpm-o 0.9s 1s both;
+}
+@keyframes dpm {
+  from {
+    transform: translate(30%, 105%) rotate(24deg);
+  }
+}
+@keyframes dpm-o {
+  0% {
+    transform: scaleY(1.35);
+  }
+  22%,
+  34% {
+    transform: scaleY(0.12);
+  }
+  56%,
+  100% {
+    transform: none;
+  }
 }
 #dpkeep:not(.piano) b {
   animation: dpk-b 0.42s 0.5s cubic-bezier(0.2, 1.7, 0.4, 1) backwards;
@@ -618,7 +670,7 @@
 }
 #dpkeep.piano {
   background: #ffc21a;
-  animation: dpk-p 1.5s both;
+  animation: dpk-p 1.9s both;
 }
 @keyframes dpk-p {
   0%,
