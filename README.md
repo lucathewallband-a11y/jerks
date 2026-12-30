@@ -125,3 +125,7 @@ I pesi sono tutti in cima a [`gusti.js`](gusti.js), in `PESI`. L'ispirazione è 
 - **`main` si muove da solo:** ripartire sempre dall'ultima versione.
 - **Provarla sul computer:** `python3 -m http.server` nella cartella, poi http://localhost:8000
 - **YouTube:** solo player ufficiale, feed pubblici, oembed e Data API. Niente lettura automatica delle pagine.
+
+## Diritti
+
+© 2026 Luca Leombruno, tutti i diritti riservati. Il codice si può leggere, non riusare: vedi [`COPYRIGHT.md`](COPYRIGHT.md).
