@@ -7042,6 +7042,108 @@ nav.tab a[href="#diary"] {
 .mnx .row {
   margin-top: 14px;
 }
+/* durante il video: solo il prossimo, da toccare. A video finito si apre col conto. */
+.mnx.mnfil {
+  padding: 12px 14px 14px;
+}
+.mnx.mnfil .mnb,
+.mnx.mnfil .row,
+.mnx.mnfil .mnd,
+.mnx:not(.mnfil) .mnp,
+.mnx:not(.mnfil) .mnf {
+  display: none;
+}
+.mnx.mnfil .mnc {
+  margin-top: 10px;
+}
+.mnx.mnfil .mnc img {
+  width: 104px;
+}
+.mnx.mnfil .mnc span {
+  flex: 1;
+}
+.mnx.mnfil .mnc strong {
+  font-size: 16px;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+.mnf {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: var(--y);
+  transition: transform 0.12s var(--ease);
+}
+.mnf svg {
+  width: 24px;
+  height: 24px;
+  fill: #111;
+}
+.mnc:active .mnf {
+  transform: scale(0.88);
+}
+/* si muove solo quello che sta sotto al video, mai il player */
+.modal {
+  overflow-x: hidden;
+  touch-action: pan-y;
+}
+.mgiu {
+  position: relative;
+  transition: transform 0.2s var(--ease);
+}
+.mgiu.mgdito {
+  transition: none;
+}
+.mgiu.mgdito::before,
+.mgiu.mgdito::after {
+  position: absolute;
+  top: 20px;
+  width: 100%;
+  white-space: pre-line;
+  font-size: clamp(24px, 6.5vw, 36px);
+  font-weight: 800;
+  font-stretch: 115%;
+  letter-spacing: -0.8px;
+  line-height: 1.2;
+  color: var(--y);
+}
+.mgiu.mgdito::after {
+  content: attr(data-av);
+  left: calc(100% + 24px);
+}
+.mgiu.mgdito::before {
+  content: attr(data-in);
+  right: calc(100% + 24px);
+}
+.mgiu.mgava {
+  animation: mgav 0.26s var(--ease);
+}
+.mgiu.mgind {
+  animation: mgin 0.26s var(--ease);
+}
+@keyframes mgav {
+  from {
+    transform: translateX(70px);
+    opacity: 0;
+  }
+}
+@keyframes mgin {
+  from {
+    transform: translateX(-70px);
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mgiu.mgava,
+  .mgiu.mgind {
+    animation: none;
+  }
+}
 .mnx .btn.k {
   background: rgba(255, 255, 255, 0.12);
 }
