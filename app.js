@@ -1607,8 +1607,7 @@
     );
   };
   /* DROP PUNK: gli artisti spinti aprono e poi tornano ogni quattro video, a turno. Lo stesso video mai prima di dodici. */
-  let suGiro = 0,
-    suFila = [];
+  let suFila = [];
   const spingi = (L, M) => {
     if (pkMode !== "Pop-Punk" || pkT) return L;
     let S = M.filter(i => spinto(DZ[i]));
@@ -1623,13 +1622,13 @@
       altri = L.filter(i => !S.includes(i)),
       /* quanti video fa è uscito l'ultimo spinto */ fa = [...order].reverse().findIndex(i => S.includes(i));
     let passo = fa < 0 ? 4 : fa + 1;
+    /* quello che manca da più tempo, e se si può non lo stesso artista di prima: si guarda la fila vera, che dopo ogni video si rifà */
     const prossimo = () => {
-      const U = new Set([...order, ...F].slice(-11));
-      for (let j = 0; j < S.length; j++) {
-        const i = S[suGiro++ % S.length];
-        if (!U.has(i)) return i;
-      }
-      return -1;
+      const T = [...order, ...F],
+        prima = [...T].reverse().find(i => S.includes(i)),
+        chi = prima == null ? null : PNK.su.find(a => spinto(DZ[prima], [a])),
+        L = S.filter(i => !T.slice(-11).includes(i)).sort((a, b) => T.lastIndexOf(a) - T.lastIndexOf(b));
+      return L.find(i => !(chi && spinto(DZ[i], [chi]))) ?? L[0] ?? -1;
     };
     altri.forEach(i => {
       if (passo >= 4) {
