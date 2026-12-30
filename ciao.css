@@ -33,10 +33,12 @@
   color: #21e27c;
   pointer-events: none;
 }
+/* si misura appena scritta: con "riduci movimento" l'app mette transizioni ovunque, anche sulle lettere, e la misura verrebbe sbagliata */
+.ci-t * {
+  transition: none !important;
+}
 .ci-t p {
   width: max-content;
-  /* si misura appena scritta: con "riduci movimento" l'app mette transizioni ovunque e la misura verrebbe sbagliata */
-  transition: none !important;
   margin: 0;
   white-space: nowrap;
 }
