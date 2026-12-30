@@ -3,6 +3,7 @@
   /* id -> [ultima uscita prima del ritorno, chi è tornato se non è l'artista del pezzo], per Drop News */ const ORA = {};
   /* id -> momento esatto di uscita, per "Usciti questa settimana" */ let V = [],
     VA = [],
+    /* VS = i video vecchi di Naska e Simone Panetti ("sempre": true), unica eccezione ai 365 giorni (Luca, 30 dic 2026): solo Pop-Punk Italy, DROP PUNK e ricerca, mai in classifiche e novità. v[22] = 1 */ VS = [],
     VN = [],
     DV = [],
     /* CZ = clip di DROP CURIOSITY, DZ = DV + CZ: solo il motore del DROP legge DZ, così le clip non entrano in classifiche, gusti, ricerca e DROP normale */ CZ = [],
@@ -235,12 +236,13 @@
   const trap = v => !TRP.no.has(v[0]) && (TRP.si.has(v[0]) || (v[10] === "Rap" && nomiV(v).some(a => TRP.a.has(nomeP(a)))));
   /* POP-PUNK ITALY si allarga (Luca, 29 dic 2026: "emo punk, emo trap puro, qualche sfumatura del genere che va attraverso il pop punk"): punk.json = {emo:[nomi], emotrap:[nomi]}.
    "emo" = chi, tra i pezzi di genere "Pop-Punk", sta nella fila Emo punk. "emotrap" = artisti di altri generi (Rap, Pop) che entrano anche qui e restano dove sono, Trap Zone compresa: conta il primo nome del pezzo. */
-  let PNK = { emo: new Set(), trap: new Set() };
+  /* "spinta" = gli artisti che Luca vuole vedere ovunque nel Pop-Punk (30 dic 2026: "Naska lo devi super spammare su pop punk", "e spamma anche tanto Panetti"): il pezzo in evidenza, una fila tutta loro e un posto fisso in DROP PUNK. Conta solo dove si vedono: numeri e classifiche restano quelli veri. */ let PNK = { emo: new Set(), trap: new Set(), su: [] };
   const emoT = v => PNK.trap.has(nomeP(nomiV(v)[0])),
     punk = v => v[10] === "Pop-Punk" || (emoT(v) && !v[20]);
+  const spinto = (v, S = PNK.su) => punk(v) && nomiV(v).some(a => S.some(b => nomeP(b) === nomeP(a)));
   const punkP = dati("punk")
     .then(j => {
-      if (j) PNK = { emo: new Set((j.emo || []).map(nomeP)), trap: new Set((j.emotrap || []).map(nomeP)) };
+      if (j) PNK = { emo: new Set((j.emo || []).map(nomeP)), trap: new Set((j.emotrap || []).map(nomeP)), su: j.spinta || [] };
     })
     .catch(() => {});
   const trapP = dati("trap")
@@ -275,7 +277,7 @@
         };
     })
     .catch(() => {});
-  const CUOREPK = /\bWEL\b|sunset radio|last confidence|cara calma|millefiori|saphe/i;
+  const CUOREPK = /\bWEL\b|sunset radio|last confidence|cara calma|millefiori|saphe|\bnaska\b|simone panetti/i;
   // Questi restano nel resto dell'app ma non escono in DROP.
   const NODROP =
     /annalisa|fedez|\barisa\b|pausini|tiziano ferro|mengoni|\blda\b|achille lauro|tommaso paradiso|amoroso|kolors|\bj-?ax\b|gabbani/i;
@@ -391,7 +393,14 @@
             v[19] = neom(v) ? 1 : 0;
             v[20] = 1;
           });
-          DV = V.concat(VN);
+          VS = d
+            .filter(x => x.sempre && daysLeft(x.uscita) <= 0 && !fuori(x))
+            .map(riga)
+            .filter(v => v[0]);
+          VS.forEach(v => {
+            v[22] = 1;
+          });
+          DV = V.concat(VN, VS);
           DZ = DV.concat(CZ);
         }
         d.forEach(x => {
@@ -1067,7 +1076,7 @@
       const hfind = q => {
         const n = nz(q).trim();
         if (n.length < 2) return null;
-        return trova(V.concat(VA, VN), n);
+        return trova(V.concat(VA, VN, VS), n);
       };
       const hdraw = () => {
         const L = hfind(hq.value);
@@ -1131,11 +1140,30 @@
     };
     /* In evidenza: il videoclip girato più amato degli ultimi due mesi, se no dell'anno */
     const evid = k => {
+      /* in Pop-Punk Italy prima gli artisti spinti, uno al giorno */
+      const S = k === "punk" ? V.concat(VS).filter(v => v[5] === "mv" && spinto(v)).sort(piu) : [],
+        SG = girati(S),
+        SP = SG.length ? SG : S;
+      if (SP.length) return SP[Math.floor(Date.now() / 864e5) % SP.length];
       const L = girati(base(k))
           /* in copertina di Pop-Punk Italy sempre chi fa pop punk o emo punk, non l'emo trap */ .filter(v => v[5] === "mv" && !v[18] && !v[19] && (k !== "punk" || v[10] === "Pop-Punk"))
           .sort(piu),
         d = new Date(Date.now() - 6e1 * 864e5).toISOString().slice(0, 10);
       return L.find(v => v[15].slice(0, 10) >= d && (MI[v[0]] || 0) >= (MI[(L[9] || L[0])[0]] || 0) / 2) || L[0];
+    };
+    /* Le file degli artisti spinti, Short compresi: una a testa, o una sola insieme finché qualcuno ha meno di tre video */
+    const fileSu = () => {
+      const T = V.concat(VS),
+        di = a => T.filter(v => spinto(v, [a])).sort(piu),
+        G = PNK.su.map(a => [a, di(a)]).filter(x => x[1].length),
+        R =
+          G.length > 1 && G.some(x => x[1].length < 3)
+            ? [[G.map(x => x[0]).join(" e "), T.filter(v => spinto(v)).sort(piu)]]
+            : G;
+      return R.map(
+        ([t, L]) =>
+          `<div class="rowh"><h2${t.length > 20 ? ' class="lu"' : ""}>${esc(t)}</h2></div><div class="rail">${L.slice(0, FILA).map(card).join("")}</div>`
+      ).join("");
     };
     /* La vetrina in Home di Pop-Punk Italy e Lava Music: il pezzo in evidenza (Luca, 29 dic 2026: la Top 10 qui è ridondante, sta nella pagina) */
     const vetrina = k => {
@@ -1143,6 +1171,7 @@
       if (!h || !$("b-" + k)) return;
       $("b-" + k).innerHTML =
         `<div class="hb">${EMBED ? heroImg(h[0]) : ""}</div><div class="hx"><span class="hg">In evidenza</span><h4>${esc(h[1])}</h4><b>${esc(h[2])}</b><div class="ha"><a class="hp" href="${yt(h[0])}" data-id="${h[0]}">▶ Guarda</a><a class="hp hs" href="#s-${k}">Esplora</a></div></div>`;
+      if (k === "punk") $("su-punk").innerHTML = fileSu();
     };
     const rowDraw = k => {
       sSync(k);
@@ -1230,11 +1259,12 @@
         });
         const piene = STILI[k].map((g, i) => (girati(L).some(v => inStile(k, v, g) && v[5] === "mv" && !v[19]) ? S[i] : "")),
           soli = [...art]
-            .filter(x => x[1].length > 4)
+            .filter(x => x[1].length > 4 && !spinto(x[1][0]))
             .sort((a, b) => mi(b[1]) - mi(a[1]))
             .slice(0, 5)
             .map(([a, x]) => fila("Tutto " + esc(a), x, ""));
         return (
+          (k === "punk" && fOf(k).y === "Tutti" ? fileSu() : "") +
           (t50.length
             ? capo("Top 10", `#s-${k}/${slug(T)}`, "Top 50") +
               `<div class="t10r">${t50.slice(0, FILA).map(top50C).join("")}${fin(`#s-${k}/${slug(T)}`, "t1", "im", "Top 50")}</div>`
@@ -1504,7 +1534,7 @@
     inDrop = v =>
       pkMode === "Curiosity"
         ? !!v[21]
-        : v[20] && pkMode !== "Indietano"
+        : (v[20] && pkMode !== "Indietano") || (v[22] && pkMode !== "Pop-Punk")
         ? false
         : !pkMode
           ? v[5] === "short" || v[16] === true
@@ -1568,10 +1598,50 @@
     /* quello appena passato non torna subito, se c'è altro da far uscire */
     const M = S.length ? S : T,
       U = new Set(order.slice(-Math.min(60, M.length >> 1)));
-    return mix(
-      M.filter(i => !U.has(i)),
-      !order.length
+    return spingi(
+      mix(
+        M.filter(i => !U.has(i)),
+        !order.length
+      ),
+      M
     );
+  };
+  /* DROP PUNK: gli artisti spinti aprono e poi tornano ogni quattro video, a turno. Lo stesso video mai prima di dodici. */
+  let suFila = [];
+  const spingi = (L, M) => {
+    if (pkMode !== "Pop-Punk" || pkT) return L;
+    let S = M.filter(i => spinto(DZ[i]));
+    if (!S.length || S.length === M.length) return L;
+    if (suFila.length !== S.length || S.some(i => !suFila.includes(i))) {
+      /* mescolati e alternati: uno di Naska, uno di Panetti, chi finisce ricomincia dopo */
+      const G = PNK.su.map(a => sh(S.filter(i => spinto(DZ[i], [a]))));
+      suFila = S.map((_, n) => G.map(g => g[n])).flat().filter((i, n, T) => i != null && T.indexOf(i) === n);
+    }
+    S = suFila;
+    const F = [],
+      altri = L.filter(i => !S.includes(i)),
+      /* quanti video fa è uscito l'ultimo spinto */ fa = [...order].reverse().findIndex(i => S.includes(i));
+    let passo = fa < 0 ? 4 : fa + 1;
+    /* quello che manca da più tempo, e se si può non lo stesso artista di prima: si guarda la fila vera, che dopo ogni video si rifà */
+    const prossimo = () => {
+      const T = [...order, ...F],
+        prima = [...T].reverse().find(i => S.includes(i)),
+        chi = prima == null ? null : PNK.su.find(a => spinto(DZ[prima], [a])),
+        L = S.filter(i => !T.slice(-11).includes(i)).sort((a, b) => T.lastIndexOf(a) - T.lastIndexOf(b));
+      return L.find(i => !(chi && spinto(DZ[i], [chi]))) ?? L[0] ?? -1;
+    };
+    altri.forEach(i => {
+      if (passo >= 4) {
+        const x = prossimo();
+        if (x >= 0) {
+          F.push(x);
+          passo = 1;
+        }
+      }
+      F.push(i);
+      passo++;
+    });
+    return F;
   };
   let zsrc = localStorage.getItem("jerks-src") === "tt" ? "tt" : "yt";
   const slide = (k, n) => {
@@ -6694,8 +6764,7 @@
           " " +
           v[3].toLowerCase() +
           " · " +
-          leftTxt(daysLeft(v[15])) +
-          " · " +
+          (v[22] ? "" : leftTxt(daysLeft(v[15])) + " · ") +
           numV(v[11])
         : "";
     }
