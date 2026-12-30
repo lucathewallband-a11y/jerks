@@ -15,7 +15,7 @@
 <link rel="preload" as="font" type="font/woff2" crossorigin href="font/archivo.woff2">
 <link rel="preload" as="script" href="gusti.js?v=c6314d00"><link rel="preload" as="script" href="affinita.js?v=66b8add3"><link rel="preload" as="script" href="app.js?v=3ad87a80">
 <script>/* Versione e dati partono subito, mentre il resto della pagina sta ancora arrivando. IMP = impronta di ogni file (la fa aggiorna/versione.py): cambia solo se cambia il file, così si riscarica solo quello. */
-const VER="412",IMP={"banner.json":"37517e5f","catalogo.json":"ad7bbddd","concerti.json":"9b4b7b4e","contest.json":"d2f6fcda","curiosity.json":"3275465c","indietano.json":"47908a3f","magazine.json":"3a56a3a9","merch.json":"cbfeef85","napoli.json":"cf6210a4","nascite.json":"0fe7b821","nere.json":"f2f74a41","nuove.json":"824e83e3","oro.json":"92f00ef1","punk.json":"0049037d","registi.json":"f56630d1","shop.json":"3b07f7d9","trap.json":"2131715a","under25.json":"7907d9e7","inchiostro.js":"51f3db81","inviato.js":"62df934c","droppina.css":"ef168824","droppina.js":"ab46f8f8","goccia.css":"221f1df0","goccia.js":"b4c8e8ca","sapere.js":"83719998","ciao.css":"2379bf3d","ciao.js":"486e2c4d"},DATI={},con=f=>f+"?v="+(IMP[f]||VER),dati=n=>DATI[n]||((DATI[n]=fetch(con(n+".json")).then(r=>{if(!r.ok)throw Error(n);return r.json()})).catch(()=>{}),DATI[n]);"catalogo banner under25 nuove nascite indietano trap napoli".split(" ").forEach(dati)</script>
+const VER="414",IMP={"banner.json":"37517e5f","catalogo.json":"ad7bbddd","concerti.json":"9b4b7b4e","contest.json":"d2f6fcda","curiosity.json":"3275465c","indietano.json":"47908a3f","magazine.json":"3a56a3a9","merch.json":"cbfeef85","napoli.json":"cf6210a4","nascite.json":"0fe7b821","nere.json":"f2f74a41","nuove.json":"824e83e3","oro.json":"92f00ef1","punk.json":"0049037d","registi.json":"f56630d1","shop.json":"3b07f7d9","trap.json":"2131715a","under25.json":"7907d9e7","inchiostro.js":"51f3db81","inviato.js":"62df934c","droppina.css":"ef168824","droppina.js":"ab46f8f8","goccia.css":"221f1df0","goccia.js":"b4c8e8ca","sapere.js":"83719998","ciao.css":"2379bf3d","ciao.js":"486e2c4d"},DATI={},con=f=>f+"?v="+(IMP[f]||VER),dati=n=>DATI[n]||((DATI[n]=fetch(con(n+".json")).then(r=>{if(!r.ok)throw Error(n);return r.json()})).catch(()=>{}),DATI[n]);"catalogo banner under25 nuove nascite indietano trap napoli".split(" ").forEach(dati)</script>
 <link rel="stylesheet" href="stile.css?v=44260fec">
 <link rel="stylesheet" href="intro.css?v=86a7ca7d">
 <link rel="stylesheet" href="sistema.css?v=a230243f">
@@ -40,6 +40,8 @@ const VER="412",IMP={"banner.json":"37517e5f","catalogo.json":"ad7bbddd","concer
  <div class="cw" id="cw" hidden role="button" tabindex="0"><div class="cwp"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M7 4.5l13 7.5-13 7.5z" fill="currentColor"/></svg></div><div class="cwi"><b>Continua a guardare</b><span class="cwt"></span><span class="cwa"></span><div class="cwbar"><i></i></div></div><button type="button" class="cwx" aria-label="Rimuovi">×</button></div>
  <div class="t10" id="t10" hidden></div>
  <a class="ctk" id="ctk" href="#contest" hidden></a>
+ <div class="mo shop" id="merch" hidden></div>
+ <div class="mo shop" id="shop" hidden></div>
  <div class="t10" id="apd" hidden></div>
  <div id="scout" hidden><h2>Gold Top</h2><div id="scr"></div></div>
  <div class="mo" id="sette" hidden></div>
@@ -82,8 +84,6 @@ const VER="412",IMP={"banner.json":"37517e5f","catalogo.json":"ad7bbddd","concer
   <p id="prm" role="status"></p><p class="prr">Solo roba tua, uscita negli ultimi 365 giorni e niente AI.</p>
   <div id="pri"></div><button class="btn k" id="prq" type="button" hidden>Guarda chi si propone</button></div></div>
  </section>
- <div class="mo shop" id="merch" hidden></div>
- <div class="mo shop" id="shop" hidden></div>
  <div id="rows"></div>
  <div class="mo" id="reg" hidden></div>
  <div class="zappers" id="zappers" hidden><h2>Chi droppa di più</h2><div class="zrail" id="zrail"></div></div>
