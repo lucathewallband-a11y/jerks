@@ -1290,3 +1290,292 @@ body {
     white-space: normal;
   }
 }
+
+/* ---------- i tasti DROP: una famiglia sola (Luca, 30 dic: "cose slegate, hanno forme geometriche diverse") ----------
+   Stessa sagoma, stesso bordo, stessa goccia lucida (tasti/*.webp, le fa jerks/tasti/gocce3d.py): cambiano solo il colore (--c) e il simbolo.
+   DRP e DROP CURIOSITY alla pari (Luca, 30 dic: "della stessa misura", "due personaggi importanti che fanno cose diverse"): stessa scatola, stessa goccia, stesso blocco di testo. Mai farne uno più grande.
+   Due disposizioni: goccia sopra (PUNK, LAVA) o goccia di fianco (tutti gli altri). Un DROP nuovo = una riga con --c. */
+:root {
+  --fam: 44px;
+}
+.dropgo {
+  --c: #21e27c;
+}
+.dropcu {
+  --c: #ffc21a;
+}
+.droptr {
+  --c: #c3cad6;
+}
+.droppk {
+  --c: #ff4f9a;
+}
+.dropin {
+  --c: #2aa9f5;
+}
+:is(.dropgo, .dropcu, .droptr, .droppk, .dropin) {
+  --g: 84px; /* larghezza della goccia */
+  --qx: 50%; /* dove sta: da lì parte la luce */
+  --qy: 34%;
+  border-radius: var(--fam);
+  background: #0d0d0e;
+  color: #fff;
+  box-shadow: var(--om2);
+}
+.due {
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 14px;
+  margin-bottom: 14px;
+}
+.due > * {
+  margin: 0;
+}
+:is(.dropgo, .dropcu, .droptr, .droppk, .dropin)::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  padding: 2px;
+  border: 0;
+  border-radius: inherit;
+  background: linear-gradient(
+    color-mix(in srgb, var(--c) 72%, #fff),
+    var(--c) 16%,
+    color-mix(in srgb, var(--c) 34%, transparent) 72%,
+    color-mix(in srgb, var(--c) 62%, transparent)
+  );
+  box-shadow: none;
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask:
+    linear-gradient(#000 0 0) content-box exclude,
+    linear-gradient(#000 0 0);
+  pointer-events: none;
+}
+/* le copertine restano sullo sfondo, la luce del colore sta dietro alla goccia */
+:is(.dropgo, .dropcu, .droptr, .droppk, .dropin) .dgi::after {
+  background:
+    radial-gradient(circle at var(--qx) var(--qy), color-mix(in srgb, var(--c) 46%, transparent), transparent min(52%, 330px)),
+    linear-gradient(rgba(10, 10, 11, 0.42), rgba(10, 10, 11, 0.66) 45%, rgba(10, 10, 11, 0.95));
+}
+:is(.dropgo, .dropcu, .droptr, .droppk, .dropin) b {
+  color: #fff;
+  background: none;
+  text-shadow: 0 2px 18px rgba(0, 0, 0, 0.55);
+}
+:is(.dropgo, .dropcu) small {
+  color: var(--c);
+}
+/* la goccia */
+:is(.dropgo, .dropcu, .droptr, .droppk, .dropin) .orb {
+  width: var(--g);
+  height: auto;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+.wrap .orb::before,
+.wrap .orb::after {
+  display: none;
+}
+.orb img {
+  width: 100%;
+  height: auto;
+  filter: drop-shadow(0 12px 16px rgba(0, 0, 0, 0.55));
+}
+/* di fianco */
+.dropgo,
+.dropcu,
+.droptr {
+  flex-direction: row;
+  text-align: left;
+  aspect-ratio: auto;
+  --qx: 74px;
+  --qy: 50%;
+  justify-content: flex-start;
+  gap: 18px;
+  min-height: 172px;
+  padding: 22px 20px 22px 30px;
+}
+.dropcu b,
+.droptr b {
+  font-size: clamp(25px, 7.6vw, 52px);
+  line-height: 0.98;
+  letter-spacing: -1px;
+  padding: 0;
+}
+/* DRP è una riga sola: alta come le due di DROP CURIOSITY */
+.due {
+  --n: clamp(24px, 7.1vw, 46px);
+}
+.due .dropgo,
+.due .dropcu {
+  --g: 96px;
+  --qx: 70px;
+  box-sizing: border-box;
+  height: 204px;
+  min-height: 0;
+  margin: 0;
+  padding: 0 16px 0 22px;
+}
+.due .dropcu b {
+  width: min-content;
+  white-space: normal; /* sempre su due righe */
+  font-size: var(--n);
+}
+.due .dropgo b {
+  font-size: calc(var(--n) * 2.3);
+  line-height: 0.852; /* 2.3 x 0.852 = 2 righe x 0.98 */
+  letter-spacing: -2px;
+  margin-left: -4px;
+}
+/* due vicini */
+.ud2 {
+  gap: 14px;
+}
+.ud2 > a {
+  border-radius: var(--fam);
+  gap: 16px;
+  min-height: 232px;
+}
+.ud2 > a b {
+  font-size: clamp(25px, 7.6vw, 52px);
+}
+/* "Vedi tutto" sta dentro al tasto giallo, sulla riga di "Drop the facts" */
+.cur {
+  position: relative;
+}
+.cur .seeall {
+  position: absolute;
+  right: 12px;
+  bottom: 4px;
+  z-index: 1;
+  margin: 0;
+  color: rgba(255, 255, 255, 0.82);
+}
+/* lei è disegnata un po' più stretta di lui: così occupano lo stesso spazio */
+.masc .ina .gn-f {
+  scale: 1.07;
+}
+/* Premium: riga discreta, stessa materia */
+.ytp {
+  border-radius: 30px;
+  padding-left: 18px;
+}
+.ytg,
+.ytp .ytg {
+  width: 32px;
+  height: auto;
+  border-radius: 0;
+  background: none;
+}
+.ytg img {
+  width: 100%;
+  height: auto;
+}
+/* il tasto nella barra è la stessa goccia */
+.dock #dropb {
+  width: 46px;
+  height: 58px;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+#dropb img {
+  width: 38px;
+  height: auto;
+  filter: drop-shadow(0 5px 7px rgba(0, 0, 0, 0.6));
+  transition: transform 0.5s var(--ease);
+}
+#dropb.sp img {
+  animation: dsp 0.5s var(--ease);
+}
+@media (max-width: 374px) {
+  :root {
+    --fam: 36px;
+  }
+  .droptr {
+    --g: 68px;
+    --qx: 52px;
+    gap: 14px;
+    padding-inline: 18px 14px;
+  }
+  .due {
+    --n: 6.9vw;
+  }
+  .due .dropgo,
+  .due .dropcu {
+    --g: 76px;
+    --qx: 54px;
+    gap: 12px;
+    height: 180px;
+    padding: 0 12px 0 16px;
+  }
+}
+@media (min-width: 600px) {
+  :root {
+    --fam: 52px;
+  }
+  .droptr {
+    --g: 104px;
+    --qx: 128px;
+    gap: 40px;
+    min-height: 212px;
+    padding: 30px 40px 30px 72px;
+  }
+  .due .dropgo,
+  .due .dropcu {
+    --g: 140px;
+    --qx: 122px;
+    gap: 32px;
+    height: 272px;
+    padding: 0 28px 0 52px;
+  }
+  .droptr b,
+  .ud2 > a b {
+    font-size: clamp(34px, 4.6vw, 60px);
+  }
+  .ud2 > a {
+    --g: 104px;
+    min-height: 300px;
+  }
+  .cur .seeall {
+    right: 26px;
+    bottom: 12px;
+  }
+}
+/* sul computer affiancati, larghi uguali */
+@media (min-width: 1200px) {
+  .due {
+    --n: clamp(34px, 3.05vw, 60px);
+    grid-auto-flow: column;
+  }
+  .due .dropgo,
+  .due .dropcu {
+    --g: clamp(120px, 11.5vw, 190px);
+    --qx: calc(36px + var(--g) / 2);
+    gap: clamp(20px, 2.2vw, 36px);
+    height: clamp(260px, 23vw, 380px);
+    padding: 0 20px 0 36px;
+  }
+}
+@media (min-width: 1000px) and (min-height: 560px) {
+  .dock #dropb {
+    width: 52px;
+    height: 70px;
+  }
+  #dropb img {
+    width: 46px;
+  }
+}
+/* telefoni fermi a iOS 15: niente color-mix, quindi bordo pieno e velo semplice */
+@supports not (color: color-mix(in srgb, red, blue)) {
+  :is(.dropgo, .dropcu, .droptr, .droppk, .dropin)::after {
+    background: var(--c);
+  }
+  :is(.dropgo, .dropcu, .droptr, .droppk, .dropin) .dgi::after {
+    background: linear-gradient(rgba(10, 10, 11, 0.42), rgba(10, 10, 11, 0.66) 45%, rgba(10, 10, 11, 0.95));
+  }
+}

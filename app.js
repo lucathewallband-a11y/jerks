@@ -448,6 +448,7 @@
     /^[\w-]{11}$/.test(id)
       ? ` data-y="${id}"${NERE[id] ? ` style="scale:${NERE[id]}"` : ""} sizes="320px" srcset="https://i.ytimg.com/vi/${id}/mqdefault.jpg 320w, https://i.ytimg.com/vi/${id}/sddefault.jpg 640w"`
       : "";
+  const nera = id => ` data-y="${id}"${NERE[id] ? ` style="scale:${NERE[id]}"` : ""}`;
   const thumb = id =>
     EMBED && !id.startsWith("tt:")
       ? `<img loading="lazy" alt=""${nitida(id)} src="${id.startsWith("tt:") ? "https://www.tiktok.com/player/v1/" + id.slice(3) + "?autoplay=1&rel=0&description=0" : id.startsWith("dm:") ? "https://www.dailymotion.com/thumbnail/video/" + id.slice(3) : "https://i.ytimg.com/vi/" + id + "/mqdefault.jpg"}" decoding="async">`
@@ -777,7 +778,7 @@
         .sort(() => Math.random() - 0.5)
         .slice(0, 8);
       if (EMBED && K.length) {
-        const t = K.map(v => `<i><img alt="" loading="lazy" src="https://i.ytimg.com/vi/${v[0]}/mqdefault.jpg"></i>`).join("");
+        const t = K.map(v => `<i><img alt="" loading="lazy"${nera(v[0])} src="https://i.ytimg.com/vi/${v[0]}/mqdefault.jpg"></i>`).join("");
         $("dgp").innerHTML = `<div class="dgt">${t + t}</div>`;
       }
       const N = girati(DV)
@@ -786,7 +787,7 @@
       if (EMBED && N.length) {
         const t = [...N, ...N]
           .slice(0, 8)
-          .map(v => `<i><img alt="" loading="lazy" src="https://i.ytimg.com/vi/${v[0]}/mqdefault.jpg"></i>`)
+          .map(v => `<i><img alt="" loading="lazy"${nera(v[0])} src="https://i.ytimg.com/vi/${v[0]}/mqdefault.jpg"></i>`)
           .join("");
         $("dgn").innerHTML = `<div class="dgt">${t + t}</div>`;
       }
@@ -796,7 +797,7 @@
         .slice(0, 8);
       $("trz").hidden = !T.length;
       if (EMBED && T.length) {
-        const t = T.map(v => `<i><img alt="" loading="lazy" src="https://i.ytimg.com/vi/${v[0]}/mqdefault.jpg"></i>`).join("");
+        const t = T.map(v => `<i><img alt="" loading="lazy"${nera(v[0])} src="https://i.ytimg.com/vi/${v[0]}/mqdefault.jpg"></i>`).join("");
         $("dgr").innerHTML = `<div class="dgt">${t + t}</div>`;
       }
     }
