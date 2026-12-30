@@ -1279,3 +1279,14 @@ body {
     bottom: 14px;
   }
 }
+
+/* Telefoni piccolissimi (320 px): i titoli lunghi delle pagine vanno a capo invece di uscire dallo schermo */
+@media (max-width: 359px) {
+  .mvtop h1,
+  .mvtop h1.lu {
+    min-width: 0;
+    font-size: 17px !important;
+    line-height: 1.1;
+    white-space: normal;
+  }
+}

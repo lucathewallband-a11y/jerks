@@ -13,12 +13,12 @@
 <meta name="apple-mobile-web-app-title" content="DRP">
 <link rel="preconnect" href="https://www.youtube-nocookie.com"><link rel="preconnect" href="https://i.ytimg.com"><link rel="preconnect" href="https://www.youtube.com"><link rel="dns-prefetch" href="https://rr1---sn-hpa7kn7s.googlevideo.com">
 <link rel="preload" as="font" type="font/woff2" crossorigin href="font/archivo.woff2">
-<link rel="preload" as="script" href="gusti.js?v=c6314d00"><link rel="preload" as="script" href="affinita.js?v=66b8add3"><link rel="preload" as="script" href="app.js?v=872b525e">
+<link rel="preload" as="script" href="gusti.js?v=c6314d00"><link rel="preload" as="script" href="affinita.js?v=66b8add3"><link rel="preload" as="script" href="app.js?v=0157e1c7">
 <script>/* Versione e dati partono subito, mentre il resto della pagina sta ancora arrivando. IMP = impronta di ogni file (la fa aggiorna/versione.py): cambia solo se cambia il file, così si riscarica solo quello. */
-const VER="419",IMP={"banner.json":"37517e5f","catalogo.json":"ad7bbddd","concerti.json":"9b4b7b4e","contest.json":"d2f6fcda","curiosity.json":"3275465c","indietano.json":"47908a3f","magazine.json":"3a56a3a9","merch.json":"69645ed5","napoli.json":"cf6210a4","nascite.json":"0fe7b821","nere.json":"f2f74a41","nuove.json":"824e83e3","oro.json":"92f00ef1","punk.json":"0049037d","registi.json":"f56630d1","shop.json":"3b07f7d9","trap.json":"2131715a","under25.json":"7907d9e7","inchiostro.js":"51f3db81","inviato.js":"62df934c","droppina.css":"589eb2e7","droppina.js":"60070395","goccia.css":"15f67ede","goccia.js":"ee700439","sapere.js":"83719998","ciao.css":"2379bf3d","ciao.js":"486e2c4d"},DATI={},con=f=>f+"?v="+(IMP[f]||VER),dati=n=>DATI[n]||((DATI[n]=fetch(con(n+".json")).then(r=>{if(!r.ok)throw Error(n);return r.json()})).catch(()=>{}),DATI[n]);"catalogo banner under25 nuove nascite indietano trap napoli".split(" ").forEach(dati)</script>
-<link rel="stylesheet" href="stile.css?v=4c0f8bb7">
+const VER="422",IMP={"banner.json":"37517e5f","catalogo.json":"ad7bbddd","concerti.json":"9b4b7b4e","contest.json":"d2f6fcda","curiosity.json":"3275465c","indietano.json":"47908a3f","magazine.json":"3a56a3a9","merch.json":"69645ed5","napoli.json":"cf6210a4","nascite.json":"0fe7b821","nere.json":"f2f74a41","oro.json":"92f00ef1","punk.json":"0049037d","registi.json":"f56630d1","shop.json":"3b07f7d9","trap.json":"2131715a","under25.json":"7907d9e7","inchiostro.js":"51f3db81","inviato.js":"62df934c","droppina.css":"589eb2e7","droppina.js":"60070395","goccia.css":"15f67ede","goccia.js":"24c74c0c","sapere.js":"6138442b","ciao.css":"2379bf3d","ciao.js":"486e2c4d"},DATI={},con=f=>f+"?v="+(IMP[f]||VER),dati=n=>DATI[n]||((DATI[n]=fetch(con(n+".json")).then(r=>{if(!r.ok)throw Error(n);return r.json()})).catch(()=>{}),DATI[n]);"catalogo banner under25 nascite indietano trap napoli".split(" ").forEach(dati)</script>
+<link rel="stylesheet" href="stile.css?v=38001879">
 <link rel="stylesheet" href="intro.css?v=86a7ca7d">
-<link rel="stylesheet" href="sistema.css?v=39ac5a25">
+<link rel="stylesheet" href="sistema.css?v=8e0d704e">
 </head>
 <body>
 <script src="intro.js?v=69e67679"></script>
@@ -49,7 +49,6 @@ const VER="419",IMP={"banner.json":"37517e5f","catalogo.json":"ad7bbddd","concer
  <div class="mo" id="con" hidden></div>
  <div class="mo" id="vos" hidden></div>
  <div class="t10" id="u25" hidden></div>
- <div class="t10" id="nuo" hidden></div>
  <section class="trz" id="trz" aria-label="Trap Zone" hidden><div class="rowh"><h2>Trap Zone</h2><a class="seeall" href="#s-trap">Vedi tutto ›</a></div>
  <a class="droptr" href="#trap"><div class="dgi" id="dgr" aria-hidden="true"></div><span class="orb"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1.8c3.6 4.6 7.4 8.6 7.4 13a7.4 7.4 0 0 1-14.8 0c0-4.4 3.8-8.4 7.4-13z" fill="currentColor"/><path d="M9.900 10.800h4.200l2.100 2.700-4.200 5.300-4.200-5.300z" fill="#fff"/><path d="M7.800 13.500h8.400M10.500 13.500l1.500 5M13.500 13.500l-1.500 5" fill="none" stroke="#0c0d10" stroke-width=".7"/></svg></span><b>TRAP DROP</b></a>
  <div id="nov-trap" hidden></div>
@@ -196,7 +195,6 @@ const VER="419",IMP={"banner.json":"37517e5f","catalogo.json":"ad7bbddd","concer
  <a class="btn full" id="spc">Scrivici</a><p style="text-align:center;margin:10px 0 0;user-select:all;-webkit-user-select:all">drp.italia.app@gmail.com</p></div></div>
 <div id="spg" class="mvp shop" aria-label="DRP Shop"><div class="mvtop"><a href="#home" class="hbtn">← Home</a><h1>DRP Shop</h1></div><div class="mvhero" id="spghero"></div><div class="mvf"><div class="yrs" id="spgf"></div></div><div id="spgrows"></div></div>
 <div id="mep" class="mvp" aria-label="Merch"><div class="mvtop"><a href="#home" class="hbtn">← Home</a><h1>Merch</h1></div><div id="megrid"></div></div>
-<div id="nup" class="mvp" aria-label="Nuove proposte"><div class="mvtop"><a href="#home" class="hbtn">← Home</a><h1>Nuove proposte</h1></div><div class="mvgrid" id="nugrid"></div></div>
 <div id="t5p" class="mvp" aria-label="Top 50 dell'anno"><div class="mvtop"><a href="#home" class="hbtn">← Home</a><h1 class="lu">Top 50 dell'anno</h1></div><div class="mvgrid t5g" id="t5grid"></div></div>
 <div id="u3p" class="mvp" aria-label="Under 25"><div class="mvtop"><a href="#home" class="hbtn">← Home</a><h1>Under 25</h1></div><div class="mvgrid" id="u3grid"></div></div>
 <div id="mdp" class="mvp" aria-label="Archivio drop"><div class="mvtop"><a href="#diary" class="hbtn">← Diary</a><h1>Archivio drop</h1></div><div class="mvgrid" id="mdgrid"></div></div>
@@ -223,7 +221,7 @@ const VER="419",IMP={"banner.json":"37517e5f","catalogo.json":"ad7bbddd","concer
 
 <script src="gusti.js?v=c6314d00"></script>
 <script src="affinita.js?v=66b8add3"></script>
-<script src="app.js?v=872b525e"></script>
+<script src="app.js?v=0157e1c7"></script>
 <script src="commenti.js?v=d7935bf4"></script>
 <script type="module" src="account.js?v=66433c59"></script>
 </body>

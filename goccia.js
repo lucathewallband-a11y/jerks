@@ -922,7 +922,7 @@
     [/\bcontest\b|give ?away|concors[oi]\b|\bin palio\b|estrazion/, () => vai("#contest"), "Quello che c'è in palio sta qui. Dura venti giorni, poi si chiude."],
     [/magazine|recension|articol|archivio storico|critica/, () => vai("#magazine"), "Drop Magazine: chi manca da troppo e chi ha lasciato il segno."],
     [/under ?(25|venticinque)|sotto i (25|venticinque)/, () => vai("#under25"), "Sotto i venticinque e già certificati."],
-    [/nuove proposte|emergent|sconosciut|esordient/, () => vai("#nuove"), "Oggi non li conosce nessuno. Ricordati che li hai visti qui."],
+    [/nuove proposte|emergent|sconosciut|esordient/, () => vai("#under25"), "Giovani e già certificati. Parti da qui."],
     [
       /\b(uscit[aeio]|uscite|esce|escono|novita|droppat[aeio]?)\b.*\b(oggi|ieri|stanotte)\b|\boggi\b.*\b(uscit[aeio]|esce|novita)\b|\b(uscit[aeio]|esce|escono|novita)\b.*\bsettimana\b|\bsettimana\b.*\b(uscit[aeio]|esce|novita)\b|36 ore|ultime ore|ultimi (7|sette) giorni/,
       () => vai("#s-settimana"),
@@ -2125,7 +2125,7 @@
     if (
       sa &&
       sa.s >= (sa.n < 2 ? 0.95 : domanda ? 0.66 : 0.74) &&
-      !/^(fai schifo|che fai|che musica c e|chi e il piu forte|pop punk|nuove proposte|come funziona (l app|drp))$/.test(n) &&
+      !/^(fai schifo|che fai|che musica c e|chi e il piu forte|pop punk|come funziona (l app|drp))$/.test(n) &&
       (domanda || sa.s >= 0.95 || !POSTI.some(([r]) => r.test(n)))
     ) return con(sapere(sa.v));
     if (/^(vattene|vai via|sparisci|nasconditi|sciò|scio|basta|chiudi|levati|togliti|lasciami)/.test(n))
