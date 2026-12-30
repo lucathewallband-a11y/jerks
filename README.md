@@ -1,6 +1,6 @@
 # DRP
 
-La musica italiana degli ultimi 365 giorni. Dopo un anno, scade.
+La musica italiana nuova. Ogni pezzo ha il suo tempo, poi scade.
 App web (si installa dalla schermata Home), online su https://lucathewallband-a11y.github.io/jerks/
 
 HTML, CSS e JavaScript senza framework e senza build: quello che c'è su `main` è quello che va online, con GitHub Pages. Non c'è un server nostro da tenere acceso.
@@ -82,18 +82,20 @@ I pesi sono tutti in cima a [`gusti.js`](gusti.js), in `PESI`. L'ispirazione è 
 | `app.js`, `stile.css` | L'app: Home, DROP, ricerca, Diary, player. Qui stanno gli artisti esclusi (`MAI`, `VIA`) |
 | `sistema.css` | Il sistema grafico comune: misure, titoli, schede, tasti, finestra del video, barra laterale sul computer. Si carica dopo `stile.css` |
 | `tasti.js` | I tasti DROP di vernice viva e lo scoppio che apre il DROP. Senza webgl2 restano quelli disegnati in sistema.css |
+| `metallo.css`, `metallo.js` | La grafica di metallo (sfumature, cromo, fondo che cambia colore scorrendo). Per ora solo nell'account del fondatore (`metalloSi` in app.js). Toglierla = non chiamarla: il resto non cambia |
 | `tasti/` | Le gocce lucide dei tasti DROP, una per colore. Stile comune in fondo a `sistema.css` |
 | `grana.png` | Grana finissima sopra alle luci sfumate (sistema.css), evita le righe nelle sfumature scure |
 | `nere.json` | Quanto ingrandire le copertine con le bande nere (lo fa `aggiorna/nere.py`) |
 | `regole.html` | "La Bibbia di DRP": tutte le regole per chi la usa. Se cambia una regola nel codice (carte, livelli, limiti) va cambiata anche lì |
 | `gusti.js` | L'algoritmo del DROP: solo calcoli, senza pagina né rete |
 | `affinita.js` | Quanto si somigliano i gusti di due utenti, da 0 a 100: artisti preferiti, generi, drop della settimana. Solo calcoli, pesi in cima. La lista "Chi ti somiglia" la legge `account.js` |
-| `pulito.js` | Schizzo, il guardiano: le frasi vietate (bestemmie, fascismo, razzismo). Livello 2 = autoban, 1 = non parte e basta. Una frase va al livello 2 solo se non ha usi innocenti. Gli autoban li scrive `account.js`, li fanno valere le regole Firestore (`libero`) |
+| `pulito.js` | Schizzo, il guardiano: le frasi vietate divise per motivo, e i trucchi per scriverle di nascosto (numeri, spazi, altri alfabeti, al contrario). Livello 2 = autoban, 1 = non parte e basta. Una frase va al livello 2 solo se non ha usi innocenti. Gli autoban li scrive `account.js`, li fanno valere le regole Firestore (`libero`) |
 | `prove/` | Prove automatiche: `node --test prove/*.test.js` |
 | `account.js` | Tutto quello che parla con Firebase: accesso, preferiti, profili, amici, avvisi |
 | `commenti.js` | I commenti: sotto ai video, nel DROP, in Curiosity, nel Magazine, sulle recensioni, e l'attività nel Diary. I dati li prende da `account.js` (`zapCm`). Nel DROP il foglio sta sotto al video, mai sopra: lo vieta YouTube |
 | `intro.js`, `intro.css` | L'animazione di apertura |
 | `ciao.js`, `ciao.css` | La sigla di chiusura: "Chiudi app", le due goccine appese in Home tra Punk e Lava |
+| `schizzo.js` | La faccia di Schizzo infuriato, a tutto schermo. La carica `app.js` (`zapFuria`) solo alla prima frase da ban; senza, resta il foglio semplice |
 | `goccia.js`, `goccia.css` | Droppino, l'assistente |
 | `droppina.js`, `droppina.css` | Droppina, l'assistente di DROP CURIOSITY. Risponde solo con le clip di `curiosity.json`: non afferma niente di suo sugli artisti. Dalla Home entra con la scena di liquido (`goccia-liquido.js`, `TUFFO`) che si apre su DROP CURIOSITY, poi le sue gocce spiegano audio, scorri e Droppa |
 | `inviato.js` | La conferma dipinta di ogni invio (commento, recensione, carta donata...). La chiama `account.js` con `inviato("...")` solo dopo il sì di Firestore. Mai sopra a un player |
