@@ -2385,7 +2385,7 @@ body.zapping .wrap svg * {
   gap: 4px 18px;
   align-items: center;
 }
-/* Le due mascotte (Luca, 30 dic 2026: "senza il contorno, pulsanti parte dell'app, non una casella"): escono dal nero della Home, ognuna con la sua luce dietro. Verde = musica (Droppino), giallo = fatti (Droppina); i nomi li dicono loro quando si toccano. La scritta e il tasto di #gcon li cambia goccia.js.
+/* Le due mascotte (Luca, 30 dic 2026: "senza il contorno, pulsanti parte dell'app, non una casella"): escono dal nero della Home, ognuna con la sua luce dietro. Verde = musica (Droppino), giallo = fatti (Droppina); niente nomi né scritte, solo loro due (Luca: "i nomi teniamoli per noi"). Il tasto di #gcon quando è acceso lo cambia goccia.js.
    Arrivano dall'intro e restano qui a pulsare piano, un battito lui e uno lei: solo quando si vedono (.vivi la mette app.js) */
 .masc {
   margin: 0 0 32px;
@@ -2394,16 +2394,18 @@ body.zapping .wrap svg * {
   margin: 0;
 }
 .masc > div {
-  --h: clamp(150px, 47vw, 250px);
+  --h: clamp(92px, 26vw, 116px); /* piccoli (Luca: "troppo grossi, enormi") */
   display: flex;
-  max-width: 720px;
+  gap: 14px;
+  margin-left: -6px;
 }
 .gcon {
   --l: #21e27c;
   --q: 0s;
   position: relative;
-  flex: 1;
-  padding: 14px 0 6px;
+  flex: none;
+  width: calc(var(--h) * 1.04);
+  padding: 10px 0 0;
   border: 0;
   isolation: isolate;
   font: inherit;
@@ -2441,30 +2443,6 @@ body.zapping .wrap svg * {
   transform-origin: 50% 60%;
   -webkit-mask: linear-gradient(#000 70%, #0000 97%);
   mask: linear-gradient(#000 70%, #0000 97%);
-}
-.gn-t {
-  position: relative;
-  display: block;
-  margin-top: calc(var(--h) * -0.1);
-  text-align: center;
-}
-.gn-t strong {
-  font-weight: 900;
-  font-stretch: 62%;
-  font-size: calc(var(--h) * 0.2);
-  line-height: 1;
-  text-transform: uppercase;
-  letter-spacing: -0.01em;
-}
-.gn-t strong::after {
-  content: "";
-  display: inline-block;
-  width: 0.24em;
-  height: 0.24em;
-  margin: 0 -0.1em 0.17em 0.24em;
-  border: solid var(--l);
-  border-width: 0.1em 0.1em 0 0;
-  rotate: 45deg;
 }
 .gn-f img,
 .gn-f svg {
@@ -2544,7 +2522,7 @@ body.zapping .wrap svg * {
   position: absolute;
   left: 0;
   right: 0;
-  top: calc(var(--h) * 0.5);
+  top: calc(var(--h) * 0.52);
   display: block;
   text-align: center;
   font-weight: 750;
