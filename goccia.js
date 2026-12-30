@@ -266,17 +266,18 @@
       liq.giro++;
       liq.c.remove();
     }
-    /* stesso carattere in tutte: lo decide la parola più lunga */ c.style.setProperty("--n", Math.max(9, ...(r.b || []).flatMap(([t]) => t.split(" ").map(w => w.length))));
     (r.b || []).forEach(([t, a]) => {
       const b = document.createElement("button");
       b.type = "button";
-      b.innerHTML = OPZ(c.children.length) + `<span>${esc(t)}</span>`;
+      b.innerHTML = OPZ(c.children.length) + `<span aria-hidden="true">${dipinta(t)}</span>`;
+      b.setAttribute("aria-label", t);
       b.addEventListener("click", () => {
         scoppia(b);
         typeof a === "function" ? a() : chiedi(a, 1);
       });
       c.appendChild(b);
     });
+    misura(c);
     posto();
     if (!r.serio) sgorga();
     umore(r.u || "", r.u === "felice" ? 2600 : 0);
@@ -287,6 +288,45 @@
       }, r.tac);
   };
   /* le opzioni sono schizzi del suo colore (Luca, 30 dic 2026: "invece dell'interfaccia in quadrati, a gocce"; poi "schizzo più che goccia, stile nostro"): escono da lui e, toccate, scoppiano */
+  /* ...e la scritta è dipinta a pennello (Luca, 30 dic 2026): ogni riga riempie la macchia, ogni lettera sta un po' storta per conto suo, sempre allo stesso modo */
+  const dipinta = t => {
+    let k = t.length;
+    return t
+      .split(" ")
+      .reduce((L, p) => {
+        const u = L[L.length - 1];
+        if (u && (u + p).length < 9 && (u.length < 4 || p.length < 4)) L[L.length - 1] = u + " " + p;
+        else L.push(p);
+        return L;
+      }, [])
+      .map(
+        x =>
+          `<i>${[...x]
+            .map(l => {
+              const h = Math.sin(++k * 12.9898) * 43758.5;
+              return l === " " ? `<b>&nbsp;</b>` : `<b style="transform:translateY(${(Math.sin(k * 2.1) * 4).toFixed(1)}%) rotate(${((h - Math.floor(h)) * 14 - 7).toFixed(1)}deg)">${esc(l)}</b>`;
+            })
+            .join("")}</i>`
+      )
+      .join(" ");
+  };
+  /* le righe corte vengono grandi, quelle lunghe si allungano in alto; tutte insieme stanno nel cuore della macchia */
+  const penna = document.createElement("canvas").getContext("2d");
+  const misura = c => {
+    if (!penna) return;
+    c.querySelectorAll("span").forEach(s => {
+      penna.font = '100px "DRP Vernice", Archivo, sans-serif';
+      const I = [...s.querySelectorAll("i")],
+        F = I.map(i => /* una riga sola sta nel punto più largo */ Math.min(24, (I.length > 1 ? 5900 : 7000) / Math.max(1, penna.measureText(i.textContent).width))),
+        A = F.map(f => Math.min(1.5, Math.max(1, 21 / f))),
+        k = Math.min(1, 49 / F.reduce((t, f, i) => t + f * A[i] * 0.86, 0));
+      I.forEach((i, n) => {
+        i.style.cssText = `font-size:${(F[n] * k).toFixed(1)}cqw;height:${(A[n] * 0.86).toFixed(2)}em`;
+        i.style.setProperty("--a", A[n].toFixed(2));
+      });
+    });
+  };
+  document.fonts && document.fonts.load('20px "DRP Vernice"').then(() => q("#gcc") && misura(q("#gcc")), () => {});
   const OPZ = n => {
     let p = "";
     for (let i = 0; i < 11; i++) {
@@ -422,7 +462,7 @@ float a=smoothstep(1.,-.6,d);gl_FragColor=vec4(min(c,1.)*a,a);}`;
         const r = o.b.getBoundingClientRect(),
           tx = r.left + r.width / 2,
           ty = r.top + r.height / 2,
-          R = r.width * 0.355,
+          R = r.width * 0.385,
           via = T > 0.1 + o.i * 0.075;
         for (let k = 0; k < N; k++) {
           const dx = o.x - dito.x,
@@ -450,6 +490,7 @@ float a=smoothstep(1.,-.6,d);gl_FragColor=vec4(min(c,1.)*a,a);}`;
         V[o.i * 2 + 1] = o.vy * m;
         o.t.style.transform = `translate(${(o.x - tx).toFixed(1)}px,${(o.y - ty).toFixed(1)}px) scale(${Math.min(1.12, o.r / R).toFixed(3)})`;
         o.t.style.opacity = Math.max(0, Math.min(1, (o.e - 0.4) * 2.5));
+        /* la vernice la spinge: si allarga e trema con la macchia */ o.t.style.transform = `scale(${Math.max(0.3, Math.min(1.06, o.e)).toFixed(3)})`;
       });
       /* goccioline che salgono da lui, si attaccano e si staccano */
       for (let i = 0; i < 5; i++) {
