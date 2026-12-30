@@ -7467,14 +7467,41 @@ nav.tab a[href="#diary"] {
   --n2: #ffc814;
 }
 .k-fus {
-  --tx: #fff;
-  --et: #f0d8ff;
-  --lu: 190, 140, 255;
+  --tx: #23262d;
+  --et: #5b616d;
+  --lu: 232, 236, 243;
+  --n1: #4a4f5a;
+  --n2: #0f1115;
 }
 .dc > * {
   position: absolute;
 }
-/* Fusione: due metà, ognuna col suo materiale */
+/* Fusione: bianca, coi due artisti in bianco e nero ai lati del filo d'argento */
+.k-fus .m .r img,
+.k-fus .m .r2 img {
+  filter: grayscale(1) contrast(1.02);
+}
+.dc.k-fus .t::before {
+  background: radial-gradient(48% 52% at 52% 60%, rgba(60, 68, 84, 0.5), rgba(60, 68, 84, 0.2) 55%, transparent);
+  transform: none;
+}
+.dc.k-fus .n {
+  filter: drop-shadow(0 0.4cqw 0 rgba(255, 255, 255, 0.9));
+}
+.dc.k-fus .r2:not(.go)::after {
+  background: linear-gradient(200deg, rgba(255, 255, 255, 0.3), transparent 40%);
+}
+.dc.k-fus.co {
+  --tx: #dde2ea;
+  --et: #b9c0cc;
+  --n1: #f6f8fb;
+  --n2: #aeb5c1;
+}
+.dc.k-fus.co .n {
+  opacity: 0.85;
+  filter: drop-shadow(0 0.4cqw 0 rgba(0, 0, 0, 0.7));
+}
+/* la maschera della metà destra vale solo per la persona */
 .dc .m {
   inset: 0;
 }
@@ -7487,7 +7514,7 @@ nav.tab a[href="#diary"] {
 }
 .dc .m .t > * {
   transform: translateX(var(--fx)) scale(0.88);
-  transform-origin: 50% 88cqw;
+  transform-origin: 50% var(--fy);
 }
 .dc .ma {
   --fx: -21cqw;
@@ -7498,9 +7525,13 @@ nav.tab a[href="#diary"] {
 .dc .m .r2 > div {
   width: 56cqw;
 }
-.dc .m[style] .r2 img {
+.dc .fz .r2 img {
   transform: scale(2);
   transform-origin: var(--fz);
+}
+.dc .ma.ff {
+  -webkit-mask: url(oro/d/fus-metas.webp) 0 0/100% 100%;
+  mask: url(oro/d/fus-metas.webp) 0 0/100% 100%;
 }
 .dc .mb .r2 > div {
   left: 41cqw;
@@ -11105,13 +11136,13 @@ b.von {
   margin-top: 16px;
 }
 .fuh {
-  color: #d9a8ff;
+  color: #e8ecf4;
 }
 .fup {
   position: relative;
 }
 .fup .dc.co :is(.f, .d) {
-  filter: grayscale(0.2) brightness(0.7);
+  filter: brightness(0.5);
 }
 .fup > button {
   position: absolute;
@@ -11123,16 +11154,16 @@ b.von {
   padding: 0 18px;
   border: 0;
   border-radius: 999px;
-  color: #160a20;
+  color: #14161b;
   font: 850 17px/1 Archivo, system-ui, sans-serif;
-  background: linear-gradient(100deg, #ff8fc8, #ffd08f 28%, #9df0e4 52%, #9db8ff 74%, #dba9ff) 0 0/220% 100%;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.7), inset 0 -3px 6px rgba(60, 0, 90, 0.3), 0 4px 18px rgba(200, 130, 255, 0.55);
+  background: linear-gradient(100deg, #fff, #d9dee8 28%, #fff 46%, #e9e2f2 62%, #cfd6e2 80%, #fff) 0 0/220% 100%;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.7), inset 0 -3px 6px rgba(40, 50, 80, 0.3), 0 4px 18px rgba(225, 235, 255, 0.4);
   animation: fub 3.2s ease-in-out infinite alternate;
 }
 @keyframes fub {
   to {
     background-position: 100% 0;
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.7), inset 0 -3px 6px rgba(60, 0, 90, 0.3), 0 4px 30px rgba(120, 220, 255, 0.75);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.7), inset 0 -3px 6px rgba(40, 50, 80, 0.3), 0 4px 30px rgba(235, 242, 255, 0.7);
   }
 }
 #fus {
@@ -11171,164 +11202,84 @@ b.von {
   bottom: calc(26px + env(safe-area-inset-bottom, 0px));
   transform: translateX(-50%);
 }
-#fus i {
-  width: var(--g);
-  height: var(--g);
-  border-radius: 50% 50% 50% 8%;
-  background: linear-gradient(135deg, #fff, #ff8fd0 35%, #7fd9ff 70%, #7a3dff);
-  opacity: 0;
-}
-#fus .la {
-  width: 60vmin;
-  height: 60vmin;
-  margin: -30vmin;
-  border-radius: 50%;
-  background: radial-gradient(closest-side, #fff 18%, #ffd9f4 34%, #a9d8ff 58%, rgba(170, 110, 255, 0));
-  opacity: 0;
-  z-index: 2;
+#fus canvas {
+  inset: 0;
+  width: 100%;
+  height: 100%;
   pointer-events: none;
 }
-#fus.va .al {
-  animation: fual 1.5s 0.9s ease-out both;
+#fus.qui .cu {
+  display: none;
 }
-#fus.va .cu.a {
-  animation: fua 1.2s cubic-bezier(0.6, 0, 0.8, 0.3) both;
+#fus .al {
+  background: radial-gradient(closest-side, rgba(225, 232, 245, 0.3), rgba(130, 145, 175, 0.12) 38%, transparent 66%);
+}
+#fus.va .al {
+  animation: fun 1.2s 2.3s ease-out both;
+}
+/* le due carte arrivano, si annusano, tremano mentre si sciolgono */
+#fus.va .cu {
+  animation: fua 1.7s linear both;
+  --k: -1;
 }
 #fus.va .cu.b {
-  animation: fub2 1.2s cubic-bezier(0.6, 0, 0.8, 0.3) both;
+  --k: 1;
 }
-#fus.va .la {
-  animation: fula 0.7s 1.08s ease-out both;
-}
-#fus.va i {
-  animation: fui 1.1s 1.16s cubic-bezier(0.1, 0.7, 0.3, 1) both;
-}
+/* sotto alla vernice bianca la carta c'è già: compare quando la vernice scola via */
 #fus.va .ca {
-  animation: fuc 0.9s 1.18s cubic-bezier(0.2, 1.3, 0.4, 1) both;
+  animation: fuc 0.01s 3.42s linear both;
 }
-/* le due metà si incastrano, poi il metallo cola dalla goccia in alto */
-#fus.va .m {
-  --da: -26cqw;
-  clip-path: inset(6cqw 3.4cqw 1.6cqw round 7.6cqw);
-}
-#fus.va .mb {
-  --da: 26cqw;
-}
-#fus.va .m > * {
-  animation: fum 0.7s 1.2s cubic-bezier(0.3, 0, 0.1, 1) both;
-}
-#fus.va .m + .d {
-  animation: fus 1.05s 1.6s cubic-bezier(0.5, 0, 0.3, 1) both;
-}
-#fus.va .k-fus :is(.n, .p, .v) {
-  animation: fun 0.5s 2.35s ease-out both;
+#fus.va .k-fus .l::before {
+  animation-delay: 1.6s;
 }
 #fus.va .btn {
-  animation: fun 0.4s 2.9s ease-out both;
-}
-@keyframes fual {
-  0% {
-    opacity: 0;
-  }
+  animation: fun 0.4s 4.7s ease-out both;
 }
 @keyframes fua {
   0% {
     opacity: 0;
-    transform: translateX(-60vw) rotate(-16deg) scale(0.72);
+    transform: translateX(calc(var(--k) * 75vw)) rotate(calc(var(--k) * 22deg)) scale(0.6);
+    animation-timing-function: cubic-bezier(0.1, 0.8, 0.3, 1);
   }
-  45% {
+  8% {
     opacity: 1;
-    transform: translateX(-27vmin) rotate(-7deg) scale(0.72);
   }
-  60% {
+  46%,
+  58% {
     opacity: 1;
-    transform: translateX(-31vmin) rotate(-10deg) scale(0.72);
+    transform: translateX(calc(var(--k) * var(--dx))) rotate(calc(var(--k) * 6deg)) scale(0.6);
   }
-  98% {
+  99% {
     opacity: 1;
+    transform: translateX(calc(var(--k) * var(--dx))) rotate(calc(var(--k) * 6deg)) scale(0.6);
   }
   100% {
     opacity: 0;
-    transform: translateX(0) rotate(3deg) scale(0.86);
-  }
-}
-@keyframes fub2 {
-  0% {
-    opacity: 0;
-    transform: translateX(60vw) rotate(16deg) scale(0.72);
-  }
-  45% {
-    opacity: 1;
-    transform: translateX(27vmin) rotate(7deg) scale(0.72);
-  }
-  60% {
-    opacity: 1;
-    transform: translateX(31vmin) rotate(10deg) scale(0.72);
-  }
-  98% {
-    opacity: 1;
-  }
-  100% {
-    opacity: 0;
-    transform: translateX(0) rotate(-3deg) scale(0.86);
-  }
-}
-@keyframes fula {
-  0% {
-    opacity: 0;
-    transform: scale(0.2);
-  }
-  20% {
-    opacity: 1;
-    transform: scale(1.7);
-  }
-  100% {
-    opacity: 0;
-    transform: scale(2.6);
-  }
-}
-@keyframes fui {
-  0% {
-    opacity: 0;
-    transform: rotate(var(--a)) translateX(0);
-  }
-  1% {
-    opacity: 1;
-    transform: rotate(var(--a)) translateX(0);
-  }
-  70% {
-    opacity: 1;
-  }
-  100% {
-    opacity: 0;
-    transform: rotate(var(--a)) translateX(var(--q)) scale(0.5);
+    transform: translateX(calc(var(--k) * var(--dx))) rotate(calc(var(--k) * 6deg)) scale(0.6);
   }
 }
 @keyframes fuc {
   0% {
-    opacity: 0;
-    transform: scale(0.7);
-  }
-  30% {
-    opacity: 1;
-  }
-}
-@keyframes fum {
-  0% {
-    transform: translateX(var(--da));
-  }
-}
-@keyframes fus {
-  0% {
-    clip-path: inset(0 0 100% 0);
-  }
-  100% {
-    clip-path: inset(0);
+    visibility: hidden;
   }
 }
 @keyframes fun {
   0% {
     opacity: 0;
+  }
+}
+/* senza la scheda grafica: si sovrappongono e la bianca esce dalla luce */
+#fus.sem .ca {
+  animation: fusm 0.9s 1.6s cubic-bezier(0.2, 1.2, 0.4, 1) both;
+}
+#fus.sem .btn {
+  animation-delay: 2.6s;
+}
+@keyframes fusm {
+  0% {
+    opacity: 0;
+    transform: scale(0.7);
+    filter: brightness(3);
   }
 }
 @media (prefers-reduced-motion: reduce) {

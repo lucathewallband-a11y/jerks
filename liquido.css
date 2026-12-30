@@ -1,0 +1,91 @@
+/* La stessa vernice dell'intro in tutta l'app (Luca, 30 dic 2026: "tutte le grafiche dinamiche devono essere rispetto alla qualità che abbiamo mantenuto nell'intro"). Le superfici le disegna liquido.js; qui solo il posto. Vale con .liquido su <html> (la mette liquido.js, se la scheda grafica c'è). */
+.lq {
+  position: absolute;
+  max-width: none;
+  pointer-events: none;
+}
+#fl {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.liquido #mtl i {
+  display: none; /* il colore ora è nel metallo liquido */
+}
+.mvp > #fl {
+  z-index: -1;
+}
+/* carte di Drop Magazine: una colata del loro colore, la foto stampata nel buco */
+.liquido .mgr {
+  padding-bottom: 26px;
+  margin-bottom: -26px;
+}
+.mgc.lqs {
+  isolation: isolate;
+  overflow: visible;
+  background: none;
+  box-shadow: none;
+}
+.mgc.lqs > .lq {
+  z-index: -1;
+}
+.mgc.lqs .mgi img {
+  animation: lqr 11s ease-in-out infinite alternate;
+}
+@keyframes lqr {
+  to {
+    scale: 1.09;
+  }
+}
+/* artisti più droppati: vernice scura dietro alla persona, il numero ci affiora */
+.adr.lqs .ai > .lq {
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.adr.lqn .no2 {
+  visibility: hidden;
+}
+.adr.lqs:not(.lq3) .ai {
+  background: none;
+}
+.vov.lqs,
+.rf > span.lqs {
+  isolation: isolate;
+  overflow: hidden;
+  background: none !important;
+}
+.vov.lqs,
+.rf > span.lqs {
+  position: relative;
+}
+:is(.vov, .rf > span).lqs > .lq {
+  z-index: -1;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+/* finestra del video: la luce della copertina, dietro a tutto, si sposta piano. Il player non lo tocca niente */
+.liquido #maura canvas {
+  animation: lqa 17s ease-in-out infinite alternate;
+}
+@keyframes lqa {
+  from {
+    transform: scale(1.12) translate(-2.5%, -1.5%);
+  }
+  to {
+    transform: scale(1.3) translate(4%, 3%) rotate(3deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mgc.lqs .mgi img,
+  .liquido #maura canvas {
+    animation: none;
+  }
+}
+.adr.lqs:not(.lq3) .kfo:not(.ksu),
+.adr.lqs:not(.lq3) .kti {
+  display: none;
+}

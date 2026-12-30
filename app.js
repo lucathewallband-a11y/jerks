@@ -4611,8 +4611,25 @@
   {
     const s = document.createElement("script");
     s.src = con("tasti.js");
+    s.async = false;
     document.body.appendChild(s);
   }
+  /* tutto il resto della stessa vernice dell'intro (liquido.js): IN PROVA, per ora solo Luca (account.js chiama liquidoSi). Dopo il suo sì: chiamarla qui per tutti */
+  window.liquidoSi = () => {
+    window.liquidoSi = () => {};
+    try {
+      localStorage.setItem("jerks-liquido", "1");
+    } catch (_) {}
+    const l = document.createElement("link");
+    l.rel = "stylesheet";
+    l.href = con("liquido.css");
+    document.head.appendChild(l);
+    const s = document.createElement("script");
+    s.src = con("liquido.js");
+    s.async = false; // dopo tasti.js
+    document.body.appendChild(s);
+  };
+  if (localStorage.getItem("jerks-liquido")) window.liquidoSi();
   $("zout").addEventListener("click", () => {
     location.hash = outTo;
   });
@@ -5046,7 +5063,7 @@
     if (preso) return;
     preso = 1;
     for (const k in KN) for (const p of ["cornice", "fondo"]) new Image().src = `oro/d/${k}-${p}.webp`;
-    for (const p of ["cornice", "seme", "meta"]) new Image().src = `oro/d/fus-${p}.webp`;
+    for (const p of ["fondo", "cornice", "seme", "meta"]) new Image().src = `oro/d/fus-${p}.webp`;
   };
   addEventListener("load", () => setTimeout(() => (navigator.connection || {}).saveData || (window.requestIdleCallback || setTimeout)(precarte), 5000));
   const cartaH = (k, a, x = {}) => {
@@ -5054,16 +5071,17 @@
       z = n < 8 ? 15.5 : (n > 14 ? 124 : n > 9 ? 120 : 117) / n;
     return `<div class="dc k-${k}${x.co ? " co" : ""}${x.sg ? " sg" : ""}" style="--z:${z.toFixed(1)}cqw;--s:${n > 10 ? 78 : 92}%;--d:${-(x.i || 0) * 1.3}s"><img class="f" alt="" fetchpriority="high" loading="lazy" src="oro/d/${k}-fondo.webp">${cartaF(a, x.co || x.sg)}<img class="d" alt="" fetchpriority="high" loading="lazy" src="oro/d/${k}-cornice.webp"><div class="h"></div><div class="n">${esc(a)}</div>${x.q ? `<div class="q">${x.q.map(([b, i]) => `<span><b>${b}</b><i>${i}</i></span>`).join("")}</div>` : ""}${x.p ? `<div class="p">${x.p}</div>` : ""}<div class="v">${KN[k]}</div><div class="l"></div></div>`;
   };
-  /* CARTE FUSIONE: due artisti, una carta. Ogni metà tiene il materiale del suo artista, in mezzo li salda un filo di metallo che cambia colore. Vale per ogni coppia: nessuna immagine da rifare */
+  /* CARTE FUSIONE (Luca, 30 dic 2026: "le classi che si pongono insieme e creano un'altra razza", "bianco, grigio bianco"). I colori delle due carte spariscono: ne nasce una bianca, di perla, coi due in bianco e nero e il filo d'argento che li salda. Vale per ogni coppia: nessuna immagine da rifare */
   const FZ = { Juli: "82% 0" }, // foto intera con la persona piccola: da dove si ingrandisce
     fusH = (a, b, t, i = 0, co) => {
     const z = n => (n.length < 8 ? 13 : Math.min(13, (n.length > 14 ? 124 : 114) / n.length)).toFixed(1),
       m = (x, c) => {
-        const k = kDi(x);
-        return `<div class="m ${c} k-${k}"${FZ[x] ? ` style="--fz:${FZ[x]}"` : ""}><img class="f" alt="" loading="lazy" src="oro/d/${k}-fondo.webp">${cartaF(x, co)}</div>`;
+        const A = CA[x] || [];
+        /* foto intera: si ferma al filo; testa tagliata in alto: resta attaccata al bordo */
+        return `<div class="m ${c}${A.length < 4 ? " ff" : ""}${FZ[x] ? " fz" : ""}" style="--fz:${FZ[x] || 0};--fy:${A[11] ? (A[8] * 100).toFixed(1) + "%" : "88cqw"}">${cartaF(x, co)}</div>`;
       },
-      n = (x, c) => `<div class="n ${c} k-${kDi(x)}" style="--z:${z(x)}cqw;--s:${x.length > 10 ? 78 : 92}%">${esc(x)}</div>`;
-    return `<div class="dc k-fus${co ? " co" : ""}" style="--d:${-i * 1.3}s">${m(a, "ma")}${m(b, "mb")}<img class="d" alt="" loading="lazy" src="oro/d/fus-seme.webp"><img class="d" alt="" loading="lazy" src="oro/d/fus-cornice.webp"><div class="h"></div>${n(a, "na")}${n(b, "nb")}<div class="p">${esc(t)}</div><div class="v">FUSIONE</div><div class="l"></div></div>`;
+      n = (x, c) => `<div class="n ${c}" style="--z:${z(x)}cqw;--s:${x.length > 10 ? 78 : 92}%">${esc(x)}</div>`;
+    return `<div class="dc k-fus${co ? " co" : ""}" style="--d:${-i * 1.3}s"><img class="f" alt="" loading="lazy" src="oro/d/fus-fondo.webp">${m(a, "ma")}${m(b, "mb")}<img class="d s" alt="" loading="lazy" src="oro/d/fus-seme.webp"><img class="d" alt="" loading="lazy" src="oro/d/fus-cornice.webp"><div class="h"></div>${n(a, "na")}${n(b, "nb")}<div class="p">${esc(t)}</div><div class="v">FUSIONE</div><div class="l"></div></div>`;
   };
   const numC = c => [
     [oroN(c.mi), "mi piace"],
@@ -5223,16 +5241,29 @@
     );
   };
   const drawFus = () => {
+    fusJs();
     $("orf").innerHTML = fusAlbum(12);
     if ($("gdp2").classList.contains("on")) $("gdf").innerHTML = fusAlbum();
   };
   /* la scena: le due Curiosity si scontrano, i materiali si incastrano, il metallo cola in mezzo e li salda. nuova = 0 mostra solo la carta */
   let fusT = 0,
-    fusDa = null;
+    fusDa = null,
+    fusG = null;
+  const fusJs = () => {
+    if (window.DRPF !== undefined) return;
+    window.DRPF = null;
+    /* dopo tasti.js, da cui prende la vernice */
+    const s = document.createElement("script");
+    s.src = con("fusione.js");
+    const su = n => (window.DRPT ? document.body.appendChild(s) : n && setTimeout(su, 500, n - 1));
+    su(20);
+  };
   const fusVia = () => {
       const o = $("fus");
       if (o.hidden) return;
       clearTimeout(fusT);
+      if (fusG) fusG.via();
+      fusG = null;
       o.hidden = true;
       o.innerHTML = "";
       if (fusDa && fusDa.isConnected) fusDa.focus({ preventScroll: true });
@@ -5243,13 +5274,35 @@
         fermo = matchMedia("(prefers-reduced-motion:reduce)").matches;
       clearTimeout(fusT);
       fusDa = document.activeElement;
-      o.className = nuova && !fermo ? "va" : "qui";
-      o.innerHTML = `<div class="al"></div>${nuova && !fermo ? `<div class="cu a">${cartaH("cur", c.a)}</div><div class="cu b">${cartaH("cur", c.b)}</div>${Array.from({ length: 22 }, (_, k) => `<i style="--a:${(k * 16.4 + Math.random() * 11).toFixed(0)}deg;--q:${(26 + Math.random() * 44).toFixed(0)}vmin;--g:${(5 + Math.random() * 13).toFixed(0)}px"></i>`).join("")}<b class="la"></b>` : ""}<div class="ca">${fusH(c.a, c.b, c.t)}</div><button type="button" class="btn">Chiudi</button>`;
+      const va = nuova && !fermo;
+      o.className = va ? "va" : "qui";
+      /* si sciolgono le due Curiosity che hai: dentro c'è il colore della classe di ognuno */
+      o.innerHTML = `<div class="al"></div>${va ? `<div class="cu a">${cartaH("cur", c.a)}</div><div class="cu b">${cartaH("cur", c.b)}</div>` : ""}<div class="ca">${fusH(c.a, c.b, c.t)}</div>${va ? "<canvas></canvas>" : ""}<button type="button" class="btn">Chiudi</button>`;
       o.hidden = false;
       o.querySelector(".btn").focus({ preventScroll: true });
-      if (nuova) {
-        fusT = setTimeout(() => navigator.vibrate && navigator.vibrate([18, 50, 40]), fermo ? 0 : 1150);
-      }
+      if (nuova) fusT = setTimeout(() => navigator.vibrate && navigator.vibrate([14, 60, 45]), fermo ? 0 : 2400);
+      if (!va) return;
+      const n = o.querySelector(".ca"),
+        l = n.offsetWidth,
+        x = innerWidth / 2,
+        y = innerHeight * 0.46 + l * 0.031, // il centro del rettangolo, senza la goccia in alto
+        m = l * 0.6,
+        dx = Math.min(innerWidth * 0.255, l * 0.42);
+      o.style.setProperty("--dx", dx + "px");
+      fusG =
+        window.DRPF &&
+        DRPF.parti(o.querySelector("canvas"), {
+          a: kDi(c.a),
+          b: kDi(c.b),
+          da: [
+            [x - dx, innerHeight * 0.46 + m * 0.031, m * 0.94, m * 1.41, -6],
+            [x + dx, innerHeight * 0.46 + m * 0.031, m * 0.94, m * 1.41, 6]
+          ],
+          ca: [x, y, l * 0.94, l * 1.41],
+          fine: () => (fusG = null)
+        });
+      if (!fusG) o.classList.add("sem");
+      window.fusProva = fusG;
     };
   addEventListener("hashchange", () => fusVia());
   document.addEventListener("click", e => {
@@ -5264,7 +5317,14 @@
       window.zapDrPush && window.zapDrPush();
       fusApri(c, 1);
     } else if (v) fusApri(fusM[+v.dataset.fuv], 0);
-    else if (e.target.closest("#fus") && !e.target.closest("#fus .ca")) fusVia();
+    else if (e.target.closest("#fus") && (fusG || !e.target.closest("#fus .ca"))) {
+      if (fusG) {
+        fusG.via();
+        fusG = null;
+        clearTimeout(fusT);
+        $("fus").className = "qui";
+      } else fusVia();
+    }
   });
   addEventListener(
     "keydown",
