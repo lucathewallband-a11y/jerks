@@ -178,7 +178,21 @@ img {
   gap: 12px;
   height: 60px;
 }
+/* la scritta è un tasto: si tocca per tutta l'altezza della testata */
+.logo {
+  flex: none;
+  border: 0;
+  background: none;
+  height: 60px;
+  margin-left: -16px;
+  padding: 0 0 0 16px;
+  touch-action: manipulation;
+}
+.logo:active b {
+  transform: scale(0.94);
+}
 .logo b {
+  transition: transform 0.15s;
   display: flex;
   align-items: center;
   line-height: 1;
