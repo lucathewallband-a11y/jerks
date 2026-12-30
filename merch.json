@@ -42,6 +42,24 @@
   "gruppo": "Streetwear"
  },
  {
+  "nome": "Borsa",
+  "stato": "In arrivo",
+  "colore": "#cdd1cb",
+  "img": [
+   "merch/borsa-goccia.webp"
+  ],
+  "gruppo": "Streetwear"
+ },
+ {
+  "nome": "Sporta",
+  "stato": "In arrivo",
+  "colore": "#e4e6e1",
+  "img": [
+   "merch/sporta.webp"
+  ],
+  "gruppo": "Streetwear"
+ },
+ {
   "nome": "Adesivo",
   "stato": "In arrivo",
   "colore": "#cdd1cb",
@@ -87,6 +105,24 @@
   "colore": "#e4e6e1",
   "img": [
    "merch/peluche-zaino.webp"
+  ],
+  "gruppo": "Gadget"
+ },
+ {
+  "nome": "Borsa verde",
+  "stato": "In arrivo",
+  "colore": "#bfe3cb",
+  "img": [
+   "merch/borsa-verde.webp"
+  ],
+  "gruppo": "Gadget"
+ },
+ {
+  "nome": "Borsa gialla",
+  "stato": "In arrivo",
+  "colore": "#f8e6b4",
+  "img": [
+   "merch/borsa-gialla.webp"
   ],
   "gruppo": "Gadget"
  },
