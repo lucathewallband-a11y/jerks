@@ -94,7 +94,39 @@ void main(){
   c.rgb=fine(c.rgb)*step(.001,c.a);
   o=vec4(min(c.rgb,vec3(c.a)),c.a);
 }`;
-  let gl, sup, pF, uF, pC, uC, nulla;
+  /* contorno: un cordone di vernice attorno alle immagini (Luca: "dargli un minimo di contorno in linea con le animazioni"). Z: larghezza, altezza, angolo, spessore. In mezzo è vuoto, l'immagine non la tocca */
+  const CONT =
+    B0.BASE +
+    `uniform vec2 M;uniform vec4 Z,J[6];uniform vec2 S;
+float corpo(vec2 p){
+  vec2 c=Z.xy*.5,u=p-c;float E=Z.w;
+  float w=(no(p*.026+vec2(T*.35,-T*.22))-.35)*E*.95+S.x*E*.25*sin(p.x*.03+T*2.);
+  float d=max(rq(u,c+1.2,Z.z+1.2),-rq(u+vec2(0,E*.12),c-E-w,max(Z.z-E*.35,2.)));
+  if(p.y>Z.y-E*3.)for(int i=0;i<6;i++){vec4 j=J[i];if(j.z<.1)continue;
+    d=sm(d,cap(p,vec2(j.x,Z.y-E*.6),E*.6+j.y,j.z*1.15,j.z*(.72+.36*smoothstep(2.,10.,j.y))),E*1.5);
+    if(j.w>0.)d=sm(d,length((p-vec2(j.x,Z.y+j.y+j.w))*vec2(1.,.82))-j.z*.72*smoothstep(12.,4.,j.w),4.);}
+  return d;
+}
+float alto(vec2 p,float d){
+  float f=clamp((.8-d)/(Z.w*.72),0.,1.);
+  return Z.w*1.05*sqrt(max(f*(2.-f),0.))+no(p*.03+vec2(T*.25,-T*.3))*Z.w*.9+no(p*.011+vec2(-T*.14,T*.2+S.x*.4))*Z.w*1.3;
+}
+void main(){
+  vec2 p=vec2(gl_FragCoord.x,H-gl_FragCoord.y)/q-M;
+  vec2 v=min(p,Z.xy-p);
+  if(min(v.x,v.y)>Z.w*2.6+Z.z*.3){o=vec4(0);return;}
+  float d=corpo(p),px=.75/q;
+  if(d>9.){o=vec4(0);return;}
+  vec4 c=vec4(0,0,0,.5*exp(-max(d,0.)*.42)*smoothstep(9.,5.,d)*(p.y>Z.y?.6:1.));
+  if(d<px){
+    vec2 e=vec2(.9,0);float a0=alto(p,d);
+    vec3 n=normalize(vec3(-(alto(p+e,corpo(p+e))-a0),-(alto(p+e.yx,corpo(p+e.yx))-a0),.9*1.25));
+    c=mix(c,vec4(vernice(n,1.,1.),1),smoothstep(px,-px,d));
+  }
+  c.rgb=fine(c.rgb)*step(.001,c.a);
+  o=vec4(min(c.rgb,vec3(c.a)),c.a);
+}`;
+  let gl, sup, pF, uF, pC, uC, pB, uB, nulla;
   const programma = (fs, nomi) => {
     const pr = gl.createProgram();
     for (const [k, s] of [
@@ -135,6 +167,7 @@ void main(){
     gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
     [pF, uF] = programma(FONDO, ["T", "H", "q", "C", "R", "S", "U"]);
     [pC, uC] = programma(CARTA, ["T", "H", "q", "C", "X", "M", "Z", "G", "K", "J", "S", "N", "NN"]);
+    [pB, uB] = programma(CONT, ["T", "H", "q", "C", "X", "M", "Z", "J", "S"]);
     nulla = tramaF(new Float32Array([50]), 1, 1);
   } catch (e) {
     console.warn("liquido", e);
@@ -142,6 +175,18 @@ void main(){
   }
   const H = D.documentElement;
   H.classList.add("liquido");
+  /* contorni e numeri della Top 50: IN PROVA, solo account di Luca (account.js chiama DRPQ.contorno). Dopo il suo sì: classe `contorno` sempre */
+  const ct = () => {
+    try {
+      localStorage.setItem("jerks-contorno", "1");
+    } catch (_) {}
+    if (H.classList.contains("contorno")) return;
+    H.classList.add("contorno");
+    cerca();
+  };
+  try {
+    if (localStorage.getItem("jerks-contorno")) H.classList.add("contorno");
+  } catch (_) {}
   const hex = s => {
       const m = /#([0-9a-f]{6})/i.exec(s || "");
       if (m) return [0, 2, 4].map(i => parseInt(m[1].substr(i, 2), 16) / 255);
@@ -246,8 +291,8 @@ void main(){
     }
   };
   const rilievo = b => {
-    const n = b.a.querySelector(".no2"),
-      A = b.a.querySelector(".ai").getBoundingClientRect(),
+    const n = b.num || b.a.querySelector(".no2"),
+      A = scatola(b),
       r = n.getBoundingClientRect(),
       W = 132,
       k = W / A.width,
@@ -312,7 +357,7 @@ void main(){
     b.j = G.length
       ? [0.18, 0.55, 0.85].map((f, i) => {
           const e = G[Math.floor(f * (G.length - 1))];
-          return { x: e[0] / k / b.s, y: e[1] / k / b.s, l: [18, 9, 26][(i + b.i) % 3] * z, r: [4.4, 3.2, 5][(i + b.i) % 3] * z, p: 7 + R() * 6, f: R() * 9 };
+          return { x: e[0] / k / b.s, y: e[1] / k / b.s, l: [18, 9, 26][(i + b.i) % 3] * z * (b.num ? 0.6 : 1), r: [4.4, 3.2, 5][(i + b.i) % 3] * z * (b.num ? 0.85 : 1), p: 7 + R() * 6, f: R() * 9 };
         })
       : [];
     if (b.n) gl.deleteTexture(b.n);
@@ -324,9 +369,43 @@ void main(){
   const MX = 7,
     MY = 7,
     GIU = 24;
-  const misura = b => {
+  /* i numeri della Top 50 hanno posto sotto per colare */
+  const scatola = b => {
     const r = b.p.getBoundingClientRect();
+    return b.num ? { left: r.left, top: r.top, width: r.width, height: r.height + 26 } : r;
+  };
+  /* il contorno sta in una tela sua, sopra al bordo dell'immagine; `giu` = quanto può colare sotto */
+  const misuraC = (b, r) => {
+    const st = getComputedStyle(b.p),
+      E = r.width > 300 ? 5.5 : r.width > 200 ? 4.2 : 3.4,
+      giu = b.grande ? 30 : 11,
+      m = (b.m = [3, 3, giu]);
+    b.s = 1;
+    b.w = b.p.offsetWidth;
+    b.h = b.p.offsetHeight;
+    b.ang = Math.min(parseFloat(st.borderRadius) || 0, b.h / 2);
+    b.e = E;
+    b.q = Math.min(devicePixelRatio || 1, 2, 760 / b.w) * Math.min(1, nitido * 1.15);
+    b.tela.width = Math.round((b.w + m[0] * 2) * b.q);
+    b.tela.height = Math.round((b.h + m[1] + m[2]) * b.q);
+    let x = b.p.offsetLeft,
+      y = b.p.offsetTop;
+    if (b.perno) {
+      const o = b.perno.getBoundingClientRect();
+      x = r.left - o.left;
+      y = r.top - o.top;
+    }
+    Object.assign(b.tela.style, { left: x - m[0] + "px", top: y - m[1] + "px", width: b.w + m[0] * 2 + "px", height: b.h + m[1] + m[2] + "px" });
+    const R = caso(b.i * 71 + 3),
+      n = b.w > 300 ? 6 : 4,
+      z = b.grande ? 1 : 0.42;
+    b.j = Array.from({ length: n }, (_, i) => ({ x: b.w * ((i + 0.5 + (R() - 0.5) * 0.7) / n), y: 0, l: [15, 5, 10, 3, 18, 7][(i * 5 + b.i) % 6] * z, r: (b.grande ? [4.6, 3.2, 4, 2.8, 5, 3.4] : [2.6, 2, 2.4, 1.8, 2.8, 2])[(i + b.i) % 6], p: 7 + R() * 7, f: R() * 9, cade: b.grande && (i + b.i) % 3 === 0 }));
+    return true;
+  };
+  const misura = b => {
+    const r = scatola(b);
     if (!r.width || !r.height) return false;
+    if (b.tipo === 4) return misuraC(b, r);
     const m = b.tipo ? [0, 0, 0] : [MX, MY, GIU],
       s = (b.s = b.tipo & 1 ? Math.max(0.8, r.width / 160) : b.tipo ? 1 : Math.max(1, Math.min(1.5, r.width / 175)));
     b.w = r.width / s;
@@ -343,7 +422,8 @@ void main(){
       const R = caso(b.i * 97 + 5);
       b.j = [0.14, 0.4, 0.62, 0.88].map((f, i) => ({ x: b.w * (f + (R() - 0.5) * 0.08), l: [11, 3, 7, 2][(i + b.i) % 4], r: [5, 3.4, 4.2, 3][(i + b.i) % 4], p: 7 + R() * 6, f: R() * 9, cade: (i + b.i) % 4 === 0 }));
     } else b.g = [0, 0, 1, 1];
-    b.c = hex(getComputedStyle(b.a).getPropertyValue(b.var)) || b.fisso || [0.11, 0.55, 0.34];
+    if (b.num) Object.assign(b.tela.style, { left: b.p.offsetLeft + "px", top: b.p.offsetTop + "px", width: r.width + "px", height: r.height + "px" });
+    b.c = b.num ? b.fisso : hex(getComputedStyle(b.a).getPropertyValue(b.var)) || b.fisso || [0.11, 0.55, 0.34];
     if (b.tipo & 1) rilievo(b);
     return true;
   };
@@ -352,29 +432,33 @@ void main(){
   const disegna = (b, t) => {
     const W = b.tela.width,
       A = b.tela.height,
-      u = uC;
+      u = b.tipo === 4 ? uB : uC;
     spazio(W, A);
     pulisci(W, A);
-    gl.useProgram(pC);
+    gl.useProgram(b.tipo === 4 ? pB : pC);
     gl.uniform1f(u.T, t + b.i * 11);
     gl.uniform1f(u.H, A);
     gl.uniform1f(u.q, b.q);
     gl.uniform3fv(u.C, b.c);
-    gl.uniform1f(u.X, 0);
+    gl.uniform1f(u.X, b.cromo ? 1 : 0);
     gl.uniform2f(u.M, b.m[0], b.m[1]);
-    gl.uniform4f(u.Z, b.w, b.h, 20, b.tipo);
-    gl.uniform4fv(u.G, b.g);
-    const J = new Float32Array(16);
+    b.tipo === 4 ? gl.uniform4f(u.Z, b.w, b.h, b.ang, b.e) : gl.uniform4f(u.Z, b.w, b.h, 20, b.tipo);
+    const J = new Float32Array(b.tipo === 4 ? 24 : 16);
     (b.j || []).forEach((j, i) => {
       const c = ((t + j.f) % j.p) / j.p,
         su = c < 0.75 ? 0.3 + 0.7 * (c / 0.75) ** 1.6 : 0.3 + 0.7 * Math.exp(-(c - 0.75) * 13),
         ca = (c - 0.75) / 0.09;
-      J.set([j.x, j.l * su, j.r, b.tipo ? j.y : j.cade && ca > 0 && ca < 1 ? 1 + 11 * ca * ca : 0], i * 4);
+      J.set([j.x, j.l * su, j.r, b.tipo && b.tipo < 4 ? j.y : j.cade && ca > 0 && ca < 1 ? 1 + 11 * ca * ca : 0], i * 4);
     });
     gl.uniform4fv(u.J, J);
+    gl.uniform2f(u.S, scossa.y, scossa.y * 0.4);
+    if (b.tipo === 4) {
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
+      return copia(b.x, W, A);
+    }
+    gl.uniform4fv(u.G, b.g);
     const tt = t - b.toc;
     gl.uniform4f(u.K, b.tx / b.s, b.ty / b.s, tt, tt < 1.4 ? Math.exp(-tt * 3) : 0);
-    gl.uniform2f(u.S, scossa.y, scossa.y * 0.4);
     gl.uniform1f(u.NN, b.n ? 1 : 0);
     gl.uniform1i(u.N, 0);
     gl.activeTexture(gl.TEXTURE0);
@@ -387,6 +471,8 @@ void main(){
     prima = 0,
     lenti = 0;
   const zitto = () => !gl || D.hidden || D.body.classList.contains("zapping") || D.querySelector("#modal.on,#modal.open,dialog#modal[open]") || D.querySelector(".tonda,#in");
+  /* cambiare misura svuota la tela: si ridisegna subito, sennò lampeggia */
+  const rifai = () => L.forEach(b => b.pronto && (b.pronto = misura(b)) && b.si && disegna(b, performance.now() / 1e3));
   const giro = ora => {
     gira = 0;
     if (!gl) return;
@@ -398,7 +484,7 @@ void main(){
       if (++lenti > 14 && nitido > 0.5) {
         lenti = 0;
         nitido *= 0.8;
-        L.forEach(b => b.pronto && misura(b));
+        rifai();
       }
     } else if (lenti) lenti--;
     prima = ora;
@@ -408,7 +494,7 @@ void main(){
     scossa.y = Math.max(-1, Math.min(1, scossa.y + scossa.v));
     const t = ora / 1e3;
     fondo(t);
-    L.forEach(b => b.si && b.pronto && disegna(b, t));
+    L.forEach(b => b.si && b.pronto && (b.tipo < 4 || (b.i + pg) % 2) && disegna(b, t)); // i contorni a turno, sono tanti
   };
   const avanti = () => {
     if (!gl) return;
@@ -425,21 +511,27 @@ void main(){
         const b = L.get(e.target);
         if (!b) return;
         b.si = e.isIntersecting;
+        if (!b.si && b.tipo === 4 && b.pronto) {
+          // fuori schermo lascia la memoria: le copertine sono centinaia
+          b.pronto = false;
+          b.tela.width = b.tela.height = 0;
+        }
         if (b.si && !b.pronto && (b.pronto = misura(b))) {
           disegna(b, performance.now() / 1e3);
           b.p.classList.add("lqs");
           b.a.classList.add("lqs");
+          if (b.vasca) b.p.classList.add("lqv");
           if (b.n) b.a.classList.add("lqn");
-          if (b.tipo === 3) b.a.classList.add("lq3");
+          if (b.tipo === 3 && !b.num) b.a.classList.add("lq3");
         }
       });
       avanti();
     },
     { rootMargin: "60px 60px" }
   );
-  const nuovo = (a, p, tipo, v, dove, fisso) => {
-    const tela = D.createElement("canvas"),
-      b = { a, p, tipo, var: v, fisso, tela, x: tela.getContext("2d"), i: conta++, toc: -9, tx: 0, ty: 0 };
+  const nuovo = (a, p, tipo, v, dove, fisso, piu) => {
+    const tela = (piu && piu.tela) || D.createElement("canvas"),
+      b = { a, p, tipo, var: v, fisso, tela, x: tela.getContext("2d"), i: conta++, toc: -9, tx: 0, ty: 0, ...piu };
     tela.className = "lq";
     tela.setAttribute("aria-hidden", "true");
     dove(tela);
@@ -456,6 +548,47 @@ void main(){
       { passive: true }
     );
   };
+  /* di che vernice è il contorno: quella della sezione, il resto cromo */
+  const V = [0.11, 0.87, 0.46],
+    ROSA = [1, 0.27, 0.58],
+    CROMO = [0.72, 0.75, 0.8],
+    TINTE = [
+      ["#ctk,#pkz,#nov-punk,#b-punk,#apk,#su-punk,.k-punk,#ctp", ROSA],
+      ["#nov-lava,#b-lava,#lvz,#su-lava,#cop", [0.1, 0.62, 0.97]],
+      ["#feat,#merch,#sette,#u25,#sug,#pro", V],
+      ["#cup", [1, 0.72, 0.05]]
+    ],
+    tinta = e => {
+      for (const [q, c] of TINTE) if (e.closest(q)) return c;
+      return CROMO;
+    };
+  const contorni = () => {
+    D.querySelectorAll("main :is(.mc,.t1,.c):not(.fin) > :is(.im,.th), main .t1:not(.fin) > .b > .im, .mvp :is(.mc,.t1,.c):not(.fin) > :is(.im,.th), .mvp .t1:not(.fin) > .b > .im").forEach(a => {
+      if (L.has(a)) return;
+      const c = tinta(a),
+        g = !!a.closest(".nvt");
+      nuovo(a, a, 4, "", t => (a.parentElement.classList.add("lqp"), a.after(t)), c, { cromo: c === CROMO, grande: g, c });
+    });
+    D.querySelectorAll("#ctk,.ad2 .dma,#sgk,#pro .prk,main .mvhero.bill").forEach(a => {
+      if (L.has(a)) return;
+      const c = tinta(a),
+        perno = D.createElement("div");
+      perno.className = "lqo";
+      nuovo(a, a, 4, "", t => (perno.append(t), a.after(perno)), c, { cromo: c === CROMO, grande: !a.matches(".dma"), perno, c }); // sotto al banner c'è una scritta
+    });
+    /* shop: dove manca la foto il riquadro è una vasca del suo colore */
+    D.querySelectorAll("main .shop .im > b, .mvp .shop .im > b").forEach(a => {
+      const m = a.parentElement;
+      if (m.querySelector("img,.lq")) return;
+      const tela = D.createElement("canvas"); // guarda la tela, non la scritta in fondo: sennò si accende tardi
+      nuovo(tela, m, 2, "--", t => m.prepend(t), hex(m.style.background) || hex(getComputedStyle(m).backgroundColor), { tela, vasca: 1 });
+    });
+    D.querySelectorAll(".t1 > .n").forEach((a, i) => {
+      if (L.has(a) || parseFloat(getComputedStyle(a).fontSize) < 80) return; // piccoli (pagina Top 50) si impastano: restano di cromo
+      const uno = a.textContent.trim() === "1";
+      nuovo(a, a, 3, "", t => (a.parentElement.classList.add("lqp"), a.after(t)), uno ? V : CROMO, { num: a, cromo: !uno });
+    });
+  };
   const cerca = () => {
     L.forEach((b, a) => {
       if (a.isConnected && b.tela.isConnected) return;
@@ -470,18 +603,19 @@ void main(){
       nuovo(a, a.querySelector(".ai"), solo ? 3 : 1, "--c", t => a.querySelector(solo ? ".no2" : ".kti").after(t));
     });
     D.querySelectorAll("#vos .vov, #vobox .vov").forEach(a => L.has(a) || nuovo(a, a, 2, "--", t => a.prepend(t), [0.05, 0.5, 0.28]));
+    if (H.classList.contains("contorno")) contorni();
     D.querySelectorAll(".rf > span").forEach(a => L.has(a) || nuovo(a, a, 2, "--fc", t => a.prepend(t)));
   };
   let att = 0;
   const poi = () => (clearTimeout(att), (att = setTimeout(cerca, 120)));
-  new MutationObserver(M => M.some(m => [...m.addedNodes].some(n => n.nodeType === 1 && !n.classList.contains("lq"))) && poi()).observe(D.body, { childList: true, subtree: true });
+  new MutationObserver(M => M.some(m => [...m.addedNodes].some(n => n.nodeType === 1 && !n.classList.contains("lq") && !n.classList.contains("lqo"))) && poi()).observe(D.body, { childList: true, subtree: true });
   const pagine = new MutationObserver(() => (casa(), avanti()));
   D.querySelectorAll(".mvp").forEach(p => pagine.observe(p, { attributes: true, attributeFilter: ["class"] }));
   let largo = innerWidth;
   addEventListener("resize", () => {
     if (innerWidth === largo) return;
     largo = innerWidth;
-    L.forEach(b => b.pronto && misura(b));
+    rifai();
     avanti();
   });
   sup.addEventListener("webglcontextlost", () => {
@@ -497,5 +631,5 @@ void main(){
     cerca();
     avanti();
   });
-  window.DRPQ = { L: () => L, nitido: () => nitido };
+  window.DRPQ = { contorno: ct, L: () => L, nitido: v => (v && ((nitido = v), rifai()), nitido) };
 })();

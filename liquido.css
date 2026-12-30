@@ -61,7 +61,13 @@
 .rf > span.lqs {
   position: relative;
 }
-:is(.vov, .rf > span).lqs > .lq {
+/* vasca di colore dove manca la foto */
+.im.lqv {
+  isolation: isolate;
+  background: none !important;
+}
+:is(.vov, .rf > span).lqs > .lq,
+.im.lqv > .lq {
   z-index: -1;
   inset: 0;
   width: 100%;
@@ -88,4 +94,24 @@
 .adr.lqs:not(.lq3) .kfo:not(.ksu),
 .adr.lqs:not(.lq3) .kti {
   display: none;
+}
+
+/* contorno di vernice attorno alle immagini */
+.lqp {
+  position: relative;
+}
+.lqo {
+  position: relative;
+  height: 0;
+  pointer-events: none;
+}
+.lqp > .n.lqn {
+  visibility: hidden;
+}
+.lqp > .n + .lq {
+  z-index: 0;
+}
+.contorno .nvt .mor {
+  padding-bottom: 32px;
+  margin-bottom: -32px;
 }
