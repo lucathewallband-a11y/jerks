@@ -2855,21 +2855,8 @@ body.zapping .wrap svg * {
 .t1.ten .n {
   width: 116px;
 }
-#u25 .t1,
-#nuo .t1 {
+#u25 .t1 {
   flex-basis: min(62%, 280px);
-}
-#nuo .rowh {
-  margin-top: 0;
-}
-#nuo .rowh h2 {
-  margin: 0;
-}
-#nup .t1 {
-  min-width: 0;
-}
-#nup .b {
-  min-width: 0;
 }
 .t1:first-child .n {
   color: var(--y);

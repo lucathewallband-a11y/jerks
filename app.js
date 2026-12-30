@@ -7,8 +7,7 @@
     DV = [],
     /* CZ = clip di DROP CURIOSITY, DZ = DV + CZ: solo il motore del DROP legge DZ, così le clip non entrano in classifiche, gusti, ricerca e DROP normale */ CZ = [],
     DZ = [],
-    U25 = [],
-    NUO = [];
+    U25 = [];
   /* VA = solo Archivio (Luca, 25 dic 2026: "in archivio buttaci tutto"): chi ha compiuto 48 anni. Si vede nella pagina Archivio e nella ricerca, mai in Home o DROP. VN = i pezzi che stanno SOLO in Drop Lava (soloLava). DV = quello che possono suonare i DROP: V e in coda VN, stessi posti di V */ const byId =
     id => DV.find(v => v[0] === id) || VA.find(v => v[0] === id);
   (() => {
@@ -341,16 +340,14 @@
     dati("catalogo"),
     dati("banner").catch(() => []),
     dati("under25").catch(() => []),
-    dati("nuove").catch(() => []),
     naP,
     indP,
     trapP,
     punkP,
     nplP
   ])
-    .then(([cat, b, m, q]) => {
+    .then(([cat, b, m]) => {
       const { d, mi, v: VW } = apriCat(cat);
-      NUO = Array.isArray(q) ? q : [];
       MI = mi;
       d.forEach(x => {
         const o = Date.parse(x.ora || "");
@@ -746,7 +743,7 @@
       el.hidden = false;
     };
   /* In Home un video sta in una fila sola (Luca, 29 dic 2026: "ridondanti"): ogni fila salta quelli già usciti nelle file sopra, nell'ordine di CASA. Novità sta in testa e può ripetersi con la Top 50 (Luca). Se ne resterebbero meno di 10 si vede com'è. Nelle pagine "Vedi tutto" ci sono sempre tutti. */
-  const CASA = ["mese", "t10", "sette", "livemese", "u25", "nuo", "novtrap", "trap", "mv", "live", "story", "talk"],
+  const CASA = ["mese", "t10", "sette", "livemese", "u25", "novtrap", "trap", "mv", "live", "story", "talk"],
     inCasa = {};
   const nuoviIn = (k, L) => {
     const S = new Set(
@@ -832,30 +829,6 @@
       inCasa.u25 = L.slice(0, FILA).map(m => m.v[0]);
       $("u3grid").innerHTML = C.join("");
       el.innerHTML = capo("Under 25", "#under25") + `<div class="t10r">${C.slice(0, FILA).join("")}${fin("#under25", "t1", "im")}</div>`;
-      el.hidden = false;
-    };
-    /* "Nuove proposte" (Luca, 25 dic 2026): nuove.json = [{artista, id, fonte}]. Artisti emergenti segnalati nell'anno (Spotify RADAR, Rockit CBCR, finalisti di Sanremo Giovani...), un video a testa; "fonte" non si vede nell'app. Chi è già in Under 25 resta solo lì. Se il video scade prende il più visto dell'artista. */
-    const drawNuo = () => {
-      const el = $("nuo"),
-        G = girati(V).filter(v => vm(v)),
-        L = NUO.filter(m => !U25.some(u => u.artista === m.artista))
-          .map(m => {
-            const v = G.find(v => v[0] === m.id) || G.filter(v => v[2].split(/, | & /).includes(m.artista)).sort(piu)[0];
-            return v && { artista: m.artista, v };
-          })
-          .filter(Boolean)
-          .sort((a, b) => piu(a.v, b.v));
-      if (L.length < 5) {
-        el.hidden = true;
-        return;
-      }
-      const C = L.map(
-        ({ v, artista }) =>
-          `<a class="t1" href="${yt(v[0])}" data-id="${v[0]}"><div class="b"><div class="im">${thumb(v[0])}<span class="du">${v[4]}</span></div><h3>${esc(artista)}</h3><div class="m">${esc(v[1])}</div>${cont(v)}</div></a>`
-      );
-      inCasa.nuo = L.slice(0, FILA).map(m => m.v[0]);
-      $("nugrid").innerHTML = C.join("");
-      el.innerHTML = `<div class="rowh"><h2>Nuove proposte</h2><a class="seeall" href="#nuove">Vedi tutto ›</a></div><div class="t10r">${C.slice(0, FILA).join("")}${fin("#nuove", "t1", "im")}</div>`;
       el.hidden = false;
     };
     /* DROP NEWS (Luca, 28 dic 2026): in cima a tutto, solo quando torna un artista che non usciva da più di 365 giorni; sennò non si vede. Il campo "ritorno" di contenuti.json (data dell'uscita di prima) lo mette aggiorna/aggiorna.py. Resta 7 giorni, una notizia per artista, per mi piace. Si guarda DV e non V: chi è appena tornato ha ancora pochi mi piace e in V potrebbe mancare. */
@@ -957,7 +930,6 @@
     drawLast();
     drawLiveM();
     drawU25();
-    drawNuo();
     drawCW();
     const COL = {
       sanremo: ["#1d4cff", "#fff"],
@@ -4205,6 +4177,11 @@
         $("dpp").querySelector("h1").textContent = { punk: "Punk più droppati", lava: "Lava Music più droppati" }[m[1]] || "Artisti più droppati";
       }
     }
+    /* "Nuove proposte" tolta da Luca il 30 dic 2026: i vecchi link tornano in Home */
+    if (h === "#nuove") {
+      history.replaceState(null, "", "#home");
+      h = "#home";
+    }
     /* "Appena droppati" tolta da Luca il 29 dic 2026: i vecchi link vanno alle uscite della settimana */
     if (/^#s-(oggi|new)\b/.test(h)) {
       history.replaceState(null, "", "#s-settimana");
@@ -4295,11 +4272,6 @@
       if (me && !$("mep").classList.contains("on")) $("mep").scrollTop = 0;
       $("mep").classList.toggle("on", me);
     }
-    {
-      const np = h === "#nuove";
-      if (np && !$("nup").classList.contains("on")) $("nup").scrollTop = 0;
-      $("nup").classList.toggle("on", np);
-    }
     ["top50:t5p", "under25:u3p", "droppati:dpp", "mieidrop:mdp", "curiosity-tutte:cup"].forEach(x => {
       const [a, i] = x.split(":"),
         o = h === "#" + a;
@@ -4374,7 +4346,6 @@
         h.startsWith("#concerti") ||
         h.startsWith("#vostri") ||
         h === "#registi" ||
-        h === "#nuove" ||
         h === "#under25" ||
         h === "#top50" ||
         h === "#droppati" ||
@@ -4394,7 +4365,6 @@
         h.startsWith("#concerti") ||
         h.startsWith("#vostri") ||
         h === "#registi" ||
-        h === "#nuove" ||
         h === "#under25" ||
         h === "#top50" ||
         h === "#droppati" ||
