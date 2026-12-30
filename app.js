@@ -6899,6 +6899,53 @@
   /* Droppina, l'assistente di DROP CURIOSITY (droppina.js): si carica solo quando si entra lì. Dalla Home (#gcona) apre la pagina e si presenta. Gli occhi sono disegnati sopra all'immagine, così sbatte le palpebre. */
   const DPO = "M-24-1C-21-13-9-19 4-18C16-17 24-12 33-9C28-4 26 0 24 4C19 13 10 17 0 17C-14 17-24 10-24-1z";
   window.DRPINA = `<span class="dpv" aria-hidden="true"><img src="goccia/droppina.webp?v=1" alt="" width="440" height="528"><svg viewBox="0 0 460 552"><g transform="translate(187 280) scale(-1 1)"><path d="${DPO}"/></g><g transform="translate(273 280)"><path d="${DPO}"/></g></svg></span>`;
+  /* Ogni sì dà soddisfazione (Luca, 30 dic 2026: "devi essere sempre appagato visivamente"): quando un cuore o una puntata si accende, dal tasto schizzano gocce di vernice. Mai verso un player. Droppa ha già la sua onda */
+  const SPR = "#zfav, #mfav, .cmcu, .gdb",
+    spruzza = b => {
+      const r = b.getBoundingClientRect(),
+        x = r.left + r.width / 2,
+        y = r.top + r.height / 2,
+        P = [...document.querySelectorAll("iframe")].map(f => f.getBoundingClientRect()).filter(q => q.width > 40 && q.height > 40),
+        c = b.classList.contains("cu") ? "#ffb81f" : getComputedStyle(b).getPropertyValue("--y") || "#21e27c";
+      for (let i = 0; i < 14; i++) {
+        const a = ((i + Math.random() * 0.8) / 14) * 6.283,
+          l = 16 + Math.random() * 22,
+          d = 4 + Math.random() * 7,
+          X = Math.cos(a) * (r.width / 2 + l),
+          Y = Math.sin(a) * (r.height / 2 + l);
+        /* tutto il volo deve restare fuori dai player */ if (
+          P.some(q => Math.max(x, x + X) + d > q.left && Math.min(x, x + X) - d < q.right && Math.max(y, y + Y + 12) + d > q.top && Math.min(y, y + Y) - d < q.bottom)
+        )
+          continue;
+        const g = document.createElement("i");
+        g.style.cssText = `position:fixed;z-index:96;pointer-events:none;left:${x - d / 2}px;top:${y - d / 2}px;width:${d}px;height:${d}px;border-radius:50%;background:${i % 5 ? c : "#fff"}`;
+        document.body.append(g);
+        g.animate(
+          [
+            { transform: `translate(${X * 0.45}px,${Y * 0.45}px) scale(.5)`, opacity: 1 },
+            { transform: `translate(${X}px,${Y}px)`, opacity: 1, offset: 0.55, easing: "ease-in" },
+            { transform: `translate(${X}px,${Y + 12}px) scale(.2)`, opacity: 0 }
+          ],
+          { duration: 520 + Math.random() * 160, easing: "cubic-bezier(.1,.8,.3,1)" }
+        ).onfinish = () => g.remove();
+      }
+      b.animate([{ scale: 1 }, { scale: 0.82, offset: 0.2 }, { scale: 1.16, offset: 0.55 }, { scale: 1 }], { duration: 380, easing: "ease-out" });
+      navigator.vibrate && navigator.vibrate(9);
+    };
+  addEventListener(
+    "click",
+    e => {
+      const b = e.target.closest && e.target.closest(SPR);
+      if (!b || b.getAttribute("aria-pressed") === "true" || b.classList.contains("on") || matchMedia("(prefers-reduced-motion:reduce)").matches) return;
+      const k = b.dataset.gk,
+        id = b.dataset.gd;
+      setTimeout(() => {
+        /* la riga delle puntate si ridisegna: si cerca il tasto nuovo */ const n = b.isConnected ? b : id && document.querySelector(`#drw .gdb[data-gd="${id}"][data-gk="${CSS.escape(k)}"]`);
+        if (n && (n.getAttribute("aria-pressed") === "true" || n.classList.contains("on"))) spruzza(n);
+      }, 40);
+    },
+    true
+  );
   /* La conferma di ogni invio (inviato.js): si scarica alla prima, e la chiama account.js solo quando è andato davvero */ let invQui = null;
   window.zapInviato = t => {
     invQui =
