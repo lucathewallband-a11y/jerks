@@ -668,6 +668,26 @@
     transform: translate(-50%, 100%) rotate(-24deg);
   }
 }
+#dpkeep .no {
+  animation: dplei 0.35s 0.5s cubic-bezier(0.2, 1.4, 0.4, 1) backwards;
+}
+#dpkeep .no .dpv {
+  transform-origin: 50% 88%;
+  animation: dpno 0.85s 0.85s ease-in-out both;
+}
+@keyframes dpno {
+  15%,
+  55% {
+    transform: translateX(-7%) rotate(-7deg);
+  }
+  35%,
+  78% {
+    transform: translateX(7%) rotate(7deg);
+  }
+}
+#dpkeep.piano :is(.fo, .lei, .dpv) {
+  animation: none;
+}
 #dpkeep b {
   position: relative;
   margin-bottom: 8vh;

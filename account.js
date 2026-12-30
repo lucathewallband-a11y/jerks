@@ -169,8 +169,6 @@ if (!FB) {
   };
   // Vincitori: di ogni settimana chiusa si leggono le puntate di tutti, una volta sola per telefono, in ordine (serve la settimana prima). Se una lettura fallisce ci si ferma lì e si riprova alla prossima apertura.
   // FOND = l'account di chi ha fatto DRP: sul suo telefono ha tutto l'album (Luca, 25 dic 2026). In classifica parte con tre carte, il massimo di una settimana: le puntate della prima settimana valgono vinte, se mancano si completano con le più piaciute. Poi vale come per tutti e chi ne ha di più lo supera.
-  /* Home nuova in prova: i dati possono arrivare dopo l'accesso */
-  const casaNuova = (n = 0) => (window.DRPH ? window.DRPH() : n < 40 && setTimeout(casaNuova, 500, n + 1));
   const FOND = "sOysWpSYUITi2WzErwbY1SjX8lC3",
     prime = async () => {
       const T = window.zapOro.tutte();
@@ -2682,11 +2680,11 @@ if (!FB) {
         window.zapAlbum.set([]);
         window.zapAp.set({});
         memVia();
-        ["jerks-song", "jerks-mood", "jerks-dirty", "jerks-pd", "jerks-nuova"].forEach(k => localStorage.removeItem(k));
+        ["jerks-song", "jerks-mood", "jerks-dirty", "jerks-pd"].forEach(k => localStorage.removeItem(k));
         $("mood").textContent = "";
       }
       memEntra(u);
-      if (u.uid === FOND) (window.zapOro.accendi(), casaNuova());
+      if (u.uid === FOND) window.zapOro.accendi();
       scout();
       L.setAttribute("aria-label", "Diary");
       $("accm").textContent = "Dentro. I preferiti ora ti seguono ovunque.";
