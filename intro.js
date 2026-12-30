@@ -1,7 +1,7 @@
 /* Intro d'apertura (Luca, 29 dic 2026: "a livello di tutta l'app... nello stile nostro"). Due gocce, verde e gialla, si rincorrono e si scontrano;
    verde e arancio girano in un turbine, sempre staccati (Luca: "non una caramella"). Il turbine diventa il logo: la scia verde le lettere, l'arancio il punto
    esclamativo. Droppino e Droppina, piccolissimi, surfano sulle scie (Luca: "piccolini che navigano sopra quel mare"); alla fine
-   ti arrivano addosso, ti guardano dritto negli occhi con un lampo, si apre la Home e loro scendono al loro posto (#masc, dove pulsano).
+   arrivano a saltelli, ti guardano e sorridono come in una foto, si apre la Home e loro scendono al loro posto (#masc, dove pulsano).
    È calcolata dalla scheda grafica (parente di goccia-liquido.js). Se il telefono non ce la fa: il logo semplice, che si apre a goccia.
    Parte solo all'apertura dalla Home, una volta per apertura. Intanto sotto l'app si carica: il logo resta finché la Home è pronta (al massimo 6 secondi). Un tocco la salta. */
 (() => {
@@ -95,7 +95,7 @@ flat in vec4 Z[2];    // i due surfisti: dove poggiano, larghezza, inclinazione
 uniform float M,F,U,O,J,G,Y,Q,E; // quanto si vedono i surfisti, lampo, onda d'urto, luce, occhio del turbine, logo, arancio rimasto nel punto esclamativo, larghezza del turbine, lampo d'oro
 uniform float W;      // occhi: 0 chiusi, 1 aperti, 2 che sorridono
 uniform float C;      // giro del turbine
-uniform float V,P;    // lo sguardo finale: quanto buio c'è dietro, quanto brillano gli occhi
+uniform float V,P;    // il saluto finale: quanta luce verde e oro c'è dietro, il lampo della foto addosso a loro
 uniform vec4 N;       // la goccia che si apre: centro, grandezza, quanto e' spesso il bordo
 uniform sampler2D I,X;
 ${RUMORE}float sm(float a,float b,float k){float h=max(k-abs(a-b),0.)/k;return min(a,b)-h*h*k*.25;}
@@ -178,7 +178,7 @@ void main(){
     float q=p.x-p.y*.35-(fract(T*.42)*3.-1.2);l+=G*step(.99,G)*exp(-q*q*160.)*.4;
     c=mix(c,l,smoothstep(px,-px,d));
   }
-  if(V>0.)c*=1.-.94*V*(N.z>.0001?smoothstep(-.004,.02,orlo(p)):1.);
+  if(V>0.)c=mix(c,mix(vec3(.03,.42,.22),vec3(.6,.38,.04),smoothstep(-.35,.35,p.x))*(.25+.95*exp(-dot(p,p)*3.5)),V*(N.z>.0001?smoothstep(-.004,.02,orlo(p)):1.));
   // i surfisti: piccolissimi, coi piedi nell'onda, la schiuma sotto e la loro ombra sul liquido
   if(M>.001&&V<=0.)for(int i=0;i<2;i++){
     vec2 q=p-Z[i].xy;float z=Z[i].z,n=sin(Z[i].w),m=cos(Z[i].w);q=mat2(m,-n,n,m)*q/z;
@@ -197,7 +197,6 @@ void main(){
       float k=smoothstep(.02,.34,u.y)*M;if(N.z>.0001)k*=a*smoothstep(0.,.012,orlo(p));
       vec4 im=viso(u,i);k*=im.a;c=mix(c,im.rgb*(.8+.35*P),k);
     }
-    c+=a*vec3(.8,1.,.88)*P*exp(-dot(e*vec2(1.,1.5),e*vec2(1.,1.5))*70.)*.9;
   }
   c+=a*mix(mix(vec3(.75,1.,.85),vec3(1.,.93,.7),smoothstep(-.3,.3,p.x)),vec3(1.1,.74,.16),E)*F*(.3+1.2*exp(-dot(p,p)*7.));
   c+=(h1(gl_FragCoord.xy+T)-.5)*.012*a;
@@ -212,7 +211,7 @@ void main(){
       ATTESA = 0.55,
       LOGO = 2.4,
       FERMO = 3.45,
-      USCITA = 1.55;
+      USCITA = 1.7;
     /* gli schizzi dello scontro: metà verdi a sinistra, metà gialli a destra */
     const SC = Array.from({ length: 14 }, (_, i) => {
       const a = Math.PI / 2 + ((i + 0.5) / 14) * 2 * Math.PI,
@@ -246,26 +245,31 @@ void main(){
         su = molla(lin(t, 1.1, 1.8)),
         r = (0.36 - 0.1 * lin(t, 1.1, 2.1)) * (1 - 0.85 * giu),
         z = 0.108 * su * (1 - 0.75 * giu);
-      /* uscita, in secondi: loro due arrivano da lontano a occhi chiusi, li spalancano (il lampo), ti fissano; poi si apre la goccia e scendono verso il loro posto in Home */
+      /* uscita, in secondi: loro due arrivano a saltelli, guardano in camera, sorridono (il lampo di una foto) e dondolano la testa; poi si apre la goccia e scendono verso il loro posto in Home.
+         Simpatici, non inquietanti (Luca): mai il buio dietro, mai la faccia vuota, mai gli occhi che brillano */
       const x = e * USCITA,
-        SGUARDO = 0.42,
-        vicini = lin(x, 0, SGUARDO) ** 2.4,
-        giuu = lin(x, 0.92, 1.42) ** 2.2,
-        largo = 0.04 + 0.5 * vicini + 0.05 * molla(lin(x, SGUARDO, 1.1)) - 0.2 * giuu,
-        faccia = i => [
-          i * (0.02 + 0.225 * vicini + 0.02 * lin(x, SGUARDO, 1) - 0.09 * giuu),
-          0.03 * vicini - (alto / 2 + 0.4) * giuu,
-          largo,
-          i * 0.05 * (1 - vicini) * Math.sin(x * 22)
-        ];
-      const y = lin(x, 0.78, USCITA),
+        SGUARDO = 0.62,
+        vicini = dol(lin(x, 0, 0.5)),
+        giuu = lin(x, 0.98, 1.46) ** 2.2,
+        largo = 0.1 + 0.32 * vicini - 0.12 * giuu,
+        faccia = i => {
+          const w = Math.max(0, x - (i > 0 ? 0.07 : 0)), // lei parte un attimo dopo
+            salto = 0.13 * Math.abs(Math.sin((Math.min(w, 0.56) / 0.28) * Math.PI)) * (1 - 0.55 * lin(w, 0.28, 0.3));
+          return [
+            i * (0.07 + 0.125 * vicini - 0.02 * giuu),
+            -0.05 + salto - (alto / 2 + 0.4) * giuu,
+            largo,
+            i * (0.05 + 0.1 * Math.sin((w - 0.1) * 9)) * lin(x, 0.05, 0.3)
+          ];
+        };
+      const y = lin(x, 0.92, USCITA),
         n = y ? 0.022 * molla(lin(y, 0, 0.3)) + 3.1 * lin(y, 0.18, 1) ** 2.6 : 0;
       return {
         b,
         A: e ? [...faccia(-1), ...faccia(1)] : [r, z, 0, 0, r * 0.94, z, 0, 0],
         M: e ? lin(x, 0, 0.1) : lin(t, 1.1, 1.2) * (1 - lin(t, 2.38, 2.46)),
-        V: e ? 0.001 + 0.999 * dol(lin(x, 0.05, SGUARDO)) : 0,
-        P: x > SGUARDO ? Math.min(1, (x - SGUARDO) / 0.05) * Math.exp(-(x - SGUARDO) * 3.2) : 0,
+        V: e ? 0.001 + 0.999 * dol(lin(x, 0, 0.35)) : 0,
+        P: 0.35 * lin(x, SGUARDO, SGUARDO + 0.05) * colpo(x, SGUARDO, 5),
         F: 1.05 * colpo(t, URTO, 7) + 0.35 * colpo(t, 2.78, 8) + 0.5 * lin(x, SGUARDO, SGUARDO + 0.05) * colpo(x, SGUARDO, 5),
         U: x > SGUARDO ? (x - SGUARDO) * 1.9 : t > 2.78 ? (t - 2.78) * 1.9 : t > URTO ? (t - URTO) * 1.9 : 0,
         O: 0.35 + 0.65 * lin(t, 2.4, 3),
@@ -277,7 +281,7 @@ void main(){
         E: t < 1.6 ? lin(t, 0, URTO) : 0,
         lw: lw * (1 - 0.3 * colpo(t, 2.48, 5) * Math.cos((t - 2.48) * 13)) * (1 + 0.012 * Math.sin(v * 2.4) * lin(t, FERMO, FERMO + 0.5)),
         N: [0, 0.02, n, 0.03 * lin(y, 0, 0.2) + 0.07 * lin(y, 0.2, 0.7)],
-        W: e ? lin(x, SGUARDO - 0.03, SGUARDO + 0.03) : 1 + lin(t, 1.55, 1.6)
+        W: e ? 2 - lin(x, 0.3, 0.35) + lin(x, SGUARDO - 0.03, SGUARDO + 0.03) : 1 + lin(t, 1.55, 1.6)
       };
     };
     const prossimo = self.requestAnimationFrame ? f => self.requestAnimationFrame(f) : f => setTimeout(() => f(performance.now()), 16);
