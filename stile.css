@@ -7466,8 +7466,57 @@ nav.tab a[href="#diary"] {
   --n1: #fffbe0;
   --n2: #ffc814;
 }
+.k-fus {
+  --tx: #fff;
+  --et: #f0d8ff;
+  --lu: 190, 140, 255;
+}
 .dc > * {
   position: absolute;
+}
+/* Fusione: due metà, ognuna col suo materiale */
+.dc .m {
+  inset: 0;
+}
+.dc .m > * {
+  position: absolute;
+}
+.dc .mb {
+  -webkit-mask: url(oro/d/fus-meta.webp) 0 0/100% 100%;
+  mask: url(oro/d/fus-meta.webp) 0 0/100% 100%;
+}
+.dc .m .t > * {
+  transform: translateX(var(--fx)) scale(0.88);
+  transform-origin: 50% 88cqw;
+}
+.dc .ma {
+  --fx: -21cqw;
+}
+.dc .mb {
+  --fx: 22cqw;
+}
+.dc .m .r2 > div {
+  width: 56cqw;
+}
+.dc .m[style] .r2 img {
+  transform: scale(2);
+  transform-origin: var(--fz);
+}
+.dc .mb .r2 > div {
+  left: 41cqw;
+}
+.dc.k-fus .na,
+.dc.k-fus .nb {
+  line-height: 13cqw;
+  top: 96cqw;
+}
+.dc.k-fus .nb {
+  top: 107.5cqw;
+}
+.dc.k-fus .n + .p {
+  top: 122.5cqw;
+  font-size: 5cqw;
+  -webkit-line-clamp: 1;
 }
 /* la carta disegnata, sotto alle immagini: si vede solo finché non arrivano */
 .dc::before {

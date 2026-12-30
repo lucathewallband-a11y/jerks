@@ -5053,6 +5053,17 @@
       z = n < 8 ? 15.5 : (n > 14 ? 124 : n > 9 ? 120 : 117) / n;
     return `<div class="dc k-${k}${x.co ? " co" : ""}${x.sg ? " sg" : ""}" style="--z:${z.toFixed(1)}cqw;--s:${n > 10 ? 78 : 92}%;--d:${-(x.i || 0) * 1.3}s"><img class="f" alt="" fetchpriority="high" loading="lazy" src="oro/d/${k}-fondo.webp">${cartaF(a, x.co || x.sg)}<img class="d" alt="" fetchpriority="high" loading="lazy" src="oro/d/${k}-cornice.webp"><div class="h"></div><div class="n">${esc(a)}</div>${x.q ? `<div class="q">${x.q.map(([b, i]) => `<span><b>${b}</b><i>${i}</i></span>`).join("")}</div>` : ""}${x.p ? `<div class="p">${x.p}</div>` : ""}<div class="v">${KN[k]}</div><div class="l"></div></div>`;
   };
+  /* CARTE FUSIONE: due artisti, una carta. Ogni metà tiene il materiale del suo artista, in mezzo li salda un filo di metallo che cambia colore. Vale per ogni coppia: nessuna immagine da rifare */
+  const FZ = { Juli: "82% 0" }, // foto intera con la persona piccola: da dove si ingrandisce
+    fusH = (a, b, t, i = 0) => {
+    const z = n => (n.length < 8 ? 13 : Math.min(13, (n.length > 14 ? 124 : 114) / n.length)).toFixed(1),
+      m = (x, c) => {
+        const k = kDi(x);
+        return `<div class="m ${c} k-${k}"${FZ[x] ? ` style="--fz:${FZ[x]}"` : ""}><img class="f" alt="" loading="lazy" src="oro/d/${k}-fondo.webp">${cartaF(x)}</div>`;
+      },
+      n = (x, c) => `<div class="n ${c} k-${kDi(x)}" style="--z:${z(x)}cqw;--s:${x.length > 10 ? 78 : 92}%">${esc(x)}</div>`;
+    return `<div class="dc k-fus" style="--d:${-i * 1.3}s">${m(a, "ma")}${m(b, "mb")}<img class="d" alt="" loading="lazy" src="oro/d/fus-seme.webp"><img class="d" alt="" loading="lazy" src="oro/d/fus-cornice.webp"><div class="h"></div>${n(a, "na")}${n(b, "nb")}<div class="p">${esc(t)}</div><div class="v">FUSIONE</div><div class="l"></div></div>`;
+  };
   const numC = c => [
     [oroN(c.mi), "mi piace"],
     [oroN(c.w), "views"]
@@ -5598,6 +5609,7 @@
   let pubO = [],
     pubC = [];
   window.zapOro = {
+    fusH,
     via: () => {
       gdt = {};
       localStorage.removeItem("jerks-gdt");
