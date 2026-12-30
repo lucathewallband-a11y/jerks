@@ -2394,16 +2394,18 @@ body.zapping .wrap svg * {
   margin: 0;
 }
 .masc > div {
-  --h: clamp(165px, 52vw, 280px);
+  --h: clamp(92px, 26vw, 116px); /* piccoli (Luca: "troppo grossi, enormi") */
   display: flex;
-  max-width: 720px;
+  gap: 14px;
+  margin-left: -6px;
 }
 .gcon {
   --l: #21e27c;
   --q: 0s;
   position: relative;
-  flex: 1;
-  padding: 14px 0 0;
+  flex: none;
+  width: calc(var(--h) * 1.04);
+  padding: 10px 0 0;
   border: 0;
   isolation: isolate;
   font: inherit;
@@ -2520,7 +2522,7 @@ body.zapping .wrap svg * {
   position: absolute;
   left: 0;
   right: 0;
-  top: calc(var(--h) * 0.5);
+  top: calc(var(--h) * 0.52);
   display: block;
   text-align: center;
   font-weight: 750;

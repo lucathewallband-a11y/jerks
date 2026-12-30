@@ -302,8 +302,8 @@
   const accesa = si => {
     document.body.classList.toggle("dpno", !si);
     si ? localStorage.removeItem("jerks-dpno") : localStorage.setItem("jerks-dpno", "1");
-    cima.textContent = si ? "Spegnila" : "Accendila";
-    cima.setAttribute("aria-label", cima.textContent);
+    cima.textContent = si ? "Spegni" : "Accendi";
+    cima.setAttribute("aria-label", cima.textContent + " l'assistente");
     cima.toggleAttribute("data-dpoff", si);
   };
   const saluta = () => {
