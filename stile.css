@@ -9421,6 +9421,30 @@ button.prp::after {
   font-weight: 700;
   line-height: 1.25;
 }
+.ctd .ctq,
+.ctc .ctq {
+  margin: 0 0 6px;
+  font-size: 27px;
+  font-weight: 850;
+  font-stretch: 108%;
+  line-height: 1.12;
+  text-wrap: balance;
+}
+.ctc .ctq {
+  margin: 0 0 16px;
+  font-size: 29px;
+}
+/* con la frase forte il nome del contest fa da occhiello */
+.ctc h3:has(+ .ctq) {
+  margin: 0 0 8px;
+  font-size: 17px;
+}
+.ctd .cts2 {
+  margin-bottom: 16px;
+  color: var(--mut);
+  font-size: 16px;
+  font-weight: 500;
+}
 .ctd .ctx {
   font-size: 17px;
 }

@@ -3602,7 +3602,7 @@
           : "";
       if (!krAnno(d)) return d === krL()[0] ? '<div class="krq"><small>Per il contest valgono i concerti dell\'ultimo anno.</small></div>' : "";
       return krSi === k
-        ? `<div class="krq"><label><input type="checkbox" id="krok"><span>La giuria può leggere questa recensione e i voti. Può uscire su Drop Magazine col mio nickname, anche se non vinco. Ho letto il <a href="${/^[\w-]+\.html$/.test(c.regolamento || "") ? c.regolamento : "regolamento.html"}">regolamento</a> e ho almeno 14 anni.</span></label><button type="button" class="btn full" data-kman="${esc(k)}">Manda la recensione</button><button type="button" class="catb" data-kno>Non ora</button><p role="status"></p></div>`
+        ? `<div class="krq"><label><input type="checkbox" id="krok"><span>La giuria può leggere questo racconto e i voti. Può uscire su Drop Magazine col mio nickname, anche se non vinco. Ho letto il <a href="${/^[\w-]+\.html$/.test(c.regolamento || "") ? c.regolamento : "regolamento.html"}">regolamento</a> e ho almeno 14 anni.</span></label><button type="button" class="btn full" data-kman="${esc(k)}">Manda il racconto</button><button type="button" class="catb" data-kno>Non ora</button><p role="status"></p></div>`
         : `<div class="krq"><button type="button" class="btn full" data-kgara="${esc(k)}">Partecipa al contest</button><p role="status"></p></div>`;
     },
     krManda = async k => {
@@ -3647,7 +3647,7 @@
         k
           ? `<b>${esc(d.a)}</b><span>${kcDove(d)}</span>`
           : `<label>Artista<input id="kra1" class="sq" maxlength="60" list="artl" autocomplete="off" required value="${esc(d.a || "")}"></label><div class="kr2"><label>Data<input id="kra2" class="sq" type="date" min="1950-01-01" max="${kcOggi()}" required value="${d.g || ""}"></label><label>Dove<input id="kra3" class="sq" maxlength="40" autocomplete="off" placeholder="Città o locale" value="${esc(d.c || "")}"></label></div>`
-      }<label>Com'è stato?<textarea id="krt" class="sq" rows="4" maxlength="${KRMAX}">${esc(d.r || "")}</textarea></label><small id="krc"></small>${KRV.map(
+      }<label>${ctAperto() ? "Cosa ti è successo sotto quel palco?" : "Com'è stato?"}<textarea id="krt" class="sq" rows="4" maxlength="${KRMAX}">${esc(d.r || "")}</textarea></label><small id="krc"></small>${KRV.map(
         (n, i) =>
           `<div class="krr" role="radiogroup" aria-label="${n}"><b>${n}</b><div class="krv">${[5, 4, 3, 2, 1].map(s => `<input type="radio" name="kv${i}" id="kv${i}${s}" value="${s}"${d.v && d.v[i] === s ? " checked" : ""}><label for="kv${i}${s}" aria-label="${s} su 5">★</label>`).join("")}</div></div>`
       ).join("")}${
@@ -3989,10 +3989,10 @@
       link = c.diary ? "#diary/concerti" : /^(https:\/\/|#[a-z])/.test(c.link || "") ? c.link : "",
       ult = new Date(c.al - 36e5 * 12),
       pr = !c.inizio;
-    return `<article class="ctc${via ? " via" : ""}">${via ? "" : `<div class="ctp pag">${ctScena()}</div>`}<p class="ctt">${pr ? "<b>In arrivo</b>" : via ? "Chiuso" : `Ancora <b>${ctManca(c.al - Date.now())}</b>`}</p><h3>${esc(c.titolo)}</h3>${c.premio ? `<p class="ctx"><small>In palio</small>${esc(c.premio)}</p>` : ""}${
+    return `<article class="ctc${via ? " via" : ""}">${via ? "" : `<div class="ctp pag">${ctScena()}</div>`}<p class="ctt">${pr ? "<b>In arrivo</b>" : via ? "Chiuso" : `Ancora <b>${ctManca(c.al - Date.now())}</b>`}</p><h3>${esc(c.titolo)}</h3>${c.breve && !via ? `<p class="ctq">${esc(c.breve)}</p>` : ""}${c.premio ? `<p class="ctx"><small>In palio</small>${esc(c.premio)}</p>` : ""}${
       via
         ? `<p>${c.vincitore ? `Ha vinto <b>${esc(c.vincitore)}</b>.` : "Stiamo scegliendo chi vince."}</p>`
-        : `${c.testo ? `<p>${esc(c.testo)}</p>` : ""}${(c.come || []).length ? `<ol>${c.come.map(x => `<li>${esc(x)}</li>`).join("")}</ol>` : ""}${link && !pr ? `<a class="btn full" data-ct="${esc(c.titolo)}" href="${esc(link)}"${link[0] === "#" ? "" : ' target="_blank" rel="noopener"'}>${esc(c.tasto || "Partecipa")}</a>` : ""}<p class="ctf">${pr ? `Il giorno del via lo trovi qui. Da lì hai ${c.giorni || 20} giorni.${c.diary ? " Intanto puoi già scrivere la recensione nel Diary." : ""}` : `Si chiude il ${ult.getDate()} ${MESI[ult.getMonth()]} a mezzanotte.`}</p>`
+        : `${c.testo ? `<p>${esc(c.testo)}</p>` : ""}${(c.come || []).length ? `<ol>${c.come.map(x => `<li>${esc(x)}</li>`).join("")}</ol>` : ""}${link && !pr ? `<a class="btn full" data-ct="${esc(c.titolo)}" href="${esc(link)}"${link[0] === "#" ? "" : ' target="_blank" rel="noopener"'}>${esc(c.tasto || "Partecipa")}</a>` : ""}<p class="ctf">${pr ? `Il giorno del via lo trovi qui. Da lì hai ${c.giorni || 20} giorni.${c.diary ? " Intanto puoi già scrivere il racconto nel Diary." : ""}` : `Si chiude il ${ult.getDate()} ${MESI[ult.getMonth()]} a mezzanotte.`}</p>`
     }${(c.regole || []).length ? `<details><summary>Regole</summary><ul>${c.regole.map(x => `<li>${esc(x)}</li>`).join("")}</ul></details>` : ""}${/^[\w-]+\.html$/.test(c.regolamento || "") ? `<a class="ctr" href="${c.regolamento}">Regolamento completo ›</a>` : ""}</article>`;
   };
   const ctDraw = () => {
@@ -4009,7 +4009,7 @@
     if (!a) K.dataset.k = "";
     else if (K.dataset.k !== a.id + a.inizio) {
       K.dataset.k = a.id + a.inizio;
-      K.innerHTML = `<div class="ctp"><p><span>${a.tipo === "contest" ? "Contest" : "Giveaway"}</span><em></em></p><h2>${esc(a.titolo)}</h2>${ctScena()}</div><div class="ctd"><p>${esc(a.breve || a.testo || "")}</p>${a.vinci || a.premio ? `<p class="ctx"><small>Cosa vinci</small>${esc(a.vinci || a.premio)}</p>` : ""}<span class="btn full">${a.inizio ? "Partecipa" : "Come funziona"}</span></div>`;
+      K.innerHTML = `<div class="ctp"><p><span>${a.tipo === "contest" ? "Contest" : "Giveaway"}</span><em></em></p><h2>${esc(a.titolo)}</h2>${ctScena()}</div><div class="ctd"><p class="ctq">${esc(a.breve || a.testo || "")}</p>${a.breve && a.testo ? `<p class="cts2">${esc(a.testo)}</p>` : ""}${a.vinci || a.premio ? `<p class="ctx"><small>Cosa vinci</small>${esc(a.vinci || a.premio)}</p>` : ""}<span class="btn full">${a.inizio ? "Partecipa" : "Come funziona"}</span></div>`;
       ctGuarda(K);
     }
     if (a) K.querySelector("em").textContent = a.inizio ? "Ancora " + ctManca(a.al - o).replace(/ e .*/, "") : "In arrivo";
