@@ -10445,3 +10445,59 @@ b.von {
 #oro.cu .gt {
   overflow: visible;
 }
+
+/* "Chiudi app" (Luca, 30 dic 2026: "non dico segreto, però simpatico da trovare"): due goccine che dormono appese tra Pop-Punk e Lava. Tirate, aprono gli occhi e parte la sigla (ciao.js) */
+.chiudi {
+  display: block;
+  margin: 2px auto 20px;
+  padding: 0 22px 8px;
+  border: 0;
+  background: none;
+  color: var(--mut);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.chiudi svg {
+  display: block;
+  margin: 0 auto 6px;
+  overflow: visible;
+}
+.ch1,
+.ch2 {
+  transform-origin: 22px 0;
+  transition: transform 0.24s cubic-bezier(0.3, 1.6, 0.5, 1);
+  animation: chd 3.6s ease-in-out infinite alternate;
+}
+.ch2 {
+  transform-origin: 60px 0;
+  animation-duration: 4.3s;
+}
+@keyframes chd {
+  from {
+    rotate: -5deg;
+  }
+  to {
+    rotate: 5deg;
+  }
+}
+.chs {
+  opacity: 0;
+}
+.chiudi:active :is(.ch1, .ch2),
+.chiudi.giu :is(.ch1, .ch2) {
+  transform: scaleY(1.22);
+}
+.chiudi:is(:active, .giu) .chs {
+  opacity: 1;
+}
+.chiudi:is(:active, .giu) .chd {
+  opacity: 0;
+}
+@media (prefers-reduced-motion: reduce) {
+  .ch1,
+  .ch2 {
+    animation: none;
+  }
+}
