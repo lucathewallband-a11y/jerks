@@ -2385,7 +2385,7 @@ body.zapping .wrap svg * {
   gap: 4px 18px;
   align-items: center;
 }
-/* Le due mascotte (Luca, 30 dic 2026: "senza il contorno, pulsanti parte dell'app, non una casella"): escono dal nero della Home, ognuna con la sua luce dietro. Verde = musica (Droppino), giallo = fatti (Droppina); niente nomi né scritte, solo loro due (Luca: "i nomi teniamoli per noi"). Il tasto di #gcon quando è acceso lo cambia goccia.js.
+/* Le due mascotte (Luca, 30 dic 2026: "senza il contorno, pulsanti parte dell'app, non una casella"): escono dal nero della Home, ognuna con la sua luce dietro. Verde = musica (Droppino), giallo = fatti (Droppina); sotto solo "Musica" e "Fatti", mai i loro nomi (Luca: "i nomi teniamoli per noi"). Il tasto di #gcon quando è acceso lo cambia goccia.js.
    Arrivano dall'intro e restano qui a pulsare piano, un battito lui e uno lei: solo quando si vedono (.vivi la mette app.js) */
 .masc {
   margin: 0 0 32px;
@@ -2434,6 +2434,15 @@ body.zapping .wrap svg * {
 .gn-x,
 .gn-p {
   display: none;
+}
+/* cosa fa ognuno (Luca, 30 dic 2026: "sotto metti musica e fatti"): mai i loro nomi */
+.gn-n {
+  display: block;
+  margin-top: 2px;
+  text-align: center;
+  font-size: 15px;
+  font-weight: 750;
+  line-height: 1.2;
 }
 .gn-f {
   position: relative;
