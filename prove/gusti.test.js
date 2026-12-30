@@ -112,3 +112,33 @@ for (const [nome, piace] of [
     assert.ok(dopo > catalogo * 2, `${dopo} contro ${catalogo}`);
     assert.ok(dopo < 0.9, `troppo chiuso: ${dopo}`);
   });
+
+test("risposte d'ingresso: spingono piano, restano, e non fanno sparire nessuno", () => {
+  const rap = video("1", "Uno", "Rap"),
+    rock = video("2", "Due", "Rock"),
+    g = { "q:0": 1, "q:1": 1, "q:4": 0 };
+  const chi = ritratto({ gusti: g });
+  assert.ok(punti(rap, chi) > punti(rock, chi));
+  assert.equal(chi.ognunQuanti, 6);
+  assert.equal(ritratto({}).ognunQuanti, PESI.ognunQuanti);
+  assert.equal(ritratto({ gusti: { "q:0": 3, "q:4": 2 } }).ognunQuanti, 2);
+  assert.ok(chi.umori.get("C") > 0);
+  // chi dice rap e poi guarda solo rock finisce col rock
+  let nuovi = g;
+  for (let i = 0; i < 12; i++) nuovi = impara(impara(nuovi, rock, 1), rap, -1);
+  assert.equal(nuovi["q:1"], 1);
+  const dopo = ritratto({ gusti: nuovi });
+  assert.ok(punti(rock, dopo) > punti(rap, dopo));
+  const fila = ordina(POSTI, { catalogo: CATALOGO, gusti: g, visto: mai, riferimento: mai });
+  assert.equal(new Set(fila).size, POSTI.length);
+  // con le risposte il rap esce prima più spesso
+  const primi = q => media(12, () => quota(ordina(POSTI, { catalogo: CATALOGO, gusti: q, visto: mai, riferimento: mai }).slice(0, 30), v => v[10] === "Rock" || v[10] === "Pop-Punk"));
+  assert.ok(primi({ "q:1": 3, "q:3": 2 }) > primi({}));
+});
+
+test("risposte d'ingresso: tante quante le domande", () => {
+  const { RISPOSTE } = require("../gusti.js"),
+    s = fs.readFileSync(path.join(__dirname, "../benvenuto.js"), "utf8"),
+    quante = [...s.slice(s.indexOf("const DOMANDE"), s.indexOf("const OCCHI")).matchAll(/^ {4}\["[^\n]*(\[\[.*\]\])\],?$/gm)].map(m => m[1].split("], [").length);
+  assert.deepEqual(quante, RISPOSTE.map(r => r.length));
+});

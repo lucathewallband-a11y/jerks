@@ -7801,6 +7801,11 @@
     ind,
     suona,
     taste: () => taste,
+    /* le cinque domande a chi entra (benvenuto.js): da qui il prossimo DROP si rifà */ rispondi: (i, a) => {
+      taste = { ...taste, ["q:" + i]: a };
+      salvaGusti();
+      if (!$("zap").classList.contains("on")) builtMode = "";
+    },
     azzeraGusti: () => {
       taste = {};
       salvaGusti();
@@ -7832,6 +7837,29 @@
       document.head.appendChild(l);
     };
     setTimeout(G, 900);
+  }
+  /* Le cinque domande a chi si è appena iscritto (benvenuto.js). Mai sopra a un video: se ne sta guardando uno si aspetta che esca. "Rifacciamo le domande" all'assistente le riapre. */
+  {
+    let parte = 0;
+    const libero = () => !document.querySelector("#zap.on,.modal.on,.sheet:not([hidden]),#gcs,#bv"),
+      carica = () => {
+        const l = document.createElement("link"),
+          s = document.createElement("script");
+        l.rel = "stylesheet";
+        l.href = con("benvenuto.css");
+        s.src = con("benvenuto.js");
+        l.onload = () => document.body.appendChild(s);
+        s.onload = () => window.DRPBV();
+        document.head.appendChild(l);
+      };
+    window.zapBenvenuto = () => {
+      clearInterval(parte);
+      parte = setInterval(() => {
+        /* le gocce lucide le disegna goccia.js */ if (!V.length || !window.DRPTASTO || document.hidden || !libero()) return;
+        clearInterval(parte);
+        window.DRPBV ? window.DRPBV() : carica();
+      }, 250);
+    };
   }
   /* i due che sbirciano tra Pop-Punk e Lava: "Chiudi app", la sigla di chiusura (ciao.js). Si carica solo quando ci si avvicina */
   {

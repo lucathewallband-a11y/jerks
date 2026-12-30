@@ -585,8 +585,9 @@
     giroG = gialli.length && !fermo ? requestAnimationFrame(muovi) : 0;
     if (giroG && ora - primaG < 30) return;
     primaG = ora;
-    if (document.hidden || !gialli.length || !gialli[0].b.offsetParent) return;
+    if (document.hidden) return;
     for (const o of gialli) {
+      if (!o.b.offsetParent) continue;
       const q = o.b.getBoundingClientRect();
       if (o.fatta && (q.right < -30 || q.left > innerWidth + 30)) continue;
       o.fatta = true;
@@ -1960,6 +1961,7 @@
     );
   };
   /* "mi piace il rap", "non mi piace X", "cosa sai di me": resta sul telefono e, se sei entrato, nel tuo account */
+  /* le cinque domande di chi entra (benvenuto.js) */ const domande = () => (chiudi(), window.zapBenvenuto());
   const gustiDetti = n => {
     if (!/^dimentica/.test(n) && /^(cosa|che) (sai|ricordi) di me|(che|quali) (sono i miei )?gusti ho|i miei gusti$|mi conosci/.test(n)) {
       const io = chiSei(),
@@ -1969,7 +1971,7 @@
         return {
           t: "Ancora poco. Metti qualche mi piace, o dimmi chi ti gasa.",
           b: [
-            ["Trovami il pezzo giusto", () => passo1()],
+            ["Fammi le domande", domande],
             ["Scelgo gli artisti", () => vai("#diary/io"), 1]
           ]
         };
@@ -1981,6 +1983,7 @@
           (window.zapOspite === false ? "Lo sai solo tu." : "Resta tutto su questo telefono."),
         b: [
           ["Allora consigliami", "consigliami un pezzo"],
+          ["Rifacciamo le domande", domande, 1],
           ...((M.si || []).length || no.length || Object.keys(X.taste()).length ? [["Dimentica", "dimentica i miei gusti", 1]] : [])
         ]
       };
@@ -2161,6 +2164,7 @@
           };
       }
     }
+    if (/\b(rif\w+|rispond\w+|cambi\w+|torn\w+)\b.*\b(domande|risposte)\b/.test(n)) return { fai: domande };
     if (/\b(fammi fare un )?giro\b|\btour\b(?! di )|mostrami l app|esplor/.test(n)) return { fai: () => giroGocce() };
     if (/^(falli|falle|fallo|falla) (partire|andare)|^(parti|play|mettil[ie])$/.test(n) && coda.length) {
       return { fai: suona };
@@ -2594,7 +2598,10 @@
         setTimeout(() => acceso && look("azzurra"), 1300);
         setTimeout(() => acceso && look(""), 2700);
       }
-      if (prese().length === GOCCE.length) schizzi();
+      if (prese().length === GOCCE.length) {
+        inGocce = false;
+        schizzi();
+      }
     };
     if (fermo) return detta();
     salta();
@@ -2604,11 +2611,13 @@
       detta();
     });
   };
+  /* SI FA I FATTI SUOI (Luca, 30 dic 2026): le gocce partono solo se gli chiedi un giro, quella tesa solo se lo apri e lo chiudi a vuoto */
+  let inGocce = false;
   /* guarda cosa hai davanti: una sezione alla volta, quando ti fermi */
   let miraT = 0;
   const mira = () => {
     clearTimeout(miraT);
-    if (!document.querySelector(".gd:not(.su)")) return;
+    if (!inGocce || !document.querySelector(".gd:not(.su)")) return;
     miraT = setTimeout(() => {
       if (!visibile() || scena || aperto || document.querySelector(".sheet:not([hidden])")) return;
       const manca = 1500 - (Date.now() - inVolo);
@@ -2629,7 +2638,7 @@
   };
   addEventListener("scroll", mira, { passive: true, capture: true });
   /* ---------- la goccia tesa (Luca, 30 dic 2026: "quando uno non capisce, fagli vedere qualcos'altro che piace a lui", "non essere didascalico, basta l'immagine della goccia che sta per andare sul punto") ----------
-     Chi va su e giù, corre senza fermarsi o apre e chiude Droppino a vuoto è perso. Allora lui smette di spiegare: una goccia resta sospesa sopra una copertina, tesa.
+     Chi apre e chiude Droppino a vuoto è perso (dal 30 dic 2026 scorrere non conta più: non deve disturbare). Allora lui smette di spiegare: una goccia resta sospesa sopra una copertina, tesa.
      La tocchi: cade, schizza e il pezzo si apre. Niente scritte. Se scorri o tocchi altrove torna da lui. Una alla volta, mai se è spento, mai dove c'è un player. */
   let tesa = null,
     tesaQ = 0,
@@ -2848,35 +2857,7 @@
     if (!fermo) salta();
     requestAnimationFrame(giro);
   };
-  /* i segni di chi è perso: cambi di direzione e corse lunghe. Un tocco su un video vuol dire che ha trovato */
-  let pY = 0,
-    pD = 0,
-    pI = 0,
-    pC = 0,
-    pT = 0;
-  addEventListener(
-    "scroll",
-    () => {
-      if (!acceso) return;
-      const d = scrollY - pY;
-      pY = scrollY;
-      if (!d || Math.abs(d) > innerHeight * 1.5) return; /* un salto non è uno scorrere */
-      if (d * pD < 0) {
-        pI > 140 && segna(1);
-        pI = 0;
-      }
-      pD = d;
-      pI += Math.abs(d);
-      pC += Math.abs(d);
-      if (pC > innerHeight * 3) {
-        segna(1);
-        pC = 0;
-      }
-      clearTimeout(pT);
-      pT = setTimeout(() => segna(0) && tendi(), 480);
-    },
-    { passive: true }
-  );
+  /* Un tocco su un video vuol dire che ha trovato */
   document.addEventListener(
     "pointerdown",
     e => {
@@ -2886,7 +2867,7 @@
     true
   );
   const semina = () => {
-    if (!acceso || M.gs) return;
+    if (!acceso || !inGocce) return;
     riempi();
     const P = prese();
     GOCCE.forEach(G => {
@@ -2912,6 +2893,7 @@
     M.gs = 0;
     salva();
     viaGocce();
+    inGocce = true;
     cambia("#home");
     semina();
     parla({ t: "Sette gocce. Sette idee. Tu scorri, io colpisco.", u: "felice", min: 1, b: [["Vai", () => (chiudi(), prima())]] });
@@ -2973,7 +2955,7 @@
   const stato = on => {
     acceso = on;
     gc.classList.toggle("su", on);
-    on ? semina() : viaGocce();
+    on || ((inGocce = false), viaGocce());
     try {
       on ? sessionStorage.setItem(SS, "1") : sessionStorage.removeItem(SS);
     } catch (_) {}
@@ -3107,7 +3089,7 @@
         u: "felice",
         min: 1,
         b: [
-          ["Vai", () => (chiudi(), prima())],
+          ["Vai", () => ((inGocce = true), chiudi(), semina(), prima())],
           ["No, faccio da solo", () => { M.gs = 1; salva(); viaGocce(); parla({ t: "Giusto. Dimmi solo come stai. Al pezzo penso io.", u: "felice", b: BASE() }); }, 1]
         ]
       });
