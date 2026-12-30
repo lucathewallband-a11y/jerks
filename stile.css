@@ -8115,6 +8115,94 @@ nav.tab a[href="#diary"] {
     opacity: 0;
   }
 }
+/* carta vinta: il film coi due, poi lo stesso lampo. Il lampo è sempre al 72%, qui a 3,3 secondi */
+#oro .ofv {
+  position: absolute;
+  left: 50%;
+  top: calc(50% - 13px);
+  width: min(100vw, 62dvh);
+  aspect-ratio: 9/16;
+  transform: translate(-50%, -50%);
+  opacity: 0;
+  pointer-events: none;
+  -webkit-mask: linear-gradient(#000 74%, transparent 92%);
+  mask: linear-gradient(#000 74%, transparent 92%);
+}
+#oro:is(.at, .gira3d) {
+  background: #0b0e0d;
+}
+#oro.gira3d .rg {
+  animation: ofi 0.6s 3.3s both;
+}
+#oro.gira3d .dr {
+  display: none;
+}
+#oro.gira3d .ofv {
+  animation: ofl 4.583s both;
+}
+@keyframes ofl {
+  0% {
+    opacity: 0;
+  }
+  5%,
+  72% {
+    opacity: 1;
+  }
+  72.1%,
+  100% {
+    opacity: 0;
+  }
+}
+#oro.gira3d .dv0 {
+  animation: ocf 4.583s both;
+}
+@keyframes ocf {
+  0%,
+  72% {
+    visibility: hidden;
+    opacity: 0;
+    transform: scale(0.5);
+    animation-timing-function: step-end;
+  }
+  72.1% {
+    visibility: visible;
+    opacity: 1;
+    transform: scale(0.5);
+    animation-timing-function: cubic-bezier(0.2, 0.9, 0.3, 1);
+  }
+  88% {
+    transform: scale(1.05);
+    animation-timing-function: ease-in-out;
+  }
+  100% {
+    visibility: visible;
+    opacity: 1;
+    transform: none;
+  }
+}
+#oro.ap.gira3d .lu {
+  animation: olf 4.583s both;
+}
+@keyframes olf {
+  0%,
+  60% {
+    opacity: 0;
+  }
+  71%,
+  74% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+#oro.ap.gira3d .sc {
+  animation-fill-mode: forwards;
+  animation-delay: 3.3s;
+}
+#oro.ap.gira3d .ob {
+  animation-delay: 3.95s;
+}
 #oro .sc {
   position: absolute;
   left: 50%;
@@ -8148,9 +8236,15 @@ nav.tab a[href="#diary"] {
   gap: 10px;
 }
 #oro .ob .btn {
-  min-width: 150px;
+  min-width: min(150px, 41vw);
+  white-space: nowrap;
   background: linear-gradient(177deg, #fff0b5, #f0bb44 55%, #d4952a);
   color: #221500;
+}
+#oro .ob .riv {
+  padding-inline: 10px;
+  background: rgba(255, 255, 255, 0.14);
+  color: #fff;
 }
 #oro.ap .ob {
   animation: ofi 0.4s 3.2s both;
