@@ -6,16 +6,16 @@
 # La copertina resta su YouTube: qui c'è solo il suo indirizzo. Se cambia l'indirizzo dell'app, cambiare SITO e rilanciare.
 import concurrent.futures, datetime, html, os, re, urllib.error, urllib.request
 
-from comune import REPO, ROMA, esclusi, leggi
+from comune import REPO, ROMA, due_anni, esclusi, leggi
 
 SITO = "https://lucathewallband-a11y.github.io/jerks/"
 CARTELLA = os.path.join(REPO, "v")
 GRANDE, PICCOLA = ("hq720", 1280, 720), ("mqdefault", 320, 180)   # la piccola c'è sempre, la grande quasi
 
 
-def scaduto(uscita, oggi):
-    """Come daysLeft in app.js: un anno dopo l'uscita il pezzo sparisce."""
-    return f"{int(uscita[:4]) + 1}{uscita[4:]}" <= oggi
+def scaduto(uscita, oggi, anni):
+    """Come daysLeft in app.js: un anno dopo l'uscita il pezzo sparisce, due per chi sta in due_anni (comune.py)."""
+    return f"{int(uscita[:4]) + anni}{uscita[4:]}" <= oggi
 
 
 def copertina(i):
@@ -53,10 +53,11 @@ def main():
         with open(os.path.join(CARTELLA, f), encoding="utf8") as h:
             prima[f] = h.read()
 
-    vivi = {}
-    for x in leggi("contenuti.json"):
+    vivi, D = {}, leggi("contenuti.json")
+    due = due_anni(D, leggi("mipiace.json"))
+    for x in D:
         m = re.search(r"(?:v=|youtu\.be/|shorts/|embed/)([\w-]{11})", x["link"])
-        if m and not scaduto(x["uscita"], oggi.isoformat()) and not vietato(x["artista"] + ", " + x["titolo"]):
+        if m and not scaduto(x["uscita"], oggi.isoformat(), 2 if x["link"] in due else 1) and not vietato(x["artista"] + ", " + x["titolo"]):
             vivi[m[1]] = x
 
     # Si chiede a YouTube solo per le pagine nuove e, nei primi giorni, per chi non aveva ancora la copertina grande

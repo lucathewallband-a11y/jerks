@@ -54,12 +54,32 @@ def scrivi_contenuti(D):
     scrivi("contenuti.json", "[\n" + ",\n".join(json.dumps(x, ensure_ascii=False) for x in D) + "\n]\n")
 
 
+# Quanto dura un pezzo: un anno, due per videoclip e live di chi fa numeri piccoli nei generi di nicchia.
+GENERI_DUE = {"Pop-Punk", "Indietano", "Indie", "Rock", "Cantautori"}
+VIEWS_DUE = 500_000   # chi ha anche un solo video sopra questa soglia segue la regola dell'anno
+
+
+def due_anni(D, M):
+    """-> i link che durano due anni: i generi qui sopra, più gli artisti di Trap Zone, Lava Music e Punk, se nessuno di chi firma il pezzo ha un video oltre VIEWS_DUE."""
+    T, N, P, I = (leggi(f + ".json") for f in ("trap", "napoli", "punk", "indietano"))
+    zone = {attacca(n) for n in T["artisti"] + N["artisti"] + N["neomelodici"] + P["emo"] + P["emotrap"] + [g["nome"] for g in I["giro"]]}
+    firme = lambda x: [attacca(n) for n in re.split(r"\s*(?:,|&|\+|\bfeat\b\.?)\s*", x["artista"]) if n]
+    views, massimo = lambda x: M["v"].get(x["link"][-11:], 0), {}
+    for x in D:
+        if x["sezione"] in ("mv", "live", "sanremo"):
+            n = firme(x)[0]   # conta il primo nome: un ospite non si prende i numeri di un altro
+            massimo[n] = max(massimo.get(n, 0), views(x))
+    return {x["link"] for x in D if x["sezione"] in ("mv", "live") and (x.get("genere") in GENERI_DUE or zone & set(firme(x)))
+            and max([views(x)] + [massimo.get(n, 0) for n in firme(x)]) < VIEWS_DUE}
+
+
 def catalogo():
     """Il testo di catalogo.json: contenuti.json e mipiace.json insieme, per colonne, come li scarica l'app (pesa la metà). Si rifà a ogni versione: mai toccarlo a mano."""
     D, M = leggi("contenuti.json"), leggi("mipiace.json")
+    lunghi = due_anni(D, M)
     fissi = {"link", "titolo", "artista", "uscita", "ora", "durata", "sezione", "genere"}
     sezioni, generi = (sorted({x.get(k, "") for x in D}) for k in ("sezione", "genere"))
-    C = dict(sezioni=sezioni, generi=generi, id=[], quando=[], titolo=[], artista=[], durata=[], sezione=[], genere=[], mi=[], v=[], altro={})
+    C = dict(sezioni=sezioni, generi=generi, id=[], quando=[], titolo=[], artista=[], durata=[], sezione=[], genere=[], mi=[], v=[], due=[], altro={})
     for n, x in enumerate(D):
         m = re.search(r"(?:v=|youtu\.be/|shorts/|embed/)([\w-]{11})", x["link"])
         i = m[1] if m else x["link"]
@@ -69,7 +89,7 @@ def catalogo():
         if x.get("ora") and x["ora"][:10] != x["uscita"]:
             resto["uscita"] = x["uscita"]
         for k, v in dict(id=i, quando=x.get("ora") or x["uscita"], titolo=x["titolo"], artista=x["artista"], durata=x["durata"],
-                         sezione=sezioni.index(x["sezione"]), genere=generi.index(x.get("genere", "")), mi=M["mi"].get(i, 0), v=M["v"].get(i, 0)).items():
+                         sezione=sezioni.index(x["sezione"]), genere=generi.index(x.get("genere", "")), mi=M["mi"].get(i, 0), v=M["v"].get(i, 0), due=int(x["link"] in lunghi)).items():
             C[k].append(v)
         if resto:
             C["altro"][n] = resto
