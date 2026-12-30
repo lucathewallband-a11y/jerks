@@ -166,7 +166,7 @@ const giro = async env => {
     const spento = suoi && !suoi.k.includes("a"), L = tutti.filter(x => !(suoi && suoi.b || []).includes(x.u));
     if (!suoi && !spento) continue;   // telefono tolto: se torna entro due giorni gli arriva
     const chi = [...new Set(L.map(x => x.m.t))];
-    const M = L.length === 1 ? L[0].m : { t: L.length + " novità dai tuoi amici", b: chi.join("\n").slice(0, 240), u: "#diary" };
+    const M = L.length === 1 ? L[0].m : { t: L.length + " novità dai tuoi amici", b: chi.join(", ").slice(0, 240), u: "#diary" };
     if (!spento && L.length && !await spedisci(env, chiave, a, suoi, M, ora)) continue;
     if (!spento && L.length) mandati++;
     for (const x of tutti) { await env.KV.put("d:" + x.k, "1", { expirationTtl: GIORNO }); await env.KV.delete("q:" + x.k) }
