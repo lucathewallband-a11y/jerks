@@ -1265,7 +1265,7 @@ if (!FB) {
       sgM("");
       return;
     }
-    /* qui niente autoban: è il nome di un artista, non una frase */ const no = szFermo() || (window.PULITO.guarda(a) && window.PULITO.no);
+    /* qui niente autoban: è il nome di un artista, non una frase */ const no = szFermo() || (window.PULITO.guarda(a) && window.PULITO.no(a));
     if (no) return void sgM(no);
     sgO = true;
     $("sgb").disabled = true;
@@ -1456,7 +1456,7 @@ if (!FB) {
         prM("");
         return;
       }
-      const no = szFermo() || (window.PULITO.guarda(o.a + " | " + o.b) && window.PULITO.no);
+      const no = szFermo() || (window.PULITO.guarda(o.a + " | " + o.b) && window.PULITO.no(o.a + " | " + o.b));
       if (no) return void prM(no);
       prO = true;
       $("prs").disabled = true;
@@ -2238,17 +2238,28 @@ if (!FB) {
   function szFermo() {
     return szFino(sz) > cmOra() ? szFrase() : "";
   }
-  /* k: 0 = solo una frase, 1 = fermo per 24 ore, 2 = account eliminato */ function szFoglio(k, t) {
+  const SZPER = {
+    bestemmie: "Le bestemmie su DRP non passano.",
+    fascismo: "Fascismo e terrorismo su DRP non passano.",
+    razzismo: "Il razzismo su DRP non passa.",
+    omofobia: "L'omofobia su DRP non passa.",
+    minacce: "Minacce e auguri di morte su DRP non passano.",
+    abusi: "Questa roba non passa da nessuna parte.",
+    offese: "Umiliare una persona su DRP non passa."
+  };
+  /* k: 0 = solo una frase, 1 = fermo per 24 ore, 2 = account eliminato. perche = il motivo (pulito.js). Per 1 e 2 arriva Schizzo infuriato (schizzo.js); si aspetta al massimo un secondo, sennò resta il foglio semplice */ async function szFoglio(k, t, perche) {
+    if (k) await Promise.race([window.zapFuria && window.zapFuria(), new Promise(r => setTimeout(r, 1000))]);
     const f = szFino(sz) || cmOra() + SZORE;
     $("szt").textContent = ["Così no", "Schizzo ti ha fermato", "Account eliminato"][k];
     $("szp").textContent = [
       t,
-      `Fascismo, bestemmie e razzismo su DRP non passano. Per 24 ore guardi e basta: torni a scrivere ${szQuando(f)}. Se ci ricaschi entro ${szQuando(f + SZORE)}, il tuo account viene eliminato.`,
+      `${SZPER[perche] || "Questa frase su DRP non passa."} Per 24 ore guardi e basta: torni a scrivere ${szQuando(f)}. Se ci ricaschi entro ${szQuando(f + SZORE)}, il tuo account viene eliminato.`,
       "Due volte in 48 ore. Il tuo account su DRP non c'è più."
     ][k];
     $("sze").hidden = !k;
     $("szo").classList.toggle("due", k === 2);
     $("schizzo").hidden = false;
+    if (k && window.zapSchizzo) window.zapSchizzo(k, perche);
   }
   function szEntra(u) {
     sz = null;
@@ -2264,12 +2275,16 @@ if (!FB) {
     const fermo = szFermo();
     if (!me || fermo) return fermo;
     const x = testi.filter(Boolean).map(String),
-      g = Math.max(0, ...x.map(t => window.PULITO.guarda(t, nome)));
+      /* la frase peggiore */ x0 = x.reduce((a, t) => (window.PULITO.guarda(t, nome) > window.PULITO.guarda(a, nome) ? t : a), ""),
+      g = window.PULITO.guarda(x0, nome),
+      perche = window.PULITO.perche(x0, nome),
+      no = window.PULITO.no(x0, nome);
     if (!g) return "";
-    if (g < 2 || szO) return window.PULITO.no;
+    if (g < 2 || szO) return no;
+    if (window.zapFuria) window.zapFuria();
     /* chi fa DRP lo può provare senza conseguenze */ if (me.uid === FOND) {
-      szFoglio(1);
-      return window.PULITO.no;
+      szFoglio(1, "", perche);
+      return no;
     }
     const u = me;
     szO = true;
@@ -2277,27 +2292,27 @@ if (!FB) {
       if (cmS === null) await cmSincro();
       const s = await getDocFromServer(szR(u.uid)),
         v = s.exists() ? s.data() : null;
-      if (me !== u) return window.PULITO.no;
+      if (me !== u) return no;
       sz = v;
       if (szFermo()) /* fermato poco fa da un altro telefono: non conta due volte */ return szFermo();
       const n = v && v.n === 1 && cmOra() < v.t.toMillis() + 2 * SZORE ? 2 : 1;
-      await setDoc(szR(u.uid), { n, t: serverTimestamp(), x: x.find(t => window.PULITO.guarda(t, nome) === 2).slice(0, 365) });
+      await setDoc(szR(u.uid), { n, t: serverTimestamp(), x: x0.slice(0, 365) });
       const ora = cmOra();
       sz = { n, t: { toMillis: () => ora } };
       if (n === 2) {
-        await szElimina(u);
+        await szElimina(u, perche);
         return "Il tuo account è stato eliminato.";
       }
-      szFoglio(1);
+      szFoglio(1, "", perche);
       return szFrase();
     } catch (e) {
       console.warn("jerks schizzo", e);
-      return window.PULITO.no;
+      return no;
     } finally {
       szO = false;
     }
   }
-  /* via subito tutto quello che vedono gli altri; il resto lo fa GitHub */ const szElimina = async u => {
+  /* via subito tutto quello che vedono gli altri; il resto lo fa GitHub */ const szElimina = async (u, perche) => {
     const n = prof && prof.n;
     prof = null;
     clearTimeout(pt);
@@ -2313,7 +2328,7 @@ if (!FB) {
         await b.commit();
       }
     };
-    szFoglio(2);
+    szFoglio(2, "", perche);
     const p = async () => {
       const b = writeBatch(db);
       b.delete(doc(db, "profiles", u.uid));

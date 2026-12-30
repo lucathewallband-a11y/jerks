@@ -7423,6 +7423,22 @@
       () => (invQui = null)
     );
   };
+  /* Schizzo infuriato (schizzo.js): si scarica alla prima frase da ban. Senza argomenti lo scarica e basta. Se non arriva resta il foglio semplice */ let szQui = null;
+  window.zapFuria = (k, perche) => {
+    szQui =
+      szQui ||
+      new Promise((si, no) => {
+        const s = document.createElement("script");
+        s.src = con("schizzo.js");
+        s.onload = si;
+        s.onerror = no;
+        document.body.appendChild(s);
+      });
+    return szQui.then(
+      () => k && window.zapSchizzo(k, perche),
+      () => void (szQui = null)
+    );
+  };
   let dpQui = null;
   const dpina = () =>
     (dpQui =
