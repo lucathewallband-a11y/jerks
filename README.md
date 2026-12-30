@@ -88,12 +88,13 @@ I pesi sono tutti in cima a [`gusti.js`](gusti.js), in `PESI`. L'ispirazione è 
 | `regole.html` | "La Bibbia di DRP": tutte le regole per chi la usa. Se cambia una regola nel codice (carte, livelli, limiti) va cambiata anche lì |
 | `gusti.js` | L'algoritmo del DROP: solo calcoli, senza pagina né rete |
 | `affinita.js` | Quanto si somigliano i gusti di due utenti, da 0 a 100: artisti preferiti, generi, drop della settimana. Solo calcoli, pesi in cima. La lista "Chi ti somiglia" la legge `account.js` |
-| `pulito.js` | Schizzo, il guardiano: le frasi vietate (bestemmie, fascismo, razzismo). Livello 2 = autoban, 1 = non parte e basta. Una frase va al livello 2 solo se non ha usi innocenti. Gli autoban li scrive `account.js`, li fanno valere le regole Firestore (`libero`) |
+| `pulito.js` | Schizzo, il guardiano: le frasi vietate divise per motivo, e i trucchi per scriverle di nascosto (numeri, spazi, altri alfabeti, al contrario). Livello 2 = autoban, 1 = non parte e basta. Una frase va al livello 2 solo se non ha usi innocenti. Gli autoban li scrive `account.js`, li fanno valere le regole Firestore (`libero`) |
 | `prove/` | Prove automatiche: `node --test prove/*.test.js` |
 | `account.js` | Tutto quello che parla con Firebase: accesso, preferiti, profili, amici, avvisi |
 | `commenti.js` | I commenti: sotto ai video, nel DROP, in Curiosity, nel Magazine, sulle recensioni, e l'attività nel Diary. I dati li prende da `account.js` (`zapCm`). Nel DROP il foglio sta sotto al video, mai sopra: lo vieta YouTube |
 | `intro.js`, `intro.css` | L'animazione di apertura |
 | `ciao.js`, `ciao.css` | La sigla di chiusura: "Chiudi app", le due goccine appese in Home tra Punk e Lava |
+| `schizzo.js` | La faccia di Schizzo infuriato, a tutto schermo. La carica `app.js` (`zapFuria`) solo alla prima frase da ban; senza, resta il foglio semplice |
 | `goccia.js`, `goccia.css` | Droppino, l'assistente |
 | `droppina.js`, `droppina.css` | Droppina, l'assistente di DROP CURIOSITY. Risponde solo con le clip di `curiosity.json`: non afferma niente di suo sugli artisti. Dalla Home entra con la scena di liquido (`goccia-liquido.js`, `TUFFO`) che si apre su DROP CURIOSITY, poi le sue gocce spiegano audio, scorri e Droppa |
 | `inviato.js` | La conferma dipinta di ogni invio (commento, recensione, carta donata...). La chiama `account.js` con `inviato("...")` solo dopo il sì di Firestore. Mai sopra a un player |
