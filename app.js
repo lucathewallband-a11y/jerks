@@ -4982,12 +4982,21 @@
       .filter(p => !h.has(p.a));
   };
   // La faccia: il pezzo di foto giusto, scontornato con la sagoma e portato alla luce delle altre. k = altezza del ritaglio in centesimi di larghezza (cqw): il viso ne occupa un terzo, sempre nello stesso punto.
-  // Da dove viene la foto: solo l'immagine del canale YouTube ufficiale dell'artista (fonti.json dice quale), mai un volto preso da un video. oro.json: [immagine, lato in pixel, riquadro x,y,lato] = immagine intera (band, loghi, disegni); [] = nessuna fonte certa, resta la goccia; con gli altri numeri = volto scontornato.
-  const fotoU = (c, n) => `https://yt3.googleusercontent.com/${c[0]}=s${n || c[1]}-c-k-c0x00ffffff-no-rj`;
+  // Da dove viene la foto: solo l'immagine del canale YouTube ufficiale dell'artista (fonti.json dice quale), o, se lì c'è solo un logo, la copertina ufficiale di un video suo dove c'è solo lui. oro.json: [immagine, lato in pixel, riquadro x,y,lato] = immagine intera (band, loghi, disegni); [] = nessuna fonte certa, resta la goccia; con gli altri numeri = volto scontornato.
+  /* chi sul canale ha solo un logo: "v:id:x" = copertina ufficiale di un video suo, dove c'è solo lui, "b:immagine:x" = copertina del canale; x = quale quadrato della foto larga, in percento */
+  const fotoL = c => /^([vb]):(.+):(\d+)$/.exec(c[0]);
+  const fotoU = (c, n) => {
+    const l = fotoL(c);
+    return l ? (l[1] === "v" ? `https://i.ytimg.com/vi/${l[2]}/maxresdefault.jpg` : `https://yt3.googleusercontent.com/${l[2]}=w1280`) : `https://yt3.googleusercontent.com/${c[0]}=s${n || c[1]}-c-k-c0x00ffffff-no-rj`;
+  };
+  const fotoP = c => {
+    const l = fotoL(c);
+    return l ? `object-fit:cover;object-position:${l[3]}% 50%;` : "";
+  };
   const fotoI = (c, n, riga) => {
     const t = c.length === 3 && c[2],
       x = t && (riga ? Math.max(0, Math.min(1 - t[2], (t[0] + t[2] * 0.125 - 0.125) / 0.75)) : t[0]);
-    return `<img alt="" loading="lazy" referrerpolicy="no-referrer" src="${fotoU(c, n)}"${t ? ` style="inset:0;width:100%;height:100%;object-fit:cover;transform-origin:0 0;transform:scale(${(1 / t[2]).toFixed(2)}) translate(${(-x * 100).toFixed(1)}%,${-t[1] * 100}%)"` : ""}>`;
+    return `<img alt="" loading="lazy" referrerpolicy="no-referrer" src="${fotoU(c, n)}"${t ? ` style="inset:0;width:100%;height:100%;object-fit:cover;${fotoP(c)}transform-origin:0 0;transform:scale(${(1 / t[2]).toFixed(2)}) translate(${(-x * 100).toFixed(1)}%,${-t[1] * 100}%)${t[3] ? `;filter:brightness(${t[3]})` : ""}"` : fotoL(c) ? ` style="${fotoP(c)}"` : ""}>`;
   };
   const ritaglio = (a, k, top, sx, lazy) => {
     const c = CA[a];
@@ -4995,7 +5004,7 @@
     const [, , m, x, y, w, b] = c,
       l = k * 0.95,
       iw = l / w;
-    return `<div class="r" style="--m:url(oro/${String(m).padStart(3, "0")}.webp);--b:${b};--k:${c[12] || 1};left:${(sx - l / 2).toFixed(1)}cqw;top:${top.toFixed(1)}cqw;width:${l.toFixed(1)}cqw;height:${k.toFixed(1)}cqw"><img alt="" ${lazy ? 'loading="lazy" ' : ""}referrerpolicy="no-referrer" src="${fotoU(c)}" style="width:${iw.toFixed(1)}cqw;height:${iw.toFixed(1)}cqw;left:${(-x * iw).toFixed(1)}cqw;top:${(-y * iw).toFixed(1)}cqw" onerror="this.parentNode.style.display='none'"></div>`;
+    return `<div class="r" style="--m:url(oro/${String(m).padStart(3, "0")}.webp);--b:${b};--k:${c[12] || 1};left:${(sx - l / 2).toFixed(1)}cqw;top:${top.toFixed(1)}cqw;width:${l.toFixed(1)}cqw;height:${k.toFixed(1)}cqw"><img alt="" ${lazy ? 'loading="lazy" ' : ""}referrerpolicy="no-referrer" src="${fotoU(c)}" style="${fotoP(c)}width:${iw.toFixed(1)}cqw;height:${iw.toFixed(1)}cqw;left:${(-x * iw).toFixed(1)}cqw;top:${(-y * iw).toFixed(1)}cqw" onerror="this.parentNode.style.display='none'"></div>`;
   };
   /* chi non ha un canale suo (pubblica solo dall'etichetta) o è appena arrivato: l'immagine del suo video, come nel resto dell'app. Così nessuna carta resta vuota */
   const fotoC = a => (CA[a] && CA[a].length ? fotoI(CA[a]) : EMBED ? figImg(a, DV.concat(VN).filter(v => primo(v) === a)) : "");
@@ -5009,26 +5018,37 @@
   };
   const dataC = s => +s.slice(8) + " " + MESI[+s.slice(5, 7) - 1].slice(0, 3) + " " + s.slice(0, 4);
   const oroN = n => (n ? fmtV(n).replace(" mila", "K").replace(" mln", "M") : "–");
-  const oroH = (c, i = 0) => {
-    const n = c.a.length,
-      z = n < 8 ? 15 : (n > 14 ? 128 : n > 9 ? 122 : 118) / n,
-      A = CA[c.a],
-      y1 = A && A.length > 3 ? A[10] : 1,
-      k = A && A[11] ? 126 : 134,
-      t = ritaglio(c.a, k, Math.max(A && A[11] ? 17 - A[8] * k : -3, Math.min(14, 95 - y1 * k)), 53, i > 1);
-    return `<div class="oc${pc(c.a)}" style="--z:${z.toFixed(1)}cqw;--s:${n > 10 ? 78 : 92}%;--d:${-i * 1.3}s"><img class="f" alt="" src="oro/${pk(c.a)}fondo.webp"><div class="h"></div>${t ? `<div class="t">${t}</div>` : `<div class="r2${fotoC(c.a) ? "" : " go"}">${fotoC(c.a) || GOC}</div>`}<img class="d" alt="" src="oro/${pk(c.a)}cornice.webp"><div class="h k"></div><div class="v">${GOC}<small>${{ pk: "PUNK", az: "LAVA MUSIC" }[tipo(c.a)] || "GOLD"}</small></div><div class="n">${esc(c.a)}</div><div class="q"><span><b>${oroN(c.mi)}</b><i>mi piace</i></span><span><b>${oroN(c.w)}</b><i>views</i></span>${c.d ? "<span><b>Dono</b><i>di Luca</i></span>" : c.x ? `<span><b>${c.x}</b><i>ci credono</i></span>` : ""}</div><div class="p">${esc(c.t)}</div><div class="l"></div></div>`;
+  /* LE CARTE (Luca, 30 dic 2026: "sempre a forma di carta", "massimo una gocciolina al centro sopra", "non esageriamo con le forme"). Un rettangolo con gli angoli morbidi, uguale per tutte; il tipo lo dice il materiale: oro fuso, vernice rosa colata, acqua, cromo, lacca gialla. Bocciate: scudo stile FIFA, felpa, goccia. Immagini in oro/d/, fatte da jerks/oro/famiglia/carta/.
+     k = tipo, a = artista, x = {i posto, q numeri, p riga sotto, co coperta, sg aspetta venerdì} */
+  /* ogni DROP di genere ha la sua carta (Luca, 30 dic 2026: "la versione per drop punk, la versione per trap drop..."). La Trap è solo un vestito: nell'album e in Gold Top vale come la Gold */
+  const KN = { gold: "GOLD", punk: "PUNK", lava: "LAVA", trap: "TRAP", cur: "CURIOSITY" },
+    kDi = a => ({ pk: "punk", az: "lava" })[tipo(a)] || (TRP.a.has(nomeP(a)) ? "trap" : "gold");
+  const cartaF = (a, vuota) => {
+    const A = CA[a];
+    if (A && A.length > 3 && EMBED) {
+      /* la persona riempie sempre lo stesso spazio: testa sotto al bordo, spalle dentro al nome */
+      /* il volto sta sempre alla stessa altezza (nel ritaglio è al 45%); si ingrandisce solo se le spalle non arrivano all'orlo */
+      const k = Math.min(146, Math.max(120, 44 / Math.max(0.2, A[10] - 0.45))),
+        y = Math.max(48, Math.min(56, Math.max(8 + (0.45 - A[8]) * k, 93 - (A[10] - 0.45) * k))),
+        t = ritaglio(a, k, A[11] ? Math.min(y - 0.45 * k, 5 - A[8] * k) : y - 0.45 * k, 50, 1);
+      return `<div class="t">${vuota ? t.replace(/<img[^>]*>/, "") : t + t.replace(/^<div class="r"/, '<div class="o"').replace(/<img[^>]*>/, "<i></i><i></i>")}</div>`;
+    }
+    const f = !vuota && fotoC(a);
+    return `<div class="r2${f ? "" : " go"}">${f ? `<div>${f}</div>` : GOC}</div>`;
   };
-  const sigH = (a, t) =>
-    `<div class="oc sg${pc(a)}"><img class="f" alt="" src="oro/${pk(a)}retro.webp">${a ? `<div class="n" style="--s:${a.length > 10 ? 78 : 92}%;--z:${Math.min(10, (a.length > 10 ? 125 : 105) / a.length).toFixed(1)}cqw">${esc(a)}</div>` : ""}<div class="p">${t}</div></div>`;
-  const chiH = a => {
+  const cartaH = (k, a, x = {}) => {
     const n = a.length,
-      z = n < 8 ? 15 : (n > 14 ? 128 : n > 9 ? 122 : 118) / n,
-      A = CA[a],
-      y1 = A && A.length > 3 ? A[10] : 1,
-      k = A && A[11] ? 126 : 134,
-      t = ritaglio(a, k, Math.max(A && A[11] ? 17 - A[8] * k : -3, Math.min(14, 95 - y1 * k)), 53).replace(/<img[^>]*>/, "");
-    return `<div class="oc co${pc(a)}" style="--z:${z.toFixed(1)}cqw;--s:${n > 10 ? 78 : 92}%"><img class="f" alt="" loading="lazy" src="oro/${pk(a)}fondo.webp">${t ? `<div class="t">${t}</div>` : ""}<img class="d" alt="" loading="lazy" src="oro/${pk(a)}cornice.webp"><div class="v">${GOC}</div><div class="n">${esc(a)}</div></div>`;
+      z = n < 8 ? 15.5 : (n > 14 ? 124 : n > 9 ? 120 : 117) / n;
+    return `<div class="dc k-${k}${x.co ? " co" : ""}${x.sg ? " sg" : ""}" style="--z:${z.toFixed(1)}cqw;--s:${n > 10 ? 78 : 92}%;--d:${-(x.i || 0) * 1.3}s"><img class="f" alt="" loading="lazy" src="oro/d/${k}-fondo.webp">${cartaF(a, x.co || x.sg)}<img class="d" alt="" loading="lazy" src="oro/d/${k}-cornice.webp"><div class="h"></div><div class="n">${esc(a)}</div>${x.q ? `<div class="q">${x.q.map(([b, i]) => `<span><b>${b}</b><i>${i}</i></span>`).join("")}</div>` : ""}${x.p ? `<div class="p">${x.p}</div>` : ""}<div class="v">${KN[k]}</div><div class="l"></div></div>`;
   };
+  const numC = c => [
+    [oroN(c.mi), "mi piace"],
+    [oroN(c.w), "views"]
+  ];
+  const oroH = (c, i = 0) =>
+    cartaH(kDi(c.a), c.a, { i, q: [...numC(c), ...(c.d ? [["Dono", "di Luca"]] : c.x ? [[c.x, "ci credono"]] : [])], p: esc(c.t) });
+  const sigH = (a, t) => cartaH(kDi(a), a, { sg: 1, p: t });
+  const chiH = a => cartaH(kDi(a), a, { co: 1 });
   const btnH = (c, i) =>
     `<button type="button" data-oro="${i}" data-oa="${esc(c.a)}" aria-label="Gold Drop: ${esc(c.a)}">${oroH(c, i)}</button>`;
   const drawGold = () => {
@@ -5044,24 +5064,14 @@
     });
     $("gdu").innerHTML = cuAlbum();
   };
-/* CARTE CURIOSITY (Luca, 29 dic 2026): "meno FIFA, più drop", poi "la vorrei tenere così, con l'arancione di Droppina". Carta a forma di goccia (oro/c-*.svg), foto a colori, il pezzo più amato. Solo da collezione. c = {a artista} */
-  const GEN = { Indietano: "Lava Music", "Pop-Punk": "Punk" };
-  const ccFoto = (a, sx, k = 112) => {
-    const A = CA[a];
-    if (!A || A.length < 4) {
-      const f = EMBED && fotoC(a);
-      return f ? `<div class="cin">${f}</div>` : `<div class="cgo">${GOC}</div>`;
-    }
-    return ritaglio(a, k, Math.min(36 - A[8] * k, 34), sx, 1);
+/* CARTE CURIOSITY (Luca, 29 dic 2026): gialle come Droppina, solo da collezione. c = {a artista, id clip o pezzo droppato} */
+  /* sotto al nome c'è il fatto: il titolo della clip che hai droppato. Se manca, il suo pezzo più amato */
+  const cuH = (c, i) => {
+    const v = DV.filter(v => primo(v) === c.a).sort(piu)[0],
+      f = CUT.get(c.id);
+    return cartaH("cur", c.a, { i, q: v && numC(daV(v, "")), p: esc(f ? f[1] : v ? v[1] : "") });
   };
-  const ccNome = (t, m = 13.5) => `style="font-size:${Math.min(m, 100 / t.length).toFixed(1)}cqw"`;
-  const cuH = c => {
-    const v = (posti().find(p => p[0] === c.a) || [])[1] || DV.filter(v => primo(v) === c.a).sort(piu)[0],
-      t = v ? v[1] : "";
-    return `<div class="cc"><img class="f" alt="" src="oro/c-fondo.svg"><div class="ct">${ccFoto(c.a, 51)}</div><img class="f" alt="" src="oro/c-luce.svg"><div class="cg">${esc(v ? GEN[v[10]] || v[10] : "")}</div><div class="cn" ${ccNome(c.a)}>${esc(c.a)}</div>${v ? `<div class="cq"><span><b>${oroN(MI[v[0]] || 0)}</b>mi piace</span><span><b${t.length > 9 ? ` style="font-size:${Math.max(3.9, 58 / t.length).toFixed(1)}cqw"` : ""}>${esc(t)}</b>il più amato</span></div>` : ""}</div>`;
-  };
-  const cuCop = (a, t) =>
-    `<div class="cc co"><img class="f" alt="" loading="lazy" src="oro/c-coperta.svg"><div class="ct">${CA[a] && CA[a].length > 3 ? ccFoto(a, 51).replace(/<img[^>]*>/, "") : `<div class="cgo">${GOC}</div>`}</div><div class="cn" ${ccNome(a)}>${esc(a)}</div>${t ? `<div class="cs">${t}</div>` : ""}</div>`;
+  const cuCop = (a, t) => cartaH("cur", a, t ? { sg: 1, p: t } : { co: 1 });
   /* i posti dell'album Curiosity: chi ha almeno una clip, chi ne ha di più per primo. Prima erano quelli delle Gold, e Arisa non c'era */
   const cuPosti = () => {
     const n = new Map(),
@@ -5145,7 +5155,7 @@
     const c = L[i],
       o = $("oro");
     o.className = c.cu ? "cu" : "";
-    o.innerHTML = `<div class="rg"></div>${ap ? Array.from({ length: 26 }, (_, k) => `<i class="sc" style="--a:${k * 13.8 + Math.random() * 9}deg;--q:${28 + Math.random() * 50}vmax"></i>`).join("") : ""}<div class="gi"><div class="dv0"><div class="gt">${c.cu ? cuH(c) : `<i class="al"></i>${oroH(c)}`}</div></div>${ap ? '<div class="dr"><img alt="" src="oro/retro.webp"></div>' : ""}</div><div class="lu"></div><div class="ob"><button type="button" class="btn">${ap && i < L.length - 1 ? "La prossima" : "Chiudi"}</button></div>`;
+    o.innerHTML = `<div class="rg"></div>${ap ? Array.from({ length: 26 }, (_, k) => `<i class="sc" style="--a:${k * 13.8 + Math.random() * 9}deg;--q:${28 + Math.random() * 50}vmax"></i>`).join("") : ""}<div class="gi"><div class="dv0"><div class="gt"><i class="al"></i>${c.cu ? cuH(c) : oroH(c)}</div></div>${ap ? '<div class="dr"><img alt="" src="oro/d/retro.webp"></div>' : ""}</div><div class="lu"></div><div class="ob"><button type="button" class="btn">${ap && i < L.length - 1 ? "La prossima" : "Chiudi"}</button></div>`;
     o.hidden = false;
     void o.offsetWidth;
     /* NIENTE SPOILER (Luca, 30 dic 2026: "non si deve vedere che carta sta uscendo"): il dorso è uno solo per tutte, anche rosa, azzurre e Curiosity, e gira da tutti e due i lati. La carta vera compare solo sotto al lampo (.dv0 in stile.css), quindi non dipende da come il telefono nasconde le facce in 3D. */ if (ap) {
@@ -5386,7 +5396,7 @@
         T = Math.min(-v0 * ih, Math.max(H - v1 * ih, 57 - cy * ih)),
         q = v => v.toFixed(1) + "cqw",
         mw = w * iw,
-        im = `<img alt="" loading="lazy" referrerpolicy="no-referrer" src="${fotoU(c)}" style="width:${q(iw)};height:${q(ih)};left:${q(L)};top:${q(T)}">`;
+        im = `<img alt="" loading="lazy" referrerpolicy="no-referrer" src="${fotoU(c)}" style="${fotoP(c)}width:${q(iw)};height:${q(ih)};left:${q(L)};top:${q(T)}">`;
       st = `--lu:${lu.toFixed(2)};--co:${co.toFixed(2)};--m:url(oro/${String(m).padStart(3, "0")}.webp);--mx:${q(L + x * iw)};--my:${q(T + y * ih)};--mw:${q(mw)};--mh:${q(mw / 0.95)}`;
       f = im;
       dav = la > 1 || n > 9;
