@@ -4951,17 +4951,20 @@
   };
   const dataC = s => +s.slice(8) + " " + MESI[+s.slice(5, 7) - 1].slice(0, 3) + " " + s.slice(0, 4);
   const oroN = n => (n ? fmtV(n).replace(" mila", "K").replace(" mln", "M") : "–");
-  /* LE CARTE (Luca, 30 dic 2026: "sempre a forma di carta", "massimo una gocciolina al centro sopra", "non esageriamo con le forme"). Un rettangolo con gli angoli morbidi, uguale per tutte; il tipo lo dice il materiale: oro fuso, vernice rosa colata, acqua, lacca gialla. Bocciate: scudo stile FIFA, felpa, goccia. Immagini in oro/d/, fatte in 3D da jerks/oro/famiglia/carta/.
+  /* LE CARTE (Luca, 30 dic 2026: "sempre a forma di carta", "massimo una gocciolina al centro sopra", "non esageriamo con le forme"). Un rettangolo con gli angoli morbidi, uguale per tutte; il tipo lo dice il materiale: oro fuso, vernice rosa colata, acqua, cromo, lacca gialla. Bocciate: scudo stile FIFA, felpa, goccia. Immagini in oro/d/, fatte da jerks/oro/famiglia/carta/.
      k = tipo, a = artista, x = {i posto, q numeri, p riga sotto, co coperta, sg aspetta venerdì} */
-  const KN = { gold: "GOLD", punk: "PUNK", lava: "LAVA", cur: "CURIOSITY" },
-    kDi = a => ({ pk: "punk", az: "lava" })[tipo(a)] || "gold";
+  /* ogni DROP di genere ha la sua carta (Luca, 30 dic 2026: "la versione per drop punk, la versione per trap drop..."). La Trap è solo un vestito: nell'album e in Gold Top vale come la Gold */
+  const KN = { gold: "GOLD", punk: "PUNK", lava: "LAVA", trap: "TRAP", cur: "CURIOSITY" },
+    kDi = a => ({ pk: "punk", az: "lava" })[tipo(a)] || (TRP.a.has(nomeP(a)) ? "trap" : "gold");
   const cartaF = (a, vuota) => {
     const A = CA[a];
     if (A && A.length > 3 && EMBED) {
       /* la persona riempie sempre lo stesso spazio: testa sotto al bordo, spalle dentro al nome */
-      const k = Math.min(215, Math.max(128, 90 / (A[10] - A[8]))),
-        t = ritaglio(a, k, Math.min(14.5 - A[8] * k, 24), 50, 1);
-      return `<div class="t">${vuota ? t.replace(/<img[^>]*>/, "") : t}</div>`;
+      /* il volto sta sempre alla stessa altezza (nel ritaglio è al 45%); si ingrandisce solo se le spalle non arrivano all'orlo */
+      const k = Math.min(146, Math.max(120, 44 / Math.max(0.2, A[10] - 0.45))),
+        y = Math.max(48, Math.min(56, Math.max(8 + (0.45 - A[8]) * k, 93 - (A[10] - 0.45) * k))),
+        t = ritaglio(a, k, A[11] ? Math.min(y - 0.45 * k, 5 - A[8] * k) : y - 0.45 * k, 50, 1);
+      return `<div class="t">${vuota ? t.replace(/<img[^>]*>/, "") : t + t.replace(/^<div class="r"/, '<div class="o"').replace(/<img[^>]*>/, "<i></i><i></i>")}</div>`;
     }
     const f = !vuota && fotoC(a);
     return `<div class="r2${f ? "" : " go"}">${f ? `<div>${f}</div>` : GOC}</div>`;

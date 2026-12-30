@@ -7212,12 +7212,14 @@ nav.tab a[href="#diary"] {
     transition-duration: 0.01ms !important;
   }
 }
-/* Le carte: un rettangolo morbido, quattro materiali (cartaH in app.js) */
+/* Le carte: un rettangolo morbido, un materiale per ogni DROP (cartaH in app.js) */
 .dc {
   --tx: #fff6df;
   --mu: #cfae72;
   --et: #ffd987;
   --lu: 255, 196, 96;
+  --n1: #fff4cf;
+  --n2: #d99b35;
   --sg: url(oro/d/sagoma.webp);
   --bu: url(oro/d/busto.webp);
   --bo: url(oro/d/bordo.webp);
@@ -7236,18 +7238,32 @@ nav.tab a[href="#diary"] {
   --mu: #e59abf;
   --et: #ff8cc4;
   --lu: 255, 92, 170;
+  --n1: #ffffff;
+  --n2: #ff8fc6;
 }
 .k-lava {
   --tx: #fff;
   --mu: #8fc0e0;
   --et: #86d5ff;
   --lu: 110, 205, 255;
+  --n1: #ffffff;
+  --n2: #7fcdf7;
+}
+.k-trap {
+  --tx: #fff;
+  --mu: #a3a9b2;
+  --et: #e3e8ee;
+  --lu: 214, 226, 240;
+  --n1: #ffffff;
+  --n2: #8d949e;
 }
 .k-cur {
   --tx: #fffbea;
   --mu: #d9b64f;
   --et: #ffc62e;
   --lu: 255, 190, 40;
+  --n1: #fffbe0;
+  --n2: #ffc814;
 }
 .dc > * {
   position: absolute;
@@ -7270,8 +7286,8 @@ nav.tab a[href="#diary"] {
 .dc .t::before {
   content: "";
   position: absolute;
-  inset: 8cqw 0 20cqw;
-  background: radial-gradient(46% 50% at 50% 56%, rgba(0, 0, 0, 0.5), transparent);
+  inset: 6cqw 0 40cqw;
+  background: radial-gradient(48% 52% at 52% 60%, rgba(0, 0, 0, 0.72), rgba(0, 0, 0, 0.35) 55%, transparent);
 }
 .dc .r {
   position: absolute;
@@ -7290,17 +7306,44 @@ nav.tab a[href="#diary"] {
   content: "";
   position: absolute;
   inset: 0;
-  background: linear-gradient(97deg, rgba(var(--lu), 0.75) 18%, rgba(var(--lu), 0) 42%, rgba(var(--lu), 0) 58%, rgba(var(--lu), 0.95) 84%);
+  background: linear-gradient(97deg, rgba(var(--lu), 0.7) 18%, rgba(var(--lu), 0) 40%, rgba(var(--lu), 0) 62%, rgba(var(--lu), 0.9) 86%);
   mix-blend-mode: soft-light;
+}
+/* il filo di luce sul contorno: la stessa sagoma meno sé stessa spostata, da destra (forte) e da sinistra (piano) */
+.dc .o {
+  position: absolute;
+  mix-blend-mode: screen;
+  filter: blur(0.35cqw);
+}
+.dc .o i {
+  position: absolute;
+  inset: 0;
+  background: rgb(var(--lu));
+  -webkit-mask: var(--m) 0 0/100% 100% no-repeat, var(--m) var(--ox, -1.5cqw) 0.9cqw/100% 100% no-repeat;
+  -webkit-mask-composite: source-out;
+  mask: var(--m) 0 0/100% 100% no-repeat, var(--m) var(--ox, -1.5cqw) 0.9cqw/100% 100% no-repeat;
+  mask-composite: subtract;
+  opacity: 0.85;
+}
+.dc .o i + i {
+  --ox: 1cqw;
+  opacity: 0.4;
 }
 /* foto intera (gruppi, loghi, persone lontane): riempie la carta */
 .dc .r2 > div {
   position: absolute;
   left: 3cqw;
   width: 94cqw;
-  top: 5.5cqw;
-  height: 104cqw;
+  top: 6cqw;
+  height: 90cqw;
   overflow: hidden;
+}
+/* le foto intere hanno ognuna il suo fondo: stessa luce ai lati, così stanno insieme alle altre */
+.dc .r2:not(.go)::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(62% 46% at 50% 36%, transparent 45%, rgba(0, 0, 0, 0.72)), linear-gradient(200deg, rgba(var(--lu), 0.34), transparent 38%);
 }
 .dc .r2 img {
   position: absolute;
@@ -7317,22 +7360,31 @@ nav.tab a[href="#diary"] {
   fill: var(--et);
 }
 .dc .n {
-  left: 7cqw;
-  right: 7cqw;
-  top: 94cqw;
+  left: 6cqw;
+  right: 6cqw;
+  top: 97.5cqw;
   font-weight: 850;
   font-stretch: var(--s, 92%);
   font-size: var(--z);
-  line-height: 16cqw; /* niente flex qui: con le misure in cqw Safari centra il nome su una larghezza zero e lo taglia */
+  line-height: 15cqw; /* niente flex qui: con le misure in cqw Safari centra il nome su una larghezza zero e lo taglia */
   letter-spacing: -0.015em;
   white-space: nowrap;
   text-transform: uppercase;
+  /* lamina: chiara sopra, taglio netto a metà, di nuovo luce sotto */
+  background: linear-gradient(var(--n1) 24%, var(--n2) 52%, var(--n1) 54%, var(--n2) 84%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  filter: drop-shadow(0 0.5cqw 0 rgba(0, 0, 0, 0.75));
 }
 .dc .q {
   left: 12cqw;
   right: 12cqw;
-  top: 111.5cqw;
+  top: 113.5cqw;
   display: flex;
+}
+.dc .q span + span {
+  border-left: 1px solid rgba(var(--lu), 0.28);
 }
 .dc .q span {
   flex: 1;
@@ -7357,8 +7409,8 @@ nav.tab a[href="#diary"] {
 .dc .p {
   left: 9cqw;
   right: 9cqw;
-  top: 127.5cqw;
-  font-size: 4.6cqw;
+  top: 128.5cqw;
+  font-size: 4.5cqw;
   font-weight: 650;
   white-space: nowrap;
   overflow: hidden;
@@ -7366,7 +7418,7 @@ nav.tab a[href="#diary"] {
   line-height: 1.25;
 }
 .dc .n + .p {
-  top: 113cqw;
+  top: 115cqw;
   font-size: 5.6cqw;
   white-space: normal;
   display: -webkit-box;
@@ -7377,8 +7429,8 @@ nav.tab a[href="#diary"] {
 .dc .v {
   left: 0;
   right: 0;
-  top: 135.8cqw;
-  font-size: 3.9cqw;
+  top: 136.6cqw;
+  font-size: 3.5cqw;
   font-weight: 800;
   letter-spacing: 0.14em;
   text-indent: 0.14em;
@@ -7394,7 +7446,7 @@ nav.tab a[href="#diary"] {
   background: linear-gradient(118deg, #ff6fb0, #ffc27a 14%, #ffe9c0 24%, #6fbcff 38%, #a47dff 52%, #ff6fb0 64%, #ffc27a 76%, #8fd8ff 88%, #a47dff)
     var(--hx, 30%) var(--hy, 30%) / 260% 260%;
   mix-blend-mode: soft-light;
-  opacity: 0.22;
+  opacity: 0.26;
 }
 .dc .l {
   inset: 0;
@@ -7433,6 +7485,7 @@ nav.tab a[href="#diary"] {
   background: #050505;
 }
 .dc:is(.co, .sg) .r::after,
+.dc:is(.co, .sg) .o,
 .dc.co .t::before,
 .dc.co :is(.h, .l) {
   display: none;
