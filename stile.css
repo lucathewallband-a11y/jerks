@@ -6883,6 +6883,12 @@ nav.tab a[href="#diary"] {
   width: min(960px, 100%);
   margin: auto;
 }
+/* sul computer il video lascia posto alla carta "Prossimo", che deve vedersi senza scorrere */
+@media (min-width: 900px) and (min-height: 600px) {
+  .mbox {
+    width: min(960px, 100%, max(480px, calc((100vh - 300px) * 16 / 9)));
+  }
+}
 .screen {
   position: relative;
   aspect-ratio: 16/9;
