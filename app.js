@@ -3598,7 +3598,7 @@
       const m = krMie && krMie.find(r => r.i.startsWith(c.titolo + " ") && MGV.test(r.i) && (!r.t || r.t.seconds * 1e3 >= c.dal));
       if (m)
         return cnS(m.a) === cnS(d.a.slice(0, 30)) && m.i.includes(d.g)
-          ? `<div class="krq"><b>Sei in gara con questa</b><small>Se la modifichi qui, alla giuria resta quella mandata.</small><button type="button" class="catb" data-kvia="${esc(m.id)}">Togli dal contest</button></div>`
+          ? `<div class="krq"><b>Sei in gara con questo racconto</b><small>Se lo modifichi qui, alla giuria resta quello mandato.</small><button type="button" class="catb" data-kvia="${esc(m.id)}">Togli dal contest</button></div>`
           : "";
       if (!krAnno(d)) return d === krL()[0] ? '<div class="krq"><small>Per il contest valgono i concerti dell\'ultimo anno.</small></div>' : "";
       return krSi === k
@@ -3618,10 +3618,10 @@
       if (!krAnno(d)) return no("Valgono i concerti dell'ultimo anno.");
       if (!$("krok").checked) return no("Prima metti la spunta.");
       const x = (d.r || "").trim().replace(/\s*\n\s*/g, " ");
-      if (x.length < 60) return no("Troppo corta: servono almeno 60 caratteri. Tocca Modifica.");
+      if (x.length < 60) return no("Troppo corto: servono almeno 60 caratteri. Tocca Modifica.");
       if (FUORI.test(d.a)) return no("Questo artista su DRP non c'è: scegli un altro concerto.");
       if (!window.zapArt) return no("Un attimo, riprova tra poco.");
-      if (!window.zapArt.io()) return no("Entra col tuo account, qui sopra, e rimandala.");
+      if (!window.zapArt.io()) return no("Entra col tuo account, qui sopra, e rimandalo.");
       q.disabled = true;
       no("Mando…");
       q.disabled = true;
@@ -3718,7 +3718,7 @@
     if (D.kvia) {
       if (!D.s) {
         D.s = 1;
-        g.textContent = "Tocca ancora per toglierla";
+        g.textContent = "Tocca ancora per toglierlo";
         return;
       }
       g.disabled = true;
