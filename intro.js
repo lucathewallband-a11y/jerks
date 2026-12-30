@@ -1,6 +1,6 @@
 /* Intro d'apertura (Luca, 29 dic 2026: "a livello di tutta l'app... nello stile nostro"). Due gocce, verde e gialla, si rincorrono e si scontrano;
    verde e arancio girano in un turbine, sempre staccati (Luca: "non una caramella"). Il turbine diventa il logo: la scia verde le lettere, l'arancio il punto
-   esclamativo. Droppino e Droppina stanno al buio là dietro, un battito d'occhi (Luca: "ancora più dietro, una specie di easter egg"); poi si entra in Home passando dentro la goccia del punto esclamativo.
+   esclamativo. Droppino e Droppina, piccolissimi, surfano sulle scie (Luca: "piccolini che navigano sopra quel mare"); poi si entra in Home passando dentro la goccia del punto esclamativo.
    È calcolata dalla scheda grafica (parente di goccia-liquido.js). Se il telefono non ce la fa: il logo semplice, che si apre a goccia.
    Parte solo all'apertura dalla Home, una volta per apertura. Intanto sotto l'app si carica: il logo resta finché la Home è pronta (al massimo 6 secondi). Un tocco la salta. */
 (() => {
@@ -62,7 +62,26 @@
      Riceve { W, H } e { pronta }; manda "scritta", "esce", "fine", "no". */
   const motore = (c, dati, manda) => {
     "use strict";
-    const VS = "#version 300 es\nin vec2 a;void main(){gl_Position=vec4(a,0,1);}";
+    const RUMORE = `float h1(vec2 p){return fract(sin(dot(p,vec2(41.3,289.1)))*43758.5453);}
+float no(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h1(i),h1(i+vec2(1,0)),f.x),mix(h1(i+vec2(0,1)),h1(i+1.),f.x),f.y);}
+`;
+    /* i due surfisti: dove passa l'onda si calcola una volta per fotogramma, con gli stessi conti di scia() */
+    const VS = `#version 300 es
+precision highp float;
+in vec2 a;
+uniform vec4 A[2]; // Droppino e Droppina: distanza dal centro, larghezza
+uniform float T,C;
+flat out vec4 Z[2]; // dove poggiano, larghezza, inclinazione
+${RUMORE}
+void main(){
+  gl_Position=vec4(a,0,1);
+  for(int i=0;i<2;i++){
+    float r=A[i].x,f=float(1-i),n=0.,g=0.;vec2 q=vec2(0); // lui sull'onda arancio, lei su quella verde
+    for(int j=0;j<4;j++){g=(C+.5-f*.5-.6*log(r)-n)*6.28318;q=vec2(cos(g),sin(g))*r;n=(no(q*5.+vec2(T*1.3,f*7.))-.5)*.2*smoothstep(.03,.2,r);}
+    q.y/=1.28;q=mat2(.966,-.259,.259,.966)*q;
+    Z[i]=vec4(q+vec2(0,.006*sin(T*13.+f*2.)),A[i].y,.38*sin(g)+.12*sin(T*9.+f*3.));
+  }
+}`;
     /* misure: 1 = il lato S dello schermo, zero al centro, y verso l'alto. Il quarto numero di ogni goccia è il colore: 0 verde, 1 giallo */
     const FS = `#version 300 es
 precision highp float;
@@ -70,15 +89,13 @@ out vec4 o;
 uniform vec2 R;
 uniform float S,T,LW; // lato, tempo, larghezza del logo
 uniform vec4 B[14];   // gocce: x, y, raggio, colore
-uniform vec4 A[2];    // Droppino e Droppina, in fondo: x, y del viso, larghezza, inclinazione
-uniform float M,F,U,O,J,G,Y,Q,E; // quanto si vedono i due in fondo, lampo, onda d'urto, luce, occhio del turbine, logo, arancio rimasto nel punto esclamativo, larghezza del turbine, lampo d'oro
-uniform float W;      // occhi: 0 chiusi, 1 aperti
+flat in vec4 Z[2];    // i due surfisti: dove poggiano, larghezza, inclinazione
+uniform float M,F,U,O,J,G,Y,Q,E; // quanto si vedono i surfisti, lampo, onda d'urto, luce, occhio del turbine, logo, arancio rimasto nel punto esclamativo, larghezza del turbine, lampo d'oro
+uniform float W;      // occhi: 0 chiusi, 1 aperti, 2 che sorridono
 uniform float C;      // giro del turbine
 uniform vec4 N;       // la goccia che si apre: centro, grandezza, quanto e' spesso il bordo
 uniform sampler2D I,X;
-float h1(vec2 p){return fract(sin(dot(p,vec2(41.3,289.1)))*43758.5453);}
-float no(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h1(i),h1(i+vec2(1,0)),f.x),mix(h1(i+vec2(0,1)),h1(i+1.),f.x),f.y);}
-float sm(float a,float b,float k){float h=max(k-abs(a-b),0.)/k;return min(a,b)-h*h*k*.25;}
+${RUMORE}float sm(float a,float b,float k){float h=max(k-abs(a-b),0.)/k;return min(a,b)-h*h*k*.25;}
 vec3 K(vec3 c,float h){float m=min(min(c.r,c.g),c.b);return mix(c,m+(c.g-m)*vec3(1.16,.8,.1),h);}
 float scia(vec2 p,int i){ // il turbine: una scia per colore che si avvolge, spessa e sottile a caso, con un filo che si stacca
   p=mat2(.966,.259,-.259,.966)*p;p.y*=1.28; // visto un po' di sbieco
@@ -120,20 +137,12 @@ vec2 campo(vec2 p){ // distanza dal liquido, e di quanto vince l'arancio sul ver
   return vec2(d,c);
 }
 vec4 viso(vec2 u,int i){
-  float b=clamp(1.-u.y,.004,.996);u.x=(u.x+float(i))*.5;
-  return mix(texture(I,vec2(u.x,b/3.)),texture(I,vec2(u.x,(1.+b)/3.)),W);
+  float a=min(floor(W),1.),b=clamp(1.-u.y,.004,.996);u.x=(u.x+float(i))*.5;
+  return mix(texture(I,vec2(u.x,(a+b)/3.)),texture(I,vec2(u.x,(a+1.+b)/3.)),W-a);
 }
 vec3 dietro(vec2 p){
   float r=length((p-vec2(0,.02))*vec2(.9,.75));
   vec3 c=vec3(.039,.051,.047)*.8+vec3(.02,.24,.13)*exp(-r*r*5.)*O;
-  // l'easter egg: loro due nel buio dietro al turbine, si vedono quasi solo gli occhi. Le scie ci passano davanti
-  if(M>.001)for(int i=0;i<2;i++){
-    float n=sin(A[i].w),m=cos(A[i].w);vec2 q=mat2(m,-n,n,m)*(p-A[i].xy)/A[i].z,u=vec2(q.x+.5,q.y/1.2+.5);
-    if(u.x>.004&&u.x<.996&&u.y>0.&&u.y<1.){
-      vec4 im=viso(u,i);float b=min(im.r,min(im.g,im.b));
-      c=mix(c,im.rgb*(.3+.7*smoothstep(.55,.95,b)*step(.4,u.y)),im.a*M*smoothstep(.1,.42,u.y));
-    }
-  }
   return c;
 }
 void main(){
@@ -162,6 +171,15 @@ void main(){
     // il riflesso che passa sul logo
     float q=p.x-p.y*.35-(fract(T*.42)*3.-1.2);l+=G*step(.99,G)*exp(-q*q*160.)*.4;
     c=mix(c,l,smoothstep(px,-px,d));
+  }
+  // i surfisti: piccolissimi, coi piedi nell'onda, la schiuma sotto e la loro ombra sul liquido
+  if(M>.001)for(int i=0;i<2;i++){
+    vec2 q=p-Z[i].xy;float z=Z[i].z,n=sin(Z[i].w),m=cos(Z[i].w);q=mat2(m,-n,n,m)*q/z;
+    float f=length((q-vec2(0,.02))*vec2(1.,3.2)),t=.05*sin(q.x*26.+T*21.);
+    c*=1.-.45*M*exp(-dot(q-vec2(.1,.3),q-vec2(.1,.3))*5.)*step(d,0.);
+    c=mix(c,K(vec3(.3,1.,.62),float(1-i)),M*smoothstep(.58,.3,f+t)*.75);
+    vec2 u=vec2(q.x+.5,q.y/1.2+.08);
+    if(u.x>.004&&u.x<.996&&u.y>0.&&u.y<1.){vec4 im=viso(u,i);c=mix(c,im.rgb*1.08,im.a*M*smoothstep(.1,.16,u.y+t*.4));}
   }
   c+=mix(mix(vec3(.75,1.,.85),vec3(1.,.93,.7),smoothstep(-.3,.3,p.x)),vec3(1.1,.74,.16),E)*F*(.3+1.2*exp(-dot(p,p)*7.));
   c+=(h1(gl_FragCoord.xy+T)-.5)*.012;
@@ -206,23 +224,19 @@ void main(){
       /* il turbine parte forte, rallenta mentre passano loro due, poi accelera e si stringe. In giri */
       const u = Math.max(0, t - URTO),
         C = t + 1.1 * (1 - Math.exp(-2.5 * u)) + 2.2 * Math.max(0, t - 2.1) ** 2;
-      /* loro due stanno nel buio tra le scie e la corrente li porta: stessi conti di scia(). Alla fine li risucchia */
-      const loro = i => {
-        const giu = lin(t, 2.05, 2.42) ** 2,
-          r = (0.31 - 0.05 * lin(t, 1.3, 2.1)) * (1 - 0.8 * giu),
-          a = (C + 0.67 + i * 0.5 - 0.6 * Math.log(r)) * 2 * Math.PI,
-          x = Math.cos(a) * r,
-          y = (Math.sin(a) * r) / 1.28;
-        return [0.966 * x - 0.259 * y, 0.259 * x + 0.966 * y, 0.2 * (1 - 0.7 * giu), -0.45 * Math.sin(a) + giu * 2];
-      };
+      /* i surfisti entrano larghi, seguono l'onda verso il centro e alla fine li risucchia */
+      const giu = lin(t, 2.05, 2.45) ** 2,
+        su = molla(lin(t, 1.1, 1.8)),
+        r = (0.36 - 0.1 * lin(t, 1.1, 2.1)) * (1 - 0.85 * giu),
+        z = 0.108 * su * (1 - 0.75 * giu);
       /* uscita: la goccia del punto esclamativo si gonfia, arriva al centro e ti passa addosso */
       const k = lw / 443,
         n = e ? 0.022 * molla(lin(e, 0, 0.3)) + 3.1 * lin(e, 0.18, 1) ** 2.6 : 0,
         c = dol(lin(e, 0.1, 0.6));
       return {
         b,
-        A: [...loro(0), ...loro(1)],
-        M: 0.9 * lin(t, 1.3, 1.6) * (1 - lin(t, 2.3, 2.42)),
+        A: [r, z, 0, 0, r * 0.94, z, 0, 0],
+        M: lin(t, 1.1, 1.2) * (1 - lin(t, 2.38, 2.46)),
         F: 1.05 * colpo(t, URTO, 7) + 0.35 * colpo(t, 2.78, 8),
         U: e > 0.12 ? (e - 0.12) * 2.4 : t > 2.78 ? (t - 2.78) * 1.9 : t > URTO ? (t - URTO) * 1.9 : 0,
         O: 0.35 + 0.65 * lin(t, 2.4, 3),
@@ -234,7 +248,7 @@ void main(){
         E: t < 1.6 ? lin(t, 0, URTO) : 0,
         lw: lw * (1 - 0.3 * colpo(t, 2.48, 5) * Math.cos((t - 2.48) * 13)) * (1 + 0.012 * Math.sin(v * 2.4) * lin(t, FERMO, FERMO + 0.5)),
         N: [199.5 * k * (1 - c), -36 * k * (1 - c), n, 0.03 * lin(e, 0, 0.2) + 0.07 * lin(e, 0.2, 0.7)],
-        W: lin(t, 1.5, 1.58) - lin(t, 1.86, 1.9) + lin(t, 1.94, 1.98)
+        W: 1 + lin(t, 1.55, 1.6)
       };
     };
     const prossimo = self.requestAnimationFrame ? f => self.requestAnimationFrame(f) : f => setTimeout(() => f(performance.now()), 16);
