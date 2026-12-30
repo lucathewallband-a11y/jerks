@@ -96,6 +96,7 @@
     e => {
       const t = e.target;
       if (!t || t.tagName !== "IMG" || !/i\.ytimg\.com\/vi\//.test(t.src) || t.naturalWidth > 120) return;
+      if (t.srcset) return t.removeAttribute("srcset");
       const m = t.src.match(/\/vi\/([\w-]{11})\/([\w]+)\.jpg/);
       if (!m) return;
       if (m[2] !== "hq2" && m[2] !== "oar2") {
@@ -111,6 +112,7 @@
     e => {
       const t = e.target;
       if (t && t.tagName === "IMG") {
+        if (t.srcset) return t.removeAttribute("srcset");
         if (t.dataset.fb) {
           const f = t.dataset.fb;
           delete t.dataset.fb;
@@ -438,9 +440,20 @@
       : id.startsWith("dm:")
         ? "https://www.dailymotion.com/video/" + id.slice(3)
         : "https://www.youtube.com/watch?v=" + id;
+  /* Bande nere delle copertine (nere.json, lo fa aggiorna/nere.py): la copertina si ingrandisce di quel tanto e spariscono */ let NERE = {};
+  dati("nere")
+    .then(d => {
+      NERE = d;
+      document.querySelectorAll("img[data-y]").forEach(t => d[t.dataset.y] && (t.style.scale = d[t.dataset.y]));
+    })
+    .catch(() => {});
+  /* sugli schermi fitti (telefoni, Mac) la copertina a 640, sennò si vede sgranata */ const nitida = id =>
+    /^[\w-]{11}$/.test(id)
+      ? ` data-y="${id}"${NERE[id] ? ` style="scale:${NERE[id]}"` : ""} sizes="320px" srcset="https://i.ytimg.com/vi/${id}/mqdefault.jpg 320w, https://i.ytimg.com/vi/${id}/sddefault.jpg 640w"`
+      : "";
   const thumb = id =>
     EMBED && !id.startsWith("tt:")
-      ? `<img loading="lazy" alt="" src="${id.startsWith("tt:") ? "https://www.tiktok.com/player/v1/" + id.slice(3) + "?autoplay=1&rel=0&description=0" : id.startsWith("dm:") ? "https://www.dailymotion.com/thumbnail/video/" + id.slice(3) : "https://i.ytimg.com/vi/" + id + "/mqdefault.jpg"}" decoding="async">`
+      ? `<img loading="lazy" alt=""${nitida(id)} src="${id.startsWith("tt:") ? "https://www.tiktok.com/player/v1/" + id.slice(3) + "?autoplay=1&rel=0&description=0" : id.startsWith("dm:") ? "https://www.dailymotion.com/thumbnail/video/" + id.slice(3) : "https://i.ytimg.com/vi/" + id + "/mqdefault.jpg"}" decoding="async">`
       : "";
   const $ = i => document.getElementById(i);
   let B = [];
@@ -654,7 +667,12 @@
     (a, b) => (MI[b[0]] || 0) - (MI[a[0]] || 0) || b[11] - a[11];
   /* Sotto ogni video: mi piace e visualizzazioni (Luca, 25 dic 2026) */ const conti = v =>
       [MI[v[0]] ? fmtV(MI[v[0]]) + " mi piace" : "", v[11] ? fmtV(v[11]) + " views" : ""].filter(Boolean),
-    cont = (v, s = " · ") => `<div class="m">${conti(v).join(s)}</div>`;
+    /* una riga sola, coi simboli: cuore = mi piace, triangolo = visualizzazioni su YouTube */ numeri = v =>
+      [
+        MI[v[0]] ? `<span class="nu cu"><i>mi piace </i>${fmtV(MI[v[0]])}</span>` : "",
+        v[11] ? `<span class="nu vi"><i>visualizzazioni </i>${fmtV(v[11])}</span>` : ""
+      ].join(""),
+    cont = v => `<div class="m num">${numeri(v)}</div>`;
   const NIT = new Intl.NumberFormat("it-IT"),
     numV = n => (n ? NIT.format(n) + " visualizzazioni" : "");
   /* In Home solo video girati ("girato": false nei dati = immagine ferma, visual o lyric) e davanti i video musicali. Nelle pagine delle sezioni ci sono tutti, per mi piace. */ const girati =
@@ -673,7 +691,7 @@
           )
           .slice(0, 50),
     top50C = (v, i) =>
-      `<a class="t1${i > 8 ? " ten" : ""}" href="${yt(v[0])}" data-id="${v[0]}"><span class="n">${i + 1}</span><div class="b"><div class="im">${thumb(v[0])}<span class="du">${v[4]}</span></div><div class="tt"><h3>${esc(v[1])}</h3><div class="m">${esc(v[2])}</div>${cont(v, "<br>")}</div></div></a>`,
+      `<a class="t1${i > 8 ? " ten" : ""}" href="${yt(v[0])}" data-id="${v[0]}"><span class="n">${i + 1}</span><div class="b"><div class="im">${thumb(v[0])}<span class="du">${v[4]}</span></div><div class="tt"><h3>${esc(v[1])}</h3><div class="m">${esc(v[2])}</div>${cont(v)}</div></div></a>`,
     top50 = () => {
       const L = top50L(),
         el = $("t10");
@@ -770,7 +788,7 @@
       }
       const C = L.map(
         ({ v, artista, nato, fimi }) =>
-          `<a class="t1" href="${yt(v[0])}" data-id="${v[0]}"><div class="b"><div class="im">${thumb(v[0])}<span class="ago">${esc(fimi)}</span><span class="du">${v[4]}</span></div><h3>${esc(artista)}</h3><div class="m">${anni(nato)} anni · ${esc(v[1])}</div>${cont(v, "<br>")}</div></a>`
+          `<a class="t1" href="${yt(v[0])}" data-id="${v[0]}"><div class="b"><div class="im">${thumb(v[0])}<span class="ago">${esc(fimi)}</span><span class="du">${v[4]}</span></div><h3>${esc(artista)}</h3><div class="m">${anni(nato)} anni · ${esc(v[1])}</div>${cont(v)}</div></a>`
       );
       inCasa.u25 = L.slice(0, FILA).map(m => m.v[0]);
       $("u3grid").innerHTML = C.join("");
@@ -794,7 +812,7 @@
       }
       const C = L.map(
         ({ v, artista }) =>
-          `<a class="t1" href="${yt(v[0])}" data-id="${v[0]}"><div class="b"><div class="im">${thumb(v[0])}<span class="du">${v[4]}</span></div><h3>${esc(artista)}</h3><div class="m">${esc(v[1])}</div>${cont(v, "<br>")}</div></a>`
+          `<a class="t1" href="${yt(v[0])}" data-id="${v[0]}"><div class="b"><div class="im">${thumb(v[0])}<span class="du">${v[4]}</span></div><h3>${esc(artista)}</h3><div class="m">${esc(v[1])}</div>${cont(v)}</div></a>`
       );
       inCasa.nuo = L.slice(0, FILA).map(m => m.v[0]);
       $("nugrid").innerHTML = C.join("");
@@ -911,7 +929,7 @@
       short: ["#111", "#21e27c"]
     };
     const card = v =>
-      `<a class="c" href="${yt(v[0])}" data-id="${v[0]}"><div class="th" style="--bgc:${COL[v[5]][0]};--fg:${COL[v[5]][1]}">${thumb(v[0])}<div class="yr">${esc(v[2])}</div><span class="du">${v[4]}</span>${v[14] ? `<span class="lg">${esc(v[14])}</span>` : ""}</div><div class="tx"><span class="art">${esc(v[2])}</span><span class="vw">${conti(v).join("<br>")}</span><p class="ds2">${esc(v[7])}</p><h3>${esc(v[1])}</h3></div></a>`;
+      `<a class="c" href="${yt(v[0])}" data-id="${v[0]}"><div class="th" style="--bgc:${COL[v[5]][0]};--fg:${COL[v[5]][1]}">${thumb(v[0])}<div class="yr">${esc(v[2])}</div><span class="du">${v[4]}</span>${v[14] ? `<span class="lg">${esc(v[14])}</span>` : ""}</div><div class="tx"><span class="art">${esc(v[2])}</span><span class="vw num">${numeri(v)}</span><p class="ds2">${esc(v[7])}</p><h3>${esc(v[1])}</h3></div></a>`;
     cardF = card;
     drawFav();
     /* Il genere si legge "Lava Music" (Luca, 28 dic 2026); nei dati e nelle carte resta "Indietano" */ const gT = g =>
@@ -5513,7 +5531,7 @@
     const m = $("mfav");
     if (curV) {
       const f = isFav(curV);
-      m.textContent = f ? "♥ Salvato" : "♡ Salva";
+      m.textContent = f ? "Salvato" : "Salva";
       m.classList.toggle("on", f);
     }
     const z = $("zfav");
@@ -6544,7 +6562,7 @@
   const mnDis = v => {
     mn.pr = v[0];
     $("mnc").innerHTML =
-      `<img alt="" src="https://i.ytimg.com/vi/${v[0]}/mqdefault.jpg"><span>${esc(v[2])}<strong>${esc(v[1])}</strong></span><i class="mnf" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 5.2v13.6c0 .9 1 1.4 1.7.9L16 13v5.5a1.5 1.5 0 0 0 3 0v-13a1.5 1.5 0 0 0-3 0V11L6.7 4.3C6 3.8 5 4.3 5 5.2z"/></svg></i>`;
+      `<span class="mni"><img alt=""${nitida(v[0])} src="https://i.ytimg.com/vi/${v[0]}/mqdefault.jpg"></span><span>${esc(v[2])}<strong>${esc(v[1])}</strong></span><i class="mnf" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 5.2v13.6c0 .9 1 1.4 1.7.9L16 13v5.5a1.5 1.5 0 0 0 3 0v-13a1.5 1.5 0 0 0-3 0V11L6.7 4.3C6 3.8 5 4.3 5 5.2z"/></svg></i>`;
     $("mnc").setAttribute("aria-label", "Prossimo video: " + v[2] + ", " + v[1]);
   };
   const mnProx = id => {
@@ -7301,5 +7319,48 @@
       const su = () => setTimeout(() => b.classList.remove("giu"), 700);
       Promise.all([carica(), new Promise(f => setTimeout(f, 260))]).then(() => DRPCIAO()).catch(() => {}).then(su);
     });
+  }
+  /* Frecce delle file, solo col mouse: una coppia sola, che va sulla fila dove sei. Col dito si scorre e basta */
+  if (matchMedia("(hover:hover) and (pointer:fine)").matches) {
+    const F = [-1, 1].map(d => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "frc " + (d < 0 ? "fsx" : "fdx");
+      b.setAttribute("aria-label", d < 0 ? "Indietro" : "Avanti");
+      b.tabIndex = -1;
+      b.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 4.5l7.5 7.5-7.5 7.5"/></svg>';
+      b.addEventListener("click", e => {
+        e.stopPropagation();
+        if (fila) fila.scrollBy({ left: d * fila.clientWidth * 0.82, behavior: fermoF ? "auto" : "smooth" });
+      });
+      return document.body.appendChild(b);
+    });
+    const fermoF = matchMedia("(prefers-reduced-motion:reduce)").matches;
+    let fila = null;
+    const metti = () => {
+      const r = fila && fila.isConnected && fila.getBoundingClientRect(),
+        t = r && fila.querySelector(".im, .th, .ai, .rf, .mgi"),
+        q = t && t.getBoundingClientRect(),
+        resto = r ? fila.scrollWidth - fila.clientWidth : 0;
+      F.forEach((b, i) => {
+        const si = q && resto > 8 && (i ? fila.scrollLeft < resto - 8 : fila.scrollLeft > 8);
+        b.classList.toggle("si", !!si);
+        if (si) {
+          b.style.top = q.top + q.height / 2 + "px";
+          b.style.left = (i ? Math.min(r.right, innerWidth) - 34 : Math.max(r.left, 0) + 34) + "px";
+        }
+      });
+    };
+    document.addEventListener("pointerover", e => {
+      if (e.target.closest(".frc")) return;
+      const f = e.target.closest(".rail, .mor, .t10r");
+      if (f === fila) return;
+      if (fila) fila.removeEventListener("scroll", metti);
+      fila = f;
+      if (fila) fila.addEventListener("scroll", metti, { passive: true });
+      metti();
+    });
+    addEventListener("scroll", e => e.target !== fila && metti(), { capture: true, passive: true });
+    addEventListener("hashchange", () => ((fila = null), metti()));
   }
 }
