@@ -4697,7 +4697,7 @@
     b.lastElementChild.textContent = f ? "Droppata" : "Droppa";
   };
   // La puntata si può cambiare solo nei primi 20 minuti, poi è fissa (Luca, 25 dic 2026). L'ora sta in jerks-gdt; se manca (altro telefono) la puntata è già fissa. Lo stesso limite è nelle regole Firestore di gold.
-  /* le due puntate, segno dentro a dr: "*" Gold Drop, "+" Curiosity ("&" = fusione creata) */ const GK = { "*": "Gold Drop", "+": "Curiosity" };
+  /* le due puntate, segno dentro a dr: "*" Gold Drop, "+" Curiosity ("&" = fusione creata, vedi fusMie) */ const GK = { "*": "Gold Drop", "+": "Curiosity" };
   const GDT = 20 * 6e4;
   let gdt = {};
   try {
@@ -5046,6 +5046,7 @@
     if (preso) return;
     preso = 1;
     for (const k in KN) for (const p of ["cornice", "fondo"]) new Image().src = `oro/d/${k}-${p}.webp`;
+    for (const p of ["cornice", "seme", "meta"]) new Image().src = `oro/d/fus-${p}.webp`;
   };
   addEventListener("load", () => setTimeout(() => (navigator.connection || {}).saveData || (window.requestIdleCallback || setTimeout)(precarte), 5000));
   const cartaH = (k, a, x = {}) => {
@@ -5055,14 +5056,14 @@
   };
   /* CARTE FUSIONE: due artisti, una carta. Ogni metà tiene il materiale del suo artista, in mezzo li salda un filo di metallo che cambia colore. Vale per ogni coppia: nessuna immagine da rifare */
   const FZ = { Juli: "82% 0" }, // foto intera con la persona piccola: da dove si ingrandisce
-    fusH = (a, b, t, i = 0) => {
+    fusH = (a, b, t, i = 0, co) => {
     const z = n => (n.length < 8 ? 13 : Math.min(13, (n.length > 14 ? 124 : 114) / n.length)).toFixed(1),
       m = (x, c) => {
         const k = kDi(x);
-        return `<div class="m ${c} k-${k}"${FZ[x] ? ` style="--fz:${FZ[x]}"` : ""}><img class="f" alt="" loading="lazy" src="oro/d/${k}-fondo.webp">${cartaF(x)}</div>`;
+        return `<div class="m ${c} k-${k}"${FZ[x] ? ` style="--fz:${FZ[x]}"` : ""}><img class="f" alt="" loading="lazy" src="oro/d/${k}-fondo.webp">${cartaF(x, co)}</div>`;
       },
       n = (x, c) => `<div class="n ${c} k-${kDi(x)}" style="--z:${z(x)}cqw;--s:${x.length > 10 ? 78 : 92}%">${esc(x)}</div>`;
-    return `<div class="dc k-fus" style="--d:${-i * 1.3}s">${m(a, "ma")}${m(b, "mb")}<img class="d" alt="" loading="lazy" src="oro/d/fus-seme.webp"><img class="d" alt="" loading="lazy" src="oro/d/fus-cornice.webp"><div class="h"></div>${n(a, "na")}${n(b, "nb")}<div class="p">${esc(t)}</div><div class="v">FUSIONE</div><div class="l"></div></div>`;
+    return `<div class="dc k-fus${co ? " co" : ""}" style="--d:${-i * 1.3}s">${m(a, "ma")}${m(b, "mb")}<img class="d" alt="" loading="lazy" src="oro/d/fus-seme.webp"><img class="d" alt="" loading="lazy" src="oro/d/fus-cornice.webp"><div class="h"></div>${n(a, "na")}${n(b, "nb")}<div class="p">${esc(t)}</div><div class="v">FUSIONE</div><div class="l"></div></div>`;
   };
   const numC = c => [
     [oroN(c.mi), "mi piace"],
@@ -5086,6 +5087,7 @@
       $(x[4]).innerHTML = g(T.filter(a => tipo(a) === x[0]));
     });
     $("gdu").innerHTML = cuAlbum();
+    $("gdf").innerHTML = fusAlbum();
   };
 /* CARTE CURIOSITY (Luca, 29 dic 2026): gialle come Droppina, solo da collezione. c = {a artista, id clip o pezzo droppato} */
   /* sotto al nome c'è il fatto: il titolo della clip che hai droppato. Se manca, il suo pezzo più amato */
@@ -5133,7 +5135,149 @@
         .join("")
     );
   };
+  /* FUSIONI (Luca, 29 e 30 dic 2026): "quando all'interno di uno stesso video trovi entrambi i personaggi... puoi creare una fusione", solo se hai già le loro carte Curiosity. Si salvano in dr: "AAAA-MM-GG&id|artista|artista|titolo". Il titolo resta scritto lì, così la carta non cambia quando il pezzo scade. Fuori dai verdetti e da Gold Top. */
+  const fusK = (a, b) => [a, b].sort().join("|"),
+    fusNomi = v => {
+      const L = v[10] === "Curiosity" ? [...nomiC(v)] : nomiV(v),
+        t = v[1].match(v[10] === "Curiosity" ? /\bcon ([^«»"]+)$/ : /\bfeat\. (.+)$/);
+      return [...new Set([...L, ...(t ? nomiS(t[1]) : [])])].filter(a => CA[a]);
+    },
+    fusTit = v => (v[10] === "Curiosity" ? v[1].replace(/,? con [^«»"]+$/, "") : v[1].replace(/,? feat\. .+$/, "")).replace(/[«»"|]/g, "").trim(),
+    fusVid = i => byId(i) || TUTTI.get(i) || CUT.get(i),
+    /* le prime tre coppie le ha scelte Luca ("olly e july, latrelle e 18k, naska e panetti"): stanno davanti, coi nomi in quest'ordine. Latrelle e 18K entrano anche se non hanno ancora clip */
+    fusLuca = [
+      ["Olly", "Juli"],
+      ["Latrelle", "18K"],
+      ["Naska", "Simone Panetti"]
+    ],
+    fusOrd = c => {
+      const i = fusLuca.findIndex(p => fusK(...p) === fusK(c.a, c.b));
+      return i < 0 ? c : { ...c, a: fusLuca[i][0], b: fusLuca[i][1], l: fusLuca.length - i };
+    },
+    coppie = N => N.flatMap((a, i) => N.slice(i + 1).map(b => [a, b]));
+  const fusMie = () => {
+    const o = new Map();
+    dr.filter(x => typeof x === "string" && x[10] === "&")
+      .reverse()
+      .forEach(x => {
+        const [id, a, b, t] = x.slice(11).split("|");
+        if (a && b && !o.has(fusK(a, b))) o.set(fusK(a, b), { a, b, t: t || "", id });
+      });
+    return [...o.values()].reverse();
+  };
+  /* tutte le coppie da raccogliere: prima quelle pronte, poi quelle a cui manca meno */
+  const fusTutte = () => {
+    const fatte = new Set(fusMie().map(c => fusK(c.a, c.b))),
+      H = new Set(cuVinte().map(c => c.a)),
+      A = new Set([...cuPosti().map(x => x[0]), ...fusLuca.flat(), ...H]),
+      D = new Set(dr.filter(x => x[10] === ":").map(x => x.slice(11))),
+      ho = a => H.has(a) || (zero && A.has(a)),
+      o = new Map();
+    [...DV.filter(v => v[10] !== "Curiosity").sort(piu), ...CZ].forEach(v =>
+      coppie(fusNomi(v).filter(a => A.has(a))).forEach(([a, b]) => {
+        const k = fusK(a, b),
+          c = o.get(k),
+          d = D.has(v[0]);
+        if (!fatte.has(k) && (!c || (d && !c.d))) o.set(k, { a, b, t: fusTit(v), id: v[0], d });
+      })
+    );
+    dr.forEach(x => {
+      const v = x[10] === ":" && !byId(x.slice(11)) && fusVid(x.slice(11));
+      if (v)
+        coppie(fusNomi(v).filter(ho)).forEach(([a, b]) => {
+          const k = fusK(a, b);
+          if (!fatte.has(k) && !(o.get(k) || {}).d) o.set(k, { a, b, t: fusTit(v), id: v[0], d: true });
+        });
+    });
+    return [...o.values()]
+      .map(fusOrd)
+      .map(c => ({ ...c, no: [c.a, c.b].filter(a => !ho(a)) }))
+      .sort((x, y) => (y.l || 0) - (x.l || 0) || x.no.length + !x.d - (y.no.length + !y.d));
+  };
+  let fusL = [],
+    fusM = [];
+  const fusAlbum = max => {
+    fusM = fusMie();
+    fusL = fusTutte();
+    return (
+      fusL
+        .map((c, i) =>
+          c.d && !c.no.length
+            ? `<div class="fup">${fusH(c.a, c.b, c.t, i, 1)}<button type="button" data-fus="${i}" aria-label="Fondi ${esc(c.a)} e ${esc(c.b)}">Fondi</button></div>`
+            : ""
+        )
+        .join("") +
+      fusM
+        .slice(0, max || 999)
+        .map((c, i) => `<button type="button" data-fuv="${i}" aria-label="Fusione: ${esc(c.a)} e ${esc(c.b)}">${fusH(c.a, c.b, c.t, i)}</button>`)
+        .join("") +
+      fusL
+        .filter(c => !c.d || c.no.length)
+        .slice(0, max ? Math.max(0, 8 - fusM.length) : 999)
+        .map(c => {
+          const h = fusH(c.a, c.b, c.no.length > 1 ? "Servono le due Curiosity" : c.no.length ? "Ti manca " + c.no[0] : "Droppa " + c.t, 0, 1);
+          /* manca solo il drop: un tocco apre il pezzo */
+          return c.no.length || !byId(c.id) ? `<div>${h}</div>` : `<button type="button" data-id="${c.id}" aria-label="Apri ${esc(c.t)}">${h}</button>`;
+        })
+        .join("")
+    );
+  };
+  const drawFus = () => {
+    $("orf").innerHTML = fusAlbum(12);
+    if ($("gdp2").classList.contains("on")) $("gdf").innerHTML = fusAlbum();
+  };
+  /* la scena: le due Curiosity si scontrano, i materiali si incastrano, il metallo cola in mezzo e li salda. nuova = 0 mostra solo la carta */
+  let fusT = 0,
+    fusDa = null;
+  const fusVia = () => {
+      const o = $("fus");
+      if (o.hidden) return;
+      clearTimeout(fusT);
+      o.hidden = true;
+      o.innerHTML = "";
+      if (fusDa && fusDa.isConnected) fusDa.focus({ preventScroll: true });
+      fusDa = null;
+    },
+    fusApri = (c, nuova) => {
+      const o = $("fus"),
+        fermo = matchMedia("(prefers-reduced-motion:reduce)").matches;
+      clearTimeout(fusT);
+      fusDa = document.activeElement;
+      o.className = nuova && !fermo ? "va" : "qui";
+      o.innerHTML = `<div class="al"></div>${nuova && !fermo ? `<div class="cu a">${cartaH("cur", c.a)}</div><div class="cu b">${cartaH("cur", c.b)}</div>${Array.from({ length: 22 }, (_, k) => `<i style="--a:${(k * 16.4 + Math.random() * 11).toFixed(0)}deg;--q:${(26 + Math.random() * 44).toFixed(0)}vmin;--g:${(5 + Math.random() * 13).toFixed(0)}px"></i>`).join("")}<b class="la"></b>` : ""}<div class="ca">${fusH(c.a, c.b, c.t)}</div><button type="button" class="btn">Chiudi</button>`;
+      o.hidden = false;
+      o.querySelector(".btn").focus({ preventScroll: true });
+      if (nuova) {
+        fusT = setTimeout(() => navigator.vibrate && navigator.vibrate([18, 50, 40]), fermo ? 0 : 1150);
+      }
+    };
+  addEventListener("hashchange", () => fusVia());
+  document.addEventListener("click", e => {
+    const f = e.target.closest("[data-fus]"),
+      v = e.target.closest("[data-fuv]");
+    if (f) {
+      const c = fusL[+f.dataset.fus];
+      if (!c || !c.d || c.no.length) return;
+      localStorage.setItem("jerks-drd", "1");
+      drSalva([`${drSett()}&${c.id}|${c.a}|${c.b}|${c.t}`, ...dr]);
+      drawFus();
+      window.zapDrPush && window.zapDrPush();
+      fusApri(c, 1);
+    } else if (v) fusApri(fusM[+v.dataset.fuv], 0);
+    else if (e.target.closest("#fus") && !e.target.closest("#fus .ca")) fusVia();
+  });
+  addEventListener(
+    "keydown",
+    e => {
+      if (e.key === "Escape" && !$("fus").hidden) {
+        e.stopImmediatePropagation();
+        fusVia();
+      }
+    },
+    true
+  );
   const drawCu = () => {
+    drawFus();
     $("oru").innerHTML = cuAlbum(12);
     if ($("gdp2").classList.contains("on")) $("gdu").innerHTML = cuAlbum();
   };

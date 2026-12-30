@@ -10758,8 +10758,9 @@ b.von {
   background: #fff;
   color: #0a0a0b;
 }
-#gdp2[data-t="oro"] #gdu,
-#gdp2[data-t="cu"] :is(#gdg, #gdk, #gdz, .gdt) {
+#gdp2:not([data-t="cu"]) #gdu,
+#gdp2:not([data-t="fu"]) #gdfw,
+#gdp2:not([data-t="oro"]) :is(#gdg, #gdk, #gdz, .gdt) {
   display: none;
 }
 #oro.cu .gt {
@@ -11089,5 +11090,249 @@ b.von {
   .prc.vivi .prv,
   .prc.vivi .bra {
     animation: none !important;
+  }
+}
+
+/* FUSIONI: album e scena */
+.fud {
+  margin: 0 16px 12px;
+  max-width: 560px;
+  color: #b9b9bf;
+  font-size: 15px;
+  line-height: 1.4;
+}
+#gdfw .fud {
+  margin-top: 16px;
+}
+.fuh {
+  color: #d9a8ff;
+}
+.fup {
+  position: relative;
+}
+.fup .dc.co :is(.f, .d) {
+  filter: grayscale(0.2) brightness(0.7);
+}
+.fup > button {
+  position: absolute;
+  left: 50%;
+  top: 36%;
+  transform: translate(-50%, -50%);
+  min-width: 96px;
+  min-height: 48px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: 999px;
+  color: #160a20;
+  font: 850 17px/1 Archivo, system-ui, sans-serif;
+  background: linear-gradient(100deg, #ff8fc8, #ffd08f 28%, #9df0e4 52%, #9db8ff 74%, #dba9ff) 0 0/220% 100%;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.7), inset 0 -3px 6px rgba(60, 0, 90, 0.3), 0 4px 18px rgba(200, 130, 255, 0.55);
+  animation: fub 3.2s ease-in-out infinite alternate;
+}
+@keyframes fub {
+  to {
+    background-position: 100% 0;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.7), inset 0 -3px 6px rgba(60, 0, 90, 0.3), 0 4px 30px rgba(120, 220, 255, 0.75);
+  }
+}
+#fus {
+  position: fixed;
+  inset: 0;
+  z-index: 9200;
+  background: #08070b;
+  overflow: hidden;
+  --l: min(78vw, 54vh, 420px);
+}
+#fus[hidden] {
+  display: none;
+}
+#fus > * {
+  position: absolute;
+  left: 50%;
+  top: 46%;
+}
+#fus .al {
+  width: 150vmax;
+  height: 150vmax;
+  margin: -75vmax;
+  background: radial-gradient(closest-side, rgba(190, 120, 255, 0.34), rgba(70, 150, 220, 0.14) 38%, transparent 66%);
+}
+#fus .ca,
+#fus .cu {
+  width: var(--l);
+  margin-left: calc(var(--l) / -2);
+  margin-top: calc(var(--l) * -0.74);
+}
+#fus .cu {
+  opacity: 0;
+}
+#fus .btn {
+  top: auto;
+  bottom: calc(26px + env(safe-area-inset-bottom, 0px));
+  transform: translateX(-50%);
+}
+#fus i {
+  width: var(--g);
+  height: var(--g);
+  border-radius: 50% 50% 50% 8%;
+  background: linear-gradient(135deg, #fff, #ff8fd0 35%, #7fd9ff 70%, #7a3dff);
+  opacity: 0;
+}
+#fus .la {
+  width: 60vmin;
+  height: 60vmin;
+  margin: -30vmin;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, #fff 18%, #ffd9f4 34%, #a9d8ff 58%, rgba(170, 110, 255, 0));
+  opacity: 0;
+  z-index: 2;
+  pointer-events: none;
+}
+#fus.va .al {
+  animation: fual 1.5s 0.9s ease-out both;
+}
+#fus.va .cu.a {
+  animation: fua 1.2s cubic-bezier(0.6, 0, 0.8, 0.3) both;
+}
+#fus.va .cu.b {
+  animation: fub2 1.2s cubic-bezier(0.6, 0, 0.8, 0.3) both;
+}
+#fus.va .la {
+  animation: fula 0.7s 1.08s ease-out both;
+}
+#fus.va i {
+  animation: fui 1.1s 1.16s cubic-bezier(0.1, 0.7, 0.3, 1) both;
+}
+#fus.va .ca {
+  animation: fuc 0.9s 1.18s cubic-bezier(0.2, 1.3, 0.4, 1) both;
+}
+/* le due metà si incastrano, poi il metallo cola dalla goccia in alto */
+#fus.va .m {
+  --da: -26cqw;
+  clip-path: inset(6cqw 3.4cqw 1.6cqw round 7.6cqw);
+}
+#fus.va .mb {
+  --da: 26cqw;
+}
+#fus.va .m > * {
+  animation: fum 0.7s 1.2s cubic-bezier(0.3, 0, 0.1, 1) both;
+}
+#fus.va .m + .d {
+  animation: fus 1.05s 1.6s cubic-bezier(0.5, 0, 0.3, 1) both;
+}
+#fus.va .k-fus :is(.n, .p, .v) {
+  animation: fun 0.5s 2.35s ease-out both;
+}
+#fus.va .btn {
+  animation: fun 0.4s 2.9s ease-out both;
+}
+@keyframes fual {
+  0% {
+    opacity: 0;
+  }
+}
+@keyframes fua {
+  0% {
+    opacity: 0;
+    transform: translateX(-60vw) rotate(-16deg) scale(0.72);
+  }
+  45% {
+    opacity: 1;
+    transform: translateX(-27vmin) rotate(-7deg) scale(0.72);
+  }
+  60% {
+    opacity: 1;
+    transform: translateX(-31vmin) rotate(-10deg) scale(0.72);
+  }
+  98% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translateX(0) rotate(3deg) scale(0.86);
+  }
+}
+@keyframes fub2 {
+  0% {
+    opacity: 0;
+    transform: translateX(60vw) rotate(16deg) scale(0.72);
+  }
+  45% {
+    opacity: 1;
+    transform: translateX(27vmin) rotate(7deg) scale(0.72);
+  }
+  60% {
+    opacity: 1;
+    transform: translateX(31vmin) rotate(10deg) scale(0.72);
+  }
+  98% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translateX(0) rotate(-3deg) scale(0.86);
+  }
+}
+@keyframes fula {
+  0% {
+    opacity: 0;
+    transform: scale(0.2);
+  }
+  20% {
+    opacity: 1;
+    transform: scale(1.7);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(2.6);
+  }
+}
+@keyframes fui {
+  0% {
+    opacity: 0;
+    transform: rotate(var(--a)) translateX(0);
+  }
+  1% {
+    opacity: 1;
+    transform: rotate(var(--a)) translateX(0);
+  }
+  70% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: rotate(var(--a)) translateX(var(--q)) scale(0.5);
+  }
+}
+@keyframes fuc {
+  0% {
+    opacity: 0;
+    transform: scale(0.7);
+  }
+  30% {
+    opacity: 1;
+  }
+}
+@keyframes fum {
+  0% {
+    transform: translateX(var(--da));
+  }
+}
+@keyframes fus {
+  0% {
+    clip-path: inset(0 0 100% 0);
+  }
+  100% {
+    clip-path: inset(0);
+  }
+}
+@keyframes fun {
+  0% {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .fup > button {
+    animation: none;
   }
 }
