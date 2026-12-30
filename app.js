@@ -4687,6 +4687,7 @@
     localStorage.setItem("jerks-drd", "1");
     drSalva(su ? [k, ...dr] : dr.filter(x => x !== k));
     window.zapDrPush && window.zapDrPush();
+    window.zapDrNuovo && window.zapDrNuovo(v[0], su);
     if (su) {
       invita();
       drAt = Date.now();

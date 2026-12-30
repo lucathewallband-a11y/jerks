@@ -3,12 +3,15 @@
 //   POST /io             chi chiama ha cambiato i suoi avvisi: si rilegge "avvisi/{lui}" e se ne tiene copia (60 giorni)
 //   POST /nuova {id}     id = "{chi segue}_{seguito}": se chi chiama ha davvero chiesto o accettato, parte l'avviso all'altro
 //   POST /risposta {id}  id = commento appena scritto da chi chiama: parte l'avviso a chi viene risposto (o a chi ha scritto la recensione o l'articolo) e a chi ha scritto più su nella stessa conversazione
+//   POST /drop {ids}     chi chiama ha appena droppato quei video: parte l'avviso ai suoi amici
+//   ogni 5 minuti (Cron Trigger di Cloudflare): giro() manda quello rimasto in fila di notte o per un telefono che non rispondeva
 //   POST /bot {...}      solo GitHub (avvisi.yml su main): porta la chiave degli avvisi, chiede cosa è già stato detto, toglie gli account spariti
 const DB = "https://firestore.googleapis.com/v1/projects/jerks-app/databases/(default)/documents/";
 const GH = "https://token.actions.githubusercontent.com", REPO = "1509192336", FILE = "lucathewallband-a11y/jerks/.github/workflows/avvisi.yml@refs/heads/main";
 // Alcuni Chrome non usano fcm.googleapis.com ma jmt17.google.com (29 dic 2026): senza, quei telefoni venivano scartati.
 const SERVIZI = /^https:\/\/(fcm\.googleapis\.com|jmt\d+\.google\.com|[\w.-]+\.push\.apple\.com|updates\.push\.services\.mozilla\.com|[\w.-]+\.notify\.windows\.com)\/\S+$/;
-const DALLE = 9, ALLE = 22, GIORNO = 86400, UID = /^[\w-]{1,64}$/;
+const SITO = "https://lucathewallband-a11y.github.io/jerks/";
+const DALLE = 9, ALLE = 1, GIORNO = 86400, UID = /^[\w-]{1,64}$/;
 const te = new TextEncoder(), td = new TextDecoder();
 const b64 = b => btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 const deb = s => Uint8Array.from(atob(String(s).replace(/-/g, "+").replace(/_/g, "/")), c => c.charCodeAt(0));
@@ -55,13 +58,14 @@ const manda = async (env, chiave, d, messaggio, ttl) => {
   return r && r.ok ? "ok" : r && (r.status === 404 || r.status === 410) ? "via" : "ko";
 };
 
-// ---------- Le quattro porte ----------
+// ---------- Le porte ----------
 // Chi ha bloccato u: lo può leggere solo lui, quindi si prende nota qui, quando chiama lui
-const bloccati = async (env, g, u) => {
+const bloccati = async (env, g, u) => (await cerca(env, g, "blocchi", "u", u, 500)).map(x => x.b);
+const cerca = async (env, g, da_, campo, u, n) => {
   const r = await fetch((env.DB || DB).slice(0, -1) + ":runQuery", { method: "POST", headers: { Authorization: "Bearer " + g }, body: JSON.stringify({ structuredQuery: {
-    from: [{ collectionId: "blocchi" }], where: { fieldFilter: { field: { fieldPath: "u" }, op: "EQUAL", value: { stringValue: u } } }, limit: 500 } }) });
+    from: [{ collectionId: da_ }], where: { fieldFilter: { field: { fieldPath: campo }, op: "EQUAL", value: { stringValue: u } } }, limit: n } }) });
   if (!r.ok) throw new No(502, "firestore");
-  return (await r.json()).filter(x => x.document).map(x => da({ mapValue: x.document }).b);
+  return (await r.json()).filter(x => x.document).map(x => da({ mapValue: x.document }));
 };
 const io = async (env, r) => {
   const [g, u] = chi(r), x = await leggi(env, g, "avvisi/" + u);
@@ -95,11 +99,45 @@ const risposta = async (env, r) => {
   const altri = await Promise.all([...su].slice(0, 5).map(a => avvisa(env, g, u, a, `m|${id}|${a}`, n => ({ t: n.slice(0, 40) + " ha risposto sotto a un tuo commento", b, u: dove }), true)));
   return { esito, altri: altri.map(x => x.esito) };
 };
-// L'avviso ad a da parte di u, una volta sola per cosa. m = dal nickname al messaggio. sicuro = nessuna regola ha già controllato i blocchi
-const avvisa = async (env, g, u, a, cosa, m, sicuro) => {
-  const ora = env.ORA ? +env.ORA : +new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/Rome", hour: "2-digit", hourCycle: "h23" }).format(new Date());
-  if (ora < DALLE || ora >= ALLE) return { esito: "notte" };   // ci pensa GitHub al mattino
-  const k = await impronta(cosa);
+// Un amico ha appena droppato: ids = i video. Contano solo quelli che sono davvero nel suo profilo e nell'app; "p:{lui}:{video}" = a chi è già stato detto, così GitHub non lo ripete.
+const drop = async (env, r) => {
+  const [g, u] = chi(r), { ids } = await r.json();
+  if (!Array.isArray(ids) || !ids.length || ids.some(i => typeof i !== "string" || !/^[\w-]{11}$/.test(i))) throw new No(400, "ids");
+  const p = await leggi(env, g, "profiles/" + u, "?mask.fieldPaths=n&mask.fieldPaths=dr");
+  const suoi = new Set((p && p.dr || []).filter(x => x[10] === ":").map(x => x.slice(11)));
+  const L = [];
+  for (const i of [...new Set(ids)].slice(0, 8)) {
+    if (!suoi.has(i) || await env.KV.get(`p:${u}:${i}`)) continue;
+    const h = await fetch((env.SITO || SITO) + "v/" + i + ".html"), t = h.ok && /property="og:title" content="([^"]+)"/.exec(await h.text());
+    if (t) L.push([i, t[1].replace(/&quot;/g, '"').replace(/&#x27;|&#39;/g, "'").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&")]);
+  }
+  if (!L.length) return { esito: "niente", altri: [] };
+  // Il legame vale con una riga accettata, o due richieste incrociate (come in avvisi.py)
+  const R = {};
+  for (const [mio, suo] of [["f", "o"], ["o", "f"]]) for (const x of await cerca(env, g, "follow", mio, u, 100)) (R[x[suo]] ||= []).push(x.s);
+  const amici = Object.keys(R).filter(a => R[a].includes(1) || R[a].length === 2).slice(0, 20);
+  // Droppa a raffica: un avviso ogni dieci minuti, il resto insieme al giro dopo
+  const poco = await env.KV.get("f:" + u), n = String(p.n || "Un amico").slice(0, 40), altri = L.length - 1;
+  const m = { t: n + " ha droppato", b: (L[0][1] + (altri ? altri === 1 ? " e un altro" : ` e altri ${altri}` : "")).slice(0, 200), u: altri ? "#u-" + u : "#v-" + L[0][0] };
+  const E = [];
+  for (const a of amici) E.push([a, (await avvisa(env, g, u, a, `p|${u}|${L.map(x => x[0]).join()}|${a}`, () => m, true, poco ? Date.now() + 6e5 : 0)).esito]);
+  const presi = E.filter(x => x[1] !== "dopo").map(x => x[0]);
+  for (const [i] of L) await env.KV.put(`p:${u}:${i}`, JSON.stringify(presi), { expirationTtl: 2 * GIORNO });
+  if (!poco && presi.length) await env.KV.put("f:" + u, "1", { expirationTtl: 600 });
+  return { esito: "fatto", altri: E.map(x => x[1]) };
+};
+const adesso = env => env.ORA ? +env.ORA : +new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/Rome", hour: "2-digit", hourCycle: "h23" }).format(new Date());
+const zitto = ora => ALLE <= DALLE ? ora >= ALLE && ora < DALLE : ora >= ALLE || ora < DALLE;
+// Ai telefoni di a. Quelli che non esistono più si tolgono dalla copia
+const spedisci = async (env, chiave, a, suoi, M, ora) => {
+  const T = Object.entries(suoi.d).slice(0, 5), E = await Promise.all(T.map(([, d]) => manda(env, chiave, d, M, ((ALLE + 24 - ora) % 24 || 24) * 3600)));
+  if (E.includes("via")) await env.KV.put("s:" + a, JSON.stringify({ ...suoi, d: Object.fromEntries(T.filter((_, i) => E[i] !== "via")) }), { expirationTtl: 60 * GIORNO });
+  return E.includes("ok");
+};
+// L'avviso ad a da parte di u, una volta sola per cosa. m = dal nickname al messaggio. sicuro = nessuna regola ha già controllato i blocchi. poi = non prima di quell'ora.
+// Di notte, o se il telefono non risponde, resta in fila ("q:...") e lo rimanda giro(). "dopo" = qui non si può: ci pensa GitHub.
+const avvisa = async (env, g, u, a, cosa, m, sicuro, poi = 0) => {
+  const ora = adesso(env), k = await impronta(cosa);
   const [detto, suoi, chiave] = await Promise.all([env.KV.get("d:" + k), env.KV.get("s:" + a, "json"), env.KV.get("chiave")]);
   if (detto) return { esito: "già detto" };
   if (!suoi || !chiave || !suoi.k.includes("a")) return { esito: "dopo" };
@@ -107,11 +145,33 @@ const avvisa = async (env, g, u, a, cosa, m, sicuro) => {
   if (sicuro && suoi.b.includes(u)) return { esito: "bloccato" };
   const p = await leggi(env, g, "profiles/" + u, "?mask.fieldPaths=n"), M = m(p && p.n || "Qualcuno");
   M.t = M.t.slice(0, 80);
-  const T = Object.entries(suoi.d).slice(0, 5), E = await Promise.all(T.map(([, d]) => manda(env, chiave, d, M, (ALLE - ora) * 3600)));
-  if (E.includes("via")) await env.KV.put("s:" + a, JSON.stringify({ ...suoi, d: Object.fromEntries(T.filter((_, i) => E[i] !== "via")) }), { expirationTtl: 60 * GIORNO });
-  if (!E.includes("ok")) return { esito: "dopo" };
-  await env.KV.put("d:" + k, "1", { expirationTtl: GIORNO });
-  return { esito: "mandato" };
+  if (!zitto(ora) && !poi && await spedisci(env, chiave, a, suoi, M, ora)) {
+    await env.KV.put("d:" + k, "1", { expirationTtl: GIORNO });
+    return { esito: "mandato" };
+  }
+  await env.KV.put("q:" + k, JSON.stringify({ a, u, m: M, poi }), { expirationTtl: 2 * GIORNO });
+  return { esito: zitto(ora) ? "notte" : "in fila" };
+};
+// Ogni cinque minuti (Cron Trigger): manda quello che è in fila, un avviso solo a testa
+const giro = async env => {
+  const ora = adesso(env);
+  if (zitto(ora)) return { mandati: 0 };
+  const { keys } = await env.KV.list({ prefix: "q:", limit: 100 }), per = {};
+  if (!keys.length) return { mandati: 0 };
+  for (const { name } of keys) { const x = await env.KV.get(name, "json"); if (x && !(x.poi > Date.now())) (per[x.a] ||= []).push({ ...x, k: name.slice(2) }) }
+  const chiave = await env.KV.get("chiave");
+  let mandati = 0;
+  for (const [a, tutti] of Object.entries(per).slice(0, 20)) {
+    const suoi = await env.KV.get("s:" + a, "json");
+    const spento = suoi && !suoi.k.includes("a"), L = tutti.filter(x => !(suoi && suoi.b || []).includes(x.u));
+    if (!suoi && !spento) continue;   // telefono tolto: se torna entro due giorni gli arriva
+    const chi = [...new Set(L.map(x => x.m.t))];
+    const M = L.length === 1 ? L[0].m : { t: L.length + " novità dai tuoi amici", b: chi.join("\n").slice(0, 240), u: "#diary" };
+    if (!spento && L.length && !await spedisci(env, chiave, a, suoi, M, ora)) continue;
+    if (!spento && L.length) mandati++;
+    for (const x of tutti) { await env.KV.put("d:" + x.k, "1", { expirationTtl: GIORNO }); await env.KV.delete("q:" + x.k) }
+  }
+  return { mandati };
 };
 const bot = async (env, r) => {
   const g = (r.headers.get("Authorization") || "").replace(/^Bearer /, "").split(".");
@@ -119,18 +179,21 @@ const bot = async (env, r) => {
   const L = (await (await fetch(env.GH_CHIAVI || GH + "/.well-known/jwks")).json()).keys, c = L.find(x => x.kid === h.kid), RS = { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" };
   const vero = h.alg === "RS256" && c && await crypto.subtle.verify(RS, await crypto.subtle.importKey("jwk", { kty: "RSA", n: c.n, e: c.e }, RS, false, ["verify"]), deb(g[2]), te.encode(g[0] + "." + g[1]));
   if (!vero || t.iss !== GH || t.aud !== "drp-subito" || !(t.exp * 1000 > Date.now()) || t.repository_id !== REPO || t.workflow_ref !== FILE) throw new No(403, "non sei GitHub");
-  const { chiave, detti = [], via = [] } = await r.json();
+  const { chiave, detti = [], via = [], drop: dr = [] } = await r.json();
   if (chiave && chiave !== await env.KV.get("chiave")) await env.KV.put("chiave", chiave);
   for (const u of via.slice(0, 40)) if (UID.test(u)) await env.KV.delete("s:" + u);
-  const D = await Promise.all(detti.slice(0, 40).map(async k => /^k[0-9a-f]{16}$/.test(k) && await env.KV.get("d:" + k) ? k : null));
-  return { detti: D.filter(Boolean) };
+  const D = await Promise.all(detti.slice(0, 40).map(async k => /^k[0-9a-f]{16}$/.test(k) && (await env.KV.get("d:" + k) || await env.KV.get("q:" + k)) ? k : null));
+  // drop = ["{chi}:{video}"]: a chi l'ha già detto questo servizio
+  const P = await Promise.all(dr.slice(0, 40).map(async x => [x, /^[\w-]{1,64}:[\w-]{11}$/.test(x) && await env.KV.get("p:" + x, "json") || []]));
+  return { detti: D.filter(Boolean), drop: Object.fromEntries(P) };
 };
 
 export default {
+  async scheduled(e, env) { await giro(env) },
   async fetch(r, env) {
     const testata = { "Access-Control-Allow-Origin": env.ORIGINE || "https://lucathewallband-a11y.github.io", "Access-Control-Allow-Headers": "authorization,content-type", "Access-Control-Max-Age": "86400", Vary: "Origin" };
     if (r.method === "OPTIONS") return new Response(null, { status: 204, headers: testata });
-    const fa = { "/io": io, "/nuova": nuova, "/risposta": risposta, "/bot": bot }[new URL(r.url).pathname];
+    const fa = { "/io": io, "/nuova": nuova, "/risposta": risposta, "/drop": drop, "/bot": bot }[new URL(r.url).pathname];
     if (!fa || r.method !== "POST") return new Response("DRP", { status: fa ? 405 : r.method === "GET" ? 200 : 404 });
     try { return Response.json(await fa(env, r), { headers: testata }) }
     catch (e) { return Response.json({ errore: e instanceof No ? e.message : "interno" }, { status: e instanceof No ? e.s : 500, headers: testata }) }

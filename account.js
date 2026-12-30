@@ -77,9 +77,30 @@ if (!FB) {
   // Selezione della settimana: tutta in users (privata), solo la settimana in corso nel profilo. Scritture a parte: se le regole non la accettano, cuori e profilo si salvano lo stesso e si riprova alla prossima apertura.
   let dt = 0,
     drOk = false;
+  /* Chi droppa lo fa sapere subito agli amici (Luca, 30 dic 2026). Si aspettano 20 secondi dall'ultimo drop, così una raffica è un avviso solo e chi ci ripensa non disturba; chiudendo DRP parte subito. */ const drN =
+    new Set();
+  let drNT = 0,
+    drSal = false;
+  const drVia = () => {
+    clearTimeout(drNT);
+    drNT = 0;
+    if (!me || !drN.size || drSal) return;
+    const ids = [...drN].filter(i => /^[\w-]{11}$/.test(i)).slice(0, 8);
+    drN.clear();
+    if (ids.length) avDi("drop", { ids });
+  };
+  window.zapDrNuovo = (id, su) => {
+    clearTimeout(drNT);
+    drNT = 0;
+    if (!me) return;
+    su ? drN.add(id) : drN.delete(id);
+    if (drN.size) drNT = setTimeout(drVia, 2e4);
+  };
+  document.addEventListener("visibilitychange", () => document.hidden && drVia());
   const pushDr = () => {
     if (!me || !prof || !drOk) return;
     clearTimeout(dt);
+    drSal = true;
     dt = setTimeout(async () => {
       if (!me || !drOk) return;
       const u = me.uid,
@@ -87,8 +108,11 @@ if (!FB) {
       try {
         await setDoc(doc(db, "users", u), { fav: window.zapFav.get().slice(0, 1000), dr: a, updated: serverTimestamp() }, { merge: true });
         await setDoc(doc(db, "profiles", u), { dr: window.zapDr.ora(a).slice(0, 100) }, { merge: true });
+        drSal = false;
+        if (document.hidden || !drNT) drVia();
         if (JSON.stringify(window.zapDr.get()) === JSON.stringify(a)) localStorage.removeItem("jerks-drd");
       } catch (e) {
+        drSal = false;
         console.warn("jerks dr", e);
       }
     }, 600);
@@ -2075,7 +2099,7 @@ if (!FB) {
                 : ""
               : me && localStorage.getItem(AVK) === me.uid
                 ? "Su questo telefono si sono spenti. Tocca Accendi."
-              : "Musica e drop al massimo due volte al giorno, le risposte subito. Mai di notte.")
+              : "Drop degli amici e risposte subito, uscite e concerti al massimo due volte al giorno. Mai nel cuore della notte.")
     );
   };
   // Servizio immediato (subito/subito.js): "nuova" = ho appena chiesto o accettato, avvisa l'altro; "risposta" = ho risposto a un commento; "io" = rileggi i miei avvisi. Se non risponde ci pensa GitHub più tardi.
@@ -2268,6 +2292,7 @@ if (!FB) {
   });
   onAuthStateChanged(auth, async u => {
     me = u;
+    drN.clear();
     window.zapOspite = !u;
     if (u) $("inv").hidden = true;
     sgEntra(u);
