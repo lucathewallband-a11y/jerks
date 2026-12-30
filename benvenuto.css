@@ -1,0 +1,279 @@
+/* le cinque domande a chi si è appena iscritto (benvenuto.js) */
+html.bv-su,
+html.bv-su body {
+  overflow: hidden;
+}
+#bv {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  background: radial-gradient(90% 60% at 50% 22%, #12301f, #0a100d 62%, #070a08);
+  color: #fff;
+  animation: bvsu 0.35s ease-out;
+}
+#bv.va {
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.3s;
+}
+@keyframes bvsu {
+  from {
+    opacity: 0;
+  }
+}
+.bv-q {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.bv-t {
+  position: absolute;
+  z-index: 2;
+  top: calc(env(safe-area-inset-top) + 10px);
+  left: 20px;
+  right: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.bv-t[hidden] {
+  display: none;
+}
+.bv-n {
+  display: flex;
+  gap: 9px;
+}
+.bv-n i {
+  width: 10px;
+  height: 10px;
+  border-radius: 0 50% 50%;
+  rotate: 45deg;
+  background: rgba(255, 255, 255, 0.26);
+  transition:
+    background 0.3s,
+    scale 0.3s;
+}
+.bv-n .ora {
+  background: #fff;
+  scale: 1.25;
+}
+.bv-n .si {
+  background: var(--c);
+}
+.bv-s {
+  min-height: 44px;
+  padding: 0 14px;
+  border: 0;
+  background: none;
+  color: #fff;
+  font: 700 16px Archivo, sans-serif;
+  text-shadow: 0 1px 6px #000;
+  cursor: pointer;
+}
+.bv-c {
+  position: absolute;
+  inset: 0;
+  overflow: hidden auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: safe center;
+  padding: calc(env(safe-area-inset-top) + 62px) 22px calc(env(safe-area-inset-bottom) + 26px);
+  text-align: center;
+}
+.bv-l {
+  position: relative;
+  flex: none;
+  width: min(124px, 17vh);
+  aspect-ratio: 460/552;
+  transform-origin: 50% 100%;
+}
+.bv-l img,
+.bv-l svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.bv-l path {
+  fill: #fff;
+}
+.bv-k {
+  margin: 12px 0 0;
+  color: #b9c9c0;
+  font-size: 16px;
+}
+.bv-k:empty {
+  display: none;
+}
+#bv h2 {
+  max-width: 15em;
+  margin: 12px 0 0;
+  font: 800 clamp(25px, 7vw, 38px)/1.12 Archivo, sans-serif;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+  text-shadow: 0 2px 14px rgba(0, 0, 0, 0.55);
+  outline: 0;
+}
+.bv-r {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+  max-width: 560px;
+  margin-top: 28px;
+}
+.bv-r > button {
+  font-family: inherit;
+  cursor: pointer;
+  animation: bvgo 0.42s cubic-bezier(0.3, 1.5, 0.5, 1) calc(var(--i, 0) * 70ms + 60ms) backwards;
+  transition:
+    opacity 0.25s,
+    transform 0.25s cubic-bezier(0.3, 1.8, 0.5, 1);
+}
+.bv-r > button:active {
+  transform: scale(1.05, 0.9);
+}
+.bv-r > button:focus-visible,
+.bv-s:focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: 4px;
+}
+.bv-r.fatto > button {
+  opacity: 0.12;
+}
+.bv-r.fatto > .scelta {
+  opacity: 0;
+  transform: scale(1.35, 1.2);
+}
+@keyframes bvgo {
+  from {
+    opacity: 0;
+    transform: scale(0.4, 0.25);
+  }
+}
+/* gocce lucide */
+.bv-r.gocce {
+  gap: 24px;
+}
+.gocce > button {
+  position: relative;
+  height: 46px;
+  padding: 0;
+  border: 0;
+  border-radius: 23px;
+  background: none;
+  color: transparent;
+  font-size: 16px;
+}
+.gocce canvas {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  pointer-events: none;
+}
+/* le forme, senza scritte */
+.bv-r.forme {
+  display: grid;
+  grid-template-columns: repeat(2, 132px);
+  gap: 8px 22px;
+  justify-content: center;
+}
+.forme > button {
+  width: 132px;
+  height: 132px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+}
+.forme canvas {
+  display: block;
+  width: 132px;
+  height: 132px;
+}
+/* le scritte sul muro */
+.bv-r.muro {
+  gap: 20px;
+}
+.muro > button {
+  min-height: 52px;
+  padding: 6px 12px;
+  border: 0;
+  background: none;
+  color: #f4f8f5;
+  text-wrap: balance;
+  font: 800 clamp(20px, 5.9vw, 27px)/1.08 Archivo, sans-serif;
+  letter-spacing: -0.02em;
+  text-shadow: 0 0 1px currentColor, 0 0 14px color-mix(in srgb, var(--c) 60%, transparent);
+  rotate: -2deg;
+}
+.muro > button:nth-child(2n) {
+  rotate: 1.5deg;
+}
+.muro > .scelta {
+  color: var(--c);
+}
+/* il saluto */
+#bv.fine .bv-l {
+  width: min(190px, 26vh);
+  margin: 0 0 34px;
+}
+.bv-r.fin {
+  margin-top: 10px;
+  max-width: 340px;
+  gap: 12px;
+}
+.fin p {
+  margin: 0 0 12px;
+  font-size: 17px;
+  line-height: 1.4;
+  color: #dbe6df;
+}
+.fin > .btn {
+  width: 100%;
+  margin: 0;
+}
+@media (min-width: 760px) {
+  .bv-r.gocce {
+    flex-flow: row wrap;
+    justify-content: center;
+    gap: 34px 30px;
+    max-width: 940px;
+  }
+  .bv-r.forme {
+    grid-template-columns: repeat(4, 132px);
+    max-width: none;
+  }
+}
+@media (max-height: 620px) {
+  .bv-l {
+    width: 58px;
+  }
+  .bv-c {
+    padding: calc(env(safe-area-inset-top) + 46px) 20px 12px;
+  }
+  .bv-k,
+  #bv h2 {
+    margin-top: 6px;
+  }
+  .bv-r.muro {
+    gap: 12px;
+  }
+  .bv-r {
+    margin-top: 18px;
+  }
+  .bv-r.gocce {
+    gap: 14px;
+  }
+  .bv-r.forme {
+    gap: 0 18px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #bv,
+  .bv-r > button {
+    animation: none;
+  }
+}

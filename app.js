@@ -748,7 +748,7 @@
       el.hidden = false;
     };
   /* In Home un video sta in una fila sola (Luca, 29 dic 2026: "ridondanti"): ogni fila salta quelli già usciti nelle file sopra, nell'ordine di CASA. Novità sta in testa e può ripetersi con la Top 50 (Luca). Se ne resterebbero meno di 10 si vede com'è. Nelle pagine "Vedi tutto" ci sono sempre tutti. */
-  const CASA = ["mese", "ade", "t10", "u25", "novtrap", "mv", "live", "story", "talk"],
+  const CASA = ["mese", "t10", "sette", "livemese", "u25", "novtrap", "mv", "live", "story", "talk"],
     inCasa = {};
   const nuoviIn = (k, L) => {
     const S = new Set(
@@ -761,9 +761,6 @@
     return R;
   };
   let SF_via = () => {};
-  /* HOME NUOVA (Luca, 31 dic 2026: "dai più contenuto alla landing page, snelliscila", "come nel 2006 Facebook"): prima la musica, e al posto di tre file (settimana, live, concerti)
-     un racconto solo di quello che succede, "Adesso su DRP". L'ordine è in index.html. */
-  let drawAde = () => {};
   const start = () => {
     $("spc").href = CONTATTO;
     $("topad").innerHTML = adTop();
@@ -876,10 +873,25 @@
       const h = Math.floor(etaOra(v) / 36e5);
       return h < 1 ? "adesso" : h === 1 ? "1 ora fa" : h + " ore fa";
     };
+    const drawSette = () => {
+      const el = $("sette"),
+        L = V.filter(diSette).sort(piu);
+      inCasa.sette = L.slice(0, FILA).map(v => v[0]);
+      el.hidden = !L.length;
+      el.innerHTML = L.length
+        ? capo("Usciti questa settimana", "#s-settimana") +
+          `<div class="mor">${L.slice(0, FILA)
+            .map(
+              v =>
+                `<a class="mc" href="${yt(v[0])}" data-id="${v[0]}"><div class="im">${thumb(v[0])}<span class="ago">${oreTxt(v)}</span><span class="du">${v[4]}</span></div><h3>${esc(v[1])}</h3><div class="m">${esc(v[2])}</div>${cont(v)}</a>`
+            )
+            .join("")}${fin("#s-settimana", "mc", "im")}</div>`
+        : "";
+    };
     setInterval(() => {
       if (V.length && !document.hidden) {
+        drawSette();
         drawNews();
-        drawAde();
       }
     }, 6e5);
     // "Novità" (Luca, 29 dic 2026; prima era "Usciti questo mese", 30 giorni): SOLO videoclip ufficiali girati, ultimi 3 mesi, dal più al meno piaciuto su YouTube (Luca, 25 dic 2026): i primi in Home, tutti in #s-mese. Se non è uscito niente la fila sparisce.
@@ -904,42 +916,24 @@
     const drawLast = () => filaNovita($("feat"), "Novità", "#s-mese", nuoviIn("mese", V.filter(novita).sort(piu)));
     /* "Live di questo mese" (Luca, 28 dic 2026): i live usciti negli ultimi 30 giorni, per mi piace, sotto "Novità". Poi restano in "Archivio live" fino a un anno. Senza live la fila sparisce. */
     const liveMese = v => v[5] === "live" && !v[17] && daysOut(v[15]) >= 0 && daysOut(v[15]) <= 30;
-    drawAde = () => {
-      const el = $("ade");
-      const S = V.filter(diSette).sort(piu),
-        gia = new Set(),
-        uno = v => !gia.has(v[2]) && gia.add(v[2]),
-        riga = (h, im, chi, t, q, id = "") =>
-          `<a class="nrg" href="${h}"${id}><div class="im">${im}</div><p><b>${esc(chi)}</b> ${t}<small>${esc(q)}</small></p></a>`,
-        video = (v, che) => riga(yt(v[0]), thumb(v[0]), v[2], `${che} <b>${esc(v[1])}</b>`, oreTxt(v), ` data-id="${v[0]}"`),
-        U = S.filter(v => v[5] !== "live" && uno(v)).map(v => video(v, "fuori con")),
-        L = V.filter(liveMese)
-          .sort(piu)
-          .filter(uno)
-          .map(v => video(v, "dal vivo:")),
-        quando = d => {
-          const n = -daysOut(d.g);
-          return n < 1 ? "Stasera" : n === 1 ? "Domani" : cnG(d.g);
-        },
-        C = cnUna(CN)
-          .filter(d => !d.x && -daysOut(d.g) <= 14 && cnImg(d.a)) /* solo chi ha una faccia da mostrare */
-          .map(d =>
-            riga(`#concerti/artisti/${d.a.s}`, cnImg(d.a), d.a.artista, `in concerto a <b>${esc(d.c)}</b>`, [quando(d), d.l].filter(Boolean).join(" · "))
-          ),
-        g = MG.length ? MG[Math.floor(Date.now() / 864e5) % MG.length] : 0,
-        M = g ? [riga("#magazine/" + g.id, thumb(g.foto), g.artista, `«${esc(g.titolo)}»`, "Drop Magazine")] : [];
-      /* un po' di tutto, mai due concerti di fila; se una voce manca il posto lo prende un'altra */
-      const R = [];
-      [U, C, U, L, M, U, C, L, U, U].forEach(x => R.length < 6 && x.length && R.push(x.shift()));
-      inCasa.ade = [...R.join("").matchAll(/data-id="([^"]+)"/g)].map(x => x[1]);
-      el.hidden = R.length < 3;
-      el.innerHTML = el.hidden
-        ? ""
-        : `<div class="rowh"><h2>Adesso su DRP</h2></div><div class="nar">${R.join("")}</div><nav class="nlk"><a href="#s-settimana">Uscite</a><a href="#s-livemese">Live</a><a href="#concerti">Concerti</a></nav>`;
+    const drawLiveM = () => {
+      const el = $("livm"),
+        L = V.filter(liveMese).sort(piu);
+      el.hidden = !L.length;
+      el.innerHTML = L.length
+        ? capo("Live di questo mese", "#s-livemese") +
+          `<div class="mor">${nuoviIn("livemese", L)
+            .map(
+              v =>
+                `<a class="mc" href="${yt(v[0])}" data-id="${v[0]}"><div class="im">${thumb(v[0])}<span class="ago">${outTxt(daysOut(v[15]))}</span><span class="du">${v[4]}</span></div><h3>${esc(v[1])}</h3><div class="m">${esc(v[2])}</div>${cont(v)}</a>`
+            )
+            .join("")}${fin("#s-livemese", "mc", "im")}</div>`
+        : "";
     };
-    drawAde();
     drawNews();
+    drawSette();
     drawLast();
+    drawLiveM();
     drawU25();
     drawCW();
     const COL = {
@@ -3063,7 +3057,6 @@
           r && r.id && r.testo && r.foto && Array.isArray(r.p) && Array.isArray(r.l) && !FUORI.test(r.artista)
       );
       mgDraw();
-      drawAde();
       document.fonts &&
         document.fonts.ready.then(() => {
           mgFit($("dmg"));
@@ -3242,7 +3235,8 @@
     CNA.forEach(a => (a.date = a.date.map(d => ({ ...d, a }))));
     voNomi.clear();
     CN = CNA.flatMap(a => a.date).sort((x, y) => x.g.localeCompare(y.g) || x.a.artista.localeCompare(y.a.artista, "it"));
-    drawAde();
+    $("con").hidden = !CN.length;
+    if (CN.length) $("con").innerHTML = cnFila("Concerti in programmazione", "#concerti", CN);
     const m = cnRotta(location.hash);
     if (m) cnApri(m[1], m[2]);
     drawKc();
@@ -4743,7 +4737,7 @@
     b.lastElementChild.textContent = f ? "Droppata" : "Droppa";
   };
   // La puntata si può cambiare solo nei primi 20 minuti, poi è fissa (Luca, 25 dic 2026). L'ora sta in jerks-gdt; se manca (altro telefono) la puntata è già fissa. Lo stesso limite è nelle regole Firestore di gold.
-  /* le due puntate, segno dentro a dr: "*" Gold Drop, "+" Curiosity ("&" = fusione creata) */ const GK = { "*": "Gold Drop", "+": "Curiosity" };
+  /* le due puntate, segno dentro a dr: "*" Gold Drop, "+" Curiosity ("&" = fusione creata, vedi fusMie) */ const GK = { "*": "Gold Drop", "+": "Curiosity" };
   const GDT = 20 * 6e4;
   let gdt = {};
   try {
@@ -5092,12 +5086,25 @@
     if (preso) return;
     preso = 1;
     for (const k in KN) for (const p of ["cornice", "fondo"]) new Image().src = `oro/d/${k}-${p}.webp`;
+    if (zero) for (const p of ["fondo", "cornice", "seme", "meta"]) new Image().src = `oro/d/fus-${p}.webp`;
   };
   addEventListener("load", () => setTimeout(() => (navigator.connection || {}).saveData || (window.requestIdleCallback || setTimeout)(precarte), 5000));
   const cartaH = (k, a, x = {}) => {
     const n = a.length,
       z = n < 8 ? 15.5 : (n > 14 ? 124 : n > 9 ? 120 : 117) / n;
     return `<div class="dc k-${k}${x.co ? " co" : ""}${x.sg ? " sg" : ""}" style="--z:${z.toFixed(1)}cqw;--s:${n > 10 ? 78 : 92}%;--d:${-(x.i || 0) * 1.3}s"><img class="f" alt="" fetchpriority="high" loading="lazy" src="oro/d/${k}-fondo.webp">${cartaF(a, x.co || x.sg)}<img class="d" alt="" fetchpriority="high" loading="lazy" src="oro/d/${k}-cornice.webp"><div class="h"></div><div class="n">${esc(a)}</div>${x.q ? `<div class="q">${x.q.map(([b, i]) => `<span><b>${b}</b><i>${i}</i></span>`).join("")}</div>` : ""}${x.p ? `<div class="p">${x.p}</div>` : ""}<div class="v">${KN[k]}</div><div class="l"></div></div>`;
+  };
+  /* CARTE FUSIONE (Luca, 30 dic 2026: "le classi che si pongono insieme e creano un'altra razza", "bianco, grigio bianco"). I colori delle due carte spariscono: ne nasce una bianca, di perla, coi due in bianco e nero e il filo d'argento che li salda. Vale per ogni coppia: nessuna immagine da rifare */
+  const FZ = { Juli: "82% 0" }, // foto intera con la persona piccola: da dove si ingrandisce
+    fusH = (a, b, t, i = 0, co) => {
+    const z = n => (n.length < 8 ? 13 : Math.min(13, (n.length > 14 ? 124 : 114) / n.length)).toFixed(1),
+      m = (x, c) => {
+        const A = CA[x] || [];
+        /* foto intera: si ferma al filo; testa tagliata in alto: resta attaccata al bordo */
+        return `<div class="m ${c}${A.length < 4 ? " ff" : ""}${FZ[x] ? " fz" : ""}" style="--fz:${FZ[x] || 0};--fy:${A[11] ? (A[8] * 100).toFixed(1) + "%" : "88cqw"}">${cartaF(x, co)}</div>`;
+      },
+      n = (x, c) => `<div class="n ${c}" style="--z:${z(x)}cqw;--s:${x.length > 10 ? 78 : 92}%">${esc(x)}</div>`;
+    return `<div class="dc k-fus${co ? " co" : ""}" style="--d:${-i * 1.3}s"><img class="f" alt="" loading="lazy" src="oro/d/fus-fondo.webp">${m(a, "ma")}${m(b, "mb")}<img class="d s" alt="" loading="lazy" src="oro/d/fus-seme.webp"><img class="d" alt="" loading="lazy" src="oro/d/fus-cornice.webp"><div class="h"></div>${n(a, "na")}${n(b, "nb")}<div class="p">${esc(t)}</div><div class="v">FUSIONE</div><div class="l"></div></div>`;
   };
   const numC = c => [
     [oroN(c.mi), "mi piace"],
@@ -5121,6 +5128,7 @@
       $(x[4]).innerHTML = g(T.filter(a => tipo(a) === x[0]));
     });
     $("gdu").innerHTML = cuAlbum();
+    $("gdf").innerHTML = fusAlbum();
   };
 /* CARTE CURIOSITY (Luca, 29 dic 2026): gialle come Droppina, solo da collezione. c = {a artista, id clip o pezzo droppato} */
   /* sotto al nome c'è il fatto: il titolo della clip che hai droppato. Se manca, il suo pezzo più amato */
@@ -5168,7 +5176,194 @@
         .join("")
     );
   };
+  /* FUSIONI (Luca, 29 e 30 dic 2026): "quando all'interno di uno stesso video trovi entrambi i personaggi... puoi creare una fusione", solo se hai già le loro carte Curiosity. Si salvano in dr: "AAAA-MM-GG&id|artista|artista|titolo". Il titolo resta scritto lì, così la carta non cambia quando il pezzo scade. Fuori dai verdetti e da Gold Top. */
+  const fusK = (a, b) => [a, b].sort().join("|"),
+    fusNomi = v => {
+      const L = v[10] === "Curiosity" ? [...nomiC(v)] : nomiV(v),
+        t = v[1].match(v[10] === "Curiosity" ? /\bcon ([^«»"]+)$/ : /\bfeat\. (.+)$/);
+      return [...new Set([...L, ...(t ? nomiS(t[1]) : [])])].filter(a => CA[a]);
+    },
+    fusTit = v => (v[10] === "Curiosity" ? v[1].replace(/,? con [^«»"]+$/, "") : v[1].replace(/,? feat\. .+$/, "")).replace(/[«»"|]/g, "").trim(),
+    fusVid = i => byId(i) || TUTTI.get(i) || CUT.get(i),
+    /* le prime tre coppie le ha scelte Luca ("olly e july, latrelle e 18k, naska e panetti"): stanno davanti, coi nomi in quest'ordine. Latrelle e 18K entrano anche se non hanno ancora clip */
+    fusLuca = [
+      ["Olly", "Juli"],
+      ["Latrelle", "18K"],
+      ["Naska", "Simone Panetti"]
+    ],
+    fusOrd = c => {
+      const i = fusLuca.findIndex(p => fusK(...p) === fusK(c.a, c.b));
+      return i < 0 ? c : { ...c, a: fusLuca[i][0], b: fusLuca[i][1], l: fusLuca.length - i };
+    },
+    coppie = N => N.flatMap((a, i) => N.slice(i + 1).map(b => [a, b]));
+  const fusMie = () => {
+    const o = new Map();
+    dr.filter(x => typeof x === "string" && x[10] === "&")
+      .reverse()
+      .forEach(x => {
+        const [id, a, b, t] = x.slice(11).split("|");
+        if (a && b && !o.has(fusK(a, b))) o.set(fusK(a, b), { a, b, t: t || "", id });
+      });
+    return [...o.values()].reverse();
+  };
+  /* tutte le coppie da raccogliere: prima quelle pronte, poi quelle a cui manca meno */
+  const fusTutte = () => {
+    const fatte = new Set(fusMie().map(c => fusK(c.a, c.b))),
+      H = new Set(cuVinte().map(c => c.a)),
+      A = new Set([...cuPosti().map(x => x[0]), ...fusLuca.flat(), ...H]),
+      D = new Set(dr.filter(x => x[10] === ":").map(x => x.slice(11))),
+      ho = a => H.has(a) || (zero && A.has(a)),
+      o = new Map();
+    [...DV.filter(v => v[10] !== "Curiosity").sort(piu), ...CZ].forEach(v =>
+      coppie(fusNomi(v).filter(a => A.has(a))).forEach(([a, b]) => {
+        const k = fusK(a, b),
+          c = o.get(k),
+          d = D.has(v[0]);
+        if (!fatte.has(k) && (!c || (d && !c.d))) o.set(k, { a, b, t: fusTit(v), id: v[0], d });
+      })
+    );
+    dr.forEach(x => {
+      const v = x[10] === ":" && !byId(x.slice(11)) && fusVid(x.slice(11));
+      if (v)
+        coppie(fusNomi(v).filter(ho)).forEach(([a, b]) => {
+          const k = fusK(a, b);
+          if (!fatte.has(k) && !(o.get(k) || {}).d) o.set(k, { a, b, t: fusTit(v), id: v[0], d: true });
+        });
+    });
+    return [...o.values()]
+      .map(fusOrd)
+      .map(c => ({ ...c, no: [c.a, c.b].filter(a => !ho(a)) }))
+      .sort((x, y) => (y.l || 0) - (x.l || 0) || x.no.length + !x.d - (y.no.length + !y.d));
+  };
+  let fusL = [],
+    fusM = [];
+  const fusAlbum = max => {
+    /* IN PROVA solo nell'account di Luca (zero), finché non dice di sì per tutti. Lui le ha già tutte (Luca, 31 dic 2026: "tutte le carte fusione le devo avere io all'interno del mio roster") e a ogni tocco rivede la scena */
+    if (!zero) return "";
+    fusM = [...fusTutte(), ...fusMie()];
+    fusL = [];
+    return (
+      fusL
+        .map((c, i) =>
+          c.d && !c.no.length
+            ? `<div class="fup">${fusH(c.a, c.b, c.t, i, 1)}<button type="button" data-fus="${i}" aria-label="Fondi ${esc(c.a)} e ${esc(c.b)}">Fondi</button></div>`
+            : ""
+        )
+        .join("") +
+      fusM
+        .slice(0, max || 999)
+        .map((c, i) => `<button type="button" data-fuv="${i}" aria-label="Fusione: ${esc(c.a)} e ${esc(c.b)}">${fusH(c.a, c.b, c.t, i)}</button>`)
+        .join("") +
+      fusL
+        .filter(c => !c.d || c.no.length)
+        .slice(0, max ? Math.max(0, 8 - fusM.length) : 999)
+        .map(c => {
+          const h = fusH(c.a, c.b, c.no.length > 1 ? "Servono le due Curiosity" : c.no.length ? "Ti manca " + c.no[0] : "Droppa " + c.t, 0, 1);
+          /* manca solo il drop: un tocco apre il pezzo */
+          return c.no.length || !byId(c.id) ? `<div>${h}</div>` : `<button type="button" data-id="${c.id}" aria-label="Apri ${esc(c.t)}">${h}</button>`;
+        })
+        .join("")
+    );
+  };
+  const drawFus = () => {
+    document.body.classList.toggle("fusi", zero);
+    if (zero) fusJs();
+    $("orf").innerHTML = fusAlbum(12);
+    if ($("gdp2").classList.contains("on")) $("gdf").innerHTML = fusAlbum();
+  };
+  /* la scena: le due Curiosity si scontrano, i materiali si incastrano, il metallo cola in mezzo e li salda. nuova = 0 mostra solo la carta */
+  let fusT = 0,
+    fusDa = null,
+    fusG = null;
+  const fusJs = () => {
+    if (window.DRPF !== undefined) return;
+    window.DRPF = null;
+    /* dopo tasti.js, da cui prende la vernice */
+    const s = document.createElement("script");
+    s.src = con("fusione.js");
+    const su = n => (window.DRPT ? document.body.appendChild(s) : n && setTimeout(su, 500, n - 1));
+    su(20);
+  };
+  const fusVia = () => {
+      const o = $("fus");
+      if (o.hidden) return;
+      clearTimeout(fusT);
+      if (fusG) fusG.via();
+      fusG = null;
+      o.hidden = true;
+      o.innerHTML = "";
+      if (fusDa && fusDa.isConnected) fusDa.focus({ preventScroll: true });
+      fusDa = null;
+    },
+    fusApri = (c, nuova) => {
+      const o = $("fus"),
+        fermo = matchMedia("(prefers-reduced-motion:reduce)").matches;
+      clearTimeout(fusT);
+      fusDa = document.activeElement;
+      const va = nuova && !fermo;
+      o.className = va ? "va" : "qui";
+      /* si sciolgono le due Curiosity che hai: dentro c'è il colore della classe di ognuno */
+      o.innerHTML = `<div class="al"></div>${va ? `<div class="cu a">${cartaH("cur", c.a)}</div><div class="cu b">${cartaH("cur", c.b)}</div>` : ""}<div class="ca">${fusH(c.a, c.b, c.t)}</div>${va ? "<canvas></canvas>" : ""}<button type="button" class="btn">Chiudi</button>`;
+      o.hidden = false;
+      o.querySelector(".btn").focus({ preventScroll: true });
+      if (nuova) fusT = setTimeout(() => navigator.vibrate && navigator.vibrate([14, 60, 45]), fermo ? 0 : 2400);
+      if (!va) return;
+      const n = o.querySelector(".ca"),
+        l = n.offsetWidth,
+        x = innerWidth / 2,
+        y = innerHeight * 0.46 + l * 0.031, // il centro del rettangolo, senza la goccia in alto
+        m = l * 0.6,
+        dx = Math.min(innerWidth * 0.255, l * 0.42);
+      o.style.setProperty("--dx", dx + "px");
+      fusG =
+        window.DRPF &&
+        DRPF.parti(o.querySelector("canvas"), {
+          a: kDi(c.a),
+          b: kDi(c.b),
+          da: [
+            [x - dx, innerHeight * 0.46 + m * 0.031, m * 0.94, m * 1.41, -6],
+            [x + dx, innerHeight * 0.46 + m * 0.031, m * 0.94, m * 1.41, 6]
+          ],
+          ca: [x, y, l * 0.94, l * 1.41],
+          fine: () => (fusG = null)
+        });
+      if (!fusG) o.classList.add("sem");
+      window.fusProva = fusG;
+    };
+  addEventListener("hashchange", () => fusVia());
+  document.addEventListener("click", e => {
+    const f = e.target.closest("[data-fus]"),
+      v = e.target.closest("[data-fuv]");
+    if (f) {
+      const c = fusL[+f.dataset.fus];
+      if (!c || !c.d || c.no.length) return;
+      localStorage.setItem("jerks-drd", "1");
+      drSalva([`${drSett()}&${c.id}|${c.a}|${c.b}|${c.t}`, ...dr]);
+      drawFus();
+      window.zapDrPush && window.zapDrPush();
+      fusApri(c, 1);
+    } else if (v) fusApri(fusM[+v.dataset.fuv], zero);
+    else if (e.target.closest("#fus") && (fusG || !e.target.closest("#fus .ca"))) {
+      if (fusG) {
+        fusG.via();
+        fusG = null;
+        clearTimeout(fusT);
+        $("fus").className = "qui";
+      } else fusVia();
+    }
+  });
+  addEventListener(
+    "keydown",
+    e => {
+      if (e.key === "Escape" && !$("fus").hidden) {
+        e.stopImmediatePropagation();
+        fusVia();
+      }
+    },
+    true
+  );
   const drawCu = () => {
+    drawFus();
     $("oru").innerHTML = cuAlbum(12);
     if ($("gdp2").classList.contains("on")) $("gdu").innerHTML = cuAlbum();
   };
@@ -5646,6 +5841,7 @@
   let pubO = [],
     pubC = [];
   window.zapOro = {
+    fusH,
     via: () => {
       gdt = {};
       localStorage.removeItem("jerks-gdt");
@@ -7610,6 +7806,11 @@
     ind,
     suona,
     taste: () => taste,
+    /* le cinque domande a chi entra (benvenuto.js): da qui il prossimo DROP si rifà */ rispondi: (i, a) => {
+      taste = { ...taste, ["q:" + i]: a };
+      salvaGusti();
+      if (!$("zap").classList.contains("on")) builtMode = "";
+    },
     azzeraGusti: () => {
       taste = {};
       salvaGusti();
@@ -7641,6 +7842,29 @@
       document.head.appendChild(l);
     };
     setTimeout(G, 900);
+  }
+  /* Le cinque domande a chi si è appena iscritto (benvenuto.js). Mai sopra a un video: se ne sta guardando uno si aspetta che esca. "Rifacciamo le domande" all'assistente le riapre. */
+  {
+    let parte = 0;
+    const libero = () => !document.querySelector("#zap.on,.modal.on,.sheet:not([hidden]),#gcs,#bv"),
+      carica = () => {
+        const l = document.createElement("link"),
+          s = document.createElement("script");
+        l.rel = "stylesheet";
+        l.href = con("benvenuto.css");
+        s.src = con("benvenuto.js");
+        l.onload = () => document.body.appendChild(s);
+        s.onload = () => window.DRPBV();
+        document.head.appendChild(l);
+      };
+    window.zapBenvenuto = () => {
+      clearInterval(parte);
+      parte = setInterval(() => {
+        /* le gocce lucide le disegna goccia.js */ if (!V.length || !window.DRPTASTO || document.hidden || !libero()) return;
+        clearInterval(parte);
+        window.DRPBV ? window.DRPBV() : carica();
+      }, 250);
+    };
   }
   /* i due che sbirciano tra Pop-Punk e Lava: "Chiudi app", la sigla di chiusura (ciao.js). Si carica solo quando ci si avvicina */
   {

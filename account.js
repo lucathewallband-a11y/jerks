@@ -429,7 +429,7 @@ if (!FB) {
       if (noto) Object.assign(m, mio ? { g: { ...r.g, ...l.g }, c: l.c, p: l.p } : { g: r.g, c: r.c, p: rp });
       else {
         /* primo accesso da questo telefono: quello che c'era si somma a quello dell'account */ m.g = { ...r.g };
-        Object.entries(l.g).forEach(([k, x]) => (m.g[k] = Math.max(-3, Math.min(3, (m.g[k] || 0) + x))));
+        Object.entries(l.g).forEach(([k, x]) => (m.g[k] = k.startsWith("q:") ? x : Math.max(-3, Math.min(3, (m.g[k] || 0) + x))));
         m.c = l.c || r.c;
         const K = x => JSON.stringify(x),
           due = (a, b, via) => {
@@ -2637,7 +2637,7 @@ if (!FB) {
     signOut(auth);
   });
   onAuthStateChanged(auth, async u => {
-    if (!u) paVia(false);
+    if (!u) paVia(false), window.DRPBV && window.DRPBV.via();
     /* chi è già stato dentro da questo telefono entra subito */ const amm = u && localStorage.getItem("jerks-us") !== u.uid ? await ammesso(u) : null;
     if (amm === false || auth.currentUser !== u) return;
     me = u;
@@ -2715,6 +2715,7 @@ if (!FB) {
             n = base + caso();
           }
           prof = { n };
+          window.zapBenvenuto();
           /* chi si iscrive diventa subito amico di Luca (Luca, 29 dic 2026); può smettere quando vuole */
           if (u.uid !== FOND) setDoc(soId(u.uid, FOND), { f: u.uid, o: FOND, s: 1, t: serverTimestamp() }).catch(() => {});
         }

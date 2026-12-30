@@ -67,8 +67,9 @@ GitHub può ritardare o saltare un giro: il successivo recupera. Se un giro fall
 2. **I segnali.** Quanto resti su un video, se lo salti subito, se ci torni, se gli dai un cuore o lo droppi: ogni azione diventa un voto da -1 a 1.
 3. **I gusti.** Ogni voto sposta il punteggio dell'artista e del genere, da -3 a 3. I segnali vecchi sbiadiscono man mano che ne arrivano di nuovi.
 4. **La somiglianza.** Un video sale se piace il suo artista, chi canta con lui, il suo genere o il suo umore. È un sorteggio pesato, non una classifica.
-5. **La sorpresa.** Un video ogni quattro è di un artista mai incontrato.
+5. **La sorpresa.** Un video ogni quattro è di un artista mai incontrato (ogni due, tre o sei, secondo le risposte d'ingresso).
 6. **Mentre scorri.** A ogni video la fila si rifà dal secondo successivo in poi (il primo è già pronto nel player).
+7. **Le cinque domande.** Chi si iscrive risponde a cinque scene (`benvenuto.js`), uguali per tutti e senza voti. Ogni risposta è una spinta leggera a generi e umori (`RISPOSTE` in `gusti.js`): poi conta quello che guarda.
 
 I pesi sono tutti in cima a [`gusti.js`](gusti.js), in `PESI`. L'ispirazione è [come TikTok racconta il suo](https://newsroom.tiktok.com/en-us/how-tiktok-recommends-videos-for-you/). Manca "chi ti somiglia guarda anche questo": serve molta più gente, e si aggiungerebbe come un'altra voce in `punti()`.
 
@@ -90,6 +91,7 @@ I pesi sono tutti in cima a [`gusti.js`](gusti.js), in `PESI`. L'ispirazione è 
 | `nere.json` | Quanto ingrandire le copertine con le bande nere (lo fa `aggiorna/nere.py`) |
 | `regole.html` | "La Bibbia di DRP": tutte le regole per chi la usa. Se cambia una regola nel codice (carte, livelli, limiti) va cambiata anche lì |
 | `gusti.js` | L'algoritmo del DROP: solo calcoli, senza pagina né rete |
+| `benvenuto.js`, `benvenuto.css` | Le cinque domande a chi si è appena iscritto. Si caricano solo in quel momento |
 | `affinita.js` | Quanto si somigliano i gusti di due utenti, da 0 a 100: artisti preferiti, generi, drop della settimana. Solo calcoli, pesi in cima. La lista "Chi ti somiglia" la legge `account.js` |
 | `pulito.js` | Schizzo, il guardiano: le frasi vietate divise per motivo, e i trucchi per scriverle di nascosto (numeri, spazi, altri alfabeti, al contrario). Livello 2 = autoban, 1 = non parte e basta. Una frase va al livello 2 solo se non ha usi innocenti. Gli autoban li scrive `account.js`, li fanno valere le regole Firestore (`libero`) |
 | `prove/` | Prove automatiche: `node --test prove/*.test.js` |
