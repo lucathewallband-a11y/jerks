@@ -3929,6 +3929,7 @@
         czSi();
       }
       if ($("tu").classList.contains("on")) drawDr();
+      V.length && drawCu();
       if (EMBED)
         $("dgc").innerHTML = (t => `<div class="dgt">${t + t}</div>`)(
           sh(CU.filter(x => x.v))
@@ -4913,6 +4914,8 @@
       iw = l / w;
     return `<div class="r" style="--m:url(oro/${String(m).padStart(3, "0")}.webp);--b:${b};--k:${c[12] || 1};left:${(sx - l / 2).toFixed(1)}cqw;top:${top.toFixed(1)}cqw;width:${l.toFixed(1)}cqw;height:${k.toFixed(1)}cqw"><img alt="" ${lazy ? 'loading="lazy" ' : ""}referrerpolicy="no-referrer" src="${fotoU(c)}" style="width:${iw.toFixed(1)}cqw;height:${iw.toFixed(1)}cqw;left:${(-x * iw).toFixed(1)}cqw;top:${(-y * iw).toFixed(1)}cqw" onerror="this.parentNode.style.display='none'"></div>`;
   };
+  /* chi non ha un canale suo (pubblica solo dall'etichetta) o è appena arrivato: l'immagine del suo video, come nel resto dell'app. Così nessuna carta resta vuota */
+  const fotoC = a => (CA[a] && CA[a].length ? fotoI(CA[a]) : EMBED ? figImg(a, DV.concat(VN).filter(v => primo(v) === a)) : "");
   const taglio = (a, W, H, giu, su, lazy) => {
     const c = CA[a];
     if (!c || c.length < 4) return "";
@@ -4930,7 +4933,7 @@
       y1 = A && A.length > 3 ? A[10] : 1,
       k = A && A[11] ? 126 : 134,
       t = ritaglio(c.a, k, Math.max(A && A[11] ? 17 - A[8] * k : -3, Math.min(14, 95 - y1 * k)), 53, i > 1);
-    return `<div class="oc${pc(c.a)}" style="--z:${z.toFixed(1)}cqw;--s:${n > 10 ? 78 : 92}%;--d:${-i * 1.3}s"><img class="f" alt="" src="oro/${pk(c.a)}fondo.webp"><div class="h"></div>${t ? `<div class="t">${t}</div>` : `<div class="r2${A && A.length && EMBED ? "" : " go"}">${A && A.length && EMBED ? fotoI(A) : GOC}</div>`}<img class="d" alt="" src="oro/${pk(c.a)}cornice.webp"><div class="h k"></div><div class="v">${GOC}<small>${{ pk: "PUNK", az: "LAVA MUSIC" }[tipo(c.a)] || "GOLD"}</small></div><div class="n">${esc(c.a)}</div><div class="q"><span><b>${oroN(c.mi)}</b><i>mi piace</i></span><span><b>${oroN(c.w)}</b><i>views</i></span>${c.d ? "<span><b>Dono</b><i>di Luca</i></span>" : c.x ? `<span><b>${c.x}</b><i>ci credono</i></span>` : ""}</div><div class="p">${esc(c.t)}</div><div class="l"></div></div>`;
+    return `<div class="oc${pc(c.a)}" style="--z:${z.toFixed(1)}cqw;--s:${n > 10 ? 78 : 92}%;--d:${-i * 1.3}s"><img class="f" alt="" src="oro/${pk(c.a)}fondo.webp"><div class="h"></div>${t ? `<div class="t">${t}</div>` : `<div class="r2${fotoC(c.a) ? "" : " go"}">${fotoC(c.a) || GOC}</div>`}<img class="d" alt="" src="oro/${pk(c.a)}cornice.webp"><div class="h k"></div><div class="v">${GOC}<small>${{ pk: "PUNK", az: "LAVA MUSIC" }[tipo(c.a)] || "GOLD"}</small></div><div class="n">${esc(c.a)}</div><div class="q"><span><b>${oroN(c.mi)}</b><i>mi piace</i></span><span><b>${oroN(c.w)}</b><i>views</i></span>${c.d ? "<span><b>Dono</b><i>di Luca</i></span>" : c.x ? `<span><b>${c.x}</b><i>ci credono</i></span>` : ""}</div><div class="p">${esc(c.t)}</div><div class="l"></div></div>`;
   };
   const sigH = (a, t) =>
     `<div class="oc sg${pc(a)}"><img class="f" alt="" src="oro/${pk(a)}retro.webp">${a ? `<div class="n" style="--s:${a.length > 10 ? 78 : 92}%;--z:${Math.min(10, (a.length > 10 ? 125 : 105) / a.length).toFixed(1)}cqw">${esc(a)}</div>` : ""}<div class="p">${t}</div></div>`;
@@ -4962,8 +4965,10 @@
   const GEN = { Indietano: "Lava Music", "Pop-Punk": "Pop-Punk" };
   const ccFoto = (a, sx, k = 112) => {
     const A = CA[a];
-    if (!EMBED || !A || !A.length) return `<div class="cgo">${GOC}</div>`;
-    if (A.length < 4) return `<div class="cin">${fotoI(A)}</div>`;
+    if (!A || A.length < 4) {
+      const f = EMBED && fotoC(a);
+      return f ? `<div class="cin">${f}</div>` : `<div class="cgo">${GOC}</div>`;
+    }
     return ritaglio(a, k, Math.min(36 - A[8] * k, 34), sx, 1);
   };
   const ccNome = (t, m = 13.5) => `style="font-size:${Math.min(m, 100 / t.length).toFixed(1)}cqw"`;
@@ -4974,10 +4979,21 @@
   };
   const cuCop = (a, t) =>
     `<div class="cc co"><img class="f" alt="" loading="lazy" src="oro/c-coperta.svg"><div class="ct">${CA[a] && CA[a].length > 3 ? ccFoto(a, 51).replace(/<img[^>]*>/, "") : `<div class="cgo">${GOC}</div>`}</div><div class="cn" ${ccNome(a)}>${esc(a)}</div>${t ? `<div class="cs">${t}</div>` : ""}</div>`;
+  /* i posti dell'album Curiosity: chi ha almeno una clip, chi ne ha di più per primo. Prima erano quelli delle Gold, e Arisa non c'era */
+  const cuPosti = () => {
+    const n = new Map(),
+      p = new Map();
+    CZ.forEach(v => {
+      const a = primo(v);
+      n.set(a, (n.get(a) || 0) + 1);
+      p.has(a) || p.set(a, v);
+    });
+    return [...n].sort((x, y) => y[1] - x[1]).map(x => [x[0], p.get(x[0])]);
+  };
   const cuVinte = () => {
     const o = new Map();
     setts().forEach(s => CUW[s] && punti(s, "+").forEach(p => CUW[s][p.id] && !o.has(p.a) && o.set(p.a, { a: p.a, id: p.id, s, cu: 1 })));
-    if (zero) posti().forEach(([a, v]) => o.has(a) || o.set(a, { a, id: v[0], s: "", cu: 1 }));
+    if (zero) cuPosti().forEach(([a, v]) => o.has(a) || o.set(a, { a, id: v[0], s: "", cu: 1 }));
     return [...o.values()];
   };
   const cuAlbum = max => {
@@ -4988,7 +5004,7 @@
         .flatMap(s => punti(s, "+"))
         .filter(p => !H.has(p.a)),
       G = new Set(S.map(p => p.a)),
-      R = posti()
+      R = cuPosti()
         .map(x => x[0])
         .filter(a => !H.has(a) && !G.has(a));
     return (
@@ -5804,7 +5820,7 @@
   const figCache = {};
   const figImg = (a, vs) => {
     if (!EMBED) return "";
-    if (CA[a]) return CA[a].length ? fotoI(CA[a], CA[a].length === 3 ? 900 : 400) : "";
+    if (CA[a] && CA[a].length) return fotoI(CA[a], CA[a].length === 3 ? 900 : 400);
     if (!(a in figCache)) {
       const c = vs
         .filter(x => !x[0].startsWith("tt:"))
