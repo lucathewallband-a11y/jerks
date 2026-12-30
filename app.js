@@ -150,7 +150,7 @@
   quale()
     .then(prendi)
     .catch(() => {});
-  // Un brano vive un anno esatto dal giorno di uscita (campo "uscita", AAAA-MM-GG): dopo, sparisce da solo.
+  // Un brano vive un anno esatto dal giorno di uscita (campo "uscita", AAAA-MM-GG), due se catalogo.json lo segna in "due" (lo decide aggiorna/comune.py): dopo, sparisce da solo.
   const MESI = [
     "gennaio",
     "febbraio",
@@ -166,12 +166,14 @@
     "dicembre"
   ];
   const dayN = (y, m, d) => Date.UTC(y, m - 1, d) / 864e5;
-  const daysLeft = u => {
+  const DUE = new Set(),
+    dura = x => daysLeft(x.uscita, DUE.has(idOf(x.link)) ? 2 : 1) > 0;
+  const daysLeft = (u, anni = 1) => {
     const p = /^(\d{4})-(\d\d)-(\d\d)$/.exec(u || "");
     if (!p) return 0;
     const n = new Date(),
       today = dayN(n.getFullYear(), n.getMonth() + 1, n.getDate());
-    return dayN(+p[1], +p[2], +p[3]) > today ? 0 : dayN(+p[1] + 1, +p[2], +p[3]) - today;
+    return dayN(+p[1], +p[2], +p[3]) > today ? 0 : dayN(+p[1] + anni, +p[2], +p[3]) - today;
   };
   const monthOf = u => {
     const m = MESI[+u.slice(5, 7) - 1];
@@ -326,6 +328,7 @@
       v = {},
       d = c.id.map((id, i) => {
         if (c.mi[i]) mi[id] = c.mi[i];
+        if (c.due && c.due[i]) DUE.add(id);
         if (c.v[i]) v[id] = c.v[i];
         const q = c.quando[i],
           x = { link: "https://www.youtube.com/watch?v=" + id, uscita: q.slice(0, 10), titolo: c.titolo[i], artista: c.artista[i], durata: c.durata[i] };
@@ -378,7 +381,7 @@
             x.drop || false,
             x.girato === false ? 1 : 0
           ],
-          vivi = d.filter(x => daysLeft(x.uscita) > 0);
+          vivi = d.filter(dura);
         {
           const T = vivi
             .filter(x => !fuori(x))
@@ -718,7 +721,7 @@
   /* "Top 50 dell'anno" (Luca, 28 dic 2026, al posto della Top 10): i videoclip ufficiali girati degli ultimi 365 giorni con più mi piace, Sanremo compreso, un posto solo per brano. Si calcola qui da mipiace.json: chi compie un anno esce da solo e sale il successivo. In Home i primi 10, "Mostra tutti" apre #top50. */ const top50L =
       (ok = () => true, da = V) =>
         girati(da)
-          .filter(v => vm(v) && MI[v[0]] && ok(v))
+          .filter(v => vm(v) && MI[v[0]] && daysLeft(v[15]) > 0 && ok(v))
           .sort(piu)
           .filter(
             (s => v => {
@@ -7123,8 +7126,7 @@
           (d => (d === 8 || d === 11 ? "l'" + d : d === 1 ? "il 1º" : "il " + d))(+v[15].slice(8)) +
           " " +
           v[3].toLowerCase() +
-          " · " +
-          leftTxt(daysLeft(v[15])) +
+          (DUE.has(v[0]) ? "" : " · " + leftTxt(daysLeft(v[15]))) +
           " · " +
           numV(v[11])
         : "";

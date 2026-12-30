@@ -1104,7 +1104,7 @@
     [/condivid|mandar.*(amic|a un)/, () => ({ t: "Apri il video, tocca Condividi. Chi riceve il link lo vede partire. Qui." })],
     [
       /scad|365|un anno|quanto (resta|dura)|pezzi vecchi|perche non c e/,
-      () => ({ t: "365 giorni. Poi un pezzo esce, e ne entra uno nuovo. Qui è sempre tutto vivo." })
+      () => ({ t: "Qui c'è musica nuova. Ogni pezzo ha il suo tempo, poi esce e ne entra un altro. È sempre tutto vivo." })
     ],
     [/quant[ie] (video|pezzi|canzoni|contenuti|artisti)/, () => ({ t: "Il numero non conta. Conta il prossimo.", u: "felice" })],
     [
@@ -1114,7 +1114,7 @@
     [
       /(cos e|cosa e|che cos e|a cosa serve|come funziona) (drp|drop|quest app|l app|questa app|qui)|come funziona$|che musica c e|cosa c e qui/,
       () => ({
-        t: "La musica italiana. Gli ultimi 365 giorni. Da guardare. Scorri, droppi quello che ami, e il tuo Diary si scrive da solo.",
+        t: "La musica italiana. Quella nuova. Da guardare. Scorri, droppi quello che ami, e il tuo Diary si scrive da solo.",
         b: [
           ["Spiegamelo", giroGocce],
           ["Apri DRP", () => dentro("#drop"), 1]
@@ -2343,7 +2343,7 @@
     }
     /* mesi: "usciti a novembre" */
     if (!/questo mese/.test(n) && (m = MES.findIndex(x => n.split(" ").includes(x))) > -1) {
-      const L = veri(X.V()).filter(v => +v[15].slice(5, 7) === m + 1 && (v[5] === "mv" || v[5] === "sanremo"));
+      const L = veri(X.V()).filter(v => +v[15].slice(5, 7) === m + 1 && GG(v) < 366 && (v[5] === "mv" || v[5] === "sanremo"));
       if (L.length) return con(elenco("Usciti a " + MES[m] + ".", L));
     }
     if (/gold top|chi ha piu (gold|cart)/.test(n)) return { t: "I più svegli in circolazione.", fai: () => casa("scout"), min: 1, tac: 4500 };
@@ -2438,7 +2438,7 @@
   const VERDE = "#2df08a";
   const GOCCE = [
     ["drop", ".dropgo", "Un tasto.", "La musica italiana di adesso. Ti piace, lo droppi. Non ti piace, scorri.", VERDE, "", ".orb", ".dgi > *"],
-    ["anno", "#feat", "365 giorni.", "Non uno di più. Poi un pezzo esce, e ne entra uno nuovo.", VERDE, "", "", "img"],
+    ["anno", "#feat", "Solo roba nuova.", "Ogni pezzo ha il suo tempo. Poi esce, e ne entra un altro.", VERDE, "", "", "img"],
     ["top", "#t10", "Questa la decidono le persone.", "Un mi piace su YouTube alla volta.", VERDE, "", "", "img"],
     ["generi", ".ud2", "Ogni scena ha il suo colore.", "Rosa il punk. Azzurra la Campania. Guardami.", "#ff62a6", "", ".droppk .orb", ".dropin .orb"],
     ["mag", "#dmg", "Una persona. Non un algoritmo.", "Recensioni vere, senza peli sulla lingua.", VERDE, "", ".mgr > *", ".mgr > *"],

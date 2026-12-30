@@ -1,6 +1,6 @@
 # DRP
 
-La musica italiana degli ultimi 365 giorni. Dopo un anno, scade.
+La musica italiana nuova. Ogni pezzo ha il suo tempo, poi scade.
 App web (si installa dalla schermata Home), online su https://lucathewallband-a11y.github.io/jerks/
 
 HTML, CSS e JavaScript senza framework e senza build: quello che c'è su `main` è quello che va online, con GitHub Pages. Non c'è un server nostro da tenere acceso.
