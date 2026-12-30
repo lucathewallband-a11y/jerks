@@ -1,11 +1,12 @@
 # Avvisi personali: due volte al giorno dice a chi li ha accesi cosa c'è di nuovo. Al massimo un avviso per giro, tutto insieme.
 # Lo lancia GitHub (.github/workflows/avvisi.yml). A mano: python3 aggiorna/avvisi.py [--prova = un avviso di prova al solo account di DRP]
 #   --segui = giro veloce, il più spesso possibile: "vuole seguirti", "ti ha accettato" e le risposte ai commenti, a chi ha acceso gli avvisi sugli amici (a)
+#   --nomi = solo nickname unici: prenota in "nomi" quelli che ci sono già e conta i doppioni. Non manda niente, si può rifare quando si vuole
 #   u = uscito un pezzo di un suo artista preferito, c = data nuova di un suo artista nella sua città, a = un amico che segue ha droppato
 # Nessuna chiave nel repo: GitHub si fa riconoscere da Google (Workload Identity Federation) e la chiave degli avvisi,
 # creata da sola al primo giro, sta in Firestore in "stato/avvisi", che dall'app non si può leggere.
 # Il registro su GitHub è pubblico: qui si stampano SOLO numeri, mai nomi, codici utente o indirizzi.
-import base64, datetime, hashlib, http.client, json, os, re, struct, sys, time, urllib.error, urllib.parse, urllib.request
+import base64, datetime, hashlib, http.client, json, os, re, struct, sys, time, unicodedata, urllib.error, urllib.parse, urllib.request
 from cryptography.hazmat.primitives import hashes, serialization
 from cryptography.hazmat.primitives.asymmetric import ec, utils
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
@@ -424,7 +425,42 @@ def rispondi(db, posta, adesso):
     print(f"Risposte: {len(nuove)} nuove, {len(gia)} già dette, {len(per)} avvisati, {esiti.count('ok')} consegnati, {esiti.count('ko')} falliti, {esiti.count('via')} telefoni tolti, {db.letture - prima} letture" + ("; " + ", ".join(sorted(set(posta.guai))) if posta.guai else ""))
 
 
+# ---------- Nickname unici ----------
+PIEGA = {ord(c): k for k, v in {"a": "àáâãäåăąāÀÁÂÃÄÅĂĄĀ", "c": "çćčÇĆČ", "d": "đďĐĎ", "e": "èéêëęěēėÈÉÊËĘĚĒĖ", "g": "ğĞ", "i": "ìíîïīıÌÍÎÏĪİ", "l": "łŁ", "n": "ñńňÑŃŇ", "o": "òóôõöøőōÒÓÔÕÖØŐŌ", "r": "řŘ", "s": "šśşșŠŚŞȘ", "t": "ťțţŤȚŢ", "u": "ùúûüůűūÙÚÛÜŮŰŪ", "y": "ýÿÝŸ", "z": "žźżŽŹŻ"}.items() for c in v}
+
+
+def nome_k(n):
+    """L'id in "nomi": la stessa regola di nomeK in account.js e chiaveNome in firestore.rules."""
+    return "n:" + "".join(c for c in re.sub("[A-Z]", lambda m: m[0].lower(), n) if not (c in "._/-" or c.isspace() or unicodedata.category(c)[0] in "ZM" or unicodedata.category(c) in ("Cc", "Cf"))).translate(PIEGA)
+
+
+def nomi(db):
+    """Prenota i nickname già in uso: se due si chiamano uguale il nome resta a chi si è iscritto prima. Dei profili non cambia niente."""
+    righe, pagina = [], ""
+    while True:
+        r = chiedi(f"{BASE}/profiles?pageSize=300&mask.fieldPaths=n" + (f"&pageToken={urllib.parse.quote(pagina)}" if pagina else ""), testata=db.t)
+        righe += [(d["createTime"], d["name"].rsplit("/", 1)[1], da({"mapValue": d}).get("n")) for d in r.get("documents", []) if "createTime" in d]
+        pagina = r.get("nextPageToken")
+        if not pagina:
+            break
+    gruppi = {}
+    for _, u, n in sorted(righe, key=lambda x: x[0]):
+        if isinstance(n, str) and n:
+            gruppi.setdefault(nome_k(n), []).append(u)
+    gia, nuovi = {i: x.get("u") for i, x in db.tutti("nomi")}, 0
+    for k, L in gruppi.items():
+        if gia.get(k) in L:
+            continue
+        ora = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+        chiedi(f"{BASE}/nomi/{urllib.parse.quote(k, safe='')}", {"fields": {"u": a(L[0]), "t": {"timestampValue": ora}}}, "PATCH", db.t)
+        nuovi += 1
+    doppi = [L for L in gruppi.values() if len(L) > 1]
+    print(f"{len(righe)} profili, {len(gruppi)} nickname diversi, {nuovi} prenotati ora, {len(doppi)} nomi usati da più persone ({sum(len(L) - 1 for L in doppi)} da cambiare)")
+
+
 def main():
+    if "--nomi" in sys.argv:
+        return nomi(Dati())
     adesso, prova, veloce = datetime.datetime.now(ROMA), "--prova" in sys.argv, "--segui" in sys.argv
     if not EMULATORE and not prova and not DALLE <= adesso.hour < ALLE + veloce:
         return print("È tardi: niente avvisi fino al prossimo giro")

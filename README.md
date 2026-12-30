@@ -19,6 +19,7 @@ Su **Firebase** (progetto `jerks-app`), mai su GitHub. Accesso con Google, dati 
 | `users/{uid}` | Preferiti e brani droppati (privati) |
 | `memoria/{uid}` | Gusti del DROP, video visti, video a metà, preferenze di Droppino, carte già scoperte, "I miei concerti" con racconti e voti, la città (privati) |
 | `profiles/{uid}` | Diary: nickname, foto, artisti preferiti |
+| `nomi/{nickname}` | Nickname unici: di chi è ogni nome, senza badare a maiuscole, accenti, spazi, punti e trattini. Si scrive insieme al profilo, lo controllano le regole. Da togliere quando si cancella un account |
 | `vostri/{uid_giorno_artista}` | "I vostri concerti": solo quello che uno sceglie di mostrare. Senza voti è anonimo a schermo, coi voti è una recensione col nickname. Da togliere quando si cancella un account |
 | `commenti/{id}` | Commenti sotto a video (`v:`), articoli (`m:`) e recensioni (`c:`). L'id comincia col tempo al contrario, così i primi letti sono i più nuovi. Da togliere quando si cancella un account |
 | `cuori/{commento}_{uid}` | I cuori ai commenti, uno a testa. Il totale è `h` dentro al commento e si scrive insieme. Da togliere quando si cancella un account |

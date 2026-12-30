@@ -1097,7 +1097,7 @@
     [
       /nickname|foto profilo|cambi.*(foto|faccia|nome|colore)/,
       () => ({
-        t: "Nel Diary: tocca la faccia per cambiarla. Nome, colore e avvisi stanno nel tasto in alto a destra.",
+        t: "Nel Diary: tocca la faccia per cambiarla. Nome, colore e avvisi stanno nel tasto in alto a destra. Il nickname è di uno solo: se è già preso, scegline un altro.",
         b: [["Vai al Diary", () => vai("#diary")]]
       })
     ],
