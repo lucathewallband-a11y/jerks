@@ -1,0 +1,801 @@
+/* Droppina, l'assistente di DROP CURIOSITY (droppina.js) */
+.dpv {
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  width: 128%;
+  aspect-ratio: 460/552;
+  translate: -50% 25%;
+  pointer-events: none;
+}
+.dpv > * {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.dpv svg {
+  overflow: visible;
+  fill: #fff;
+  filter: drop-shadow(0 0 5px rgba(255, 255, 255, 0.35));
+}
+.dpv path {
+  transform-box: fill-box;
+  transform-origin: 50% 50%;
+  animation: dpb 5.6s linear infinite;
+}
+@keyframes dpb {
+  0%,
+  95.5%,
+  100% {
+    transform: none;
+  }
+  97.5% {
+    transform: scaleY(0.06);
+  }
+}
+/* tonda come Droppino, con la punta del cappuccio che esce appena */
+.dpt {
+  position: absolute;
+  inset: -12px 0 0;
+  overflow: hidden;
+  border-radius: 0 0 999px 999px;
+}
+#dpb,
+#zdp {
+  border: 0;
+  border-radius: 50%;
+  background: radial-gradient(circle at 50% 30%, #3a3a40, #1b1b1e 72%);
+  box-shadow:
+    inset 0 0 0 2px #ffc21a,
+    0 8px 24px rgba(0, 0, 0, 0.45);
+  touch-action: manipulation;
+}
+/* nella barra in basso, solo nella pagina Curiosity e al posto di Droppino */
+#dpb {
+  display: none;
+  position: relative;
+  flex: none;
+  width: var(--navh);
+  height: var(--navh);
+  padding: 0;
+  transition: scale 0.25s var(--ease);
+}
+#dpb:active {
+  scale: 0.9;
+}
+.cupag #dpb {
+  display: block;
+}
+.cupag:not(.dpno) #gc {
+  display: none;
+}
+/* in DROP CURIOSITY sta in alto a destra col suo "Spegni"; al posto solito c'è Droppa (Luca, 30 dic 2026: "sul tasto droppa ci hai messo il tasto spegni"). Col video largo scende a sinistra, sotto al video. Mai sopra al player */
+#zdp {
+  display: none;
+  width: 54px;
+  height: 54px;
+  right: 23px;
+  top: calc(var(--zt) - 2px);
+}
+#zap[data-z="Curiosity"] #zdp {
+  display: block;
+}
+#zap[data-z="Curiosity"] #zdr {
+  background: radial-gradient(circle at 34% 26%, #ffe28a, #ffc21a 48%, #ee8a0c);
+  --y: #ffc21a;
+}
+#zap[data-z="Curiosity"] #zdr.on {
+  background: rgba(28, 19, 4, 0.78);
+}
+#zap[data-z="Curiosity"] #drp {
+  --y: #ffc21a;
+}
+#zap[data-z="Curiosity"] #drp > i {
+  background: radial-gradient(
+    closest-side,
+    rgba(64, 38, 4, 0.95),
+    rgba(84, 50, 5, 0.94) 68%,
+    rgba(160, 98, 10, 0.6) 84%,
+    rgba(255, 194, 26, 0)
+  );
+}
+/* senza il cuore la colonna si stringe */
+#zap:not(.lar)[data-z="Curiosity"] #zdr {
+  margin-top: -37px;
+}
+#zap:not(.lar)[data-z="Curiosity"] #zcom {
+  margin-top: 74px;
+}
+#zap:not(.lar)[data-z="Curiosity"] #zshare {
+  margin-top: 134px;
+}
+@media (max-aspect-ratio: 3/4) {
+  #zap.lar #zdp {
+    top: calc(var(--zt) + var(--zh) / 2 + 28.13vw - 25px);
+    right: auto;
+    left: 13px;
+  }
+}
+@media (min-aspect-ratio: 3/4) {
+  #zdp {
+    right: calc(50% - var(--zw) / 2 - 94px);
+  }
+  #zap.lar #zdp {
+    right: 30px;
+  }
+}
+@media (min-aspect-ratio: 3/4) and (max-height: 600px) {
+  #zap#zap #zdp {
+    right: auto;
+    left: calc(27px + env(safe-area-inset-left, 0px));
+    top: calc(var(--zt) + 6px);
+    width: 48px;
+    height: 48px;
+  }
+  #zap#zap[data-z="Curiosity"] #zcom {
+    margin-top: -20px;
+  }
+  #zap#zap[data-z="Curiosity"] #zshare {
+    margin-top: 22px !important;
+  }
+}
+/* il foglio */
+#dsheet {
+  top: var(--vt, 0px);
+  bottom: var(--vb, 0px);
+}
+.dpbox {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  background: #181818;
+}
+.dph {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding-top: 20px;
+}
+.dpf {
+  position: relative;
+  flex: none;
+  width: 54px;
+  height: 54px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 50% 30%, #3a3a40, #1b1b1e 72%);
+  box-shadow: inset 0 0 0 2px #ffc21a;
+}
+.dph b {
+  flex: 1;
+  font-weight: 800;
+  font-stretch: 112%;
+  font-size: 20px;
+}
+#dpq {
+  margin: 0;
+  font-weight: 800;
+  font-size: 20px;
+  line-height: 1.22;
+  letter-spacing: -0.3px;
+  text-wrap: pretty;
+}
+#dpq.lu {
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.4;
+  letter-spacing: 0;
+}
+#dpl,
+#dpc {
+  display: flex;
+  flex: none;
+  gap: 10px;
+  margin: 0 -18px;
+  padding: 0 18px;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+}
+#dpl::-webkit-scrollbar,
+#dpc::-webkit-scrollbar {
+  display: none;
+}
+#dpl:empty {
+  display: none;
+}
+#dpl {
+  align-items: flex-start;
+}
+#dpl .cuc {
+  flex-basis: 128px;
+}
+#dpc {
+  gap: 8px;
+}
+#dpc button {
+  flex: none;
+  min-height: 44px;
+  padding: 0 15px;
+  border: 0;
+  border-radius: 4px;
+  background: rgba(109, 109, 110, 0.7);
+  color: #fff;
+  font-weight: 750;
+  font-size: 15px;
+  white-space: nowrap;
+}
+#dpc button:first-child {
+  background: #fff;
+  color: #0a0a0b;
+}
+/* goccia lucida (DRPTASTO in goccia.js): il disegno ha già la scritta, quella vera resta per chi legge con la voce */
+#dpc:has(.lucido) {
+  gap: 14px;
+  padding: 10px 22px 46px;
+  margin-bottom: -32px;
+  /* il campo sotto resta toccabile */
+  pointer-events: none;
+}
+#dpc .lucido,
+#dpc .lucido:first-child {
+  position: relative;
+  pointer-events: auto;
+  padding: 0;
+  background: none;
+  color: transparent;
+  overflow: visible;
+  transition: transform 0.25s cubic-bezier(0.3, 1.8, 0.5, 1);
+  animation: dpgo 0.4s cubic-bezier(0.3, 1.5, 0.5, 1) backwards;
+}
+#dpc .lucido:active {
+  transform: scale(1.06, 0.88);
+}
+#dpc canvas {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  pointer-events: none;
+}
+@keyframes dpgo {
+  from {
+    opacity: 0;
+    transform: scale(0.4, 0.25);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #dpc .lucido,
+  #dpc .lucido:first-child {
+    animation: none;
+  }
+}
+#dpm {
+  display: flex;
+  gap: 8px;
+  margin: 0;
+}
+#dpi {
+  flex: 1;
+  min-width: 0;
+  height: 46px;
+  padding: 0 18px;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  border-radius: 99px;
+  background: #0f0f0f;
+  color: #fff;
+  font: inherit;
+  font-size: 16px;
+  outline: none;
+}
+#dpi::placeholder {
+  color: #a3a3aa;
+}
+#dpi:focus {
+  border-color: #ffc21a;
+  box-shadow: 0 0 0 1px #ffc21a;
+}
+#dpm button {
+  flex: none;
+  width: 46px;
+  height: 46px;
+  border: 0;
+  border-radius: 50%;
+  background: linear-gradient(#ffd75e, #ffc21a 45%, #eda600);
+  color: #0a0a0b;
+  display: grid;
+  place-items: center;
+}
+/* sopra a DROP CURIOSITY il video resta in vista, piccolo in alto, e il foglio sta sotto: mai sopra al player, come i commenti */
+.cmon #dsheet {
+  z-index: 9001;
+  background: none;
+}
+@media (max-aspect-ratio: 3/4) {
+  .cmon #dsheet {
+    top: calc(var(--ct) + var(--ch) + 10px);
+  }
+  .cmon .dpbox {
+    width: 100%;
+    height: 100%;
+    max-height: none;
+    animation: none;
+  }
+}
+@media (min-aspect-ratio: 3/4) {
+  .cmon #dsheet {
+    left: auto;
+    width: var(--cw);
+  }
+  .cmon .dpbox {
+    height: 100%;
+    max-height: none;
+    border-radius: 0;
+    animation: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dpv path {
+    animation: none;
+  }
+}
+
+/* la scena d'entrata: tutta nel canvas di goccia-liquido.js */
+#dpsc {
+  position: fixed;
+  inset: 0;
+  z-index: 9500;
+  overflow: hidden;
+  touch-action: none;
+  cursor: pointer;
+  background: #0b0902;
+  animation: dpsc 0.28s both;
+}
+#dpsc canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+#dpsc.via {
+  background: none;
+}
+@keyframes dpsc {
+  from {
+    opacity: 0;
+  }
+}
+/* le gocce che spiegano: .dpg sta esattamente sopra al tasto vero e non ne blocca il tocco */
+.cong #zhint {
+  display: none;
+}
+.dpg {
+  position: fixed;
+  z-index: 8;
+  pointer-events: none;
+}
+#zap:has(~ .sheet:not([hidden])) .dpg {
+  visibility: hidden;
+}
+.dpg-c {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 26px;
+  height: 36px;
+  margin: -18px 0 0 -13px;
+  animation: dpg-c 2.6s infinite both;
+}
+.dpg svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  fill: #ffc21a;
+}
+@keyframes dpg-c {
+  0% {
+    opacity: 0;
+    transform: translateY(var(--da, -46px)) scale(0.8, 1.2);
+    animation-timing-function: cubic-bezier(0.6, 0, 0.9, 0.5);
+  }
+  6% {
+    opacity: 1;
+  }
+  17% {
+    opacity: 1;
+    transform: scale(0.85, 1.2);
+  }
+  21%,
+  100% {
+    opacity: 0;
+    transform: scale(1.9, 0.25);
+  }
+}
+.droppa .dpg-c {
+  --da: -20px;
+}
+.dpg-o,
+.dpg-o::after {
+  position: absolute;
+  inset: 0;
+  border-radius: 999px;
+  box-shadow: 0 0 0 3px #ffc21a;
+  animation: dpg-o 2.6s 0.44s infinite both;
+}
+.dpg-o::after {
+  content: "";
+  animation-delay: 0.7s;
+}
+@keyframes dpg-o {
+  0% {
+    opacity: 0;
+    transform: scale(0.9);
+  }
+  6% {
+    opacity: 1;
+    transform: none;
+  }
+  45%,
+  100% {
+    opacity: 0;
+    transform: scale(1.22);
+  }
+}
+.audio .dpg-o,
+.audio .dpg-o::after {
+  animation-name: dpg-l;
+}
+@keyframes dpg-l {
+  0% {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+  6% {
+    opacity: 1;
+    transform: none;
+  }
+  45%,
+  100% {
+    opacity: 0;
+    transform: scale(1.07, 1.24);
+  }
+}
+.dpg button {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 6px);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 32px;
+  padding: 0 14px 0 11px;
+  border: 0;
+  border-radius: 16px 16px 4px 16px;
+  background: #ffc21a;
+  color: #191100;
+  font: inherit;
+  font-weight: 800;
+  font-size: 14px;
+  white-space: nowrap;
+  pointer-events: auto;
+  transform-origin: 100% 100%;
+  animation: dpg-t 0.5s cubic-bezier(0.2, 1.5, 0.4, 1) 0.4s both;
+}
+.dpg button::before {
+  content: "";
+  position: absolute;
+  inset: -5px 0;
+}
+.dpg button svg {
+  width: 13px;
+  height: 18px;
+  fill: #191100;
+}
+/* "scorri": la goccina dentro alla scritta fa il gesto */
+.scorri > i {
+  display: none;
+}
+.scorri button {
+  overflow: hidden;
+}
+.scorri button svg {
+  animation: dpg-s 1.5s 0.8s cubic-bezier(0.5, 0, 0.3, 1) infinite;
+}
+@keyframes dpg-s {
+  0%,
+  20% {
+    transform: none;
+  }
+  55% {
+    transform: translateY(-34px) scaleY(1.3);
+  }
+  55.1% {
+    transform: translateY(34px) scaleY(1.3);
+  }
+  85%,
+  100% {
+    transform: none;
+  }
+}
+@keyframes dpg-t {
+  from {
+    opacity: 0;
+    transform: scale(0.2);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dpg * {
+    animation: none !important;
+  }
+  .dpg-c {
+    display: none;
+  }
+}
+
+/* spegni: sempre scritto, sempre giallo su nero */
+.dpoff {
+  position: relative;
+  flex: none;
+  min-height: 36px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 16px 16px 4px 16px;
+  background: #ffc21a;
+  color: #191100;
+  font: inherit;
+  font-weight: 800;
+  font-size: 14px;
+  white-space: nowrap;
+  touch-action: manipulation;
+}
+.dpoff::after {
+  content: "";
+  position: absolute;
+  inset: -5px;
+}
+#dptop {
+  margin-left: auto;
+}
+#zdpx {
+  display: none;
+  position: absolute;
+  z-index: 6;
+  right: 17px;
+  width: 66px;
+  min-height: 26px;
+  padding: 0;
+  font-size: 13px;
+  border-radius: 13px;
+  top: calc(var(--zt) + 56px);
+}
+#zap[data-z="Curiosity"] #zdpx {
+  display: block;
+}
+@media (max-aspect-ratio: 3/4) {
+  #zap.lar #zdpx {
+    top: calc(var(--zt) + var(--zh) / 2 + 28.13vw - 11px);
+    right: auto;
+    left: 75px;
+  }
+}
+@media (min-aspect-ratio: 3/4) {
+  #zdpx {
+    right: calc(50% - var(--zw) / 2 - 100px);
+  }
+  #zap.lar #zdpx {
+    right: 24px;
+  }
+}
+@media (min-aspect-ratio: 3/4) and (max-height: 600px) {
+  #zap#zap #zdpx {
+    right: auto;
+    left: calc(18px + env(safe-area-inset-left, 0px));
+    top: calc(var(--zt) + 58px);
+  }
+}
+.cmon #zdpx,
+.dpno :is(#dpb, #zdp, #zdpx, .dpg) {
+  display: none !important;
+}
+/* si scioglie e cade */
+.dpciao :is(#dpb, #zdp) {
+  animation: dpciao 0.42s cubic-bezier(0.5, 0, 0.8, 0.4) both;
+}
+.dpciao #zdpx {
+  opacity: 0;
+}
+@keyframes dpciao {
+  35% {
+    transform: scale(0.8, 1.2);
+  }
+  100% {
+    transform: translateY(70px) scale(0.15, 0.5);
+    opacity: 0;
+  }
+}
+@media (max-width: 385px) {
+  #dptop span {
+    display: none;
+  }
+}
+/* lo schizzo: KEEP CALM! */
+#dpkeep {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  touch-action: none;
+  overscroll-behavior: none;
+}
+#dpkeep canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+#dpkeep b {
+  position: relative;
+  margin-bottom: 8vh;
+  color: #191100;
+  font-family: Archivo, system-ui, sans-serif;
+  font-weight: 900;
+  font-stretch: 62%;
+  font-size: min(33vw, 25vh);
+  line-height: 0.84;
+  letter-spacing: -0.02em;
+  text-align: center;
+  rotate: -5deg;
+  translate: 0 var(--giu, 0);
+}
+/* spunta dall'angolo, storta, e stringe gli occhi */
+.dpm {
+  position: absolute;
+  right: max(-5vw, -30px);
+  bottom: -3vh;
+  width: min(54vw, 36vh);
+  aspect-ratio: 440/528;
+  translate: 0 var(--giu, 0);
+  rotate: -9deg;
+  transform-origin: 60% 100%;
+}
+.dpm img,
+.dpm svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.dpm path {
+  fill: #fff;
+}
+.dpm .m1 {
+  transform: translate(187px, 280px);
+}
+.dpm .m2 {
+  transform: translate(273px, 280px);
+}
+#dpkeep:not(.piano) .dpm {
+  animation: dpm 0.5s 0.72s cubic-bezier(0.2, 1.5, 0.4, 1) backwards;
+}
+#dpkeep:not(.piano) .dpm path {
+  animation: dpm-o 0.9s 1s both;
+}
+@keyframes dpm {
+  from {
+    transform: translate(30%, 105%) rotate(24deg);
+  }
+}
+@keyframes dpm-o {
+  0% {
+    transform: scaleY(1.35);
+  }
+  22%,
+  34% {
+    transform: scaleY(0.12);
+  }
+  56%,
+  100% {
+    transform: none;
+  }
+}
+#dpkeep:not(.piano) b {
+  animation: dpk-b 0.42s 0.5s cubic-bezier(0.2, 1.7, 0.4, 1) backwards;
+}
+@keyframes dpk-b {
+  from {
+    scale: 0.2;
+    opacity: 0;
+  }
+}
+#dpkeep.piano {
+  background: #ffc21a;
+}
+/* cambia lei la clip: ride, poi la scritta per tornare indietro */
+.dpride #zdp {
+  animation: dpride 0.8s ease-in-out;
+}
+@keyframes dpride {
+  0%,
+  100% {
+    transform: none;
+  }
+  12%,
+  36%,
+  60% {
+    transform: rotate(-15deg) scale(1.12);
+  }
+  24%,
+  48%,
+  72% {
+    transform: rotate(15deg) scale(1.12);
+  }
+  86% {
+    transform: translateY(6px) scale(1.1, 0.86);
+  }
+}
+#dpdi {
+  position: fixed;
+  z-index: 8;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 36px;
+  padding: 0 14px 0 11px;
+  border: 0;
+  border-radius: 18px 18px 4px 18px;
+  background: #ffc21a;
+  color: #191100;
+  font: inherit;
+  font-weight: 800;
+  font-size: 14px;
+  white-space: nowrap;
+  transform-origin: 100% 100%;
+  animation: dpg-t 0.5s cubic-bezier(0.2, 1.5, 0.4, 1) both;
+}
+#dpdi svg {
+  width: 13px;
+  height: 17px;
+  fill: currentColor;
+}
+#zap.dpdi :is(.info .vw, #zhint) {
+  visibility: hidden;
+}
+/* in DROP PUNK, sui suoi preferiti: entra nel tasto Droppa e scuote la testa */
+#dpgio {
+  position: fixed;
+  z-index: 12;
+  border-radius: 50%;
+  background: radial-gradient(circle at 50% 30%, #3a3a40, #1b1b1e 72%);
+  box-shadow: inset 0 0 0 3px #ffc21a;
+  pointer-events: none;
+  animation: dpgio 2.7s both;
+}
+#dpgio .dpv {
+  transform-origin: 50% 90%;
+  animation: dpgio-t 0.32s 0.2s ease-in-out 7 alternate;
+}
+#dpgio path {
+  animation: none;
+}
+@keyframes dpgio {
+  0%,
+  100% {
+    transform: scale(0);
+  }
+  10% {
+    transform: scale(1.12);
+  }
+  16%,
+  90% {
+    transform: none;
+  }
+}
+@keyframes dpgio-t {
+  from {
+    transform: rotate(-15deg) translateY(-3%);
+  }
+  to {
+    transform: rotate(15deg) translateY(7%);
+  }
+}

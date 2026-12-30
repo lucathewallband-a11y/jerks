@@ -1,10 +1,11 @@
 # Quali pagine di tour sono nuove o cambiate negli ultimi 8 giorni, per gli artisti di DRP. La lancia GitHub una volta al giorno (.github/workflows/tour.yml).
 # Legge solo la mappa pubblica del sito (sitemap, dal robots.txt di allmusicitalia.it): niente testi, niente chiavi, niente AI.
 # Scrive aggiorna/tour.json = {indirizzo: data di modifica}. Le date poi si scrivono a mano in concerti.txt: leggerle da sole dai testi rischia di sbagliarle.
-import datetime, json, os, re, sys, time, unicodedata, urllib.request
+import datetime, json, os, re, sys, time, unicodedata
 import xml.etree.ElementTree as X
 
 from comune import QUI, leggi
+from youtube import apri
 
 MAPPA = "https://www.allmusicitalia.it/sitemap_index.xml"
 GIORNI = 8
@@ -12,9 +13,7 @@ NS = {"s": "http://www.sitemaps.org/schemas/sitemap/0.9"}
 
 
 def mappa(url):
-    r = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0 (compatible; sitemap-reader/1.0)"})
-    with urllib.request.urlopen(r, timeout=40) as f:
-        x = X.fromstring(f.read())
+    x = X.fromstring(apri(url))
     return [(n.findtext("s:loc", "", NS).strip(), n.findtext("s:lastmod", "", NS).strip()) for n in x]
 
 
@@ -56,4 +55,9 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    try:
+        main()
+    except OSError as e:   # un 403 o un 404 invece va guardato
+        if getattr(e, "code", 500) in (400, 401, 403, 404):
+            raise
+        print("::warning::Il sito dei tour non risponde, ci riprova domani:", e)

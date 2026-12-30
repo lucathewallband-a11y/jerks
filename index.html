@@ -19,8 +19,8 @@ history.replaceState(null,"",location.pathname+location.search+h)}
 </script>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>DRP</title>
-<meta property="og:title" content="DRP"><meta property="og:description" content="Drop the music"><meta property="og:type" content="website"><meta property="og:locale" content="it_IT"><meta property="og:url" content="https://drpitalia.it/"><meta property="og:image" content="https://drpitalia.it/drop-512.png">
-<meta name="description" content="La musica italiana degli ultimi 365 giorni. Dopo un anno, scade.">
+<meta property="og:title" content="DRP"><meta property="og:description" content="Drop the music"><meta property="og:type" content="website"><meta property="og:locale" content="it_IT"><meta property="og:url" content="https://lucathewallband-a11y.github.io/jerks/"><meta property="og:image" content="https://lucathewallband-a11y.github.io/jerks/drop-512.png">
+<meta name="description" content="La musica italiana nuova. Ogni pezzo ha il suo tempo, poi scade.">
 <meta name="theme-color" content="#141414">
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="drop-180.png">
@@ -28,108 +28,167 @@ history.replaceState(null,"",location.pathname+location.search+h)}
 <meta name="apple-mobile-web-app-title" content="DRP">
 <link rel="preconnect" href="https://www.youtube-nocookie.com"><link rel="preconnect" href="https://i.ytimg.com"><link rel="preconnect" href="https://www.youtube.com"><link rel="dns-prefetch" href="https://rr1---sn-hpa7kn7s.googlevideo.com">
 <link rel="preload" as="font" type="font/woff2" crossorigin href="font/archivo.woff2">
-<script>/* Versione e dati partono subito, mentre il resto della pagina sta ancora arrivando. ?v= cambia a ogni versione: dati sempre giusti, senza riscaricarli ogni volta. */
-const VER="170",DATI={},dati=n=>DATI[n]||((DATI[n]=fetch(n+".json?v="+VER).then(r=>{if(!r.ok)throw Error(n);return r.json()})).catch(()=>{}),DATI[n]);"contenuti mipiace banner under30 nuove nascite indietano trap napoli".split(" ").forEach(dati)</script>
-<link rel="stylesheet" href="stile.css?v=e53fc10b">
-<link rel="stylesheet" href="intro.css?v=f37d44af">
+<link rel="preload" as="script" href="gusti.js?v=c6314d00"><link rel="preload" as="script" href="affinita.js?v=66b8add3"><link rel="preload" as="script" href="app.js?v=919c7062">
+<script>/* Versione e dati partono subito, mentre il resto della pagina sta ancora arrivando. IMP = impronta di ogni file (la fa aggiorna/versione.py): cambia solo se cambia il file, così si riscarica solo quello. */
+const VER="450",IMP={"banner.json":"37517e5f","catalogo.json":"3e70b3e2","concerti.json":"9b4b7b4e","contest.json":"d2f6fcda","curiosity.json":"3275465c","indietano.json":"47908a3f","magazine.json":"3a56a3a9","merch.json":"122398bf","napoli.json":"cf6210a4","nascite.json":"0fe7b821","nere.json":"45e1d395","oro.json":"92f00ef1","punk.json":"0049037d","registi.json":"f56630d1","shop.json":"3b07f7d9","trap.json":"4d5cc443","under25.json":"7907d9e7","inchiostro.js":"51f3db81","tasti.js":"865aaa84","inviato.js":"62df934c","droppina.css":"589eb2e7","droppina.js":"60070395","goccia.css":"15f67ede","goccia.js":"4de53e32","sapere.js":"b86494ef","ciao.css":"2379bf3d","ciao.js":"486e2c4d"},DATI={},con=f=>f+"?v="+(IMP[f]||VER),dati=n=>DATI[n]||((DATI[n]=fetch(con(n+".json")).then(r=>{if(!r.ok)throw Error(n);return r.json()})).catch(()=>{}),DATI[n]);"catalogo banner under25 nascite indietano trap napoli".split(" ").forEach(dati)</script>
+<link rel="stylesheet" href="stile.css?v=1ec761af">
+<link rel="stylesheet" href="intro.css?v=86a7ca7d">
+<link rel="stylesheet" href="sistema.css?v=98f774b1">
 </head>
 <body>
-<script src="intro.js?v=4150cf11"></script>
-<header class="bar"><div class="wrap top"><div class="logo" role="img" aria-label="DRP"><b>DRP<svg viewBox="0 0 16 40" aria-hidden="true"><path d="M2.6 0h10.8l-2.1 21.5h-6.6z" fill="currentColor"/><g transform="translate(-1.36 22.3) scale(.78)"><path d="M12 1.8c3.6 4.6 7.4 8.6 7.4 13a7.4 7.4 0 0 1-14.8 0c0-4.4 3.8-8.4 7.4-13z" fill="currentColor"/><path d="M10 11.2l5.2 3.2-5.2 3.2z" fill="var(--bg)"/></g></svg></b></div><div class="hs"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" stroke="currentColor" stroke-width="2.2" fill="none"/><path d="M15.5 15.5L21 21" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg><input id="hq" type="search" placeholder="Cerca" autocomplete="off" enterkeyhint="search" aria-label="Cerca in DRP"><div id="hdrop" hidden></div></div><a id="login" href="#diary" aria-label="Accedi">Entra</a></div></header>
+<script src="intro.js?v=69e67679"></script>
+<div class="aura" id="haura" aria-hidden="true"><canvas></canvas></div>
+<header class="bar"><div class="wrap top"><button class="logo" id="incima" type="button" aria-label="DRP, torna in cima"><b>DRP<svg viewBox="0 0 16 40" aria-hidden="true"><path d="M2.6 0h10.8l-2.1 21.5h-6.6z" fill="currentColor"/><g transform="translate(-1.36 22.3) scale(.78)"><path d="M12 1.8c3.6 4.6 7.4 8.6 7.4 13a7.4 7.4 0 0 1-14.8 0c0-4.4 3.8-8.4 7.4-13z" fill="currentColor"/><path d="M10 11.2l5.2 3.2-5.2 3.2z" fill="var(--bg)"/></g></svg></b></button><div class="hs"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" stroke="currentColor" stroke-width="2.2" fill="none"/><path d="M15.5 15.5L21 21" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg><input id="hq" type="search" placeholder="Cerca" autocomplete="off" enterkeyhint="search" aria-label="Cerca in DRP"><div id="hdrop" hidden></div></div><a id="login" href="#diary" aria-label="Accedi">Entra</a></div></header>
 
 <main class="wrap">
  <section class="dnw" id="dnw" aria-label="Drop News" hidden></section>
  <div id="topad" class="topad"></div>
- <a class="dropgo" href="#drop"><div class="dgi" id="dgi" aria-hidden="true"></div><span class="orb"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1.8c3.6 4.6 7.4 8.6 7.4 13a7.4 7.4 0 0 1-14.8 0c0-4.4 3.8-8.4 7.4-13z" fill="currentColor"/><path d="M10 11.2l5.2 3.2-5.2 3.2z" fill="var(--y)"/></svg></span><span><b>DRP</b><small>Drop the music</small></span></a>
- <button type="button" class="ytp" id="ytp" aria-haspopup="dialog"><b id="ytpt">Migliora DRP con YouTube Premium</b><span id="ytpb">Scopri come</span></button>
- <section class="dmg" id="dmg" aria-label="Drop Magazine" hidden></section>
+ <div class="due">
+ <a class="dropgo" href="#drop"><div class="dgi" id="dgi" aria-hidden="true"></div><span class="orb"><img src="tasti/drop.webp?v=1" alt="" width="384" height="516"></span><span><b>DRP</b><small>Drop the music</small></span></a>
+ <section class="cur" id="cur" aria-label="Drop Curiosity" hidden><a class="dropcu" href="#curiosity"><div class="dgi" id="dgc" aria-hidden="true"></div><span class="orb"><img src="tasti/curiosity.webp?v=1" alt="" width="384" height="516"></span><span><b>DROP CURIOSITY</b><small>Drop the facts</small></span></a>
+ <a class="seeall" href="#curiosity-tutte">Vedi tutto ›</a></section>
+ </div>
+ <button type="button" class="ytp" id="ytp" aria-haspopup="dialog"><span class="ytg" aria-hidden="true"><img src="tasti/premium.webp?v=1" alt="" width="384" height="516"></span><span class="ytx"><span id="ytpt">Migliora la tua esperienza con DRP</span> <b id="ytpb">collegando il tuo YouTube Premium</b></span><svg class="ytv" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5.500l6.500 6.500L9 18.500"/></svg></button>
+ <section class="masc" id="masc" aria-label="Hai bisogno di aiuto?"><h2>Hai bisogno di aiuto?</h2><div>
+  <button type="button" class="gcon" id="gcon" aria-label="Assistente della musica"><b class="gn-x">Hai bisogno di aiuto?</b><span class="gn-f" aria-hidden="true"><img src="goccia/felpa-verde.webp?v=96" alt="" width="460" height="552"><svg viewBox="0 0 460 552"><g transform="translate(186 280) scale(-1 1)"><path d="M-23-11Q-16-14-4-14L15-15Q25-15 24-6Q22 6 14 11Q-2 18-15 12Q-25 5-23-11z"/></g><g transform="translate(273 280)"><path d="M-23-11Q-16-14-4-14L15-15Q25-15 24-6Q22 6 14 11Q-2 18-15 12Q-25 5-23-11z"/></g></svg></span><span class="gn-p">Attiva</span><span class="gn-n">Musica</span></button>
+  <button type="button" class="gcon ina" id="gcona" aria-label="Aiuto sui fatti"><span class="gn-f" aria-hidden="true"><img src="goccia/droppina.webp?v=1" alt="" width="440" height="528"><svg viewBox="0 0 460 552"><g transform="translate(187 280) scale(-1 1)"><path d="M-24-1C-21-13-9-19 4-18C16-17 24-12 33-9C28-4 26 0 24 4C19 13 10 17 0 17C-14 17-24 10-24-1z"/></g><g transform="translate(273 280)"><path d="M-24-1C-21-13-9-19 4-18C16-17 24-12 33-9C28-4 26 0 24 4C19 13 10 17 0 17C-14 17-24 10-24-1z"/></g></svg></span><span class="gn-n">Fatti</span></button>
+ </div></section>
+ <div id="feat" hidden></div>
  <div class="cw" id="cw" hidden role="button" tabindex="0"><div class="cwp"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M7 4.5l13 7.5-13 7.5z" fill="currentColor"/></svg></div><div class="cwi"><b>Continua a guardare</b><span class="cwt"></span><span class="cwa"></span><div class="cwbar"><i></i></div></div><button type="button" class="cwx" aria-label="Rimuovi">×</button></div>
  <div class="t10" id="t10" hidden></div>
- <div class="t10" id="apd" hidden></div>
- <button type="button" class="gcon" id="gcon"><b>Hai bisogno di aiuto?</b><span class="gn-p">Attiva Droppino</span><span class="gn-f" aria-hidden="true"><img src="goccia/felpa-verde.webp?v=96" alt="" width="460" height="552"><svg viewBox="0 0 460 552"><g transform="translate(186 280) scale(-1 1)"><path d="M-23-11Q-16-14-4-14L15-15Q25-15 24-6Q22 6 14 11Q-2 18-15 12Q-25 5-23-11z"/></g><g transform="translate(273 280)"><path d="M-23-11Q-16-14-4-14L15-15Q25-15 24-6Q22 6 14 11Q-2 18-15 12Q-25 5-23-11z"/></g></svg></span></button>
- <div id="scout" hidden><h2>Chi ha più Gold Card</h2><div class="zrail" id="scr"></div></div>
+ <a class="ctk" id="ctk" href="#contest" hidden></a>
+ <div class="mo shop" id="merch" hidden></div>
+ <div class="mo shop" id="shop" hidden></div>
+ <div id="scout" hidden><h2>Gold Top</h2><div id="scr"></div></div>
  <div class="mo" id="sette" hidden></div>
- <div id="feat" hidden></div>
  <div class="mo" id="livm" hidden></div>
  <div class="mo" id="con" hidden></div>
- <div class="t10" id="u30" hidden></div>
- <div class="t10" id="nuo" hidden></div>
+ <div class="mo" id="vos" hidden></div>
+ <div class="t10" id="u25" hidden></div>
  <section class="trz" id="trz" aria-label="Trap Zone" hidden><div class="rowh"><h2>Trap Zone</h2><a class="seeall" href="#s-trap">Vedi tutto ›</a></div>
- <a class="droptr" href="#trap"><div class="dgi" id="dgr" aria-hidden="true"></div><span class="orb"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1.8c3.6 4.6 7.4 8.6 7.4 13a7.4 7.4 0 0 1-14.8 0c0-4.4 3.8-8.4 7.4-13z" fill="currentColor"/><path d="M9.900 10.800h4.200l2.100 2.700-4.200 5.300-4.200-5.300z" fill="#fff"/><path d="M7.800 13.500h8.400M10.500 13.500l1.500 5M13.500 13.500l-1.500 5" fill="none" stroke="#0c0d10" stroke-width=".7"/></svg></span><b>TRAP DROP</b></a>
- <div class="rail" id="r-trap"></div></section>
+ <a class="droptr" href="#trap"><div class="dgi" id="dgr" aria-hidden="true"></div><span class="orb"><img src="tasti/trap.webp?v=1" alt="" width="384" height="516"></span><b>TRAP DROP</b></a>
+ <div id="nov-trap" hidden></div></section>
+ <section class="udg" id="udg" aria-label="UDG, Underground"><h2>UDG<small>Underground</small></h2>
+ <div class="ud2">
+ <a class="droppk" href="#punk"><div class="dgi" id="dgp" aria-hidden="true"></div><span class="orb"><img src="tasti/punk.webp?v=1" alt="" width="384" height="516"></span><b>DROP PUNK</b></a>
+ <a class="dropin" href="#indietano"><div class="dgi" id="dgn" aria-hidden="true"></div><span class="orb"><img src="tasti/lava.webp?v=1" alt="" width="384" height="516"></span><b>DROP LAVA</b></a>
+ </div>
+ <div id="nov-punk" hidden></div>
+ <div class="lvz pkz" id="pkz"><div class="rowh"><h3>Punk</h3></div>
+ <div id="pkad"></div><div class="mvhero bill" id="b-punk"></div><div id="su-punk"></div><div class="t10" id="apk" hidden></div></div>
+ <button type="button" class="chiudi" id="chiudi"><span class="chf" aria-hidden="true"><i></i><i></i></span><b class="chg" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3v8M6.3 6.6a8 8 0 1 0 11.4 0"/></svg></b><span class="cht">Chiudi app</span></button>
+ <div id="nov-lava" hidden></div>
+ <div class="lvz" id="lvz"><div class="rowh"><h3>Lava Music</h3></div>
+ <div class="mvhero bill" id="b-lava"></div><div class="t10" id="apn" hidden></div></div></section>
+ <section class="dmg" id="dmg" aria-label="Drop Magazine" hidden></section>
+ <div class="t10" id="apd" hidden></div>
+ <a class="cts" id="cts" href="#contest"><b>Contest e giveaway</b><span>Nessuno attivo</span></a>
  <section class="sug" id="sug"><h2>Cassetta dei suggerimenti</h2>
-  <div class="sgk"><div class="sgw" id="sgw" aria-hidden="true"></div><label for="sga">Chi manca su DRP?</label>
+  <div class="sgk" id="sgk"><div class="sgw" id="sgw" aria-hidden="true"></div><div class="sgp" aria-hidden="true"><i><b><img loading="lazy" src="goccia/felpa-verde.webp?v=96" alt="" width="460" height="552"><svg viewBox="0 0 460 552"><g class="oc"><g transform="translate(186 280) scale(-1 1)"><path d="M-23-11Q-16-14-4-14L15-15Q25-15 24-6Q22 6 14 11Q-2 18-15 12Q-25 5-23-11z"/></g><g transform="translate(273 280)"><path d="M-23-11Q-16-14-4-14L15-15Q25-15 24-6Q22 6 14 11Q-2 18-15 12Q-25 5-23-11z"/></g></g><path class="ri" d="M160 286Q184 256 210 286M250 286Q274 256 298 286"/></svg></b></i></div><label for="sga">Chi manca su DRP?</label>
   <form class="sg-f" id="sgf" novalidate><input id="sga" maxlength="60" placeholder="Nome dell'artista" autocomplete="off" autocapitalize="words" enterkeyhint="send"><button class="btn" id="sgb" type="submit">Imbuca</button></form>
   <div id="sge" hidden><button class="btn" id="sgg" type="button">Entra con Google</button><p>Serve solo per imbucarla. Entrando confermi di avere almeno 14 anni e di aver letto la <a href="privacy.html">privacy</a>.</p></div><p id="sgm" role="status">Arriva dritta a chi fa DRP.</p><button class="btn k" id="sgr" type="button" hidden>Leggi le proposte</button></div>
  </section>
- <div class="mo shop" id="merch" hidden></div>
- <div class="mo shop" id="shop" hidden></div>
+ <section class="pro" id="pro"><h2>Proponiti a DRP</h2>
+  <div class="prk"><div class="prc" id="prc"><span>Il prossimo<br>sei tu?</span><b class="prv" aria-hidden="true"><img loading="lazy" src="goccia/droppina.webp?v=1" alt="" width="440" height="528"><svg viewBox="0 0 460 552"><path class="ri" d="M160 286Q184 256 210 286M250 286Q274 256 298 286"/></svg><img class="bra" loading="lazy" src="goccia/microfono.webp?v=1" alt="" width="340" height="595"></b></div>
+  <div class="prd"><p class="prt" id="prt">Fai musica? Mandaci il tuo video. Se ci convince, entri.</p>
+  <form id="prf" novalidate><input id="prl" inputmode="url" maxlength="200" placeholder="Incolla il tuo link YouTube" aria-label="Il link YouTube del tuo video" autocomplete="off" enterkeyhint="next">
+   <div id="prn" hidden><label>Chi sei<input id="pra" maxlength="60" placeholder="Il tuo nome d'arte" autocomplete="off" autocapitalize="words"></label><label>Il pezzo<input id="prb" maxlength="80" placeholder="Il titolo" autocomplete="off" enterkeyhint="send"></label></div>
+   <button class="btn" id="prs" type="submit">Proponiti</button></form>
+  <div id="pre" hidden><button class="btn" id="prg" type="button">Entra con Google</button><p>Serve solo per proporti. Entrando confermi di avere almeno 14 anni e di aver letto la <a href="privacy.html">privacy</a>.</p></div>
+  <p id="prm" role="status"></p><p class="prr">Solo roba tua, uscita negli ultimi 365 giorni e niente AI.</p>
+  <div id="pri"></div><button class="btn k" id="prq" type="button" hidden>Guarda chi si propone</button></div></div>
+ </section>
  <div id="rows"></div>
- <section class="udg" id="udg" aria-label="UDG, Underground"><h2>UDG<small>Underground</small></h2>
- <div class="ud2">
- <a class="droppk" href="#punk"><div class="dgi" id="dgp" aria-hidden="true"></div><span class="orb"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1.8c3.6 4.6 7.4 8.6 7.4 13a7.4 7.4 0 0 1-14.8 0c0-4.4 3.8-8.4 7.4-13z" fill="currentColor"/><path d="M13.2 8.6l-4.6 6.200h3l-1 4.400 4.800-6.300h-3.100z" fill="#ff4f9a"/></svg></span><b>DROP PUNK</b></a>
- <a class="dropin" href="#indietano"><div class="dgi" id="dgn" aria-hidden="true"></div><span class="orb"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1.8c3.6 4.6 7.4 8.6 7.4 13a7.4 7.4 0 0 1-14.8 0c0-4.4 3.8-8.4 7.4-13z" fill="#0a83cf"/><path d="M7.600 14.200q2.200-2.200 4.400 0t4.400 0M7.600 17.200q2.200-2.200 4.400 0t4.400 0" fill="none" stroke="#fff" stroke-width="1.500" stroke-linecap="round"/></svg></span><b>DROP LAVA</b></a>
- </div>
- <div class="lvz pkz" id="pkz"><div class="rowh"><h3>Pop-Punk Italy</h3><a class="seeall" href="#s-punk">Mostra tutti ›</a></div>
- <div id="pkad"></div><div class="rail" id="r-punk"></div><div class="t10" id="apk" hidden></div></div>
- <div class="lvz" id="lvz"><div class="rowh"><h3>Lava Music</h3><a class="seeall" href="#s-lava">Mostra tutti ›</a></div>
- <div class="rail" id="r-lava"></div><div class="t10" id="apn" hidden></div></div></section>
  <div class="mo" id="reg" hidden></div>
  <div class="zappers" id="zappers" hidden><h2>Chi droppa di più</h2><div class="zrail" id="zrail"></div></div>
 </main>
 
-<footer><div class="wrap">Fan made. Video su YouTube. <a href="#sponsor">Pubblicità e merch su DRP</a> · <a href="privacy.html">Privacy</a> · <a href="https://www.youtube.com/t/terms" target="_blank" rel="noopener">Termini di YouTube</a></div></footer>
+<footer><div class="wrap">Fan made. Video su YouTube. <a href="#sponsor">Pubblicità e merch su DRP</a> · <a href="regole.html">Regolamento</a> · <a href="privacy.html">Privacy</a> · <a href="https://www.youtube.com/t/terms" target="_blank" rel="noopener">Termini di YouTube</a><br>© 2026 Luca Leombruno. Nome, logo, mascotte, grafica e testi di DRP: tutti i diritti riservati. Video, foto e marchi degli artisti sono dei loro titolari.</div></footer>
 
-<div class="dock"><nav class="tab" aria-label="Menu"><a href="#home"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="pn" d="M4 10.5L12 4l8 6.5V20h-5.500v-6h-5v6H4z"/></svg>Home</a><a href="#cerca"><svg viewBox="0 0 24 24" aria-hidden="true"><g class="gr"><circle cx="10.5" cy="10.5" r="6.500"/><path d="M15.500 15.500L21 21"/></g></svg>Cerca</a><a href="#diary"><svg viewBox="0 0 24 24" aria-hidden="true"><circle class="pn" cx="12" cy="8.500" r="4"/><path class="pn" d="M4.500 20.500c1-4 4-5.500 7.500-5.500s6.500 1.500 7.500 5.500z"/></svg>Diary<i class="sob" id="sob" hidden></i></a></nav><a id="dropb" href="#drop" aria-label="DRP: un pezzo a caso"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1.8c3.6 4.6 7.4 8.6 7.4 13a7.4 7.4 0 0 1-14.8 0c0-4.4 3.8-8.4 7.4-13z" fill="currentColor"/><path d="M10 11.2l5.2 3.2-5.2 3.2z" fill="var(--y)"/></svg></a></div>
+<div class="dock"><nav class="tab" aria-label="Menu"><a href="#home"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="pn" d="M4 10.5L12 4l8 6.5V20h-5.500v-6h-5v6H4z"/></svg>Home</a><a href="#cerca"><svg viewBox="0 0 24 24" aria-hidden="true"><g class="gr"><circle cx="10.5" cy="10.5" r="6.500"/><path d="M15.500 15.500L21 21"/></g></svg>Cerca</a><a href="#diary"><svg viewBox="0 0 24 24" aria-hidden="true"><circle class="pn" cx="12" cy="8.500" r="4"/><path class="pn" d="M4.500 20.500c1-4 4-5.500 7.500-5.500s6.500 1.500 7.500 5.500z"/></svg>Diary<i class="sob" id="sob" hidden></i></a></nav><a id="dropb" href="#drop" aria-label="DRP: un pezzo a caso"><img src="tasti/drop.webp?v=1" alt="" width="384" height="516"></a></div>
 
-<div id="tu" class="dv" aria-label="Diary"><div class="wrap pg">
- <div class="dtop"><a href="#home" class="hbtn">← Home</a></div>
- <div class="me"><button type="button" class="avb" id="avb" aria-label="Cambia immagine del profilo" disabled><div class="av" id="tav">?</div><i aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3.500 8h4l1.600-2.500h5.800L16.500 8h4v11h-17z"/><circle cx="12" cy="13" r="3.300"/></svg></i></button><div class="who"><h2 id="tname">Diary</h2><p id="mood" class="mood" contenteditable="true" spellcheck="false" aria-label="Il tuo stato"></p></div></div>
- <div class="cnt"><span class="st"><span id="sch" class="dig">0</span><span class="lbl">visti</span></span><span class="st"><b id="sfav" class="dig">0</b><span class="lbl">mi piace</span></span><span class="vis" id="svis" hidden></span></div>
+<div id="tu" class="dv" aria-label="Diary"><div class="wrap pg"><div class="dhp" id="dhp" aria-hidden="true"></div>
+ <div class="dtop"><a href="#home" class="hbtn">← Home</a><button type="button" class="hbtn" id="dsh" hidden>Condividi</button><button type="button" class="hbtn" id="dset" aria-label="Impostazioni del profilo"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4 7h9M18 7h2M4 17h2M11 17h9" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><circle cx="15.500" cy="7" r="2.500" fill="none" stroke="currentColor" stroke-width="2.200"/><circle cx="8.500" cy="17" r="2.500" fill="none" stroke="currentColor" stroke-width="2.200"/></svg></button></div>
+ <div class="me"><button type="button" class="avb" id="avb" aria-label="Cambia immagine del profilo" disabled><div class="av" id="tav">?</div><i aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3.500 8h4l1.600-2.500h5.800L16.500 8h4v11h-17z"/><circle cx="12" cy="13" r="3.300"/></svg></i></button><div class="dlv" id="dlv"></div></div>
+ <div class="who"><h2 id="tname">Diary</h2><p id="mood" class="mood" contenteditable="true" spellcheck="false" aria-label="Il tuo stato"></p><button type="button" class="dci" id="dci"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M12 21s7-6.200 7-11.500a7 7 0 0 0-14 0C5 14.800 12 21 12 21z" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="9.500" r="2.300" fill="currentColor"/></svg><span id="dcit">Aggiungi la tua città</span></button></div>
+ <div class="dst" id="dst"><button type="button" data-dv="drop"><b id="dsd">0</b><span id="dsdl">droppati</span></button><button type="button" data-dv="te" id="dsa" hidden><b id="dsan">0</b><span id="dsal">amici</span></button><button type="button" data-dv="carte"><b id="dsg">0</b><span>Gold Card</span></button></div>
  <div class="acc" id="acc"><button class="btn" id="gin" type="button">Entra con Google</button>
   <p id="accm">Salvi i tuoi video su tutti i dispositivi. Entrando confermi di avere almeno 14 anni e di aver letto la <a href="privacy.html">privacy</a>.</p></div>
- <div id="sor" hidden><h3>Vogliono seguirti</h3><div id="sorl"></div></div>
- <div id="sow" hidden><h3 class="hand">Amici <button type="button" class="catb" id="sog">Trova gente ›</button></h3><div class="zrail" id="sol"></div><button type="button" id="sov">Bloccati ›</button></div>
- <button class="cd" id="myzap" type="button"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M7 4.5l13 7.5-13 7.5z" fill="currentColor"/></svg>Il mio DRP</button>
+ <div class="dp" id="dp-concerti">
+ <div id="kra"></div>
+ <div id="kcw"><h3 class="hand">I miei concerti <button type="button" class="catb" id="kadd">Aggiungi ›</button></h3><div id="kcb"></div></div>
+ </div>
  <div class="casw" id="mysongw"><button class="cas" id="mysong" type="button"><span class="rl" id="mysongc"></span><span class="cl"><b>La mia canzone</b><em id="mysongt">scegli…</em></span></button><button class="ced" id="songed" type="button" hidden aria-label="Cambia canzone">Cambia</button></div>
- <div id="orw"><div class="ogh"><h3 class="hand go">Gold Drop</h3><a class="seeall" href="#gold">Vedi tutto ›</a></div><div class="ogr" id="ogr"></div><h3 class="hand pkh">Pop-Punk</h3><div class="ogr" id="ogk"></div><h3 class="hand azh">Lava Music</h3><div class="ogr" id="ogz"></div></div>
- <div id="drw" hidden><h3 class="hand gdh">Il drop della settimana <span class="gdp" id="gdp" role="img"></span></h3><div class="drl" id="drl"></div><div id="draw" hidden><h3 class="hand">Archivio drop <small>lo vedi solo tu</small><a class="seeall" href="#mieidrop">Mostra tutti ›</a></h3><div class="drl" id="dral"></div></div></div>
+ <div class="dp" id="dp-te">
+ <div id="sor" hidden><h3>Vogliono seguirti</h3><div id="sorl"></div></div>
+ <div id="dnz"><h3 class="hand">Novità per te</h3><div id="dnl"></div></div>
+ <div id="sow" hidden><h3 class="hand">Amici <button type="button" class="catb" id="sog">Trova gente ›</button></h3><div class="zrail" id="sol"></div><button type="button" class="sos dono" id="dog" hidden>Dona una carta</button><button type="button" id="sov">Bloccati ›</button></div>
+ <div id="siw" hidden><h3 class="hand">Chi ti somiglia</h3><div id="sil"></div></div>
+ </div>
+ <div class="dp" id="dp-commenti" hidden><h3 class="hand">Commenti</h3><div id="cma"></div><button class="cmu" id="cmub" type="button" aria-expanded="false" aria-controls="cmb"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4.5h16v11.5h-8.5L7 20.5V16H4z"/></svg>I miei commenti<i aria-hidden="true">›</i></button><div id="cmb" hidden></div><button class="cmu" id="cmu" type="button" aria-expanded="false" aria-controls="cmp"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5S3.5 15.6 3.5 9.4A4.6 4.6 0 0 1 12 7a4.6 4.6 0 0 1 8.5 2.4C20.5 15.6 12 20.5 12 20.5z"/></svg>Quelli che ti sono piaciuti<i aria-hidden="true">›</i></button><div id="cmp" hidden></div><button class="cmu" id="cmua" type="button" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h18v5H3zM4.5 10.5h15V20h-15zM9 13v2h6v-2z" fill-rule="evenodd"/></svg>Archivio<i aria-hidden="true">›</i></button><div id="cms" hidden></div></div>
+ <div class="dp" id="dp-drop">
+ <button class="cd" id="myzap" type="button"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M7 4.5l13 7.5-13 7.5z" fill="currentColor"/></svg>Il mio DRP</button>
+ <div id="drw" hidden><h3 class="hand gdh">Il drop della settimana <span class="gdp" id="gdp" role="img"></span></h3><div class="drl" id="drl"></div><div id="drcw" hidden><h3 class="hand cuo">Clip droppate</h3><div class="drl" id="drc"></div></div><div id="draw" hidden><h3 class="hand">Archivio drop <small>lo vedi solo tu</small><a class="seeall" href="#mieidrop">Mostra tutti ›</a></h3><div class="drl" id="dral"></div></div></div>
  <h3 class="hand" id="allh" hidden>Mi piace</h3>
  <div id="favs"></div>
+ </div>
+ <div class="dp" id="dp-carte">
+ <div id="orw"><div class="ogh"><h3 class="hand go">Gold Drop</h3><a class="seeall" href="#gold">Vedi tutto ›</a></div><div class="ogr" id="ogr"></div><h3 class="hand pkh">Punk</h3><div class="ogr" id="ogk"></div><h3 class="hand azh">Lava Music</h3><div class="ogr" id="ogz"></div></div>
+ <div id="oruw"><div class="ogh"><h3 class="hand cuo">Curiosity</h3><a class="seeall" href="#gold" data-t="cu">Vedi tutto ›</a></div><div class="ogr" id="oru"></div></div>
+ </div>
+ <div class="dp" id="dp-io">
+ <div id="dgw"><h3 class="hand">Il tuo suono</h3><div id="dgu"></div></div>
  <h3 class="hand">Artisti preferiti <small id="alc">0/20</small> <button type="button" class="catb" data-add="1">Modifica ›</button></h3>
  <div class="album" id="album"></div>
- <div id="avw" hidden><h3 class="hand">Avvisi</h3><p id="avt" role="status"></p><button type="button" class="sos si" id="avb1" hidden>Accendi gli avvisi</button><div id="avo" hidden><button type="button" class="avr" role="switch" data-av="u">Uscite dei tuoi artisti<i></i></button><button type="button" class="avr" role="switch" data-av="a">Amici: richieste e drop<i></i></button><button type="button" class="avr" role="switch" data-av="c">Concerti nella tua città<i></i></button><select id="avc" aria-label="La tua città" hidden></select><button type="button" class="gout" id="avx">Spegni su questo telefono</button></div></div>
- <div class="pedit" id="pedit" hidden><h3 class="hand">Profilo</h3><input id="nick" maxlength="20" autocomplete="off" aria-label="Nickname" placeholder="nickname"><button class="btn" id="nsave" type="button">Salva</button><p id="pmsg"></p></div>
- <div class="cust" id="cust" hidden><span class="cl2">Colore</span><div class="sks" id="sks"><button type="button" data-k="0" style="--c:#1d6b46" aria-label="Verde"></button><button type="button" data-k="1" style="--c:#2c4fd8" aria-label="Blu"></button><button type="button" data-k="2" style="--c:#c23a78" aria-label="Rosa"></button><button type="button" data-k="3" style="--c:#6b7d3a" aria-label="Oliva"></button><button type="button" data-k="4" style="--c:#7a45d6" aria-label="Viola"></button></div><button type="button" id="gout" class="gout" hidden>Esci</button></div>
+ <h3 class="hand">Traguardi <small id="dtn"></small></h3><ul class="dtr" id="dtr"></ul>
+ </div>
+ <div class="dp" id="dp-set">
+ <form class="pedit" id="cif"><h3 class="hand">La tua città</h3><input id="cii" class="sq" maxlength="40" autocomplete="address-level2" list="cil" aria-label="La tua città" placeholder="Napoli, Roma, Milano..."><datalist id="cil"></datalist><button class="btn" type="submit">Salva</button><p id="cip" role="status">La vedi solo tu. Serve a dirti chi suona vicino a te.</p></form>
+ <div class="pedit" id="pedit" hidden><h3 class="hand">Nickname</h3><input id="nick" maxlength="20" autocomplete="off" aria-label="Nickname" placeholder="nickname"><button class="btn" id="nsave" type="button">Salva</button><p id="pmsg"></p></div>
+ <div class="cust" id="cust" hidden><span class="cl2">Colore</span><div class="sks" id="sks"><button type="button" data-k="0" style="--n:0" aria-label="Verde"></button><button type="button" data-k="1" style="--n:1" aria-label="Blu"></button><button type="button" data-k="2" style="--n:2" aria-label="Rosa"></button><button type="button" data-k="3" style="--n:3" aria-label="Oliva"></button><button type="button" data-k="4" style="--n:4" aria-label="Viola"></button></div><button type="button" id="gout" class="gout" hidden>Esci</button></div>
+ <div id="insw" hidden><h3 class="hand">DRP sul telefono</h3><button type="button" class="sos si" id="insb">Salva sulla schermata Home</button></div>
+ <div id="avw" hidden><h3 class="hand">Avvisi</h3><p id="avt" role="status"></p><button type="button" class="sos si" id="avb1" hidden>Accendi gli avvisi</button><div id="avo" hidden><button type="button" class="avr" role="switch" data-av="u">Uscite dei tuoi artisti<i></i></button><button type="button" class="avr" role="switch" data-av="a">Amici e risposte ai commenti<i></i></button><button type="button" class="avr" role="switch" data-av="c">Concerti nella tua città<i></i></button><select id="avc" aria-label="La tua città" hidden></select><button type="button" class="gout" id="avx">Spegni su questo telefono</button></div></div>
+ <div class="cnt"><span class="st"><span id="sch" class="dig">0</span><span class="lbl">visti</span></span><span class="st"><b id="sfav" class="dig">0</b><span class="lbl">mi piace</span></span><span class="vis" id="svis" hidden></span></div></div>
 </div></div>
-<div id="pub" class="dv" aria-label="Diary pubblico"><div class="wrap pg">
+<div id="pub" class="dv" aria-label="Diary pubblico"><div class="wrap pg"><div class="dhp" id="php" aria-hidden="true"></div>
  <div class="dtop"><button class="hbtn" id="pubx" type="button">← Indietro</button></div>
- <div class="me"><div class="av" id="pav">?</div><div class="who"><h2 class="pn" id="pname"></h2><p class="mood" id="pmood"></p></div></div>
+ <div class="me"><div class="av" id="pav">?</div></div>
+ <div class="who"><h2 class="pn" id="pname"></h2><p class="mood" id="pmood"></p></div>
  <div class="sow2" id="psg" hidden></div>
+ <div class="aff" id="paf" hidden></div>
  <div class="cnt"><span class="st"><span id="pch" class="dig">0</span><span class="lbl">visti</span></span><span class="vis" id="pvis"></span></div>
  <div class="casw" id="psongw"><button class="cas on" id="psong" type="button"><span class="rl" id="psongc"></span><span class="cl"><b>La sua canzone</b><em id="psongt"></em></span></button></div>
- <div id="pogw" hidden><div id="pog1"><h3 class="hand go">Gold Drop</h3><div class="ogr" id="pogr"></div></div><div id="pog2"><h3 class="hand pkh">Pop-Punk</h3><div class="ogr" id="pogk"></div></div><div id="pog3"><h3 class="hand azh">Lava Music</h3><div class="ogr" id="pogz"></div></div></div>
+ <div id="pogw" hidden><div id="pog1"><h3 class="hand go">Gold Drop</h3><div class="ogr" id="pogr"></div></div><div id="pog2"><h3 class="hand pkh">Punk</h3><div class="ogr" id="pogk"></div></div><div id="pog3"><h3 class="hand azh">Lava Music</h3><div class="ogr" id="pogz"></div></div></div>
+ <div id="pog4" hidden><h3 class="hand cuo">Curiosity</h3><div class="ogr" id="pogu"></div></div>
  <h3 class="hand">Il drop della settimana</h3>
  <div class="drl" id="pdrl"></div>
- <h3 class="hand">Artisti preferiti <small id="paff"></small></h3>
+ <h3 class="hand">Artisti preferiti</h3>
  <div class="album" id="palbum"></div>
  <div class="cust"><button class="gout" id="pbl" type="button" hidden>Blocca</button><button class="gout" id="prep" type="button">Segnala</button></div>
 </div></div>
-<div class="sheet" id="csheet" hidden><div class="sbox tall csbox"><div class="shd"><b>Commenti <small id="ccnt"></small></b><button type="button" class="sx" data-close="csheet" aria-label="Chiudi">×</button></div><div id="clist" class="clist"></div><form id="cform" class="cform" hidden><input id="cin" maxlength="300" placeholder="Aggiungi un commento…" autocomplete="off" aria-label="Commento"><button class="btn" type="submit">Invia</button></form><button type="button" id="cgo" class="btn full" hidden>Entra per commentare</button></div></div>
+<div class="sheet" id="csheet" role="dialog" aria-modal="true" aria-label="Commenti" hidden><div class="sbox tall pkbox csbox"><div class="shd"><b>Commenti <small id="ccnt"></small></b><button type="button" class="sx" data-close="csheet" aria-label="Chiudi">×</button></div><section class="cm" id="cfog"></section></div></div>
+<div class="sheet" id="carch" role="dialog" aria-modal="true" aria-label="Archivio commenti" hidden><div class="sbox tall pkbox"><div class="shd"><b>Archivio commenti</b><button type="button" class="sx" data-close="carch" aria-label="Chiudi">×</button></div><div class="slist" id="carl"></div></div></div>
 <div class="sheet" id="spick" hidden><div class="sbox tall pkbox"><div class="shd"><b>La mia canzone</b><button type="button" class="sx" data-close="spick" aria-label="Chiudi">×</button></div><input id="sq" class="sq" placeholder="Cerca artista o canzone" autocomplete="off" aria-label="Cerca"><div id="slist" class="slist"></div></div></div>
 <div class="sheet" id="apick" hidden><div class="sbox tall pkbox"><div class="shd"><b>Artisti preferiti <small id="acat"></small></b><button type="button" class="sx" data-close="apick" aria-label="Chiudi">×</button></div><input id="aq" class="sq" placeholder="Cerca" autocomplete="off" aria-label="Cerca artista"><div class="album cat" id="alist"></div><button type="button" class="btn full adone" data-close="apick">Fatto</button></div></div>
+<div class="sheet" id="kpick" role="dialog" aria-modal="true" aria-labelledby="kpt" hidden><div class="sbox tall pkbox"><div class="shd"><b id="kpt">I miei concerti</b><button type="button" class="sx" data-close="kpick" aria-label="Chiudi">×</button></div>
+ <div id="kcer"><input id="kq" class="sq" placeholder="Cerca artista o città" autocomplete="off" aria-label="Cerca un concerto"><button type="button" class="catb" id="kman">Già passato o non c'è? Scrivilo tu ›</button></div><div id="klist" class="slist"></div>
+ <form id="kform" hidden><label>Artista<input id="kfa" class="sq" maxlength="60" list="artl" autocomplete="off" required></label><label>Data<input id="kfd" class="sq" type="date" min="1950-01-01" required></label><label>Dove<input id="kfc" class="sq" maxlength="40" autocomplete="off" placeholder="Città o locale"></label><button type="submit" class="btn full">Salva</button><button type="button" class="btn k full" id="kind">Torna all'elenco</button></form>
+ <p id="kmsg" role="status"></p><button type="button" class="btn full adone" id="kfat" data-close="kpick">Fatto</button></div></div>
+<datalist id="artl"></datalist>
 <div class="sheet" id="fpick" hidden><div class="sbox tall pkbox"><div class="shd"><b>Cambia faccia</b><button type="button" class="sx" data-close="fpick" aria-label="Chiudi">×</button></div><div class="fsub"><div class="av" id="fav0"></div><button type="button" class="btn" id="fpic">Metti una foto</button><button type="button" class="btn k" id="fvia">Togli</button></div><input type="file" id="pic" accept="image/*" hidden><p id="fmsg" role="status"></p><input id="fq" class="sq" placeholder="O scegli un artista" autocomplete="off" aria-label="Cerca artista"><div class="album cat" id="flist"></div></div></div>
+<div class="sheet" id="dona" hidden><div class="sbox tall pkbox"><div class="shd"><button type="button" class="sx" id="dob" aria-label="Cambia amico" hidden>‹</button><b id="dot">Dona una carta</b><button type="button" class="sx" data-close="dona" aria-label="Chiudi">×</button></div><input id="doq" class="sq" placeholder="Cerca una carta" maxlength="30" autocomplete="off" autocapitalize="off" aria-label="Cerca una carta"><div id="dol"></div><button type="button" class="btn" id="dov" hidden></button></div></div>
 <div class="sheet" id="gente" hidden><div class="sbox tall pkbox"><div class="shd"><b id="get">Trova gente</b><button type="button" class="sx" data-close="gente" aria-label="Chiudi">×</button></div><input id="geq" class="sq" placeholder="Cerca un nickname" maxlength="20" autocomplete="off" autocapitalize="off" aria-label="Cerca un nickname"><div id="gel"></div></div></div>
 <div class="sheet" id="inv" role="dialog" aria-modal="true" aria-labelledby="invt" hidden><div class="sbox"><div class="shd"><b id="invt">Entra, così non li perdi</b><button type="button" class="sx" data-close="inv" aria-label="Chiudi">×</button></div><p>Per ora i tuoi preferiti stanno solo qui: se cancelli DRP, spariscono. Entra e li ritrovi sempre.</p><button type="button" class="btn" id="invg">Entra con Google</button><button type="button" class="btn k" data-close="inv">Non ora</button><p class="invp" id="invm" role="status">Entrando confermi di avere almeno 14 anni e di aver letto la <a href="privacy.html">privacy</a>.</p></div></div>
-<div class="sheet" id="ytf" role="dialog" aria-modal="true" aria-labelledby="ytft" hidden><div class="sbox"><div class="shd"><b id="ytft">Hai YouTube Premium?</b><button type="button" class="sx" data-close="ytf" aria-label="Chiudi">×</button></div>
- <div id="yt-si"><p>Accendilo e i video qui partono senza pubblicità.</p>
-  <ol><li><p>Entra su YouTube in questo browser, con l'account che ha Premium. Se ci sei già, salta.</p><a class="btn k" id="ytpe" href="https://accounts.google.com/ServiceLogin?service=youtube&amp;hl=it&amp;continue=https%3A%2F%2Fwww.youtube.com%2Fsignin%3Faction_handle_signin%3Dtrue%26next%3D%252F" target="_blank" rel="noopener">Entra su YouTube</a></li><li><p id="ytp2">Torna qui e accendi.</p><button type="button" class="btn" id="ytpa">Accendi su DRP</button></li></ol>
-  <p id="ytps" role="status" hidden>Se vedi ancora pubblicità, controlla l'account su YouTube e che il browser non blocchi i cookie.</p>
-  <p class="invp">DRP non vede il tuo account né la password. Da acceso, YouTube usa i suoi cookie nei video. Vale solo su questo dispositivo.</p></div>
- <div id="yt-ios" hidden><p>Su iPhone e iPad il tuo Premium non arriva ai video dentro DRP: Apple blocca il passaggio. Nell'app di YouTube invece funziona.</p><p><strong>Apri un video e tocca "Apri su YouTube".</strong> Parte lì, senza pubblicità.</p><button type="button" class="btn full" data-close="ytf">Ho capito</button></div>
- <div id="yt-no" hidden><p>Questo browser non fa arrivare il tuo Premium ai video dentro DRP.</p><p><strong>Apri DRP con Chrome o Edge</strong>, oppure tocca "Apri su YouTube" sotto al video.</p><button type="button" class="btn full" data-close="ytf">Ho capito</button></div>
- <p class="invp">DRP non è affiliata a YouTube.</p></div></div>
+<div class="sheet" id="patto" role="dialog" aria-modal="true" aria-labelledby="pat" hidden><div class="sbox"><div class="shd"><b id="pat">Codice di condotta</b></div>
+ <ul class="pal"><li><b>Rispetta tutti.</b> Un pezzo può farti schifo. Chi l'ha fatto, o chi lo ascolta, non si insulta.</li><li><b>Mai fascismo, bestemmie o razzismo.</b> Nemmeno per scherzo, nemmeno per citarli.</li><li><b>Sii tu.</b> Non fingerti un artista o un'altra persona.</li><li><b>Foto e nickname puliti.</b> Niente nudo, niente violenza.</li><li><b>Niente dati privati,</b> tuoi o di altri. Niente spam.</li><li><b>Manda solo roba tua.</b> Niente musica fatta con l'AI.</li></ul>
+ <div class="pasz"><svg class="szf" viewBox="0 0 200 170" aria-hidden="true"><path class="mac" d="M100 16c13 0 12 17 25 20 14 3 23-14 35-6 12 9-5 21 0 33 5 11 27 7 28 22 1 14-20 11-26 22-5 11 11 22 1 32-10 9-20-7-32-4-12 4-9 25-24 25-14 0-12-20-24-25-12-4-23 12-33 3-9-9 6-20 1-32-6-11-27-7-28-21-1-15 21-11 27-22 6-12-10-25 1-34 11-8 20 9 33 6 13-4 4-19 16-19z"/><circle class="mac" cx="20" cy="38" r="7"/><circle class="mac" cx="183" cy="42" r="5"/><circle class="mac" cx="176" cy="150" r="8"/><circle class="mac" cx="30" cy="146" r="5"/><path class="oc" d="M58 72l34 13c1 12-7 19-17 18-11-1-18-13-17-31zM142 72l-34 13c-1 12 7 19 17 18 11-1 18-13 17-31z"/><path class="bo" d="M82 121q18-9 36 0"/></svg><p><b>Schizzo controlla.</b> Una frase vietata e per 24 ore non scrivi. Un'altra entro 48 ore dalla prima e il tuo account viene eliminato.</p></div>
+ <button type="button" class="btn" id="pasi">Accetto ed entro</button><button type="button" class="btn k" id="pano">Non accetto</button><p class="invp">Accettando confermi di avere almeno 14 anni e di aver letto la <a href="privacy.html">privacy</a>. Il resto sta nel <a href="regole.html#7-14">regolamento</a>.</p></div></div>
+<div class="sheet" id="schizzo" role="alertdialog" aria-modal="true" aria-labelledby="szt" aria-describedby="szp" hidden><div class="sbox"><svg class="szf" viewBox="0 0 200 170" aria-hidden="true"><path class="mac" d="M100 16c13 0 12 17 25 20 14 3 23-14 35-6 12 9-5 21 0 33 5 11 27 7 28 22 1 14-20 11-26 22-5 11 11 22 1 32-10 9-20-7-32-4-12 4-9 25-24 25-14 0-12-20-24-25-12-4-23 12-33 3-9-9 6-20 1-32-6-11-27-7-28-21-1-15 21-11 27-22 6-12-10-25 1-34 11-8 20 9 33 6 13-4 4-19 16-19z"/><circle class="mac" cx="20" cy="38" r="7"/><circle class="mac" cx="183" cy="42" r="5"/><circle class="mac" cx="176" cy="150" r="8"/><circle class="mac" cx="30" cy="146" r="5"/><path class="oc" d="M58 72l34 13c1 12-7 19-17 18-11-1-18-13-17-31zM142 72l-34 13c-1 12 7 19 17 18 11-1 18-13 17-31z"/><path class="bo" d="M82 121q18-9 36 0"/></svg><h3 id="szt"></h3><p id="szp"></p><button type="button" class="btn" id="szo">Ho capito</button><p class="invp" id="sze">Pensi che sia uno sbaglio? Scrivi a <a href="mailto:drp.italia.app@gmail.com">drp.italia.app@gmail.com</a>.</p></div></div>
+<div class="sheet" id="ytf" role="dialog" aria-modal="true" aria-labelledby="ytft" hidden><div class="sbox"><div class="shd"><b id="ytft">Utilizza al meglio DRP collegando il tuo account YouTube Premium</b><button type="button" class="sx" data-close="ytf" aria-label="Chiudi">×</button></div>
+ <p id="ytpd"></p><button type="button" class="btn" id="ytpa">Attiva</button><a class="btn k" id="ytpe" href="https://accounts.google.com/ServiceLogin?service=youtube&amp;hl=it&amp;continue=https%3A%2F%2Fwww.youtube.com%2Fsignin%3Faction_handle_signin%3Dtrue%26next%3D%252F" target="_blank" rel="noopener" hidden>Entra su YouTube</a>
+ <p class="invp">DRP non è affiliata a YouTube. <a href="privacy.html">Privacy</a></p></div></div>
 <div class="sheet" id="sgl" hidden><div class="sbox tall"><div class="shd"><b>Proposte</b><button type="button" class="sx" data-close="sgl" aria-label="Chiudi">×</button></div><div id="sgi"></div></div></div>
+<div class="sheet" id="prw" role="dialog" aria-modal="true" aria-labelledby="prwt" hidden><div class="sbox tall"><div class="shd"><b id="prwt">Si propongono</b><button type="button" class="sx" data-close="prw" aria-label="Chiudi">×</button></div><div id="prz"></div></div></div>
 <div class="sheet" id="asheet" hidden><div class="sbox"><div class="shd"><b id="asn"></b><button type="button" class="sx" data-close="asheet" aria-label="Chiudi">×</button></div><div id="asv"></div><button class="btn" id="aadd" type="button" hidden>Aggiungi ai preferiti</button><button class="btn k" id="arem" type="button" hidden>Togli dai preferiti</button></div></div>
 <div id="zap" data-z="" aria-label="DRP">
  <div class="zsrc" id="zsrc" role="group" aria-label="Sorgente"><button type="button" data-src="yt">YouTube</button><button type="button" data-src="tt">TikTok</button></div>
@@ -140,7 +199,7 @@ const VER="170",DATI={},dati=n=>DATI[n]||((DATI[n]=fetch(n+".json?v="+VER).then(
  <button type="button" id="zdr" class="zbtn" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="g" d="M12 1.8c3.6 4.6 7.4 8.6 7.4 13a7.4 7.4 0 0 1-14.8 0c0-4.4 3.8-8.4 7.4-13z"/><path class="s pi" d="M12 11.6v6.200M8.900 14.700h6.200"/><path class="s ok" d="M8.900 14.900l2.200 2.200 4-4.300"/></svg><span>Droppa</span></button>
  <button type="button" id="zfav" class="zbtn" aria-pressed="false" aria-label="Mi piace"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.500S3.500 15.500 3.500 9.300A4.700 4.700 0 0 1 12 6.500a4.700 4.700 0 0 1 8.500 2.800c0 6.200-8.500 11.200-8.500 11.200z"/></svg></button>
  <button type="button" id="zshare" class="zbtn" aria-label="Condividi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3.500M7.500 7.500L12 3l4.500 4.500M5 12.500V20h14v-7.500"/></svg></button>
- <button type="button" id="zcom" hidden><b id="zcn"></b></button>
+ <button type="button" id="zcom" class="zbtn" aria-label="Commenti"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.500 11.500a8 8 0 0 1-8.300 7.700 9 9 0 0 1-3.300-.6L4 20l1.400-4.100a7.300 7.300 0 0 1-1.500-4.400 8 8 0 0 1 8.300-7.700 8 8 0 0 1 8.300 7.700z"/></svg><b id="zcn"></b></button>
  <div id="pz" aria-hidden="true"></div><div id="zprog" aria-hidden="true"><i></i></div>
  <div class="hint" id="zhint" hidden aria-hidden="true"><svg viewBox="0 0 24 24" width="26" height="26"><path d="M5 15l7-7 7 7" fill="none" stroke="currentColor" stroke-width="2.600" stroke-linecap="round" stroke-linejoin="round"/></svg>Scorri</div>
  <div id="feed"><div id="tv"><div id="tvp"></div><div id="tvq"></div><iframe id="ttf" hidden allow="autoplay; encrypted-media; fullscreen" title="TikTok"></iframe></div><div id="slides"></div></div>
@@ -150,31 +209,41 @@ const VER="170",DATI={},dati=n=>DATI[n]||((DATI[n]=fetch(n+".json?v="+VER).then(
  <p class="tag">Drop the music</p><h1>Il tuo nome su DRP</h1><p class="spl">Musica italiana appena uscita, scelta a mano. Chi apre DRP è qui per questo.</p>
  <div class="spf"><h2>In apertura</h2><p>Il primo spazio che si vede, in cima alla Home.</p></div>
  <div class="spf"><h2>Tra le file</h2><p>Un banner in mezzo ai video della Home.</p></div>
- <div class="spf"><h2>Una sezione con te</h2><p>Il tuo nome accanto al titolo, per esempio su Pop-Punk Italy.</p></div>
+ <div class="spf"><h2>Una sezione con te</h2><p>Il tuo nome accanto al titolo, per esempio su Punk.</p></div>
  <p class="spr"><b>Mai sopra i video.</b> E nessun artista paga per entrare: la musica la scegliamo noi.</p>
  <div class="spf" id="spm"><h2>Hai una band e il merch fermo?</h2><p>Mandaci il link del tuo shop: lo mettiamo su DRP, gratis. Vendi tu, incassi tu.</p></div>
  <a class="btn full" id="spc">Scrivici</a><p style="text-align:center;margin:10px 0 0;user-select:all;-webkit-user-select:all">drp.italia.app@gmail.com</p></div></div>
 <div id="spg" class="mvp shop" aria-label="DRP Shop"><div class="mvtop"><a href="#home" class="hbtn">← Home</a><h1>DRP Shop</h1></div><div class="mvhero" id="spghero"></div><div class="mvf"><div class="yrs" id="spgf"></div></div><div id="spgrows"></div></div>
 <div id="mep" class="mvp" aria-label="Merch"><div class="mvtop"><a href="#home" class="hbtn">← Home</a><h1>Merch</h1></div><div id="megrid"></div></div>
-<div id="nup" class="mvp" aria-label="Nuove proposte"><div class="mvtop"><a href="#home" class="hbtn">← Home</a><h1>Nuove proposte</h1></div><div class="mvgrid" id="nugrid"></div></div>
 <div id="t5p" class="mvp" aria-label="Top 50 dell'anno"><div class="mvtop"><a href="#home" class="hbtn">← Home</a><h1 class="lu">Top 50 dell'anno</h1></div><div class="mvgrid t5g" id="t5grid"></div></div>
-<div id="u3p" class="mvp" aria-label="Under 30"><div class="mvtop"><a href="#home" class="hbtn">← Home</a><h1>Under 30</h1></div><div class="mvgrid" id="u3grid"></div></div>
+<div id="u3p" class="mvp" aria-label="Under 25"><div class="mvtop"><a href="#home" class="hbtn">← Home</a><h1>Under 25</h1></div><div class="mvgrid" id="u3grid"></div></div>
 <div id="mdp" class="mvp" aria-label="Archivio drop"><div class="mvtop"><a href="#diary" class="hbtn">← Diary</a><h1>Archivio drop</h1></div><div class="mvgrid" id="mdgrid"></div></div>
 <div id="dpp" class="mvp" aria-label="Artisti più droppati"><div class="mvtop"><a href="#home" class="hbtn">← Home</a><h1 class="lu">Artisti più droppati</h1></div><div class="mvgrid" id="dpa" style="--c:#21e27c"></div><h2 id="dpt">Punk più droppati</h2><div class="mvgrid" id="dpk" style="--c:#ff4f9a"></div><h2 id="dpu" hidden>Lava Music più droppati</h2><div class="mvgrid" id="dpz" style="--c:#35b6f7"></div></div>
-<div id="gdp2" class="mvp" aria-label="Gold Drop"><div class="mvtop"><a href="#diary" class="hbtn">← Diary</a><h1>Gold Drop</h1></div><div class="gdg" id="gdg"></div><h2 class="gdt">Pop-Punk</h2><div class="gdg" id="gdk"></div><h2 class="gdt azh">Lava Music</h2><div class="gdg" id="gdz"></div></div>
+<div id="gdp2" data-t="oro" class="mvp" aria-label="Le mie carte"><div class="mvtop"><a href="#diary" class="hbtn">← Diary</a><h1>Le mie carte</h1></div><div class="gdtab" id="gdtab" role="group" aria-label="Tipo di carta"><button type="button" data-t="oro" aria-pressed="true">Gold</button><button type="button" data-t="cu" aria-pressed="false">Curiosity</button></div><div class="gdg" id="gdu"></div><div class="gdg" id="gdg"></div><h2 class="gdt">Punk</h2><div class="gdg" id="gdk"></div><h2 class="gdt azh">Lava Music</h2><div class="gdg" id="gdz"></div></div>
 <div id="cop" class="mvp" aria-label="Concerti in programmazione"><div class="mvtop"><a href="#home" class="hbtn" id="coback">← Home</a><h1 id="cotit">Concerti</h1></div><div id="cobox"></div></div>
+<div id="vop" class="mvp" aria-label="I vostri concerti"><div class="mvtop"><a href="#home" class="hbtn" id="voback">← Home</a><h1 id="votit">I vostri concerti</h1></div><div id="vobox"></div></div>
+<div id="cup" class="mvp" aria-label="Curiosity"><div class="mvtop"><a href="#home" class="hbtn">← Home</a><h1>Curiosity</h1></div><div class="cug" id="cug"></div></div>
+<div class="cuv" id="cuv" role="dialog" aria-modal="true" aria-label="Curiosity" hidden><div class="cuh"><p><b id="cuvn"></b><small id="cuvt"></small></p><button type="button" id="cuvx" aria-label="Chiudi">×</button></div><div class="cuf" id="cuvf"></div><div class="cub"><button type="button" id="cuvi" aria-label="Precedente">‹</button><button type="button" id="cuvc" class="cmap">Commenti<b></b></button><a id="cuvy" target="_blank" rel="noopener">Apri su YouTube</a><button type="button" id="cuvo" aria-label="Prossimo">›</button></div></div>
+<div id="ctp" class="mvp" aria-label="Contest e giveaway"><div class="mvtop"><a href="#home" class="hbtn">← Home</a><h1 class="lu">Contest e giveaway</h1></div><div id="ctbox"></div></div>
 <div id="mgp" class="mvp" aria-label="Drop Magazine"><div class="mvtop"><a href="#home" class="hbtn" id="mgback">← Home</a></div><div id="mgbox"></div></div>
 <div id="rgp" class="mvp" aria-label="Registi"><div class="mvtop"><a href="#home" class="hbtn">← Home</a><h1>Registi</h1></div><div id="rgrows"></div></div>
 <div id="mvp" class="mvp" aria-label="Archivio"><div class="mvtop"><a href="#home" class="hbtn" id="mvback">← Home</a><h1 id="mvtitle">Archivio</h1></div><div class="mvhero" id="mvhero"></div><div id="mvad"></div><div class="mvf" id="mvf"></div><div id="mvrows"></div></div>
 <div id="oro" role="dialog" aria-modal="true" aria-label="Carta Gold Drop" hidden></div>
-<div class="modal" id="modal" role="dialog" aria-modal="true" aria-label="Video">
+<div class="aura" id="maura" aria-hidden="true"><canvas></canvas></div>
+<div class="modal" id="modal" role="dialog" aria-modal="true" aria-label="Video" aria-owns="mtop">
  <div class="mbox"><div class="screen" id="mscreen"><div class="mcov" id="mcov" hidden></div></div><button type="button" class="btn mau" id="mau" hidden>Accendi l'audio</button>
-  <div class="mnx" id="mnx" role="group" aria-label="DRP consiglia" hidden><div class="mnh"><b>DRP consiglia</b><span id="mns"></span></div><button type="button" class="mnc" id="mnc"></button><div class="mnb" id="mnb"><i></i></div><div class="row"><button type="button" class="btn" id="mnv">Guarda ora</button><button type="button" class="btn k" id="mnn">Resto qui</button></div></div>
-  <p class="mart" id="mart"></p><h3 class="mtt" id="mtt"></h3><p id="mex"></p><div class="row"><button class="btn" id="mfav" type="button">♡ Salva</button><button class="btn" id="mshare" type="button">Condividi</button><a class="btn k" id="myt" href="#">Apri su YouTube</a><button class="btn k" id="mclose" type="button">Chiudi</button></div></div>
+  <div class="mgiu" id="mgiu"><p class="mart" id="mart"></p><h3 class="mtt" id="mtt"></h3><p id="mex"></p>
+  <div class="mnx mnfil" id="mnx" role="group" aria-label="DRP consiglia" hidden><div class="mnh"><b><span class="mnp">Prossimo</span><span class="mnd">DRP consiglia</span></b><span id="mns"></span></div><button type="button" class="mnc" id="mnc"></button><div class="mnb" id="mnb"><i></i></div><div class="row"><button type="button" class="btn" id="mnv">Guarda ora</button><button type="button" class="btn k" id="mnn">Resto qui</button></div></div>
+  <div class="row mazi"><button class="btn" id="mfav" type="button">Salva</button><button class="btn" id="mshare" type="button">Condividi</button><a class="btn k" id="myt" href="#">Apri su YouTube</a></div></div>
+  <section class="cm" id="cmmod" aria-label="Commenti"></section></div>
 </div>
+<div class="mtop" id="mtop"><div class="mvol" id="mvol" hidden><button type="button" id="mvm" aria-label="Togli l'audio"></button><input type="range" id="mvr" min="0" max="100" step="5" value="100" aria-label="Volume"></div><button class="btn k" id="mclose" type="button">Chiudi</button></div>
 
 <script src="gusti.js?v=c6314d00"></script>
-<script src="app.js?v=a9c8b66e"></script>
-<script type="module" src="account.js?v=545394c8"></script>
+<script src="affinita.js?v=66b8add3"></script>
+<script src="pulito.js?v=92f825be"></script>
+<script src="app.js?v=919c7062"></script>
+<script src="commenti.js?v=f79d102a"></script>
+<script type="module" src="account.js?v=85f9911c"></script>
 </body>
 </html>

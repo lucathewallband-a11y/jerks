@@ -91,3 +91,8 @@ INCLUDING ANY GENERAL, SPECIAL, INDIRECT, INCIDENTAL, OR CONSEQUENTIAL
 DAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
 FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
 OTHER DEALINGS IN THE FONT SOFTWARE.
+
+---
+Licensed under the same SIL Open Font License, Version 1.1.
+font/taglio.woff2 (DRP Taglio) is a renamed, modified version of League Gothic.
+Copyright 2010 The League Gothic Project Authors (https://github.com/theleagueof/league-gothic)

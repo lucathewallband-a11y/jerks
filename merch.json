@@ -7,7 +7,8 @@
   "img": [
    "merch/felpa-retro-3.webp",
    "merch/felpa-fronte-3.webp"
-  ]
+  ],
+  "gruppo": "Streetwear"
  },
  {
   "nome": "Maglietta",
@@ -17,7 +18,8 @@
   "img": [
    "merch/maglietta-fronte-3.webp",
    "merch/maglietta-retro-3.webp"
-  ]
+  ],
+  "gruppo": "Streetwear"
  },
  {
   "nome": "Cappello",
@@ -26,7 +28,8 @@
   "colore": "#cdd1cb",
   "img": [
    "merch/cappello-3.webp"
-  ]
+  ],
+  "gruppo": "Streetwear"
  },
  {
   "nome": "Calze",
@@ -35,6 +38,112 @@
   "colore": "#a9b0a9",
   "img": [
    "merch/calzini-3.webp"
-  ]
+  ],
+  "gruppo": "Streetwear"
+ },
+ {
+  "nome": "Borsa",
+  "stato": "In arrivo",
+  "colore": "#cdd1cb",
+  "img": [
+   "merch/borsa-goccia.webp"
+  ],
+  "gruppo": "Streetwear"
+ },
+ {
+  "nome": "Sporta",
+  "stato": "In arrivo",
+  "colore": "#e4e6e1",
+  "img": [
+   "merch/sporta.webp"
+  ],
+  "gruppo": "Streetwear"
+ },
+ {
+  "nome": "Adesivo",
+  "stato": "In arrivo",
+  "colore": "#cdd1cb",
+  "img": [
+   "merch/adesivo-goccia-drp.webp",
+   "merch/adesivo-goccia-pc-drp.webp"
+  ],
+  "gruppo": "Streetwear"
+ },
+ {
+  "nome": "Felpa verde",
+  "stato": "In arrivo",
+  "colore": "#bfe3cb",
+  "img": [
+   "merch/felpa-verde-retro.webp",
+   "merch/felpa-verde-fronte.webp"
+  ],
+  "gruppo": "Gadget"
+ },
+ {
+  "nome": "Felpa gialla",
+  "stato": "In arrivo",
+  "colore": "#f8e6b4",
+  "img": [
+   "merch/felpa-gialla-retro.webp",
+   "merch/felpa-gialla-fronte.webp"
+  ],
+  "gruppo": "Gadget"
+ },
+ {
+  "nome": "Peluche",
+  "stato": "In arrivo",
+  "colore": "#ffc52b",
+  "img": [
+   "merch/peluche.webp",
+   "merch/peluche-mano.webp"
+  ],
+  "gruppo": "Gadget"
+ },
+ {
+  "nome": "Peluche da zaino",
+  "stato": "In arrivo",
+  "colore": "#e4e6e1",
+  "img": [
+   "merch/peluche-zaino.webp"
+  ],
+  "gruppo": "Gadget"
+ },
+ {
+  "nome": "Borsa verde",
+  "stato": "In arrivo",
+  "colore": "#bfe3cb",
+  "img": [
+   "merch/borsa-verde.webp"
+  ],
+  "gruppo": "Gadget"
+ },
+ {
+  "nome": "Borsa gialla",
+  "stato": "In arrivo",
+  "colore": "#f8e6b4",
+  "img": [
+   "merch/borsa-gialla.webp"
+  ],
+  "gruppo": "Gadget"
+ },
+ {
+  "nome": "Adesivo verde",
+  "stato": "In arrivo",
+  "colore": "#bfe3cb",
+  "img": [
+   "merch/adesivo-verde-quadro.webp",
+   "merch/adesivi-pc-quadro.webp"
+  ],
+  "gruppo": "Gadget"
+ },
+ {
+  "nome": "Adesivo giallo",
+  "stato": "In arrivo",
+  "colore": "#f8e6b4",
+  "img": [
+   "merch/adesivo-giallo-quadro.webp",
+   "merch/adesivi-pc-quadro.webp"
+  ],
+  "gruppo": "Gadget"
  }
 ]

@@ -3,7 +3,7 @@
 # Il permesso vale solo per .github/workflows/aggiorna.yml sul ramo main: rinominarlo lo spegne.
 # Se il permesso manca, attivo() dice False e il giro va avanti con i feed pubblici (youtube.py).
 # Prove sul proprio computer: YT_KEY=una-chiave python3 -B aggiorna/aggiorna.py --prova
-import datetime, functools, json, os, re, time, urllib.error, urllib.parse, urllib.request
+import datetime, functools, http.client, json, os, re, time, urllib.error, urllib.parse, urllib.request
 
 from comune import ROMA
 
@@ -27,7 +27,7 @@ def chiedi(u, corpo=None, testata=None):
             if e.code < 500:
                 m = re.search(r'"(?:message|error_description)":\s*"([^"]+)', e.read().decode("utf8", "ignore"))
                 raise SenzaDati(f"{urllib.parse.urlsplit(u).hostname} risponde {e.code}: {m[1] if m else ''}") from None
-        except OSError:
+        except (OSError, http.client.HTTPException, ValueError):   # rete caduta, o risposta arrivata a metà
             pass
         time.sleep(2 + 4 * k)
     raise SenzaDati(f"{urllib.parse.urlsplit(u).hostname} non risponde")
@@ -62,7 +62,9 @@ def video(ids):
             m = re.fullmatch(r"P(?:(\d+)D)?T?(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?", c.get("duration", ""))
             sec = sum(int(a or 0) * b for a, b in zip(m.groups(), (86400, 3600, 60, 1))) if m else 0
             z = c.get("regionRestriction", {})
-            o[x["id"]] = dict(sec=sec, durata=f"{sec // 3600}:{sec % 3600 // 60:02d}:{sec % 60:02d}" if sec >= 3600 else f"{sec // 60}:{sec % 60:02d}",
+            s = x["snippet"]
+            o[x["id"]] = dict(titolo=s["title"], canale=s["channelId"], nome=s.get("channelTitle", ""), desc=s.get("description", ""),
+                              quando=datetime.datetime.fromisoformat(s["publishedAt"]).astimezone(ROMA), sec=sec, durata=f"{sec // 3600}:{sec % 3600 // 60:02d}:{sec % 60:02d}" if sec >= 3600 else f"{sec // 60}:{sec % 60:02d}",
                               mi=int(n.get("likeCount", 0)), v=int(n.get("viewCount", 0)),
                               attesa=x["snippet"].get("liveBroadcastContent", "none") != "none",   # première o diretta non ancora finita
                               ok=st.get("embeddable", False) and st.get("privacyStatus") != "private"
@@ -75,15 +77,15 @@ def _voce(i, s, canale, quando, corto=False):
     return dict(id=i, canale=canale, nome=s.get("channelTitle", ""), titolo=s["title"], quando=quando, corto=corto, desc=s.get("description", ""), v=1, mi=0)
 
 
-def caricamenti(canale, dal):
-    """Tutti i caricamenti del canale da quella data. UU = tutti, UUSH = i suoi Short. Costa 1 unità ogni 50."""
+def caricamenti(canale, dal, pagine=99):
+    """Tutti i caricamenti del canale da quella data (con pagine=1, al massimo gli ultimi 50). UU = tutti, UUSH = i suoi Short. Costa 1 unità ogni 50."""
     def elenco(lista):
         o, pagina = [], None
-        while True:
+        for _ in range(pagine):
             try:
                 r = api("playlistItems", part="snippet,contentDetails", maxResults=50, playlistId=lista + canale[2:], pageToken=pagina)
             except SenzaDati as e:
-                if " 404" in str(e):   # il canale non ha Short
+                if " 404" in str(e):   # il canale non ha Short, o non ha niente
                     return o
                 raise
             q = [(datetime.datetime.fromisoformat(x["contentDetails"]["videoPublishedAt"]).astimezone(ROMA), x) for x in r.get("items", [])
@@ -91,15 +93,17 @@ def caricamenti(canale, dal):
             o += [(d, x) for d, x in q if d >= dal]
             pagina = r.get("nextPageToken")
             if not pagina or (q and q[-1][0] < dal):
-                return o
-    corti = {x["contentDetails"]["videoId"] for _, x in elenco("UUSH")}
-    return [_voce(x["contentDetails"]["videoId"], x["snippet"], canale, d, x["contentDetails"]["videoId"] in corti) for d, x in elenco("UU")]
+                break
+        return o
+    tutti = elenco("UU")
+    corti = {x["contentDetails"]["videoId"] for _, x in elenco("UUSH")} if tutti else set()
+    return [_voce(x["contentDetails"]["videoId"], x["snippet"], canale, d, x["contentDetails"]["videoId"] in corti) for d, x in tutti]
 
 
 def cerca(testo, dal):
     """Musica nuova su tutto YouTube, sui canali di chiunque: controllare sempre di chi è il canale. Al massimo 100 ricerche al giorno."""
     import html
-    r = api("search", part="snippet", type="video", q=testo, maxResults=25, order="date", regionCode="IT", videoCategoryId="10",
+    r = api("search", part="snippet", type="video", q=testo, maxResults=50, order="date", regionCode="IT", relevanceLanguage="it", videoCategoryId="10",
             publishedAfter=dal.astimezone(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"))
     return [_voce(x["id"]["videoId"], {**x["snippet"], "title": html.unescape(x["snippet"]["title"])}, x["snippet"]["channelId"],
                   datetime.datetime.fromisoformat(x["snippet"]["publishedAt"]).astimezone(ROMA)) for x in r.get("items", []) if "videoId" in x["id"]]

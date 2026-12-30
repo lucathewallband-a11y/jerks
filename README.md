@@ -1,6 +1,6 @@
 # DRP
 
-La musica italiana degli ultimi 365 giorni. Dopo un anno, scade.
+La musica italiana nuova. Ogni pezzo ha il suo tempo, poi scade.
 App web (si installa dalla schermata Home), online su https://lucathewallband-a11y.github.io/jerks/
 
 HTML, CSS e JavaScript senza framework e senza build: quello che c'è su `main` è quello che va online, con GitHub Pages. Non c'è un server nostro da tenere acceso.
@@ -17,13 +17,21 @@ Su **Firebase** (progetto `jerks-app`), mai su GitHub. Accesso con Google, dati 
 | Raccolta | Cosa contiene |
 | --- | --- |
 | `users/{uid}` | Preferiti e brani droppati (privati) |
-| `memoria/{uid}` | Gusti del DROP, video visti, video a metà, preferenze di Droppino, carte già scoperte (privati) |
+| `memoria/{uid}` | Gusti del DROP, video visti, video a metà, preferenze di Droppino, carte già scoperte, "I miei concerti" con racconti e voti, la città (privati) |
 | `profiles/{uid}` | Diary: nickname, foto, artisti preferiti |
+| `nomi/{nickname}` | Nickname unici: di chi è ogni nome, senza badare a maiuscole, accenti, spazi, punti e trattini. Si scrive insieme al profilo, lo controllano le regole. Da togliere quando si cancella un account |
+| `vostri/{uid_giorno_artista}` | "I vostri concerti": solo quello che uno sceglie di mostrare. Senza voti è anonimo a schermo, coi voti è una recensione col nickname. Da togliere quando si cancella un account |
+| `commenti/{id}` | Commenti sotto a video (`v:`), articoli (`m:`) e recensioni (`c:`). L'id comincia col tempo al contrario, così i primi letti sono i più nuovi. Da togliere quando si cancella un account |
+| `cuori/{commento}_{uid}` | I cuori ai commenti, uno a testa. Il totale è `h` dentro al commento e si scrive insieme. Da togliere quando si cancella un account |
+| `ritmo/{uid}` | Freno contro lo spam dei commenti (uno ogni 5 secondi, 100 al giorno) e quando uno ha letto le risposte |
 | `follow`, `blocchi` | Chi segue chi, chi ha bloccato chi |
 | `gold` | Puntate settimanali di Gold Drop |
+| `curio` | Puntate settimanali delle carte Curiosity: stesse regole di `gold`, raccolta a parte |
 | `board` | Chi droppa di più |
 | `avvisi/{uid}` | Avvisi accesi, città, telefoni |
 | `proposte`, `reports` | Cassetta dei suggerimenti, segnalazioni |
+| `candidati` | "Proponiti a DRP": video mandati dagli artisti, in attesa, accettati o no |
+| `accettati` | I video accettati, senza dati di chi li ha mandati. Pubblica: la legge `proposti.py` |
 | `stato`, `pubblico` | Servizio: chiave degli avvisi (segreta) e chiave pubblica |
 
 Chi può leggere e scrivere cosa lo decide [`firestore.rules`](firestore.rules). Il file nel repo è una copia: dopo una modifica va pubblicato dalla console di Firebase. La configurazione Firebase che si legge nella pagina è pubblica per natura, non è una chiave.
@@ -35,13 +43,13 @@ Sono il nostro back-end: lavori a orario su GitHub Actions, gratis, senza chiavi
 | Workflow | Quando | Cosa fa |
 | --- | --- | --- |
 | [`aggiorna.yml`](.github/workflows/aggiorna.yml) | Due volte l'ora | Musica nuova dai feed ufficiali, link da condividere, concerti. Il primo lancio dalle 15:14 fa anche il giro totale (a mano: **Run workflow** con la spunta): mi piace di tutti i brani, durate, video spariti |
-| [`avvisi.yml`](.github/workflows/avvisi.yml) | Due volte al giorno; ogni 5 minuti per le richieste di seguirsi | Notifiche push. Entra in Firestore con un permesso temporaneo di Google (Workload Identity Federation). **Non rinominare il file:** il permesso vale solo per lui |
+| [`avvisi.yml`](.github/workflows/avvisi.yml) | Due volte al giorno; ogni 5 minuti per le richieste di seguirsi e le risposte ai commenti | Notifiche push. Entra in Firestore con un permesso temporaneo di Google (Workload Identity Federation). **Non rinominare il file:** il permesso vale solo per lui |
 | [`tour.yml`](.github/workflows/tour.yml) | Una volta al giorno | Segna in `tour.json` quali pagine di concerti sono cambiate |
 | [`amano.yml`](.github/workflows/amano.yml) | Quando serve | I comandi per chi gestisce DRP |
 
 GitHub può ritardare o saltare un giro: il successivo recupera. Se un giro fallisce diventa rosso nella scheda Actions.
 
-`subito/` è un piccolo servizio su Cloudflare Workers che manda subito gli avvisi delle richieste. Se non risponde ci pensa `avvisi.yml`.
+`subito/` è un piccolo servizio su Cloudflare Workers che manda subito gli avvisi delle richieste e delle risposte ai commenti. Non si aggiorna da solo: se `subito.js` cambia va ripubblicato. Se non risponde ci pensa `avvisi.yml`.
 
 ## Gestire DRP dal telefono
 
@@ -71,33 +79,58 @@ I pesi sono tutti in cima a [`gusti.js`](gusti.js), in `PESI`. L'ispirazione è 
 | File | Cosa |
 | --- | --- |
 | `index.html` | La pagina: struttura, versione, richiesta dei dati |
-| `app.js`, `stile.css` | L'app: Home, DROP, ricerca, Diary, player. Qui stanno gli artisti esclusi (`MAI`, `VIA`, `SOLOPARLA`) |
+| `app.js`, `stile.css` | L'app: Home, DROP, ricerca, Diary, player. Qui stanno gli artisti esclusi (`MAI`, `VIA`) |
+| `sistema.css` | Il sistema grafico comune: misure, titoli, schede, tasti, finestra del video, barra laterale sul computer. Si carica dopo `stile.css` |
+| `tasti.js` | I tasti DROP di vernice viva e lo scoppio che apre il DROP. Senza webgl2 restano quelli disegnati in sistema.css |
+| `tasti/` | Le gocce lucide dei tasti DROP, una per colore. Stile comune in fondo a `sistema.css` |
+| `grana.png` | Grana finissima sopra alle luci sfumate (sistema.css), evita le righe nelle sfumature scure |
+| `nere.json` | Quanto ingrandire le copertine con le bande nere (lo fa `aggiorna/nere.py`) |
+| `regole.html` | "La Bibbia di DRP": tutte le regole per chi la usa. Se cambia una regola nel codice (carte, livelli, limiti) va cambiata anche lì |
 | `gusti.js` | L'algoritmo del DROP: solo calcoli, senza pagina né rete |
+| `affinita.js` | Quanto si somigliano i gusti di due utenti, da 0 a 100: artisti preferiti, generi, drop della settimana. Solo calcoli, pesi in cima. La lista "Chi ti somiglia" la legge `account.js` |
+| `pulito.js` | Schizzo, il guardiano: le frasi vietate (bestemmie, fascismo, razzismo). Livello 2 = autoban, 1 = non parte e basta. Una frase va al livello 2 solo se non ha usi innocenti. Gli autoban li scrive `account.js`, li fanno valere le regole Firestore (`libero`) |
 | `prove/` | Prove automatiche: `node --test prove/*.test.js` |
 | `account.js` | Tutto quello che parla con Firebase: accesso, preferiti, profili, amici, avvisi |
+| `commenti.js` | I commenti: sotto ai video, nel DROP, in Curiosity, nel Magazine, sulle recensioni, e l'attività nel Diary. I dati li prende da `account.js` (`zapCm`). Nel DROP il foglio sta sotto al video, mai sopra: lo vieta YouTube |
 | `intro.js`, `intro.css` | L'animazione di apertura |
+| `ciao.js`, `ciao.css` | La sigla di chiusura: "Chiudi app", le due goccine appese in Home tra Punk e Lava |
 | `goccia.js`, `goccia.css` | Droppino, l'assistente |
+| `droppina.js`, `droppina.css` | Droppina, l'assistente di DROP CURIOSITY. Risponde solo con le clip di `curiosity.json`: non afferma niente di suo sugli artisti. Dalla Home entra con la scena di liquido (`goccia-liquido.js`, `TUFFO`) che si apre su DROP CURIOSITY, poi le sue gocce spiegano audio, scorri e Droppa |
+| `inviato.js` | La conferma dipinta di ogni invio (commento, recensione, carta donata...). La chiama `account.js` con `inviato("...")` solo dopo il sì di Firestore. Mai sopra a un player |
 | `inchiostro.js` | Le animazioni di Drop Magazine: l'entrata con la goccia e quelle di Ultimo, Olly e 22simba |
 | `sw.js` | Copia sul telefono e notifiche |
 | `contenuti.json` | Tutti i video (`uscita` decide quando scadono) |
 | `mipiace.json` | Mi piace e visualizzazioni: danno l'ordine alle file |
+| `catalogo.json` | I due file sopra messi per colonne: è quello che scarica l'app e pesa quasi la metà. Lo rifà `versione.py`, mai a mano |
+| `contest.json` | Contest e giveaway (pagina `#contest`). `[]` = nessuno attivo. Senza `inizio` il contest è "In arrivo" e nessuno può partecipare: per dare il via si scrive la data (`"inizio": "AAAA-MM-GG"`) e basta, poi dura 20 giorni e si chiude da solo. Campi scritti in `app.js`, sopra a `ctNotte`. Il testo intero delle regole sta in `regolamento.html` |
+| `curiosity.json` | DROP CURIOSITY e pagina `#curiosity-tutte`: clip sugli artisti, non sui brani, fino a 4 anni fa. Restano fuori da DROP normale, classifiche, gusti e ricerca. Le nuove le aggiunge `aggiorna/curiosity.py`; si può correggere a mano |
 | `concerti.json`, `v/` | Generati dai workflow, non modificarli a mano |
-| altri `.json` | Sezioni curate a mano: registi, magazine, Under 30, trap, shop... |
+| altri `.json` | Sezioni curate a mano: registi, magazine, Under 25, trap, shop... |
 | `aggiorna/` | Gli script dei workflow |
 
 | Script | Cosa |
 | --- | --- |
 | `aggiorna.py` | Il giro della musica. Prova senza scrivere: `python3 -B aggiorna/aggiorna.py --prova` |
+| `curiosity.py` | Clip nuove per Curiosity dai canali di podcast, radio e streamer, e via quelle sparite o con più di 4 anni. Prova: `--prova` |
 | `youtube.py`, `titoli.py`, `comune.py` | Feed di YouTube, lettura dei titoli, pezzi condivisi |
-| `ufficiale.py` | YouTube Data API con un permesso temporaneo di Google, senza chiavi. Il permesso vale solo per `aggiorna.yml` su `main`: **non rinominare il file**. Se manca si usano solo i feed |
+| `ufficiale.py` | YouTube Data API con un permesso temporaneo di Google, senza chiavi. Il permesso vale solo per `aggiorna.yml` su `main`: **non rinominare il file**. Fa anche da riserva quando YouTube non dà i feed ai computer di GitHub. Se manca si usano solo i feed |
+| `schizzo.py` | Cancella i dati degli account eliminati da Schizzo, 7 giorni dopo |
 | `concerti.py`, `link.py`, `tour.py`, `avvisi.py`, `amano.py` | Uno per lavoro |
-| `versione.py` | Alza la versione dell'app |
+| `proposti.py` | "Proponiti a DRP": mette nell'app i video accettati da Luca e scrive in `proposti.json` com'è andata |
+| `controllo.py` | L'allarme: lancio rosso, una o due volte al giorno, se la musica è ferma da un giorno o il giro totale da due |
+| `versione.py` | Alza la versione dell'app, rifà `catalogo.json` e le impronte dei file: dal telefono si riscarica solo quello che è cambiato |
 | `salva.sh` | Commit su `main` e pubblicazione, usato dai workflow |
-| `canali.json`, `salta.json` | Artisti seguiti, video da non far rientrare |
+| `canali.json`, `etichette.json`, `salta.json` | Artisti seguiti e canali di etichette e produzioni (si allungano da soli nel giro totale), video e canali da non far entrare |
 
 ## Regole da sapere prima di modificare
 
 - **Versione:** dopo ogni modifica all'app (codice o `.json`) lanciare `python3 -B aggiorna/versione.py`, altrimenti chi ha già l'app resta alla versione vecchia. I workflow lo fanno da soli.
+- **Contest con un premio che vale soldi:** mai senza controllo. In Italia può farli solo chi è iscritto al Registro delle imprese (DPR 430/2001 e FAQ 3 del Ministero), con comunicazione, cauzione e notaio; i buoni TicketOne in un contest vogliono un accordo scritto con TicketOne. Mai premi per chi guarda, mette mi piace o si iscrive su YouTube.
+- **Lanci rossi:** su Actions un lancio diventa rosso (e GitHub manda una mail) solo se c'è qualcosa da sistemare. Se YouTube, Google o la rete non rispondono, resta un avviso giallo e ci riprova il lancio dopo.
 - **`main` si muove da solo:** ripartire sempre dall'ultima versione.
 - **Provarla sul computer:** `python3 -m http.server` nella cartella, poi http://localhost:8000
 - **YouTube:** solo player ufficiale, feed pubblici, oembed e Data API. Niente lettura automatica delle pagine.
+
+## Diritti
+
+© 2026 Luca Leombruno, tutti i diritti riservati. Il codice si può leggere, non riusare: vedi [`COPYRIGHT.md`](COPYRIGHT.md).

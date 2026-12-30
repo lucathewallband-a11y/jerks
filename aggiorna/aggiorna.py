@@ -4,20 +4,25 @@
 # IL GIRO TOTALE, una volta al giorno dalle 15:14: con l'accesso ufficiale (ufficiale.py) rilegge mi piace e views di TUTTI i brani, mette le durate
 #   che mancano e toglie i video che non esistono più o non si vedono in Italia. Se YouTube non risponde ci riprova il lancio dopo.
 # Canale nuovo in canali.json: entrano i videoclip di tutto l'ultimo anno, una volta sola (poi il canale va in fatti.json).
+# Se YouTube non dà i feed (coi computer di GitHub succede, di solito di notte) i canali si leggono dall'accesso ufficiale, al massimo ogni RISERVA ore.
 # Senza l'accesso ufficiale va avanti con i feed, che danno 15 video per canale: i mi piace dei pezzi più vecchi restano fermi.
 # DROP NEWS: silenti.json = {artista: data dell'ultima uscita} di chi è fermo da più di un anno. Quando uno di loro torna,
 #   con un brano suo o come ospite di un altro (feat.), quel pezzo prende "ritorno": la data di prima, e "torna": il nome se non è chiaro dall'artista.
 #   L'app lo mette in cima alla Home per 7 giorni e il nome esce dall'elenco. Chi sta già su DRP e si ferma ci entra da solo.
+# CHI SI SEGUE si allunga da solo, nel giro totale: se un artista che sta su DRP ha un canale suo che non seguiamo, entra in canali.json;
+#   i canali di altri (etichette, produzioni) da cui viene un brano di DRP vanno in etichette.json: da lì entrano solo videoclip di artisti che DRP conosce già.
 # salta.json = id da non far rientrare mai: metterci ogni video tolto o scartato di proposito negli ultimi giorni.
+#   Ci vanno anche gli id dei canali (UC...) da non seguire mai: radio, tv, chi carica in continuazione.
 import collections, concurrent.futures, datetime, json, os, re, sys
 
-from comune import ROMA, alza_versione, attacca, esclusi, esito, leggi, riepilogo, scrivi, scrivi_contenuti, testo
-from titoli import CHIACCHIERE, COMPARE, DALVIVO, FATTO_AI, FERMO, chiave, spezza
+from comune import ROMA, alza_versione, attacca, catalogo, esclusi, esito, leggi, riepilogo, scrivi, scrivi_contenuti, testo
+from titoli import COMPARE, DALVIVO, FATTO_AI, FERMO, OSPITI, chiacchiere, chiave, spezza
 from youtube import feed, incorporabile, si_muove
 import ufficiale
 
-GIORNI = 5
+GIORNI = 8   # più dei 7 della fila "Usciti questa settimana": chi arriva tardi ci entra lo stesso
 GIRO_TOTALE = "15:14"
+RISERVA = 4   # ore: ogni lettura di riserva costa quasi 900 unità delle 10.000 al giorno
 
 
 # ---------- Drop News ----------
@@ -77,7 +82,7 @@ def giudica(e, artisti, noti, vietato):
         return None, "escluso da Luca"
     if FATTO_AI.search(e["titolo"] + "\n" + e["nome"] + "\n" + e["desc"]):
         return None, "fatto con l'AI"
-    if CHIACCHIERE.search(e["titolo"]):
+    if chiacchiere(e["titolo"]):
         return None, "a mano: forse non è un brano"
     r = spezza(e["titolo"], [a["nome"] for a in artisti], noti, e["nome"].endswith(" - Topic"))
     if not r:
@@ -96,8 +101,90 @@ def giudica(e, artisti, noti, vietato):
     return p, None
 
 
+# ---------- I silenti su tutto YouTube, una volta al giorno: i feat che escono su canali che non seguiamo ----------
+def giudica_altrove(e, silente, genere, noti, vietato):
+    """-> (pezzo, None) oppure (None, motivo). Il canale può essere di chiunque: passa solo se è dell'artista che firma il pezzo
+    e se nel pezzo, oltre al silente, c'è qualcuno che DRP conosce. Così non entrano omonimi e ricaricamenti."""
+    di_chi = re.sub(r"\s*(- Topic|VEVO|\bofficial\b|\bufficiale\b)\s*$", "", e["nome"], flags=re.I).strip()
+    if e["nome"].endswith(" - Topic"):   # canale automatico dei distributori: chi canta sta nella descrizione, "Titolo · Uno · Due"
+        m = re.search(re.escape(e["titolo"]) + r" · (.+?)(?:\s*℗|\s*\.\.\.|\n|$)", e["desc"])
+        altri = [n for n in (m[1].split(" · ") if m else []) if attacca(n) != attacca(di_chi)]
+        e = {**e, "nome": di_chi, "titolo": f"{di_chi} - {OSPITI.sub(' ', e['titolo']).strip()}" + (f" (feat. {', '.join(altri)})" if altri else "")}
+    p, no = giudica(e, [{"nome": di_chi, "genere": genere}], noti, vietato)
+    if not p:
+        return None, no
+    chi = {attacca(n) for n in nomi(p)}
+    if attacca(silente) not in chi:
+        return None, "il silente non c'entra"
+    if not (chi - {attacca(silente)}) & set(noti):
+        return None, "a mano: forse è un omonimo"
+    return p, None
+
+
+def cerca_silenti(silenti, canali, noti, vietato, dal):
+    """-> [(voce, pezzo)] pronti, [righe da guardare a mano]. Una ricerca per silente."""
+    seguiti, generi = {c for a in canali for c in a["canali"]}, {attacca(a["nome"]): a["genere"] for a in canali}
+    trovati, a_mano = {}, []
+    for n in silenti:
+        for e in ufficiale.cerca(f'"{n}"', dal):
+            if e["canale"] in seguiti or e["id"] in trovati or attacca(n) not in attacca(e["titolo"] + e["desc"] + e["nome"]):
+                continue
+            p, no = giudica_altrove(e, n, generi.get(attacca(n), "Rap"), noti, vietato)
+            if p:
+                trovati[e["id"]] = e, p
+            elif no == "a mano: forse è un omonimo":
+                a_mano.append(f"{n}? {e['nome']} | {e['titolo']} https://youtu.be/{e['id']}")
+    T, pronti = ufficiale.video(trovati), []
+    for i, (e, p) in trovati.items():
+        t = T.get(i)
+        if t and t["ok"] and not t["attesa"] and t["sec"] >= 90:   # sotto è uno Short o un assaggio
+            pronti.append(({**e, "v": t["v"], "mi": t["mi"]}, {**p, "durata": t["durata"]}))
+    print(f"SILENTI: {len(silenti)} cercati su tutto YouTube, {len(pronti)} pezzi trovati")
+    return pronti, a_mano
+
+
+# ---------- Canali da seguire, trovati guardando di chi sono i video che stanno già su DRP ----------
+def nuovi_canali(D, T, canali, etichette, salta, vietato):
+    """-> righe da scrivere nel registro. Aggiunge a canali (l'artista ha un canale suo) e a etichette (il canale è di altri)."""
+    seguiti, per_nome = {c for a in canali for c in a["canali"]}, {attacca(a["nome"]): a for a in canali}
+    di, suoi, righe = collections.defaultdict(list), {}, []
+    for x in D:
+        t = T.get(x["link"][-11:])
+        if t and x["sezione"] in ("mv", "sanremo", "live") and t["canale"] not in seguiti | salta and not vietato(t["nome"]):
+            di[t["canale"]].append((x, t["nome"]))
+            nudo = attacca(re.sub(r"\s*(- Topic|VEVO|\bofficial\b.*|\bufficiale\b.*|\bchannel)\s*$", "", t["nome"], flags=re.I))
+            chi = next((n for n in re.split(r", | & | feat\. ", x["artista"]) if attacca(n) == nudo or attacca(n) + "official" == nudo), None)
+            if chi and not vietato(chi):
+                suoi.setdefault(t["canale"], (chi, x["genere"]))
+    for c, L in di.items():
+        if c in suoi:
+            chi, genere = suoi[c]
+            if attacca(chi) not in per_nome:
+                per_nome[attacca(chi)] = {"nome": chi, "genere": genere, "canali": []}
+                canali.append(per_nome[attacca(chi)])
+            per_nome[attacca(chi)]["canali"].append(c)
+            righe.append(f"{chi}: {L[0][1]}")
+        elif c not in etichette:
+            etichette[c] = L[0][1]
+            righe.append(f"etichetta {L[0][1]}")
+    return righe
+
+
+def allunga_canali(D, T):
+    """-> id dei canali aggiunti a canali.json: da lì entra solo quello che esce da adesso in poi, non l'arretrato."""
+    canali, etichette = leggi("aggiorna/canali.json"), leggi("aggiorna/etichette.json")
+    prima = {c for a in canali for c in a["canali"]}
+    righe = nuovi_canali(D, T, canali, etichette, set(leggi("aggiorna/salta.json")), esclusi())
+    if righe:
+        print(f"CANALI NUOVI DA SEGUIRE ({len(righe)}):", "; ".join(righe))
+        if "--prova" not in sys.argv:
+            scrivi("aggiorna/canali.json", "[\n" + ",\n".join(json.dumps(a, ensure_ascii=False) for a in canali) + "\n]\n")
+            scrivi("aggiorna/etichette.json", json.dumps(etichette, ensure_ascii=False, indent=0) + "\n")
+    return {c for a in canali for c in a["canali"]} - prima
+
+
 # ---------- Mi piace, durate e video spariti: -> (numeri, da salvare?, video che non si vedono più) ----------
-def giro_totale(D, M, oggi, ora):
+def giro_totale(D, M, oggi, ora, senza_arretrato):
     yt = {x["link"][-11:]: x for x in D if "youtu" in x["link"]}
     T = ufficiale.video(yt)
     persi = [i for i in yt if not T.get(i, {}).get("ok")]
@@ -108,19 +195,22 @@ def giro_totale(D, M, oggi, ora):
         if not yt[i]["durata"] and yt[i]["sezione"] != "short" and n["sec"]:
             yt[i]["durata"] = n["durata"]
     print(f"GIRO TOTALE: {len(T)} video riletti, {len(persi)} non si vedono più")
-    return {"data": oggi, "visti": oggi, "feed": ora, "mi": {i: n["mi"] for i, n in T.items() if n["mi"]},
+    senza_arretrato |= allunga_canali(D, T)
+    return {"data": oggi, "totale": ora, "visti": oggi, "silenti": M.get("silenti", ""), "riserva": M.get("riserva", ""), "feed": ora, "mi": {i: n["mi"] for i, n in T.items() if n["mi"]},
             "v": {i: n["v"] for i, n in T.items() if n["v"]}}, True, [yt[i] for i in persi]
 
 
-def aggiorna_numeri(D, M, adesso, letti, subito):
+def aggiorna_numeri(D, M, adesso, letti, subito, senza_arretrato):
     """Ogni 6 ore i mi piace dei brani recenti, dai feed. Una volta al giorno il giro totale."""
     oggi, ora = adesso.date().isoformat(), adesso.replace(tzinfo=None).isoformat(timespec="minutes")
-    tocca = M.get("data", "") < oggi and f"{adesso:%H:%M}" >= GIRO_TOTALE
+    tocca = M.get("totale", "") < f"{oggi}T{GIRO_TOTALE}" <= ora   # un lancio a mano la mattina non salta quello delle 15:14
     if ufficiale.attivo() and (tocca or os.environ.get("TOTALE_ADESSO")):
         try:
-            return giro_totale(D, M, oggi, ora)
+            return giro_totale(D, M, oggi, ora, senza_arretrato)
         except ufficiale.SenzaDati as e:
             print("::warning::Giro totale non riuscito, ci riprova il prossimo lancio:", e)
+    if not letti:   # canali letti di riserva: lì i numeri non ci sono
+        return M, False, []
     if not subito and M.get("feed", "") >= (adesso - datetime.timedelta(hours=6)).replace(tzinfo=None).isoformat(timespec="minutes"):
         return M, False, []
     ci_sono = {x["link"][-11:]: x for x in D if "youtu" in x["link"]}
@@ -129,6 +219,13 @@ def aggiorna_numeri(D, M, adesso, letti, subito):
             M["mi"][e["id"]] = e["mi"]
         if e["v"]:
             M["v"][e["id"]] = e["v"]
+    if ufficiale.attivo():   # quelli della fila "Usciti questa settimana" tutti, anche se stanno su canali che non seguiamo: costa 1 unità
+        recenti = [i for i, x in ci_sono.items() if x["uscita"] >= (adesso.date() - datetime.timedelta(days=GIORNI)).isoformat()]
+        try:
+            for i, n in ufficiale.video(recenti).items():
+                M["mi"][i], M["v"][i] = n["mi"], n["v"]
+        except ufficiale.SenzaDati as e:
+            print("::warning::Mi piace della settimana non riletti:", e)
     M["feed"], spariti = ora, []
     if M.get("visti") != oggi and adesso.hour >= 6 and not ufficiale.attivo():
         with concurrent.futures.ThreadPoolExecutor(8) as ex:
@@ -163,8 +260,24 @@ def main():
         letti = list(ex.map(feed, di))
     ko = [c for c, L in letti if L is None]
     print(f"{len(di)} canali, non letti: {len(ko)}", ko[:10])
-    if len(ko) > len(di) / 2:
-        sys.exit("YouTube non risponde per più di metà dei canali: riprovo al prossimo giro")
+    M, riserva = leggi("mipiace.json"), len(ko) > len(di) / 2
+    if riserva:
+        ore_fa = lambda h: (adesso - datetime.timedelta(hours=h)).replace(tzinfo=None).isoformat(timespec="minutes")
+        if not ufficiale.attivo() or M.get("riserva", "") > ore_fa(RISERVA):
+            return print("::warning::YouTube non dà i feed dei canali: ci riprova il prossimo lancio")
+        def di_riserva(c):
+            try:
+                return c, ufficiale.caricamenti(c, adesso - datetime.timedelta(days=400), 1)
+            except ufficiale.SenzaDati as e:
+                return c, e
+        with concurrent.futures.ThreadPoolExecutor(8) as ex:
+            dati = dict(ex.map(di_riserva, ko))
+        errori = [e for e in dati.values() if isinstance(e, Exception)]
+        if len(errori) > len(ko) / 2:
+            return print("::warning::Nemmeno l'accesso ufficiale risponde, ci riprova il prossimo lancio:", errori[0])
+        letti = [(c, L if L is not None else dati[c] if isinstance(dati[c], list) else None) for c, L in letti]
+        M["riserva"] = adesso.replace(tzinfo=None).isoformat(timespec="minutes")
+        print("Feed fermi:", len(ko) - len(errori), "canali letti dall'accesso ufficiale")
 
     silenti = leggi("aggiorna/silenti.json")
     ultime, memoria = ultime_uscite(D, silenti), {}
@@ -177,9 +290,21 @@ def main():
 
     gia = {x["link"][-11:] for x in D}
     chiavi = {chiave(x["artista"], x["titolo"]) + (x["sezione"] == "live",): x for x in D}
-    altrove = "".join(testo(f) for f in ("registi.json", "nuove.json", "oro.json", "indietano.json", "under30.json"))
+    altrove = "".join(testo(f) for f in ("registi.json", "oro.json", "indietano.json", "under25.json"))
     dal = adesso - datetime.timedelta(days=GIORNI)
     candidati = [e for _, L in letti for e in L or [] if dal <= e["quando"] <= adesso]
+
+    # Etichette e produzioni: solo i videoclip di chi sta già su DRP (i nomi corti no, sono troppo comuni)
+    if not riserva:
+        generi = collections.defaultdict(collections.Counter)
+        for x in D:
+            for n in re.split(r", | & | feat\. ", x["artista"]) if x["sezione"] in ("mv", "sanremo") else []:
+                generi[noti[attacca(n)]][x["genere"]] += 1
+        conosciuti = [{"nome": n, "genere": g.most_common(1)[0][0]} for n, g in generi.items() if len(attacca(n)) >= 4]
+        etichette = [c for c in leggi("aggiorna/etichette.json") if c not in di and c not in salta]
+        with concurrent.futures.ThreadPoolExecutor(8) as ex:
+            for c, L in ex.map(feed, etichette):
+                candidati += [{**e, "etichetta": True} for e in L or [] if dal <= e["quando"] <= adesso]
 
     # Canali aggiunti da poco: una volta sola, tutto l'ultimo anno (senza accesso ufficiale, quello che si legge nei feed)
     fatti = leggi("aggiorna/fatti.json")
@@ -209,7 +334,9 @@ def main():
         i = e["id"]
         if i in {x["id"] for x, _ in da_vedere} or i in gia or i in salta:
             continue
-        p, no = giudica(e, di[e["canale"]], noti, vietato)
+        p, no = giudica(e, conosciuti if e.get("etichetta") else di[e["canale"]], noti, vietato)
+        if e.get("etichetta") and not (p and p["sezione"] == "mv"):
+            continue
         if p and p["sezione"] == "live" and anziano(p["artista"] + ", " + p["titolo"]):
             p, no = None, "oltre i 48 anni solo videoclip"
         if p and e["v"] < 1:
@@ -220,6 +347,17 @@ def main():
             if no.startswith("a mano") and not e.get("vecchio"):
                 a_mano.append(f"{e['nome']} | {e['titolo']} https://youtu.be/{i} ({no[8:]})")
             print("NO ", i, e["nome"], "|", e["titolo"], "->", no)
+
+    oggi, cercati = adesso.date().isoformat(), False
+    if ufficiale.attivo() and M.get("silenti", "") < oggi and f"{adesso:%H:%M}" >= GIRO_TOTALE:
+        try:
+            pronti, dubbi = cerca_silenti(silenti, canali, {**noti, **{attacca(n): n for n in silenti}}, vietato, dal)
+            visti = gia | salta | {x["id"] for x, _ in da_vedere}
+            da_vedere += [(e, p) for e, p in pronti if e["id"] not in visti and not (p["sezione"] == "live" and anziano(p["artista"] + ", " + p["titolo"]))]
+            riepilogo("Drop News: forse è tornato qualcuno", dubbi)
+            cercati = True
+        except ufficiale.SenzaDati as e:
+            print("::warning::Ricerca dei silenti non riuscita, ci riprova il prossimo lancio:", e)
 
     riepilogo("Da guardare: forse sono brani, ma non sono entrati da soli", a_mano)
 
@@ -295,14 +433,16 @@ def main():
     fermi = {n: ultime[k] for k, n in sorted({**{attacca(n): n for n in silenti}, **seguiti}.items(), key=lambda x: x[1].lower())
              if k in ultime and giorno(ultime[k]) < fine and not any(q.date() >= fine for q in suoi(k))}
 
-    M = leggi("mipiace.json")
     for x in nuovi:
         e = numeri[x["link"][-11:]]
         if e["mi"]:
             M["mi"][e["id"]] = e["mi"]
         M["v"][e["id"]] = e["v"]
 
-    M, ripasso, spariti = aggiorna_numeri(D, M, adesso, letti, bool(nuovi))
+    senza_arretrato = set()
+    M, ripasso, spariti = aggiorna_numeri(D, M, adesso, [] if riserva else letti, bool(nuovi), senza_arretrato)
+    if cercati:
+        M["silenti"], ripasso = oggi, True
     in_altre = [x for x in spariti if x["link"][-11:] in altrove]
     spariti = [x for x in spariti if x not in in_altre]
     for x in spariti + in_altre:
@@ -316,11 +456,16 @@ def main():
     M["mi"] = dict(sorted(M["mi"].items(), key=lambda k: -k[1]))
 
     if not nuovi and not ripasso and not appena_fatti:
+        if riserva and not prova:   # si segna l'ora, così la prossima riserva aspetta; la versione non cambia
+            scrivi("mipiace.json", json.dumps(M))
+            esito("Canali letti dall'accesso ufficiale")
+        if testo("catalogo.json") != catalogo() and not prova:   # contenuti.json cambiato a mano senza versione.py: l'app non lo vedrebbe
+            return esito(f"Catalogo rifatto (v{alza_versione()})")
         return print("Niente di nuovo")
     if prova:
         return print(f"PROVA: {len(nuovi)} pezzi, {len(spariti)} spariti, numeri {'riletti' if ripasso else 'fermi'}, niente scritto")
-    if appena_fatti:
-        scrivi("aggiorna/fatti.json", json.dumps(sorted(set(fatti + appena_fatti) & set(di)), indent=0) + "\n")
+    if appena_fatti or senza_arretrato:
+        scrivi("aggiorna/fatti.json", json.dumps(sorted(set(fatti + appena_fatti) & {c for a in canali for c in a["canali"]} | senza_arretrato), indent=0) + "\n")
     if fermi != silenti:
         scrivi("aggiorna/silenti.json", json.dumps(fermi, ensure_ascii=False, indent=0) + "\n")
     versione = ""

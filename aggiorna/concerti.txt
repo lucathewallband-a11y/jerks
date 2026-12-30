@@ -278,12 +278,6 @@
 2027-03-23|Roma|Palazzo dello Sport||https://www.ticketone.it/artist/massimo-pericolo/
 @Melancholia | https://www.rockol.it/concerto-melancholia-covo-club-bologna-21-gennaio-2027-c-67e7yzl9leq
 2027-01-21|Bologna|Covo Club||
-@Michele Bravi | A:michele-bravi-commedia-musicale-tour-biglietti-date
-2027-01-12|Roma|Teatro Brancaccio||T:michele-bravi-teatri-2026-teatro-brancaccio-21867405
-2027-01-15|Bologna|Teatro EuropAuditorium||T:michele-bravi-teatri-2026-teatro-europauditorium-21859699
-2027-01-17|Pescara|Teatro Massimo||T:michele-bravi-teatri-2026-teatro-massimo-21859519
-2027-01-20|Genova|Teatro Ivo Chiesa||T:michele-bravi-teatri-2026-teatro-della-corte-21867030
-2027-01-22|Padova|Gran Teatro Geox||T:michele-bravi-teatri-2026-gran-teatro-geox-21863681
 @Mille | https://www.mentelocale.it/milano/148591-mille-concerto-mille-superclub.htm
 2027-04-14|Milano|Alcatraz||
 @Mr.Rain | C

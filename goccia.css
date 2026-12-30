@@ -243,45 +243,37 @@ svg.gc-s {
     opacity: 0;
   }
 }
-/* fumetto: scuro, coi tasti e le copertine in fila (Luca, 25 dic 2026: "in stile più netflixiano") */
+/* niente riquadro (Luca, 30 dic 2026: "quell'interfaccia fatta in quadrati"): la pagina si fa buia e restano lui, le parole e le gocce */
+#gc::before {
+  content: "";
+  position: fixed;
+  z-index: -1;
+  inset: 0 0 calc(var(--navh) + var(--sab));
+  background: linear-gradient(to top, #0a0a0b, rgba(10, 10, 11, 0.95) 66%, rgba(10, 10, 11, 0.72));
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.3s;
+}
+#gc.ap::before {
+  opacity: 1;
+}
 #gcf {
   position: fixed;
   left: 12px;
-  bottom: calc(var(--navh) + 28px + var(--sab));
-  width: min(380px, calc(100vw - 24px));
-  max-height: min(max(70vh, 450px), 540px, calc(100dvh - var(--navh) - 60px - var(--sab) - var(--sat)));
+  bottom: calc(var(--navh) + 18px + var(--sab));
+  width: min(400px, calc(100vw - 24px));
+  max-height: min(640px, calc(100dvh - var(--navh) - 34px - var(--sab) - var(--sat)));
   display: flex;
   flex-direction: column;
   gap: 14px;
-  padding: 18px 16px 16px;
-  border-radius: 12px;
-  background: #181818;
+  padding: 10px 8px 0;
   color: #fff;
-  box-shadow:
-    0 0 0 1px rgba(255, 255, 255, 0.13),
-    0 26px 80px 10px rgba(0, 0, 0, 0.85);
-  transform-origin: var(--tx, 44px) calc(100% + 14px);
   animation: gcf 0.3s var(--ease);
 }
 @keyframes gcf {
-  0% {
+  from {
     opacity: 0;
-    transform: scale(0.7);
   }
-  100% {
-    opacity: 1;
-    transform: none;
-  }
-}
-#gcf::after {
-  content: "";
-  position: absolute;
-  left: calc(var(--tx, 44px) - 10px);
-  bottom: -10px;
-  width: 20px;
-  height: 11px;
-  background: #181818;
-  clip-path: polygon(0 0, 100% 0, 50% 100%);
 }
 #gcf > * {
   flex: none;
@@ -292,38 +284,36 @@ svg.gc-s {
   overflow-y: auto;
   margin: 0;
   font-weight: 850;
-  font-size: 21px;
-  line-height: 1.18;
-  letter-spacing: -0.4px;
+  font-size: clamp(24px, 7vw, 29px);
+  line-height: 1.1;
+  letter-spacing: -0.5px;
   text-wrap: pretty;
 }
 #gct.lu {
-  font-size: 15px;
-  font-weight: 600;
-  line-height: 1.4;
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1.32;
   letter-spacing: 0;
   color: #e5e5e5;
 }
+/* uscita sempre in vista (Luca, 30 dic 2026: "devi capire facilmente come spegnerla") */
 #gco {
   align-self: flex-start;
   display: inline-flex;
   align-items: center;
-  gap: 7px;
+  gap: 9px;
   min-height: 44px;
-  margin: -8px 0 -6px -12px;
-  padding: 0 12px;
+  margin: 0 0 4px;
+  padding: 0 18px 0 14px;
   border: 0;
-  border-radius: 4px;
-  background: none;
-  color: #b3b3b3;
-  font-weight: 700;
-  font-size: 14px;
-}
-#gco svg {
-  color: var(--p);
+  border-radius: 22px;
+  background: #fff;
+  color: #0a0a0b;
+  font-weight: 800;
+  font-size: 15px;
 }
 #gco:active {
-  color: #fff;
+  background: #d5d5d5;
 }
 #gcx {
   position: absolute;
@@ -351,12 +341,12 @@ svg.gc-s {
 #gcl {
   display: flex;
   gap: 10px;
-  margin: 0 -16px;
-  padding: 0 16px;
+  margin: 0 -8px;
+  padding: 0 8px;
   overflow-x: auto;
   overscroll-behavior-x: contain;
   scroll-snap-type: x proximity;
-  scroll-padding: 0 16px;
+  scroll-padding: 0 8px;
   scrollbar-width: none;
 }
 #gcl::-webkit-scrollbar {
@@ -379,7 +369,7 @@ svg.gc-s {
   aspect-ratio: 16/9;
   height: auto;
   background: #2a2a2a;
-  border-radius: 4px;
+  border-radius: 18px;
   overflow: hidden;
   transition: transform 0.25s var(--ease);
 }
@@ -417,38 +407,32 @@ svg.gc-s {
 #gcc {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  justify-content: center;
+  gap: 6px 14px;
+  padding: 6px 0 8px;
 }
+/* il disegno sta sulla tela (.gc-liq): qui resta solo il posto dove si tocca */
 #gcc button {
-  flex: 1 1 40%;
-  min-height: 46px;
-  padding: 0 14px;
-  border-radius: 4px;
+  flex: none;
+  width: min(47%, 160px);
+  height: min(92px, 13vh);
+  margin: 0;
+  padding: 0;
   border: 0;
-  background: rgba(109, 109, 110, 0.7);
-  color: #fff;
-  font-weight: 750;
-  font-size: 15px;
-  line-height: 1.15;
-  transition:
-    background 0.2s,
-    transform 0.2s var(--ease);
+  background: none;
+  touch-action: manipulation;
 }
-#gcc button:first-child {
-  background: #fff;
-  color: #0a0a0b;
+#gcc span {
+  opacity: 0;
+  font-size: 12px;
 }
-#gcc button:first-child:nth-last-child(n + 3) {
-  flex-basis: 100%;
-}
-#gcc button:active {
-  transform: scale(0.97);
-}
-/* sotto ai video i tasti stanno in una riga che scorre, così resta posto per le copertine */
+/* sotto ai video le gocce stanno in una riga che scorre, più piccole */
 #gcl:not(:empty) + #gcc {
   flex-wrap: nowrap;
-  margin: 0 -16px;
-  padding: 0 16px;
+  justify-content: flex-start;
+  gap: 16px;
+  margin: 0 -8px;
+  padding: 6px 10px 6px;
   overflow-x: auto;
   overscroll-behavior-x: contain;
   scrollbar-width: none;
@@ -457,22 +441,41 @@ svg.gc-s {
   display: none;
 }
 #gcl:not(:empty) + #gcc button {
-  flex: 1 0 auto;
-  min-height: 44px;
-  padding: 0 15px;
-  font-size: 14.5px;
-  white-space: nowrap;
+  width: 138px;
+  height: 76px;
+}
+.gc-liq {
+  position: absolute;
+  z-index: -1;
+  pointer-events: none;
+}
+/* toccato: finisce di scoppiare mentre arriva la risposta */
+.gc-liq.va {
+  position: fixed;
+  z-index: 60;
+}
+@media (max-height: 620px) {
+  #gcc {
+    gap: 6px 12px;
+  }
+  #gcl:not(:empty) + #gcc button {
+    width: 104px;
+    height: 74px;
+  }
+  #gct {
+    font-size: 21px;
+  }
+  #gct.lu {
+    font-size: 16px;
+  }
+  #gcf {
+    gap: 8px;
+  }
 }
 #gct.lu {
   min-height: 63px;
 }
 @media (hover: hover) {
-  #gcc button:hover {
-    background: rgba(109, 109, 110, 0.45);
-  }
-  #gcc button:first-child:hover {
-    background: rgba(255, 255, 255, 0.78);
-  }
   .gcv:hover .hi {
     transform: scale(1.03);
   }
@@ -488,7 +491,7 @@ svg.gc-s {
   height: 46px;
   padding: 0 14px;
   border: 1px solid rgba(255, 255, 255, 0.28);
-  border-radius: 4px;
+  border-radius: 23px;
   background: #0f0f0f;
   color: #fff;
   font-size: 16px;
@@ -506,8 +509,10 @@ svg.gc-s {
   width: 46px;
   height: 46px;
   border: 0;
-  border-radius: 4px;
-  background: #21e27c;
+  border-radius: 50% 0 50% 50%;
+  rotate: -45deg;
+  scale: 0.86;
+  background: var(--b);
   color: #0a0a0b;
   display: grid;
   place-items: center;
@@ -523,23 +528,94 @@ svg.gc-s {
   bottom: calc(var(--vb, 0px) + 10px);
   max-height: calc(100dvh - var(--vt, 0px) - var(--vb, 0px) - 24px - var(--sat));
 }
-.kb #gc.ap:has(#gcq:focus) #gcf::after,
 .kb #gc.ap:has(#gcq:focus) #gcc {
   display: none;
 }
-/* giro dell'app */
-.gc-luce {
-  position: relative;
-  z-index: 1;
-  outline: 3px solid #21e27c !important;
-  outline-offset: 6px;
-  border-radius: 20px;
-  animation: gcl 1.5s ease-in-out infinite;
+/* la frase che appare dove colpisce la goccia: sta in fila con le sezioni, il posto c'è già da prima */
+.gd {
+  margin: 26px 0 16px;
+  opacity: 0;
 }
-@keyframes gcl {
-  50% {
-    outline-offset: 10px;
-    outline-color: rgba(33, 226, 124, 0.45);
+.gd b {
+  display: block;
+  color: var(--g);
+  font-size: clamp(30px, 8.4vw, 46px);
+  font-weight: 850;
+  font-stretch: 112%;
+  letter-spacing: -0.02em;
+  line-height: 1.02;
+  text-wrap: balance;
+}
+.gd span {
+  display: block;
+  max-width: 34em;
+  margin-top: 9px;
+  color: #fff;
+  font-size: 17px;
+  line-height: 1.38;
+}
+.gd.su {
+  opacity: 1;
+}
+.gd.su b {
+  animation: gd-b 0.62s cubic-bezier(0.2, 1.5, 0.4, 1) backwards;
+  transform-origin: 0 100%;
+}
+.gd.su span {
+  animation: gd-s 0.6s 0.55s var(--ease) backwards;
+}
+@keyframes gd-b {
+  from {
+    transform: translateY(34px) scale(0.8, 1.25);
+    opacity: 0;
+  }
+}
+@keyframes gd-s {
+  from {
+    transform: translateY(12px);
+    opacity: 0;
+  }
+}
+#gdp2 .gd {
+  margin: 14px 16px 10px;
+}
+.gd-tela {
+  position: fixed;
+  z-index: 60;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+/* la goccia tesa: si vede sulla tela, si tocca qui */
+.gd-tesa {
+  position: fixed;
+  z-index: 61;
+  left: 0;
+  top: 0;
+  width: 96px;
+  height: 130px;
+  padding: 0;
+  border: 0;
+  background: none;
+  border-radius: 48px;
+  cursor: pointer;
+  touch-action: pan-y;
+}
+.gd-tesa:focus-visible {
+  outline: 3px solid #fff;
+}
+/* il suo bordo si riempie con le gocce prese */
+#gcb::before {
+  box-shadow: none;
+  background:
+    radial-gradient(circle at 50% 30%, #3a3a40, #1b1b1e 72%) padding-box,
+    conic-gradient(var(--b) var(--pieno, 100%), #4a4a50 0) border-box;
+  border: 2.5px solid transparent;
+}
+@media (prefers-reduced-motion: reduce) {
+  .gd * {
+    animation: none !important;
   }
 }
 @media (min-width: 900px) {
@@ -575,15 +651,23 @@ svg.gc-s {
   right: 0;
   bottom: calc(var(--fl) + var(--w) * var(--su, 0.78));
   display: flex;
-  justify-content: center;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.06em;
   font-weight: 900;
   font-stretch: 125%;
-  font-size: min(calc(104vw / var(--n, 4)), 230px, 30vh);
   line-height: 0.8;
   letter-spacing: -0.04em;
   color: #21e27c;
 }
+.gs-t span {
+  font-size: min(calc(104vw / var(--n, 4)), 230px, 30vh);
+}
+.gs-t[data-r] span {
+  font-size: min(calc(104vw / var(--n, 4)), 150px, 15vh);
+}
 .gs-t i {
+  display: inline-block;
   font-style: normal;
   opacity: 0;
 }
@@ -804,6 +888,90 @@ svg.gc-s {
 }
 .va .gs-f {
   animation: none;
+}
+/* parole una alla volta, occhi a tempo, anello di liquido mentre pensa */
+.gc-pa {
+  display: inline-block;
+  animation: gcpa 0.34s cubic-bezier(0.2, 1.4, 0.4, 1) both;
+}
+@keyframes gcpa {
+  from {
+    opacity: 0;
+    transform: translateY(0.5em) scale(0.8);
+  }
+}
+#gc.voce .gc-o {
+  animation: gcvo 0.26s ease-in-out infinite alternate;
+}
+@keyframes gcvo {
+  from {
+    transform: scale(1.04, 0.72);
+  }
+  to {
+    transform: scale(1, 1.16);
+  }
+}
+#gcb::after {
+  content: "";
+  position: absolute;
+  inset: -5px;
+  border-radius: 50%;
+  opacity: 0;
+  pointer-events: none;
+  background: conic-gradient(transparent 8%, var(--b) 40%, #fff 49%, transparent 51%, transparent 58%, var(--b) 90%, #fff 99%, transparent);
+  -webkit-mask: radial-gradient(closest-side, transparent 88%, #000 90%);
+  mask: radial-gradient(closest-side, transparent 88%, #000 90%);
+  transition: opacity 0.2s;
+}
+#gc.pensa #gcb::after,
+#gc.voce #gcb::after {
+  opacity: 1;
+  animation: gcan 0.8s linear infinite;
+}
+#gc.voce #gcb::after {
+  animation-duration: 1.8s;
+}
+@keyframes gcan {
+  to {
+    transform: rotate(360deg);
+  }
+}
+/* scena di liquido: disegna tutto il canvas, qui sotto resta solo lui quando vola */
+.gs-l {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.liq .gs-b,
+.liq .gs-t,
+.liq .gs-g,
+.liq .gs-p {
+  display: none;
+}
+.liq .gs-m {
+  bottom: var(--fl);
+}
+.liq .gs-f {
+  opacity: 0;
+}
+.liq.va .gs-f,
+.liq.arriva .gs-f {
+  opacity: 1;
+}
+.liq.la .gs-f {
+  opacity: 0;
+}
+.liq .gs-f img {
+  -webkit-mask: linear-gradient(#000 88%, transparent 99%);
+  mask: linear-gradient(#000 88%, transparent 99%);
+}
+.liq .gs-l {
+  transition: opacity 0.4s;
+}
+.liq.va .gs-l,
+.liq.vuoto .gs-l {
+  opacity: 0;
 }
 @media (prefers-reduced-motion: reduce) {
   #gc * {

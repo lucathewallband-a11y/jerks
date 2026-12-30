@@ -40,6 +40,18 @@ jobs:
       - run: python3 -m venv /tmp/py && /tmp/py/bin/pip install -q pillow==12.0.0
       - name: Musica nuova, mi piace e link da condividere
         run: aggiorna/salva.sh "Link da condividere aggiornati" "/tmp/py/bin/python -B aggiorna/aggiorna.py" "/tmp/py/bin/python -B aggiorna/link.py"
+      - name: Video accettati da Proponiti a DRP
+        if: always()
+        run: aggiorna/salva.sh "Proposte accettate" "/tmp/py/bin/python -B aggiorna/proposti.py" "/tmp/py/bin/python -B aggiorna/link.py"
+      - name: Bande nere delle copertine
+        if: always()
+        run: aggiorna/salva.sh "Copertine senza bande nere" "/tmp/py/bin/python -B aggiorna/nere.py"
+      - name: Curiosity
+        if: always()
+        run: aggiorna/salva.sh "Curiosity aggiornata" "/tmp/py/bin/python -B aggiorna/curiosity.py"
       - name: Concerti
         if: always()   # uno sbaglio nella musica non deve fermare i concerti, e viceversa
         run: aggiorna/salva.sh "Concerti aggiornati" "python3 -B aggiorna/concerti.py"
+      - name: Va tutto?
+        if: always()
+        run: python3 -B aggiorna/controllo.py

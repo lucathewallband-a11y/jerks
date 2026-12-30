@@ -6,7 +6,7 @@ import json, os, re, sys
 
 from comune import CODICE, alza_versione, attacca, esclusi, esito, leggi, norm, scrivi, scrivi_contenuti, testo
 
-ALTROVE = ("registi.json", "nuove.json", "oro.json", "indietano.json", "under30.json", "magazine.json")
+ALTROVE = ("registi.json", "oro.json", "indietano.json", "under25.json", "magazine.json")
 
 
 def togli(link):

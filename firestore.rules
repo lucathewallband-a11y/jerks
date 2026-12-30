@@ -6,6 +6,47 @@ service cloud.firestore {
     function mio(uid) { return dentro() && request.auth.uid == uid; }
     function nome(n) { return n is string && n.size() >= 2 && n.size() <= 20; }
 
+    // Due nickname sono lo stesso nome se cambiano solo maiuscole, accenti, spazi, punti, trattini o segni invisibili.
+    // La stessa regola sta in account.js (nomeK) e in aggiorna/avvisi.py (nome_k): cambiarle insieme.
+    function chiaveNome(n) {
+      return 'n:' + n.lower().replace('[\\s\\p{Z}\\p{Cc}\\p{Cf}\\p{M}._/-]', '')
+        .replace('[àáâãäåăąāÀÁÂÃÄÅĂĄĀ]', 'a')
+        .replace('[çćčÇĆČ]', 'c')
+        .replace('[đďĐĎ]', 'd')
+        .replace('[èéêëęěēėÈÉÊËĘĚĒĖ]', 'e')
+        .replace('[ğĞ]', 'g')
+        .replace('[ìíîïīıÌÍÎÏĪİ]', 'i')
+        .replace('[łŁ]', 'l')
+        .replace('[ñńňÑŃŇ]', 'n')
+        .replace('[òóôõöøőōÒÓÔÕÖØŐŌ]', 'o')
+        .replace('[řŘ]', 'r')
+        .replace('[šśşșŠŚŞȘ]', 's')
+        .replace('[ťțţŤȚŢ]', 't')
+        .replace('[ùúûüůűūÙÚÛÜŮŰŪ]', 'u')
+        .replace('[ýÿÝŸ]', 'y')
+        .replace('[žźżŽŹŻ]', 'z');
+    }
+
+    // Schizzo, il guardiano: chi è fermo non può scrivere niente che vedano gli altri. n 1 = fermo per 24 ore da t, 2 = account eliminato.
+    function libero() {
+      let p = /databases/$(database)/documents/schizzo/$(request.auth.uid);
+      return !exists(p) || get(p).data.n == 1 && request.time >= get(p).data.t + duration.value(24, 'h');
+    }
+    // Se lo scrive da sola l'app quando trova una frase vietata. Prima volta (o dopo 48 ore) n = 1; di nuovo entro 48 ore, n = 2 e non cambia più.
+    // Lo legge il proprietario; lo vede tutto e lo toglie solo l'account di DRP. I dati di chi è eliminato li cancella aggiorna/schizzo.py.
+    match /schizzo/{uid} {
+      function capo() { return mio('sOysWpSYUITi2WzErwbY1SjX8lC3'); }
+      function rigaOk(d) {
+        return d.keys().hasOnly(['n', 't', 'x']) && d.t == request.time && d.x is string && d.x.size() >= 1 && d.x.size() <= 365;
+      }
+      allow get: if mio(uid) || capo();
+      allow list, delete: if capo();
+      allow create: if mio(uid) && rigaOk(request.resource.data) && request.resource.data.n == 1;
+      allow update: if mio(uid) && rigaOk(request.resource.data) && resource.data.n == 1
+        && request.time >= resource.data.t + duration.value(24, 'h')
+        && request.resource.data.n == (request.time < resource.data.t + duration.value(48, 'h') ? 2 : 1);
+    }
+
     // Preferiti e selezioni di tutte le settimane (dr): li legge e li scrive solo il proprietario.
     match /users/{uid} {
       allow read, delete: if mio(uid);
@@ -30,14 +71,39 @@ service cloud.firestore {
         && (!('dr' in d) || (d.dr is list && d.dr.size() <= 100));
     }
     match /profiles/{uid} {
+      // un nickname nuovo passa solo se, con la stessa scrittura, è prenotato per chi lo mette (raccolta "nomi")
+      function nomeMio() {
+        return getAfter(/databases/$(database)/documents/nomi/$(chiaveNome(request.resource.data.n))).data.u == uid;
+      }
       allow read: if dentro();
       allow delete: if mio(uid);
-      allow create: if mio(uid) && profiloOk(request.resource.data) && !('v' in request.resource.data);
+      allow create: if mio(uid) && profiloOk(request.resource.data) && !('v' in request.resource.data) && nomeMio() && libero();
       allow update: if (mio(uid) && profiloOk(request.resource.data)
+            && (request.resource.data.n == resource.data.n || nomeMio())
+            && (request.resource.data.n == resource.data.n && request.resource.data.get('m', '') == resource.data.get('m', '') || libero())
             && request.resource.data.get('v', 0) == resource.data.get('v', 0))
         || (dentro() && request.auth.uid != uid
             && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['v'])
             && request.resource.data.v == resource.data.get('v', 0) + 1);
+    }
+
+    // Nickname unici (Luca, 30 dic 2026): una riga per nome, id = chiaveNome(nickname), u = di chi è. Si prenota solo il nome che si ha
+    // nel profilo, quindi uno a testa. Se chi l'aveva ha cambiato nome o non c'è più, il nome torna libero.
+    match /nomi/{id} {
+      function lUsa(u) {
+        let p = /databases/$(database)/documents/profiles/$(u);
+        return exists(p) && chiaveNome(get(p).data.n) == id;
+      }
+      function prenota(d) {
+        return mio(d.u) && d.keys().hasOnly(['u', 't']) && d.t == request.time
+          && id.matches('n:[a-z\\P{L}]+') // solo lettere latine: niente nomi copiati con lettere di altri alfabeti
+          && chiaveNome(getAfter(/databases/$(database)/documents/profiles/$(request.auth.uid)).data.n) == id;
+      }
+      allow get: if dentro();
+      allow create: if prenota(request.resource.data);
+      allow update: if prenota(request.resource.data) && (mio(resource.data.u) || !lUsa(resource.data.u));
+      allow delete: if mio(resource.data.u) && (!existsAfter(/databases/$(database)/documents/profiles/$(request.auth.uid))
+        || chiaveNome(getAfter(/databases/$(database)/documents/profiles/$(request.auth.uid)).data.n) != id);
     }
 
     // Classifica: ognuno il suo punteggio, al massimo un canale ogni 3 secondi.
@@ -87,6 +153,56 @@ service cloud.firestore {
         && toglie(resource.data, request.resource.data, 0) && toglie(resource.data, request.resource.data, 1) && toglie(resource.data, request.resource.data, 2);
     }
 
+    // Carte Curiosity: stesse regole di gold, raccolta a parte (le due carte sono staccate).
+    match /curio/{id} {
+      function inizio(w) { return timestamp.date(int(w[0:4]), int(w[5:7]), int(w[8:10])); }
+      function mette(p, n, i) {
+        return n.v.size() <= i || n.q[n.v[i]] == (n.v[i] in p.get('q', {}) ? p.q[n.v[i]] : request.time);
+      }
+      function toglie(p, n, i) {
+        return p.v.size() <= i || p.v[i] in n.v 
+          || p.v[i] in p.get('q', {}) && request.time < p.q[p.v[i]] + duration.value(21, 'm');
+      }
+      function rigaOk(n) {
+        return n.keys().hasOnly(['u', 'w', 'v', 'q', 't'])
+          && n.u == request.auth.uid
+          && n.w is string && n.w.matches('20[0-9]{2}-[0-9]{2}-[0-9]{2}')
+          && id == n.w + '_' + request.auth.uid
+          && n.v is list && n.v.size() <= 3
+          && n.q is map && n.q.keys().hasOnly(n.v) && n.q.keys().hasAll(n.v) && n.q.size() == n.v.size()
+          && n.t == request.time
+          && inizio(n.w).dayOfWeek() == 5
+          && request.time >= inizio(n.w) - duration.value(14, 'h')
+          && request.time < inizio(n.w) + duration.value(7, 'd');
+      }
+      allow read: if dentro();
+      allow create: if dentro() && rigaOk(request.resource.data)
+        && mette({'q': {}}, request.resource.data, 0) && mette({'q': {}}, request.resource.data, 1) && mette({'q': {}}, request.resource.data, 2);
+      allow update: if dentro() && rigaOk(request.resource.data)
+        && mette(resource.data, request.resource.data, 0) && mette(resource.data, request.resource.data, 1) && mette(resource.data, request.resource.data, 2)
+        && toglie(resource.data, request.resource.data, 0) && toglie(resource.data, request.resource.data, 1) && toglie(resource.data, request.resource.data, 2);
+    }
+
+    // Carte donate: solo l'account di DRP, solo a chi è tra i suoi amici. id = chi riceve + "_" + video. Le vede chi ha fatto l'accesso
+    // (sono nell'album pubblico); le toglie l'account di DRP o chi le ha ricevute. Contano in Gold Top come quelle vinte.
+    match /doni/{id} {
+      function capo() { return mio('sOysWpSYUITi2WzErwbY1SjX8lC3'); }
+      function riga(a, b) { return /databases/$(database)/documents/follow/$(a + '_' + b); }
+      function amico(o) {
+        let c = request.auth.uid;
+        return exists(riga(c, o)) && (get(riga(c, o)).data.s == 1 || exists(riga(o, c)))
+          || exists(riga(o, c)) && get(riga(o, c)).data.s == 1;
+      }
+      allow read: if dentro();
+      allow delete: if capo() || mio(resource.data.u);
+      allow create, update: if capo()
+        && request.resource.data.keys().hasOnly(['u', 'a', 'i', 't']) && request.resource.data.t == request.time
+        && request.resource.data.u is string && request.resource.data.u != request.auth.uid && amico(request.resource.data.u)
+        && request.resource.data.i is string && request.resource.data.i.matches('((tt|dm):)?[A-Za-z0-9_-]{5,25}')
+        && id == request.resource.data.u + '_' + request.resource.data.i
+        && request.resource.data.a is string && request.resource.data.a.size() >= 1 && request.resource.data.a.size() <= 60;
+    }
+
     // Cassetta dei suggerimenti: chi è entrato propone un artista, al massimo tre al giorno (il giorno e il numero stanno
     // nell'id: utente_AAAA-MM-GG_1..3). Le legge e le toglie solo l'account di DRP; ognuno può vedere solo le sue.
     match /proposte/{id} {
@@ -99,7 +215,7 @@ service cloud.firestore {
       }
       allow get: if capo() || sua();
       allow list, delete: if capo();
-      allow create: if sua() && oggi()
+      allow create: if sua() && oggi() && libero()
         && request.resource.data.keys().hasOnly(['u', 'a', 't'])
         && request.resource.data.u == request.auth.uid && request.resource.data.t == request.time
         && request.resource.data.a is string && request.resource.data.a.size() >= 2 && request.resource.data.a.size() <= 60;
@@ -128,14 +244,47 @@ service cloud.firestore {
       }
       allow get: if capo() || sua() || resource.data.s == 1;
       allow list: if capo() || resource.data.s == 1 || (dentro() && resource.data.u == request.auth.uid);
-      allow create: if sua() && oggi() && artOk(request.resource.data);
+      allow create: if sua() && oggi() && libero() && artOk(request.resource.data);
       allow update: if capo() && resource.data.s == 0 && request.resource.data.s == 1
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['s']);
       allow delete: if capo() || sua();
     }
 
+    // Proponiti a DRP: chi fa musica manda il link del suo video, al massimo tre al giorno (id: utente_AAAA-MM-GG_1..3).
+    // Nasce da guardare (s = 0) e solo l'account di DRP decide: 1 = sì, 2 = no. Ognuno vede solo le sue.
+    match /candidati/{id} {
+      function capo() { return mio('sOysWpSYUITi2WzErwbY1SjX8lC3'); }
+      function sua() { return dentro() && id.matches(request.auth.uid + '_20[0-9]{2}-[0-9]{2}-[0-9]{2}_[1-3]'); }
+      function oggi() {
+        let g = id.split('_')[id.split('_').size() - 2];
+        let d = timestamp.date(int(g[0:4]), int(g[5:7]), int(g[8:10]));
+        return request.time >= d - duration.value(1, 'h') && request.time < d + duration.value(25, 'h');
+      }
+      allow read: if capo() || (dentro() && resource.data.u == request.auth.uid);
+      allow create: if sua() && oggi() && libero()
+        && request.resource.data.keys().hasOnly(['u', 'v', 'a', 'b', 's', 't'])
+        && request.resource.data.u == request.auth.uid && request.resource.data.t == request.time && request.resource.data.s == 0
+        && request.resource.data.v is string && request.resource.data.v.matches('[A-Za-z0-9_-]{11}')
+        && request.resource.data.a is string && request.resource.data.a.size() >= 2 && request.resource.data.a.size() <= 60
+        && request.resource.data.b is string && request.resource.data.b.size() >= 1 && request.resource.data.b.size() <= 80;
+      allow update: if capo() && request.resource.data.s in [1, 2]
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['s']);
+      allow delete: if capo();
+    }
+    // I video accettati, senza niente di chi li ha mandati: li legge chiunque (li prende aggiorna/proposti.py), li scrive solo l'account di DRP.
+    match /accettati/{v} {
+      function capo() { return mio('sOysWpSYUITi2WzErwbY1SjX8lC3'); }
+      allow read: if true;
+      allow delete: if capo();
+      allow create, update: if capo() && v.matches('[A-Za-z0-9_-]{11}')
+        && request.resource.data.keys().hasOnly(['a', 'b', 'g', 't']) && request.resource.data.t == request.time
+        && request.resource.data.a is string && request.resource.data.a.size() >= 2 && request.resource.data.a.size() <= 60
+        && request.resource.data.b is string && request.resource.data.b.size() >= 1 && request.resource.data.b.size() <= 80
+        && request.resource.data.g in ['Pop', 'Rap', 'Indie', 'Rock', 'Pop-Punk', 'Cantautori', 'Dance', 'Indietano'];
+    }
+
     // Seguirsi: una riga per coppia, id = chi segue + "_" + chi è seguito. Nasce come richiesta (s = 0) e solo chi è seguito
-    // può accettarla (s = 1). La leggono e la tolgono soltanto i due interessati. Chi è bloccato non può chiedere.
+    // può accettarla (s = 1); solo con l'account di DRP l'amicizia nasce già accettata, perché chi si iscrive diventa amico di Luca. La leggono e la tolgono soltanto i due interessati. Chi è bloccato non può chiedere.
     match /follow/{id} {
       function io() { return request.auth.uid; }
       function dei2(d) { return d.f == io() || d.o == io(); }
@@ -145,7 +294,8 @@ service cloud.firestore {
         && request.resource.data.f == io()
         && request.resource.data.o is string && request.resource.data.o != io()
         && id == io() + '_' + request.resource.data.o
-        && request.resource.data.s == 0 && request.resource.data.t == request.time
+        && (request.resource.data.s == 0 || request.resource.data.s == 1 && request.resource.data.o == 'sOysWpSYUITi2WzErwbY1SjX8lC3')
+        && request.resource.data.t == request.time
         && exists(/databases/$(database)/documents/profiles/$(request.resource.data.o))
         && !exists(/databases/$(database)/documents/blocchi/$(request.resource.data.o + '_' + io()))
         && !exists(/databases/$(database)/documents/blocchi/$(io() + '_' + request.resource.data.o));
@@ -179,6 +329,118 @@ service cloud.firestore {
       allow create, update: if mio(uid) && memoriaOk(request.resource.data);
     }
 
+    // "I vostri concerti": quello che chi ha un account sceglie di mostrare dal Diary, una riga per concerto (id: utente_giorno_artista).
+    // Senza voti (v) è solo "ci vado" o "c'ero" e il nickname non si può mettere. Con i voti è una recensione: nickname vero e concerto già passato.
+    // La legge chi ha fatto l'accesso; la toglie chi l'ha scritta o l'account di DRP.
+    match /vostri/{id} {
+      function capo() { return mio('sOysWpSYUITi2WzErwbY1SjX8lC3'); }
+      function corto(d, k, a) { return !(k in d) || (d[k] is string && d[k].size() <= a); }
+      function voto(x) { return x is int && x >= 1 && x <= 5; }
+      function recensione(d) {
+        return d.v is list && d.v.size() == 3 && voto(d.v[0]) && voto(d.v[1]) && voto(d.v[2])
+          && corto(d, 'r', 365)
+          && nome(d.n) && d.n == get(/databases/$(database)/documents/profiles/$(request.auth.uid)).data.n
+          && timestamp.date(int(d.g[0:4]), int(d.g[5:7]), int(d.g[8:10])) <= request.time + duration.value(14, 'h');
+      }
+      function vostroOk(d) {
+        return d.keys().hasOnly(['u', 'n', 'a', 's', 'g', 'c', 'l', 'r', 'v', 't']) && d.keys().hasAll(['u', 'a', 's', 'g', 't'])
+          && mio(d.u) && id == d.u + '_' + d.g + '_' + d.s
+          && d.g is string && d.g.matches('(19|20)[0-9]{2}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])')
+          && d.s is string && d.s.matches('[a-z0-9-]{1,24}')
+          && d.a is string && d.a.size() >= 1 && d.a.size() <= 60 && corto(d, 'c', 40) && corto(d, 'l', 60)
+          && ('v' in d ? recensione(d) : !('n' in d) && !('r' in d));
+      }
+      allow get: if dentro();
+      allow list: if dentro() && request.query.limit <= 300;
+      allow create: if vostroOk(request.resource.data) && libero() && request.resource.data.t == request.time;
+      allow update: if vostroOk(request.resource.data) && libero() && request.resource.data.t in [resource.data.t, request.time];
+      allow delete: if capo() || mio(resource.data.u);
+    }
+
+    // Commenti: una riga per commento. k = sotto a cosa sta (v:VIDEO, m:ARTICOLO, c:RECENSIONE di "I vostri concerti"), x = testo, r = il commento
+    // a cui risponde, a = a chi è diretto (chi viene risposto, o chi ha scritto la recensione o l'articolo). L'id comincia col tempo al
+    // contrario, così i primi letti sono i più nuovi. Niente link, niente modifiche. Li legge chi ha fatto l'accesso; li toglie chi li ha scritti o l'account di DRP.
+    match /commenti/{id} {
+      function capo() { return mio('sOysWpSYUITi2WzErwbY1SjX8lC3'); }
+      function commentoOk(d) {
+        return d.keys().hasOnly(['u', 'k', 'x', 't', 'r', 'a']) && d.keys().hasAll(['u', 'k', 'x', 't'])
+          && mio(d.u) && d.t == request.time
+          && id.matches('[0-9]{13}-[a-z0-9]{8}')
+          && math.abs(9999999999999 - int(id[0:13]) - request.time.toMillis()) < 86400000
+          && d.x is string && d.x.size() <= 300 && d.x.matches('(?s).*[^\\s].*') && !d.x.matches('(?is).*(https?:|www[.]).*')
+          && d.k is string && d.k.size() <= 90;
+      }
+      // a chi arriva: a se stessi niente, a chi ti ha bloccato non si scrive
+      function diretto(d, chi) {
+        return chi == d.u ? !('a' in d)
+          : d.a == chi && !exists(/databases/$(database)/documents/blocchi/$(chi + '_' + d.u));
+      }
+      function risposta(d) {
+        let p = get(/databases/$(database)/documents/commenti/$(d.r)).data;
+        return p.k == d.k && diretto(d, p.u);
+      }
+      function recensione(d) {
+        let p = get(/databases/$(database)/documents/vostri/$(d.k[2:])).data;
+        return 'v' in p && diretto(d, p.u);
+      }
+      function articolo(d) {
+        let p = get(/databases/$(database)/documents/articoli/$(d.k[4:])).data;
+        return p.s == 1 && diretto(d, p.u);
+      }
+      function posto(d) {
+        return 'r' in d ? d.r is string && d.r.matches('[0-9]{13}-[a-z0-9]{8}') && risposta(d)
+          : d.k.matches('c:[A-Za-z0-9_-]+') ? recensione(d)
+          : d.k.matches('m:u-[A-Za-z0-9_-]+') ? articolo(d)
+          : d.k.matches('v:((tt|dm):)?[A-Za-z0-9_-]{5,25}|m:[a-z0-9-]{1,60}') && !('a' in d);
+      }
+      allow get: if dentro();
+      allow list: if dentro() && request.query.limit <= 300;
+      allow create: if commentoOk(request.resource.data) && libero() && posto(request.resource.data)
+        && exists(/databases/$(database)/documents/profiles/$(request.auth.uid))
+        && getAfter(/databases/$(database)/documents/ritmo/$(request.auth.uid)).data.c == id
+        && getAfter(/databases/$(database)/documents/ritmo/$(request.auth.uid)).data.t == request.time;
+      allow delete: if capo() || mio(resource.data.u);
+      // h = quanti cuori: cambia di uno, e solo insieme al cuore di chi lo mette o lo toglie
+      function cuore() { return /databases/$(database)/documents/cuori/$(id + '_' + request.auth.uid); }
+      allow update: if dentro() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['h'])
+        && (request.resource.data.h == resource.data.get('h', 0) + 1 ? !exists(cuore()) && existsAfter(cuore())
+          : request.resource.data.h == resource.data.get('h', 0) - 1 && exists(cuore()) && !existsAfter(cuore()));
+    }
+
+    // Cuori ai commenti: uno a testa, id = COMMENTO_UTENTE. Ognuno legge solo i suoi; gli altri vedono solo il numero, h dentro al commento.
+    match /cuori/{id} {
+      function commento(c) { return /databases/$(database)/documents/commenti/$(c); }
+      allow read: if dentro() && resource.data.u == request.auth.uid;
+      allow create: if mio(request.resource.data.u)
+        && request.resource.data.keys().hasOnly(['u', 'c', 'k', 't']) && request.resource.data.t == request.time
+        && request.resource.data.c is string && request.resource.data.c.matches('[0-9]{13}-[a-z0-9]{8}')
+        && id == request.resource.data.c + '_' + request.auth.uid
+        && exists(/databases/$(database)/documents/profiles/$(request.auth.uid))
+        && request.resource.data.k == get(commento(request.resource.data.c)).data.k
+        && !exists(/databases/$(database)/documents/blocchi/$(get(commento(request.resource.data.c)).data.u + '_' + request.auth.uid))
+        && getAfter(commento(request.resource.data.c)).data.h == get(commento(request.resource.data.c)).data.get('h', 0) + 1;
+      // si toglie insieme al numero; se il commento non c'è più, si toglie e basta
+      allow delete: if mio(resource.data.u) && (!exists(commento(resource.data.c))
+        || getAfter(commento(resource.data.c)).data.h == get(commento(resource.data.c)).data.get('h', 0) - 1);
+    }
+
+    // Freno dei commenti: si scrive insieme a ogni commento (c = il suo id). Uno ogni 5 secondi, al massimo 100 al giorno
+    // (i = da quando si conta, q = quanti). l = l'ultima volta che uno ha guardato le risposte ricevute.
+    match /ritmo/{uid} {
+      function scrive(p, n) {
+        return n.keys().hasOnly(['t', 'i', 'q', 'c', 'l']) && n.t == request.time && n.c is string && n.c.size() <= 30
+          && n.get('l', null) == p.get('l', null)
+          && (!('t' in p) || request.time > p.t + duration.value(5, 's'))
+          && ('i' in p && request.time < p.i + duration.value(1, 'd')
+            ? n.i == p.i && n.q == p.q + 1 && n.q <= 100
+            : n.i == request.time && n.q == 1);
+      }
+      function guarda(p, n) { return n.l == request.time && n.diff(p).affectedKeys().hasOnly(['l']); }
+      allow get: if mio(uid);
+      allow create: if mio(uid) && (scrive({}, request.resource.data) || guarda({}, request.resource.data));
+      allow update: if mio(uid) && (scrive(resource.data, request.resource.data) || guarda(resource.data, request.resource.data));
+    }
+
     // Avvisi personali: tipi accesi (u uscite, a amici, c concerti), città e telefoni. Li vede e li cambia solo il proprietario.
     // Li legge anche aggiorna/avvisi.py, che non passa da queste regole. "stato/avvisi" (la chiave segreta) resta vietato a tutti.
     match /avvisi/{uid} {
@@ -194,8 +456,9 @@ service cloud.firestore {
       allow get: if true;
     }
 
-    // Segnalazioni: si mandano, non si leggono dall'app.
+    // Segnalazioni: le manda chi ha fatto l'accesso, le legge e le chiude solo l'account di DRP. Quelle dei commenti hanno u = "k:" + id.
     match /reports/{id} {
+      allow read, delete: if mio('sOysWpSYUITi2WzErwbY1SjX8lC3');
       allow create: if dentro()
         && request.resource.data.keys().hasOnly(['u', 'by', 't'])
         && request.resource.data.u is string && request.resource.data.u.size() <= 64

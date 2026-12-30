@@ -1,11 +1,12 @@
 # Avvisi personali: due volte al giorno dice a chi li ha accesi cosa c'è di nuovo. Al massimo un avviso per giro, tutto insieme.
 # Lo lancia GitHub (.github/workflows/avvisi.yml). A mano: python3 aggiorna/avvisi.py [--prova = un avviso di prova al solo account di DRP]
-#   --segui = giro veloce, il più spesso possibile: solo "vuole seguirti" e "ti ha accettato", a chi ha acceso gli avvisi sugli amici (a)
+#   --segui = giro veloce, il più spesso possibile: "vuole seguirti", "ti ha accettato" e le risposte ai commenti, a chi ha acceso gli avvisi sugli amici (a)
+#   --nomi = solo nickname unici: prenota in "nomi" quelli che ci sono già e conta i doppioni. Non manda niente, si può rifare quando si vuole
 #   u = uscito un pezzo di un suo artista preferito, c = data nuova di un suo artista nella sua città, a = un amico che segue ha droppato
 # Nessuna chiave nel repo: GitHub si fa riconoscere da Google (Workload Identity Federation) e la chiave degli avvisi,
 # creata da sola al primo giro, sta in Firestore in "stato/avvisi", che dall'app non si può leggere.
 # Il registro su GitHub è pubblico: qui si stampano SOLO numeri, mai nomi, codici utente o indirizzi.
-import base64, datetime, hashlib, json, os, re, struct, sys, time, urllib.error, urllib.parse, urllib.request
+import base64, datetime, hashlib, http.client, json, os, re, struct, sys, time, unicodedata, urllib.error, urllib.parse, urllib.request
 from cryptography.hazmat.primitives import hashes, serialization
 from cryptography.hazmat.primitives.asymmetric import ec, utils
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
@@ -20,7 +21,7 @@ RADICE = f"projects/{PROGETTO}/databases/(default)/documents"
 CONTATTO = "mailto:drp.italia.app@gmail.com"
 CAPO = "sOysWpSYUITi2WzErwbY1SjX8lC3"
 # Solo i veri servizi di avvisi dei browser: l'indirizzo lo scrive il telefono dell'utente, qui non ci si fida.
-SERVIZI = re.compile(r"^https://(fcm\.googleapis\.com|[\w.-]+\.push\.apple\.com|updates\.push\.services\.mozilla\.com|[\w.-]+\.notify\.windows\.com)/[^\s]+$")
+SERVIZI = re.compile(r"^https://(fcm\.googleapis\.com|jmt\d+\.google\.com|[\w.-]+\.push\.apple\.com|updates\.push\.services\.mozilla\.com|[\w.-]+\.notify\.windows\.com)/[^\s]+$")
 DALLE, ALLE = 9, 21
 RITARDO = 0 if EMULATORE else 120   # le richieste freschissime si lasciano al servizio immediato
 ATTESE = 2000   # richieste ancora senza risposta tenute d'occhio
@@ -33,11 +34,21 @@ deb64 = lambda s: base64.urlsafe_b64decode(s + "=" * (-len(s) % 4))
 
 
 # ---------- Google ----------
-def chiedi(u, corpo=None, metodo=None, testata=None):
+def chiedi(u, corpo=None, metodo=None, testata=None, prove=3):
+    """Se Google o la rete inciampano si riprova: chiedere o scrivere due volte la stessa cosa non cambia niente."""
     r = urllib.request.Request(u, data=None if corpo is None else json.dumps(corpo).encode(), method=metodo,
                                headers={"Content-Type": "application/json", **(testata or {})})
-    with urllib.request.urlopen(r, timeout=30) as x:
-        return json.loads(x.read() or b"{}")
+    for k in range(1, prove + 1):
+        try:
+            with urllib.request.urlopen(r, timeout=30) as x:
+                return json.loads(x.read() or b"{}")
+        except urllib.error.HTTPError as e:
+            if e.code < 500 or k == prove:
+                raise
+        except (OSError, http.client.HTTPException) as e:
+            if k == prove:
+                raise OSError(type(e).__name__) from None
+        time.sleep(4 * k)
 
 
 def entra():
@@ -61,7 +72,7 @@ def subito(**corpo):
     try:
         g = os.environ.get("AVVISI_GETTONE") or chiedi(os.environ["ACTIONS_ID_TOKEN_REQUEST_URL"] + "&audience=drp-subito", testata={
             "Authorization": "Bearer " + os.environ["ACTIONS_ID_TOKEN_REQUEST_TOKEN"]})["value"]
-        return chiedi(casa + "/bot", corpo, testata={"Authorization": "Bearer " + g, "User-Agent": "drp-avvisi"})
+        return chiedi(casa + "/bot", corpo, testata={"Authorization": "Bearer " + g, "User-Agent": "drp-avvisi"}, prove=1)
     except (OSError, ValueError) as e:
         print("::warning::Il servizio immediato non risponde:", getattr(e, "code", type(e).__name__))
 
@@ -149,6 +160,37 @@ class Dati:
         self.letture += max(1, len(L))
         return [(i, x["f"], x["o"], x["s"], x["t"]) for i, x in L]
 
+    def risposte(self, dopo):
+        """[(id, chi scrive, a chi o None, testo, a quale commento o None, sotto a cosa)] dei commenti nuovi che riguardano qualcuno, più il momento dell'ultimo letto. Le risposte freschissime si lasciano al servizio immediato."""
+        prima = (datetime.datetime.now(datetime.timezone.utc) - datetime.timedelta(seconds=RITARDO)).strftime("%Y-%m-%dT%H:%M:%SZ")
+        filtro = lambda op, v: {"fieldFilter": {"field": {"fieldPath": "t"}, "op": op, "value": {"timestampValue": v}}}
+        r = chiedi(BASE + ":runQuery", {"structuredQuery": {
+            "from": [{"collectionId": "commenti"}], "orderBy": [{"field": {"fieldPath": "t"}}], "limit": ATTESE,
+            "where": {"compositeFilter": {"op": "AND", "filters": [filtro("GREATER_THAN", dopo), filtro("LESS_THAN_OR_EQUAL", prima)]}}}}, testata=self.t)
+        L = [(x["document"]["name"].rsplit("/", 1)[1], da({"mapValue": x["document"]})) for x in r if "document" in x]
+        self.letture += max(1, len(L))
+        return [(i, x["u"], x.get("a"), x["x"], x.get("r"), x["k"]) for i, x in L if x.get("r") or x.get("a")], L[-1][1]["t"] if L else dopo
+
+    def sopra(self, nuove):
+        """{id: chi ha scritto più su nella stessa conversazione}, senza chi risponde, chi è già avvisato come diretto e chi l'ha bloccato. Al massimo 8 gradini e 5 persone, come subito.js."""
+        noti, passo = {}, {x[0]: x[4] for x in nuove if x[4]}
+        catena = {x[0]: [] for x in nuove}
+        for _ in range(8):
+            noti.update(self.molti(["commenti/" + r for r in passo.values() if "commenti/" + r not in noti], ["u", "r"]))
+            dopo = {}
+            for i, r in passo.items():
+                p = noti.get("commenti/" + r)
+                if p:
+                    catena[i].append(p["u"])
+                    if p.get("r"):
+                        dopo[i] = p["r"]
+            passo = dopo
+            if not passo:
+                break
+        o = {i: [z for z in dict.fromkeys(catena[i]) if z not in (u, a)][:5] for i, u, a, *_ in nuove}
+        blocchi = self.molti([f"blocchi/{z}_{u}" for i, u, *_ in nuove for z in o[i]], ["b"])
+        return {i: [z for z in o[i] if not blocchi.get(f"blocchi/{z}_{u}")] for i, u, *_ in nuove}
+
     def in_attesa(self):
         """Quante richieste aspettano risposta. Contarle costa una lettura ogni mille."""
         r = chiedi(BASE + ":runAggregationQuery", {"structuredAggregationQuery": {"aggregations": [{"alias": "n", "count": {}}], "structuredQuery": {
@@ -201,13 +243,14 @@ apri = urllib.request.build_opener(SenzaGiri).open
 class Postino:
     def __init__(self, privata, ttl):
         self.k = serialization.load_der_private_key(deb64(privata), None)
-        self.pub, self.ttl, self.gettoni = b64(punto(self.k.public_key())), ttl, {}
+        self.pub, self.ttl, self.gettoni, self.guai = b64(punto(self.k.public_key())), ttl, {}, []
 
     def manda(self, d, messaggio):
         """'ok', 'via' se quel telefono non c'è più, 'ko' se si può riprovare."""
         try:
-            if not SERVIZI.match(d["e"]):
-                return "via"
+            if not SERVIZI.match(d["e"]):   # sconosciuto: non si manda, ma il telefono resta e il nome del servizio va nel registro
+                self.guai.append("sconosciuto " + str(urllib.parse.urlsplit(d["e"]).hostname))
+                return "ko"
             corpo = cifra(json.dumps(messaggio, ensure_ascii=False).encode(), deb64(d["p"]), deb64(d["a"]))
         except (KeyError, TypeError, ValueError):
             return "via"
@@ -220,6 +263,7 @@ class Postino:
             with apri(r, timeout=20):
                 return "ok"
         except urllib.error.HTTPError as e:
+            self.guai.append(f"{e.code} {urllib.parse.urlsplit(o).hostname}")
             return "via" if e.code in (404, 410) else "ko"
         except OSError:
             return "ko"
@@ -335,7 +379,88 @@ def segui(db, posta, adesso):
     print(f"Richieste: {len(eventi)} novità, {len(per)} avvisati, {esiti.count('ok')} consegnati, {esiti.count('ko')} falliti, {esiti.count('via')} telefoni tolti, {db.letture} letture")
 
 
+def replica(L, nome):
+    """L = [(chi scrive, testo, cosa ha fatto, id del commento)] per una persona, dal più vecchio -> un avviso solo. Toccandolo si apre il commento, o il Diary se sono più d'uno."""
+    if len(L) == 1:
+        u, testo, fatto, i = L[0]
+        return {"t": f"{nome(u)[:40]} {fatto}", "b": " ".join(testo.split())[:200], "u": "#c-" + i}
+    return {"t": f"{len(L)} commenti per te", "b": elenco([nome(x[0]) for x in L])[:240], "u": "#diary/commenti"}
+
+
+def rispondi(db, posta, adesso):
+    """Risposte ai commenti che il servizio immediato non ha già detto (notte, o servizio fermo). Senza novità costa due letture."""
+    vecchio = db.uno("stato/commenti")
+    if not vecchio:   # la prima volta si prende solo nota
+        db.scrivi("stato/commenti", {"t": adesso.astimezone(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")})
+        return print("Risposte: primo giro")
+    prima = db.letture
+    nuove, fin = db.risposte(vecchio["t"])
+    if fin == vecchio["t"]:
+        return print("Risposte: niente di nuovo")
+    sigla = lambda i: "k" + hashlib.sha256(f"m|{i}".encode()).hexdigest()[:16]
+    sopra = db.sopra(nuove) if nuove else {}
+    fatto = lambda r, k: "ti ha risposto" if r else "ha commentato la tua recensione" if k[0] == "c" else "ha commentato il tuo articolo"
+    # (sigla, a chi, (chi scrive, testo, cosa ha fatto, id)): una riga per ogni persona da avvisare
+    righe = [y for i, u, chi, testo, r, k in nuove for y in
+             ([(sigla(i), chi, (u, testo, fatto(r, k), i))] if chi and chi != u else []) + [(sigla(f"{i}|{z}"), z, (u, testo, "ha risposto sotto a un tuo commento", i)) for z in sopra[i]]]
+    gia = set()
+    for i in range(0, len(righe), 40):
+        gia |= set((subito(detti=[x[0] for x in righe[i:i + 40]]) or {}).get("detti", []))
+    db.scrivi("stato/commenti", {"t": fin})   # prima si segna, poi si manda: meglio un avviso perso che due uguali
+    per = {}
+    for k, chi, cosa in righe:
+        if k not in gia:
+            per.setdefault(chi, []).append(cosa)
+    iscritti = db.molti(["avvisi/" + u for u in per], ["k", "d"])
+    per = {u: L for u, L in per.items() if "a" in (iscritti.get("avvisi/" + u) or {}).get("k", [])}
+    nomi = db.molti(["profiles/" + o for L in per.values() for o, *_ in L], ["n"])
+    esiti = []
+    for u, L in per.items():
+        msg = replica(L, lambda o: (nomi.get("profiles/" + o) or {}).get("n") or "Qualcuno")
+        for t, d in list(iscritti["avvisi/" + u].get("d", {}).items())[:5]:
+            e = posta.manda(d, msg)
+            esiti.append(e)
+            if e == "via" and re.fullmatch(r"[0-9a-f]{16}", t):
+                db.spegni(u, t)
+    print(f"Risposte: {len(nuove)} nuove, {len(gia)} già dette, {len(per)} avvisati, {esiti.count('ok')} consegnati, {esiti.count('ko')} falliti, {esiti.count('via')} telefoni tolti, {db.letture - prima} letture" + ("; " + ", ".join(sorted(set(posta.guai))) if posta.guai else ""))
+
+
+# ---------- Nickname unici ----------
+PIEGA = {ord(c): k for k, v in {"a": "àáâãäåăąāÀÁÂÃÄÅĂĄĀ", "c": "çćčÇĆČ", "d": "đďĐĎ", "e": "èéêëęěēėÈÉÊËĘĚĒĖ", "g": "ğĞ", "i": "ìíîïīıÌÍÎÏĪİ", "l": "łŁ", "n": "ñńňÑŃŇ", "o": "òóôõöøőōÒÓÔÕÖØŐŌ", "r": "řŘ", "s": "šśşșŠŚŞȘ", "t": "ťțţŤȚŢ", "u": "ùúûüůűūÙÚÛÜŮŰŪ", "y": "ýÿÝŸ", "z": "žźżŽŹŻ"}.items() for c in v}
+
+
+def nome_k(n):
+    """L'id in "nomi": la stessa regola di nomeK in account.js e chiaveNome in firestore.rules."""
+    return "n:" + "".join(c for c in re.sub("[A-Z]", lambda m: m[0].lower(), n) if not (c in "._/-" or c.isspace() or unicodedata.category(c)[0] in "ZM" or unicodedata.category(c) in ("Cc", "Cf"))).translate(PIEGA)
+
+
+def nomi(db):
+    """Prenota i nickname già in uso: se due si chiamano uguale il nome resta a chi si è iscritto prima. Dei profili non cambia niente."""
+    righe, pagina = [], ""
+    while True:
+        r = chiedi(f"{BASE}/profiles?pageSize=300&mask.fieldPaths=n" + (f"&pageToken={urllib.parse.quote(pagina)}" if pagina else ""), testata=db.t)
+        righe += [(d["createTime"], d["name"].rsplit("/", 1)[1], da({"mapValue": d}).get("n")) for d in r.get("documents", []) if "createTime" in d]
+        pagina = r.get("nextPageToken")
+        if not pagina:
+            break
+    gruppi = {}
+    for _, u, n in sorted(righe, key=lambda x: x[0]):
+        if isinstance(n, str) and n:
+            gruppi.setdefault(nome_k(n), []).append(u)
+    gia, nuovi = {i: x.get("u") for i, x in db.tutti("nomi")}, 0
+    for k, L in gruppi.items():
+        if gia.get(k) in L:
+            continue
+        ora = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+        chiedi(f"{BASE}/nomi/{urllib.parse.quote(k, safe='')}", {"fields": {"u": a(L[0]), "t": {"timestampValue": ora}}}, "PATCH", db.t)
+        nuovi += 1
+    doppi = [L for L in gruppi.values() if len(L) > 1]
+    print(f"{len(righe)} profili, {len(gruppi)} nickname diversi, {nuovi} prenotati ora, {len(doppi)} nomi usati da più persone ({sum(len(L) - 1 for L in doppi)} da cambiare)")
+
+
 def main():
+    if "--nomi" in sys.argv:
+        return nomi(Dati())
     adesso, prova, veloce = datetime.datetime.now(ROMA), "--prova" in sys.argv, "--segui" in sys.argv
     if not EMULATORE and not prova and not DALLE <= adesso.hour < ALLE + veloce:
         return print("È tardi: niente avvisi fino al prossimo giro")
@@ -364,7 +489,8 @@ def main():
         return print("Prova:", len(esiti), "telefoni,", esiti.count("ok"), "consegnati")
 
     if veloce:
-        return segui(db, posta, adesso)
+        segui(db, posta, adesso)
+        return rispondi(db, posta, adesso)
 
     vietato, oggi = esclusi(), adesso.date()
     brani = [x for x in leggi("contenuti.json") if not vietato(x["artista"] + ", " + x["titolo"])]
@@ -405,6 +531,11 @@ def main():
         ora[o] = list(dict.fromkeys(s for s in p.get("dr") or [] if isinstance(s, str) and re.fullmatch(r"\d{4}-\d\d-\d\d:.{1,40}", s)))[:100]
         if o in prima:   # la prima volta si prende solo nota
             droppati[o] = [di[s[11:]] for s in ora[o] if s not in prima[o] and s[11:] in di]
+    # Gli amici sanno subito dal servizio immediato (/drop): qui restano solo quelli che lui non ha raggiunto.
+    voci, saputi = [f"{o}:{x['link'][-11:]}" for o, L in droppati.items() for x in L], {}
+    for i in range(0, len(voci), 40):
+        saputi.update((subito(drop=voci[i:i + 40]) or {}).get("drop", {}))
+    nuovi_per = lambda u, o: [x for x in droppati.get(o, []) if u not in saputi.get(f"{o}:{x['link'][-11:]}", [])]
 
     # Prima si segna cosa è stato detto, poi si manda: se qualcosa si rompe a metà si perde un avviso, non se ne mandano due uguali.
     db.scrivi("stato/avvisi", {"priv": stato["priv"], "usc": sorted(recenti), "con": sorted(concerti), "ami": ora})
@@ -422,7 +553,7 @@ def main():
                     usc.append((miei[m], m in primi, b))
         con = [(n, d) for n, d in date if "c" in k and x.get("c") and x["c"] == (d.get("z") or d["c"]) and persone({"artista": n, "titolo": ""})[0] & set(miei)]
         con.sort(key=lambda z: z[1]["g"])
-        ami = [(profili["profiles/" + o].get("n") or "Un amico", droppati[o]) for o in segue.get(u, []) if droppati.get(o)]
+        ami = [(profili["profiles/" + o].get("n") or "Un amico", nuovi_per(u, o)) for o in segue.get(u, []) if nuovi_per(u, o)]
         msg = componi(usc, con, ami)
         if not msg:
             continue
@@ -442,4 +573,9 @@ if __name__ == "__main__":
     try:
         main()
     except urllib.error.HTTPError as e:   # l'indirizzo può contenere un codice utente: non si stampa
+        if e.code == 429 or e.code >= 500:   # passa da solo: niente lancio rosso
+            print("::warning::Google non risponde, ci riprova il prossimo lancio:", e.code)
+            sys.exit()
         sys.exit(f"Risposta {e.code} da {urllib.parse.urlsplit(e.url).netloc}: " + re.sub(r"/documents/\S+", "/documents/…", e.read().decode("utf8", "ignore"))[:400])
+    except OSError as e:
+        print("::warning::Rete caduta, ci riprova il prossimo lancio:", type(e).__name__)

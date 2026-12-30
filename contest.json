@@ -1,0 +1,29 @@
+[
+  {
+    "id": "sotto-palco",
+    "tipo": "contest",
+    "titolo": "Sotto palco",
+    "premio": "Il tuo racconto apre Drop Magazine per una settimana. E il prossimo articolo è su un artista che scegli tu.",
+    "breve": "Raccontaci cosa ti è successo sotto quel palco.",
+    "vinci": "Il tuo racconto apre Drop Magazine per una settimana.",
+    "come": [
+      "Scegli un concerto a cui sei stato nell'ultimo anno.",
+      "Racconta cosa ti è successo, in 365 caratteri, nel tuo Diary DRP.",
+      "Dai le stelle a performance, organizzazione e location.",
+      "Tocca Partecipa al contest."
+    ],
+    "inizio": "",
+    "giorni": 20,
+    "tasto": "Racconta",
+    "regole": [
+      "Gratis, da 14 anni in su, con il tuo account DRP. Un racconto a testa.",
+      "Sceglie una giuria di tre persone. A parità di voti conta quanto sei attivo su DRP. Niente sorteggio.",
+      "La giuria legge solo il racconto che mandi. Il resto del Diary resta tuo.",
+      "Solo parole tue: niente AI, niente nomi e cognomi di altre persone.",
+      "Chi ha vinto lo trovi qui entro 7 giorni dalla chiusura, col nickname."
+    ],
+    "regolamento": "regolamento.html",
+    "diary": true,
+    "testo": "Un concerto dell'ultimo anno, 365 caratteri."
+  }
+]
