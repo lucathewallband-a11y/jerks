@@ -56,6 +56,8 @@
 }
 html {
   -webkit-tap-highlight-color: transparent;
+  /* niente zoom col doppio tocco: spostava tutta la pagina. Con due dita si ingrandisce ancora */
+  touch-action: manipulation;
   -webkit-text-size-adjust: 100%;
   background: var(--bg);
 }
@@ -5124,21 +5126,13 @@ nav.tab a.on .gr {
   --line: rgba(255, 255, 255, 0.16);
   --filo: rgba(255, 255, 255, 0.24);
 }
-/* lo sfondo sta fermo e la pagina ci scorre sopra: uno strato suo, così il telefono non lo ridisegna a ogni scatto */
-.dv::before {
-  content: "";
-  display: block;
-  position: sticky;
-  top: 0;
-  height: 100vh;
-  height: 100lvh;
-  margin-bottom: -100vh;
-  margin-bottom: -100lvh;
+/* lo sfondo sta fermo e la pagina ci scorre sopra: è lo sfondo del riquadro stesso, che non scorre col contenuto. Mai uno strato a parte: su iPhone
+   finiva sopra alla pagina e nel profilo aperto da Gold Top restava solo la carta (Luca, 30 dic 2026) */
+.dv {
   background:
     url("sfondi/diary-grana.webp?v=1") 0 0/90px,
-    var(--sf) 50% 50%/cover no-repeat;
-  transform: translateZ(0);
-  pointer-events: none;
+    var(--sf) 50% 50%/cover no-repeat,
+    var(--bg);
 }
 .dv .pg {
   position: relative;
