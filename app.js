@@ -144,6 +144,7 @@
     location.replace(location.pathname + "?v=" + v + (r.n ? "." + r.n : "") + location.hash);
     return true;
   };
+  /* dove si voleva arrivare, prima che la pagina cambi l'indirizzo */ const natoA = location.hash;
   if ((new URLSearchParams(location.search).get("v") || "").split(".")[0] === VER)
     history.replaceState(history.state, "", location.pathname + location.hash);
   quale()
@@ -4438,11 +4439,41 @@
     instA = null;
     $("insw").hidden = true;
   });
-  /* Avviso toccato con DRP già aperta */ if ("serviceWorker" in navigator)
-    navigator.serviceWorker.addEventListener("message", e => {
-      const h = e.data && e.data.vai;
-      if (typeof h === "string" && /^#[\w\/-]+$/.test(h)) location.hash = h;
-    });
+  /* Avviso toccato: si va al punto giusto. L'iPhone spesso riapre DRP dov'era, o in Home, e il messaggio di sw.js si perde: per questo sw.js lascia scritto anche dove andare (copia "dove"),
+     e qui lo si legge ogni volta che DRP torna davanti. Resta scritto 15 secondi: se intanto la pagina si ricarica per una versione nuova, ci si arriva lo stesso */
+  let doveT = 0,
+    inViaggio = 0;
+  const vaiA = (h, t) => {
+    if (typeof h !== "string" || !/^#[\w\/-]+$/.test(h) || (t && t <= doveT)) return;
+    const prima = !doveT;
+    doveT = t || doveT;
+    inViaggio = Date.now();
+    if (t)
+      setTimeout(async () => {
+        const c = await caches.open("dove"),
+          r = await c.match("dove");
+        if (r && (await r.json()).t === t) c.delete("dove");
+      }, 15000);
+    /* aperta già su quel punto: ci pensa route */ if (prima && t && natoA === h && performance.now() < 15000) return;
+    if ($("in")) $("in").click();
+    location.hash = h;
+  };
+  const leggiDove = () =>
+    [0, 300, 1000, 2500].forEach(ms =>
+      setTimeout(async () => {
+        try {
+          const r = !document.hidden && (await caches.match("dove", { cacheName: "dove" })),
+            d = r && (await r.json());
+          if (d && Math.abs(Date.now() - d.t) < 6e4) vaiA(d.h, d.t);
+        } catch (_) {}
+      }, ms)
+    );
+  if ("serviceWorker" in navigator && window.caches) {
+    navigator.serviceWorker.addEventListener("message", e => e.data && vaiA(e.data.vai, e.data.t));
+    document.addEventListener("visibilitychange", () => document.hidden || leggiDove());
+    addEventListener("pageshow", e => e.persisted && leggiDove());
+    leggiDove();
+  }
   /* Copia sul telefono (sw.js): si riapre subito, anche senza rete */ if ("serviceWorker" in navigator)
     setTimeout(
       () =>
@@ -4490,6 +4521,7 @@
     !(window.DRPC && window.DRPC.aperto()) &&
     !$("zap").classList.contains("on") &&
     !curV &&
+    Date.now() - inViaggio > 15e3 &&
     Date.now() - entro > 3e5 &&
     ![...document.querySelectorAll("input:not([type=file]),textarea")].some(
       x => x === document.activeElement || (x.value && x.id !== "nick" && x.offsetParent)

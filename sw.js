@@ -28,6 +28,7 @@ self.addEventListener("fetch",e=>{const q=e.request,u=new URL(q.url);if(q.method
     return rete.catch(async x=>{const v=await caches.match(q.url,{ignoreSearch:true});if(v)return v;throw x})})())});
 // Avvisi personali (aggiorna/avvisi.py): si mostrano sempre, altrimenti iPhone toglie il permesso. Al tocco si apre il punto giusto dell'app.
 self.addEventListener("push",e=>{let d={};try{d=e.data.json()}catch(_){}e.waitUntil(self.registration.showNotification(d.t||"DRP",{body:d.b||"C'è qualcosa di nuovo per te.",icon:"drop-192.png",lang:"it",data:/^#[\w\/-]+$/.test(d.u||"")?d.u:""}))});
-self.addEventListener("notificationclick",e=>{e.notification.close();const h=e.notification.data||"";e.waitUntil((async()=>{const L=(await self.clients.matchAll({type:"window",includeUncontrolled:true})).filter(c=>c.url.startsWith(HOME)&&!c.url.startsWith(HOME+"v/")&&!c.url.includes("privacy"));
-  if(L.length){try{await L[0].focus()}catch(_){}if(h)L[0].postMessage({vai:h});return}
-  return self.clients.openWindow(HOME+h)})())});
+// L'iPhone spesso ignora l'indirizzo, rifiuta focus() e perde il messaggio: dove andare resta anche scritto nella copia "dove", app.js lo legge appena DRP è davanti. focus e openWindow non aspettano: valgono solo subito dopo il tocco.
+self.addEventListener("notificationclick",e=>{e.notification.close();const h=e.notification.data||"",t=Date.now();e.waitUntil(Promise.all([h&&caches.open("dove").then(c=>c.put("dove",new Response(JSON.stringify({h,t})))).catch(()=>{}),(async()=>{const L=(await self.clients.matchAll({type:"window",includeUncontrolled:true})).filter(c=>c.url.startsWith(HOME)&&!c.url.startsWith(HOME+"v/")&&!c.url.includes("privacy"));
+  if(L.length){if(h)L[0].postMessage({vai:h,t});try{await L[0].focus()}catch(_){}return}
+  return self.clients.openWindow(HOME+h)})()]))});
