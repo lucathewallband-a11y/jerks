@@ -7,8 +7,7 @@
     DV = [],
     /* CZ = clip di DROP CURIOSITY, DZ = DV + CZ: solo il motore del DROP legge DZ, così le clip non entrano in classifiche, gusti, ricerca e DROP normale */ CZ = [],
     DZ = [],
-    U25 = [],
-    NUO = [];
+    U25 = [];
   /* VA = solo Archivio (Luca, 25 dic 2026: "in archivio buttaci tutto"): chi ha compiuto 48 anni. Si vede nella pagina Archivio e nella ricerca, mai in Home o DROP. VN = i pezzi che stanno SOLO in Drop Lava (soloLava). DV = quello che possono suonare i DROP: V e in coda VN, stessi posti di V */ const byId =
     id => DV.find(v => v[0] === id) || VA.find(v => v[0] === id);
   (() => {
@@ -341,16 +340,14 @@
     dati("catalogo"),
     dati("banner").catch(() => []),
     dati("under25").catch(() => []),
-    dati("nuove").catch(() => []),
     naP,
     indP,
     trapP,
     punkP,
     nplP
   ])
-    .then(([cat, b, m, q]) => {
+    .then(([cat, b, m]) => {
       const { d, mi, v: VW } = apriCat(cat);
-      NUO = Array.isArray(q) ? q : [];
       MI = mi;
       d.forEach(x => {
         const o = Date.parse(x.ora || "");
@@ -670,20 +667,20 @@
       shPage();
     })
     .catch(() => {});
-  // Merch (merch.json): i capi, SENZA la parola DROP perché per i vestiti è già registrata da altri, [{nome, prezzo (facoltativo), stato, colore, img: [...]}]. Fila in Home e pagina #merch. Per ora solo vetrina: quando si vende si aggiunge "link" (https) e la scritta dello stato diventa un tasto.
+  // Merch (merch.json): i capi, SENZA la parola DROP perché per i vestiti è già registrata da altri, [{nome, prezzo (facoltativo), stato, colore, img: [...], gruppo}]. Il gruppo (Streetwear o Gadget) divide file e pagina. Fila in Home e pagina #merch. Per ora solo vetrina: quando si vende si aggiunge "link" (https) e la scritta dello stato diventa un tasto.
   dati("merch")
     .then(L => {
       L = (Array.isArray(L) ? L : []).filter(x => x && x.nome && x.img && x.img.length);
       if (!L.length) return;
       const c = x => (/^#[0-9a-f]{6}$/i.test(x.colore || "") ? x.colore : "#e4e6e1"),
-        sub = x => [x.prezzo, x.stato].filter(Boolean).join(" · ");
+        sub = x => [x.prezzo, x.stato].filter(Boolean).join(" · "),
+        gruppi = f => [...new Set(L.map(x => x.gruppo || ""))].map(g => f(g, L.filter(x => (x.gruppo || "") === g))).join("");
       $("merch").innerHTML =
-        `<div class="rowh"><h2>Merch</h2><a class="seeall" href="#merch">Vedi tutto ›</a></div><div class="mor">${L.map(x => `<a class="mc" href="#merch"><div class="im" style="background:${c(x)}"><img loading="lazy" alt="" src="${esc(x.img[0])}"></div><h3>${esc(x.nome)}</h3><div class="m">${esc(sub(x))}</div></a>`).join("")}</div>`;
+        `<div class="rowh"><h2>Merch</h2><a class="seeall" href="#merch">Vedi tutto ›</a></div>${gruppi((g, N) => `${g ? `<h3 class="megh">${esc(g)}</h3>` : ""}<div class="mor">${N.map(x => `<a class="mc" href="#merch"><div class="im" style="background:${c(x)}"><img loading="lazy" alt="" src="${esc(x.img[0])}"></div><h3>${esc(x.nome)}</h3><div class="m">${esc(sub(x))}</div></a>`).join("")}</div>`)}`;
       $("merch").hidden = false;
-      $("megrid").innerHTML = L.map(
-        x =>
-          `<section class="mei" style="background:${c(x)}"><div class="mef">${x.img.map((u, i) => `<img loading="lazy" alt="${i ? "" : esc(x.nome)}" src="${esc(u)}">`).join("")}</div><div class="met"><h2>${esc(x.nome)}</h2>${x.prezzo ? `<b>${esc(x.prezzo)}</b>` : ""}${/^https:/.test(x.link || "") ? `<a href="${esc(x.link)}" target="_blank" rel="noopener">Da coppare ↗</a>` : `<span>${esc(x.stato || "")}</span>`}</div></section>`
-      ).join("");
+      const capo = x =>
+        `<section class="mei" style="background:${c(x)}"><div class="mef">${x.img.map((u, i) => `<img loading="lazy" alt="${i ? "" : esc(x.nome)}" src="${esc(u)}">`).join("")}</div><div class="met"><h2>${esc(x.nome)}</h2>${x.prezzo ? `<b>${esc(x.prezzo)}</b>` : ""}${/^https:/.test(x.link || "") ? `<a href="${esc(x.link)}" target="_blank" rel="noopener">Da coppare ↗</a>` : `<span>${esc(x.stato || "")}</span>`}</div></section>`;
+      $("megrid").innerHTML = gruppi((g, N) => (g ? `<h2 class="megh">${esc(g)}</h2>` : "") + N.map(capo).join(""));
     })
     .catch(() => {});
   const secOf = d => {
@@ -746,7 +743,7 @@
       el.hidden = false;
     };
   /* In Home un video sta in una fila sola (Luca, 29 dic 2026: "ridondanti"): ogni fila salta quelli già usciti nelle file sopra, nell'ordine di CASA. Novità sta in testa e può ripetersi con la Top 50 (Luca). Se ne resterebbero meno di 10 si vede com'è. Nelle pagine "Vedi tutto" ci sono sempre tutti. */
-  const CASA = ["mese", "t10", "sette", "livemese", "u25", "nuo", "novtrap", "trap", "mv", "live", "story", "talk"],
+  const CASA = ["mese", "t10", "sette", "livemese", "u25", "novtrap", "trap", "mv", "live", "story", "talk"],
     inCasa = {};
   const nuoviIn = (k, L) => {
     const S = new Set(
@@ -832,30 +829,6 @@
       inCasa.u25 = L.slice(0, FILA).map(m => m.v[0]);
       $("u3grid").innerHTML = C.join("");
       el.innerHTML = capo("Under 25", "#under25") + `<div class="t10r">${C.slice(0, FILA).join("")}${fin("#under25", "t1", "im")}</div>`;
-      el.hidden = false;
-    };
-    /* "Nuove proposte" (Luca, 25 dic 2026): nuove.json = [{artista, id, fonte}]. Artisti emergenti segnalati nell'anno (Spotify RADAR, Rockit CBCR, finalisti di Sanremo Giovani...), un video a testa; "fonte" non si vede nell'app. Chi è già in Under 25 resta solo lì. Se il video scade prende il più visto dell'artista. */
-    const drawNuo = () => {
-      const el = $("nuo"),
-        G = girati(V).filter(v => vm(v)),
-        L = NUO.filter(m => !U25.some(u => u.artista === m.artista))
-          .map(m => {
-            const v = G.find(v => v[0] === m.id) || G.filter(v => v[2].split(/, | & /).includes(m.artista)).sort(piu)[0];
-            return v && { artista: m.artista, v };
-          })
-          .filter(Boolean)
-          .sort((a, b) => piu(a.v, b.v));
-      if (L.length < 5) {
-        el.hidden = true;
-        return;
-      }
-      const C = L.map(
-        ({ v, artista }) =>
-          `<a class="t1" href="${yt(v[0])}" data-id="${v[0]}"><div class="b"><div class="im">${thumb(v[0])}<span class="du">${v[4]}</span></div><h3>${esc(artista)}</h3><div class="m">${esc(v[1])}</div>${cont(v)}</div></a>`
-      );
-      inCasa.nuo = L.slice(0, FILA).map(m => m.v[0]);
-      $("nugrid").innerHTML = C.join("");
-      el.innerHTML = `<div class="rowh"><h2>Nuove proposte</h2><a class="seeall" href="#nuove">Vedi tutto ›</a></div><div class="t10r">${C.slice(0, FILA).join("")}${fin("#nuove", "t1", "im")}</div>`;
       el.hidden = false;
     };
     /* DROP NEWS (Luca, 28 dic 2026): in cima a tutto, solo quando torna un artista che non usciva da più di 365 giorni; sennò non si vede. Il campo "ritorno" di contenuti.json (data dell'uscita di prima) lo mette aggiorna/aggiorna.py. Resta 7 giorni, una notizia per artista, per mi piace. Si guarda DV e non V: chi è appena tornato ha ancora pochi mi piace e in V potrebbe mancare. */
@@ -957,7 +930,6 @@
     drawLast();
     drawLiveM();
     drawU25();
-    drawNuo();
     drawCW();
     const COL = {
       sanremo: ["#1d4cff", "#fff"],
@@ -971,8 +943,8 @@
       `<a class="c" href="${yt(v[0])}" data-id="${v[0]}"><div class="th" style="--bgc:${COL[v[5]][0]};--fg:${COL[v[5]][1]}">${thumb(v[0])}<div class="yr">${esc(v[2])}</div><span class="du">${v[4]}</span>${v[14] ? `<span class="lg">${esc(v[14])}</span>` : ""}</div><div class="tx"><span class="art">${esc(v[2])}</span><span class="vw num">${numeri(v)}</span><p class="ds2">${esc(v[7])}</p><h3>${esc(v[1])}</h3></div></a>`;
     cardF = card;
     drawFav();
-    /* Il genere si legge "Lava Music" (Luca, 28 dic 2026); nei dati e nelle carte resta "Indietano" */ const gT = g =>
-      g === "Indietano" ? "Lava Music" : g;
+    /* Il genere si legge "Lava Music" (Luca, 28 dic 2026) e "Punk" (30 dic 2026, prima "Pop-Punk Italy"); nei dati restano "Indietano" e "Pop-Punk" */ const gT = g =>
+      ({ Indietano: "Lava Music", "Pop-Punk": "Punk" })[g] || g;
     const MVY = [
       ...new Set(
         V.concat(VA)
@@ -991,7 +963,7 @@
     ];
     const SK = {};
     SECS.forEach(c => (SK[c[0]] = c));
-    SK.punk = ["punk", "Pop-Punk Italy", v => v[5] !== "short" && punk(v)];
+    SK.punk = ["punk", "Punk", v => v[5] !== "short" && punk(v)];
     SK.trap = ["trap", "Trap Zone", v => v[5] !== "short" && trap(v)];
     SK.lava = ["lava", "Lava Music", v => v[5] !== "short" && lava(v)];
     SK.mese = ["mese", "Novità", novita];
@@ -1231,7 +1203,7 @@
           .sort(piu)
           .slice(0, FILA);
         if (k === "trap") inCasa.novtrap = N.map(v => v[0]);
-        filaNovita($("nov-" + k), { trap: "Novità Trap", punk: "Novità Pop-Punk", lava: "Novità Lava" }[k], `#s-${k}/novita`, N);
+        filaNovita($("nov-" + k), { trap: "Novità Trap", punk: "Novità Punk", lava: "Novità Lava" }[k], `#s-${k}/novita`, N);
       }
       const r = $("r-" + k);
       if (!r) return;
@@ -3174,7 +3146,7 @@
           x => (t === "date" ? x[0] : cnS(x[0])) === k
         );
         if (x) {
-          tit = t === "date" ? cnM(x[0]) : x[0];
+          tit = t === "date" ? cnM(x[0]) : cnGen(x[0]);
           L = x[1];
         }
       }
@@ -3206,7 +3178,7 @@
               : t === "generi"
                 ? cnPer(d => d.a.genere)
                     .sort((a, b) => b[1].length - a[1].length)
-                    .map(x => cnFila(x[0], "#concerti/generi/" + cnS(x[0]), x[1]))
+                    .map(x => cnFila(cnGen(x[0]), "#concerti/generi/" + cnS(x[0]), x[1]))
                     .join("")
                 : cnPer(d => d.g.slice(0, 7))
                     .map(x => cnFila(cnM(x[0]), "#concerti/date/" + x[0], x[1]))
@@ -3214,6 +3186,8 @@
     p.scrollTop = torna ? cnPos[qui] || 0 : 0;
   };
   window.zapCitta = () => [...new Set(CN.map(cnZ))].filter(c => c !== "Estero");
+  /* il genere come si legge (nei dati e nei link resta "Pop-Punk") */
+  const cnGen = g => (g === "Pop-Punk" ? "Punk" : g);
   const cnRotta = h => /^#concerti(?:\/([a-z]+)(?:\/([\w-]+))?)?$/.exec(h);
   $("cobox").addEventListener("click", e => {
     const a = e.target.closest(".cnf a");
@@ -4203,6 +4177,11 @@
         $("dpp").querySelector("h1").textContent = { punk: "Punk più droppati", lava: "Lava Music più droppati" }[m[1]] || "Artisti più droppati";
       }
     }
+    /* "Nuove proposte" tolta da Luca il 30 dic 2026: i vecchi link tornano in Home */
+    if (h === "#nuove") {
+      history.replaceState(null, "", "#home");
+      h = "#home";
+    }
     /* "Appena droppati" tolta da Luca il 29 dic 2026: i vecchi link vanno alle uscite della settimana */
     if (/^#s-(oggi|new)\b/.test(h)) {
       history.replaceState(null, "", "#s-settimana");
@@ -4293,11 +4272,6 @@
       if (me && !$("mep").classList.contains("on")) $("mep").scrollTop = 0;
       $("mep").classList.toggle("on", me);
     }
-    {
-      const np = h === "#nuove";
-      if (np && !$("nup").classList.contains("on")) $("nup").scrollTop = 0;
-      $("nup").classList.toggle("on", np);
-    }
     ["top50:t5p", "under25:u3p", "droppati:dpp", "mieidrop:mdp", "curiosity-tutte:cup"].forEach(x => {
       const [a, i] = x.split(":"),
         o = h === "#" + a;
@@ -4372,7 +4346,6 @@
         h.startsWith("#concerti") ||
         h.startsWith("#vostri") ||
         h === "#registi" ||
-        h === "#nuove" ||
         h === "#under25" ||
         h === "#top50" ||
         h === "#droppati" ||
@@ -4392,7 +4365,6 @@
         h.startsWith("#concerti") ||
         h.startsWith("#vostri") ||
         h === "#registi" ||
-        h === "#nuove" ||
         h === "#under25" ||
         h === "#top50" ||
         h === "#droppati" ||
@@ -4980,12 +4952,21 @@
       .filter(p => !h.has(p.a));
   };
   // La faccia: il pezzo di foto giusto, scontornato con la sagoma e portato alla luce delle altre. k = altezza del ritaglio in centesimi di larghezza (cqw): il viso ne occupa un terzo, sempre nello stesso punto.
-  // Da dove viene la foto: solo l'immagine del canale YouTube ufficiale dell'artista (fonti.json dice quale), mai un volto preso da un video. oro.json: [immagine, lato in pixel, riquadro x,y,lato] = immagine intera (band, loghi, disegni); [] = nessuna fonte certa, resta la goccia; con gli altri numeri = volto scontornato.
-  const fotoU = (c, n) => `https://yt3.googleusercontent.com/${c[0]}=s${n || c[1]}-c-k-c0x00ffffff-no-rj`;
+  // Da dove viene la foto: solo l'immagine del canale YouTube ufficiale dell'artista (fonti.json dice quale), o, se lì c'è solo un logo, la copertina ufficiale di un video suo dove c'è solo lui. oro.json: [immagine, lato in pixel, riquadro x,y,lato] = immagine intera (band, loghi, disegni); [] = nessuna fonte certa, resta la goccia; con gli altri numeri = volto scontornato.
+  /* chi sul canale ha solo un logo: "v:id:x" = copertina ufficiale di un video suo, dove c'è solo lui, "b:immagine:x" = copertina del canale; x = quale quadrato della foto larga, in percento */
+  const fotoL = c => /^([vb]):(.+):(\d+)$/.exec(c[0]);
+  const fotoU = (c, n) => {
+    const l = fotoL(c);
+    return l ? (l[1] === "v" ? `https://i.ytimg.com/vi/${l[2]}/maxresdefault.jpg` : `https://yt3.googleusercontent.com/${l[2]}=w1280`) : `https://yt3.googleusercontent.com/${c[0]}=s${n || c[1]}-c-k-c0x00ffffff-no-rj`;
+  };
+  const fotoP = c => {
+    const l = fotoL(c);
+    return l ? `object-fit:cover;object-position:${l[3]}% 50%;` : "";
+  };
   const fotoI = (c, n, riga) => {
     const t = c.length === 3 && c[2],
       x = t && (riga ? Math.max(0, Math.min(1 - t[2], (t[0] + t[2] * 0.125 - 0.125) / 0.75)) : t[0]);
-    return `<img alt="" loading="lazy" referrerpolicy="no-referrer" src="${fotoU(c, n)}"${t ? ` style="inset:0;width:100%;height:100%;object-fit:cover;transform-origin:0 0;transform:scale(${(1 / t[2]).toFixed(2)}) translate(${(-x * 100).toFixed(1)}%,${-t[1] * 100}%)"` : ""}>`;
+    return `<img alt="" loading="lazy" referrerpolicy="no-referrer" src="${fotoU(c, n)}"${t ? ` style="inset:0;width:100%;height:100%;object-fit:cover;${fotoP(c)}transform-origin:0 0;transform:scale(${(1 / t[2]).toFixed(2)}) translate(${(-x * 100).toFixed(1)}%,${-t[1] * 100}%)${t[3] ? `;filter:brightness(${t[3]})` : ""}"` : fotoL(c) ? ` style="${fotoP(c)}"` : ""}>`;
   };
   const ritaglio = (a, k, top, sx, lazy) => {
     const c = CA[a];
@@ -4993,7 +4974,7 @@
     const [, , m, x, y, w, b] = c,
       l = k * 0.95,
       iw = l / w;
-    return `<div class="r" style="--m:url(oro/${String(m).padStart(3, "0")}.webp);--b:${b};--k:${c[12] || 1};left:${(sx - l / 2).toFixed(1)}cqw;top:${top.toFixed(1)}cqw;width:${l.toFixed(1)}cqw;height:${k.toFixed(1)}cqw"><img alt="" ${lazy ? 'loading="lazy" ' : ""}referrerpolicy="no-referrer" src="${fotoU(c)}" style="width:${iw.toFixed(1)}cqw;height:${iw.toFixed(1)}cqw;left:${(-x * iw).toFixed(1)}cqw;top:${(-y * iw).toFixed(1)}cqw" onerror="this.parentNode.style.display='none'"></div>`;
+    return `<div class="r" style="--m:url(oro/${String(m).padStart(3, "0")}.webp);--b:${b};--k:${c[12] || 1};left:${(sx - l / 2).toFixed(1)}cqw;top:${top.toFixed(1)}cqw;width:${l.toFixed(1)}cqw;height:${k.toFixed(1)}cqw"><img alt="" ${lazy ? 'loading="lazy" ' : ""}referrerpolicy="no-referrer" src="${fotoU(c)}" style="${fotoP(c)}width:${iw.toFixed(1)}cqw;height:${iw.toFixed(1)}cqw;left:${(-x * iw).toFixed(1)}cqw;top:${(-y * iw).toFixed(1)}cqw" onerror="this.parentNode.style.display='none'"></div>`;
   };
   /* chi non ha un canale suo (pubblica solo dall'etichetta) o è appena arrivato: l'immagine del suo video, come nel resto dell'app. Così nessuna carta resta vuota */
   const fotoC = a => (CA[a] && CA[a].length ? fotoI(CA[a]) : EMBED ? figImg(a, DV.concat(VN).filter(v => primo(v) === a)) : "");
@@ -5007,26 +4988,37 @@
   };
   const dataC = s => +s.slice(8) + " " + MESI[+s.slice(5, 7) - 1].slice(0, 3) + " " + s.slice(0, 4);
   const oroN = n => (n ? fmtV(n).replace(" mila", "K").replace(" mln", "M") : "–");
-  const oroH = (c, i = 0) => {
-    const n = c.a.length,
-      z = n < 8 ? 15 : (n > 14 ? 128 : n > 9 ? 122 : 118) / n,
-      A = CA[c.a],
-      y1 = A && A.length > 3 ? A[10] : 1,
-      k = A && A[11] ? 126 : 134,
-      t = ritaglio(c.a, k, Math.max(A && A[11] ? 17 - A[8] * k : -3, Math.min(14, 95 - y1 * k)), 53, i > 1);
-    return `<div class="oc${pc(c.a)}" style="--z:${z.toFixed(1)}cqw;--s:${n > 10 ? 78 : 92}%;--d:${-i * 1.3}s"><img class="f" alt="" src="oro/${pk(c.a)}fondo.webp"><div class="h"></div>${t ? `<div class="t">${t}</div>` : `<div class="r2${fotoC(c.a) ? "" : " go"}">${fotoC(c.a) || GOC}</div>`}<img class="d" alt="" src="oro/${pk(c.a)}cornice.webp"><div class="h k"></div><div class="v">${GOC}<small>${{ pk: "PUNK", az: "LAVA MUSIC" }[tipo(c.a)] || "GOLD"}</small></div><div class="n">${esc(c.a)}</div><div class="q"><span><b>${oroN(c.mi)}</b><i>mi piace</i></span><span><b>${oroN(c.w)}</b><i>views</i></span>${c.d ? "<span><b>Dono</b><i>di Luca</i></span>" : c.x ? `<span><b>${c.x}</b><i>ci credono</i></span>` : ""}</div><div class="p">${esc(c.t)}</div><div class="l"></div></div>`;
+  /* LE CARTE (Luca, 30 dic 2026: "sempre a forma di carta", "massimo una gocciolina al centro sopra", "non esageriamo con le forme"). Un rettangolo con gli angoli morbidi, uguale per tutte; il tipo lo dice il materiale: oro fuso, vernice rosa colata, acqua, cromo, lacca gialla. Bocciate: scudo stile FIFA, felpa, goccia. Immagini in oro/d/, fatte da jerks/oro/famiglia/carta/.
+     k = tipo, a = artista, x = {i posto, q numeri, p riga sotto, co coperta, sg aspetta venerdì} */
+  /* ogni DROP di genere ha la sua carta (Luca, 30 dic 2026: "la versione per drop punk, la versione per trap drop..."). La Trap è solo un vestito: nell'album e in Gold Top vale come la Gold */
+  const KN = { gold: "GOLD", punk: "PUNK", lava: "LAVA", trap: "TRAP", cur: "CURIOSITY" },
+    kDi = a => ({ pk: "punk", az: "lava" })[tipo(a)] || (TRP.a.has(nomeP(a)) ? "trap" : "gold");
+  const cartaF = (a, vuota) => {
+    const A = CA[a];
+    if (A && A.length > 3 && EMBED) {
+      /* la persona riempie sempre lo stesso spazio: testa sotto al bordo, spalle dentro al nome */
+      /* il volto sta sempre alla stessa altezza (nel ritaglio è al 45%); si ingrandisce solo se le spalle non arrivano all'orlo */
+      const k = Math.min(146, Math.max(120, 44 / Math.max(0.2, A[10] - 0.45))),
+        y = Math.max(48, Math.min(56, Math.max(8 + (0.45 - A[8]) * k, 93 - (A[10] - 0.45) * k))),
+        t = ritaglio(a, k, A[11] ? Math.min(y - 0.45 * k, 5 - A[8] * k) : y - 0.45 * k, 50, 1);
+      return `<div class="t">${vuota ? t.replace(/<img[^>]*>/, "") : t + t.replace(/^<div class="r"/, '<div class="o"').replace(/<img[^>]*>/, "<i></i><i></i>")}</div>`;
+    }
+    const f = !vuota && fotoC(a);
+    return `<div class="r2${f ? "" : " go"}">${f ? `<div>${f}</div>` : GOC}</div>`;
   };
-  const sigH = (a, t) =>
-    `<div class="oc sg${pc(a)}"><img class="f" alt="" src="oro/${pk(a)}retro.webp">${a ? `<div class="n" style="--s:${a.length > 10 ? 78 : 92}%;--z:${Math.min(10, (a.length > 10 ? 125 : 105) / a.length).toFixed(1)}cqw">${esc(a)}</div>` : ""}<div class="p">${t}</div></div>`;
-  const chiH = a => {
+  const cartaH = (k, a, x = {}) => {
     const n = a.length,
-      z = n < 8 ? 15 : (n > 14 ? 128 : n > 9 ? 122 : 118) / n,
-      A = CA[a],
-      y1 = A && A.length > 3 ? A[10] : 1,
-      k = A && A[11] ? 126 : 134,
-      t = ritaglio(a, k, Math.max(A && A[11] ? 17 - A[8] * k : -3, Math.min(14, 95 - y1 * k)), 53).replace(/<img[^>]*>/, "");
-    return `<div class="oc co${pc(a)}" style="--z:${z.toFixed(1)}cqw;--s:${n > 10 ? 78 : 92}%"><img class="f" alt="" loading="lazy" src="oro/${pk(a)}fondo.webp">${t ? `<div class="t">${t}</div>` : ""}<img class="d" alt="" loading="lazy" src="oro/${pk(a)}cornice.webp"><div class="v">${GOC}</div><div class="n">${esc(a)}</div></div>`;
+      z = n < 8 ? 15.5 : (n > 14 ? 124 : n > 9 ? 120 : 117) / n;
+    return `<div class="dc k-${k}${x.co ? " co" : ""}${x.sg ? " sg" : ""}" style="--z:${z.toFixed(1)}cqw;--s:${n > 10 ? 78 : 92}%;--d:${-(x.i || 0) * 1.3}s"><img class="f" alt="" loading="lazy" src="oro/d/${k}-fondo.webp">${cartaF(a, x.co || x.sg)}<img class="d" alt="" loading="lazy" src="oro/d/${k}-cornice.webp"><div class="h"></div><div class="n">${esc(a)}</div>${x.q ? `<div class="q">${x.q.map(([b, i]) => `<span><b>${b}</b><i>${i}</i></span>`).join("")}</div>` : ""}${x.p ? `<div class="p">${x.p}</div>` : ""}<div class="v">${KN[k]}</div><div class="l"></div></div>`;
   };
+  const numC = c => [
+    [oroN(c.mi), "mi piace"],
+    [oroN(c.w), "views"]
+  ];
+  const oroH = (c, i = 0) =>
+    cartaH(kDi(c.a), c.a, { i, q: [...numC(c), ...(c.d ? [["Dono", "di Luca"]] : c.x ? [[c.x, "ci credono"]] : [])], p: esc(c.t) });
+  const sigH = (a, t) => cartaH(kDi(a), a, { sg: 1, p: t });
+  const chiH = a => cartaH(kDi(a), a, { co: 1 });
   const btnH = (c, i) =>
     `<button type="button" data-oro="${i}" data-oa="${esc(c.a)}" aria-label="Gold Drop: ${esc(c.a)}">${oroH(c, i)}</button>`;
   const drawGold = () => {
@@ -5042,24 +5034,14 @@
     });
     $("gdu").innerHTML = cuAlbum();
   };
-/* CARTE CURIOSITY (Luca, 29 dic 2026): "meno FIFA, più drop", poi "la vorrei tenere così, con l'arancione di Droppina". Carta a forma di goccia (oro/c-*.svg), foto a colori, il pezzo più amato. Solo da collezione. c = {a artista} */
-  const GEN = { Indietano: "Lava Music", "Pop-Punk": "Pop-Punk" };
-  const ccFoto = (a, sx, k = 112) => {
-    const A = CA[a];
-    if (!A || A.length < 4) {
-      const f = EMBED && fotoC(a);
-      return f ? `<div class="cin">${f}</div>` : `<div class="cgo">${GOC}</div>`;
-    }
-    return ritaglio(a, k, Math.min(36 - A[8] * k, 34), sx, 1);
+/* CARTE CURIOSITY (Luca, 29 dic 2026): gialle come Droppina, solo da collezione. c = {a artista, id clip o pezzo droppato} */
+  /* sotto al nome c'è il fatto: il titolo della clip che hai droppato. Se manca, il suo pezzo più amato */
+  const cuH = (c, i) => {
+    const v = DV.filter(v => primo(v) === c.a).sort(piu)[0],
+      f = CUT.get(c.id);
+    return cartaH("cur", c.a, { i, q: v && numC(daV(v, "")), p: esc(f ? f[1] : v ? v[1] : "") });
   };
-  const ccNome = (t, m = 13.5) => `style="font-size:${Math.min(m, 100 / t.length).toFixed(1)}cqw"`;
-  const cuH = c => {
-    const v = (posti().find(p => p[0] === c.a) || [])[1] || DV.filter(v => primo(v) === c.a).sort(piu)[0],
-      t = v ? v[1] : "";
-    return `<div class="cc"><img class="f" alt="" src="oro/c-fondo.svg"><div class="ct">${ccFoto(c.a, 51)}</div><img class="f" alt="" src="oro/c-luce.svg"><div class="cg">${esc(v ? GEN[v[10]] || v[10] : "")}</div><div class="cn" ${ccNome(c.a)}>${esc(c.a)}</div>${v ? `<div class="cq"><span><b>${oroN(MI[v[0]] || 0)}</b>mi piace</span><span><b${t.length > 9 ? ` style="font-size:${Math.max(3.9, 58 / t.length).toFixed(1)}cqw"` : ""}>${esc(t)}</b>il più amato</span></div>` : ""}</div>`;
-  };
-  const cuCop = (a, t) =>
-    `<div class="cc co"><img class="f" alt="" loading="lazy" src="oro/c-coperta.svg"><div class="ct">${CA[a] && CA[a].length > 3 ? ccFoto(a, 51).replace(/<img[^>]*>/, "") : `<div class="cgo">${GOC}</div>`}</div><div class="cn" ${ccNome(a)}>${esc(a)}</div>${t ? `<div class="cs">${t}</div>` : ""}</div>`;
+  const cuCop = (a, t) => cartaH("cur", a, t ? { sg: 1, p: t } : { co: 1 });
   /* i posti dell'album Curiosity: chi ha almeno una clip, chi ne ha di più per primo. Prima erano quelli delle Gold, e Arisa non c'era */
   const cuPosti = () => {
     const n = new Map(),
@@ -5137,29 +5119,61 @@
     }
     o.dataset.ap = "";
   };
+  /* T = quando arriva il lampo, fine = quando si può toccare la carta. Un tocco prima salta al lampo. */
+  let oroT = [],
+    oroLampo = 0;
+  const oroFine = (d, T, fine) => {
+      const o = $("oro");
+      oroT.forEach(clearTimeout);
+      oroLampo = T;
+      oroT = [
+        setTimeout(() => d.isConnected && navigator.vibrate && navigator.vibrate([20, 60, 60]), T),
+        setTimeout(() => d.isConnected && o.classList.add("fuo"), fine)
+      ];
+    },
+    oroSalta = () => {
+      const o = $("oro"),
+        d = o.querySelector(".dr"),
+        A = o.classList.contains("ap") && d ? o.getAnimations({ subtree: true }).filter(a => /^(ogi|oca|ocf|ofl|olu|olf|osc|ofi)$/.test(a.animationName)) : [];
+      if (!A.some(a => a.currentTime < oroLampo - 250)) return;
+      A.forEach(a => (a.currentTime = oroLampo - 200));
+      oroFine(d, 200, 750);
+    };
   const oroApri = (L, i, ap) => {
     oroL = L;
     oroI = i;
     const c = L[i],
-      o = $("oro");
+      o = $("oro"),
+      /* Luca, 30 dic 2026: la scena di Gold Top anche quando si vince. Loro due coprono d'oro il dorso, uguale per tutte (oro/top/vinta.mp4, da film.py). Se il telefono non fa partire il video resta il dorso che gira. PROVA: per ora solo nell'account di Luca (zero), che può rivederla dal tasto; per tutti resta il dorso che gira finché non dice di sì. */
+      film = ap && zero && !matchMedia("(prefers-reduced-motion:reduce)").matches;
     o.className = c.cu ? "cu" : "";
-    o.innerHTML = `<div class="rg"></div>${ap ? Array.from({ length: 26 }, (_, k) => `<i class="sc" style="--a:${k * 13.8 + Math.random() * 9}deg;--q:${28 + Math.random() * 50}vmax"></i>`).join("") : ""}<div class="gi"><div class="dv0"><div class="gt">${c.cu ? cuH(c) : `<i class="al"></i>${oroH(c)}`}</div></div>${ap ? '<div class="dr"><img alt="" src="oro/retro.webp"></div>' : ""}</div><div class="lu"></div><div class="ob"><button type="button" class="btn">${ap && i < L.length - 1 ? "La prossima" : "Chiudi"}</button></div>`;
+    o.innerHTML = `<div class="rg"></div>${ap ? Array.from({ length: 26 }, (_, k) => `<i class="sc" style="--a:${k * 13.8 + Math.random() * 9}deg;--q:${28 + Math.random() * 50}vmax"></i>`).join("") : ""}<div class="gi"><div class="dv0"><div class="gt"><i class="al"></i>${c.cu ? cuH(c) : oroH(c)}</div></div>${ap ? '<div class="dr"><img alt="" src="oro/d/retro.webp"></div>' : ""}</div>${film ? '<video class="ofv" src="oro/top/vinta.mp4" muted playsinline preload="auto" disableremoteplayback aria-hidden="true"></video>' : ""}<div class="lu"></div><div class="ob">${zero ? '<button type="button" class="btn riv">Rivedi l\'apertura</button>' : ""}<button type="button" class="btn vai">${ap && i < L.length - 1 ? "La prossima" : "Chiudi"}</button></div>`;
     o.hidden = false;
     void o.offsetWidth;
     /* NIENTE SPOILER (Luca, 30 dic 2026: "non si deve vedere che carta sta uscendo"): il dorso è uno solo per tutte, anche rosa, azzurre e Curiosity, e gira da tutti e due i lati. La carta vera compare solo sotto al lampo (.dv0 in stile.css), quindi non dipende da come il telefono nasconde le facce in 3D. */ if (ap) {
       o.classList.add("at");
-      const via = () => {
+      const d = o.querySelector(".dr img"),
+        v = o.querySelector(".ofv"),
+        via = f => {
           if (!d.isConnected || !o.classList.contains("at")) return;
           o.classList.replace("at", "ap");
-          navigator.vibrate && setTimeout(() => d.isConnected && navigator.vibrate([20, 60, 60]), 2450);
-          setTimeout(() => d.isConnected && o.classList.add("fuo"), matchMedia("(prefers-reduced-motion:reduce)").matches ? 0 : 3000);
+          if (f) o.classList.add("gira3d");
+          else if (v) v.remove();
+          const T = f ? 3300 : 2450;
+          oroFine(d, T, matchMedia("(prefers-reduced-motion:reduce)").matches ? 0 : T + 550);
         },
-        d = o.querySelector(".dr img");
-      d.decode().then(via, via);
-      setTimeout(via, 1500);
+        gira = () => d.decode().then(() => via(), () => via());
+      if (film) {
+        v.muted = true;
+        v.addEventListener("playing", () => via(1), { once: true });
+        v.addEventListener("error", gira, { once: true });
+        v.play().catch(gira);
+        setTimeout(gira, 2200);
+      } else gira();
+      setTimeout(() => via(), 3000);
     }
     o.dataset.ap = ap ? 1 : "";
-    o.querySelector(".btn").focus({ preventScroll: true });
+    o.querySelector(".vai").focus({ preventScroll: true });
     localStorage.setItem("jerks-orov", JSON.stringify([...new Set([...oroVis(), ...L.slice(0, i + 1).map(oroK)])].slice(-400)));
     memo();
   };
@@ -5198,8 +5212,9 @@
   };
   $("oro").addEventListener("click", e => {
     e.stopPropagation();
-    /* mentre gira un tocco non la chiude */ if (!$("oro").classList.contains("fuo") && $("oro").dataset.ap) return;
-    if (e.target.closest(".btn")) {
+    /* mentre si apre un tocco non la chiude, va dritto al lampo */ if (!$("oro").classList.contains("fuo") && $("oro").dataset.ap) return zero ? oroSalta() : undefined;
+    if (e.target.closest(".riv")) oroApri([oroL[oroI]], 0, true);
+    else if (e.target.closest(".btn")) {
       if ($("oro").dataset.ap && oroI < oroL.length - 1) oroApri(oroL, oroI + 1, true);
       else oroVia();
     } else if (!e.target.closest(".gi")) oroVia();
@@ -5384,7 +5399,7 @@
         T = Math.min(-v0 * ih, Math.max(H - v1 * ih, 57 - cy * ih)),
         q = v => v.toFixed(1) + "cqw",
         mw = w * iw,
-        im = `<img alt="" loading="lazy" referrerpolicy="no-referrer" src="${fotoU(c)}" style="width:${q(iw)};height:${q(ih)};left:${q(L)};top:${q(T)}">`;
+        im = `<img alt="" loading="lazy" referrerpolicy="no-referrer" src="${fotoU(c)}" style="${fotoP(c)}width:${q(iw)};height:${q(ih)};left:${q(L)};top:${q(T)}">`;
       st = `--lu:${lu.toFixed(2)};--co:${co.toFixed(2)};--m:url(oro/${String(m).padStart(3, "0")}.webp);--mx:${q(L + x * iw)};--my:${q(T + y * ih)};--mw:${q(mw)};--mh:${q(mw / 0.95)}`;
       f = im;
       dav = la > 1 || n > 9;
