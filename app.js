@@ -6154,7 +6154,7 @@
     sessionStorage.setItem("jerks-ytf", "1");
     location.reload();
   });
-  const mp = { f: null, id: null, st: 0, alt: false, vivo: false, carico: false, stato: -1, parti: false, muto: false, n: 0, T: [] };
+  const mp = { f: null, id: null, st: 0, alt: false, vivo: false, carico: false, stato: -1, parti: false, muto: false, n: 0, T: [], coda: false, cambio: false, sordo: false, tt: 0, pub: 0, ult: 0, tocco: 0 };
   const mpSay = (func, ...args) => {
     try {
       mp.f.contentWindow.postMessage(JSON.stringify({ event: "command", func, args, id: 1, channel: "widget" }), "*");
@@ -6199,8 +6199,10 @@
     if (mp.alt || !navigator.onLine) mpKo(mp.id, true);
     else mpVai(mp.id, mp.st, true);
   };
+  /* con la pubblicità di YouTube il player resta a -1 ma il suo tempo cammina: sta suonando, non va né azzittito né rifatto */ const mpPub = () =>
+    Date.now() - mp.pub < 2500;
   const mpMuto = () => {
-    if (mp.parti || mp.stato === 3) return;
+    if (mp.parti || mp.stato === 3 || mpPub()) return;
     mp.muto = true;
     mpSay("mute");
     mpSay("playVideo");
@@ -6208,7 +6210,7 @@
   const mpVai = (id, st, alt) => {
     mpFerma();
     if (mp.f) mp.f.remove();
-    Object.assign(mp, { id, st: st || 0, alt: !!alt, vivo: false, carico: false, stato: -1, parti: false, muto: IOS });
+    Object.assign(mp, { id, st: st || 0, alt: !!alt, vivo: false, carico: false, stato: -1, parti: false, muto: IOS, coda: false, cambio: false, sordo: false, tt: 0, pub: 0 });
     $("mau").hidden = true;
     mpCov("att", "<i></i>");
     const f = (mp.f = document.createElement("iframe"));
@@ -6238,6 +6240,11 @@
       ping();
       mpDopo(() => {
         if (!mp.vivo) {
+          if (mp.coda) {
+            mpVai(mp.id, mp.st);
+            return;
+          }
+          mp.sordo = true;
           mpVia();
           $("mau").hidden = !IOS;
         }
@@ -6303,9 +6310,14 @@
     if (!mp.vivo && (d.event === "onReady" || d.event === "initialDelivery")) {
       mp.vivo = true;
       if (mp.muto) mpSay("playVideo");
+      if (mp.coda) {
+        mp.coda = false;
+        mpManda();
+      }
       [1800, 3200].forEach(ms => mpDopo(mpMuto, ms));
     }
     if (d.event === "onError") {
+      /* errore del video di prima, arrivato mentre si cambiava */ if (mp.coda || (mp.cambio && Date.now() - mp.ult < 700)) return;
       if ([100, 101, 150].includes(d.info)) {
         markBad(mp.id);
         mpKo(mp.id);
@@ -6314,6 +6326,12 @@
       return;
     }
     const s = d.event === "onStateChange" ? d.info : d.info && d.info.playerState;
+    /* appena cambiato video arrivano ancora i messaggi di quello vecchio: si ascolta solo da quando parte il nuovo */ if (mp.coda) return;
+    if (mp.cambio) {
+      const w = d.info && d.info.videoData && d.info.videoData.video_id;
+      if (w ? w !== mp.id : ![-1, 3, 5].includes(s)) return;
+      mp.cambio = false;
+    }
     if (typeof s === "number") mp.stato = s;
     if (s === 0 && mp.parti && !mn.id) mnOffri();
     if (s === 1 && mn.id && mp.parti) mnVia(); /* rimesso da capo dal player */
@@ -6328,8 +6346,9 @@
     }
   };
   // DRP consiglia (Luca, 28 dic 2026): a video finito, sotto al player, il prossimo parte da solo dopo 8 secondi. Il pezzo lo sceglie
-  // Drop (zapGoccia.dopo). Dopo 4 passaggi senza che nessuno tocchi niente si ferma e aspetta: YouTube non vuole video che girano a vuoto.
-  const mn = { id: null, soli: 0, visti: new Set() };
+  // Drop (zapGoccia.dopo). Dalla v321 (Luca, 30 dic 2026) il prossimo è sempre lì sotto anche durante il video: si tocca, o si scorre
+  // di lato la parte sotto al player (a destra si torna indietro). Dopo 4 passaggi senza che nessuno tocchi niente si ferma e aspetta: YouTube non vuole video che girano a vuoto.
+  const mn = { id: null, pr: null, prima: [], soli: 0, visti: new Set() };
   ["pointerdown", "keydown", "blur"].forEach(k =>
     addEventListener(k, () => {
       mn.soli = 0;
@@ -6338,9 +6357,31 @@
   const mnVia = () => {
     mn.id = null;
     mn.giro = 0;
-    $("mnx").hidden = true;
+    $("mnx").classList.add("mnfil");
+    $("mnx").hidden = !mn.pr;
+    $("mns").textContent = mnSa() ? "" : "Scorri di lato";
   };
-  const mnTrova = id => {
+  /* il suggerimento sparisce dopo il primo passaggio col dito */ const mnSa = () => {
+    try {
+      return !matchMedia("(pointer:coarse)").matches || !!localStorage.getItem("jerks-scorri");
+    } catch (_) {
+      return true;
+    }
+  };
+  const mnDis = v => {
+    mn.pr = v[0];
+    $("mnc").innerHTML =
+      `<img alt="" src="https://i.ytimg.com/vi/${v[0]}/mqdefault.jpg"><span>${esc(v[2])}<strong>${esc(v[1])}</strong></span><i class="mnf" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 5.2v13.6c0 .9 1 1.4 1.7.9L16 13v5.5a1.5 1.5 0 0 0 3 0v-13a1.5 1.5 0 0 0-3 0V11L6.7 4.3C6 3.8 5 4.3 5 5.2z"/></svg></i>`;
+    $("mnc").setAttribute("aria-label", "Prossimo video: " + v[2] + ", " + v[1]);
+  };
+  const mnProx = id => {
+    if (curV !== id || mn.pr) return;
+    const v = mnTrova(id);
+    if (!v) return;
+    mnDis(v);
+    if (!mn.id) mnVia();
+  };
+  const mnTrova = (id, ancora) => {
     const no = x => x === id || x.includes(":") || mn.visti.has(x) || bad.includes(x),
       g = window.zapGoccia;
     let v = null;
@@ -6364,24 +6405,27 @@
           .sort(piu);
       v = L.find(x => x[10] === q[10]) || L[0];
     }
+    /* li ha girati tutti: si ricomincia */ if (!v && !ancora && mn.visti.size > 1) {
+      mn.visti = new Set([id]);
+      return mnTrova(id, true);
+    }
     return v;
   };
   const mnOffri = fermo => {
     const id = mp.id;
     mn.visti.add(id);
-    const v = mnTrova(id);
-    if (!v) return;
+    mnProx(id);
+    if (!mn.pr) return;
     const giro = (mn.giro = Date.now()),
       B = $("mnb").firstChild;
-    mn.id = v[0];
+    mn.id = mn.pr;
     $("mau").hidden = true;
     if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
-    $("mnc").innerHTML =
-      `<img alt="" src="https://i.ytimg.com/vi/${v[0]}/mqdefault.jpg"><span>${esc(v[2])}<strong>${esc(v[1])}</strong></span>`;
     /* chi legge o scrive i commenti non si sposta */ const fermi = () => !!window.DRPC && window.DRPC.occupato(),
       auto = !fermo && mn.soli < 4 && !fermi();
     $("mnb").hidden = !auto;
     $("mns").textContent = "";
+    $("mnx").classList.remove("mnfil");
     $("mnx").hidden = false;
     if (!fermi()) $("mnx").scrollIntoView({ block: "nearest" });
     if (!auto) return;
@@ -6411,32 +6455,135 @@
     };
     passo();
   };
-  const mnVai = () => {
-    const id = mn.id;
+  const mnVai = giu => {
+    const pr = giu ? mn.prima.pop() : null;
+    if (!giu) mnProx(curV);
+    const id = giu ? pr && pr[0] : mn.id || mn.pr;
     if (!id) return;
-    mnVia();
+    if (!giu) mn.prima.push([curV, mp.parti && !mn.id ? nowT() : 0]);
     $("modal").scrollTop = 0;
-    openV(id, 0, true);
+    /* in modalità Premium su iPhone i video si aprono su YouTube: anche il prossimo */ openV(id, giu ? pr[1] : 0, !inFuori, false, true);
+    const G = $("mgiu");
+    G.classList.remove("mgava", "mgind");
+    void G.offsetWidth;
+    G.classList.add(giu ? "mgind" : "mgava");
   };
-  ["mnc", "mnv"].forEach(k => $(k).addEventListener("click", mnVai));
+  ["mnc", "mnv"].forEach(k => $(k).addEventListener("click", () => mnVai()));
   $("mnn").addEventListener("click", mnVia);
-  // Il prossimo parte nello stesso player: su iPhone un player nuovo tornerebbe muto. Se non parte, si rifà da capo.
-  const mpCambia = id => {
-    if (!mp.f || !mp.vivo || !mp.parti) {
-      mpLoad(id, 0);
+  // Scorrere di lato ovunque tranne che sul player (i tocchi lì sono di YouTube) e sui commenti. Il video non si muove mai.
+  {
+    const M = $("modal"),
+      G = $("mgiu");
+    let d = null;
+    const molla = () => {
+      d = null;
+      G.classList.remove("mgdito");
+      G.style.transform = "";
+    };
+    M.addEventListener(
+      "touchstart",
+      e => {
+        if (d) molla();
+        const t = e.touches[0];
+        /* dai bordi parte il gesto Indietro del telefono */ if (
+          e.touches.length > 1 ||
+          t.clientX < 24 ||
+          t.clientX > innerWidth - 24 ||
+          e.target.closest("#mscreen,#cmmod")
+        )
+          return;
+        d = { x: t.clientX, y: t.clientY, t: Date.now(), dx: 0, si: false };
+      },
+      { passive: true }
+    );
+    M.addEventListener(
+      "touchmove",
+      e => {
+        if (!d) return;
+        const t = e.touches[0],
+          x = t.clientX - d.x,
+          y = t.clientY - d.y;
+        if (!d.si) {
+          if (Math.abs(x) < 10 && Math.abs(y) < 10) return;
+          if (Math.abs(x) < Math.abs(y) * 1.3) {
+            d = null;
+            return;
+          }
+          d.si = true;
+          G.classList.remove("mgava", "mgind");
+          G.classList.add("mgdito");
+          /* mentre si trascina, il titolo che arriva entra dal lato */ const T = i => (i && (v => v && v[2] + "\n" + v[1])(byId(i))) || "";
+          G.dataset.av = T(mn.pr);
+          G.dataset.in = T((mn.prima[mn.prima.length - 1] || [])[0]);
+        }
+        if (e.cancelable) e.preventDefault();
+        d.dx = x;
+        const c = x < 0 ? !!mn.pr : !!mn.prima.length;
+        G.style.transform = `translateX(${c ? x : x * 0.2}px)`;
+      },
+      { passive: false }
+    );
+    M.addEventListener("touchend", () => {
+      if (!d) return;
+      const { dx, si, t } = d;
+      molla();
+      if (!si || (Math.abs(dx) < 70 && !(Math.abs(dx) > 30 && Date.now() - t < 250))) return;
+      if (dx > 0 && !mn.prima.length) return;
+      try {
+        localStorage.setItem("jerks-scorri", "1");
+      } catch (_) {}
+      navigator.vibrate && navigator.vibrate(8);
+      mnVai(dx > 0);
+    });
+    M.addEventListener("touchcancel", molla);
+  }
+  addEventListener("keydown", e => {
+    if (!/^Arrow(Left|Right)$/.test(e.key) || e.altKey || e.ctrlKey || e.metaKey || e.repeat) return;
+    if (!$("modal").classList.contains("on") || !curV || e.target.closest("input,textarea") || [...document.querySelectorAll(".sheet")].some(x => !x.hidden)) return;
+    e.preventDefault();
+    mnVai(e.key === "ArrowLeft");
+  });
+  // Il prossimo parte nello stesso player: su iPhone un player nuovo tornerebbe muto. Se non parte, si rifà da capo, ma mai mentre
+  // sta caricando (si perderebbe quello già scaricato) o c'è la pubblicità (ricomincerebbe).
+  const mpManda = () => {
+    mp.cambio = true;
+    mp.ult = Date.now();
+    mpSay("loadVideoById", mp.id, mp.st);
+    let fermo = 0,
+      carica = 0;
+    const guarda = () => {
+      if (mp.parti) return;
+      if (mpPub()) fermo = 0;
+      else if (mp.stato === 3) carica++;
+      else fermo++;
+      if (fermo >= 5 || carica >= 20) {
+        mpVai(mp.id, mp.st);
+        return;
+      }
+      mpDopo(guarda, 1000);
+    };
+    mpDopo(guarda, 1000);
+  };
+  const mpCambia = (id, st) => {
+    if (!mp.f || mp.sordo || id.includes(":")) {
+      mpLoad(id, st);
       return;
     }
+    Object.assign(mp, { id, st: st || 0 });
+    /* il player si sta ancora aprendo: non si butta, appena è pronto prende il video nuovo */ if (!mp.vivo) {
+      mp.coda = true;
+      mpCov("att", "<i></i>");
+      return;
+    }
+    const era = mp.parti;
     mpFerma();
-    Object.assign(mp, { id, st: 0, stato: -1, parti: false });
+    Object.assign(mp, { stato: -1, parti: false, cambio: true, tt: 0, pub: 0 });
     mpVia();
-    mpSay("loadVideoById", id);
-    const da = () => {
-      if (!mp.parti) mpVai(id, 0);
-    };
-    mpDopo(() => {
-      if (mp.stato === 3) mpDopo(da, 5000);
-      else da();
-    }, 5000);
+    /* chi scorre veloce carica solo l'ultimo su cui si ferma */ const presto = Date.now() - mp.tocco < 450;
+    mp.tocco = Date.now();
+    if (presto) mpDopo(mpManda, 450);
+    else mpManda();
+    if (!era) [2300, 3700].forEach(ms => mpDopo(mpMuto, ms));
   };
   // Se il telefono ferma il video perché l'audio non gli va, si riparte muti: il tasto dell'audio di YouTube resta lì.
   $("mau").addEventListener("click", () => {
@@ -6471,8 +6618,11 @@
     });
     a.click();
   };
-  const openV = (id, st, segue, qui) => {
+  const openV = (id, st, segue, qui, giro) => {
     const fuori = (inFuori = !segue && !qui && ytFuori(id));
+    if (!giro) mn.prima = [];
+    mn.visti.add(id);
+    mn.pr = null;
     mnVia();
     clearTimeout(seenT);
     if (!fuori)
@@ -6485,7 +6635,7 @@
     gotT = false;
     lastT = s0;
     $("mscreen").classList.toggle("v", (byId(id) || [])[5] === "short");
-    fuori ? apriFuori(id, st) : segue ? mpCambia(id) : mpLoad(id, st);
+    fuori ? apriFuori(id, st) : segue ? mpCambia(id, st) : mpLoad(id, st);
     {
       const v = byId(id) || mgV(id) || [];
       $("mart").textContent = v[2] || "";
@@ -6506,6 +6656,7 @@
     $("modal").classList.add("on");
     window.DRPC && window.DRPC.finestra(id);
     syncFav();
+    setTimeout(mnProx, 0, id);
   };
   addEventListener("message", e => {
     if (!/youtube/.test(e.origin)) return;
@@ -6518,6 +6669,13 @@
     if (!d || !mp.f || e.source !== mp.f.contentWindow) return;
     mpDice(d);
     const t = d.info && d.info.currentTime;
+    if (typeof t === "number" && !mp.parti && !mp.cambio && !mp.coda) {
+      if (mp.stato === -1 && mp.tt && t - mp.tt > 0.05 && t - mp.tt < 3) {
+        mp.pub = Date.now();
+        /* niente copertina sopra la pubblicità */ if (!$("mcov").classList.contains("ko")) mpVia();
+      }
+      mp.tt = t;
+    }
     if (typeof t === "number" && curV && mp.parti && t > 0) {
       gotT = true;
       lastT = t;
@@ -6563,7 +6721,9 @@
     mnVia();
     mpStop();
     if (curV) saveCW(nowT());
-    curV = null;
+    curV = mn.pr = null;
+    mn.prima = [];
+    $("mnx").hidden = true;
     $("modal").classList.remove("on");
     window.DRPC && window.DRPC.finestra("");
   };
