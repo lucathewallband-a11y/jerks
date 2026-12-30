@@ -19,6 +19,7 @@ Su **Firebase** (progetto `jerks-app`), mai su GitHub. Accesso con Google, dati 
 | `users/{uid}` | Preferiti e brani droppati (privati) |
 | `memoria/{uid}` | Gusti del DROP, video visti, video a metà, preferenze di Droppino, carte già scoperte, "I miei concerti" con racconti e voti, la città (privati) |
 | `profiles/{uid}` | Diary: nickname, foto, artisti preferiti |
+| `nomi/{nickname}` | Nickname unici: di chi è ogni nome, senza badare a maiuscole, accenti, spazi, punti e trattini. Si scrive insieme al profilo, lo controllano le regole. Da togliere quando si cancella un account |
 | `vostri/{uid_giorno_artista}` | "I vostri concerti": solo quello che uno sceglie di mostrare. Senza voti è anonimo a schermo, coi voti è una recensione col nickname. Da togliere quando si cancella un account |
 | `commenti/{id}` | Commenti sotto a video (`v:`), articoli (`m:`) e recensioni (`c:`). L'id comincia col tempo al contrario, così i primi letti sono i più nuovi. Da togliere quando si cancella un account |
 | `cuori/{commento}_{uid}` | I cuori ai commenti, uno a testa. Il totale è `h` dentro al commento e si scrive insieme. Da togliere quando si cancella un account |
@@ -87,6 +88,7 @@ I pesi sono tutti in cima a [`gusti.js`](gusti.js), in `PESI`. L'ispirazione è 
 | `regole.html` | "La Bibbia di DRP": tutte le regole per chi la usa. Se cambia una regola nel codice (carte, livelli, limiti) va cambiata anche lì |
 | `gusti.js` | L'algoritmo del DROP: solo calcoli, senza pagina né rete |
 | `affinita.js` | Quanto si somigliano i gusti di due utenti, da 0 a 100: artisti preferiti, generi, drop della settimana. Solo calcoli, pesi in cima. La lista "Chi ti somiglia" la legge `account.js` |
+| `pulito.js` | Schizzo, il guardiano: le frasi vietate (bestemmie, fascismo, razzismo). Livello 2 = autoban, 1 = non parte e basta. Una frase va al livello 2 solo se non ha usi innocenti. Gli autoban li scrive `account.js`, li fanno valere le regole Firestore (`libero`) |
 | `prove/` | Prove automatiche: `node --test prove/*.test.js` |
 | `account.js` | Tutto quello che parla con Firebase: accesso, preferiti, profili, amici, avvisi |
 | `commenti.js` | I commenti: sotto ai video, nel DROP, in Curiosity, nel Magazine, sulle recensioni, e l'attività nel Diary. I dati li prende da `account.js` (`zapCm`). Nel DROP il foglio sta sotto al video, mai sopra: lo vieta YouTube |
@@ -112,6 +114,7 @@ I pesi sono tutti in cima a [`gusti.js`](gusti.js), in `PESI`. L'ispirazione è 
 | `curiosity.py` | Clip nuove per Curiosity dai canali di podcast, radio e streamer, e via quelle sparite o con più di 4 anni. Prova: `--prova` |
 | `youtube.py`, `titoli.py`, `comune.py` | Feed di YouTube, lettura dei titoli, pezzi condivisi |
 | `ufficiale.py` | YouTube Data API con un permesso temporaneo di Google, senza chiavi. Il permesso vale solo per `aggiorna.yml` su `main`: **non rinominare il file**. Fa anche da riserva quando YouTube non dà i feed ai computer di GitHub. Se manca si usano solo i feed |
+| `schizzo.py` | Cancella i dati degli account eliminati da Schizzo, 7 giorni dopo |
 | `concerti.py`, `link.py`, `tour.py`, `avvisi.py`, `amano.py` | Uno per lavoro |
 | `proposti.py` | "Proponiti a DRP": mette nell'app i video accettati da Luca e scrive in `proposti.json` com'è andata |
 | `controllo.py` | L'allarme: lancio rosso, una o due volte al giorno, se la musica è ferma da un giorno o il giro totale da due |

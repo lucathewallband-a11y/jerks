@@ -16,6 +16,10 @@ on:
         description: "Solo le richieste di seguirsi, subito"
         type: boolean
         default: false
+      nomi:
+        description: "Solo i nickname: prenota quelli già in uso e conta i doppioni, senza mandare avvisi"
+        type: boolean
+        default: false
 permissions:
   contents: read
   id-token: write
@@ -35,4 +39,7 @@ jobs:
           ref: main
           persist-credentials: false
       - run: python3 -m venv /tmp/py && /tmp/py/bin/pip install -q --only-binary=cryptography,cffi cryptography==50.0.1
-      - run: /tmp/py/bin/python -B aggiorna/avvisi.py ${{ inputs.prova && '--prova' || (inputs.segui || github.event.schedule == '2-57/5 7-20 * * *') && '--segui' || '' }}
+      - run: /tmp/py/bin/python -B aggiorna/avvisi.py ${{ inputs.nomi && '--nomi' || inputs.prova && '--prova' || (inputs.segui || github.event.schedule == '2-57/5 7-20 * * *') && '--segui' || '' }}
+      - name: Schizzo, dati degli account eliminati da 7 giorni
+        if: ${{ !cancelled() && github.event_name == 'schedule' && github.event.schedule != '2-57/5 7-20 * * *' }}
+        run: /tmp/py/bin/python -B aggiorna/schizzo.py

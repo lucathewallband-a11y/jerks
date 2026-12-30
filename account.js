@@ -51,6 +51,11 @@ if (!FB) {
     G = new GoogleAuthProvider();
   G.setCustomParameters({ prompt: "select_account" });
   const $ = i => document.getElementById(i);
+  /* quello che è già stato scritto e non deve stare su DRP non si vede: nickname e stato di un profilo */ const puP = p => {
+    const n = p.n && window.PULITO.guarda(p.n, true),
+      m = p.m && window.PULITO.guarda(p.m);
+    return n || m ? { ...p, n: n ? "Drop" : p.n, m: m ? "" : p.m } : p;
+  };
   let me = null,
     tm = 0,
     soG = [],
@@ -59,6 +64,8 @@ if (!FB) {
     pend = 0,
     ft = 0,
     bt = 0,
+    sz = null /* Schizzo: l'ultima volta che ha fermato chi è entrato */,
+    szO = false,
     pick = null;
   const push = a => {
     if (!me) return;
@@ -181,7 +188,7 @@ if (!FB) {
     };
   let oroU = new Map(),
     scO = false,
-    scR = false /* da rifare appena finisce */;
+    scR = false; /* da rifare appena finisce */
   /* Curiosity: come sotto, sulla raccolta curio. A parte, così se qui va male le Gold non se ne accorgono */
   const scoutCu = async () => {
     try {
@@ -243,7 +250,7 @@ if (!FB) {
         L = [...oroU].sort((a, b) => b[1].length - a[1].length || forza(b[1]) - forza(a[1])).slice(0, 20),
         leggi = (...k) =>
           getDoc(doc(db, ...k))
-            .then(x => (x.exists() ? x.data() : null))
+            .then(x => (x.exists() ? puP(x.data()) : null))
             .catch(() => null),
         P = await Promise.all(L.map(([u]) => Promise.all([leggi("profiles", u), leggi("board", "all", "z", u)])));
       if (!me) return;
@@ -369,7 +376,13 @@ if (!FB) {
       md = localStorage.getItem("jerks-md"),
       nv = M.v.filter(x => !memV.has(x)).slice(-5000);
     if (!md && !nv.length) return;
-    const d = { g: M.g, c: M.c, /* Firestore non vuole elenchi dentro elenchi */ p: JSON.stringify({ ...M.p, kc: M.k, ci: M.ci }), o: M.o, t: serverTimestamp() },
+    const d = {
+        g: M.g,
+        c: M.c,
+        /* Firestore non vuole elenchi dentro elenchi */ p: JSON.stringify({ ...M.p, kc: M.k, ci: M.ci }),
+        o: M.o,
+        t: serverTimestamp()
+      },
       pieno = memV.size + nv.length > 5000;
     if (pieno) d.v = M.v.slice(-4000);
     else if (nv.length) d.v = arrayUnion(...nv);
@@ -406,7 +419,12 @@ if (!FB) {
         noto = mu === u.uid,
         mio = noto && !!localStorage.getItem("jerks-md"),
         unisci = (a, b) => [...new Set([...a, ...b])],
-        m = { v: unisci(r.v, l.v), o: unisci(r.o, l.o).slice(-400), k: window.zapMem.unisciK(kc, l.k), ci: (l.ci.t || 0) > (ci.t || 0) ? l.ci : ci };
+        m = {
+          v: unisci(r.v, l.v),
+          o: unisci(r.o, l.o).slice(-400),
+          k: window.zapMem.unisciK(kc, l.k),
+          ci: (l.ci.t || 0) > (ci.t || 0) ? l.ci : ci
+        };
       if (noto) Object.assign(m, mio ? { g: { ...r.g, ...l.g }, c: l.c, p: l.p } : { g: r.g, c: r.c, p: rp });
       else {
         /* primo accesso da questo telefono: quello che c'era si somma a quello dell'account */ m.g = { ...r.g };
@@ -446,9 +464,17 @@ if (!FB) {
     })
   );
   $("mood").addEventListener("input", () => {
-    if (!prof) return;
+    if (!prof || szFermo() || window.PULITO.guarda($("mood").textContent)) return;
     prof.m = $("mood").textContent.slice(0, 80);
     saveSoon();
+  });
+  $("mood").addEventListener("blur", async () => {
+    const t = $("mood").textContent;
+    if (!prof || t === (prof.m || "") || !(szFermo() || window.PULITO.guarda(t))) return;
+    $("mood").textContent = prof.m || "";
+    localStorage.setItem("jerks-mood", prof.m || "");
+    const no = await schizzo([t]);
+    if (no && $("schizzo").hidden) szFoglio(0, no);
   });
   window.zapFavChanged = () => {};
   window.zapApChanged = o => {
@@ -515,7 +541,7 @@ if (!FB) {
         const P = await Promise.all(
           L.map(x =>
             getDoc(doc(db, "profiles", x.id))
-              .then(s => (s.exists() ? s.data() : {}))
+              .then(s => (s.exists() ? puP(s.data()) : {}))
               .catch(() => ({}))
           )
         );
@@ -543,7 +569,7 @@ if (!FB) {
     if (u in avc) return avc[u];
     try {
       const s = await getDoc(doc(db, "profiles", u));
-      avc[u] = s.exists() ? s.data() : null;
+      avc[u] = s.exists() ? puP(s.data()) : null;
     } catch (_) {
       /* rete assente: non è detto che non ci sia, si richiede la prossima volta */ return undefined;
     }
@@ -565,7 +591,7 @@ if (!FB) {
   const cmPezzo = 40,
     cmCol = collection(db, "commenti"),
     cmQ = (campo, v, n) => query(cmCol, where(campo, "==", v), limit(n)),
-    cmL = q => q.docs.map(d => ({ id: d.id, ...d.data() })),
+    cmL = q => q.docs.map(d => ({ id: d.id, ...d.data() })).filter(d => !d.x || !window.PULITO.guarda(d.x)),
     cmVivo = (q, f) =>
       onSnapshot(
         q,
@@ -615,7 +641,8 @@ if (!FB) {
     $("sob").textContent = n > 9 ? "9+" : n || "";
     $("sob").setAttribute("aria-label", T.join(", "));
   };
-  /* La conferma dipinta di ogni invio (inviato.js): si chiama solo dopo il sì di Firestore */ const inviato = t => window.zapInviato && window.zapInviato(t),
+  /* La conferma dipinta di ogni invio (inviato.js): si chiama solo dopo il sì di Firestore */ const inviato = t =>
+      window.zapInviato && window.zapInviato(t),
     segnalata = ok => (ok && inviato("Segnalazione inviata"), ok);
   window.zapCm = {
     io: () => (me ? me.uid : ""),
@@ -658,7 +685,9 @@ if (!FB) {
     /* gli ultimi a cui ho messo il cuore; quelli tolti nel frattempo non tornano */ piaciuti: async () => {
       try {
         const S = await getDocsFromServer(query(collection(db, "cuori"), where("u", "==", me.uid), limit(30))),
-          L = await Promise.all(S.docs.map(c => getDoc(doc(db, "commenti", c.data().c)).then(s => s.exists() && { id: s.id, ...s.data(), q: c.data().t })));
+          L = await Promise.all(
+            S.docs.map(c => getDoc(doc(db, "commenti", c.data().c)).then(s => s.exists() && { id: s.id, ...s.data(), q: c.data().t }))
+          );
         return L.filter(Boolean).sort((a, b) => b.q.toMillis() - a.q.toMillis());
       } catch (e) {
         console.warn("jerks cuori", e);
@@ -701,12 +730,16 @@ if (!FB) {
           const s = await getDocFromServer(R),
             v = (s.exists() && s.data()) || {},
             svelto = () => v.t && cmOra() - v.t.toMillis() < 5000;
-          /* sembra di corsa: prima di dirlo si controlla che l'orologio del telefono sia giusto */ if (svelto() && (cmS === null || cmOra() < v.t.toMillis()))
+          /* sembra di corsa: prima di dirlo si controlla che l'orologio del telefono sia giusto */ if (
+            svelto() &&
+            (cmS === null || cmOra() < v.t.toMillis())
+          )
             await cmSincro();
           if (svelto()) return "Piano, uno alla volta. Riprova tra qualche secondo.";
           const oggi = v.i && cmOra() - v.i.toMillis() < 864e5;
           if (oggi && v.q >= 100) return "Per oggi hai scritto tanto. Ci rivediamo domani.";
-          const id = 9999999999999 - cmOra() + "-" + Array.from(crypto.getRandomValues(new Uint8Array(8)), n => (n % 36).toString(36)).join(""),
+          const id =
+              9999999999999 - cmOra() + "-" + Array.from(crypto.getRandomValues(new Uint8Array(8)), n => (n % 36).toString(36)).join(""),
             d = { u, k, x, t: serverTimestamp() },
             b = writeBatch(db);
           if (p) d.r = p.id;
@@ -724,17 +757,34 @@ if (!FB) {
           if (e.code !== "permission-denied" || !(await cmSincro())) throw e;
           d = await prova();
         }
-        /* avviso immediato a chi viene risposto, o a chi ha scritto la recensione o l'articolo; se non parte ci pensa GitHub più tardi */ if (d.r || d.a)
+        /* avviso immediato a chi viene risposto, o a chi ha scritto la recensione o l'articolo; se non parte ci pensa GitHub più tardi */ if (
+          d.r ||
+          d.a
+        )
           avDi("risposta", { id: d.id });
         if (typeof d !== "string") inviato(d.r ? "Risposta inviata" : "Commento inviato");
         return d;
       } catch (e) {
         console.warn("jerks commenti", e);
-        return e.code === "permission-denied" && (p || suo) ? "Non è partito. Forse quello a cui rispondi non c'è più." : "Non è partito. Riprova.";
+        return e.code === "permission-denied" && (p || suo)
+          ? "Non è partito. Forse quello a cui rispondi non c'è più."
+          : "Non è partito. Riprova.";
       }
     },
     togli: id => arV(deleteDoc(doc(db, "commenti", id))),
     segnala: id => arV(addDoc(collection(db, "reports"), { u: "k:" + id, by: me.uid, t: serverTimestamp() })).then(segnalata),
+    schizzo: t => schizzo([t]),
+    /* solo per l'account di DRP: chi ha fermato Schizzo, [{id, n 1 = fermo 24 ore, 2 = eliminato, x cosa ha scritto, t}], e come rimetterlo dentro */ fermati: async () => {
+      try {
+        return (await getDocs(query(collection(db, "schizzo"), orderBy("t", "desc"), limit(50)))).docs
+          .map(d => ({ id: d.id, ...d.data() }))
+          .filter(d => d.x && (d.n === 2 || szFino(d) > cmOra()));
+      } catch (e) {
+        console.warn("jerks schizzo", e);
+        return [];
+      }
+    },
+    riammetti: id => arV(deleteDoc(szR(id))),
     /* solo per l'account di DRP: i commenti segnalati, [{id, n quante volte, R le segnalazioni, d il commento}] */ segnalati: async () => {
       try {
         const m = new Map();
@@ -871,7 +921,12 @@ if (!FB) {
       return;
     }
     const ha = new Set([...(oroU.get(doU) || []), ...doHa].map(c => c.a));
-    $("dol").innerHTML = window.zapOro.scelta($("doq").value, ha) || '<p class="mvno">Nessuna carta con questo nome.</p>';
+    const k = doU + ":" + [...ha].sort().join();
+    if ($("dol").dataset.k !== k || !$("dol").querySelector("[data-dona]")) {
+      $("dol").innerHTML = window.zapOro.scelta(ha) + '<p class="mvno">Nessuna carta con questo nome.</p>';
+      $("dol").dataset.k = k;
+    }
+    $("dol").querySelector(".mvno").hidden = !!window.zapOro.filtra($("dol"), $("doq").value);
   };
   const doCarte = async (u, n) => {
     doU = u;
@@ -957,8 +1012,83 @@ if (!FB) {
       $("prep").textContent = "Riprova";
     }
   });
+  // Nickname unici (Luca, 30 dic 2026): "nomi/{nomeK(nickname)}" = {u di chi è, t}, scritto insieme al profilo. Lo garantiscono le regole Firestore.
+  // Stesso nome = cambiano solo maiuscole, accenti, spazi, punti, trattini o segni invisibili. La stessa regola sta in firestore.rules (chiaveNome) e in aggiorna/avvisi.py (nome_k): cambiarle insieme.
+  // Se le regole nuove non ci sono ancora la lettura è vietata (vecchie = true) e si salva come prima.
+  const PRESO = "Questo nome è già utilizzato. Scegline un altro.",
+    nomeP = n =>
+      n
+        .normalize("NFC")
+        .replace(/[\p{Cc}\p{Cf}]/gu, "")
+        .replace(/\s+/g, " ")
+        .trim(),
+    PIEGA = Object.entries({
+      a: "àáâãäåăąāÀÁÂÃÄÅĂĄĀ",
+      c: "çćčÇĆČ",
+      d: "đďĐĎ",
+      e: "èéêëęěēėÈÉÊËĘĚĒĖ",
+      g: "ğĞ",
+      i: "ìíîïīıÌÍÎÏĪİ",
+      l: "łŁ",
+      n: "ñńňÑŃŇ",
+      o: "òóôõöøőōÒÓÔÕÖØŐŌ",
+      r: "řŘ",
+      s: "šśşșŠŚŞȘ",
+      t: "ťțţŤȚŢ",
+      u: "ùúûüůűūÙÚÛÜŮŰŪ",
+      y: "ýÿÝŸ",
+      z: "žźżŽŹŻ"
+    }).map(([k, v]) => [k, RegExp("[" + v + "]", "g")]),
+    nomeK = n =>
+      "n:" +
+      PIEGA.reduce(
+        (t, [k, r]) => t.replace(r, k),
+        n.replace(/[A-Z]/g, x => x.toLowerCase()).replace(/[\s\p{Z}\p{Cc}\p{Cf}\p{M}._/-]/gu, "")
+      ),
+    /* le regole accettano solo lettere latine */ nomeNo = n =>
+      nomeK(n).length < 4 ? "Almeno 2 lettere." : /^n:[a-z\P{L}]+$/u.test(nomeK(n)) ? "" : "Usa le lettere del nostro alfabeto.",
+    nomeR = n => doc(db, "nomi", nomeK(n)),
+    negato = e => e && e.code === "permission-denied";
+  /* di chi è un nome: {vecchie} oppure {c'è, mio, altri} */ const nomeDi = async (n, u) => {
+    try {
+      const s = await getDocFromServer(nomeR(n));
+      if (!s.exists()) return {};
+      if (s.data().u === u) return { ce: true, mio: true };
+      const p = await getDocFromServer(doc(db, "profiles", s.data().u));
+      return { ce: true, altri: p.exists() && nomeK(p.data().n) === nomeK(n) };
+    } catch (e) {
+      if (negato(e)) return { vecchie: true };
+      throw e;
+    }
+  };
+  /* mette il nickname n a u (era = quello di prima). false = è di un altro */ const nomeMetti = async (u, n, era) => {
+    const d = await nomeDi(n, u);
+    if (d.altri) return false;
+    const w = writeBatch(db);
+    w.set(doc(db, "profiles", u), { n }, { merge: true });
+    if (!d.vecchie) {
+      if (!d.mio) w.set(nomeR(n), { u, t: serverTimestamp() });
+      if (era && nomeK(era) !== nomeK(n) && (await nomeDi(era, u)).mio) w.delete(nomeR(era));
+    }
+    try {
+      await w.commit();
+    } catch (e) {
+      /* preso da un altro proprio adesso */ if (negato(e) && !d.vecchie && (await nomeDi(n, u)).altri) return false;
+      throw e;
+    }
+    return true;
+  };
+  /* chi aveva già un nickname lo prenota entrando; se è di un altro glielo si dice nel Diary */ const nomeEntra = async (u, n) => {
+    try {
+      const d = await nomeDi(n, u);
+      if (!d.vecchie && !d.mio && !d.altri) await setDoc(nomeR(n), { u, t: serverTimestamp() });
+      if (me && me.uid === u && prof && prof.n === n) $("pmsg").textContent = d.altri ? PRESO : "";
+    } catch (e) {
+      console.warn("jerks nome", e);
+    }
+  };
   const saveProf = async () => {
-    const o = { n: prof.n };
+    /* il nickname qui non si tocca: lo cambia solo nomeMetti, sennò un altro telefono rimetterebbe quello vecchio */ const o = {};
     for (const k of ["a", "m", "sk", "al", "ap", "song"]) if (prof[k] != null) o[k] = prof[k];
     if (!prof.a) o.a = deleteField();
     const pd = localStorage.getItem("jerks-pd");
@@ -970,18 +1100,41 @@ if (!FB) {
     board();
   };
   $("nsave").addEventListener("click", async () => {
-    const n = $("nick").value.trim().replace(/\s+/g, " ");
-    if (n.length < 2) {
-      $("pmsg").textContent = "Almeno 2 lettere.";
+    const n = nomeP($("nick").value).slice(0, 20).trim(),
+      u = me,
+      p = prof,
+      b = $("nsave");
+    if (!u || !p || b.disabled) return;
+    if (nomeNo(n)) {
+      $("pmsg").textContent = nomeNo(n);
       return;
     }
-    prof.n = n.slice(0, 20);
-    try {
-      await saveProf();
-      $("pmsg").textContent = "Salvato.";
-    } catch (e) {
-      $("pmsg").textContent = "Non è andata. Riprova.";
+    b.disabled = true;
+    $("pmsg").textContent = "Controllo…";
+    let t = await schizzo([n], true);
+    if (t) {
+      b.disabled = false;
+      if (me === u) $("pmsg").textContent = t;
+      return;
     }
+    t = "Salvato.";
+    try {
+      if (!(await nomeMetti(u.uid, n, p.n))) t = PRESO;
+      else {
+        p.n = n;
+        if (me === u && prof === p) {
+          voNick(n);
+          paint();
+          setDoc(bref(), { n, ws, t: serverTimestamp() }).catch(() => {});
+          board();
+        }
+      }
+    } catch (e) {
+      console.warn("jerks nome", e);
+      t = "Non è andata. Riprova.";
+    }
+    b.disabled = false;
+    if (me === u) $("pmsg").textContent = t;
   });
   // Immagine del profilo: si tocca, e si mette una foto o la faccia di un artista.
   addEventListener("jerks-dati", () =>
@@ -1112,6 +1265,8 @@ if (!FB) {
       sgM("");
       return;
     }
+    /* qui niente autoban: è il nome di un artista, non una frase */ const no = szFermo() || (window.PULITO.guarda(a) && window.PULITO.no);
+    if (no) return void sgM(no);
     sgO = true;
     $("sgb").disabled = true;
     sgM("Imbuco…");
@@ -1301,6 +1456,8 @@ if (!FB) {
         prM("");
         return;
       }
+      const no = szFermo() || (window.PULITO.guarda(o.a + " | " + o.b) && window.PULITO.no);
+      if (no) return void prM(no);
       prO = true;
       $("prs").disabled = true;
       prM("Mando…");
@@ -1518,7 +1675,9 @@ if (!FB) {
     },
     invia: async (o, detto = "Articolo inviato") => {
       const u = me.uid,
-        g = new Date().toISOString().slice(0, 10);
+        g = new Date().toISOString().slice(0, 10),
+        no = await schizzo([o.a, o.i, o.x]);
+      if (no) return no;
       try {
         const n = ((await avOf(u)) || {}).n || (prof && prof.n);
         if (!n) return "Prima scegli il tuo nickname nel Diary.";
@@ -1578,7 +1737,9 @@ if (!FB) {
     bloccato: u => soB.has(u),
     leggi: async (s, n) => {
       try {
-        return voL(await getDocs(s ? query(voCol, where("s", "==", s), limit(300)) : query(voCol, orderBy("t", "desc"), limit(n))));
+        return voL(await getDocs(s ? query(voCol, where("s", "==", s), limit(300)) : query(voCol, orderBy("t", "desc"), limit(n))))
+          .filter(d => ![d.a, d.r, d.c, d.l].some(x => x && window.PULITO.guarda(x)))
+          .map(puP);
       } catch (e) {
         console.warn("jerks vostri", e);
         return null;
@@ -1587,6 +1748,8 @@ if (!FB) {
     metti: async d => {
       const u = me && me.uid;
       if (!u) return "Entra col tuo account.";
+      const no = await schizzo([d.a, d.r, d.c, d.l]);
+      if (no) return no;
       const id = u + "_" + d.g + "_" + d.s,
         c = voM && voM.get(id),
         o = { u, a: d.a, s: d.s, g: d.g, /* chi corregge non torna in cima */ t: c && c.t && !c.v === !d.v ? c.t : serverTimestamp() };
@@ -1938,7 +2101,7 @@ if (!FB) {
     try {
       const q = await getDocs(query(collection(db, "profiles"), where("al", "array-contains-any", alb), limit(SIMAX)));
       if (!me || me.uid !== u) return;
-      siL = q.docs.map(d => [d.id, d.data()]);
+      siL = q.docs.map(d => [d.id, puP(d.data())]);
       siK = k;
       siQ = Date.now();
       siDraw();
@@ -1968,7 +2131,7 @@ if (!FB) {
     uAtt = "";
     try {
       const s = await getDoc(doc(db, "profiles", id));
-      if (s.exists() && me) soApri(id, s.data());
+      if (s.exists() && me) soApri(id, puP(s.data()));
     } catch (e) {
       console.warn("jerks link", e);
     }
@@ -2001,7 +2164,7 @@ if (!FB) {
       M = new Map();
     (
       await Promise.all(Q.map(v => getDocs(query(collection(db, "profiles"), orderBy("n"), startAt(v), endAt(v + "\uf8ff"), limit(10)))))
-    ).forEach(s => s.docs.forEach(d => M.set(d.id, d.data())));
+    ).forEach(s => s.docs.forEach(d => M.set(d.id, puP(d.data()))));
     return [...M];
   };
   const geDraw = async () => {
@@ -2058,6 +2221,145 @@ if (!FB) {
     geT = setTimeout(geDraw, 350);
   });
   if (location.hash.startsWith("#u-")) uLink();
+  // Schizzo, il guardiano (Luca, 30 dic 2026): chi scrive una frase vietata (pulito.js, livello 2) non la vede partire e per 24 ore non può scrivere.
+  // Se ci ricasca entro 48 ore dalla prima volta l'account viene eliminato. "schizzo/{utente}" = {n 1 o 2, t quando, x cosa ha scritto}: lo legge lui e chi fa DRP,
+  // e le regole Firestore non lasciano scrivere chi è fermo. Il resto dei dati lo toglie aggiorna/schizzo.py dopo 7 giorni: fino ad allora Luca può rimediare a uno sbaglio.
+  // Se le regole non ci sono ancora il testo si ferma lo stesso, ma nessun autoban.
+  const SZORE = 864e5;
+  const szQuando = t =>
+      new Date(t).toLocaleString("it-IT", { weekday: "long", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" }),
+    szFrase = () => "Schizzo ti ha fermato. Torni a scrivere " + szQuando(szFino(sz)) + ".";
+  function szR(u) {
+    return doc(db, "schizzo", u);
+  }
+  function szFino(d) {
+    return d && d.n === 1 && d.t ? d.t.toMillis() + SZORE : 0;
+  }
+  function szFermo() {
+    return szFino(sz) > cmOra() ? szFrase() : "";
+  }
+  /* k: 0 = solo una frase, 1 = fermo per 24 ore, 2 = account eliminato */ function szFoglio(k, t) {
+    const f = szFino(sz) || cmOra() + SZORE;
+    $("szt").textContent = ["Così no", "Schizzo ti ha fermato", "Account eliminato"][k];
+    $("szp").textContent = [
+      t,
+      `Fascismo, bestemmie e razzismo su DRP non passano. Per 24 ore guardi e basta: torni a scrivere ${szQuando(f)}. Se ci ricaschi entro ${szQuando(f + SZORE)}, il tuo account viene eliminato.`,
+      "Due volte in 48 ore. Il tuo account su DRP non c'è più."
+    ][k];
+    $("sze").hidden = !k;
+    $("szo").classList.toggle("due", k === 2);
+    $("schizzo").hidden = false;
+  }
+  function szEntra(u) {
+    sz = null;
+    if (u)
+      getDoc(szR(u.uid)).then(
+        s => {
+          if (me === u && s.exists()) sz = s.data();
+        },
+        () => {}
+      );
+  }
+  /* testi = quello che sta per partire. Torna "" se va bene, sennò la frase da mostrare */ async function schizzo(testi, nome) {
+    const fermo = szFermo();
+    if (!me || fermo) return fermo;
+    const x = testi.filter(Boolean).map(String),
+      g = Math.max(0, ...x.map(t => window.PULITO.guarda(t, nome)));
+    if (!g) return "";
+    if (g < 2 || szO) return window.PULITO.no;
+    /* chi fa DRP lo può provare senza conseguenze */ if (me.uid === FOND) {
+      szFoglio(1);
+      return window.PULITO.no;
+    }
+    const u = me;
+    szO = true;
+    try {
+      if (cmS === null) await cmSincro();
+      const s = await getDocFromServer(szR(u.uid)),
+        v = s.exists() ? s.data() : null;
+      if (me !== u) return window.PULITO.no;
+      sz = v;
+      if (szFermo()) /* fermato poco fa da un altro telefono: non conta due volte */ return szFermo();
+      const n = v && v.n === 1 && cmOra() < v.t.toMillis() + 2 * SZORE ? 2 : 1;
+      await setDoc(szR(u.uid), { n, t: serverTimestamp(), x: x.find(t => window.PULITO.guarda(t, nome) === 2).slice(0, 365) });
+      const ora = cmOra();
+      sz = { n, t: { toMillis: () => ora } };
+      if (n === 2) {
+        await szElimina(u);
+        return "Il tuo account è stato eliminato.";
+      }
+      szFoglio(1);
+      return szFrase();
+    } catch (e) {
+      console.warn("jerks schizzo", e);
+      return window.PULITO.no;
+    } finally {
+      szO = false;
+    }
+  }
+  /* via subito tutto quello che vedono gli altri; il resto lo fa GitHub */ const szElimina = async u => {
+    const n = prof && prof.n;
+    prof = null;
+    clearTimeout(pt);
+    clearTimeout(tm);
+    clearTimeout(dt);
+    clearTimeout(mt);
+    pt = mt = 0;
+    drOk = false;
+    const via = async c => {
+      for (let q; (q = await getDocsFromServer(query(collection(db, c), where("u", "==", u.uid), limit(200)))).size; ) {
+        const b = writeBatch(db);
+        q.docs.forEach(d => b.delete(d.ref));
+        await b.commit();
+      }
+    };
+    szFoglio(2);
+    const p = async () => {
+      const b = writeBatch(db);
+      b.delete(doc(db, "profiles", u.uid));
+      b.delete(bref());
+      await b.commit();
+      if (n) await deleteDoc(nomeR(n));
+    };
+    (await Promise.allSettled([p(), via("commenti"), via("vostri"), via("articoli"), Promise.race([avSpegni(), new Promise(r => setTimeout(r, 2500))])])).forEach(
+      x => x.reason && console.warn("jerks schizzo", x.reason)
+    );
+    ["jerks-us", "jerks-dirty", "jerks-drd", "jerks-pd", "jerks-mood"].forEach(k => localStorage.removeItem(k));
+    memVia();
+    if (auth.currentUser === u) await signOut(auth);
+  };
+  $("szo").addEventListener("click", () => ($("schizzo").hidden = true));
+  // Codice di condotta (Luca, 30 dic 2026: "quando ti iscrivi"): chi non ha ancora un profilo lo accetta prima che l'account nasca. Chi dice no esce, e non resta niente.
+  // Il profilo che esiste è la prova del sì. Torna true = dentro, false = fuori, null = non si sa (senza rete).
+  let paSi = null;
+  const paVia = si => {
+    $("patto").hidden = true;
+    if (paSi) paSi(si);
+    paSi = null;
+  };
+  const ammesso = async u => {
+    try {
+      if ((await getDoc(doc(db, "profiles", u.uid))).exists()) return true;
+    } catch (_) {
+      return null;
+    }
+    const s = await getDoc(szR(u.uid)).catch(() => null);
+    if (auth.currentUser !== u) return false;
+    let si = false;
+    if (s && s.exists() && s.data().n === 2) szFoglio(2);
+    else {
+      paVia(false);
+      document.querySelectorAll(".sheet").forEach(x => (x.hidden = true));
+      $("patto").hidden = false;
+      $("patto").querySelector(".sbox").scrollTop = 0;
+      si = await new Promise(r => (paSi = r));
+    }
+    if (auth.currentUser !== u) return false;
+    if (!si) await signOut(auth);
+    return si;
+  };
+  $("pasi").addEventListener("click", () => paVia(true));
+  $("pano").addEventListener("click", () => paVia(false));
   getRedirectResult(auth).catch(() => {});
   $("gin").addEventListener("click", async () => {
     try {
@@ -2125,7 +2427,7 @@ if (!FB) {
                 : ""
               : me && localStorage.getItem(AVK) === me.uid
                 ? "Su questo telefono si sono spenti. Tocca Accendi."
-              : "Drop degli amici e risposte subito, uscite e concerti al massimo due volte al giorno. Mai nel cuore della notte.")
+                : "Drop degli amici e risposte subito, uscite e concerti al massimo due volte al giorno. Mai nel cuore della notte.")
     );
   };
   // Servizio immediato (subito/subito.js): "nuova" = ho appena chiesto o accettato, avvisa l'altro; "risposta" = ho risposto a un commento; "io" = rileggi i miei avvisi. Se non risponde ci pensa GitHub più tardi.
@@ -2183,7 +2485,9 @@ if (!FB) {
     avD = n;
     avId = id;
     localStorage.setItem(AVK, u);
-    /* se il servizio aveva scartato questo telefono, la copia va rifatta anche se per noi non è cambiato niente */ localStorage.removeItem("jerks-avw");
+    /* se il servizio aveva scartato questo telefono, la copia va rifatta anche se per noi non è cambiato niente */ localStorage.removeItem(
+      "jerks-avw"
+    );
     avIo();
   };
   /* questo telefono era stato scartato: il suo indirizzo può essere morto, se ne chiede uno nuovo. Su iPhone si tiene: lì rifarlo può volere un tocco */ const avNuovo =
@@ -2317,6 +2621,9 @@ if (!FB) {
     signOut(auth);
   });
   onAuthStateChanged(auth, async u => {
+    if (!u) paVia(false);
+    /* chi è già stato dentro da questo telefono entra subito */ const amm = u && localStorage.getItem("jerks-us") !== u.uid ? await ammesso(u) : null;
+    if (amm === false || auth.currentUser !== u) return;
     me = u;
     drN.clear();
     window.zapOspite = !u;
@@ -2327,6 +2634,7 @@ if (!FB) {
     soEntra(u);
     voEntra(u);
     cmEntra(u);
+    szEntra(u);
     avEntra(u);
     drOk = false;
     memOk = "";
@@ -2366,15 +2674,31 @@ if (!FB) {
       $("accm").textContent = "Dentro. I preferiti ora ti seguono ovunque.";
       try {
         const ps = await getDoc(doc(db, "profiles", u.uid));
-        if (ps.exists()) prof = ps.data();
-        else {
+        if (ps.exists()) {
+          prof = ps.data();
+          /* scritti prima di Schizzo */ if (prof.m && window.PULITO.guarda(prof.m)) {
+            prof.m = "";
+            saveSoon();
+          }
+          if (u.uid !== FOND && window.PULITO.guarda(prof.n, true)) {
+            const n = "Drop" + Math.floor(1000 + Math.random() * 9000);
+            if (await nomeMetti(u.uid, n, prof.n).catch(() => false)) prof.n = n;
+          }
+        } else {
+          if (!amm && !(await ammesso(u))) return;
           let n = (u.displayName || "")
             .split(" ")[0]
             .replace(/[^\p{L}\p{N} ._-]/gu, "")
             .slice(0, 20);
-          if (n.length < 2) n = "Drop" + Math.floor(1000 + Math.random() * 9000);
+          const caso = () => Math.floor(1000 + Math.random() * 9000);
+          n = nomeP(n);
+          if (nomeNo(n) || window.PULITO.guarda(n, true)) n = "Drop" + caso();
+          /* il nome di Google è spesso già di un altro: si aggiunge un numero, poi lo cambia quando vuole */
+          for (let k = 0, base = n.slice(0, 16).trim(); !(await nomeMetti(u.uid, n)); k++) {
+            if (k > 5) throw Error("nessun nome libero");
+            n = base + caso();
+          }
           prof = { n };
-          await setDoc(doc(db, "profiles", u.uid), prof);
           /* chi si iscrive diventa subito amico di Luca (Luca, 29 dic 2026); può smettere quando vuole */
           if (u.uid !== FOND) setDoc(soId(u.uid, FOND), { f: u.uid, o: FOND, s: 1, t: serverTimestamp() }).catch(() => {});
         }
@@ -2390,6 +2714,7 @@ if (!FB) {
           saveSoon();
         }
         paint();
+        nomeEntra(u.uid, prof.n);
         uLink();
         if (window.zapAp) {
           if (prof.ap && typeof prof.ap === "object") window.zapAp.set(prof.ap);

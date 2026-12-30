@@ -6846,6 +6846,105 @@ nav.tab a[href="#diary"] {
 #inv a {
   color: var(--ink);
 }
+/* codice di condotta e Schizzo */
+#patto {
+  z-index: 96;
+  background: rgba(0, 0, 0, 0.82);
+}
+#schizzo {
+  z-index: 97;
+}
+.pal {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 12px;
+  font-size: 16px;
+  line-height: 1.4;
+  color: var(--mut);
+}
+.pal b,
+.pasz b {
+  color: var(--ink);
+}
+.pasz {
+  display: grid;
+  grid-template-columns: 76px 1fr;
+  gap: 14px;
+  align-items: center;
+  margin-top: 18px;
+  padding: 12px 14px;
+  border-radius: var(--r);
+  background: var(--s2);
+}
+.pasz p {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.4;
+  color: var(--mut);
+}
+#patto .btn.k {
+  margin-top: 10px;
+}
+#patto .invp,
+#schizzo .invp {
+  margin: 14px 0 0;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--mut);
+}
+#patto .invp a,
+#schizzo .invp a {
+  color: var(--ink);
+}
+.szf {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.szf .mac {
+  fill: #f6f6f7;
+}
+.szf .oc {
+  fill: #0a0a0b;
+}
+.szf .bo {
+  fill: none;
+  stroke: #0a0a0b;
+  stroke-width: 6;
+  stroke-linecap: round;
+}
+#schizzo .sbox {
+  text-align: center;
+  padding-top: 22px;
+}
+#schizzo .szf {
+  width: min(210px, 56vw);
+  margin: 0 auto 10px;
+  animation: szs 0.42s cubic-bezier(0.2, 1.7, 0.4, 1) both;
+}
+#schizzo h3 {
+  font-size: 26px;
+}
+#schizzo #szp {
+  max-width: 44ch;
+  margin: 10px auto 0;
+  font-size: 16px;
+  line-height: 1.45;
+  color: var(--mut);
+}
+@keyframes szs {
+  from {
+    transform: scale(0.2) rotate(-14deg);
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #schizzo .szf {
+    animation: none;
+  }
+}
 .sbox h4 {
   font-size: 17px;
   margin: 20px 0 12px;
@@ -7370,6 +7469,18 @@ nav.tab a[href="#diary"] {
 .dc > * {
   position: absolute;
 }
+/* la carta disegnata, sotto alle immagini: si vede solo finché non arrivano */
+.dc::before {
+  content: "";
+  position: absolute;
+  inset: 6.8cqw 3.8cqw 1.8cqw;
+  border-radius: 7cqw;
+  border: 2.4cqw solid rgb(var(--lu));
+  background: linear-gradient(rgba(var(--lu), 0.45), rgba(var(--lu), 0.12) 60%, transparent 62%) #0b0b0d;
+}
+.dc.co::before {
+  filter: brightness(0.34);
+}
 .dc .f,
 .dc .d {
   inset: 0;
@@ -7396,6 +7507,9 @@ nav.tab a[href="#diary"] {
   overflow: hidden;
   -webkit-mask: var(--m) 0 0/100% 100% no-repeat;
   mask: var(--m) 0 0/100% 100% no-repeat;
+}
+.dc .r {
+  background: #0b0b0d;
 }
 .dc .r img {
   position: absolute;
@@ -8115,93 +8229,121 @@ nav.tab a[href="#diary"] {
     opacity: 0;
   }
 }
-/* carta vinta: il film coi due, poi lo stesso lampo. Il lampo è sempre al 72%, qui a 3,3 secondi */
+/* carta vinta: il film sopra alla carta vera, dello stesso colore. La larghezza è legata alla carta (0,78 dell'inquadratura finale), così il buco del film cade sempre sulla carta */
+#oro[data-k="gold"] {
+  --fl: 178, 132, 43;
+  --fh: 231, 193, 119;
+}
+#oro[data-k="punk"] {
+  --fl: 226, 47, 138;
+  --fh: 246, 130, 190;
+}
+#oro[data-k="lava"] {
+  --fl: 43, 143, 221;
+  --fh: 134, 200, 240;
+}
+#oro[data-k="trap"] {
+  --fl: 150, 155, 160;
+  --fh: 227, 229, 231;
+}
+#oro[data-k="cur"] {
+  --fl: 220, 196, 32;
+  --fh: 246, 230, 90;
+}
 #oro .ofv {
   position: absolute;
+  width: 2px;
+  height: 2px;
+  opacity: 0.01;
+  pointer-events: none;
+}
+#oro .ofc {
+  position: absolute;
   left: 50%;
-  top: calc(50% - 13px);
-  width: min(100vw, 62dvh);
-  aspect-ratio: 9/16;
-  transform: translate(-50%, -50%);
+  top: 50%;
+  width: 128.22%;
+  aspect-ratio: 640/1384;
+  transform: translate(-50%, -48.5%);
   opacity: 0;
   pointer-events: none;
-  -webkit-mask: linear-gradient(#000 74%, transparent 92%);
-  mask: linear-gradient(#000 74%, transparent 92%);
 }
-#oro:is(.at, .gira3d) {
-  background: #0b0e0d;
+#oro .ofc.ofc-on {
+  opacity: 1;
 }
-#oro.gira3d .rg {
-  animation: ofi 0.6s 3.3s both;
-}
-#oro.gira3d .dr {
-  display: none;
-}
-#oro.gira3d .ofv {
-  animation: ofl 4.583s both;
-}
-@keyframes ofl {
-  0% {
-    opacity: 0;
-  }
-  5%,
-  72% {
-    opacity: 1;
-  }
-  72.1%,
-  100% {
-    opacity: 0;
+@media (min-width: 540px) {
+  #oro .ofc {
+    -webkit-mask: linear-gradient(90deg, transparent, #000 16%, #000 84%, transparent);
+    mask: linear-gradient(90deg, transparent, #000 16%, #000 84%, transparent);
   }
 }
-#oro.gira3d .dv0 {
-  animation: ocf 4.583s both;
+#oro:is(.at, .f3) {
+  animation: none;
+  background: #020202;
 }
-@keyframes ocf {
+#oro.f3 {
+  background: radial-gradient(circle at 50% 46%, rgba(var(--fl), 0.34), rgba(var(--fl), 0.1) 48%, transparent 75%) #050505;
+}
+#oro.f3:not(.fgoc) {
+  background: #020202;
+}
+#oro.f3 .dr,
+#oro.f3:not(.fscop) .dv0,
+#oro.f3:not(.fgoc) :is(.rg, .lu, .sc) {
+  visibility: hidden;
+}
+#oro.f3 .rg {
+  background: repeating-conic-gradient(
+    rgba(var(--fh), 0.06) 0 4deg,
+    transparent 4deg 13deg,
+    rgba(var(--fh), 0.04) 13deg 15deg,
+    transparent 15deg 24deg
+  );
+}
+#oro.f3 .gt {
+  transition: none;
+}
+#oro.f3.fuo .gt {
+  transition: transform 0.18s linear;
+}
+#oro.f3.fuo .ofc {
+  opacity: 0;
+  transition: opacity 0.55s;
+}
+#oro.f3 .lu {
+  background: radial-gradient(circle 46dvh at 50% 47%, rgba(var(--fh), 0.75), rgba(var(--fl), 0.3) 60%, transparent);
+}
+#oro.f3.fgoc .lu {
+  animation: ofg 0.8s both;
+}
+@keyframes ofg {
   0%,
-  72% {
-    visibility: hidden;
-    opacity: 0;
-    transform: scale(0.5);
-    animation-timing-function: step-end;
-  }
-  72.1% {
-    visibility: visible;
-    opacity: 1;
-    transform: scale(0.5);
-    animation-timing-function: cubic-bezier(0.2, 0.9, 0.3, 1);
-  }
-  88% {
-    transform: scale(1.05);
-    animation-timing-function: ease-in-out;
-  }
-  100% {
-    visibility: visible;
-    opacity: 1;
-    transform: none;
-  }
-}
-#oro.ap.gira3d .lu {
-  animation: olf 4.583s both;
-}
-@keyframes olf {
-  0%,
-  60% {
-    opacity: 0;
-  }
-  71%,
-  74% {
-    opacity: 1;
-  }
   100% {
     opacity: 0;
   }
+  22% {
+    opacity: 0.6;
+  }
 }
-#oro.ap.gira3d .sc {
-  animation-fill-mode: forwards;
-  animation-delay: 3.3s;
+#oro.f3.fgoc .sc {
+  background: rgb(var(--fh));
+  animation: osc 1.7s cubic-bezier(0.1, 0.7, 0.3, 1) both;
 }
-#oro.ap.gira3d .ob {
-  animation-delay: 3.95s;
+/* anche l'alone attorno alla carta è del suo colore */
+#oro.f3 .al {
+  background: linear-gradient(160deg, rgb(var(--fh)), rgb(var(--fl)) 60%, rgb(var(--fh)));
+}
+#oro.f3 .ob {
+  opacity: 0;
+  pointer-events: none;
+}
+#oro.f3.fuo .ob {
+  opacity: 1;
+  pointer-events: auto;
+  transition: opacity 0.4s;
+}
+#oro.f3 .ob .vai {
+  background: linear-gradient(177deg, rgb(var(--fh)), rgb(var(--fl)));
+  color: #0b0b0b;
 }
 #oro .sc {
   position: absolute;
@@ -10469,8 +10611,30 @@ b.von {
     scale 0.2s,
     opacity 0.2s;
 }
-#dol button:disabled {
-  opacity: 0.28;
+#dol button[hidden] {
+  display: none;
+}
+#dol:not(.am) button {
+  position: relative;
+}
+/* già sua: carta spenta, e si dice perché */
+#dol button:disabled .dc {
+  filter: grayscale(0.6) brightness(0.45);
+}
+#dol button:disabled::after {
+  content: "Ce l'ha già";
+  position: absolute;
+  left: 50%;
+  top: 95%;
+  translate: -50% -50%;
+  padding: 5px 10px;
+  border-radius: 99px;
+  background: #f2f2f2;
+  color: #111;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 750;
+  white-space: nowrap;
 }
 #dol:has(.si) button:not(.si) {
   opacity: 0.4;
