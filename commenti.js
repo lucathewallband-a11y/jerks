@@ -6,8 +6,6 @@ window.DRPC = (() => {
   const $ = i => document.getElementById(i),
     MAX = 300,
     PASSO = 20,
-    // Insulti d'odio: si fermano qui, prima di partire. Il resto lo segnala chi legge.
-    ODIO = /\b(negr[oi]|negr[ae]|froci[oa]?|ricchion[ei]|finocchi[oa]? di merda|terron[ei]|mongoloid[ei]|ebre[oi] di merda|zingar[oi] di merda|ucciditi)\b/i,
     LINK = /https?:|www\./i,
     CA = {}, // commenti già letti: k -> {L, q quando, R l'ordine in cui si vedono finché il post resta aperto}
     NC = {}, // quanti: k -> [n, quando]
@@ -18,7 +16,8 @@ window.DRPC = (() => {
     C = () => window.zapCm,
     dentro = () => window.zapOspite === false && !!C(),
     fresco = q => Date.now() - q < 12e4,
-    vero = d => !(C() && C().bloccato(d.u)),
+    // bestemmie, fascismo e odio li ferma Schizzo (pulito.js) prima che partano; quelli già scritti non si vedono
+    vero = d => !(C() && C().bloccato(d.u)) && !window.PULITO.guarda(d.x),
     kn = n => (n > 299 ? "300+" : n ? String(n) : "");
   const el = (tag, cls, testo) => {
     const e = document.createElement(tag);
@@ -472,7 +471,11 @@ window.DRPC = (() => {
         .trim();
       if (!t || b.disabled) return;
       if (LINK.test(t)) return void (m.textContent = "Niente link nei commenti.");
-      if (ODIO.test(t)) return void (m.textContent = "Così non passa. Dillo senza offendere nessuno.");
+      b.disabled = true;
+      const no = await C().schizzo(t);
+      b.disabled = false;
+      if (no) return void (m.textContent = no);
+      if (!dentro()) return;
       /* la risposta a un commento appena tolto non deve uscire come commento a sé */ const suo = BZ[k] && BZ[k].r,
         p = suo ? cerca(k, suo) : null;
       if (suo && !p) {
@@ -986,9 +989,22 @@ window.DRPC = (() => {
       B = $("cms");
     /* già tolti: la segnalazione si chiude da sola */ S.filter(s => !s.d).forEach(s => C().chiudi(s.R));
     const V = S.filter(s => s.d);
-    B.hidden = !V.length;
+    const Z = await C().fermati();
+    B.hidden = !V.length && !Z.length;
     B.replaceChildren(
-      el("h4", "", "Segnalati, li vedi solo tu"),
+      ...(Z.length ? [el("h4", "", "Fermati da Schizzo, li vedi solo tu")] : []),
+      ...Z.map(z => {
+        const r = el("div", "cat"),
+          t = el("div", "cab"),
+          h = el("span", "cah"),
+          g = el("div", "cag");
+        h.append(el("b", "", z.n === 2 ? "Account eliminato" : "Fermo 24 ore"), el("time", "", z.t ? z.t.toDate().toLocaleString("it-IT") : ""));
+        g.append(due(el("button", "sos", "Riammetti"), "Sicuro?", async () => (await C().riammetti(z.id)) && (r.remove(), true)));
+        t.append(h, el("q", "", z.x), g);
+        r.append(t);
+        return r;
+      }),
+      ...(V.length ? [el("h4", "", "Segnalati, li vedi solo tu")] : []),
       ...V.map(s => {
         const r = el("div", "cat"),
           t = el("div", "cab"),
