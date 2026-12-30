@@ -46,8 +46,8 @@
   "stato": "In arrivo",
   "colore": "#cdd1cb",
   "img": [
-   "merch/adesivo-goccia-qr.webp",
-   "merch/adesivo-goccia-pc-qr.webp"
+   "merch/adesivo-goccia-quadro.webp",
+   "merch/adesivo-goccia-pc-quadro.webp"
   ],
   "gruppo": "Streetwear"
  },
@@ -95,8 +95,8 @@
   "stato": "In arrivo",
   "colore": "#bfe3cb",
   "img": [
-   "merch/adesivo-verde-qr.webp",
-   "merch/adesivi-pc-qr.webp"
+   "merch/adesivo-verde-quadro.webp",
+   "merch/adesivi-pc-quadro.webp"
   ],
   "gruppo": "Gadget"
  },
@@ -105,8 +105,8 @@
   "stato": "In arrivo",
   "colore": "#f8e6b4",
   "img": [
-   "merch/adesivo-giallo-qr.webp",
-   "merch/adesivi-pc-qr.webp"
+   "merch/adesivo-giallo-quadro.webp",
+   "merch/adesivi-pc-quadro.webp"
   ],
   "gruppo": "Gadget"
  }
