@@ -4367,10 +4367,11 @@
       if (me && !$("mep").classList.contains("on")) $("mep").scrollTop = 0;
       $("mep").classList.toggle("on", me);
     }
-    ["top50:t5p", "under25:u3p", "droppati:dpp", "mieidrop:mdp", "curiosity-tutte:cup"].forEach(x => {
+    ["top50:t5p", "under25:u3p", "droppati:dpp", "mieidrop:mdp", "curiosity-tutte:cup", "segreti:uvp"].forEach(x => {
       const [a, i] = x.split(":"),
         o = h === "#" + a;
       if (o && a === "mieidrop") drawMiei();
+      if (o && a === "segreti") uoApri();
       if (o && !$(i).classList.contains("on")) $(i).scrollTop = 0;
       $(i).classList.toggle("on", o);
     });
@@ -4445,6 +4446,7 @@
         h === "#top50" ||
         h === "#droppati" ||
         h === "#merch" ||
+        h === "#segreti" ||
         h === "#gold" ||
         h === "#mieidrop"
     );
@@ -4463,6 +4465,7 @@
         h === "#under25" ||
         h === "#top50" ||
         h === "#droppati" ||
+        h === "#segreti" ||
         h === "#merch"
           ? "#home"
           : m[h] !== undefined
@@ -5422,12 +5425,13 @@
   };
   window.zapMem = {
     unisciK: kcUnisci,
+    unisciU: uoUnisci,
     get: () => {
       let p = {};
       try {
         p = JSON.parse(localStorage.getItem("jerks-gc") || "{}") || {};
       } catch (_) {}
-      return { g: { ...taste }, c: cw, p, o: oroVis(), v: window.zapSeenTutti(), k: KC, ci: CI };
+      return { g: { ...taste }, c: cw, p, o: oroVis(), v: window.zapSeenTutti(), k: KC, ci: CI, uo: UO };
     },
     set: m => {
       taste = m.g;
@@ -5437,6 +5441,7 @@
       localStorage.setItem("jerks-orov", JSON.stringify(m.o));
       kcMetti(kcUnisci(m.k));
       ciMetti(m.ci);
+      uoMetti(uoUnisci(m.uo));
       if (cw) localStorage.setItem(CWK, JSON.stringify(cw));
       else localStorage.removeItem(CWK);
       window.zapSeenMetti(m.v);
@@ -7729,6 +7734,156 @@
       const su = () => setTimeout(() => b.classList.remove("giu"), 700);
       Promise.all([carica(), new Promise(f => setTimeout(f, 260))]).then(() => DRPCIAO()).catch(() => {}).then(su);
     });
+  }
+  /* ---------- I sette segreti (Luca, 31 dic 2026: "fai una sezione degli easter eggs che si resettano il primo gennaio di ogni anno"; "se completi i 7 segreti hai una carta leggendaria a scelta").
+     Qui il conto e gli inneschi; pagina, scene e guscio che si apre stanno in segreti.js, caricato solo quando serve. "theo", "calma" e "salta" li segnala droppina.js con l'evento "drp-uovo": nella pagina restano muti, non si spiega perché succedono.
+     "jerks-uo" = {s: {segreto: quando}, f: {anno: quando li ha finiti}, l: {anno: artista della Leggendaria}}. Nell'account viaggia dentro "memoria", alla voce "uo" di p. Vale chi è stato trovato quest'anno: il 1° gennaio si richiudono da soli, f e l restano. ---------- */
+  const UOID = ["cade", "buio", "theo", "scontro", "calma", "salta", "fiamme"],
+    uoAnno = t => new Date(t || Date.now()).getFullYear();
+  function uoUnisci(a, b) {
+    const U = { s: {}, f: {}, l: {} };
+    for (const o of [a, b]) {
+      if (!o || typeof o !== "object") continue;
+      for (const k of UOID) {
+        const t = +(o.s || {})[k] || 0,
+          v = U.s[k] || 0;
+        /* anno più nuovo; nello stesso anno conta la prima volta */ if (t && (!v || uoAnno(t) > uoAnno(v) || (uoAnno(t) === uoAnno(v) && t < v))) U.s[k] = t;
+      }
+      for (const [y, t] of Object.entries(o.f || {})) if (/^20\d\d$/.test(y) && +t) U.f[y] = Math.min(U.f[y] || Infinity, +t);
+      for (const [y, n] of Object.entries(o.l || {})) if (/^20\d\d$/.test(y) && typeof n === "string" && !U.l[y]) U.l[y] = n.slice(0, 80);
+    }
+    const V = UOID.filter(k => U.s[k] && uoAnno(U.s[k]) === uoAnno());
+    /* trovati metà su un telefono e metà su un altro */ if (V.length === UOID.length) U.f[uoAnno()] ||= Math.max(...V.map(k => U.s[k]));
+    return U;
+  }
+  let UO = uoUnisci();
+  try {
+    UO = uoUnisci(JSON.parse(localStorage.getItem("jerks-uo") || "{}"));
+  } catch (_) {}
+  const uoHa = k => !!UO.s[k] && uoAnno(UO.s[k]) === uoAnno(),
+    uoMetti = o => {
+      UO = o;
+      localStorage.setItem("jerks-uo", JSON.stringify(UO));
+      uoRiga();
+      dispatchEvent(new Event("drp-uova"));
+    },
+    uoRiga = () =>
+      document.querySelectorAll(".uvr span").forEach(e => {
+        const n = UOID.filter(uoHa).length;
+        e.innerHTML = UOID.map((_, i) => `<i${i < n ? ' class="si"' : ""}></i>`).join("");
+        e.setAttribute("role", "img");
+        e.setAttribute("aria-label", n + " trovati su " + UOID.length);
+      });
+  let uoP = null;
+  const uova = () =>
+    (uoP ||= new Promise((si, no) => {
+      const l = document.createElement("link"),
+        s = document.createElement("script");
+      l.rel = "stylesheet";
+      l.href = con("segreti.css");
+      s.src = con("segreti.js");
+      l.onload = () => document.body.appendChild(s);
+      s.onload = () => si(window.DRPSEG);
+      l.onerror = s.onerror = () => {
+        uoP = null;
+        no();
+      };
+      document.head.appendChild(l);
+    }));
+  const uoApri = () => uova().then(S => S.pagina(), () => {}),
+    uoScena = (k, da) => uova().then(S => S.scena(k, da), () => {});
+  window.DRPUOVA = {
+    ID: UOID,
+    ha: uoHa,
+    quanti: () => UOID.filter(uoHa).length,
+    leggendarie: () => ({ ...UO.l }),
+    /* anni finiti con la carta ancora da scegliere */ daScegliere: () => Object.keys(UO.f).filter(y => !UO.l[y]),
+    trova: k => {
+      if (!UOID.includes(k) || uoHa(k)) return false;
+      uoMetti(uoUnisci({ ...UO, s: { ...UO.s, [k]: Date.now() } }));
+      memo();
+      uova().then(S => S.scopri(k), () => {});
+      return true;
+    }
+  };
+  addEventListener("drp-uovo", e => window.DRPUOVA.trova(e.detail));
+  addEventListener("drp-leggendaria", e => {
+    const { anno, artista } = e.detail || {};
+    if (!UO.f[anno] || UO.l[anno] || !artista) return;
+    uoMetti(uoUnisci({ ...UO, l: { ...UO.l, [anno]: String(artista) } }));
+    memo();
+  });
+  uoRiga();
+  /* 1 e 2: due parole in Cerca */ ["hq", "sq2"].forEach(i =>
+    $(i).addEventListener("input", e => {
+      const n = e.target.value.toLowerCase().replace(/[^a-z ]/g, "").trim(),
+        k = n === "drop the music" ? "cade" : /^(al )?buio$/.test(n) ? "buio" : "";
+      if (!k) return;
+      e.target.value = "";
+      e.target.dispatchEvent(new Event("input"));
+      e.target.blur();
+      uoScena(k);
+    })
+  );
+  /* 3: in Home uno trascinato addosso all'altro. In verticale la pagina scorre come sempre */ {
+    const A = [$("gcon"), $("gcona")];
+    let d = null;
+    const giu = () => {
+      if (!d) return;
+      const { b, f } = d;
+      d = null;
+      f.style.translate = "";
+      b.classList.remove("uvt");
+    };
+    A.forEach((b, i) => {
+      b.addEventListener("pointerdown", e => {
+        if (e.button || b.classList.contains("su")) return;
+        const f = b.querySelector(".gn-f"),
+          r = f.getBoundingClientRect(),
+          q = A[1 - i].querySelector(".gn-f").getBoundingClientRect();
+        d = { b, f, x: e.clientX, y: e.clientY, m: q.left + q.width / 2 - r.left - r.width / 2, id: e.pointerId };
+      });
+      b.addEventListener("dragstart", e => e.preventDefault());
+      /* chi è stato trascinato non è stato toccato */ b.addEventListener(
+        "click",
+        e => {
+          if (!b._uv) return;
+          b._uv = 0;
+          e.preventDefault();
+          e.stopImmediatePropagation();
+        },
+        true
+      );
+    });
+    addEventListener("pointermove", e => {
+      if (!d || e.pointerId !== d.id) return;
+      const x = e.clientX - d.x,
+        y = e.clientY - d.y;
+      if (!d.b.classList.contains("uvt")) {
+        if (Math.abs(x) < 9 || Math.abs(x) < Math.abs(y)) return;
+        d.b.classList.add("uvt");
+        d.b._uv = 1;
+        setTimeout(b => (b._uv = 0), 4000, d.b);
+        uova().catch(() => {});
+      }
+      d.f.style.translate = `${x}px ${y * 0.5}px`;
+      if (Math.abs(x) > Math.abs(d.m) * 0.62 && x * d.m > 0) {
+        giu();
+        uoScena("scontro");
+      }
+    });
+    ["pointerup", "pointercancel"].forEach(k => addEventListener(k, giu));
+  }
+  /* 4: nei Concerti si tiene premuto il titolo, come un accendino */ {
+    let t = 0;
+    const b = $("cotit"),
+      no = () => clearTimeout(t);
+    b.addEventListener("pointerdown", e => {
+      no();
+      t = setTimeout(uoScena, 550, "fiamme", [e.clientX, e.clientY]);
+    });
+    b.addEventListener("contextmenu", e => e.preventDefault());
+    ["pointerup", "pointercancel", "pointerleave"].forEach(k => b.addEventListener(k, no));
   }
   /* In cima alla Home la testata è trasparente e si vede la luce della copertina */
   {

@@ -914,6 +914,7 @@
       () => vai("#top50"),
       "Un anno. Cinquanta video. I più amati."
     ],
+    [/easter|segret[oi] (dell ?app|di drp|nascost)|uov[ao]/, () => vai("#segreti"), "Sette. Io non ho detto niente."],
     [/top ?(5|cinque) regist|regist[ai]|videomaker/, () => vai("#registi"), "Hai visto i loro video. Adesso sai chi sono."],
     [/artisti piu droppati|piu droppat|in crescita|esploden/, () => vai("#droppati"), "Eccoli, i più amati."],
     [/(invi|scriv|mand)\w* .*articol|(mio|tuo) articolo/, () => vai("#magazine/invia"), "365 caratteri, un video e la tua firma."],
