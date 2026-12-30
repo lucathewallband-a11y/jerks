@@ -4942,26 +4942,34 @@
   };
   const dataC = s => +s.slice(8) + " " + MESI[+s.slice(5, 7) - 1].slice(0, 3) + " " + s.slice(0, 4);
   const oroN = n => (n ? fmtV(n).replace(" mila", "K").replace(" mln", "M") : "–");
-  const oroH = (c, i = 0) => {
-    const n = c.a.length,
-      z = n < 8 ? 15 : (n > 14 ? 128 : n > 9 ? 122 : 118) / n,
-      A = CA[c.a],
-      y1 = A && A.length > 3 ? A[10] : 1,
-      k = A && A[11] ? 126 : 134,
-      t = ritaglio(c.a, k, Math.max(A && A[11] ? 17 - A[8] * k : -3, Math.min(14, 95 - y1 * k)), 53, i > 1);
-    return `<div class="oc${pc(c.a)}" style="--z:${z.toFixed(1)}cqw;--s:${n > 10 ? 78 : 92}%;--d:${-i * 1.3}s"><img class="f" alt="" src="oro/${pk(c.a)}fondo.webp"><div class="h"></div>${t ? `<div class="t">${t}</div>` : `<div class="r2${fotoC(c.a) ? "" : " go"}">${fotoC(c.a) || GOC}</div>`}<img class="d" alt="" src="oro/${pk(c.a)}cornice.webp"><div class="h k"></div><div class="v">${GOC}<small>${{ pk: "PUNK", az: "LAVA MUSIC" }[tipo(c.a)] || "GOLD"}</small></div><div class="n">${esc(c.a)}</div><div class="q"><span><b>${oroN(c.mi)}</b><i>mi piace</i></span><span><b>${oroN(c.w)}</b><i>views</i></span>${c.d ? "<span><b>Dono</b><i>di Luca</i></span>" : c.x ? `<span><b>${c.x}</b><i>ci credono</i></span>` : ""}</div><div class="p">${esc(c.t)}</div><div class="l"></div></div>`;
+  /* LE CARTE (Luca, 30 dic 2026: "un ibrido tra DROP e FC 27", "sempre deve sembrare una carta", "tutte più in linea", ma "si devono vedere le tipologie diverse"). Una famiglia: stessa sagoma col ciuffo di Droppino, stessi posti per tutto, quattro materiali. Oro = cerchi nell'acqua, punk = strappi e pennello, lava = colata azzurra, Curiosity = schizzo e gocce. Immagini in oro/d/, fatte da jerks/oro/famiglia/fam.py. Niente forme di EA.
+     k = tipo, a = artista, x = {i posto, q numeri, p riga sotto, co coperta, sg aspetta venerdì} */
+  const KN = { gold: "GOLD", punk: "PUNK", lava: "LAVA", cur: "CURIOSITY" },
+    kDi = a => ({ pk: "punk", az: "lava" })[tipo(a)] || "gold";
+  const cartaF = (a, vuota) => {
+    const A = CA[a];
+    if (A && A.length > 3 && EMBED) {
+      /* la persona riempie sempre lo stesso spazio: testa sotto al bordo, spalle dentro al nome */
+      const k = Math.min(205, Math.max(122, 84 / (A[10] - A[8]))),
+        t = ritaglio(a, k, Math.min(17 - A[8] * k, 24), 52, 1);
+      return `<div class="t">${vuota ? t.replace(/<img[^>]*>/, "") : t}</div>`;
+    }
+    const f = !vuota && fotoC(a);
+    return `<div class="r2${f ? "" : " go"}">${f ? `<div>${f}</div>` : GOC}</div>`;
   };
-  const sigH = (a, t) =>
-    `<div class="oc sg${pc(a)}"><img class="f" alt="" src="oro/${pk(a)}retro.webp">${a ? `<div class="n" style="--s:${a.length > 10 ? 78 : 92}%;--z:${Math.min(10, (a.length > 10 ? 125 : 105) / a.length).toFixed(1)}cqw">${esc(a)}</div>` : ""}<div class="p">${t}</div></div>`;
-  const chiH = a => {
+  const cartaH = (k, a, x = {}) => {
     const n = a.length,
-      z = n < 8 ? 15 : (n > 14 ? 128 : n > 9 ? 122 : 118) / n,
-      A = CA[a],
-      y1 = A && A.length > 3 ? A[10] : 1,
-      k = A && A[11] ? 126 : 134,
-      t = ritaglio(a, k, Math.max(A && A[11] ? 17 - A[8] * k : -3, Math.min(14, 95 - y1 * k)), 53).replace(/<img[^>]*>/, "");
-    return `<div class="oc co${pc(a)}" style="--z:${z.toFixed(1)}cqw;--s:${n > 10 ? 78 : 92}%"><img class="f" alt="" loading="lazy" src="oro/${pk(a)}fondo.webp">${t ? `<div class="t">${t}</div>` : ""}<img class="d" alt="" loading="lazy" src="oro/${pk(a)}cornice.webp"><div class="v">${GOC}</div><div class="n">${esc(a)}</div></div>`;
+      z = n < 8 ? 15 : (n > 14 ? 122 : n > 9 ? 117 : 114) / n;
+    return `<div class="dc k-${k}${x.co ? " co" : ""}${x.sg ? " sg" : ""}" style="--z:${z.toFixed(1)}cqw;--s:${n > 10 ? 78 : 92}%;--d:${-(x.i || 0) * 1.3}s"><img class="f" alt="" loading="lazy" src="oro/d/${k}-fondo.webp">${cartaF(a, x.co || x.sg)}<img class="d" alt="" loading="lazy" src="oro/d/${k}-cornice.webp"><div class="h"></div><div class="v">${GOC}<small>${KN[k]}</small></div><div class="n">${esc(a)}</div>${x.q ? `<div class="q">${x.q.map(([b, i]) => `<span><b>${b}</b><i>${i}</i></span>`).join("")}</div>` : ""}${x.p ? `<div class="p">${x.p}</div>` : ""}<div class="l"></div></div>`;
   };
+  const numeri = c => [
+    [oroN(c.mi), "mi piace"],
+    [oroN(c.w), "views"]
+  ];
+  const oroH = (c, i = 0) =>
+    cartaH(kDi(c.a), c.a, { i, q: [...numeri(c), ...(c.d ? [["Dono", "di Luca"]] : c.x ? [[c.x, "ci credono"]] : [])], p: esc(c.t) });
+  const sigH = (a, t) => cartaH(kDi(a), a, { sg: 1, p: t });
+  const chiH = a => cartaH(kDi(a), a, { co: 1 });
   const btnH = (c, i) =>
     `<button type="button" data-oro="${i}" data-oa="${esc(c.a)}" aria-label="Gold Drop: ${esc(c.a)}">${oroH(c, i)}</button>`;
   const drawGold = () => {
@@ -4977,24 +4985,14 @@
     });
     $("gdu").innerHTML = cuAlbum();
   };
-/* CARTE CURIOSITY (Luca, 29 dic 2026): "meno FIFA, più drop", poi "la vorrei tenere così, con l'arancione di Droppina". Carta a forma di goccia (oro/c-*.svg), foto a colori, il pezzo più amato. Solo da collezione. c = {a artista} */
-  const GEN = { Indietano: "Lava Music", "Pop-Punk": "Pop-Punk" };
-  const ccFoto = (a, sx, k = 112) => {
-    const A = CA[a];
-    if (!A || A.length < 4) {
-      const f = EMBED && fotoC(a);
-      return f ? `<div class="cin">${f}</div>` : `<div class="cgo">${GOC}</div>`;
-    }
-    return ritaglio(a, k, Math.min(36 - A[8] * k, 34), sx, 1);
+/* CARTE CURIOSITY (Luca, 29 dic 2026): gialle come Droppina, solo da collezione. c = {a artista, id clip o pezzo droppato} */
+  /* sotto al nome c'è il fatto: il titolo della clip che hai droppato. Se manca, il suo pezzo più amato */
+  const cuH = (c, i) => {
+    const v = DV.filter(v => primo(v) === c.a).sort(piu)[0],
+      f = CUT.get(c.id);
+    return cartaH("cur", c.a, { i, q: v && numeri(daV(v, "")), p: esc(f ? f[1] : v ? v[1] : "") });
   };
-  const ccNome = (t, m = 13.5) => `style="font-size:${Math.min(m, 100 / t.length).toFixed(1)}cqw"`;
-  const cuH = c => {
-    const v = (posti().find(p => p[0] === c.a) || [])[1] || DV.filter(v => primo(v) === c.a).sort(piu)[0],
-      t = v ? v[1] : "";
-    return `<div class="cc"><img class="f" alt="" src="oro/c-fondo.svg"><div class="ct">${ccFoto(c.a, 51)}</div><img class="f" alt="" src="oro/c-luce.svg"><div class="cg">${esc(v ? GEN[v[10]] || v[10] : "")}</div><div class="cn" ${ccNome(c.a)}>${esc(c.a)}</div>${v ? `<div class="cq"><span><b>${oroN(MI[v[0]] || 0)}</b>mi piace</span><span><b${t.length > 9 ? ` style="font-size:${Math.max(3.9, 58 / t.length).toFixed(1)}cqw"` : ""}>${esc(t)}</b>il più amato</span></div>` : ""}</div>`;
-  };
-  const cuCop = (a, t) =>
-    `<div class="cc co"><img class="f" alt="" loading="lazy" src="oro/c-coperta.svg"><div class="ct">${CA[a] && CA[a].length > 3 ? ccFoto(a, 51).replace(/<img[^>]*>/, "") : `<div class="cgo">${GOC}</div>`}</div><div class="cn" ${ccNome(a)}>${esc(a)}</div>${t ? `<div class="cs">${t}</div>` : ""}</div>`;
+  const cuCop = (a, t) => cartaH("cur", a, t ? { sg: 1, p: t } : { co: 1 });
   /* i posti dell'album Curiosity: chi ha almeno una clip, chi ne ha di più per primo. Prima erano quelli delle Gold, e Arisa non c'era */
   const cuPosti = () => {
     const n = new Map(),
@@ -5078,7 +5076,7 @@
     const c = L[i],
       o = $("oro");
     o.className = c.cu ? "cu" : "";
-    o.innerHTML = `<div class="rg"></div>${ap ? Array.from({ length: 26 }, (_, k) => `<i class="sc" style="--a:${k * 13.8 + Math.random() * 9}deg;--q:${28 + Math.random() * 50}vmax"></i>`).join("") : ""}<div class="gi"><div class="dv0"><div class="gt">${c.cu ? cuH(c) : `<i class="al"></i>${oroH(c)}`}</div></div>${ap ? '<div class="dr"><img alt="" src="oro/retro.webp"></div>' : ""}</div><div class="lu"></div><div class="ob"><button type="button" class="btn">${ap && i < L.length - 1 ? "La prossima" : "Chiudi"}</button></div>`;
+    o.innerHTML = `<div class="rg"></div>${ap ? Array.from({ length: 26 }, (_, k) => `<i class="sc" style="--a:${k * 13.8 + Math.random() * 9}deg;--q:${28 + Math.random() * 50}vmax"></i>`).join("") : ""}<div class="gi"><div class="dv0"><div class="gt"><i class="al"></i>${c.cu ? cuH(c) : oroH(c)}</div></div>${ap ? '<div class="dr"><img alt="" src="oro/d/retro.webp"></div>' : ""}</div><div class="lu"></div><div class="ob"><button type="button" class="btn">${ap && i < L.length - 1 ? "La prossima" : "Chiudi"}</button></div>`;
     o.hidden = false;
     void o.offsetWidth;
     /* NIENTE SPOILER (Luca, 30 dic 2026: "non si deve vedere che carta sta uscendo"): il dorso è uno solo per tutte, anche rosa, azzurre e Curiosity, e gira da tutti e due i lati. La carta vera compare solo sotto al lampo (.dv0 in stile.css), quindi non dipende da come il telefono nasconde le facce in 3D. */ if (ap) {
