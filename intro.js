@@ -1,5 +1,6 @@
 /* Intro d'apertura (Luca, 29 dic 2026: "a livello di tutta l'app... nello stile nostro"). Due gocce, verde e gialla, si rincorrono e si scontrano;
-   i due colori si intrecciano come marmo senza fondersi, si scindono in Droppino e Droppina, si riuniscono e diventano il logo; poi si entra in Home passando dentro la goccia del punto esclamativo.
+   verde e arancio girano in un turbine, sempre staccati (Luca: "non una caramella"). Droppino e Droppina si affacciano un attimo e diventano il logo: lui le lettere, lei il punto
+   esclamativo (Luca: "non protagonisti, parte della creazione del logo"); poi si entra in Home passando dentro la goccia del punto esclamativo.
    È calcolata dalla scheda grafica (parente di goccia-liquido.js). Se il telefono non ce la fa: il logo semplice, che si apre a goccia.
    Parte solo all'apertura dalla Home, una volta per apertura. Intanto sotto l'app si carica: il logo resta finché la Home è pronta (al massimo 6 secondi). Un tocco la salta. */
 (() => {
@@ -35,7 +36,7 @@
     T.forEach(clearTimeout);
     removeEventListener("pagehide", mai);
     removeEventListener("keydown", salta);
-    if (liquido) liquido.spegni();
+    if (liquido) liquido.via();
     fatto = "via";
     o.remove();
     nf.remove();
@@ -56,17 +57,23 @@
   o.addEventListener("click", salta);
   addEventListener("keydown", salta);
 
-  /* ---- il liquido */
-  const VS = "#version 300 es\nin vec2 a;void main(){gl_Position=vec4(a,0,1);}";
-  /* misure: 1 = il lato S dello schermo, zero al centro, y verso l'alto. Il quarto numero di ogni goccia è il colore: 0 verde, 1 giallo */
-  const FS = `#version 300 es
+  /* ---- il liquido. Gira in un filo suo (Worker) con la sua tela: il caricamento della Home non lo può far scattare. È una funzione che basta a sé stessa, perché viene copiata di là.
+     Dove il filo a parte non c'è, gira qui. Prima di partire misura la scheda grafica e sceglie la nitidezza: se nemmeno al minimo regge i 60 al secondo, dice "no" e si usa il logo semplice.
+     Riceve { W, H } e { pronta }; manda "scritta", "esce", "fine", "no". */
+  const motore = (c, dati, manda) => {
+    "use strict";
+    const VS = "#version 300 es\nin vec2 a;void main(){gl_Position=vec4(a,0,1);}";
+    /* misure: 1 = il lato S dello schermo, zero al centro, y verso l'alto. Il quarto numero di ogni goccia è il colore: 0 verde, 1 giallo */
+    const FS = `#version 300 es
 precision highp float;
 out vec4 o;
 uniform vec2 R;
 uniform float S,T,LW; // lato, tempo, larghezza del logo
 uniform vec4 B[14];   // gocce: x, y, raggio, colore
 uniform vec4 A[2];    // Droppino e Droppina: x, y dei piedi, larghezza, inclinazione
-uniform float M,V,P,F,U,O,J,Z,G,Y,Q,E; // corpi, pelle che si apre, pozza, lampo, onda d'urto, luce, fasce aperte, fasce chiuse, logo, marmo rimasto nel logo, intreccio dei due colori, lampo d'oro
+uniform float M,V,F,U,O,J,G,Y,Q,E; // corpi, pelle che si apre, lampo, onda d'urto, luce, occhio del turbine, logo, arancio rimasto nel punto esclamativo, larghezza del turbine, lampo d'oro
+uniform float W;      // occhi: 0 chiusi, 1 aperti, 2 che sorridono
+uniform float C;      // giro del turbine
 uniform vec4 N;       // la goccia che si apre: centro, grandezza, quanto e' spesso il bordo
 uniform sampler2D I,D,X;
 float h1(vec2 p){return fract(sin(dot(p,vec2(41.3,289.1)))*43758.5453);}
@@ -80,8 +87,19 @@ float felpa(vec2 p,int i){
   float d=texture(D,vec2((clamp(u.x,.006,.994)+float(i))*.5,clamp(u.y,.006,.994))).r;
   d+=length(max(abs(u-.5)-.494,0.)*vec2(1.3,1.5));
   float w=(1.-V)*(.012*sin(p.y*17.-T*9.)+.01*sin(p.x*21.+T*7.));
-  float c=length((p-vec2(0,.42))*vec2(1.,.94))-.3;
-  return mix(c,max(d,-p.y-.01)+w,M)*A[i].z;
+  return (max(d,-p.y-.01)+w)*A[i].z;
+}
+float scia(vec2 p,int i){ // il turbine: una scia per colore che si avvolge, spessa e sottile a caso, con un filo che si stacca
+  p=mat2(.966,.259,-.259,.966)*p;p.y*=1.28; // visto un po' di sbieco
+  if(length(p)>Q+.25)return length(p)-Q;
+  float r=length(p)+1e-4,f=float(i),l=log(r),a=atan(p.y,p.x)*.159155;
+  float k=a+.6*l-C+f*.5+(no(p*5.+vec2(T*1.3,f*7.))-.5)*.2*smoothstep(.03,.2,r);
+  // lungo la scia: il rumore gira insieme a lei
+  float g=no(vec2(cos((a-C)*6.2832),sin((a-C)*6.2832))*2.2+vec2(f*9.,l*2.6)),u=(Q-r)*.3;
+  float e=abs(fract(k)-.5)*r/.62-min(r*(.055+.25*g*g),u);
+  float h=no(vec2(cos((a-C)*6.2832),sin((a-C)*6.2832))*3.+vec2(f*5.+3.,l*4.));
+  e=min(e,abs(fract(k+.17)-.5)*r/.62-min(r*(.075*h-.022),u));
+  return max(max(e,r-Q),J-r)*.8;
 }
 float logo(vec2 p){
   vec2 u=vec2(p.x/LW*443.+221.5,53.5-p.y/LW*443.);
@@ -96,34 +114,33 @@ float goccia(vec2 p){ // la forma del marchio, alta circa 2, con la punta in su
   if(k>a*1.423)return length(p-vec2(0,1.423));
   return dot(p,vec2(a,b))-.74;
 }
-vec2 campo(vec2 p){ // distanza dal liquido e colore
-  float d=9.,s=1e-5,c=0.;
-  for(int i=0;i<14;i++){if(B[i].z>.001){float e=length(p-B[i].xy)-B[i].z,w=exp(-e*16.);d=sm(d,e,.09);s+=w;c+=w*B[i].w;}}
-  if(M>.001){for(int i=0;i<2;i++){float e=felpa(p,i),w=exp(-e*16.);d=sm(d,e,mix(.1,.008,V));s+=w;c+=w*float(i);}}
-  if(P>.001){vec2 q=(p-vec2(0,A[0].y))/vec2(P,P*.13);float e=(length(q)-1.)*P*.13+.005*sin(p.x*30.-T*10.)*P;d=sm(d,e,mix(.09,.008,V));float w=exp(-e*16.);s+=w;c+=w*smoothstep(-.12,.12,p.x);}
-  c/=s;
-  if(Q>.001){ // i due colori girano insieme come marmo liquido, senza mai fondersi
-    float r=length(p),k=atan(p.y,p.x)*2.+r*34.-T*9.+no(p*14.+T)*2.4;
-    c=mix(c,smoothstep(-.35,.35,sin(k)),Q);
+vec2 campo(vec2 p){ // distanza dal liquido, e di quanto vince l'arancio sul verde: i due colori non si toccano mai
+  vec2 v=vec2(9.);
+  for(int i=0;i<14;i++){if(B[i].z>.001){int j=int(B[i].w);v[j]=sm(v[j],length(p-B[i].xy)-B[i].z,.06);}}
+  float l=G>.001?logo(p)+(1.-G)*(.02*sin(p.x*24.+T*8.)+.02*sin(p.y*31.-T*7.)):0.,m=(p.x/LW*443.+221.5-397.)*LW/443.;
+  for(int i=0;i<2;i++){
+    if(Q>.001)v[i]=sm(v[i],scia(p,i),.03);
+    if(A[i].z>.01){
+      float e=length(p-A[i].xy-vec2(0,.45*A[i].z))-.34*A[i].z;
+      if(M>.001)e=mix(e,felpa(p,i),M);
+      v[i]=sm(v[i],e,mix(.05,.004,V));
+    }
+    // Droppino diventa le lettere, Droppina il punto esclamativo
+    if(G>.001)v[i]=mix(v[i],max(l,i==0?m:-m),G);
   }
-  if(G>.001){
-    float e=logo(p)+(1.-G)*(.02*sin(p.x*24.+T*8.)+.02*sin(p.y*31.-T*7.));
-    d=G>.995?e:mix(d,e,G);
-    c=mix(c,smoothstep(-.3,.3,sin(p.x*26.+p.y*16.-T*5.+no(p*12.+T)*5.))*smoothstep(-.05,.05,p.x/LW-.62+Y*1.24+(no(p*vec2(9.,14.)+T)-.5)*.16),G);
-  }
+  float c=v.x-v.y,d=max(min(v.x,v.y),(.007-abs(c)*.5)*(1.-G)-G);
+  c-=(1.-Y)*3.;
   if(N.w>.0001){float e=abs(goccia((p-N.xy)/N.z)*N.z-N.w*.5)-N.w*(.8+.35*sin(atan(p.y-N.y,p.x-N.x)*5.+T*8.));d=sm(d,e,.07);}
   return vec2(d,c);
+}
+vec4 viso(vec2 u,int i){ // tre facce una sopra all'altra: chiuse, aperte, che sorridono
+  float a=min(floor(W),1.),b=clamp(1.-u.y,.004,.996);u.x=(u.x+float(i))*.5;
+  return mix(texture(I,vec2(u.x,(a+b)/3.)),texture(I,vec2(u.x,(a+1.+b)/3.)),W-a);
 }
 vec3 dietro(vec2 p){
   float r=length((p-vec2(0,.02))*vec2(.9,.75));
   vec3 c=vec3(.039,.051,.047)*.8+vec3(.02,.24,.13)*exp(-r*r*5.)*O;
-  // le fasce in diagonale del tabellone di Droppino e Droppina
-  float s=p.x-p.y*.2,a=abs(s),h=step(0.,s);
-  float f=a<.012?0.:a<.15?.2:a<.33?1.:a<.5?.45:.12;
-  float w=1.4/S;
-  float v=smoothstep(w,-w,a-J)*smoothstep(-w,w,a-Z)*step(.001,J);
-  vec3 g=K(vec3(.03,.36,.2),h)*f*(.75+.45*smoothstep(-.7,.6,p.y));
-  return mix(c,g+vec3(.01),v);
+  return c;
 }
 void main(){
   vec2 p=(gl_FragCoord.xy-R*.5)/S;
@@ -132,27 +149,29 @@ void main(){
   if(N.z>.0001)ho=goccia((p-N.xy)/N.z)*N.z;
   if(ho<-px){o=vec4(0);return;}
   vec3 c=dietro(p);
-  vec2 k=campo(p);float d=k.x,h=clamp(k.y,0.,1.);
-  c+=K(vec3(.06,.8,.42),h)*exp(-max(d,0.)*13.)*.3*(1.-.6*V);
+  vec2 k=campo(p);float d=k.x,h=smoothstep(-.1,.1,k.y);
+  c+=K(vec3(.06,.8,.42),h)*exp(-max(d,0.)*13.)*.3*(1.-.4*V);
+  c+=vec3(1.,.9,.6)*exp(-dot(p,p)*260.)*smoothstep(.1,.3,Q)*smoothstep(.05,0.,J)*.6; // la luce in mezzo al turbine
+  h=smoothstep(-.004,.004,k.y);
   if(d<px){
     const vec2 e=vec2(.006,0.);
     vec2 g=vec2(campo(p+e).x-d,campo(p+e.yx).x-d)/e.x;
-    float s=clamp(-d/mix(.11,.034,G),0.,1.),z=sqrt(max(s*(2.-s),0.));
+    float s=clamp(-d/mix(mix(.11,.045,step(.001,Q)*(1.-M)),.034,G),0.,1.),z=sqrt(max(s*(2.-s),0.));
     float mo=no(p*9.+vec2(0,T*1.7))-.5;
     vec3 n=normalize(vec3(g*(1.-z)*1.5+vec2(mo,no(p*8.-T)-.5)*mix(.6,.22,G),.28+z));
     vec3 l=mix(mix(vec3(.02,.36,.18),vec3(.74,.4,.02),h),K(vec3(.13,.89,.49),h),clamp(.32+n.y*.42+z*.34+G*.22,0.,1.));
     l+=K(vec3(.05,.5,.27),h)*mo*.5*z*(1.-G*.6);
     l+=K(vec3(.35,1.,.68),h)*pow(1.-n.z,2.4)*.55;
     vec3 r=reflect(vec3(0,0,-1),n);
-    l+=smoothstep(.85,.94,dot(r,normalize(vec3(-.55,.7,.42))))*mix(.95,.6,G);
-    l+=smoothstep(.93,.97,dot(r,normalize(vec3(.75,.25,.5))))*mix(.6,.25,G);
+    float lu=smoothstep(.03,.3,s);l+=lu*smoothstep(.85,.94,dot(r,normalize(vec3(-.55,.7,.42))))*mix(.95,.6,G);
+    l+=lu*smoothstep(.93,.97,dot(r,normalize(vec3(.75,.25,.5))))*mix(.6,.25,G);
     // il riflesso che passa sul logo
     float q=p.x-p.y*.35-(fract(T*.42)*3.-1.2);l+=G*step(.99,G)*exp(-q*q*160.)*.4;
-    if(V>.001&&M>.99){
-      int i=p.x<0.?0:1;
+    int i=k.y<0.?0:1;
+    if(V>.001&&M>.99&&felpa(p,i)<.004){
       vec2 b=corpo(p,i),u=vec2(b.x+.5,b.y/1.2);
       float w=b.y+(no(vec2(p.x*12.,T*2.))-.5)*.22+(no(p*30.)-.5)*.05,y=V*1.7-.25,t=smoothstep(y+.012,y-.012,w);
-      vec4 im=(u.x>.004&&u.x<.996&&u.y>0.&&u.y<1.)?texture(I,vec2((u.x+float(i))*.5,1.-u.y)):vec4(0);
+      vec4 im=(u.x>.004&&u.x<.996&&u.y>0.&&u.y<1.)?viso(u,i):vec4(0);
       im.a*=smoothstep(.0,.07,b.y);
       l=mix(l,im.rgb*im.a+mix(l,dietro(p),V>.999&&b.y>.09?1.:0.)*(1.-im.a),t);
       l+=K(vec3(.55,1.,.75),h)*exp(-abs(w-y)*34.)*step(V,.999);
@@ -164,98 +183,91 @@ void main(){
   float a=smoothstep(-px,px,ho);
   o=vec4(clamp(c,0.,1.)*a,a);
 }`;
-  const lin = (t, a, b) => Math.min(1, Math.max(0, (t - a) / (b - a))),
-    dol = x => x * x * (3 - 2 * x),
-    molla = x => (x <= 0 ? 0 : 1 - Math.exp(-6 * x) * Math.cos(11 * x)),
-    colpo = (t, a, k) => (t < a ? 0 : Math.exp(-(t - a) * k));
-  /* i tempi, in secondi: scontro, i due colori intrecciati si scindono, occhi, si riuniscono, logo fermo */
-  const URTO = 0.85,
-    ATTESA = 0.55,
-    SCISSI = 1.72,
-    OCCHI = 2.6,
-    UNITI = 3.16,
-    FERMO = 4.45,
-    USCITA = 0.95;
-  const PIEDI = -0.36,
-    LARGO = 0.63;
-  /* gli schizzi dello scontro: metà verdi a sinistra, metà gialli a destra */
-  const SC = Array.from({ length: 14 }, (_, i) => {
-    const a = Math.PI / 2 + ((i + 0.5) / 14) * 2 * Math.PI,
-      f = 0.55 + 0.45 * Math.abs(Math.sin(i * 7.3 + 1));
-    return [Math.cos(a) * 1.15 * f, Math.sin(a) * 1.5 * f + 0.2, 0.018 + 0.026 * Math.abs(Math.sin(i * 3.1 + 0.5)), i < 7 ? 0 : 1];
-  });
-  /* t = scena, v = tempo vero (le gocce continuano a girare anche se si aspettano le immagini), e = uscita da 0 a 1 */
-  const scena = (t, v, e, lw) => {
-    const b = [];
-    if (t < URTO) {
-      const r = 0.17 + 1.15 * (1 - lin(t, 0, 0.5)) ** 2 - 0.17 * lin(t, 0.6, URTO) ** 2;
-      for (const h of [0, 1])
-        [0.07, 0.054, 0.04, 0.028, 0.018, 0.01].forEach((z, i) => {
-          const a = 2.2 + v * 8 - i * 0.24 + h * Math.PI;
-          b.push([Math.cos(a) * (r + i * 0.012), Math.sin(a) * (r + i * 0.012), z, h]);
+    const lin = (t, a, b) => Math.min(1, Math.max(0, (t - a) / (b - a))),
+      dol = x => x * x * (3 - 2 * x),
+      molla = x => (x <= 0 ? 0 : 1 - Math.exp(-6 * x) * Math.cos(11 * x)),
+      colpo = (t, a, k) => (t < a ? 0 : Math.exp(-(t - a) * k));
+    /* i tempi, in secondi: scontro, i due escono dal turbine, occhi, diventano il logo, logo fermo */
+    const URTO = 0.85,
+      ATTESA = 0.55,
+      ESCONO = 1.5,
+      OCCHI = 2.05,
+      LOGO = 2.52,
+      FERMO = 3.75,
+      USCITA = 0.95;
+    /* gli schizzi dello scontro: metà verdi a sinistra, metà gialli a destra */
+    const SC = Array.from({ length: 14 }, (_, i) => {
+      const a = Math.PI / 2 + ((i + 0.5) / 14) * 2 * Math.PI,
+        f = 0.55 + 0.45 * Math.abs(Math.sin(i * 7.3 + 1));
+      return [Math.cos(a) * 1.15 * f, Math.sin(a) * 1.5 * f + 0.2, 0.018 + 0.026 * Math.abs(Math.sin(i * 3.1 + 0.5)), i < 7 ? 0 : 1];
+    });
+    /* t = scena, v = tempo vero (le gocce continuano a girare anche se si aspettano le immagini), e = uscita da 0 a 1 */
+    const scena = (t, v, e, lw) => {
+      const b = [];
+      if (t < URTO) {
+        const r = 0.17 + 1.15 * (1 - lin(t, 0, 0.5)) ** 2 - 0.17 * lin(t, 0.6, URTO) ** 2;
+        for (const h of [0, 1])
+          [0.07, 0.054, 0.04, 0.028, 0.018, 0.01].forEach((z, i) => {
+            const a = 2.2 + v * 8 - i * 0.24 + h * Math.PI;
+            b.push([Math.cos(a) * (r + i * 0.012), Math.sin(a) * (r + i * 0.012), z, h]);
+          });
+      } else if (t < 1.75) {
+        const u = t - URTO,
+          g = 1 - Math.exp(-3.2 * u);
+        SC.forEach(([x, y, r, h]) => {
+          const c = Math.cos(u * 3),
+            s = Math.sin(u * 3);
+          b.push([(x * c - y * s) * 0.9 * g, (x * s + y * c) * 0.9 * g, r * (1 - lin(t, 1.2, 1.75)), h]);
         });
-    } else if (t < SCISSI) {
-      const u = t - URTO,
-        g = Math.sin(Math.PI * Math.min(1, u / 0.8) ** 0.7);
-      SC.forEach(([x, y, r, h]) => {
-        const c = Math.cos(u * 2.4),
-          s = Math.sin(u * 2.4);
-        b.push([(x * c - y * s) * 0.52 * g, (x * s + y * c) * 0.52 * g, r * (1 - lin(t, 1.55, SCISSI)), h]);
-      });
-    } else if (t > UNITI && t < 4)
-      for (let i = 0; i < 6; i++) {
-        const a = i * 1.047 + t * 6,
-          z = 0.5 * (1 - lin(t, UNITI, 3.6));
-        b.push([Math.cos(a) * z, Math.sin(a) * z * 0.7, 0.03 * lin(t, UNITI, 3.34) * (1 - lin(t, 3.62, 3.8)), i % 2]);
       }
-    const palla = molla(lin(t, URTO, 1.75)),
-      su = t < SCISSI ? 0 : 1 - Math.exp(-7 * (t - SCISSI)) * Math.cos(8 * (t - SCISSI)),
-      m = dol(lin(t, UNITI, 3.52)),
-      ritmo = t > OCCHI ? Math.sin((t - OCCHI) * 9.6) * Math.min(1, (t - OCCHI) * 4) * (1 - lin(t, 3, UNITI)) * 0.06 : 0,
-      /* prima di spezzarsi la palla si tira ai lati */
-      x = (0.02 * lin(t, 1.5, SCISSI) + 0.23 * su) * (1 - m),
-      z = LARGO * (0.2 + 0.65 * palla + 0.15 * su) * (1 - 0.35 * m),
-      y = -0.42 * z * (1 - su) * (1 - m) + PIEDI * su * (1 - m) - 0.42 * z * m;
-    /* uscita: la goccia del punto esclamativo si gonfia, arriva al centro e ti passa addosso */
-    const k = lw / 443,
-      n = e ? 0.022 * molla(lin(e, 0, 0.3)) + 3.1 * lin(e, 0.18, 1) ** 2.6 : 0,
-      c = dol(lin(e, 0.1, 0.6));
-    return {
-      b,
-      A: [-x, y, z, ritmo, x, y, z, ritmo],
-      M: t < URTO || t > 3.85 ? 0 : 0.0011 + 0.9989 * dol(lin(t, 1.86, 2.25)) * (1 - dol(lin(t, 3.24, 3.46))),
-      V: lin(t, 2.16, OCCHI) * (1 - dol(lin(t, 2.98, 3.24))),
-      P: t < 1.8 ? 0 : 0.42 * molla((t - 1.8) * 0.9) * (1 - dol(lin(t, 3.14, 3.46))),
-      F: 1.05 * colpo(t, URTO, 7) + 0.25 * colpo(t, SCISSI, 7) + 0.25 * colpo(t, OCCHI, 9) + 0.25 * colpo(t, 3.8, 8),
-      U: e > 0.12 ? (e - 0.12) * 2.4 : t > 3.8 ? (t - 3.8) * 1.9 : t > SCISSI ? (t - SCISSI) * 1.9 : t > URTO ? (t - URTO) * 1.9 : 0,
-      O: 0.35 + 0.65 * lin(t, 3.4, 4),
-      J: 1.4 * lin(t, SCISSI, 2.25) ** 1.4,
-      Z: 1.4 * lin(t, UNITI, 3.62) ** 1.6,
-      G: dol(lin(t, 3.46, 3.86)),
-      Y: 1 - lin(t, 3.86, 4.4),
-      Q: t < URTO ? 0 : t < 2.5 ? 1 - dol(lin(t, SCISSI, 1.98)) : lin(t, 3.2, 3.44),
-      E: t < 1.6 ? lin(t, 0, URTO) : 0,
-      lw: lw * (1 - 0.3 * colpo(t, 3.46, 5) * Math.cos((t - 3.46) * 13)) * (1 + 0.012 * Math.sin(v * 2.4) * lin(t, FERMO, FERMO + 0.5)),
-      N: [199.5 * k * (1 - c), -36 * k * (1 - c), n, 0.03 * lin(e, 0, 0.2) + 0.07 * lin(e, 0.2, 0.7)],
-      ap: lin(t, OCCHI - 0.04, OCCHI + 0.06),
-      felici: t > 2.8
+      /* escono piccoli nell'occhio del turbine, ti guardano un attimo e sono già le lettere */
+      const su = molla(lin(t, ESCONO, 2.4)),
+        m = dol(lin(t, LOGO - 0.08, 2.86)),
+        x = 0.15 * Math.min(1, su * 1.4),
+        z = t < ESCONO || t > 3.1 ? 0 : 0.31 * su,
+        z2 = z * (1 - 0.55 * m),
+        ritmo = Math.sin((t - ESCONO) * 9.6) * 0.05 * (1 - m);
+      /* uscita: la goccia del punto esclamativo si gonfia, arriva al centro e ti passa addosso */
+      const k = lw / 443,
+        n = e ? 0.022 * molla(lin(e, 0, 0.3)) + 3.1 * lin(e, 0.18, 1) ** 2.6 : 0,
+        c = dol(lin(e, 0.1, 0.6));
+      return {
+        b,
+        A: [-x + 0.06 * m, -0.52 * z, z, ritmo, x + (176 * k - x) * m, -0.52 * z2, z2, ritmo],
+        M: t < ESCONO ? 0 : dol(lin(t, 1.6, 1.9)) * (1 - dol(lin(t, 2.56, 2.8))),
+        V: lin(t, 1.8, 2.1) * (1 - dol(lin(t, 2.36, LOGO + 0.06))),
+        F: 1.05 * colpo(t, URTO, 7) + 0.2 * colpo(t, OCCHI, 9) + 0.35 * colpo(t, 2.9, 8),
+        U: e > 0.12 ? (e - 0.12) * 2.4 : t > 2.9 ? (t - 2.9) * 1.9 : t > URTO ? (t - URTO) * 1.9 : 0,
+        O: 0.35 + 0.65 * lin(t, 2.6, 3.2),
+        J: 0.31 * dol(lin(t, 1.4, 1.8)) * (1 - dol(lin(t, 2.42, 2.8))),
+        G: dol(lin(t, LOGO, 2.96)),
+        Y: 1 - lin(t, 3.2, 3.6),
+        Q: t < URTO ? 0 : 0.54 * molla((t - URTO) * 1.1) * (1 - dol(lin(t, 2.45, 2.86))),
+        C: 1.3 * t + 1.4 * Math.max(0, t - URTO) ** 1.4,
+        E: t < 1.6 ? lin(t, 0, URTO) : 0,
+        lw: lw * (1 - 0.3 * colpo(t, 2.6, 5) * Math.cos((t - 2.6) * 13)) * (1 + 0.012 * Math.sin(v * 2.4) * lin(t, FERMO, FERMO + 0.5)),
+        N: [199.5 * k * (1 - c), -36 * k * (1 - c), n, 0.03 * lin(e, 0, 0.2) + 0.07 * lin(e, 0.2, 0.7)],
+        W: lin(t, OCCHI - 0.04, OCCHI + 0.06) + lin(t, 2.2, 2.26)
+      };
     };
-  };
-  const SG = {
-    "": "M-24-1C-21-13-9-19 4-18C16-17 24-12 33-9C28-4 26 0 24 4C19 13 10 17 0 17C-14 17-24 10-24-1z",
-    felice: "M-24 7Q-16-14 1-14Q18-14 24 7Q12-2 0-2Q-13-2-24 7z"
-  };
-  const accendi = immagini => {
-    const c = D.createElement("canvas"),
-      gl = c.getContext("webgl2", { alpha: true, antialias: false, powerPreference: "high-performance" });
-    if (!gl) return null;
-    let vivo = true;
+    const prossimo = self.requestAnimationFrame ? f => self.requestAnimationFrame(f) : f => setTimeout(() => f(performance.now()), 16);
+    let vivo = true,
+      gl = null;
     const spegni = () => {
       if (!vivo) return;
       vivo = false;
-      gl.getExtension("WEBGL_lose_context")?.loseContext();
+      const x = gl && gl.getExtension("WEBGL_lose_context");
+      if (x) x.loseContext();
+    };
+    const no = e => {
+      if (!vivo) return;
+      spegni();
+      manda("no", String(e));
     };
     try {
+      gl = c.getContext("webgl2", { alpha: true, antialias: false, powerPreference: "high-performance" });
+      if (!gl) throw "senza webgl2";
+      c.addEventListener("webglcontextlost", () => no("scheda persa"));
       const pr = gl.createProgram();
       for (const [k, s] of [
         [gl.VERTEX_SHADER, VS],
@@ -267,14 +279,13 @@ void main(){
         gl.attachShader(pr, z);
       }
       gl.linkProgram(pr);
-      if (!gl.getProgramParameter(pr, gl.LINK_STATUS))
-        throw gl.getProgramInfoLog(pr) || [...gl.getAttachedShaders(pr)].map(z => gl.getShaderInfoLog(z)).join();
+      if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) throw [...gl.getAttachedShaders(pr)].map(z => gl.getShaderInfoLog(z)).join() + gl.getProgramInfoLog(pr);
       gl.useProgram(pr);
       gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
       gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
       gl.enableVertexAttribArray(gl.getAttribLocation(pr, "a"));
       gl.vertexAttribPointer(gl.getAttribLocation(pr, "a"), 2, gl.FLOAT, false, 0, 0);
-      const u = Object.fromEntries(["R", "S", "T", "LW", "B", "A", ..."MVPFUOJZGYQENIDX"].map(n => [n, gl.getUniformLocation(pr, n)]));
+      const u = Object.fromEntries(["R", "S", "T", "LW", "B", "A", ..."MVFUOJGYQECWNIDX"].map(n => [n, gl.getUniformLocation(pr, n)]));
       ["I", "D", "X"].forEach((n, i) => {
         gl.uniform1i(u[n], i);
         gl.activeTexture(gl.TEXTURE0 + i);
@@ -283,163 +294,226 @@ void main(){
         for (const w of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D, w, gl.LINEAR);
         gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
       });
-      /* le sagome in numeri con la virgola, ammorbidite: coi soli 256 livelli i riflessi vengono seghettati */
-      const sagoma = (posto, L, scala, giri) => {
-        const w = L[0].width,
-          h = L[0].height,
-          k = D.createElement("canvas").getContext("2d", { willReadFrequently: true });
-        k.canvas.width = w * L.length;
-        k.canvas.height = h;
-        L.forEach((i, n) => k.drawImage(i, n * w, 0));
-        const tw = w * L.length,
-          p = k.getImageData(0, 0, tw, h).data;
-        let f = new Float32Array(tw * h);
-        for (let i = 0; i < f.length; i++) f[i] = (p[i * 4] - 128) / scala;
-        for (let g = 0; g < giri; g++) {
-          const s = g % 2 ? tw : 1,
-            n = f.slice();
-          for (let i = 2 * s; i < f.length - 2 * s; i++) n[i] = (f[i] * 2 + f[i - s] + f[i + s] + f[i - 2 * s] + f[i + 2 * s]) / 6;
-          f = n;
-        }
-        gl.activeTexture(gl.TEXTURE0 + posto);
-        gl.texImage2D(gl.TEXTURE_2D, 0, gl.R16F, tw, h, 0, gl.RED, gl.FLOAT, f);
-      };
-      /* tutti e due in un'immagine sola, con gli occhi disegnati sopra */
-      const y = D.createElement("canvas").getContext("2d");
-      y.canvas.width = 920;
-      y.canvas.height = 552;
-      let faccia = "",
-        im = null;
-      const loro = (k, ap) => {
-        const f = k + ap.toFixed(1);
-        if (!im || f === faccia) return;
-        faccia = f;
-        y.clearRect(0, 0, 920, 552);
-        [im[0], im[1]].forEach((i, n) => {
-          y.drawImage(i, n * 460, 0, 460, 552);
-          if (ap > 0.05)
-            for (const [x, v] of [
-              [186, -1],
-              [273, 1]
-            ]) {
-              y.save();
-              y.translate(n * 460 + x, 280);
-              y.scale(v, ap);
-              y.shadowColor = "rgba(255,255,255,.75)";
-              y.shadowBlur = 16;
-              y.fillStyle = "#fff";
-              y.fill(new Path2D(SG[k]));
-              y.restore();
-            }
-        });
-        gl.activeTexture(gl.TEXTURE0);
-        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, y.canvas);
-      };
-      immagini.then(
-        x => {
-          if (!vivo) return;
-          try {
-            sagoma(1, [x[2], x[3]], 400, 4);
-            sagoma(2, [x[4]], 3, 2);
-            im = x;
-            loro("", 0);
-          } catch (e) {
-            console.warn("intro", e);
-          }
-        },
-        () => {}
-      );
-      /* nitidezza che si adatta: se il telefono fatica, scende da sola */
-      let nit = Math.min(devicePixelRatio, 2),
-        prima = 0,
-        lenti = 0,
-        t = 0,
-        v = 0,
-        te = 0,
-        esce = false,
-        scritta = false,
+      let W = dati.W,
+        H = dati.H,
+        nit = 1,
         lato = 1,
         lw = 1;
-      const dim = () => {
-        W = innerWidth;
-        HH = innerHeight;
-        c.width = Math.round(W * nit);
-        c.height = Math.round(HH * nit);
-        gl.viewport(0, 0, c.width, c.height);
-        lato = Math.min(W, HH * 0.64);
+      const misure = (w, h) => {
+        lato = Math.min(W, H * 0.64);
         lw = Math.min(W * 0.74, 560) / lato;
+        c.width = w || Math.round(W * nit);
+        c.height = h || Math.round(H * nit);
+        gl.viewport(0, 0, c.width, c.height);
       };
-      dim();
-      const gira = () => vivo && dim();
-      addEventListener("resize", gira);
       const G = new Float32Array(56);
-      const f = ora => {
-        if (!vivo) return;
-        const dt = prima ? ora - prima : 0;
-        if (dt > 30 && ++lenti > 3 && nit > 0.8) {
-          lenti = 0;
-          nit *= 0.75;
-          dim();
-        }
-        prima = ora;
-        /* un singhiozzo mentre l'app si carica rallenta la scena, non la fa saltare */
-        const s = Math.min(dt, 60) / 1e3;
-        v += s;
-        t = im ? t + s : Math.min(ATTESA, t + s);
-        if (esce) te += s;
-        const z = scena(t, v, Math.min(1, te / USCITA), lw);
-        loro(z.felici ? "felice" : "", z.ap);
+      const disegna = (t, v, e) => {
+        const z = scena(t, v, e, lw);
         G.fill(0);
         z.b.slice(0, 14).forEach((g, i) => G.set(g, i * 4));
         gl.uniform2f(u.R, c.width, c.height);
-        gl.uniform1f(u.S, lato * nit);
+        gl.uniform1f(u.S, (lato * c.width) / W);
         gl.uniform1f(u.T, v);
         gl.uniform1f(u.LW, z.lw);
         gl.uniform4fv(u.B, G);
         gl.uniform4fv(u.A, z.A);
         gl.uniform4fv(u.N, z.N);
-        for (const k of "MVPFUOJZGYQE") gl.uniform1f(u[k], z[k]);
+        for (const k of "MVFUOJGYQECW") gl.uniform1f(u[k], z[k]);
         gl.drawArrays(gl.TRIANGLES, 0, 3);
-        if (!scritta && t > 3.9) {
-          scritta = true;
-          an(
-            q(".n-t"),
-            [
-              { opacity: 0, transform: "translateY(9px)" },
-              { opacity: 1, transform: "none" }
-            ],
-            0,
-            420,
-            "cubic-bezier(.2,.8,.2,1)"
-          );
-        }
-        /* telefono troppo lento: non si tiene nessuno fuori dalla porta */
-        if (!esce && performance.now() - L > 9000) return salta();
-        if (te >= USCITA) return togli();
-        if (!esce && t > FERMO && (pronta || performance.now() - L > 6000)) {
-          esce = fatto = true;
-          an(q(".n-t"), [{ opacity: 1 }, { opacity: 0 }], 0, 160);
-          q(".n-b").style.visibility = "hidden";
-        }
-        requestAnimationFrame(f);
       };
-      c.className = "n-w";
-      c.addEventListener("webglcontextlost", () => vivo && salta());
-      o.insertBefore(c, q("svg"));
-      requestAnimationFrame(f);
-      return {
-        arrivate: () => !!im,
-        spegni: () => {
-          removeEventListener("resize", gira);
-          spegni();
+      /* la misura: la scena più pesante in piccolo, tre volte, aspettando davvero che sia finita. Vale la più veloce: la prima paga l'avvio */
+      const max = Math.min(dati.dpr, 2);
+      {
+        const k = Math.min(1, Math.sqrt((dati.nit ? 3e3 : 4e5) / (W * H))),
+          uno = new Uint8Array(4);
+        misure(Math.round(W * k), Math.round(H * k));
+        let ms = 1e9;
+        for (let i = 0; i < 3 && (i < 1 || ms < 60); i++) {
+          const a = performance.now();
+          disegna(2, 2 + i, 0);
+          gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, uno);
+          ms = Math.min(ms, performance.now() - a);
         }
+        nit = dati.nit || Math.min(max, k * Math.sqrt(8 / Math.max(ms, 0.3)));
+        if (nit < 0.6 && !dati.nit) throw "lento " + ms.toFixed(1);
+      }
+      misure();
+      /* le sagome in numeri con la virgola, ammorbidite: coi soli 256 livelli i riflessi vengono seghettati.
+         I pixel si leggono con WebGL e non con una tela 2D: quella, anche da qui, aspetta il filo principale e bloccava la scena */
+      const sagoma = (posto, L, scala, giri) => {
+        const lw = L[0].width,
+          w = lw * L.length,
+          h = L[0].height,
+          x = gl.createTexture(),
+          fb = gl.createFramebuffer(),
+          p = new Uint8Array(lw * h * 4);
+        let f = new Float32Array(w * h);
+        gl.activeTexture(gl.TEXTURE0 + posto);
+        const suo = gl.getParameter(gl.TEXTURE_BINDING_2D);
+        gl.bindTexture(gl.TEXTURE_2D, x);
+        gl.bindFramebuffer(gl.FRAMEBUFFER, fb);
+        L.forEach((i, n) => {
+          gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, i);
+          gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, x, 0);
+          gl.readPixels(0, 0, lw, h, gl.RGBA, gl.UNSIGNED_BYTE, p);
+          for (let r = 0; r < h; r++) for (let c = 0; c < lw; c++) f[r * w + n * lw + c] = (p[(r * lw + c) * 4] - 128) / scala;
+        });
+        gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+        gl.deleteFramebuffer(fb);
+        gl.deleteTexture(x);
+        gl.bindTexture(gl.TEXTURE_2D, suo);
+        for (let g = 0; g < giri; g++) {
+          const s = g % 2 ? w : 1,
+            n = f.slice();
+          for (let i = 2 * s; i < f.length - 2 * s; i++) n[i] = (f[i] * 2 + f[i - s] + f[i + s] + f[i - 2 * s] + f[i + 2 * s]) / 6;
+          f = n;
+        }
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.R16F, w, h, 0, gl.RED, gl.FLOAT, f);
+      };
+      let im = false,
+        pronta = false,
+        prima = 0,
+        lenti = 0,
+        n = 0,
+        t = 0,
+        v = 0,
+        te = 0,
+        esce = false,
+        scritta = false;
+      Promise.all(
+        dati.im.map(x =>
+          fetch(x)
+            .then(r => (r.ok ? r.blob() : Promise.reject(x)))
+            .then(b => createImageBitmap(b))
+        )
+      )
+        .then(x => {
+          if (!vivo) return;
+          gl.activeTexture(gl.TEXTURE0);
+          gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, x[0]);
+          sagoma(1, [x[1], x[2]], 400, 4);
+          sagoma(2, [x[3]], 3, 2);
+          im = true;
+        })
+        .catch(no);
+      /* le immagini non arrivano: le due gocce non possono girare per sempre */
+      setTimeout(() => im || no("immagini"), 2500);
+      const f = ora => {
+        if (!vivo) return;
+        const dt = prima ? ora - prima : 0;
+        n++;
+        /* la misura era ottimista: si scende. 33 ms invece sono normali: è l'iPhone in risparmio energetico, che va a 30 */
+        if (dt > 42 && ++lenti > 3 && nit > 0.6) {
+          lenti = 0;
+          nit *= 0.75;
+          misure();
+        }
+        prima = ora;
+        /* un singhiozzo rallenta la scena, non la fa saltare */
+        const s = Math.min(dt, 60) / 1e3;
+        v += s;
+        t = im ? t + s : Math.min(ATTESA, t + s);
+        if (esce) te += s;
+        disegna(t, v, Math.min(1, te / USCITA));
+        if (!scritta && t > 3.15) {
+          scritta = true;
+          manda("scritta");
+        }
+        if (te >= USCITA) {
+          manda("fine", n);
+          return spegni();
+        }
+        if (!esce && t > FERMO && pronta) {
+          esce = true;
+          manda("esce");
+        }
+        prossimo(f);
+      };
+      prossimo(f);
+      return d => {
+        if (d.pronta) pronta = true;
+        if (d.W && vivo) {
+          W = d.W;
+          H = d.H;
+          misure();
+        }
+        if (d.spegni) spegni();
       };
     } catch (e) {
-      console.warn("intro", e);
-      spegni();
-      c.remove();
-      return null;
+      no(e);
+      return () => {};
     }
+  };
+  /* accende il motore nel filo a parte, se il telefono sa disegnare anche là */
+  const accendi = () => {
+    const c = D.createElement("canvas"),
+      dati = {
+        W,
+        H: HH,
+        dpr: devicePixelRatio,
+        nit: window.DRPNIT,
+        im: ["facce.webp?v=1", "forma.png?v=1", "forma-ina.png?v=1", "forma-logo.png?v=1"].map(n => new URL("goccia/" + n, D.baseURI).href)
+      };
+    let di = null,
+      w = null;
+    const via = () => {
+      removeEventListener("resize", gira);
+      if (w) w.terminate();
+      else if (di) di({ spegni: 1 });
+      liquido = null;
+    };
+    const gira = () => {
+      W = innerWidth;
+      HH = innerHeight;
+      if (di) di({ W, H: HH });
+    };
+    const senti = (che, x) => {
+      if (fatto === "via") return;
+      if (che === "scritta") {
+        const a = [
+          { opacity: 0, transform: "translateY(9px)" },
+          { opacity: 1, transform: "none" }
+        ];
+        an(q(".n-t"), a, 0, 420, "cubic-bezier(.2,.8,.2,1)");
+      } else if (che === "esce") {
+        fatto = true;
+        an(q(".n-t"), [{ opacity: 1 }, { opacity: 0 }], 0, 160);
+        q(".n-b").style.visibility = "hidden";
+      } else if (che === "fine") togli();
+      else if (che === "no") {
+        console.info("intro semplice:", x);
+        via();
+        c.remove();
+        /* già in uscita: la Home è lì sotto, basta togliersi */
+        if (fatto) return salta();
+        fine(logo(0));
+      }
+    };
+    c.className = "n-w";
+    o.insertBefore(c, q("svg"));
+    addEventListener("resize", gira);
+    liquido = { di: d => di && di(d), via };
+    try {
+      if (!window.Worker || !c.transferControlToOffscreen) throw 0;
+      const x = new OffscreenCanvas(1, 1).getContext("webgl2"),
+        l = x.getExtension("WEBGL_lose_context");
+      if (l) l.loseContext();
+      const u = URL.createObjectURL(
+        new Blob([`let r;const m=${motore};onmessage=e=>{r?r(e.data):(r=m(e.data.c,e.data,(a,b)=>postMessage([a,b])))}`], { type: "text/javascript" })
+      );
+      w = new Worker(u);
+      URL.revokeObjectURL(u);
+    } catch (_) {
+      w = null;
+      /* mentre si accende può già dire di no: si risponde un attimo dopo */
+      di = motore(c, dati, (a, b) => setTimeout(() => senti(a, b), 0));
+      return;
+    }
+    w.onmessage = e => senti(e.data[0], e.data[1]);
+    w.onerror = e => senti("no", e.message);
+    di = d => w.postMessage(d);
+    const k = c.transferControlToOffscreen();
+    w.postMessage({ c: k, ...dati }, [k]);
   };
 
   /* ---- riserva: il logo semplice, che sboccia dal centro */
@@ -587,22 +661,13 @@ void main(){
     Q("svg g").forEach(g => an(g, [{ opacity: 0 }, { opacity: 1 }], 0, 300));
     return fine(1100);
   }
-  liquido = accendi(
-    Promise.all(
-      ["felpa-verde.webp?v=96", "droppina.webp?v=1", "forma.png?v=1", "forma-ina.png?v=1", "forma-logo.png?v=1"].map(n => {
-        const i = new Image();
-        i.src = "goccia/" + n;
-        return i.decode().then(() => i);
-      })
-    )
-  );
-  if (!liquido) return fine(logo(0));
-  /* le immagini non arrivano: le due gocce non possono girare per sempre */
-  dopo(() => {
-    if (liquido.arrivate() || fatto) return;
-    liquido.spegni();
-    liquido = null;
-    q(".n-w").remove();
-    fine(logo(0));
-  }, 2500);
+  accendi();
+  /* la Home è pronta, o si è aspettato abbastanza */
+  dopo(function f() {
+    if (!liquido) return;
+    if (pronta || performance.now() - L > 6000) return liquido.di({ pronta: 1 });
+    dopo(f, 80);
+  }, 300);
+  /* dispositivo troppo lento: non si tiene nessuno fuori dalla porta */
+  dopo(() => fatto || salta(), 9000);
 })();
