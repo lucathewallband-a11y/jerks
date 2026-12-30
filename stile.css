@@ -7466,8 +7466,88 @@ nav.tab a[href="#diary"] {
   --n1: #fffbe0;
   --n2: #ffc814;
 }
+.k-fus {
+  --tx: #23262d;
+  --et: #5b616d;
+  --lu: 232, 236, 243;
+  --n1: #4a4f5a;
+  --n2: #0f1115;
+}
 .dc > * {
   position: absolute;
+}
+/* Fusione: bianca, coi due artisti in bianco e nero ai lati del filo d'argento */
+.k-fus .m .r img,
+.k-fus .m .r2 img {
+  filter: grayscale(1) contrast(1.02);
+}
+.dc.k-fus .t::before {
+  background: radial-gradient(48% 52% at 52% 60%, rgba(60, 68, 84, 0.5), rgba(60, 68, 84, 0.2) 55%, transparent);
+  transform: none;
+}
+.dc.k-fus .n {
+  filter: drop-shadow(0 0.4cqw 0 rgba(255, 255, 255, 0.9));
+}
+.dc.k-fus .r2:not(.go)::after {
+  background: linear-gradient(200deg, rgba(255, 255, 255, 0.3), transparent 40%);
+}
+.dc.k-fus.co {
+  --tx: #dde2ea;
+  --et: #b9c0cc;
+  --n1: #f6f8fb;
+  --n2: #aeb5c1;
+}
+.dc.k-fus.co .n {
+  opacity: 0.85;
+  filter: drop-shadow(0 0.4cqw 0 rgba(0, 0, 0, 0.7));
+}
+/* la maschera della metà destra vale solo per la persona */
+.dc .m {
+  inset: 0;
+}
+.dc .m > * {
+  position: absolute;
+}
+.dc .mb {
+  -webkit-mask: url(oro/d/fus-meta.webp) 0 0/100% 100%;
+  mask: url(oro/d/fus-meta.webp) 0 0/100% 100%;
+}
+.dc .m .t > * {
+  transform: translateX(var(--fx)) scale(0.88);
+  transform-origin: 50% var(--fy);
+}
+.dc .ma {
+  --fx: -21cqw;
+}
+.dc .mb {
+  --fx: 22cqw;
+}
+.dc .m .r2 > div {
+  width: 56cqw;
+}
+.dc .fz .r2 img {
+  transform: scale(2);
+  transform-origin: var(--fz);
+}
+.dc .ma.ff {
+  -webkit-mask: url(oro/d/fus-metas.webp) 0 0/100% 100%;
+  mask: url(oro/d/fus-metas.webp) 0 0/100% 100%;
+}
+.dc .mb .r2 > div {
+  left: 41cqw;
+}
+.dc.k-fus .na,
+.dc.k-fus .nb {
+  line-height: 13cqw;
+  top: 96cqw;
+}
+.dc.k-fus .nb {
+  top: 107.5cqw;
+}
+.dc.k-fus .n + .p {
+  top: 122.5cqw;
+  font-size: 5cqw;
+  -webkit-line-clamp: 1;
 }
 /* la carta disegnata, sotto alle immagini: si vede solo finché non arrivano */
 .dc::before {
@@ -10718,8 +10798,9 @@ b.von {
   background: #fff;
   color: #0a0a0b;
 }
-#gdp2[data-t="oro"] #gdu,
-#gdp2[data-t="cu"] :is(#gdg, #gdk, #gdz, .gdt) {
+#gdp2:not([data-t="cu"]) #gdu,
+#gdp2:not([data-t="fu"]) #gdfw,
+#gdp2:not([data-t="oro"]) :is(#gdg, #gdk, #gdz, .gdt) {
   display: none;
 }
 #oro.cu .gt {
@@ -11049,5 +11130,172 @@ b.von {
   .prc.vivi .prv,
   .prc.vivi .bra {
     animation: none !important;
+  }
+}
+
+/* FUSIONI: album e scena. In prova: solo dove app.js mette .fusi */
+body:not(.fusi) :is(#orfw, #gdfw, #gdtab [data-t="fu"]) {
+  display: none;
+}
+.fud {
+  margin: 0 16px 12px;
+  max-width: 560px;
+  color: #b9b9bf;
+  font-size: 15px;
+  line-height: 1.4;
+}
+#gdfw .fud {
+  margin-top: 16px;
+}
+.fuh {
+  color: #e8ecf4;
+}
+.fup {
+  position: relative;
+}
+.fup .dc.co :is(.f, .d) {
+  filter: brightness(0.5);
+}
+.fup > button {
+  position: absolute;
+  left: 50%;
+  top: 36%;
+  transform: translate(-50%, -50%);
+  min-width: 96px;
+  min-height: 48px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: 999px;
+  color: #14161b;
+  font: 850 17px/1 Archivo, system-ui, sans-serif;
+  background: linear-gradient(100deg, #fff, #d9dee8 28%, #fff 46%, #e9e2f2 62%, #cfd6e2 80%, #fff) 0 0/220% 100%;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.7), inset 0 -3px 6px rgba(40, 50, 80, 0.3), 0 4px 18px rgba(225, 235, 255, 0.4);
+  animation: fub 3.2s ease-in-out infinite alternate;
+}
+@keyframes fub {
+  to {
+    background-position: 100% 0;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.7), inset 0 -3px 6px rgba(40, 50, 80, 0.3), 0 4px 30px rgba(235, 242, 255, 0.7);
+  }
+}
+#fus {
+  position: fixed;
+  inset: 0;
+  z-index: 9200;
+  background: #08070b;
+  overflow: hidden;
+  --l: min(78vw, 54vh, 420px);
+}
+#fus[hidden] {
+  display: none;
+}
+#fus > * {
+  position: absolute;
+  left: 50%;
+  top: 46%;
+}
+#fus .al {
+  width: 150vmax;
+  height: 150vmax;
+  margin: -75vmax;
+  background: radial-gradient(closest-side, rgba(190, 120, 255, 0.34), rgba(70, 150, 220, 0.14) 38%, transparent 66%);
+}
+#fus .ca,
+#fus .cu {
+  width: var(--l);
+  margin-left: calc(var(--l) / -2);
+  margin-top: calc(var(--l) * -0.74);
+}
+#fus .cu {
+  opacity: 0;
+}
+#fus .btn {
+  top: auto;
+  bottom: calc(26px + env(safe-area-inset-bottom, 0px));
+  transform: translateX(-50%);
+}
+#fus canvas {
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+#fus.qui .cu {
+  display: none;
+}
+#fus .al {
+  background: radial-gradient(closest-side, rgba(225, 232, 245, 0.3), rgba(130, 145, 175, 0.12) 38%, transparent 66%);
+}
+#fus.va .al {
+  animation: fun 1.2s 2.3s ease-out both;
+}
+/* le due carte arrivano, si annusano, tremano mentre si sciolgono */
+#fus.va .cu {
+  animation: fua 1.7s linear both;
+  --k: -1;
+}
+#fus.va .cu.b {
+  --k: 1;
+}
+/* sotto alla vernice bianca la carta c'è già: compare quando la vernice scola via */
+#fus.va .ca {
+  animation: fuc 0.01s 3.42s linear both;
+}
+#fus.va .k-fus .l::before {
+  animation-delay: 1.6s;
+}
+#fus.va .btn {
+  animation: fun 0.4s 4.7s ease-out both;
+}
+@keyframes fua {
+  0% {
+    opacity: 0;
+    transform: translateX(calc(var(--k) * 75vw)) rotate(calc(var(--k) * 22deg)) scale(0.6);
+    animation-timing-function: cubic-bezier(0.1, 0.8, 0.3, 1);
+  }
+  8% {
+    opacity: 1;
+  }
+  46%,
+  58% {
+    opacity: 1;
+    transform: translateX(calc(var(--k) * var(--dx))) rotate(calc(var(--k) * 6deg)) scale(0.6);
+  }
+  99% {
+    opacity: 1;
+    transform: translateX(calc(var(--k) * var(--dx))) rotate(calc(var(--k) * 6deg)) scale(0.6);
+  }
+  100% {
+    opacity: 0;
+    transform: translateX(calc(var(--k) * var(--dx))) rotate(calc(var(--k) * 6deg)) scale(0.6);
+  }
+}
+@keyframes fuc {
+  0% {
+    visibility: hidden;
+  }
+}
+@keyframes fun {
+  0% {
+    opacity: 0;
+  }
+}
+/* senza la scheda grafica: si sovrappongono e la bianca esce dalla luce */
+#fus.sem .ca {
+  animation: fusm 0.9s 1.6s cubic-bezier(0.2, 1.2, 0.4, 1) both;
+}
+#fus.sem .btn {
+  animation-delay: 2.6s;
+}
+@keyframes fusm {
+  0% {
+    opacity: 0;
+    transform: scale(0.7);
+    filter: brightness(3);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .fup > button {
+    animation: none;
   }
 }
