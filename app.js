@@ -4038,7 +4038,8 @@
     if (!a) K.dataset.k = "";
     else if (K.dataset.k !== a.id + a.inizio) {
       K.dataset.k = a.id + a.inizio;
-      K.innerHTML = `<div class="ctp"><p><span>${a.tipo === "contest" ? "Contest" : "Giveaway"}</span><em></em></p><h2>${esc(a.titolo)}</h2>${ctScena()}</div><div class="ctd"><p class="ctq">${esc(a.breve || a.testo || "")}</p>${a.breve && a.testo ? `<p class="cts2">${esc(a.testo)}</p>` : ""}${a.vinci || a.premio ? `<p class="ctx"><small>Cosa vinci</small>${esc(a.vinci || a.premio)}</p>` : ""}<span class="btn full">${a.inizio ? "Partecipa" : "Come funziona"}</span></div>`;
+      /* bassa e di traverso (Luca, 31 dic 2026: "troppo grande la parte del contest"): premio e regole stanno nella pagina */
+      K.innerHTML = `<div class="ctp"><p><span>${a.tipo === "contest" ? "Contest" : "Giveaway"}</span><em></em></p><h2>${esc(a.titolo)}</h2><p class="ctq">${esc(a.breve || a.testo || "")}</p>${ctScena()}</div>`;
       ctGuarda(K);
     }
     if (a) K.querySelector("em").textContent = a.inizio ? "Ancora " + ctManca(a.al - o).replace(/ e .*/, "") : "In arrivo";
