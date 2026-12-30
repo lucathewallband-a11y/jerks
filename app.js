@@ -2268,7 +2268,21 @@
   };
   /* Lo scherzo di Droppina (droppina.js, Luca, 30 dic 2026): mentre il giallo copre lo schermo il player è nascosto e fermo, e la clip nuova non è ancora partita. Mai niente sopra a un video che va: lo vieta YouTube. */ let calma =
     false;
+  /* la fila dopo il pezzo di adesso si rifà con questi */
+  const rifai = L => {
+    const da = cur + 1;
+    order.length = da;
+    $("feed")
+      .querySelectorAll(".sl")
+      .forEach(el => {
+        if (+el.dataset.i >= da) el.remove();
+      });
+    L = L.slice(0, 40);
+    order.push(...L);
+    addSlides(L, da);
+  };
   window.zapCalma = {
+    pezzi: f => DV.filter(f),
     va: () => !!(P && pReady && !ytWait && !isTT() && P.getPlayerState && P.getPlayerState() === 1),
     vaiA: goTo,
     dove: () => cur,
@@ -2278,6 +2292,21 @@
     salta: n => {
       if (visione) visione.automatico = true;
       goTo(n);
+    },
+    /* DROP PUNK: i pezzi che infila lei subito dopo questo; codaS li tiene fermi finché non sono passati. Torna quanti ne ha messi */
+    infila: ids => {
+      if (cur < 0) return 0;
+      const m = ids.map(id => DV.findIndex(v => v[0] === id)).filter(i => i >= 0 && !via.has(DV[i][0]) && !bad.includes(DV[i][0]));
+      if (!m.length) return 0;
+      m.forEach(i => codaS.add(DV[i][0]));
+      rifai([...m, ...batch().filter(i => !m.includes(i))]);
+      return m.length;
+    },
+    /* via quelli rimasti: da qui in poi la fila di sempre */
+    libera: () => {
+      codaS.clear();
+      const b = batch();
+      if (cur >= 0 && b.length) rifai(b);
     },
     ferma: () => {
       calma = true;
