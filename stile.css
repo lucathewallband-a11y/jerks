@@ -4320,15 +4320,23 @@ nav.tab a.on .gr {
 }
 .dv.sk1 {
   --skc: #1f3bb0;
+  --bg: #0f1453;
+  --sf: url("sfondi/diary-1.webp?v=1");
 }
 .dv.sk2 {
   --skc: #9c2350;
+  --bg: #4b0c1e;
+  --sf: url("sfondi/diary-2.webp?v=1");
 }
 .dv.sk3 {
   --skc: #565f2c;
+  --bg: #322706;
+  --sf: url("sfondi/diary-3.webp?v=1");
 }
 .dv.sk4 {
   --skc: #54299e;
+  --bg: #25052f;
+  --sf: url("sfondi/diary-4.webp?v=1");
 }
 .dv .pg {
   padding: 0 16px;
@@ -4832,7 +4840,8 @@ nav.tab a.on .gr {
   width: 100%;
   height: 100%;
   border-radius: 50%;
-  background: var(--c);
+  background: url("sfondi/diary-pallini.webp?v=1") calc(var(--n) * 25%) 0/500% 100%;
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.4);
 }
 .sks button.on {
   box-shadow: inset 0 0 0 2px var(--ink);
@@ -5096,19 +5105,31 @@ nav.tab a.on .gr {
 /* Diary tagliente (Luca, 29 dic 2026: "più tagliente, lo vedo ancora troppo bambinesco"): da rivista e locandina di club. Nero, spigoli vivi, caratteri
    stretti e grandi, linee sottili, una foto sola. Le sfumature sono scure e nascono dal colore scelto (--skc). Niente cerchi, pillole, medaglie. */
 .dv {
-  /* il colore scelto tinge lo sfondo, mai le scritte e le etichette (Luca, 29 dic 2026): --bg nasce da --skc, il resto è bianco o nero trasparente sopra */
-  --bg: color-mix(in srgb, var(--skc) 72%, #000);
-  --s1: rgba(0, 0, 0, 0.3);
-  --s2: rgba(0, 0, 0, 0.42);
-  --mut: rgba(255, 255, 255, 0.76);
+  /* il colore scelto è lo sfondo, mai le scritte (Luca, 29 dic 2026), e mai una tinta piatta ("sono delle schermate desktop", 30 dic): vernice a pieghe
+     in sfondi/diary-N.webp, disegnata per stare sotto a scritte bianche. --bg è la sua tinta media: si vede solo mentre l'immagine arriva */
+  --bg: #04211a;
+  --sf: url("sfondi/diary-0.webp?v=1");
+  --s1: rgba(0, 0, 0, 0.42);
+  --s2: rgba(0, 0, 0, 0.5);
+  --mut: rgba(255, 255, 255, 0.88);
   --line: rgba(255, 255, 255, 0.16);
   --filo: rgba(255, 255, 255, 0.24);
 }
-/* telefoni vecchi senza color-mix: sfondo nero come prima, mai trasparente */
-@supports not (color: color-mix(in srgb, red, #000)) {
-  .dv {
-    --bg: #080809;
-  }
+/* lo sfondo sta fermo e la pagina ci scorre sopra: uno strato suo, così il telefono non lo ridisegna a ogni scatto */
+.dv::before {
+  content: "";
+  display: block;
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  height: 100lvh;
+  margin-bottom: -100vh;
+  margin-bottom: -100lvh;
+  background:
+    url("sfondi/diary-grana.webp?v=1") 0 0/90px,
+    var(--sf) 50% 50%/cover no-repeat;
+  transform: translateZ(0);
+  pointer-events: none;
 }
 .dv .pg {
   position: relative;
@@ -5134,6 +5155,12 @@ nav.tab a.on .gr {
   letter-spacing: 0;
   word-spacing: 0.08em;
   text-transform: uppercase;
+}
+/* titoli colorati (Pop-Punk, Lava) su uno sfondo della stessa tinta: un'ombra li stacca */
+.dv .hand.pkh {
+  text-shadow:
+    0 0 2px rgba(0, 0, 0, 0.7),
+    0 0 16px rgba(0, 0, 0, 0.75);
 }
 .dv .hand :is(small, .catb, .seeall) {
   font-stretch: 100%;
@@ -6162,7 +6189,7 @@ nav.tab a.on .gr {
 .dtr li {
   padding: 0;
   border: 0;
-  color: rgba(255, 255, 255, 0.64);
+  color: rgba(255, 255, 255, 0.76);
 }
 .dtr li::after {
   display: none;
@@ -6179,6 +6206,7 @@ nav.tab a.on .gr {
 }
 .dtr small {
   font-size: 15px;
+  color: var(--mut);
   opacity: 1;
 }
 .dtr .si::after {
