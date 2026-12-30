@@ -7272,7 +7272,7 @@
     };
     setTimeout(G, 900);
   }
-  /* le due goccine appese tra Pop-Punk e Lava: "Chiudi app", la sigla di chiusura (ciao.js). Si carica solo quando ci si avvicina */
+  /* i due che sbirciano tra Pop-Punk e Lava: "Chiudi app", la sigla di chiusura (ciao.js). Si carica solo quando ci si avvicina */
   {
     const b = $("chiudi");
     let pronta;

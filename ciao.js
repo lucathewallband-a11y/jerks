@@ -1,7 +1,7 @@
-/* Sigla di chiusura (Luca, 30 dic 2026: "quando esci ti saluta, con Droppina e Droppino", e poi "un tasto chiudi app, simpatico da trovare").
-   Parte dalle due goccine appese in Home tra Pop-Punk e Lava (#chiudi). È l'intro al contrario: la Home si chiude a goccia, il turbine gira indietro, loro due salutano, il liquido si calma e si addormentano a mollo.
-   Poi prova a chiudere davvero la finestra. Dove il telefono non lo permette (iPhone quasi sempre) restano lì che dormono: un tocco, o tornare nell'app, e si svegliano.
-   Il liquido è parente di quello di intro.js (scia, goccia, luci). Si carica solo quando le goccine si avvicinano allo schermo. */
+/* Sigla di chiusura (Luca, 30 dic 2026: "un tasto chiudi app, simpatico da trovare"; poi "l'animazione è un po' triste, fai un saluto carino, tipo ci vediamo alla prossima").
+   Parte dai due che sbirciano in Home tra Pop-Punk e Lava (#chiudi). La Home si chiude a goccia, saltano su loro due e salutano con la mano, un tuffo, e lo schermo si chiude a goccia sul nero.
+   Poi prova a chiudere davvero la finestra: il browser lo permette solo se non hai ancora cambiato pagina. Se no resta nero come un'app chiusa, con una goccina: toccata, o tornando nell'app, si riapre.
+   Il liquido è parente di quello di intro.js (scia, goccia, luci). Si carica solo quando il tasto si avvicina allo schermo. */
 (() => {
   "use strict";
   const D = document,
@@ -13,11 +13,12 @@ precision highp float;
 out vec4 o;
 uniform vec2 R;
 uniform float S,T;
-uniform float Q,C,L,B,F,U; // turbine: larghezza e giro; livello dell'acqua; buio; lampo; onda d'urto
+uniform float Q,C,F,U; // turbine: larghezza e giro; lampo; onda d'urto
+uniform vec3 Z;            // la goccia che chiude lo schermo: grandezza, quanto è piena, altezza
 uniform vec4 N;            // il buco a goccia da cui si vede la Home: centro, grandezza, bordo
 uniform vec4 P[2];         // Droppino e Droppina: dove poggiano, larghezza, inclinazione
 uniform vec4 M[2];         // il braccio: gomito, mano
-uniform vec2 E;            // occhi: riga dell'immagine (1 aperti, 2 che sorridono), quanto dormono
+uniform float E;           // occhi: riga dell'immagine (1 aperti, 2 che sorridono)
 uniform float V;           // quanto si vedono le braccia
 uniform sampler2D I;
 float h1(vec2 p){return fract(sin(dot(p,vec2(41.3,289.1)))*43758.5453);}
@@ -46,11 +47,6 @@ float cap(vec2 p,vec2 a,vec2 b,float r,float s){vec2 q=p-a,d=b-a;float h=clamp(d
 vec2 campo(vec2 p){ // distanza dal liquido, e quale dei due colori vince: non si toccano mai
   vec2 v=vec2(9.);
   if(Q>.001)v=vec2(scia(p,0),scia(p,1));
-  if(L>-2.){ // il mare calmo: verde da lui, giallo da lei
-    float y=p.y-L-.012*sin(p.x*9.+T*1.1)-.007*sin(p.x*21.-T*1.7),x=p.x+.05*sin(p.y*9.+T*.7)+.02*sin(p.y*23.-T);
-    for(int i=0;i<2;i++){float w=length((p-P[i].xy)*vec2(1.,2.2));y-=.006*sin(w*46.-T*2.6)*exp(-w*5.);}
-    v.x=sm(v.x,max(y,x+.008),.05);v.y=sm(v.y,max(y,.008-x),.05);
-  }
   float c=v.x-v.y,d=max(min(v.x,v.y),.007-abs(c)*.5);
   if(N.w>.0001){float e=abs(goccia((p-N.xy)/N.z)*N.z-N.w*.5)-N.w*(.8+.35*sin(atan(p.y-N.y,p.x-N.x)*5.+T*8.));d=sm(d,e,.07);c=mix(c,-p.x*.0-1.,smoothstep(.02,-.02,e));}
   return vec2(d,c);
@@ -81,9 +77,8 @@ void main(){
   if(N.z>.0001)ho=goccia((p-N.xy)/N.z)*N.z;
   if(ho<-px){o=vec4(0);return;}
   float r=length((p-vec2(0,.02))*vec2(.9,.75));
-  vec3 c=vec3(.031,.041,.037)+vec3(.02,.24,.13)*exp(-r*r*5.)*(1.-B*.6);
-  bool mare=L>-2.;
-  if(!mare)c=liquido(c,p,px,1.);
+  vec3 c=vec3(.031,.041,.037)+vec3(.02,.24,.13)*exp(-r*r*5.);
+  if(Q>.001||N.w>.0001)c=liquido(c,p,px,1.);
   for(int i=0;i<2;i++){
     float z=P[i].z,h=float(i),sx=h*2.-1.;if(z<.01)continue;
     vec2 q=p-P[i].xy;float n=sin(P[i].w),m=cos(P[i].w);q=mat2(m,-n,n,m)*q/z;
@@ -101,72 +96,70 @@ void main(){
     }
     vec2 u=vec2(q.x+.5,q.y/1.2);
     if(u.x>.004&&u.x<.996&&u.y>.004&&u.y<.996){
-      float b=1.-u.y,rg=min(E.x,2.);
+      float b=1.-u.y,rg=E;
       vec4 im=texture(I,vec2((u.x+h)*.5,(rg+b)/3.));
       vec3 t=im.rgb;
-      if(E.y>.01){ // palpebre chiuse: due archetti
-        vec4 bu=texture(I,vec2((u.x+h)*.5,b/3.));t=mix(t,bu.rgb,smoothstep(0.,.5,E.y));
-        vec2 e=vec2(u.x,b)-vec2(h<.5?.492:.501,.462);e.x=abs(e.x)-.098;e.y*=1.2;
-        float g=max(abs(length(e+vec2(0,.02))-.046)-.009,-.012-e.y);
-        t=mix(t,vec3(.93),smoothstep(.006,-.004,g)*smoothstep(.5,1.,E.y));
-      }
-      c=mix(c,t*1.05,im.a*smoothstep(0.,.12,u.y+smoothstep(-.08,.0,L-P[i].y)*.2));
+      c=mix(c,t*1.05,im.a*smoothstep(0.,.12,u.y));
     }
   }
-  if(mare)c=liquido(c,p,px,.6);
-  if(E.y>.5)for(int i=0;i<6;i++){ // il sonno: goccioline che salgono dal cappuccio
-    float h=float(i%2),f=fract(T*.16+float(i/2)/3.+h*.17),sx=h*2.-1.;
-    vec2 b=P[i%2].xy+P[i%2].z*vec2(sx*(-.24+.1*sin(f*9.+h*3.))-sx*f*.14,1.17+f*.75);
-    float g=.03*smoothstep(0.,.25,f)*(1.-f*.5),d=goccia((p-b)/g)*g,s=clamp(-d/g,0.,1.);
-    c=mix(c,K(vec3(.1,.75,.4),h)*(.45+s)+smoothstep(g*.4,0.,length(p-b-vec2(-g*.25,g*.2)))*.6,smoothstep(px,-px,d)*smoothstep(1.,.65,f)*(E.y*2.-1.));
-  }
   c+=vec3(.8,1.,.8)*F*(.3+1.2*exp(-dot(p,p)*7.));
-  c*=1.-.42*B*smoothstep(-.2,.9,length(p*vec2(1.,.8))+.35);
-  c+=(h1(gl_FragCoord.xy+T)-.5)*.012;
+  if(Z.x<8.){ // si chiude a goccia sul nero, con l'orlo di liquido; alla fine la goccia è piena
+    float g=max(Z.x,.0001),d=goccia((p-vec2(0,Z.z))/g)*g,l=.012+.05*min(g,1.),n=no(p*7.+T*2.);
+    vec3 v=mix(vec3(.03,.42,.22),vec3(.2,.95,.55),clamp(.5+(p.y-Z.z)/g*.45,0.,1.));
+    v+=smoothstep(g*.3,0.,length(p-vec2(-g*.27,Z.z+g*.14)))*.55*Z.y;
+    c=mix(c,v,max(Z.y,smoothstep(-l*(1.+n),-l*(.6+n),d))*step(.002,Z.x));
+    c=mix(c,vec3(.05,.55,.3)*exp(-max(d,0.)*mix(9.,30.,Z.y))*.35*min(1.,Z.x*20.),smoothstep(-px,px,d));
+    if(N.w>.0001)c=liquido(c,p,px,1.);
+  }
+  c+=(h1(gl_FragCoord.xy+T)-.5)*.012*step(8.,Z.x);
   float a=smoothstep(-px,px,ho);
   o=vec4(clamp(c,0.,1.)*a,a);
 }`;
   const lin = (t, a, b) => Math.min(1, Math.max(0, (t - a) / (b - a))),
     dol = x => x * x * (3 - 2 * x),
-    molla = x => (x <= 0 ? 0 : 1 - Math.exp(-5.5 * x) * Math.cos(10 * x)),
-    onda = x => (x <= 0 ? 0 : 1 - Math.exp(-7 * x) * Math.cos(7 * x));
-  /* in secondi: la Home è chiusa, il mare si calma, dormono. SVEGLIA = quanto dura il risveglio */
-  const CHIUSA = 0.62,
-    CALMA = 2.35,
-    DORME = 3.7,
-    SVEGLIA = 0.95;
-  /* t = scena, s = risveglio da 0 a 1 */
+    molla = x => (x <= 0 ? 0 : 1 - Math.exp(-5.5 * x) * Math.cos(10 * x));
+  /* in secondi: la Home è chiusa, saltano su, il tuffo, schermo nero. SVEGLIA = quanto dura la riapertura */
+  const CHIUSA = 0.36,
+    TUFFO = 2.05,
+    NERO = 2.62,
+    FINE = 2.95,
+    SVEGLIA = 0.6,
+    FRASI = ["CI VEDIAMO|ALLA PROSSIMA", "SEE YOU|SOON"];
+  /* t = scena, s = riapertura da 0 a 1 */
   const scena = (t, s, W, H, S) => {
     const alto = H / S / 2,
-      so = dol(lin(t, CALMA + 0.5, DORME - 0.2)) * (1 - lin(s, 0, 0.18)),
-      giu = dol(lin(t, CALMA - 0.05, CALMA + 0.75)),
-      saluto = lin(t, 1.05, 1.3) * (1 - lin(t, CALMA - 0.15, CALMA + 0.2)) + dol(lin(s, 0.12, 0.3)),
-      k = lin(s, 0.42, 1),
-      z = 0.43,
-      nz = s ? 0.05 * molla(lin(k, 0, 0.25)) + 3.1 * lin(k, 0.12, 1) ** 2.5 : 3.1 * (1 - lin(t, 0, CHIUSA)) ** 2.2,
-      bordo = s ? 0.05 * lin(k, 0, 0.15) + 0.05 * lin(k, 0.15, 0.7) : 0.1 * lin(t, 0, 0.1) * (1 - lin(t, CHIUSA - 0.06, CHIUSA + 0.12));
+      saluto = dol(lin(t, 0.62, 0.8)) * (1 - lin(t, TUFFO - 0.12, TUFFO + 0.05)),
+      nz = s ? 0.06 * molla(lin(s, 0, 0.3)) + 3.1 * lin(s, 0.15, 1) ** 2.4 : 3.1 * (1 - lin(t, 0, CHIUSA)) ** 2.2,
+      bordo = s ? 0.05 * lin(s, 0, 0.15) + 0.05 * lin(s, 0.15, 0.7) : 0.1 * lin(t, 0, 0.08) * (1 - lin(t, CHIUSA - 0.04, CHIUSA + 0.08));
     const P = [],
       M = [];
     [0, 1].forEach(i => {
       const v = i ? 1 : -1,
-        su = molla(lin(t, 0.62 + i * 0.12, 1.5 + i * 0.12)),
-        re = Math.sin(t * 1.5 + i * 1.3) * 0.006 * so,
-        o = Math.sin(t * 8.5 + i * 1.1) * saluto;
-      P.push(v * (0.205 + 0.01 * so), -0.3 + 0.03 * Math.abs(Math.sin(t * 6.5 + i)) * saluto - 0.05 * giu + re, z * su * (1 + re), v * (-0.05 * so) - v * 0.04 * o);
-      const a = 0.16 + 0.42 * o;
+        su = molla(lin(t, 0.34 + i * 0.09, 0.98 + i * 0.09)),
+        /* a tempo, uno su e una giù: saltellano mentre salutano */ sal = Math.abs(Math.sin(t * 7.4 + i * 1.57)) * saluto,
+        o = Math.sin(t * 15 + i * 1.1) * saluto,
+        k = Math.max(0, t - TUFFO - i * 0.06),
+        /* il tuffo: si abbassano, saltano, giù a testa in giù */ salto = k ? 2.6 * k - 9.4 * k * k : -0.05 * dol(lin(t, TUFFO - 0.16, TUFFO)),
+        a = 0.12 + 0.46 * o;
+      P.push(v * (0.215 + 0.35 * k), -0.38 + 0.055 * sal + salto, 0.43 * su * (1 + 0.03 * sal), v * (0.05 * Math.sin(t * 7.4 + i) * saluto + 3.4 * k));
       M.push(v * 0.45, 0.42, v * (0.45 + Math.sin(a) * 0.27), 0.42 + Math.cos(a) * 0.27);
     });
+    /* chiude lo schermo, resta un attimo una goccia piena, scoppia; se la finestra non si è chiusa ricompare piccola e respira */
+    const c = lin(t, TUFFO + 0.12, NERO),
+      f = Math.max(0, t - FINE - 0.35);
+    let z = t < TUFFO + 0.12 ? 9 : 0.052 + (alto * 1.5 + 0.8) * (1 - c) ** 2.6;
+    if (t > NERO + 0.08) z = 0.052 * (1 + 0.5 * lin(t, NERO + 0.08, NERO + 0.16)) * (1 - lin(t, NERO + 0.16, NERO + 0.26));
+    if (f > 0) z = 0.034 * molla(f) * (1 + 0.06 * Math.sin(f * 2.2)) * (1 - lin(s, 0, 0.12));
     return {
       P,
       M,
-      V: dol(Math.min(1, saluto)),
-      E: [t > 1.2 || s > 0.1 ? 2 : 1, so],
-      Q: 0.62 * dol(lin(t, 0.15, 1)) * (1 - dol(lin(t, CALMA - 0.6, CALMA - 0.12))),
-      C: -1.1 * t - 1.6 * (1 - Math.exp(-1.6 * t)),
-      L: t < CALMA - 0.1 ? -9 : -alto - 0.12 + (alto - 0.1) * onda(lin(t, CALMA - 0.1, CALMA + 1.2)),
-      B: so,
-      F: 0.7 * (t < CHIUSA ? 0 : Math.exp(-(t - CHIUSA) * 8)),
-      U: t > CHIUSA && t < CHIUSA + 1.4 ? (t - CHIUSA) * 1.9 : 0,
+      V: saluto,
+      E: 2,
+      Q: 0.7 * dol(lin(t, 0.08, 0.6)) * (1 - dol(lin(t, 0.75, 1.5))),
+      C: -2.4 * t - 1.6 * (1 - Math.exp(-3 * t)),
+      F: 0.6 * (t < CHIUSA ? 0 : Math.exp(-(t - CHIUSA) * 14)),
+      U: t > CHIUSA && t < CHIUSA + 0.7 ? (t - CHIUSA) * 3.8 : 0,
+      Z: [z, dol(lin(t, NERO - 0.16, NERO - 0.02)), -0.02],
       N: [0, 0, nz, nz > 0.001 ? bordo : 0]
     };
   };
@@ -182,11 +175,15 @@ void main(){
     o.id = "ciao";
     o.tabIndex = 0;
     o.setAttribute("role", "button");
-    o.setAttribute("aria-label", "DRP dorme. Tocca per riaprirla");
+    o.setAttribute("aria-label", "DRP è chiusa. Tocca per riaprirla");
     nf.textContent = "body{overflow:hidden!important}";
+    /* anche la barra del telefono diventa nera */
+    const tc = D.querySelector("meta[name=theme-color]"),
+      tc0 = tc && tc.content;
+    if (tc) tc.content = "#000000";
     D.head.appendChild(nf);
     let via = false,
-      dorme = false,
+      spenta = false,
       sveglia = 0,
       nascosta = false,
       ferma = () => {},
@@ -197,31 +194,32 @@ void main(){
       ferma();
       io.remove();
       nf.remove();
+      if (tc) tc.content = tc0;
       o = null;
       removeEventListener("hashchange", togli);
       removeEventListener("popstate", togli);
       D.removeEventListener("visibilitychange", torna);
       if (prima && prima.focus) prima.focus({ preventScroll: true });
     };
-    /* un tocco: se dormono si svegliano, se la sigla è ancora a metà si torna subito alla Home */
+    /* un tocco: se è chiusa si riapre, se la sigla è ancora a metà si torna subito alla Home */
     const tocco = () => {
       if (via || sveglia) return;
       sveglia = 1;
-      if (!dorme) {
+      if (!spenta) {
         io.style.pointerEvents = "none";
         io.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 200, fill: "forwards" });
         return setTimeout(togli, 210);
       }
       riparti();
     };
-    /* chi esce dall'app e poi torna li trova che si svegliano da soli */
+    /* chi esce dall'app e poi torna li trova che si riapre da sola */
     const torna = () => {
       if (D.hidden) nascosta = true;
-      else if (nascosta) dorme ? tocco() : togli();
+      else if (nascosta) spenta ? tocco() : togli();
     };
     /* la sigla è finita: si prova a chiudere davvero. Il browser lo permette solo in certi casi, sennò non succede niente */
     const fine = () => {
-      dorme = true;
+      spenta = true;
       try {
         window.close();
       } catch (_) {}
@@ -241,17 +239,36 @@ void main(){
       if (via) return;
       ferma();
       io.className = "pi";
-      io.innerHTML = "<i></i><i></i>";
+      io.innerHTML = "<b></b><b></b>";
+      scrivi();
       const a = setTimeout(() => {
         io.classList.add("no");
-        setTimeout(fine, 700);
-      }, 900);
+        setTimeout(fine, 500);
+      }, 1700);
       ferma = () => clearTimeout(a);
       riparti = () => {
-        io.classList.remove("no");
-        io.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 350, delay: 350, fill: "forwards" });
-        setTimeout(togli, 710);
+        io.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 300, fill: "forwards" });
+        setTimeout(togli, 310);
       };
+    };
+    /* il saluto scritto: due righe, una del colore di lui e una del colore di lei, lettera per lettera */
+    const scritta = D.createElement("div");
+    scritta.className = "ci-t";
+    scritta.setAttribute("aria-hidden", "true");
+    const frase = FRASI[Math.random() < 0.7 ? 0 : 1];
+    let n0 = 0;
+    scritta.innerHTML = frase
+      .split("|")
+      .map(r => `<p>${[...r].map(l => `<i style="--i:${n0++}">${l === " " ? "&nbsp;" : l}</i>`).join("")}</p>`)
+      .join("");
+    const scrivi = () => {
+      io.appendChild(scritta);
+      const S = Math.min(innerWidth, innerHeight * 0.64);
+      scritta.style.top = innerHeight / 2 - S * 0.34 + "px";
+      [...scritta.children].forEach(p => {
+        p.style.fontSize = "100px";
+        p.style.fontSize = Math.min(S * 0.2, ((S * 0.92) / p.offsetWidth) * 100) + "px";
+      });
     };
     D.body.appendChild(o);
     o.focus({ preventScroll: true });
@@ -279,7 +296,7 @@ void main(){
       gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
       gl.enableVertexAttribArray(gl.getAttribLocation(pr, "a"));
       gl.vertexAttribPointer(gl.getAttribLocation(pr, "a"), 2, gl.FLOAT, false, 0, 0);
-      const u = Object.fromEntries([..."RSTQCLBFUNPMEVI"].map(n => [n, gl.getUniformLocation(pr, n)]));
+      const u = Object.fromEntries([..."RSTQCFUNPMEVIZ"].map(n => [n, gl.getUniformLocation(pr, n)]));
       gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
       for (const w of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, w, gl.CLAMP_TO_EDGE);
       for (const w of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D, w, gl.LINEAR);
@@ -293,6 +310,7 @@ void main(){
         ultimo = 0,
         lenti = 0,
         fermo = 0,
+        scritto = false,
         n = 0;
       const misure = (w, h) => {
         W = innerWidth;
@@ -307,8 +325,8 @@ void main(){
         gl.uniform2f(u.R, c.width, c.height);
         gl.uniform1f(u.S, (S * c.width) / W);
         gl.uniform1f(u.T, t);
-        for (const k of "QCLBFUV") gl.uniform1f(u[k], z[k]);
-        gl.uniform2fv(u.E, z.E);
+        for (const k of "QCFUVE") gl.uniform1f(u[k], z[k]);
+        gl.uniform3fv(u.Z, z.Z);
         gl.uniform4fv(u.N, z.N);
         gl.uniform4fv(u.P, z.P);
         gl.uniform4fv(u.M, z.M);
@@ -339,7 +357,7 @@ void main(){
         let ms = 1e9;
         for (let i = 0; i < 3 && (i < 1 || ms < 60); i++) {
           const a = performance.now();
-          disegna(1.6 + i, 0);
+          disegna(0.7 + i * 0.1, 0);
           gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, uno);
           ms = Math.min(ms, performance.now() - a);
         }
@@ -353,8 +371,8 @@ void main(){
         if (via) return;
         n = requestAnimationFrame(giro);
         const dt = ultimo ? ora - ultimo : 0;
-        /* mentre dormono bastano 30 fotogrammi al secondo; dopo mezzo minuto restano fermi, così la batteria riposa */
-        if (dorme && !sveglia) {
+        /* da chiusa bastano 30 fotogrammi al secondo; dopo mezzo minuto restano fermi, così la batteria riposa */
+        if (spenta && !sveglia) {
           if (dt < 30) return;
           if ((fermo += dt) > 3e4) return cancelAnimationFrame(n);
         } else if (dt > 42 && ++lenti > 3 && nit > 0.6) {
@@ -364,12 +382,16 @@ void main(){
         }
         ultimo = ora;
         const s = Math.min(dt, 60) / 1e3;
-        /* Luca: "una chiusura veloce". La scena corre al doppio finché non dormono: due secondi in tutto */
-        t += dorme ? s : s * 2;
-        if (dorme && sveglia) te += s / SVEGLIA;
+        t += s; /* Luca: "una chiusura veloce": tre secondi in tutto */
+        if (!scritto && t > 0.5) {
+          scritto = true;
+          scrivi();
+        }
+        if (t > TUFFO) scritta.classList.add("via");
+        if (spenta && sveglia) te += s / SVEGLIA;
         disegna(t, Math.min(1, te));
         if (te >= 1) return togli();
-        if (!dorme && t > DORME + 0.3) fine();
+        if (!spenta && t > FINE) fine();
       };
       riparti = () => {
         cancelAnimationFrame(n);
