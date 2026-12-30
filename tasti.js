@@ -553,5 +553,5 @@ void main(){
     f();
   };
   nasci();
-  return { parti, L: () => L };
+  return { parti, L: () => L, VS, BASE }; // VS e BASE: la stessa vernice la usa liquido.js
 })();
