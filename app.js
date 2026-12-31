@@ -6702,7 +6702,7 @@
         c.rel = "stylesheet";
         c.href = con("gioco.css");
         c.onerror = () => no(Error("gioco.css"));
-        c.onload = () => js(con("giocoregole.js"), () => js(con("gioco.js"), () => si(window.DRPGV)));
+        c.onload = () => js(con("giocoregole.js"), () => js(con("giocosuoni.js"), () => js(con("gioco.js"), () => si(window.DRPGV))));
         document.head.append(c);
       });
     gioP.then(

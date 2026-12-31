@@ -300,130 +300,9 @@ void main(){
   };
 
   /* ---------- i suoni ---------- */
-  /* Tutti fatti qui dal telefono, nessun file e nessuna musica di nessuno. Ogni carta giocata è la nota dopo di una scala: chi incatena le carte suona una frase, e il materiale è lo strumento. Il Silenzio, quando colpisce, toglie gli acuti.
-     Si spengono dal tasto in alto (S.zi, va nell'account col resto) */
-  const SU = (() => {
-    let A = null,
-      M,
-      F,
-      ru;
-    const SC2 = [220, 261.63, 293.66, 329.63, 392, 440, 523.25, 587.33, 659.26, 783.99, 880],
-      apri = () => {
-        if (S.zi) return false;
-        if (!A) {
-          const K = window.AudioContext || window.webkitAudioContext;
-          if (!K) return false;
-          A = new K();
-          collega(A);
-        }
-        if (A.state !== "running") A.resume().catch(() => {});
-        return true;
-      },
-      collega = c => {
-        A = c;
-        F = A.createBiquadFilter();
-        F.type = "lowpass";
-        F.frequency.value = 18000;
-        M = A.createGain();
-        M.gain.value = 1.3;
-        const k = A.createDynamicsCompressor();
-        F.connect(M).connect(k).connect(A.destination);
-        ru = A.createBuffer(1, A.sampleRate, A.sampleRate);
-        const d = ru.getChannelData(0);
-        for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
-      },
-      /* un suono intonato: forma, da che nota a che nota, quanto dura, quanto forte, dopo quanto */
-      osc = (tipo, f, f2, d, v, t = 0, q = 0) => {
-        const o = A.createOscillator(),
-          g = A.createGain(),
-          T = A.currentTime + t;
-        o.type = tipo;
-        o.frequency.setValueAtTime(f, T);
-        if (f2 !== f) o.frequency.exponentialRampToValueAtTime(f2, T + d);
-        g.gain.setValueAtTime(0.0001, T);
-        g.gain.exponentialRampToValueAtTime(v, T + 0.006);
-        g.gain.exponentialRampToValueAtTime(0.0001, T + d);
-        o.connect(g);
-        if (q) {
-          const b = A.createBiquadFilter();
-          b.type = "lowpass";
-          b.frequency.setValueAtTime(q, T);
-          b.frequency.exponentialRampToValueAtTime(q / 6, T + d);
-          g.connect(b).connect(F);
-        } else g.connect(F);
-        o.start(T);
-        o.stop(T + d + 0.03);
-      },
-      /* un soffio: lo schizzo, il fruscio della carta */
-      sof = (f, f2, d, v, t = 0, tipo = "lowpass", Q = 1) => {
-        const o = A.createBufferSource(),
-          b = A.createBiquadFilter(),
-          g = A.createGain(),
-          T = A.currentTime + t;
-        o.buffer = ru;
-        b.type = tipo;
-        b.Q.value = Q;
-        b.frequency.setValueAtTime(f, T);
-        b.frequency.exponentialRampToValueAtTime(f2, T + d);
-        g.gain.setValueAtTime(v, T);
-        g.gain.exponentialRampToValueAtTime(0.0001, T + d);
-        o.connect(b).connect(g).connect(F);
-        o.start(T, Math.random() * 0.5, d + 0.03);
-      },
-      STR = {
-        gold: f => (osc("triangle", f, f, 0.5, 0.4), osc("sine", f * 2, f * 2, 0.32, 0.16), osc("sine", f * 5.4, f * 5.4, 0.12, 0.05)),
-        trap: f => (osc("sine", f / 2, f / 4, 0.5, 0.6), osc("triangle", f, f, 0.2, 0.2), sof(8000, 9000, 0.05, 0.12, 0.07, "highpass"), sof(8000, 9000, 0.05, 0.08, 0.13, "highpass")),
-        punk: f => (osc("sawtooth", f / 2, f / 2, 0.34, 0.24, 0, 3200), osc("sawtooth", f * 0.749, f * 0.749, 0.34, 0.2, 0, 3200), osc("square", f, f, 0.2, 0.07, 0, 2600)),
-        lava: f => (osc("sine", f * 0.7, f, 0.16, 0.4), osc("sine", f, f * 1.02, 0.5, 0.26, 0.09), osc("sine", f * 1.6, f * 2.2, 0.09, 0.1, 0.13)),
-        cur: f => (osc("square", f, f, 0.14, 0.13, 0, 3000), osc("square", f * 1.5, f * 1.5, 0.2, 0.1, 0.07, 3000)),
-        fus: f => (STR.gold(f), osc("triangle", f * 1.5, f * 1.5, 0.6, 0.25, 0.05)),
-        leg: f => (STR.gold(f), osc("triangle", f * 1.25, f * 1.25, 0.7, 0.24, 0.06), osc("triangle", f * 1.5, f * 1.5, 0.8, 0.24, 0.12), osc("sine", f * 3, f * 3, 1, 0.1, 0.18))
-      },
-      fai = {
-        tocco: () => sof(3200, 1800, 0.045, 0.45, 0, "bandpass", 2),
-        pesca: n => {
-          for (let i = 0; i < Math.min(n || 1, 5); i++) sof(1800, 4200, 0.08, 0.32, i * 0.055, "bandpass", 1.4);
-        },
-        carta: (k, n) => (STR[k] || STR.gold)(SC2[Math.min(n, SC2.length - 1)]),
-        colpo: n => {
-          const f = Math.min(1.5, 0.7 + n / 20);
-          sof(2600, 260, 0.2 * f, 0.42 * f);
-          osc("sine", 190, 48, 0.2 * f, 0.55 * f);
-          if (n > 11) osc("sine", 90, 34, 0.5, 0.6), sof(5000, 700, 0.4, 0.2, 0.03);
-        },
-        subito: n => {
-          osc("sine", 120, 38, 0.3, 0.7);
-          sof(700, 120, 0.25, 0.5);
-          /* per un attimo ci si sente ovattati */
-          const T = A.currentTime;
-          F.frequency.cancelScheduledValues(T);
-          F.frequency.setValueAtTime(n > 8 ? 420 : 1100, T + 0.05);
-          F.frequency.exponentialRampToValueAtTime(18000, T + (n > 8 ? 1 : 0.5));
-        },
-        parato: () => (osc("triangle", 520, 480, 0.14, 0.42), osc("sine", 1310, 1290, 0.24, 0.17)),
-        scudo: () => (osc("sine", 392, 588, 0.24, 0.42), osc("sine", 1176, 1180, 0.45, 0.14, 0.08)),
-        colata: () => [0, 1, 2].forEach(i => osc("sine", 260 + i * 90, 520 + i * 120, 0.09, 0.22, i * 0.07)),
-        su: () => (osc("triangle", 440, 440, 0.12, 0.2), osc("triangle", 659, 659, 0.24, 0.2, 0.08)),
-        male: () => (osc("sawtooth", 233, 165, 0.36, 0.3, 0, 1500), osc("sawtooth", 247, 172, 0.36, 0.3, 0, 1500)),
-        giu: () => (sof(3000, 160, 0.6, 0.45), osc("sawtooth", 330, 40, 0.6, 0.2, 0, 2400), [440, 659, 880].forEach((f, i) => osc("triangle", f, f, 0.5, 0.16, 0.24 + i * 0.07))),
-        meta: () => (osc("sawtooth", 58, 50, 1.6, 0.5, 0, 900), osc("sawtooth", 61, 47, 1.6, 0.4, 0, 900), sof(200, 3000, 1, 0.14)),
-        premio: () => [440, 523.25, 659.26, 880].forEach((f, i) => osc("triangle", f, f, 0.45, 0.22, i * 0.08)),
-        vinta: () => ([[220, 0], [329.63, 0.1], [440, 0.2], [523.25, 0.3], [659.26, 0.4], [880, 0.5]].forEach(([f, t]) => osc("triangle", f, f, 1.6 - t, 0.22, t)), osc("sine", 55, 55, 1.6, 0.5, 0.5), sof(9000, 6000, 1.2, 0.09, 0.5, "highpass")),
-        persa: () => [440, 392, 329.63, 220].forEach((f, i) => osc("triangle", f, f * 0.97, 0.7, 0.26, i * 0.22, 1600 - i * 330))
-      };
-    return {
-      collega,
-      apri,
-      zitti: () => A && A.suspend(),
-      fai: (n, ...a) => {
-        try {
-          apri() && fai[n](...a);
-        } catch (_) {
-          /* un telefono senza audio gioca lo stesso */
-        }
-      }
-    };
-  })();
+  /* musica e suoni stanno in giocosuoni.js. Si spengono dal tasto in alto (S.zi, va nell'account col resto) */
+  const SU = window.DRPSU(() => !!S.zi);
+  B0.addEventListener("pointerdown", SU.sveglia, true);
   const VOCE = { 1: '<path d="M3 9h4l5-4.500v15L7 15H3z"/><path d="M15 8.500c2 1.800 2 5.200 0 7M17.600 6c3.400 3.200 3.400 8.800 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>', 0: '<path d="M3 9h4l5-4.500v15L7 15H3z"/><path d="M15.500 9.500l5 5m0-5l-5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>' };
 
   /* ---------- in alto ---------- */
@@ -442,6 +321,8 @@ void main(){
   };
   const scena = (s, h) => {
     B0.dataset.s = s;
+    if (s === "lotta") SU.musica(P().tipo === "boss" ? "boss" : "lotta");
+    else if (s !== "fine" && s !== "strappo") SU.musica("mappa", s === "titolo" || s === "mappa" ? 19000 : 1500);
     SC.innerHTML = h;
     SC.scrollTop = 0;
     alto();
@@ -923,6 +804,7 @@ void main(){
         await dormi(600);
       } else if (x.t === "turno" && x.n > 1) {
         B.nota = -1;
+        SU.calmo();
         SU.fai("pesca", B.mano.length);
         guida();
         mano();
@@ -1340,7 +1222,7 @@ void main(){
       p = P();
     if ("voce" in d) {
       S.zi = S.zi ? 0 : 1;
-      S.zi ? SU.zitti() : SU.fai("su");
+      S.zi ? SU.zitti() : (SU.accendi(), SU.fai("su"));
       salva();
       const v = q(".gx-sv", FO);
       if (v) v.textContent = S.zi ? "Accendi i suoni" : "Spegni i suoni";
@@ -1546,6 +1428,7 @@ void main(){
   window.DRPGV = {
     apri: async () => {
       aperto = true;
+      SU.apri();
       B0.hidden = false;
       misura();
       B0.dataset.s = "attesa";
@@ -1564,7 +1447,7 @@ void main(){
     chiudi: () => {
       aperto = false;
       B = null;
-      SU.zitti();
+      SU.chiudi();
       viaFoglio();
       B0.hidden = true;
       SC.innerHTML = "";
