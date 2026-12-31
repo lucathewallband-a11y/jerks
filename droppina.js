@@ -23,29 +23,29 @@
       "Dissing",
       /diss|beef|\blit[ei]|litig|odia|nemic|contro|faid|frecciat|polemic|scazz/,
       /\bdiss|\bbeef|^(lui |lei )?contro (?!un)|: contro|\blui contro|\blei contro|\blite\b|litigat|polemic|duello|attacco|hater/,
-      ["Prendi i popcorn.", "Qui volano gli stracci.", "Io non prendo le parti. Guardo."]
+      ["Popcorn.", "Non mi schiero.", "Oh, sì."]
     ],
     [
       "Amori",
       /amor|innamorat|fidanzat|\bex\b|relazion|sposat|coppi|insieme a chi|sta con|cuore|crush|gelos/,
       /d amore|l amore con|e l amore|l amore non|cerca l amore|soldi o amore|innamorat|fidanzat|relazion|amante|ha amato|gelos|crush|la vita con|san valentino|ci prova|l amore per gaia/,
-      ["Di cuore si parla sempre volentieri.", "Lo dicono loro, io ascolto e basta.", "Amore, più o meno."]
+      ["Ahia.", "Lo dicono loro."]
     ],
     [
       "Soldi",
       /sold[io]|ricc|guadagn|euro|pagat|lusso|cachet|quanto (vale|prende|costa)|collan/,
       /\bsoldi\b|\beuro\b|milion|guadagn|collana|ricchezza|scommess/,
-      ["Parliamo di soldi, che nessuno lo fa.", "I conti in tasca, ma se li fanno da soli."]
+      ["Quanto?", "Conti loro."]
     ],
     [
       "Prima della fama",
       /inizi|prima (di|della)|infanzia|da piccol|da bambin|gavetta|scuola|lavor/,
       /\binizi\b|ha iniziato|com e partito|call center|a scuola|da scuola|da piccolo|gavetta|origini|infanzia|prima di essere famoso|secondo lavoro|prima di bando/,
-      ["Prima di tutto questo c'era altro.", "Nessuno nasce famoso."]
+      ["Nessuno nasce famoso."]
     ],
-    ["Segreti", /segret|confess|verita|paur|vergogn|nascond/, /segret|obbligo o verita|tutta la verita|paura|vergogna|non sopporta|confidenze/, ["Resta tra noi. E YouTube.", "Orecchie aperte."]],
-    ["Famiglia", /famigli|madre|mamma|padre|papa|genitor|figli|nonn|fratell|sorell/, /famiglia|mamma|\bpapa\b|genitor|nonne/, ["Quelli che li conoscono da prima.", "Si torna sempre a casa."]],
-    ["Sanremo", /sanremo|festival|ariston/, /sanremo|festival|ariston/, ["Il Festival, visto da dietro.", "Sanremo è Sanremo, ma dietro le quinte è meglio."]]
+    ["Segreti", /segret|confess|verita|paur|vergogn|nascond/, /segret|obbligo o verita|tutta la verita|paura|vergogna|non sopporta|confidenze/, ["Shh.", "Resta tra noi."]],
+    ["Famiglia", /famigli|madre|mamma|padre|papa|genitor|figli|nonn|fratell|sorell/, /famiglia|mamma|\bpapa\b|genitor|nonne/, ["A casa."]],
+    ["Sanremo", /sanremo|festival|ariston/, /sanremo|festival|ariston/, ["Dietro le quinte."]]
   ];
   const AIUTO =
     /suicid|uccider(mi|e me)|ammazzar(mi|e me)|m ammazzo|mi ammazzo|mi uccido|farla finita|togliermi la vita|(voglio|vorrei) morire|non voglio (piu )?vivere|farmi (del )?male|autolesion|mi taglio/;
@@ -141,37 +141,50 @@
       };
     const A = chi(n),
       T = TEMI.find(t => t[1].test(n));
-    if (/\bcart[ae]\b|droppar|\bdroppa\b|puntat|fusion/.test(n))
-      return { t: "Droppi una clip e finisce nel tuo Diary. Lì punti sull'artista: se ci credete almeno in tre, venerdì la carta Curiosity è tua.", b: BASE() };
-    if (/\bdroppino\b/.test(n)) return { t: "Quello verde? Lui la musica, io i fatti. Lavoriamo bene perché non ci pestiamo i piedi.", b: BASE() };
-    if (/chi sei|come ti chiami|sei (vera|un ?ai|una persona|un robot|umana)|cosa (fai|sai)/.test(n))
-      return { t: "Un programma col cappuccio. So quello che gli artisti hanno detto davanti a una telecamera. Il resto sono voci, e le voci non le porto.", b: BASE() };
+    /* LEI PARLA POCO (Luca, 31 dic 2026: "la facciamo parlare un pochino di meno, dobbiamo dare 2 caratteri diversi"): da una a quattro parole, il resto lo dice con la faccia (u, vedi umore). Non spiega niente: l'app e la musica le spiega quello verde. */
+    if (/\bcart[ae]\b|droppar|\bdroppa\b|puntat|fusion|come (si fa|funziona)|a cosa serve|spiega/.test(n)) return { t: "Lo spiega lui.", u: "noia", b: [LUI(/cart|fusion|puntat/.test(n) ? "carte" : /dropp/.test(n) ? "droppa" : ""), ...BASE()] };
+    if (/\bdroppino\b|quello verde/.test(n)) return { t: "Lui parla. Io guardo.", u: "storto", b: BASE() };
+    if (/chi sei|come ti chiami|sei (vera|un ?ai|una persona|un robot|umana)|cosa (fai|sai)/.test(n)) return { t: "Un programma col cappuccio.", b: BASE() };
+    if (/(cosa|chi|che) (cosa )?ti (piace|fa impazzire)|tuo preferit|tuoi (gusti|preferit)|chi (ascolti|odi)|non ti piace/.test(n)) return { t: "Non si dice.", u: "felice", b: BASE() };
     if (A.length > 1) {
       const L = di(A[0]).filter(x => di(A[1]).includes(x)),
         [a, b] = A.map(k => dati().nomi.get(k));
-      if (L.length) return { t: `${a} e ${b}. Ecco cosa c'è.`, v: prendi(L), b: dopo(A[0]) };
-      return { t: `${a} e ${b} insieme non li ho. Uno alla volta sì.`, v: prendi([...prendi(di(A[0])).slice(0, 4), ...prendi(di(A[1])).slice(0, 4)].map(c => ({ c }))), b: [[a, a], [b, b], ...BASE()] };
+      if (L.length) return { t: "Eccoli.", v: prendi(L), b: dopo(A[0]) };
+      return { t: "Insieme no.", u: "storto", v: prendi([...prendi(di(A[0])).slice(0, 4), ...prendi(di(A[1])).slice(0, 4)].map(c => ({ c }))), b: [[a, a], [b, b], ...BASE()] };
     }
     if (A.length) {
       const k = A[0],
         a = dati().nomi.get(k),
         L = di(k),
-        S = T && L.filter(x => T[2].test(x.t));
-      if (S && S.length) return { t: `${a}. ${uno(T[3])}`, v: prendi(S), b: dopo(k, T) };
-      if (T) return { t: `Su questo di ${a} non ho video, e io non invento. Però c'è altro.`, v: prendi(L), b: dopo(k) };
-      return { t: uno([`${a}? Siediti.`, `${a}, ecco cosa ho.`, `Su ${a} qualcosa so.`]), v: prendi(L), b: dopo(k) };
+        S = T && L.filter(x => T[2].test(x.t)),
+        /* i suoi gusti si vedono solo dalla faccia, mai a parole */
+        u = SUOI.test(a) ? "felice" : NO.includes(a) ? "no" : "";
+      if (S && S.length) return { t: uno(T[3]), u, v: prendi(S), b: dopo(k, T) };
+      if (T) return { t: "Questo no. Altro sì.", u: "storto", v: prendi(L), b: dopo(k) };
+      return { t: u === "no" ? "Mh." : u ? "Siediti." : uno([a + ".", "Siediti.", "Tieni."]), u, v: prendi(L), b: dopo(k) };
     }
     if (T) return { t: uno(T[3]), v: prendi(tema(T)), b: dopo("", T) };
+    if (/\b(ascolt[oai]\w*|canzon\w*|musica|playlist|classific\w*)\b/.test(n)) return { t: "Musica? Lui.", u: "noia", b: [LUI(null), ...BASE()] };
+    if (/^(grazie|grande|brava|sei forte)\b/.test(n)) return { t: "Lo so.", u: "felice", b: BASE() };
     /* una parola che sta nei titoli: Fedez, Jovanotti, Napoli... */
     const W = n.split(" ").filter(w => w.length > 3 && !VUOTE.has(w)),
       P = W.length ? dati().filter(x => W.some(w => (" " + x.t + " ").includes(" " + w + " "))) : [];
-    if (P.length) return { t: uno(["Qualcosa l'ho trovato.", "Guarda qua."]), v: prendi(P), b: BASE() };
-    if (/ascolt|canzon|musica|brano|album|concert|playlist|classific/.test(n)) return { t: "Per la musica c'è quello verde, lo trovi in Home. Io faccio i fatti.", b: BASE() };
-    if (/sorprend|caso|qualcosa|gossip|racconta|noia|annoi|dimmi|novit|cosa c/.test(n)) return { t: uno(["Questa la sapevi?", "Pesco io.", "Fidati."]), v: prendi(dati()), b: BASE() };
-    if (/^(ciao|ehi|hey|we|bella|yo|salve|buongiorno|buonasera)\b/.test(n)) return { t: "Ciao. Dimmi un nome e vediamo cosa ha combinato.", b: BASE() };
-    if (/grazie|grande|brava|sei forte/.test(n)) return { t: "Lo so. Andiamo avanti?", b: BASE() };
-    return { t: "Su questo non ho un video, e senza video non parlo. Prova con un artista.", b: BASE() };
+    if (P.length) return { t: uno(["Guarda.", "Trovato."]), v: prendi(P), b: BASE() };
+    if (/sorprend|caso|qualcosa|gossip|racconta|noia|annoi|dimmi|novit|cosa c/.test(n)) return { t: uno(["Questa.", "Fidati.", "Tieni."]), v: prendi(dati()), b: BASE() };
+    if (/^(ciao|ehi|hey|we|bella|yo|salve|buongiorno|buonasera)\b/.test(n)) return { t: "Ciao. Chi?", b: BASE() };
+    return { t: "Senza video non parlo.", u: "storto", b: BASE() };
   };
+  /* da chi spiega: il suo giro guidato (DRPGIRO, goccia.js) se c'è, altrimenti in Home, dove sta lui */
+  const LUI = passo => [
+    "Vai da lui",
+    () => {
+      da = null;
+      chiudi();
+      if (passo !== null && window.DRPGIRO) return window.DRPGIRO(passo);
+      location.hash = "";
+      setTimeout(() => $("masc").scrollIntoView({ block: "center" }), 350);
+    }
+  ];
 
   /* ---------- il foglio ---------- */
   const foglio = document.createElement("div");
@@ -183,8 +196,32 @@
   foglio.setAttribute("aria-label", "Assistente dei fatti");
   foglio.innerHTML = `<div class="sbox dpbox"><div class="dph"><span class="dpf"><span class="dpt">${FACCIA}</span></span><b></b><button type="button" class="dpoff" data-dpoff>Spegni</button><button type="button" class="sx" id="dpx" aria-label="Chiudi">×</button></div><p id="dpq" aria-live="polite"></p><div id="dpl"></div><div id="dpc"></div><form id="dpm"><input id="dpi" placeholder="Un nome, un fatto…" autocomplete="off" enterkeyhint="send" aria-label="Chiedi un fatto"><button aria-label="Chiedi"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M5 12h13M12.500 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.600" stroke-linecap="round" stroke-linejoin="round"/></svg></button></form></div>`;
   document.body.appendChild(foglio);
-  let mostrate = [],
+  const viso = foglio.querySelector(".dpf");
+  let pun = 0,
+    mostrate = [],
     da = null;
+  /* ---------- la faccia ---------- */
+  const mezzi = "M-27 0Q0-5 27 3Q22 21 0 21Q-23 20-27 0z",
+    giu = "M-26 6Q0 17 26 6Q0 24-26 6z",
+    tondi = "M0-23C16-23 25-12 25 0C25 13 15 23 0 23C-15 23-25 13-25 0C-25-12-16-23 0-23z",
+    UM = {
+      noia: [mezzi, mezzi],
+      no: [mezzi, mezzi],
+      storto: [mezzi, tondi],
+      dorme: [giu, giu],
+      oh: [tondi, tondi],
+      felice: ["M-24 7Q-16-14 1-14Q18-14 24 7Q12-2 0-2Q-13-2-24 7z", "M-24 7Q-16-14 1-14Q18-14 24 7Q12-2 0-2Q-13-2-24 7z"]
+    },
+    faccia = FACCIA.match(/ d="([^"]+)"/)[1];
+  const umore = (e, u, ms) => {
+    if (!e) return;
+    clearTimeout(e.umT);
+    e.dataset.um = "";
+    void e.offsetWidth;
+    e.dataset.um = u || "";
+    e.querySelectorAll("path").forEach((p, i) => p.setAttribute("d", u ? UM[u][i] : faccia));
+    if (ms) e.umT = setTimeout(umore, ms, e, "");
+  };
   const nelDrop = () => $("zap").classList.contains("on");
   const chiudi = () => {
     if (foglio.hidden) return;
@@ -198,6 +235,8 @@
   const parla = r => {
     mostrate = r.v || [];
     $("dpq").textContent = r.t;
+    pun = 0;
+    umore(viso, r.u);
     $("dpq").classList.toggle("lu", r.t.length > 110);
     $("dpl").innerHTML = mostrate
       .map(
@@ -231,7 +270,7 @@
     /* durante una clip mostra subito le altre dello stesso artista */
     const L = c ? di(nz(c.artista)).filter(x => x.c !== c) : [];
     parla({
-      t: L.length ? `${c.artista}, sì. Ne vuoi ancora?` : uno(["Di chi vuoi sapere?", "Dimmi un nome."]),
+      t: L.length ? "Ancora?" : uno(["Chi?", "Dimmi."]),
       v: prendi(L),
       b: BASE()
     });
@@ -243,6 +282,19 @@
     $("dpx").focus({ preventScroll: true });
   };
   window.DRPINAapri = apri;
+  /* se la tocchi: sgrana gli occhi, ti guarda storto, si nasconde nel cappuccio. Al quarto se ne va lei. Muta */
+  viso.addEventListener("click", () => {
+    pun++;
+    navigator.vibrate && navigator.vibrate(8);
+    if (pun > 3) return chiudi();
+    if (pun === 3) {
+      umore(viso, "storto");
+      viso.dataset.um = "via";
+      const n = (viso.umT = setTimeout(() => {
+        if (viso.umT === n) ((pun = 0), umore(viso, "storto", 1600));
+      }, 3200));
+    } else umore(viso, pun === 1 ? "oh" : "storto", pun === 1 ? 700 : 1800);
+  });
   $("dpx").addEventListener("click", chiudi);
   foglio.addEventListener("click", e => {
     if (e.target === foglio) return chiudi();
@@ -287,10 +339,30 @@
     b.addEventListener("click", apri);
     return b;
   };
-  document.querySelector(".dock").prepend(tasto("dpb"));
+  const pb = tasto("dpb");
+  document.querySelector(".dock").prepend(pb);
   const z = tasto("zdp");
   z.className = "zbtn";
   $("zap").insertBefore(z, $("zfav"));
+  /* se nessuno tocca niente si addormenta. Al primo tocco sobbalza */
+  let sonno = false,
+    sonT = 0;
+  const sveglia = () => {
+    if (sonno) {
+      sonno = false;
+      [z, pb, viso].forEach(e => umore(e, "oh", 650));
+    }
+    clearTimeout(sonT);
+    sonT = setTimeout(() => {
+      if (document.hidden || !location.hash.startsWith("#curiosity") || document.body.classList.contains("dpno") || (!foglio.hidden && $("dpq").classList.contains("lu"))) return;
+      sonno = true;
+      [z, pb, viso].forEach(e => umore(e, "dorme"));
+    }, window.DRPINAsonno || 45e3);
+  };
+  ["pointerdown", "touchstart", "wheel", "keydown", "hashchange"].forEach(k => addEventListener(k, sveglia, { passive: true, capture: true }));
+  sveglia();
+  /* droppi una clip: è contenta, un attimo */
+  $("zdr").addEventListener("click", () => setTimeout(() => location.hash === "#curiosity" && $("zdr").classList.contains("on") && umore(z, "felice", 1900), 60));
   /* SPEGNI (Luca, 29 dic 2026: "bello visibile perché lei è ovunque, devi capire facilmente come spegnerla"): sotto a lei in DROP CURIOSITY, in cima alla pagina Curiosity e nel suo foglio. Resta spenta finché non la richiami da lì o da "Fatti" in Home. */
   const zx = document.createElement("button");
   zx.type = "button";
@@ -612,7 +684,6 @@
     return false;
   };
 
-  const DISPETTI = ["Che noia. Indietro?", "Ho scelto io. Indietro?", "Meglio questa. Indietro?", "Mi annoiavo. Indietro?"];
   let dT = 0,
     dE = null,
     suo = false,
@@ -647,8 +718,9 @@
         dE = b;
         b.type = "button";
         b.id = "dpdi";
-        b.innerHTML = GO + (r.width ? uno(DISPETTI) : "Indietro?");
-        b.style.cssText = r.width ? `right:${Math.max(8, innerWidth - r.right)}px;bottom:${innerHeight - r.top + 6}px` : "right:12px;bottom:12px";
+        b.innerHTML = GO + "Indietro?";
+        /* sul computer il tasto DROP sta nella barra di lato: lì la scritta va in basso a destra */
+        b.style.cssText = r.left > innerWidth / 3 ? `right:${Math.max(8, innerWidth - r.right)}px;bottom:${innerHeight - r.top + 6}px` : "right:12px;bottom:12px";
         b.addEventListener("click", e => {
           e.stopPropagation();
           togliDi();
@@ -677,7 +749,7 @@
      NESSUNA scritta e nessuna spiegazione, da nessuna parte: "sembra una cosa randomica, non si dice perché". Niente che possa offendere chi sta nel video. Per rivederla si torna su, e quella non la tocca più. ---------- */
   const SUOI = /(^|[^a-z0-9])(la sad|the[øo]|plant|fiks|naska|bnkr44|villabanks|articolo 31|dari)(?![a-z0-9])/i,
     piace = v => SUOI.test(v[2] + " " + v[1]),
-    puo = () => $("zap").classList.contains("on") && !document.hidden && !scena && !document.body.classList.contains("dpno") && !keepE,
+    puo = () => $("zap").classList.contains("on") && !document.hidden && !scena && !document.body.matches(".dpno, .dgiro") && !keepE,
     inPunk = () => location.hash === "#punk" && puo() && !fermo.matches,
     /* piaciuto, droppato, o già pieno di altro: quello non si tocca */
     suoi = () => $("zdr").classList.contains("on") || $("zfav").classList.contains("on") || $("zfav").getAttribute("aria-pressed") === "true",

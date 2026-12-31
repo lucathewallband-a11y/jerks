@@ -121,6 +121,7 @@ I pesi sono tutti in cima a [`gusti.js`](gusti.js), in `PESI`. L'ispirazione è 
 | `ciao.js`, `ciao.css` | La sigla di chiusura: "Chiudi app", le due goccine appese in Home tra Punk e Lava |
 | `schizzo.js` | La faccia di Schizzo infuriato, a tutto schermo. La carica `app.js` (`zapFuria`) solo alla prima frase da ban; senza, resta il foglio semplice |
 | `goccia.js`, `goccia.css`, `sapere.js` | Droppino, l'assistente. In `sapere.js` ci sono le domande che conosce e le risposte. Niente intelligenza artificiale: riconosce le parole |
+| `album.js`, `album.css`, `album.json` | Il mio album (`#gold`): capitoli, pagine da nove tasche che si girano, posti vuoti di chi manca, la carta vinta che va al suo posto. Quali carte ci sono lo dice `app.js` (`albPosti`, `DRPALBD`). `album.json` dà a ogni artista un posto fisso: i nomi nuovi li aggiunge in fondo `aggiorna/comune.py`, mai riordinarlo |
 | `droppina.js`, `droppina.css` | Droppina, l'assistente di DROP CURIOSITY. Risponde solo con le clip di `curiosity.json`: non afferma niente di suo sugli artisti. Dalla Home entra con la scena di liquido (`goccia-liquido.js`, `TUFFO`) che si apre su DROP CURIOSITY, poi le sue gocce spiegano audio, scorri e Droppa |
 | `inviato.js` | La conferma dipinta di ogni invio (commento, recensione, carta donata...). La chiama `account.js` con `inviato("...")` solo dopo il sì di Firestore. Mai sopra a un player |
 | `inchiostro.js` | Le animazioni di Drop Magazine: l'entrata con la goccia e quelle di Ultimo, Olly e 22simba |
@@ -141,6 +142,7 @@ I pesi sono tutti in cima a [`gusti.js`](gusti.js), in `PESI`. L'ispirazione è 
 | `aggiorna.py` | Il giro della musica. Prova senza scrivere: `python3 -B aggiorna/aggiorna.py --prova` |
 | `argomenti.py` | Argomento e genere di ogni clip di Curiosity, dalle parole del titolo. Una riga corretta a mano si blocca con `"fisso": 1` |
 | `curiosity.py` | Clip nuove per Curiosity dai canali di podcast, radio e streamer, e via quelle sparite o con più di 4 anni. Prova: `--prova` |
+| `talenti.py`, `crediti.py` | Talent scout: ogni mattina dopo le 9:05 cerca su tutto YouTube i pezzi nuovi girati o prodotti da chi sta in `registi.json` e `produttori.json` (al massimo 30 ricerche al giorno, tutti i nomi in tre o quattro giorni). Entra da solo solo chi ha il credito scritto e un videoclip italiano sul canale suo o della sua etichetta; chi è entrato, grazie a chi, e i casi in dubbio stanno in `talenti.json`. Aggiunge anche i crediti nuovi ai due elenchi. Prova: `--prova` |
 | `youtube.py`, `titoli.py`, `comune.py` | Feed di YouTube, lettura dei titoli, pezzi condivisi |
 | `ufficiale.py` | YouTube Data API con un permesso temporaneo di Google, senza chiavi. Il permesso vale solo per `aggiorna.yml` su `main`: **non rinominare il file**. Fa anche da riserva quando YouTube non dà i feed ai computer di GitHub. Se manca si usano solo i feed |
 | `schizzo.py` | Cancella i dati degli account eliminati da Schizzo, 7 giorni dopo |

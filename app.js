@@ -4131,10 +4131,17 @@
         .filter(i => !t || !!CU[i].largo === (t === "l"))
         .map(i => CU[i].id)
     );
-    czVia = true;
-    builtMode = "";
-    enterDrop("#curiosity");
+    czParti();
   });
+  const czParti = () => {
+      czVia = true;
+      builtMode = "";
+      enterDrop("#curiosity");
+    },
+    czSuona = ids => {
+      czF = new Set(ids);
+      czParti();
+    };
   const cuCasa = () => {
     $("cuho").innerHTML =
       capo("Curiosity", "#curiosity-tutte") + cuSpicchi(null) + ["live", "shorts", "long"].map(x => cuFila(x, "h3")).join("");
@@ -5252,9 +5259,9 @@
   const pk = a => ({ pk: "p-", az: "a-" })[tipo(a)] || "",
     pc = a => (tipo(a) ? " " + tipo(a) : ""),
     ALBUM = [
-      ["", "ogr", "pogr", "pog1", "gdg"],
-      ["pk", "ogk", "pogk", "pog2", "gdk"],
-      ["az", "ogz", "pogz", "pog3", "gdz"]
+      ["", "ogr", "pogr", "pog1"],
+      ["pk", "ogk", "pogk", "pog2"],
+      ["az", "ogz", "pogz", "pog3"]
     ];
   const inAlbum = v =>
     !v[19] && v[5] !== "talk" && v[5] !== "story" && (!!v[16] || v[5] === "short" || CUORE.test(primo(v)) || CUOREPK.test(primo(v)));
@@ -5298,7 +5305,7 @@
     const h = new Set(mieOro().map(c => c.a));
     return setts()
       .filter(s => !(CRE.vinti && CRE.vinti[s]))
-      .flatMap(punti)
+      .flatMap(s => punti(s)) // non flatMap(punti): il secondo argomento sarebbe il numero di riga, e le puntate non si vedevano mai
       .filter(p => !h.has(p.a));
   };
   // La faccia: il pezzo di foto giusto, scontornato con la sagoma e portato alla luce delle altre. k = altezza del ritaglio in centesimi di larghezza (cqw): il viso ne occupa un terzo, sempre nello stesso punto.
@@ -5396,30 +5403,148 @@
   let gdFatte = null;
   const gdDisegna = t => {
     gdFatte.add(t);
-    if (t === "oro") gdOro();
-    else if (t === "cu") $("gdu").innerHTML = cuAlbum();
-    else if (t === "fu") $("gdf").innerHTML = fusAlbum();
-    else drawLeg();
+    $("alb").hidden = t === "le";
+    if (t === "le") drawLeg();
+    else albJs().then(A => A.apri(t), () => {});
   };
   const drawGold = () => {
     const t = $("gdp2").dataset.t;
     gdFatte = new Set();
-    Object.entries({ gdg: "oro", gdk: "oro", gdz: "oro", gdu: "cu", gdf: "fu", gdl: "le" }).forEach(([i, k]) => k !== t && ($(i).innerHTML = ""));
+    if ($("gdp2").dataset.t !== "le") $("gdl").innerHTML = "";
     legTasto();
+    $("alpr").hidden = !zero;
+    $("alpr").textContent = albEs ? "Torna al mio" : "Vedi da utente";
     gdDisegna($("gdp2").dataset.t);
   };
-  const gdOro = () => {
-    const L = mieOro(),
-      M = new Map(L.map((c, i) => [c.a, i])),
-      S = new Set(sigil().map(p => p.a)),
-      P = posti().map(x => x[0]),
-      T = [...L.map(c => c.a).filter(a => !P.includes(a)), ...P],
-      g = A =>
-        A.map(a => (M.has(a) ? btnH(L[M.get(a)], M.get(a)) : `<div>${S.has(a) ? sigH(a, "si apre venerdì") : chiH(a)}</div>`)).join("");
-    ALBUM.forEach(x => {
-      $(x[4]).innerHTML = g(T.filter(a => tipo(a) === x[0]));
+  /* L'ALBUM (Luca, 31 dic 2026: "stile Pokémon TCG", "deve essere bello l'idea di collezionare", "deve avere le carte che mancano"). Qui si dice solo che carte ci sono e quali mancano; le pagine da sfogliare le fa album.js.
+     Il posto di ogni artista è fisso: lo dà album.json, dove i nomi nuovi si aggiungono in fondo (aggiorna/comune.py). Se l'ordine seguisse i mi piace, le carte cambierebbero pagina ogni giorno.
+     CAPITOLI = [tasto, nome, materiale]. La Trap ha un capitolo suo, in Gold Top vale sempre come la Gold */
+  const CAPITOLI = [
+    ["oro", "Gold", "gold"],
+    ["trap", "Trap", "trap"],
+    ["punk", "Punk", "punk"],
+    ["lava", "Lava", "lava"],
+    ["cu", "Curiosity", "cur"],
+    ["fu", "Fusioni", "fus"]
+  ];
+  let ALN = new Map(),
+    /* solo per Luca, che ha tutte le carte: l'album come lo vede uno che ha appena iniziato, con carte d'esempio */ albEs = false,
+    albPiu = new Set();
+  const alnP = dati("album").then(
+    L => {
+      ALN = new Map(L.map((n, i) => [nomeP(n), i]));
+    },
+    () => {}
+  );
+  const albPosto = a => ALN.get(nomeP(a)) ?? 1e6,
+    albOrd = (a, b) => albPosto(a) - albPosto(b) || (a < b ? -1 : 1),
+    albHa = (a, i) => !albEs || albPiu.has(a) || (i < 9 ? i !== 4 : [...a].reduce((n, c) => (n * 31 + c.charCodeAt(0)) % 997, 7) % 3 === 0);
+  /* gli stessi conti servono a più capitoli di fila: si fanno una volta per giro */
+  let albF = {};
+  const albFonti = cu => {
+    const k = cu ? "cu" : "oro";
+    if (albF[k]) return albF[k];
+    setTimeout(() => (albF = {}));
+    const L = cu ? cuVinte() : mieOro();
+    return (albF[k] = {
+      L,
+      M: new Map(L.map((c, i) => [c.a, i])),
+      P: new Map(cu ? cuPosti() : posti()),
+      S: new Set((cu ? setts().filter(s => !CUW[s]).flatMap(s => punti(s, "+")) : sigil()).map(p => p.a))
     });
   };
+  /* i posti di un capitolo: {a, h carta vinta (html del tasto), s già puntata, v il pezzo da cui prenderla} */
+  const albPosti = t => {
+    if (t === "fu") {
+      /* le Fusioni le disegna fusAlbum: una casella per ogni suo pezzo */
+      const d = document.createElement("template");
+      d.innerHTML = fusAlbum();
+      return [...d.content.children].map(e => ({ a: "", h: e.outerHTML, no: !e.matches("[data-fuv]") }));
+    }
+    const cu = t === "cu",
+      k = (CAPITOLI.find(c => c[0] === t) || [])[2],
+      { L, M, P, S } = albFonti(cu);
+    return [...new Set([...M.keys(), ...S, ...P.keys()])]
+      .filter(a => a && (cu || kDi(a) === k))
+      .sort(albOrd)
+      .map((a, i) => {
+        const j = M.get(a),
+          ha = j !== undefined && albHa(a, i);
+        return { a, c: ha ? L[j] : null, h: ha ? (cu ? cuBtn(L[j], j) : btnH(L[j], j)) : "", s: S.has(a), v: P.get(a) };
+      });
+  };
+  let albP = null;
+  const albJs = () =>
+    (albP =
+      albP ||
+      Promise.all([
+        alnP,
+        new Promise((si, no) => {
+          window.DRPALBD = {
+            capitoli: () => CAPITOLI.filter(c => c[0] !== "fu" || zero),
+            posti: albPosti,
+            sagoma: a => cartaF(a, true),
+            coperta: (k, a) => cartaH(k, a, { co: 1 }),
+            aperta: c => (c.cu ? cuH(c) : oroH(c)),
+            goccia: GOC,
+            soglia: a => GDREG[tipo(a)][0],
+            capo: () => zero,
+            esempio: () => albEs,
+            /* Luca prova l'arrivo di una carta che nell'esempio manca */
+            vinci: (a, cu) => {
+              const c = (cu ? cuVinte() : mieOro()).find(c => c.a === a);
+              if (c) oroApri([c], 0, true);
+            },
+            /* apre il DROP su quell'artista: droppare resta un gesto che si fa lì */
+            prendi: (a, cu) => {
+              if (cu) return czSuona(CZ.filter(v => primo(v) === a).map(v => v[0]));
+              suona(
+                DV.filter(v => inAlbum(v) && primo(v) === a && !NODROP.test(v[2]))
+                  .sort((a, b) => !!b[16] - !!a[16] || piu(a, b))
+                  .slice(0, 3)
+                  .map(v => v[0])
+              );
+            }
+          };
+          const s = document.createElement("script");
+          s.src = con("album.js");
+          s.onload = si;
+          s.onerror = () => {
+            albP = null;
+            s.remove();
+            no(Error("album.js"));
+          };
+          document.body.append(s);
+        })
+      ]).then(() => window.DRPALB));
+  /* chiuso, in cima alle carte del Diary: la copertina del capitolo più avanti, e la pagina a cui manca meno */
+  const drawAlbC = () => {
+    const es = albEs;
+    albEs = false; // la copertina dice sempre la verità, anche se Luca sta guardando l'esempio
+    const C = CAPITOLI.filter(c => c[0] !== "fu").map(c => {
+        const P = albPosti(c[0]);
+        let m = null;
+        for (let i = 0; i + 9 <= P.length; i += 9) {
+          const n = P.slice(i, i + 9).filter(p => !p.h).length;
+          if (n && n < 5 && (!m || n < m[0])) m = [n, i / 9 + 1];
+        }
+        return { c, P, H: P.filter(p => p.c), m };
+      }),
+      V = [...C].sort((a, b) => b.H.length - a.H.length)[0],
+      q = C.filter(x => x.m).sort((a, b) => a.m[0] - b.m[0])[0],
+      U = C.flatMap(x => x.H.slice(0, 3)).slice(0, 3);
+    albEs = es;
+    const o = q || V;
+    $("albc").dataset.t = o.c[0];
+    $("albc").className = "k-" + o.c[2];
+    $("albc").innerHTML = `<span class="alib" aria-hidden="true"><span class="aven">${U.map(p => `<span>${p.c.cu ? cuH(p.c) : oroH(p.c)}</span>`).join("")}</span><span class="acop"><img alt="" src="oro/d/${o.c[2]}-fondo.webp"><b>DRP</b>${GOC}</span></span><span class="atx"><strong>Il mio album</strong><small>${q ? `${q.c[1]}, pagina ${q.m[1]}: ${q.m[0] > 1 ? "ne mancano " + q.m[0] : "ne manca una"}.` : V.H.length ? "Ogni carta ha il suo posto." : "È tutto da riempire. Comincia da una carta."}</small><span class="btn">Sfoglia</span></span>`;
+  };
+  $("albc").addEventListener("click", () => gdTab($("albc").dataset.t || "oro"));
+  $("alpr").addEventListener("click", () => {
+    albEs = !albEs;
+    albPiu.clear();
+    drawGold();
+  });
 /* CARTE CURIOSITY (Luca, 29 dic 2026): gialle come Droppina, solo da collezione. c = {a artista, id clip o pezzo droppato} */
   /* sotto al nome c'è il fatto: il titolo della clip che hai droppato. Se manca, il suo pezzo più amato */
   const cuH = (c, i) => {
@@ -5446,25 +5571,20 @@
     if (zero && !vere) cuPosti().forEach(([a, v]) => o.has(a) || o.set(a, { a, id: v[0], s: "", cu: 1 }));
     return [...o.values()];
   };
+  const cuBtn = (c, i) => `<button type="button" data-cuo="${i}" data-oa="c:${esc(c.a)}" aria-label="Curiosity: ${esc(c.a)}">${cuH(c)}</button>`;
+  /* la fila nel Diary: solo le carte che hai o che aspettano venerdì. Quelle che mancano stanno nell'album */
   const cuAlbum = max => {
     const L = cuVinte(),
       H = new Set(L.map(c => c.a)),
       S = setts()
         .filter(s => !CUW[s])
         .flatMap(s => punti(s, "+"))
-        .filter(p => !H.has(p.a)),
-      G = new Set(S.map(p => p.a)),
-      R = cuPosti()
-        .map(x => x[0])
-        .filter(a => !H.has(a) && !G.has(a));
+        .filter(p => !H.has(p.a));
     return (
       L.slice(0, max || 999)
-        .map((c, i) => `<button type="button" data-cuo="${i}" data-oa="c:${esc(c.a)}" aria-label="Curiosity: ${esc(c.a)}">${cuH(c)}</button>`)
+        .map(cuBtn)
         .join("") +
-      S.map(p => `<div>${cuCop(p.a, "si apre venerdì")}</div>`).join("") +
-      R.slice(0, max ? Math.max(0, 8 - L.length - S.length) : 999)
-        .map(a => `<div>${cuCop(a)}</div>`)
-        .join("")
+      S.map(p => `<div>${cuCop(p.a, "si apre venerdì")}</div>`).join("")
     );
   };
   /* FUSIONI (Luca, 29 e 30 dic 2026): "quando all'interno di uno stesso video trovi entrambi i personaggi... puoi creare una fusione", solo se hai già le loro carte Curiosity. Si salvano in dr: "AAAA-MM-GG&id|artista|artista|titolo". Il titolo resta scritto lì, così la carta non cambia quando il pezzo scade. Fuori dai verdetti e da Gold Top. */
@@ -5556,11 +5676,13 @@
         .join("")
     );
   };
+  /* le carte sono cambiate mentre l'album è aperto su quel capitolo */
+  const albRifa = t => $("gdp2").classList.contains("on") && $("gdp2").dataset.t === t && window.DRPALB && DRPALB.rifa();
   const drawFus = () => {
     document.body.classList.toggle("fusi", zero);
     if (zero) fusJs();
     $("orf").innerHTML = fusAlbum(12);
-    if ($("gdp2").classList.contains("on") && gdFatte && gdFatte.has("fu")) $("gdf").innerHTML = fusAlbum();
+    albRifa("fu");
   };
   /* la scena: le due Curiosity si scontrano, i materiali si incastrano, il metallo cola in mezzo e li salda. nuova = 0 mostra solo la carta */
   let fusT = 0,
@@ -5656,7 +5778,8 @@
   const drawCu = () => {
     drawFus();
     $("oru").innerHTML = cuAlbum(12);
-    if ($("gdp2").classList.contains("on") && gdFatte && gdFatte.has("cu")) $("gdu").innerHTML = cuAlbum();
+    $("oruw").hidden = !$("oru").children.length;
+    albRifa("cu");
   };
   /* nella pagina delle carte: Gold o Curiosity */
   const gdTab = t => {
@@ -5685,9 +5808,22 @@
   const oroVia = () => {
     const o = $("oro");
     if (o.hidden) return;
+    const da = o.dataset.ap && o.querySelector(".gt"),
+      ret = da && da.getBoundingClientRect();
     o.hidden = true;
     o.innerHTML = "";
-    if (o.dataset.ap && oroL[oroI]) {
+    /* la carta appena aperta va a mettersi nel suo posto, nell'album */
+    if (ret && oroL[oroI] && /^#(gold|diary)/.test(location.hash)) {
+      const c = oroL[oroI],
+        t = c.cu ? "cu" : (CAPITOLI.find(x => x[2] === kDi(c.a)) || ["oro"])[0];
+      o.dataset.ap = "";
+      if (albEs) albPiu.add(c.a);
+      gdTab(t);
+      albJs().then(A => {
+        A.arriva(c, ret);
+        if (location.hash !== "#gold") location.hash = "#gold";
+      }, () => {});
+    } else if (o.dataset.ap && oroL[oroI]) {
       const g = $($("gdp2").classList.contains("on") ? "gdp2" : "dp-carte"),
         b = [...g.querySelectorAll("[data-oa]")].find(b => b.dataset.oa === oroK(oroL[oroI]));
       if (b) {
@@ -6055,10 +6191,7 @@
     $("gdp").setAttribute("aria-label", `${GDMAX - P.length} Gold Drop e ${GDMAX - PC} Curiosity da usare`);
     drawCu();
     drawLegD();
-    const G = new Set([...L.map(c => c.a), ...S.map(p => p.a)]),
-      C = posti()
-        .map(x => x[0])
-        .filter(a => !G.has(a));
+    drawAlbC();
     ALBUM.forEach(([z, id]) => {
       const f = a => tipo(a) === z;
       const l = L.map((c, i) => [c, i]).filter(x => f(x[0].a)),
@@ -6068,11 +6201,10 @@
           .slice(0, 12)
           .map(x => btnH(...x))
           .join("") +
-        s.map(p => `<div>${sigH(p.a, "si apre venerdì")}</div>`).join("") +
-        C.filter(f)
-          .slice(0, Math.max(0, 8 - l.length - s.length))
-          .map(a => `<div>${chiH(a)}</div>`)
-          .join("");
+        s.map(p => `<div>${sigH(p.a, "si apre venerdì")}</div>`).join("");
+      /* fila vuota: niente titolo. I posti da riempire sono nell'album */
+      $(id).hidden = !$(id).children.length;
+      $(id).previousElementSibling.style.display = $(id).hidden ? "none" : "";
     });
     if ($("gdp2").classList.contains("on")) drawGold();
   };

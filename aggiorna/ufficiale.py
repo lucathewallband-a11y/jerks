@@ -63,7 +63,7 @@ def video(ids):
             sec = sum(int(a or 0) * b for a, b in zip(m.groups(), (86400, 3600, 60, 1))) if m else 0
             z = c.get("regionRestriction", {})
             s = x["snippet"]
-            o[x["id"]] = dict(titolo=s["title"], canale=s["channelId"], nome=s.get("channelTitle", ""), desc=s.get("description", ""),
+            o[x["id"]] = dict(titolo=s["title"], canale=s["channelId"], nome=s.get("channelTitle", ""), desc=s.get("description", ""), lingua=s.get("defaultAudioLanguage", ""),
                               quando=datetime.datetime.fromisoformat(s["publishedAt"]).astimezone(ROMA), sec=sec, durata=f"{sec // 3600}:{sec % 3600 // 60:02d}:{sec % 60:02d}" if sec >= 3600 else f"{sec // 60}:{sec % 60:02d}",
                               mi=int(n.get("likeCount", 0)), v=int(n.get("viewCount", 0)),
                               attesa=x["snippet"].get("liveBroadcastContent", "none") != "none",   # première o diretta non ancora finita
@@ -100,10 +100,11 @@ def caricamenti(canale, dal, pagine=99):
     return [_voce(x["contentDetails"]["videoId"], x["snippet"], canale, d, x["contentDetails"]["videoId"] in corti) for d, x in tutti]
 
 
-def cerca(testo, dal):
-    """Musica nuova su tutto YouTube, sui canali di chiunque: controllare sempre di chi è il canale. Al massimo 100 ricerche al giorno."""
+def cerca(testo, dal, ordine="date", categoria="10"):
+    """Musica nuova su tutto YouTube, sui canali di chiunque: controllare sempre di chi è il canale. Al massimo 100 ricerche al giorno.
+    categoria "10" = Musica; "" = tutte, perché chi comincia spesso carica in "Persone e blog"."""
     import html
-    r = api("search", part="snippet", type="video", q=testo, maxResults=50, order="date", regionCode="IT", relevanceLanguage="it", videoCategoryId="10",
+    r = api("search", part="snippet", type="video", q=testo, maxResults=50, order=ordine, regionCode="IT", relevanceLanguage="it", videoCategoryId=categoria,
             publishedAfter=dal.astimezone(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"))
     return [_voce(x["id"]["videoId"], {**x["snippet"], "title": html.unescape(x["snippet"]["title"])}, x["snippet"]["channelId"],
                   datetime.datetime.fromisoformat(x["snippet"]["publishedAt"]).astimezone(ROMA)) for x in r.get("items", []) if "videoId" in x["id"]]

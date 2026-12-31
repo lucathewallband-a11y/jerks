@@ -9811,11 +9811,6 @@ b.von {
   background: #fff;
   color: #0a0a0b;
 }
-#gdp2:not([data-t="cu"]) #gdu,
-#gdp2:not([data-t="fu"]) #gdfw,
-#gdp2:not([data-t="oro"]) :is(#gdg, #gdk, #gdz, .gdt:not(#gdl *)) {
-  display: none;
-}
 #oro.cu .gt {
   overflow: visible;
 }
