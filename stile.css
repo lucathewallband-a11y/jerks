@@ -6346,6 +6346,16 @@ nav.tab a[href="#diary"] {
 .k-fus .m .r2 img {
   filter: grayscale(1) contrast(1.02);
 }
+/* la patina da stampa sulla carta aperta (fotoG in app.js) */
+.dc :is(.r, .r2) img.pt {
+  mix-blend-mode: lighten;
+  opacity: 0.42;
+  filter: blur(0.75cqw) contrast(1.03) saturate(0.95);
+  animation: none;
+}
+.k-fus .m :is(.r, .r2) img.pt {
+  filter: grayscale(1) blur(0.75cqw);
+}
 .dc.k-fus .t::before {
   background: radial-gradient(48% 52% at 52% 60%, rgba(60, 68, 84, 0.5), rgba(60, 68, 84, 0.2) 55%, transparent);
   transform: none;
@@ -10433,6 +10443,8 @@ body:not(.fusi) :is(#orfw, #gdfw, #gdtab [data-t="fu"]) {
   width: 100%;
   height: 100%;
   display: block;
+  /* gli stessi toni della scena in 3D */
+  filter: contrast(0.97) saturate(0.93) sepia(0.05);
   -webkit-mask: var(--m) 0 0/100% 100%;
   mask: var(--m) 0 0/100% 100%;
 }
