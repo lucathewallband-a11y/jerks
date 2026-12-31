@@ -410,7 +410,10 @@ void main(){
     b.s = 1;
     b.w = b.p.offsetWidth;
     b.h = b.p.offsetHeight;
-    b.ang = Math.min(parseFloat(st.borderRadius) || 0, b.h / 2);
+    /* "50%" è metà del lato, non 50 px: sul computer i cerchi grandi venivano quadrati */
+    const br = parseFloat(st.borderRadius) || 0;
+    b.ang = Math.min(/%/.test(st.borderRadius) ? (br / 100) * b.w : br, b.w / 2, b.h / 2);
+    const cerchio = b.ang > b.w * 0.46 && !b.tondo;
     b.e = E;
     b.q = Math.min(devicePixelRatio || 1, 2, 760 / b.w) * Math.min(1, nitido * 1.15);
     b.tela.width = Math.round((b.w + m[0] * 2) * b.q);
@@ -433,8 +436,13 @@ void main(){
     b.j = Array.from({ length: n }, (_, i) => ({ x: Math.max(b.ang * 0.8, Math.min(b.w - b.ang * 0.8, b.w * ((i + 0.5 + (R() - 0.5) * 0.8) / n))), y: 0, l: [17, 5, 11, 3, 21, 8][(i * 5 + b.i) % 6] * z, r: (b.grande ? [4.8, 3.4, 4.2, 3, 5.2, 3.6] : [3.2, 2.5, 2.9, 2.2, 3.4, 2.6])[(i + b.i) % 6], p: 7 + R() * 7, f: R() * 9, cade: b.grande && (i + b.i) % 3 === 0 }));
     /* foto tonde ("Chi droppa di più"): tre fili, e da tutti cadono gocce, a turno */
     if (b.tondo) b.j = [0.27, 0.49, 0.71].map((f, i) => ({ x: b.w * (f + (R() - 0.5) * 0.06), y: 0, l: [9, 16, 6][(i + b.i) % 3], r: [2.5, 3.1, 2.3][(i + b.i) % 3], p: 3 + R() * 2.2, f: R() * 9, cade: true }));
+    /* gli altri cerchi (artisti, profilo): quattro colate staccate lungo la curva di sotto, mai ammucchiate al centro */
+    if (cerchio) {
+      const z = b.grande ? Math.max(0.8, Math.min(1.15, b.w / 110)) : 0.5;
+      b.j = [0.23, 0.42, 0.6, 0.79].map((f, i) => ({ x: b.w * (f + (R() - 0.5) * 0.05), y: 0, l: [12, 22, 8, 16][(i + b.i) % 4] * z, r: [3, 3.8, 2.6, 3.4][(i + b.i) % 4] * z, p: 6 + R() * 5, f: R() * 9, cade: b.grande && (i + b.i) % 2 === 0 }));
+    }
     while (b.j.length < 6) b.j.push({ x: 0, l: 0, r: 0, p: 9, f: 0 });
-    for (const k of b.tondo ? [] : [0.36, 0.66]) b.j.push({ x: b.w * (k + (R() - 0.5) * 0.16), l: E * (0.5 + R() * 1.3), r: E * 0.42, p: 11 + R() * 7, f: R() * 9 });
+    for (const k of b.tondo ? [] : cerchio ? [0.5] : [0.36, 0.66]) b.j.push({ x: b.w * (k + (R() - 0.5) * (cerchio ? 0.1 : 0.16)), l: E * (0.5 + R() * 1.3), r: E * 0.42, p: 11 + R() * 7, f: R() * 9 });
     return true;
   };
   const misura = b => {
