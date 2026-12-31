@@ -59,30 +59,66 @@
 .ngt {
   position: absolute;
   inset: auto 0 0;
-  padding: 90px 12px 34px;
+  padding: 90px 14px 30px;
   text-align: center;
   background: linear-gradient(transparent, rgba(9, 14, 13, 0.72) 42%, #0c0f10 88%);
 }
 .ngt b {
-  display: block;
-  font-weight: 900;
-  font-stretch: 75%;
-  font-size: min(20.6vw, 132px);
-  line-height: 0.86;
-  letter-spacing: -0.02em;
-  text-transform: uppercase;
-  white-space: nowrap;
+  display: flex;
+  align-items: flex-start;
+  gap: 1.2%;
+  width: min(100%, 620px);
+  margin: 0 auto;
 }
-.ngt em {
-  font-style: normal;
-  color: #21e27c;
+.ngt b span {
+  position: relative;
+  flex: var(--l) 1 0;
+  aspect-ratio: var(--a);
 }
-.ngt span {
+.ngt b img {
   display: block;
-  margin-top: 10px;
+  width: 100%;
+  height: 100%;
+}
+/* gocce che si staccano */
+.ngt b i {
+  --g: #f4f8f9;
+  position: absolute;
+  width: 3.6%;
+  aspect-ratio: 5/6;
+  margin: -4.2% 0 0 -1.8%;
+  border-radius: 50% 50% 50% 50%/62% 62% 38% 38%;
+  background: radial-gradient(circle at 34% 40%, #fff 0 14%, transparent 34%), var(--g);
+  animation: cola 5.2s linear var(--t) infinite both;
+}
+.ngt .ng-n i {
+  --g: #21e27c;
+}
+@keyframes cola {
+  0%, 30% { transform: scale(0.4); opacity: 0; }
+  34% { transform: scale(0.6); opacity: 1; }
+  62% { transform: translateY(35%) scale(1); opacity: 1; animation-timing-function: cubic-bezier(0.5, 0, 0.9, 0.6); }
+  78% { transform: translateY(520%) scale(0.92, 1.14); opacity: 1; }
+  84%, 100% { transform: translateY(760%) scale(0.86, 1.2); opacity: 0; }
+}
+.fuori .ngt i {
+  animation-play-state: paused;
+}
+/* sta tra le due colature lunghe */
+.ngt > span {
+  display: block;
+  margin-top: -2.2%;
+  position: relative;
+  z-index: 1;
   font-size: clamp(18px, 4.9vw, 26px);
   font-weight: 750;
   line-height: 1.2;
+}
+@media (max-width: 999px) {
+  /* sul telefono queste cadrebbero sulla riga sotto */
+  .ngt i.m {
+    display: none;
+  }
 }
 @media (min-width: 581px) {
   .ngs {
@@ -93,17 +129,17 @@
 }
 @media (max-height: 500px) {
   .ngy {
-    --h: 450px;
+    --h: 470px;
   }
   .ngs {
     width: 420px;
-    bottom: 84px;
+    bottom: 124px;
   }
   .ngt {
-    padding-bottom: 66px;
+    padding-bottom: 76px;
   }
   .ngt b {
-    font-size: 84px;
+    width: 400px;
   }
 }
 @media (min-width: 1000px) and (min-height: 560px) {
@@ -121,18 +157,27 @@
   .ngt {
     inset: auto auto 0 0;
     width: 60%;
-    padding: 0 0 84px var(--al);
+    padding: 0 0 56px var(--al);
     text-align: left;
     background: none;
   }
   .ngt b {
-    font-size: min(16.4vw, 31vh, 300px);
-  }
-  .ngt em {
     display: block;
+    width: min(35vw, 66vh, 640px);
+    margin: 0;
   }
-  .ngt span {
-    margin-top: 16px;
+  .ngt b span {
+    display: block;
+    z-index: 1;
+    width: 100%;
+  }
+  .ngt b .ng-n {
+    z-index: 0;
+    width: 94%;
+    margin-top: -13%;
+  }
+  .ngt > span {
+    margin-top: -2%;
     font-size: 30px;
   }
   .b0 { --x: 12%; --y: 34%; --d: 400px; }
@@ -142,7 +187,11 @@
   .b4 { --x: 62%; --y: 18%; --d: 340px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .ngb i {
+  .ngb i,
+  .ngt i {
     animation: none;
+  }
+  .ngt i {
+    display: none;
   }
 }
