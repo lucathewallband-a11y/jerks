@@ -514,7 +514,7 @@ void main(){
     if (!mie.length) mie = D.mie().filter(id => !id.startsWith("leg")).sort(() => Math.random() - 0.5).slice(0, 3);
     scena(
       "titolo",
-      `<div class="gx-ti"><h1 class="gx-sg"><img src="gioco/porta-m.webp?v=1" alt=""><img class="gx-sc2" src="gioco/titolo-m.webp?v=1" alt="Drop the silence"></h1>${vivo ? "" : "<p>Sali dieci piani e batti il Silenzio.</p>"}${
+      `<div class="gx-ti"><h1 class="gx-sg"><img src="gioco/porta-m.webp?v=1" alt=""><img class="gx-sc2" src="gioco/titolo-m.webp?v=1" alt="Drop the silence"></h1>${daPrendere() ? '<button type="button" class="btn gx-pre" data-scegli>Hai vinto una carta: sceglila</button>' : vivo ? "" : "<p>Sali dieci piani e batti il Silenzio. Vinci una carta vera.</p>"}${
         vivo
           ? `<div class="gx-rip">${figura(p.chi)}<button type="button" class="btn" data-riprendi>Riprendi dal piano ${Math.max(1, Math.min(G.PIANI, p.f + (p.fase === "mappa" ? 1 : 0)))}</button><button type="button" class="btn k" data-abbandona>Ricomincia da capo</button></div>`
           : `<h2>Con chi sali?</h2><div class="gx-chi">${Object.entries(G.CHI)
@@ -973,6 +973,7 @@ void main(){
     if (x > 0) S.v = (S.v || 0) + 1;
     p.fase = "fine";
     p.ok = x > 0 ? 1 : 0;
+    if (x > 0) biglietti(Date.now().toString(36));
     B = null;
     salva();
     finale();
@@ -1110,9 +1111,219 @@ void main(){
     salva();
     scena("incontro", `<div class="gx-pr"><h2>${N.t}</h2><div class="gx-due">${figura(N.c)}</div><div class="gx-op">${N.o.map(([k, b, s], i) => `<button type="button" data-inc="${i}">${ico(k)}<b>${b}</b><span>${s}</span></button>`).join("")}</div></div>`);
   };
+  /* LA CARTA VERA PER CHI BATTE IL SILENZIO (Luca, 31 dic 2026): ogni vittoria vale una carta dell'album, scelta tra quelle del mazzo che ha vinto.
+     S.r = le vittorie ancora da premiare, S.rv = quante ne sono già state segnate. Le vittorie di prima del premio valgono lo stesso: se il mazzo non c'è più si sceglie tra tutte ("*") */
+  const biglietti = ora => {
+    const v = S.v || 0,
+      p = P(),
+      R = [...(S.r || [])];
+    if ((S.rv || 0) >= v) return false;
+    for (let n = Math.max(S.rv || 0, v - 6) + 1; n <= v; n++) {
+      const gio = (p && p.gio) || {};
+      R.push([
+        (n === v && ora) || "v" + n,
+        ...(n === v && p && p.fase === "fine" && p.ok ? [...new Set(p.mazzo.map(x => x[0]))].filter(id => !id.startsWith("sil")).sort((a, b) => (gio[b] || 0) - (gio[a] || 0)) : ["*"])
+      ]);
+    }
+    S.r = R.slice(-6);
+    S.rv = v;
+    return true;
+  };
+  /* la prima vittoria con almeno una carta che non hai: [vittoria, carte] */
+  const daPrendere = () => {
+    for (const [w, ...L] of S.r || []) {
+      const C = D.premi(L[0] === "*" ? tutte : L);
+      if (C.some(c => !c.gia)) return [w, C];
+    }
+    return null;
+  };
+  const NCARTA = { gold: "Gold", trap: "Trap", punk: "Punk", lava: "Lava", cur: "base" };
+  const vera2 = c => D.faccia(c.k + "|" + c.a);
+  let vi = null, // [vittoria, carte]
+    viS = null; // quella toccata, poi quella presa
+  const scegliVera = () => {
+    vi = daPrendere();
+    viS = null;
+    if (!vi) return titolo();
+    scena(
+      "vera",
+      `<div class="gx-pr"><h2 class="gx-h3">Scegli la tua carta</h2><div class="gx-ve2">${vi[1]
+        .map((c, i) => `<button type="button" data-vera="${i}" style="--t:${TINTA[c.k]}"${c.gia ? " disabled" : ""} aria-label="${esc(D.nome(c.k + "|" + c.a))}, carta ${NCARTA[c.k]}${c.gia ? ", ce l'hai già" : ""}">${vera2(c)}</button>`)
+        .join("")}</div><div class="gx-bt"><button type="button" class="btn" data-verasi disabled>Prendila</button></div></div>`
+    );
+  };
+  /* il Silenzio l'ha coperta di nero: tre colpi, tre note, e la vernice nera si spacca e cola via. Chi non tocca la vede aprirsi da sola */
+  const strappa = () => {
+    const c = viS,
+      w = vi[0],
+      t = TINTA[c.k],
+      p = P(),
+      TUTTI = ["#21e27c", "#ffd023", "#ff3f9d", "#38b8ff"];
+    D.prendi(w, c);
+    S = D.leggi();
+    scena(
+      "strappo",
+      `<div class="gx-str" style="--t:${t}"><i class="gx-rag" aria-hidden="true"></i><button type="button" class="gx-cov" data-colpo aria-label="Libera la tua carta"><span class="gx-ca3">${vera2(c)}</span><canvas aria-hidden="true"></canvas></button><div class="gx-ami ch-${(p && p.chi) || chi}" aria-hidden="true">${figura((p && p.chi) || chi)}</div></div><div class="gx-bt" hidden>${
+        D.ospite() ? '<button type="button" class="btn" data-entra>Entra e tienila per sempre</button>' : '<button type="button" class="btn" data-album>Mettila nell\'album</button>'
+      }<button type="button" class="btn k" data-dopo>${daPrendere() ? "Scegli la prossima" : "Rigioca"}</button></div>`
+    );
+    const o = q(".gx-str"),
+      cv = q("canvas", o),
+      cov = q(".gx-cov", o),
+      W = cv.clientWidth,
+      H = cv.clientHeight,
+      dp = Math.min(2, devicePixelRatio || 1),
+      g = cv.getContext("2d"),
+      ca = q(".gx-ca3", o),
+      mx = (W - ca.offsetWidth) / 2,
+      my = (H - ca.offsetHeight) / 2;
+    let colpi = 0,
+      idle = 0;
+    /* i telefoni più vecchi non hanno gli angoli tondi */
+    const tondo = (q, ...a) => (q.roundRect ? q.roundRect(...a) : q.rect(...a.slice(0, 4)));
+    cv.width = W * dp;
+    cv.height = H * dp;
+    g.scale(dp, dp);
+    /* il guscio nero: bordo gonfio, gocce che pendono, un riflesso lungo come sul Silenzio */
+    const guscio = (dx, su) => {
+      const s = new Path2D(),
+        b = 7 - dx;
+      tondo(s, mx - b, my - b, W - 2 * mx + 2 * b, H - 2 * my + 2 * b, 20 - dx);
+      for (let i = 0; i < 9; i++) {
+        const x = mx + ((i + 0.5) / 9) * (W - 2 * mx),
+          l = [14, 27, 9, 20, 33, 12, 24, 8, 18][i],
+          r = [7, 9, 5, 8, 10, 6, 8, 5, 7][i] - dx * 0.7;
+        tondo(s, x - r, H - my - 14, 2 * r, l + 14 - dx, r);
+      }
+      g.fillStyle = su;
+      g.fill(s);
+      return s;
+    };
+    const filo = g.createLinearGradient(0, 0, W, H),
+      nero = g.createLinearGradient(0, 0, W, H);
+    /* il filo di luce sul bordo, verde e rosa come sul Silenzio; il nero ci si gonfia sopra a strati (la sfocatura del foglio da disegno su Safari non c'è) */
+    [[0.04, "#f4f8fc"], [0.3, "#21e27c"], [0.52, "#8b97a5"], [0.74, "#ff3f9d"], [1, "#38b8ff"]].forEach(x => filo.addColorStop(...x));
+    [[0, "#333a43"], [0.2, "#0d1014"], [0.5, "#050607"], [0.8, "#0a0c10"], [1, "#20252c"]].forEach(x => nero.addColorStop(...x));
+    guscio(0, filo);
+    g.globalAlpha = 0.34;
+    for (let i = 1; i < 8; i++) guscio(i * 0.9, nero);
+    g.globalAlpha = 1;
+    const dentro = guscio(6.5, nero);
+    g.save();
+    g.clip(dentro);
+    g.lineCap = "round";
+    /* i riflessi lunghi, che si spengono alle due punte */
+    [["255,255,255", 0.2, 13, 0.1, 0.62], ["255,255,255", 0.27, 4, 0.14, 0.4], [t.slice(1).match(/../g).map(x => parseInt(x, 16)).join(), 0.83, 15, 0.42, 0.9]].forEach(([k, x, l, su, giu]) => {
+      const c = g.createLinearGradient(0, H * su, 0, H * giu);
+      [[0, 0], [0.35, 1], [0.6, 0.8], [1, 0]].forEach(([p, v]) => c.addColorStop(p, `rgba(${k},${v})`));
+      g.strokeStyle = c;
+      for (let i = 6; i > 0; i--) {
+        g.globalAlpha = 0.04 + 0.025 * (6 - i);
+        g.lineWidth = (l * i) / 3;
+        g.beginPath();
+        g.moveTo(W * (x + 0.03), H * su);
+        g.quadraticCurveTo(W * (x - 0.035), H * (su + giu) * 0.5, W * (x + 0.02), H * giu);
+        g.stroke();
+      }
+    });
+    g.globalAlpha = 1;
+    g.restore();
+    g.globalCompositeOperation = "destination-out";
+    g.fillStyle = "#000";
+    const buco = (x, y, f) => {
+      const n = 13;
+      g.beginPath();
+      for (let i = 0; i <= n * 8; i++) {
+        const a = (i / (n * 8)) * 6.2832,
+          r = W * 0.17 * f * (1 + 0.16 * Math.sin(a * 5 + x) + 0.34 * Math.max(0, Math.sin(a * n + y)) ** 3);
+        g.lineTo(x + Math.cos(a) * r, y + Math.sin(a) * r);
+      }
+      g.fill();
+      for (let i = 0; i < 9; i++) {
+        const a = Math.random() * 6.2832,
+          d = W * (0.24 + Math.random() * 0.2) * f;
+        g.beginPath();
+        g.arc(x + Math.cos(a) * d, y + Math.sin(a) * d, 2 + Math.random() * 7, 0, 6.2832);
+        g.fill();
+      }
+      /* dal buco cola giù */
+      for (let i = 0; i < 4; i++) {
+        const X = x + (i - 1.5) * W * 0.07,
+          r = 3 + Math.random() * 5;
+        g.beginPath();
+        tondo(g, X - r, y, 2 * r, W * (0.2 + Math.random() * 0.3) * f, r);
+        g.fill();
+      }
+    };
+    const libera = async () => {
+      /* il resto si scioglie dall'alto, a colate */
+      const N = 26,
+        V = Array.from({ length: N }, () => 0.75 + Math.random() * 0.6),
+        T0 = performance.now();
+      SU.fai("scudo");
+      await new Promise(ok => {
+        const giro = T => {
+          if (!cv.isConnected) return ok();
+          const f = (T - T0) / 620;
+          V.forEach((v, i) => {
+            const y = H * f * f * v * 1.5,
+              x = (i / N) * W;
+            g.fillRect(x - 1, 0, W / N + 2, y);
+            g.beginPath();
+            g.arc(x + W / N / 2, y, W / N, 0, 6.2832);
+            g.fill();
+          });
+          f < 1.15 ? requestAnimationFrame(giro) : ok();
+        };
+        requestAnimationFrame(giro);
+      });
+      if (!o.isConnected) return;
+      cv.remove();
+      o.classList.add("lib");
+      SU.fai("vinta");
+      [t, t, ...TUTTI].forEach((k, i) => setTimeout(() => o.isConnected && schizza(centro(cov), k, i < 2 ? 46 : 24, i < 2 ? 2.2 : 1.7), i * 70));
+      TUTTI.forEach((k, i) => setTimeout(() => o.isConnected && schizza([innerWidth * (0.12 + i * 0.25), innerHeight * 0.08], k, 22, 1.4), 700 + i * 170));
+      await dormi(1150);
+      const T = q(".gx-bt", SC);
+      if (T && o.isConnected) {
+        T.hidden = false;
+        muovi(T, [{ opacity: 0, transform: "translateY(16px)" }, { opacity: 1, transform: "none" }], { duration: 320 });
+      }
+    };
+    colpo = e => {
+      if (colpi > 2 || !o.isConnected) return;
+      clearTimeout(idle);
+      const r = cv.getBoundingClientRect(),
+        qui = e && e.clientX > r.left && e.clientX < r.right && e.clientY > r.top && e.clientY < r.bottom,
+        x = qui ? ((e.clientX - r.left) / r.width) * W : W * [0.36, 0.64, 0.5][colpi],
+        y = qui ? ((e.clientY - r.top) / r.height) * H : H * [0.34, 0.6, 0.45][colpi];
+      colpi++;
+      buco(x, y, 0.8 + colpi * 0.25);
+      SU.fai("carta", c.k, colpi * 2);
+      SU.fai("colpo", 4 + colpi * 3);
+      schizza([r.left + (x / W) * r.width, r.top + (y / H) * r.height], colpi < 3 ? TUTTI[(colpi * 2) % 4] : t, 26 + colpi * 8, 1.3 + colpi * 0.2);
+      schizza([r.left + (x / W) * r.width, r.top + (y / H) * r.height], "#0b0d11", 20, 1.3);
+      muovi(cov, [{ transform: "none" }, { transform: `scale(${1 + colpi * 0.03}) rotate(${colpi % 2 ? -5 : 5}deg)` }, { transform: `scale(.98) rotate(${colpi % 2 ? 3 : -3}deg)` }, { transform: "none" }], { duration: 380 });
+      navigator.vibrate && navigator.vibrate(12 + colpi * 10);
+      if (colpi === 3) return void setTimeout(libera, 260);
+      idle = setTimeout(colpo, 1700);
+    };
+    if (piano.matches) {
+      colpi = 3;
+      cv.remove();
+      o.classList.add("lib");
+      SU.fai("vinta");
+      q(".gx-bt", SC).hidden = false;
+      return;
+    }
+    idle = setTimeout(colpo, 2600);
+  };
+  let colpo = () => {};
+
   const finale = () => {
     const p = P(),
-      top = Object.entries(p.gio || {})
+      pr = p.ok && daPrendere(),
+      top = pr ? [] : Object.entries(p.gio || {})
         .filter(([id]) => !id.startsWith("sil"))
         .sort((a, b) => b[1] - a[1])
         .slice(0, 3)
@@ -1121,7 +1332,7 @@ void main(){
     const boss = '<img class="gx-ub" src="gioco/silenzio.webp?v=2" alt="">';
     scena(
       "fine",
-      `<div class="gx-pr ${p.ok ? "gx-vin" : "gx-per"}"><div class="gx-ult ch-${p.chi}" aria-hidden="true"><i></i>${boss}${figura(p.chi)}</div><h1>${(p.ok ? ["Il Silenzio", "è caduto"] : ["Ti hanno", "zittito"]).map(t => `<span>${t}</span>`).join(" ")}</h1>${p.ok ? "" : `<b class="gx-fin">${p.boss ? "Finale" : "Piano " + p.f + " di " + G.PIANI}</b>`}${top.length ? `<h2>I tuoi più suonati</h2><div class="gx-tre q${top.length}">${top.map(id => `<div>${cartaH(id, 0, { tag: "div" })}<button type="button" class="btn k" data-ascolta="${esc(id)}">Ascolta</button></div>`).join("")}</div>` : ""}<div class="gx-bt"><button type="button" class="btn" data-ancora>${p.ok ? "Rigioca" : "Riprova"}</button></div></div>`
+      `<div class="gx-pr ${p.ok ? "gx-vin" : "gx-per"}"><div class="gx-ult ch-${p.chi}" aria-hidden="true"><i></i>${boss}${figura(p.chi)}</div><h1>${(p.ok ? ["Il Silenzio", "è caduto"] : ["Ti hanno", "zittito"]).map(t => `<span>${t}</span>`).join(" ")}</h1>${p.ok ? "" : `<b class="gx-fin">${p.boss ? "Finale" : "Piano " + p.f + " di " + G.PIANI}</b>`}${top.length ? `<h2>I tuoi più suonati</h2><div class="gx-tre q${top.length}">${top.map(id => `<div>${cartaH(id, 0, { tag: "div" })}<button type="button" class="btn k" data-ascolta="${esc(id)}">Ascolta</button></div>`).join("")}</div>` : ""}<div class="gx-bt">${pr ? '<button type="button" class="btn" data-scegli>Scegli la tua carta</button>' : ""}<button type="button" class="btn${pr ? " k" : ""}" data-ancora>${p.ok ? "Rigioca" : "Riprova"}</button></div></div>`
     );
     pieno();
     SU.fai(p.ok ? "vinta" : "persa");
@@ -1217,6 +1428,22 @@ void main(){
       return r === "premio" ? premio() : mappa();
     }
     if (d.ascolta) return D.ascolta(d.ascolta);
+    if ("scegli" in d) return scegliVera();
+    if (d.vera) {
+      viS = vi[1][+d.vera];
+      SC.querySelectorAll("[data-vera]").forEach(x => x.classList.toggle("sel", x === b));
+      return void (q("[data-verasi]").disabled = false);
+    }
+    if ("verasi" in d) return viS && strappa();
+    if ("colpo" in d) return colpo(e);
+    if ("entra" in d) return D.entra();
+    if ("album" in d) return D.album(viS, q(".gx-ca3").getBoundingClientRect());
+    if ("dopo" in d) {
+      if (daPrendere()) return scegliVera();
+      if (S.p && S.p.fase === "fine") S.p = null;
+      salva();
+      return titolo();
+    }
     if ("ancora" in d) {
       S.p = null;
       salva();
@@ -1361,6 +1588,7 @@ void main(){
       /* una partita di un'altra versione delle regole non si riprende */
       if (S.p && S.p.v !== 1) S.p = null;
       if (S.p) G.cambia(S.p, tutte, D.fuori);
+      if (biglietti()) salva();
       titolo();
       scalda();
     },
