@@ -4958,6 +4958,47 @@
     ora: drOra, carte: drCarte };
   let drT = 0,
     drAt = 0;
+  /* "Droppata!" si raccoglie in una goccia che cade sul Diary in basso e schizza: si vede dove vanno a finire i drop, senza scriverlo (Luca, 31 dic 2026: "tutto un po' più intuitivo") */
+  const drCade = o => {
+    if (matchMedia("(prefers-reduced-motion:reduce)").matches) return;
+    setTimeout(() => {
+      const ic = document.querySelector('nav.tab a[href="#diary"] svg'),
+        w = o.querySelector("b"),
+        a = w.getBoundingClientRect(),
+        b = ic && ic.getBoundingClientRect(),
+        col = getComputedStyle(o).getPropertyValue("--y").trim() || "#21e27c",
+        arriva = () => {
+          const l = ic.closest("a");
+          spruzza(ic, col);
+          l.style.color = col;
+          setTimeout(() => (l.style.color = ""), 1100);
+        };
+      if (!o.isConnected || !b || !b.width || !a.width) return;
+      /* sul computer la barra è di lato: niente volo, che passerebbe sopra al video, solo lo schizzo */ if (b.top < a.bottom) return arriva();
+      const x = document.createElement("div"),
+        X = a.left + a.width / 2,
+        Y = a.top + a.height / 2,
+        t = { duration: 620, fill: "both" };
+      x.className = "drc";
+      x.setAttribute("aria-hidden", "true");
+      x.style.cssText = `left:${X - 20}px;top:${Y - 26}px;color:${col}`;
+      x.innerHTML = '<svg viewBox="4 1 16 22"><path d="M12 1.8c3.6 4.6 7.4 8.6 7.4 13a7.4 7.4 0 0 1-14.8 0c0-4.4 3.8-8.4 7.4-13z" fill="currentColor"/></svg>';
+      document.body.append(x);
+      w.animate([{ scale: 1, opacity: 1 }, { scale: 0.12, opacity: 0 }], { duration: 230, easing: "ease-in", fill: "forwards" });
+      /* di lato piano, in giù sempre più veloce */ x.animate([{ translate: "0 0" }, { translate: "0 0", offset: 0.35 }, { translate: `${b.left + b.width / 2 - X}px 0` }], t);
+      x.firstChild.animate(
+        [
+          { transform: "scale(0)" },
+          { transform: "scale(1.15,.9)", offset: 0.35, easing: "cubic-bezier(.5,0,.9,.6)" },
+          { transform: `translateY(${b.top + b.height / 2 - Y}px) scale(.42)` }
+        ],
+        t
+      ).onfinish = () => {
+        x.remove();
+        arriva();
+      };
+    }, 950);
+  };
   const drAnima = () => {
     const q = $("zdr").getBoundingClientRect(),
       x = q.left + q.width / 2,
@@ -4970,6 +5011,7 @@
     o.innerHTML =
       '<i></i><div><svg viewBox="4 1 16 22"><path d="M12 1.8c3.6 4.6 7.4 8.6 7.4 13a7.4 7.4 0 0 1-14.8 0c0-4.4 3.8-8.4 7.4-13z" fill="currentColor"/><path d="M8 14.800a4 4 0 0 0 3.200 3.900" fill="none" stroke="#0a0a0b" stroke-opacity=".5" stroke-width="1.500" stroke-linecap="round"/></svg><b>DROPPA<em>TA!</em></b></div>';
     $("zap").appendChild(o);
+    drCade(o);
     clearTimeout(drT);
     drT = setTimeout(() => {
       o.remove();
@@ -6506,7 +6548,7 @@
     if (ra)
       N.push([0.5, riga("#diary/concerti", '<b class="dns">★</b>', "Com'è andato " + ra.a + "?", "Due righe e le stelle, resta nei tuoi ricordi.")]);
     const g = GDMAX - punti(drSett()).length;
-    if (drOra(dr).length && g > 0 && !$("drw").hidden)
+    if (drOra(dr).length && g > 0 && window.zapOspite === false)
       N.push([5, riga("#diary/drop", GOC, g === 1 ? "Hai ancora un Gold Drop" : `Hai ancora ${g} Gold Drop`, "Punta su un pezzo della tua settimana. Vale fino a giovedì.")]);
     $("dnl").innerHTML =
       N.sort((a, b) => a[0] - b[0])
@@ -6559,7 +6601,7 @@
     dvNov();
     dvSuono();
     dvTrag();
-    $("dsh").hidden = $("drw").hidden;
+    $("dsh").hidden = window.zapOspite !== false;
     window.zapSimili && window.zapSimili();
   };
   let dvU = false;
