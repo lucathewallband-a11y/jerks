@@ -190,7 +190,9 @@ void main(){
     droppk: { c: [1, 0.25, 0.56], im: "tasti/punk.webp?v=1" },
     dropin: { c: [0.1, 0.62, 0.97], im: "tasti/lava.webp?v=1" },
     /* piccolo, col nome di un artista: apre il DROP con solo la sua roba (banner di buon anno) */
-    dropar: { c: [0.11, 0.87, 0.46], im: "tasti/drop.webp?v=1", mini: 1 }
+    dropar: { c: [0.11, 0.87, 0.46], im: "tasti/drop.webp?v=1", mini: 1 },
+    /* "Gioca", sulla porta del gioco di carte */
+    giobt: { c: [0.11, 0.87, 0.46], im: "tasti/drop.webp?v=1", mini: 1 }
   };
   let prontoT, gl, sup, pT, pO, uT, uO, vuota;
   /* Preparare una vernice costa caro alla scheda grafica (secondi, su un telefono non nuovo) e intanto si fermava tutta la pagina. Ora si prepara una vernice alla volta, si aspetta che abbia finito senza bloccare niente, le si fa disegnare un punto, e solo allora si usa. Fino a quel momento restano i disegni del foglio di stile. Vale anche per liquido.js */
@@ -497,7 +499,7 @@ void main(){
       return;
     }
     L = [];
-    D.querySelectorAll(".dropgo,.dropcu,.droptr,.droppk,.dropin,.dropar").forEach(aggiungi);
+    D.querySelectorAll(".dropgo,.dropcu,.droptr,.droppk,.dropin,.dropar,.giobt").forEach(aggiungi);
     new ResizeObserver(() => {
       L.forEach(b => b.chi && misura(b));
       avanti();

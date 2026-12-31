@@ -1777,103 +1777,142 @@ body {
 .giob {
   position: relative;
   display: block;
-  height: clamp(210px, 56vw, 300px);
-  margin: 0 0 26px;
+  aspect-ratio: 1080/1180;
+  margin: 0 0 28px;
   border-radius: var(--rg);
-  overflow: hidden;
   color: #fff;
   text-decoration: none;
-  background: url(gioco/palco.webp?v=1) 50% 12% / cover #0c0e11;
+  background: #0a0b0e;
   box-shadow: var(--luce), var(--om2);
+  -webkit-tap-highlight-color: transparent;
+  transition: transform 0.2s ease-out;
 }
 .giob[hidden] {
   display: none;
 }
-.giob::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(transparent 38%, rgba(6, 8, 10, 0.92) 92%);
-}
-.gb-f,
-.gb-f > * {
-  position: absolute;
+.giob:active {
+  transform: scale(0.985);
 }
 .gb-f {
-  inset: 0;
-}
-.gb-s {
-  right: 1%;
-  top: 5%;
-  height: 112%;
-}
-.gb-f > span {
-  aspect-ratio: 440/528;
-}
-.gb-f span img,
-.gb-f span svg {
   position: absolute;
   inset: 0;
+  overflow: hidden;
+  border-radius: inherit;
+}
+.gb-f img {
+  position: absolute;
+  left: 0;
+  top: 0;
   width: 100%;
   height: 100%;
 }
-.gb-f path {
-  fill: #fff;
-}
-.gb-u {
-  left: 1%;
-  top: 15%;
-  height: 60%;
-}
-.gb-a {
-  left: 27%;
-  top: 19%;
-  height: 56%;
-}
-.gb-k {
-  left: 17%;
-  top: 36%;
-  height: 46%;
-  z-index: 1;
-}
 .gb-t {
+  will-change: transform;
+}
+/* lo sguardo si accende piano */
+.gb-o {
+  position: absolute;
+  left: 50.4%;
+  top: 31%;
+  width: 40%;
+  aspect-ratio: 1.6;
+  translate: -50% -50%;
+  background: radial-gradient(closest-side, rgba(226, 238, 255, 0.34), transparent);
+  opacity: 0.15;
+}
+.giob.via .gb-o {
+  animation: gbocc 4.2s ease-in-out infinite;
+}
+@keyframes gbocc {
+  50% {
+    opacity: 1;
+  }
+}
+/* la vernice che cade dalle colate e si perde nel nero */
+.gb-d {
+  position: absolute;
+  width: 2.3%;
+  aspect-ratio: 0.72;
+  border-radius: 50% 50% 50% 50% / 64% 64% 36% 36%;
+  background: radial-gradient(circle at 34% 58%, #fff 0 9%, transparent 24%), var(--c);
+  opacity: 0;
+}
+.d1 { --c: #15b25a; left: 12.8%; top: 27%; }
+.d2 { --c: #f0a516; left: 27.6%; top: 13%; }
+.d3 { --c: #f0288a; left: 89.3%; top: 31%; }
+.d4 { --c: #f0288a; left: 70.2%; top: 19%; }
+.giob.via .gb-d {
+  animation: gbgoc 5.2s cubic-bezier(0.55, 0, 0.95, 0.5) infinite;
+}
+.giob.via .d2 { animation-delay: 1.7s; }
+.giob.via .d3 { animation-delay: 3.1s; }
+.giob.via .d4 { animation-delay: 4.3s; }
+@keyframes gbgoc {
+  0% { opacity: 0; transform: scale(0.2); }
+  12% { opacity: 1; transform: none; }
+  34% { opacity: 1; }
+  38%, 100% { opacity: 0; transform: translateY(1500%) scale(0.9, 1.3); }
+}
+/* "Gioca": vernice viva, la stessa dei tasti DROP (tasti.js) */
+.giobt {
   position: absolute;
   z-index: 2;
-  left: 16px;
-  bottom: 13px;
+  left: 50%;
+  bottom: 5.5%;
+  translate: -50% 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 64px;
+  min-width: 208px;
+  padding: 0 26px 0 14px;
+  border-radius: 32px;
+  color: #06100b;
+  background: linear-gradient(#5df0a2, #21e27c 45%, #14a558);
+}
+.giobt.vivo {
+  background: none;
+}
+.giobt .orb {
+  flex: none;
+  width: 34px;
+  height: 45px;
+  background: url(tasti/drop.webp?v=1) center / contain no-repeat;
+}
+.giobt.vivo .orb {
+  background: none;
+}
+.giobt b {
+  position: relative;
+  font-size: 29px;
   font-weight: 900;
-  font-stretch: 84%;
-  letter-spacing: -0.045em;
-  line-height: 0.84;
-  word-spacing: 0.16em;
-  text-transform: uppercase;
+  font-stretch: 88%;
+  letter-spacing: -0.03em;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.28);
 }
-.gb-t small,
-.gb-t b {
-  display: block;
-  padding-right: 0.06em;
-  font-weight: 900;
-  background: linear-gradient(#fff 20%, #aeb6c1 50%, #fff 53%, #8a939f 84%);
-  -webkit-background-clip: text;
-  background-clip: text;
-  -webkit-text-fill-color: transparent;
+@media (min-width: 700px) {
+  .giob {
+    aspect-ratio: 2.05;
+  }
+  .gb-f img {
+    height: auto;
+    top: -3%;
+  }
+  .gb-d {
+    display: none;
+  }
+  .gb-o {
+    width: 21%;
+  }
 }
-.gb-t small {
-  font-size: clamp(20px, 5.4vw, 30px);
+@media (hover: hover) {
+  .giob:hover .giobt {
+    scale: 1.05;
+  }
 }
-.gb-t b {
-  font-size: clamp(46px, 13vw, 76px);
-}
-.gb-g {
-  position: absolute;
-  z-index: 2;
-  right: 14px;
-  bottom: 14px;
-  padding: 0 20px;
-  border-radius: 999px;
-  background: var(--verde);
-  color: #04150c;
-  font-size: 16px;
-  font-weight: 850;
-  line-height: 42px;
+@media (prefers-reduced-motion: reduce) {
+  .giob * {
+    animation: none !important;
+  }
 }

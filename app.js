@@ -6612,9 +6612,27 @@
       const g = $("giob");
       g.hidden = !(GIOTUTTI || zero);
       if (g.hidden || g.firstChild) return;
-      const o = (a, s, x) => `<span class="gb-${x}"><img src="${a}" alt="" loading="lazy">${s}</span>`,
-        occhi = (d, x) => `<svg viewBox="0 0 460 552"><g transform="translate(${x} 280) scale(-1 1)"><path d="${d}"/></g><g transform="translate(273 280)"><path d="${d}"/></g></svg>`;
-      g.innerHTML = `<span class="gb-f" aria-hidden="true"><img class="gb-s" src="gioco/silenzio.webp?v=1" alt="" loading="lazy">${o("goccia/felpa-verde.webp?v=96", occhi("M-23-11Q-16-14-4-14L15-15Q25-15 24-6Q22 6 14 11Q-2 18-15 12Q-25 5-23-11z", 186), "u")}${o("skizzo/intero.webp?v=1", "", "k")}${o("goccia/droppina.webp?v=1", occhi("M-24-1C-21-13-9-19 4-18C16-17 24-12 33-9C28-4 26 0 24 4C19 13 10 17 0 17C-14 17-24 10-24-1z", 187), "a")}</span><span class="gb-t"><small>Drop the</small><b>silence</b></span><span class="gb-g">Gioca</span>`;
+      /* la scena è disegnata in due strati (porta e titolo) dallo stesso punto di vista: scorrendo il titolo si stacca dal fondo. Sul telefono arrivano i ritagli stretti (-m) */
+      const f = (n, x) => `<picture><source media="(max-width:699px)" srcset="gioco/${n}-m.webp?v=1"><img class="gb-${x}" src="gioco/${n}.webp?v=1" alt="" loading="lazy"></picture>`;
+      g.innerHTML = `<span class="gb-f" aria-hidden="true">${f("porta", "p")}<i class="gb-o"></i>${[1, 2, 3, 4].map(n => `<i class="gb-d d${n}"></i>`).join("")}${f("titolo", "t")}</span><span class="giobt"><span class="orb"></span><b>Gioca</b></span>`;
+      const b = g.querySelector(".giobt"),
+        t = g.querySelector(".gb-t");
+      if (window.DRPT) DRPT.aggiungi(b); // sennò lo trova tasti.js quando arriva
+      if (matchMedia("(prefers-reduced-motion:reduce)").matches) return;
+      let vede = false,
+        fr = 0;
+      const muovi = () => {
+        fr = 0;
+        const r = g.getBoundingClientRect(),
+          u = (r.top + r.height / 2) / innerHeight - 0.5;
+        t.style.transform = `translate3d(0,${(Math.max(-1, Math.min(1, u)) * 26).toFixed(1)}px,0)`;
+      };
+      new IntersectionObserver(([e]) => {
+        vede = e.isIntersecting;
+        g.classList.toggle("via", vede);
+        if (vede) muovi();
+      }).observe(g);
+      addEventListener("scroll", () => vede && !fr && (fr = requestAnimationFrame(muovi)), { passive: true });
     };
   let gioP = null,
     gioOn = false;
