@@ -124,9 +124,17 @@
     true
   );
   /* Aggiornamento da soli. Se arriva ancora la pagina vecchia si riprova, sempre più di rado: mai in tondo, mai fermi alla vecchia */
+  /* di quanto sbaglia l'orologio del telefono rispetto al sito: serve ai segreti, che valgono solo nel loro anno */ let scarto = 0;
   const quale = () =>
       fetch("version.json?t=" + Date.now(), { cache: "no-store" })
-        .then(r => r.json())
+        .then(r => {
+          const d = Date.parse(r.headers.get("date")) - Date.now();
+          if (Math.abs(d) > 6e5 !== !!scarto) {
+            scarto = scarto ? 0 : d;
+            dispatchEvent(new Event("drp-ora"));
+          }
+          return r.json();
+        })
         .then(j => String(j.v)),
     PAUSE = [0, 60e3, 3e5, 9e5, 36e5];
   const prendi = v => {
@@ -5170,6 +5178,21 @@
     } else drawOro();
   };
   ["sq2", "hq"].forEach(i => $(i).addEventListener("input", e => zeroProva(e.target.value)));
+  /* il link di Luca (31 dic 2026: "dal link non si vede niente"): un link aperto da un'altra app finisce in un browser dove non è entrato, e lì le carte erano tutte nere. Il suo porta una chiave (qui c'è solo l'impronta), accende la collezione completa e apre le Leggendarie */
+  const zeroLink = async () => {
+    const m = /^#capo-([\w]{24})$/.exec(location.hash);
+    if (!m || !window.crypto || !crypto.subtle) return;
+    const h = [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(m[1])))].map(b => b.toString(16).padStart(2, "0")).join("");
+    if (h !== "42f5d1022105dd1296cd51d72a455f3e066a4670b29704703082376b715778a8") return;
+    zero = true;
+    localStorage.setItem("jerks-zero", "1");
+    gdTab("le");
+    location.replace("#gold");
+    drawOro();
+    drawGold();
+  };
+  addEventListener("hashchange", zeroLink);
+  setTimeout(zeroLink);
   window.zapZeroVia = () => {
     zero = false;
     localStorage.removeItem("jerks-zero");
@@ -5369,7 +5392,23 @@
   const chiH = a => cartaH(kDi(a), a, { co: 1 });
   const btnH = (c, i) =>
     `<button type="button" data-oro="${i}" data-oa="${esc(c.a)}" aria-label="Gold Drop: ${esc(c.a)}">${oroH(c, i)}</button>`;
+  /* una scheda alla volta (31 dic 2026): tutte insieme erano 10.000 pezzi e 1.900 immagini, troppo per un telefono. Le altre si disegnano quando le tocchi */
+  let gdFatte = null;
+  const gdDisegna = t => {
+    gdFatte.add(t);
+    if (t === "oro") gdOro();
+    else if (t === "cu") $("gdu").innerHTML = cuAlbum();
+    else if (t === "fu") $("gdf").innerHTML = fusAlbum();
+    else drawLeg();
+  };
   const drawGold = () => {
+    const t = $("gdp2").dataset.t;
+    gdFatte = new Set();
+    Object.entries({ gdg: "oro", gdk: "oro", gdz: "oro", gdu: "cu", gdf: "fu", gdl: "le" }).forEach(([i, k]) => k !== t && ($(i).innerHTML = ""));
+    legTasto();
+    gdDisegna($("gdp2").dataset.t);
+  };
+  const gdOro = () => {
     const L = mieOro(),
       M = new Map(L.map((c, i) => [c.a, i])),
       S = new Set(sigil().map(p => p.a)),
@@ -5380,9 +5419,6 @@
     ALBUM.forEach(x => {
       $(x[4]).innerHTML = g(T.filter(a => tipo(a) === x[0]));
     });
-    $("gdu").innerHTML = cuAlbum();
-    $("gdf").innerHTML = fusAlbum();
-    drawLeg();
   };
 /* CARTE CURIOSITY (Luca, 29 dic 2026): gialle come Droppina, solo da collezione. c = {a artista, id clip o pezzo droppato} */
   /* sotto al nome c'è il fatto: il titolo della clip che hai droppato. Se manca, il suo pezzo più amato */
@@ -5524,7 +5560,7 @@
     document.body.classList.toggle("fusi", zero);
     if (zero) fusJs();
     $("orf").innerHTML = fusAlbum(12);
-    if ($("gdp2").classList.contains("on")) $("gdf").innerHTML = fusAlbum();
+    if ($("gdp2").classList.contains("on") && gdFatte && gdFatte.has("fu")) $("gdf").innerHTML = fusAlbum();
   };
   /* la scena: le due Curiosity si scontrano, i materiali si incastrano, il metallo cola in mezzo e li salda. nuova = 0 mostra solo la carta */
   let fusT = 0,
@@ -5620,7 +5656,7 @@
   const drawCu = () => {
     drawFus();
     $("oru").innerHTML = cuAlbum(12);
-    if ($("gdp2").classList.contains("on")) $("gdu").innerHTML = cuAlbum();
+    if ($("gdp2").classList.contains("on") && gdFatte && gdFatte.has("cu")) $("gdu").innerHTML = cuAlbum();
   };
   /* nella pagina delle carte: Gold o Curiosity */
   const gdTab = t => {
@@ -5628,6 +5664,10 @@
     $("gdtab")
       .querySelectorAll("button")
       .forEach(b => b.setAttribute("aria-pressed", b.dataset.t === t));
+    if ($("gdp2").classList.contains("on") && gdFatte && !gdFatte.has(t)) {
+      drawGold();
+      $("gdp2").scrollTop = 0;
+    }
   };
   $("gdtab").addEventListener("click", e => {
     const b = e.target.closest("button");
@@ -5923,8 +5963,8 @@
         .then(v => v.apri((legMie()[n] || Object.keys(LEG[n]))[0], { trasforma: true, prove: zero }))
         .catch(() => {})
   };
-  const drawLeg = () => {
-    const L = Object.entries(legMie())
+  const legLista = () =>
+    Object.entries(legMie())
       .filter(([n]) => LEG[n])
       .sort((a, b) => b[0] - a[0])
       .flatMap(([n, A]) =>
@@ -5932,18 +5972,30 @@
           .filter(a => A.includes(a))
           .map(a => [a, n])
       );
-    const una = b => ([a, n]) =>
-      `<button type="button" data-leg="${esc(a)}" data-an="${n}"${b ? " data-bi" : ""} aria-label="Apri ${esc(a)}">${b ? DRPLEGG.mini(a, n, false) : DRPLEGG.mini(a, n)}</button>`;
-    /* Luca le ha tutte e due: le bianche e sotto le Platinum */
-    $("gdl").innerHTML = (zero ? L.map(una(1)).join("") + '<h2 class="gdt">Platinum</h2>' : "") + L.map(una(0)).join("");
-    $("gdlb").hidden = !L.length;
-    if (!L.length && $("gdp2").dataset.t === "le") gdTab("oro");
+  /* la fila nel Diary, sopra alle altre: a Luca le bianche e poi le Platinum */
+  const drawLegD = (L = legLista()) => {
+    $("orlw").hidden = !L.length;
+    $("orl").innerHTML = (zero ? L.map(legUna(1)).join("") : "") + L.map(legUna(0)).join("");
   };
-  $("gdl").addEventListener("click", e => {
+  const legUna = b => ([a, n]) =>
+      `<button type="button" data-leg="${esc(a)}" data-an="${n}"${b ? " data-bi" : ""} aria-label="Apri ${esc(a)}">${b ? DRPLEGG.mini(a, n, false) : DRPLEGG.mini(a, n)}</button>`;
+  const drawLeg = () => {
+    const L = legLista();
+    /* Luca le ha tutte e due: le bianche e sotto le Platinum */
+    $("gdl").innerHTML = (zero ? L.map(legUna(1)).join("") + '<h2 class="gdt">Platinum</h2>' : "") + L.map(legUna(0)).join("");
+    drawLegD(L);
+  };
+  /* il tasto c'è solo per chi ne ha almeno una */
+  const legTasto = () => {
+    const n = legLista().length;
+    $("gdlb").hidden = !n;
+    if (!n && $("gdp2").dataset.t === "le") gdTab("oro");
+  };
+  for (const i of ["gdl", "orl"]) $(i).addEventListener("click", e => {
     const b = e.target.closest("[data-leg]");
     if (b) DRPLEGG.esce(b.dataset.leg, +b.dataset.an, null, "bi" in b.dataset);
   });
-  addEventListener("drp-uova", () => $("gdp2").classList.contains("on") && drawLeg());
+  addEventListener("drp-uova", () => ($("gdp2").classList.contains("on") ? drawGold() : drawLegD()));
   $("oro").addEventListener("click", e => {
     e.stopPropagation();
     /* mentre si apre un tocco non la chiude, va dritto alla carta */ if (!$("oro").classList.contains("fuo") && $("oro").dataset.ap) return zero ? oroSalta() : undefined;
@@ -6002,6 +6054,7 @@
     $("gdp").innerHTML += "<i></i>" + Array.from({ length: GDMAX }, (_, i) => GOC.replace("<svg", `<svg class="cu${i < GDMAX - PC ? " on" : ""}"`)).join("");
     $("gdp").setAttribute("aria-label", `${GDMAX - P.length} Gold Drop e ${GDMAX - PC} Curiosity da usare`);
     drawCu();
+    drawLegD();
     const G = new Set([...L.map(c => c.a), ...S.map(p => p.a)]),
       C = posti()
         .map(x => x[0])
@@ -8278,7 +8331,9 @@
      Qui il conto e gli inneschi; pagina, scene e guscio che si apre stanno in segreti.js, caricato solo quando serve. "theo", "calma" e "salta" li segnala droppina.js con l'evento "drp-uovo": nella pagina restano muti, non si spiega perché succedono.
      "jerks-uo" = {s: {segreto: quando}, l: {anno: [segreti trovati]}}. Nell'account viaggia dentro "memoria", alla voce "uo" di p. Vale chi è stato trovato quest'anno: il 1° gennaio si richiudono da soli, l resta: sono le carte vinte. ---------- */
   const UOID = ["cade", "buio", "theo", "scontro", "calma", "salta", "fiamme"],
-    /* la prima edizione è il 2027: chi ne trova uno prima di Capodanno è già dentro */ uoAnno = t => Math.max(2027, new Date(t || Date.now()).getFullYear()),
+    uoOra = () => Date.now() + scarto,
+    /* la prima edizione è il 2027 */ uoAnno = t => Math.max(2027, new Date(t || uoOra()).getFullYear()),
+    /* Luca, 31 dic 2026: le Leggendarie "si possono sbloccare per un anno", poi "finito il 2027 non si possono più sbloccare". Prima del 1° gennaio 2027 è tutto chiuso e nascosto, tranne che per lui, che li prova. A fine anno uoAnno passa al 2028 e in quei gusci le carte del 2027 non ci sono più */ uoAperto = () => zero || new Date(uoOra()).getFullYear() >= 2027,
     /* quale carta c'è in ogni guscio, anno per anno. Le sette del 2027 le ha scelte Luca. Un anno senza riga = segreti senza carte */ UOCARTE = {
       2027: { cade: "Olly", buio: "18K", theo: "Macello", scontro: "Juli", calma: "ANNA", salta: "22simba", fiamme: "Ultimo" }
     };
@@ -8309,6 +8364,7 @@
     },
     uoRiga = () =>
       document.querySelectorAll(".uvr span").forEach(e => {
+        e.parentNode.hidden = !uoAperto();
         const n = UOID.filter(uoHa).length;
         e.innerHTML = UOID.map((_, i) => `<i${i < n ? ' class="si"' : ""}></i>`).join("");
         e.setAttribute("role", "img");
@@ -8330,11 +8386,13 @@
       };
       document.head.appendChild(l);
     }));
-  const uoApri = () => uova().then(S => S.pagina(), () => {}),
-    uoScena = (k, da) => uova().then(S => S.scena(k, da), () => {});
+  const uoApri = () => (uoAperto() ? (uoRiga(), uova().then(S => S.pagina(), () => {})) : location.replace("#home")),
+    uoScena = (k, da) => uoAperto() && uova().then(S => S.scena(k, da), () => {}),
+    /* c'è ancora da trovare, e adesso si può */ uoDa = k => uoAperto() && !uoHa(k);
   window.DRPUOVA = {
     ID: UOID,
     ha: uoHa,
+    /* questo segreto si può trovare adesso */ da: uoDa,
     quanti: () => UOID.filter(uoHa).length,
     anno: () => uoAnno(),
     /* la Leggendaria dentro a un guscio di quest'anno */ carta: k => (UOCARTE[uoAnno()] || {})[k] || "",
@@ -8344,8 +8402,8 @@
       return V;
     },
     trova: k => {
-      if (!UOID.includes(k) || uoHa(k)) return false;
-      uoMetti(uoUnisci({ ...UO, s: { ...UO.s, [k]: Date.now() } }));
+      if (!UOID.includes(k) || !uoDa(k)) return false;
+      uoMetti(uoUnisci({ ...UO, s: { ...UO.s, [k]: uoOra() } }));
       memo();
       uova().then(S => S.scopri(k), () => {});
       return true;
@@ -8353,10 +8411,17 @@
   };
   addEventListener("drp-uovo", e => window.DRPUOVA.trova(e.detail));
   uoRiga();
+  addEventListener("drp-ora", () => uoMetti(UO));
+  addEventListener("hashchange", uoRiga);
+  document.addEventListener("visibilitychange", uoRiga);
+  /* app aperta a mezzanotte di Capodanno */ {
+    const m = new Date(new Date(uoOra()).getFullYear() + 1, 0, 1) - uoOra();
+    if (m < 864e5) setTimeout(() => uoMetti(UO), m + 1500);
+  }
   /* I nostri quattro stanno sparsi nell'app, ognuno dove c'entra col suo artista (Luca, 31 dic 2026: "magari devi risolvere qualche testo, qualcosa di musica italiana, però più di quello"). Già trovati non si mettono più in mezzo: si rifanno dalla pagina */
   /* 1, Olly: in Cerca il titolo del pezzo che ha vinto Sanremo 2025 */ ["hq", "sq2"].forEach(i =>
     $(i).addEventListener("input", e => {
-      if (!/^balorda nostalgia$/.test(e.target.value.toLowerCase().trim()) || uoHa("cade")) return;
+      if (!/^balorda nostalgia$/.test(e.target.value.toLowerCase().trim()) || !uoDa("cade")) return;
       e.target.value = "";
       e.target.dispatchEvent(new Event("input"));
       e.target.blur();
@@ -8372,7 +8437,7 @@
       h.style.opacity = "";
     };
     h.addEventListener("click", () => {
-      if (uoHa("buio")) return;
+      if (!uoDa("buio")) return;
       clearTimeout(t);
       n++;
       if (n === 3) uova().catch(() => {});
@@ -8398,7 +8463,7 @@
     };
     A.forEach((b, i) => {
       b.addEventListener("pointerdown", e => {
-        if (e.button || b.classList.contains("su")) return;
+        if (e.button || b.classList.contains("su") || !uoAperto()) return;
         const f = b.querySelector(".gn-f"),
           r = f.getBoundingClientRect(),
           q = A[1 - i].querySelector(".gn-f").getBoundingClientRect();

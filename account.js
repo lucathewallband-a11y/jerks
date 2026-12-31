@@ -1328,6 +1328,7 @@ if (!FB) {
     sgO = false;
     $("sgb").disabled = false;
   };
+  $("gdin").addEventListener("click", () => $("gin").click());
   $("sgg").addEventListener("click", () => $("gin").click());
   const sgEntra = u => {
     $("sge").hidden = true;
@@ -2689,6 +2690,7 @@ if (!FB) {
     window.zapDiary(u);
     const L = $("login");
     $("acc").hidden = !!u;
+    $("gdin").hidden = !!u;
     $("gout").hidden = !u;
     $("pedit").hidden = !u;
     $("avb").disabled = true;

@@ -776,7 +776,7 @@ void main(){
           );
         })
         .join("") +
-      `<p class="uvz">Il 1° gennaio i gusci si richiudono. Le carte restano.${localStorage.getItem("jerks-mu") ? "" : ' <a href="#diary">Entra</a>, così quello che trovi non lo perdi.'}</p>`;
+      `<p class="uvz">Le Leggendarie ${y} si sbloccano solo nel ${y}. Chi le ha, le tiene per sempre.${localStorage.getItem("jerks-mu") ? "" : ' <a href="#diary">Entra</a>, così quello che trovi non lo perdi.'}</p>`;
     info();
   };
   $("uvbox").addEventListener("click", e => {

@@ -467,7 +467,7 @@
     ultimoKeep = -RIPOSO,
     keepE = null;
   /* un segreto è appena successo: chi raccoglie i segreti trovati ascolta questo evento */
-  const nuovo = nome => !!window.DRPUOVA && !window.DRPUOVA.ha(nome);
+  const nuovo = nome => !!window.DRPUOVA && window.DRPUOVA.da(nome);
   const uovo = nome => dispatchEvent(new CustomEvent("drp-uovo", { detail: nome }));
   /* muta = solo la macchia, senza scritta e senza lei, e sotto si passa alla clip dopo */
   /* foto = la tempesta: le copertine si appiccicano sul giallo una sopra l'altra, e lei in mezzo che gode */

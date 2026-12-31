@@ -206,9 +206,10 @@ float pi=smoothstep(pie.x,pie.y,P.y);c*=1.-.8*pi*pq;float al2=a*w*al*na*(1.-smoo
     ch.addEventListener("click", via); document.addEventListener("keydown", tasto, true); document.addEventListener("visibilitychange", vis); addEventListener("resize", mis);
     if (o.prove) { const L = crea("div", "lgpr"); [["Arrivo", () => { pla = 0; parte("arrivo"); }], ["Normale", () => { fase = ""; pla = 0; }], ["Diventa Platinum", () => { pla = 0; parte("platino"); }]].forEach(([n, f]) => { const b = crea("button"); b.type = "button"; b.textContent = n; b.addEventListener("click", f); L.append(b); }); B.append(L); }
     /* senza scheda grafica, o se la foto non arriva, resta la carta ferma, grande */
-    const ferma = () => { if (!vivo) return; tela.remove(); const f = crea("div", "lgfe"); f.innerHTML = P.mini(a, o.platino); B.prepend(f); };
+    /* mentre la scena si carica si vede già la carta: con poca rete lo schermo non resta mai nero */ const attesa = crea("div", "lgfe"); if (!o.arrivo && !o.trasforma) { attesa.innerHTML = P.mini(a, o.platino); B.prepend(attesa); }
+    const ferma = () => { if (!vivo) return; attesa.remove(); tela.remove(); const f = crea("div", "lgfe"); f.innerHTML = P.mini(a, o.platino); B.prepend(f); };
     tela.addEventListener("webglcontextlost", e => { e.preventDefault(); if (vivo) { cancelAnimationFrame(raf); M = null; ferma(); } });
-    window.LEGGENDA(tela, { ...d, quieto: rid.matches, base: CASA, foto: P.foto(d), maschera: CASA + d.f + "-sagoma.webp", logo: "goccia/forma-logo.png" }).then(m => { if (!vivo) return; M = m; mis(); B.classList.add("lgok"); if (o.arrivo && !rid.matches) { pla = 0; parte("arrivo"); } else if (o.trasforma) { pla = 0; parte("platino"); } if (rid.matches && o.trasforma) pla = 1; vis(); }, ferma);
+    window.LEGGENDA(tela, { ...d, quieto: rid.matches, base: CASA, foto: P.foto(d), maschera: CASA + d.f + "-sagoma.webp", logo: "goccia/forma-logo.png" }).then(m => { if (!vivo) return; M = m; mis(); B.classList.add("lgok"); setTimeout(() => attesa.remove(), 350); if (o.arrivo && !rid.matches) { pla = 0; parte("arrivo"); } else if (o.trasforma) { pla = 0; parte("platino"); } if (rid.matches && o.trasforma) pla = 1; vis(); }, ferma);
   });
   window.DRPLEGV = { apri };
 })();
