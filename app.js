@@ -402,6 +402,10 @@
           const v = riga(x);
           if (v[0]) TUTTI.set(v[0], v);
         });
+        /* i pezzi tolti da DRP: non si vedono da nessuna parte, servono solo a riconoscere le carte vinte (le carte non scadono mai) */
+        Object.entries(cat.usciti || {}).forEach(([i, [t, a, z, g, u]]) => {
+          if (!TUTTI.has(i)) TUTTI.set(i, riga({ link: "https://www.youtube.com/watch?v=" + i, titolo: t, artista: a, sezione: z, genere: g, uscita: u, durata: "" }));
+        });
         VA = vivi
           .filter(soloArc)
           .map(x => [...riga(x), 1])
@@ -4775,7 +4779,13 @@
       drawDv();
     }
   };
-  window.zapDr = { get: () => dr.slice(), set: a => drSalva(a, 1), ora: drOra, carte: drCarte };
+  window.zapDr = {
+    get: () => dr.slice(),
+    set: a => {
+      drSalva(a, 1);
+      /* le carte vinte prima di questa regola si mettono al sicuro al primo accesso */ if (a.length) datiP.then(tieni);
+    },
+    ora: drOra, carte: drCarte };
   let drT = 0,
     drAt = 0;
   const drAnima = () => {
@@ -4969,7 +4979,37 @@
       );
       PKA.n = DV.length;
     }
-    return PKA.get(a) || "";
+    /* un artista senza più video tiene il colore che aveva la sua carta */
+    return PKA.get(a) ?? ((CTEN("!")[a] || [])[6] || "");
+  };
+  /* LE CARTE NON SCADONO MAI (Luca, 31 dic 2026: "è l'unica cosa che non scade mai su drop, la tua collezione di carte"). Appena vinta, una carta si scrive intera nell'account, dentro a dr: una riga sola con "!" per le Gold (anche Punk, Lava, Trap e i doni) e una con "?" per le Curiosity. Così resta anche se il pezzo esce dall'app, se l'artista non ha più video o se cambiano le regole. {artista: [id, titolo, mi piace, views, quanti ci credono, settimana, tipo, dono]}. La data finta la tiene sempre in cima all'elenco */
+  const TENS = "9999-12-31";
+  let ctC = {};
+  const CTEN = k => {
+    const L = dr.filter(x => typeof x === "string" && x[10] === k),
+      z = L.join("\n");
+    if (!ctC[k] || ctC[k].z !== z) {
+      const o = {};
+      L.reverse().forEach(x => {
+        try {
+          Object.assign(o, JSON.parse(x.slice(11)));
+        } catch (_) {}
+      });
+      ctC[k] = { z, o };
+    }
+    return ctC[k].o;
+  };
+  const tieni = () => {
+    const via = [];
+    [
+      ["!", mieOro(1).map(c => [c.a, [c.id, c.t || "", c.mi || 0, c.w || 0, c.x || 0, c.s || "", tipo(c.a), c.d ? 1 : 0]])],
+      ["?", cuVinte(1).map(c => [c.a, [c.id, "", 0, 0, 0, c.s || "", "", 0]])]
+    ].forEach(([k, L]) => {
+      const o = CTEN(k),
+        n = L.filter(([a]) => !o[a]);
+      if (n.length || dr.filter(x => x[10] === k).length > 1) via.push([k, JSON.stringify({ ...o, ...Object.fromEntries(n) })]);
+    });
+    if (via.length) drSalva([...via.map(([k, j]) => TENS + k + j), ...dr.filter(x => !via.some(v => v[0] === x[10]))], 1);
   };
   const pk = a => ({ pk: "p-", az: "a-" })[tipo(a)] || "",
     pc = a => (tipo(a) ? " " + tipo(a) : ""),
@@ -4998,7 +5038,7 @@
     const v = byId(x.i) || (posti().find(p => p[0] === x.a) || [])[1];
     return { ...(v ? daV(v, "") : { id: x.i, t: "", mi: 0, w: 0, s: "" }), a: x.a, d: 1 };
   };
-  const mieOro = () => {
+  const mieOro = vere => {
     const o = new Map();
     setts().forEach(s => {
       const w = CRE.vinti && CRE.vinti[s];
@@ -5009,7 +5049,8 @@
         });
     });
     DONI.forEach(c => o.has(c.a) || o.set(c.a, c));
-    if (zero)
+    Object.entries(CTEN("!")).forEach(([a, [id, t, mi, w, x, s, , d]]) => o.has(a) || o.set(a, { a, id, t, mi, w, s, ...(d ? { d: 1 } : { x }) }));
+    if (zero && !vere)
       posti().forEach(([a, v]) => {
         if (!o.has(a)) o.set(a, daV(v, ""));
       });
@@ -5126,6 +5167,7 @@
     });
     $("gdu").innerHTML = cuAlbum();
     $("gdf").innerHTML = fusAlbum();
+    drawLeg();
   };
 /* CARTE CURIOSITY (Luca, 29 dic 2026): gialle come Droppina, solo da collezione. c = {a artista, id clip o pezzo droppato} */
   /* sotto al nome c'è il fatto: il titolo della clip che hai droppato. Se manca, il suo pezzo più amato */
@@ -5146,10 +5188,11 @@
     });
     return [...n].sort((x, y) => y[1] - x[1]).map(x => [x[0], p.get(x[0])]);
   };
-  const cuVinte = () => {
+  const cuVinte = vere => {
     const o = new Map();
     setts().forEach(s => CUW[s] && punti(s, "+").forEach(p => CUW[s][p.id] && !o.has(p.a) && o.set(p.a, { a: p.a, id: p.id, s, cu: 1 })));
-    if (zero) cuPosti().forEach(([a, v]) => o.has(a) || o.set(a, { a, id: v[0], s: "", cu: 1 }));
+    Object.entries(CTEN("?")).forEach(([a, [id, , , , , s]]) => o.has(a) || o.set(a, { a, id, s, cu: 1 }));
+    if (zero && !vere) cuPosti().forEach(([a, v]) => o.has(a) || o.set(a, { a, id: v[0], s: "", cu: 1 }));
     return [...o.values()];
   };
   const cuAlbum = max => {
@@ -5373,7 +5416,9 @@
   };
   $("gdtab").addEventListener("click", e => {
     const b = e.target.closest("button");
-    if (b) gdTab(b.dataset.t);
+    if (!b) return;
+    gdTab(b.dataset.t);
+    $("gdtab").scrollTo({ left: b.offsetLeft - $("gdtab").clientWidth / 2 + b.offsetWidth / 2, behavior: "smooth" });
   });
   $("dp-carte").addEventListener("click", e => {
     const a = e.target.closest(".seeall");
@@ -5589,6 +5634,96 @@
       return [];
     }
   };
+  /* LE LEGGENDARIE (Luca, 31 dic 2026: "sette carte per sette segreti", "si devono muovere come le dinamiche di Pokémon TCGP", "se le hai tutte diventano leggendarie platinum"). Sette all'anno, una per ogni segreto: quali hai lo dice DRPUOVA.leggendarie() = {anno: [artisti]}. Con tutte e sette dello stesso anno diventano Platinum. Non scadono mai.
+     Qui c'è la carta ferma (mini) e la porta; la carta in 3D, l'arrivo e la trasformazione stanno in leggenda.js, che si scarica solo quando serve. yt = la foto, che resta su YouTube; in oro/leg/ ci sono solo sagome e vernice. posto = centro e mezzo lato della foto, con la carta larga 2 */
+  const LEG = {
+    2027: {
+      "Olly": {"f": "olly", "nome": "Olly", "num": "1/7", "yt": "u9-TsF9Uyy6GTy84qClTtntx9ws4d9-j-S2HycyEfpN9sx1j9i06TiVK6--M2m9xJERz3cHa-Wc", "posto": [0, 0.09, 1.23, 1.23], "colori": [[1.0, 0.416, 0.302], [1.0, 0.176, 0.435], [0.353, 0.133, 1.0]]},
+      "22simba": {"f": "22simba", "nome": "22simba", "num": "2/7", "yt": "86dZkpWUTfA9xGE5AOHhPSbOrlIYPvOt0WTxRrNcCvWtspHYvILLFvvmpwNrjhFI-Z5nVdHLAg", "posto": [0, 0.09, 1.2, 1.2], "colori": [[0.49, 1.0, 0.69], [0.071, 0.839, 0.627], [0.169, 0.302, 1.0]]},
+      "Macello": {"f": "macello", "nome": "Macello", "num": "3/7", "yt": "kHpPBpkUPeRboXcYrc4Ei5cagA8GZv783OstC2Qiycvx3aSgxtEG6QSULMwSPZPxdxOSQkFT", "posto": [0, 0.42, 1.12, 1.12], "colori": [[1.0, 0.478, 0.165], [1.0, 0.122, 0.239], [0.416, 0.059, 0.431]]},
+      "18K": {"f": "18k", "nome": "18K", "num": "4/7", "yt": "SQwC5Q0_btR_uiaCt6CfI1FeSujSfVuiigy4y2HnvM1Uz8PtgYrj5j8iIayeXCq9vPSkT4rcOQ", "posto": [0.02, 0.05, 1.35, 1.35], "colori": [[1.0, 0.878, 0.627], [1.0, 0.561, 0.353], [0.627, 0.169, 1.0]]},
+      "Ultimo": {"f": "ultimo", "nome": "Ultimo", "num": "5/7", "yt": "rK171q7mREi-sWUYr9lngP48cOkNSQT2q1XZB2PlopQZV_nbSC2TmIp0CrXrouURfCDTSkzQ0Sg", "posto": [0.07, 0.05, 1.3, 1.3], "colori": [[0.604, 0.941, 1.0], [0.184, 0.482, 1.0], [0.169, 0.114, 1.0]]},
+      "ANNA": {"f": "anna", "nome": "ANNA", "num": "6/7", "yt": "DxmCUtAFGeyEOmPHdzuWHNucbbKv10LRHtdUfILU1MiGse2mbwaThOKlYLzxjRFHBSAc2t0s", "posto": [-0.02, 0.07, 1.25, 1.25], "colori": [[1.0, 0.627, 0.847], [1.0, 0.184, 0.69], [0.416, 0.114, 1.0]]},
+      "Juli": {"f": "juli", "nome": "Juli", "num": "7/7", "yt": "mxu5Blh7VgDq7h2NB_nh657n6nX3GdqgX9GjvZCj0K_vu8ZE3uAXjEEnDeQ85ogdx9SL_1Lv", "posto": [-0.06, -0.05, 1.75, 1.75], "colori": [[0.541, 1.0, 0.918], [0.353, 0.608, 1.0], [0.69, 0.416, 1.0]]}
+    }
+  };
+  /* finché la sezione dei segreti non c'è, le ha solo Luca, già tutte ("perché sono il capo") */
+  const legMie = () => (window.DRPUOVA && DRPUOVA.leggendarie ? DRPUOVA.leggendarie() || {} : zero ? { 2027: Object.keys(LEG[2027]) } : {}),
+    legTutte = n => !!LEG[n] && Object.keys(LEG[n]).every(a => (legMie()[n] || []).includes(a)),
+    legFoto = (d, n) => `https://yt3.googleusercontent.com/${d.yt}=s${n}-c-k-c0x00ffffff-no-rj`;
+  const legMini = (a, n, pl) => {
+    const d = (LEG[n] || {})[a];
+    if (!d) return "";
+    const k = 0.9725,
+      u = 46.75,
+      [x, y, z] = d.posto,
+      p = pl ? "-p" : "",
+      rgb = c => "rgb(" + c.map(v => Math.round(v * 255)).join() + ")",
+      img = q => `<img alt="" loading="lazy" decoding="async" src="oro/leg/${d.f}-${q}${p}.webp">`;
+    return `<div class="lgm" style="--g1:${rgb(d.colori[0])};--g3:${rgb(d.colori[2])}" role="img" aria-label="${pl ? "Platinum" : "Leggendaria"}: ${esc(a)}">${img("dietro")}<div class="lgf"><div style="left:${(((x - z) * k + 1.0695) * u - 6.05).toFixed(2)}cqw;top:${((1.583 - (y + z - 0.053) * k) * u - 9.02).toFixed(2)}cqw;width:${(2 * z * k * u).toFixed(2)}cqw;height:${(2 * z * k * u).toFixed(2)}cqw"><img alt="" loading="lazy" referrerpolicy="no-referrer" style="--m:url(oro/leg/${d.f}-sagoma.webp)" src="${legFoto(d, 640)}"></div></div>${img("davanti")}</div>`;
+  };
+  let legP = null;
+  const legJs = () =>
+    (legP =
+      legP ||
+      new Promise((si, no) => {
+        window.DRPLEGP = {
+          D7: Object.assign({}, ...Object.values(LEG).map(o => Object.fromEntries(Object.entries(o).map(([a, d]) => [a, { ...d, taglio: [0, 0, 1, 1] }])))),
+          foto: d => legFoto(d, 1200),
+          mini: (a, pl) => legMini(a, Object.keys(LEG).find(n => LEG[n][a]), pl)
+        };
+        const s = document.createElement("script");
+        s.src = con("leggenda.js");
+        s.onload = () => (window.DRPLEGV ? si(window.DRPLEGV) : no(Error("leggenda.js")));
+        s.onerror = () => {
+          legP = null;
+          s.remove();
+          no(Error("leggenda.js"));
+        };
+        document.body.append(s);
+      }));
+  const legVisto = k => {
+    if (oroVis().includes(k)) return true;
+    localStorage.setItem("jerks-orov", JSON.stringify([...oroVis(), k].slice(-400)));
+    memo();
+    return false;
+  };
+  window.DRPLEGG = {
+    anni: () => Object.keys(LEG).map(Number),
+    artisti: n => Object.keys(LEG[n] || {}),
+    platinum: legTutte,
+    /* la carta ferma, larga quanto il suo contenitore: diventa Platinum da sola */ mini: (a, n, pl = legTutte(n)) => legMini(a, n, pl),
+    /* con r (il rettangolo del guscio) la carta arriva con la sua scena; senza, si apre e basta. Alla settima si trasforma, una volta sola */
+    esce: (a, n, r) => {
+      const t = legTutte(n),
+        nuova = !!r && t && !zero && !legVisto("pl:" + n);
+      return legJs()
+        .then(v => v.apri(a, { platino: t && !nuova, arrivo: !!r, trasforma: nuova, r, prove: zero }))
+        .catch(() => {});
+    },
+    platino: n =>
+      legJs()
+        .then(v => v.apri((legMie()[n] || Object.keys(LEG[n]))[0], { trasforma: true, prove: zero }))
+        .catch(() => {})
+  };
+  const drawLeg = () => {
+    const L = Object.entries(legMie())
+      .filter(([n]) => LEG[n])
+      .sort((a, b) => b[0] - a[0])
+      .flatMap(([n, A]) =>
+        Object.keys(LEG[n])
+          .filter(a => A.includes(a))
+          .map(a => [a, n])
+      );
+    $("gdl").innerHTML = L.map(([a, n]) => `<button type="button" data-leg="${esc(a)}" data-an="${n}" aria-label="Apri ${esc(a)}">${DRPLEGG.mini(a, n)}</button>`).join("");
+    $("gdlb").hidden = !L.length;
+    if (!L.length && $("gdp2").dataset.t === "le") gdTab("oro");
+  };
+  $("gdl").addEventListener("click", e => {
+    const b = e.target.closest("[data-leg]");
+    if (b) DRPLEGG.esce(b.dataset.leg, +b.dataset.an);
+  });
+  addEventListener("drp-uova", () => $("gdp2").classList.contains("on") && drawLeg());
   $("oro").addEventListener("click", e => {
     e.stopPropagation();
     /* mentre si apre un tocco non la chiude, va dritto alla carta */ if (!$("oro").classList.contains("fuo") && $("oro").dataset.ap) return zero ? oroSalta() : undefined;
@@ -5853,6 +5988,7 @@
       CUV[s] = verdetto(D, (CUV[setPiu(s, -7)] || {}).n || {}, artCu);
       localStorage.setItem("jerks-cuv", JSON.stringify(CUV));
       CUW = vintiDa(CUV, 1);
+      tieni();
       if ($("gdp2").classList.contains("on")) drawGold();
       if ($("tu").classList.contains("on")) {
         drawDr();
@@ -5871,6 +6007,7 @@
       GDV[s] = verdetto(D, (GDV[setPiu(s, -7)] || {}).n || {});
       localStorage.setItem("jerks-gdv", JSON.stringify(GDV));
       CRE.vinti = vintiDa(GDV);
+      tieni();
       if ($("gdp2").classList.contains("on")) drawGold();
       if ($("tu").classList.contains("on")) {
         drawDr();
@@ -5884,6 +6021,7 @@
       const k = L.map(x => x.a).join();
       if (k === DONI.map(c => c.a).join()) return;
       DONI = L.map(daDono);
+      tieni();
       if ($("gdp2").classList.contains("on")) drawGold();
       if ($("tu").classList.contains("on")) {
         drawOro();
