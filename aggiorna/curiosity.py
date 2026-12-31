@@ -1,9 +1,10 @@
 # Clip nuove per Curiosity (curiosity.json): artisti che DRP conosce, quando parlano di sé e non dei brani. Solo dai canali di chi ha fatto il video.
 # La lancia GitHub a ogni giro (.github/workflows/aggiorna.yml). Prova senza scrivere: python3 -B aggiorna/curiosity.py --prova
 # Nel dubbio NON aggiunge. Per togliere una clip e non farla rientrare: via la riga da curiosity.json e il suo id in aggiorna/salta.json.
-import concurrent.futures, datetime, io, json, re, sys
+import concurrent.futures, copy, datetime, io, json, re, sys
 
-from comune import ROMA, alza_versione, attacca, esclusi, esito, leggi, norm, scrivi
+from argomenti import scrivi_clip, segna
+from comune import ROMA, alza_versione, attacca, esclusi, esito, leggi, norm
 from titoli import FATTO_AI
 from youtube import apri, feed, incorporabile
 import ufficiale
@@ -112,6 +113,9 @@ def main():
     if ufficiale.attivo() and nuove:   # con l'accesso ufficiale si sa anche quanto durano e se si vedono in Italia
         try:
             N = ufficiale.video([x["id"] for x in nuove])
+            for x in nuove:
+                if x["id"] in N:
+                    x["sec"] = N[x["id"]]["sec"]
             nuove = [x for x in nuove if (n := N.get(x["id"])) and n["ok"] and not n["attesa"] and 12 <= n["sec"] <= 600]
         except ufficiale.SenzaDati as e:
             print("::warning::Curiosity: durate non lette, rimando al prossimo lancio:", e)
@@ -120,6 +124,7 @@ def main():
         nuove = [x for x in nuove if "largo" not in x]
     nuove.sort(key=lambda x: x["data"], reverse=True)
 
+    prima = copy.deepcopy(C)
     limite = f"{adesso.year - 4}{oggi[4:]}"
     resta = [x for x in C if x["data"] >= limite]
     if ufficiale.attivo() and adesso.hour in (4, 16):   # due volte al giorno, via i video che non ci sono più
@@ -129,14 +134,18 @@ def main():
             if len(persi) <= 5:
                 resta = [x for x in resta if x["id"] not in persi]
                 print("Non si vedono più:", sorted(persi))
+            for x in resta:   # la durata si rilegge ogni volta: i dati di YouTube non si tengono oltre 30 giorni
+                if N.get(x["id"], {}).get("sec"):
+                    x["sec"] = N[x["id"]]["sec"]
         except ufficiale.SenzaDati as e:
             print("::warning::Curiosity: controllo rimandato:", e)
+    segna(nuove)
     dopo = (nuove + resta)[:MASSIMO]
-    if dopo == C:
+    if dopo == prima:
         return print("Curiosity: niente di nuovo")
     if "--prova" in sys.argv:
         return print(f"PROVA: {len(nuove)} nuove, {len(dopo)} in tutto, niente scritto")
-    scrivi("curiosity.json", "[\n" + ",\n".join(json.dumps(x, ensure_ascii=False) for x in dopo) + "\n]\n")
+    scrivi_clip(dopo)
     esito(f"Curiosity: {', '.join(x['artista'] for x in nuove)[:120] or 'tolte clip vecchie'} (v{alza_versione()})")
 
 
