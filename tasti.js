@@ -219,7 +219,8 @@ void main(){
     return t;
   };
   const accendi = () => {
-    sup = D.createElement("canvas");
+    const nuova = !sup;
+    sup = sup || D.createElement("canvas");
     gl = sup.getContext("webgl2", { alpha: true, antialias: false, premultipliedAlpha: true, preserveDrawingBuffer: false });
     if (!gl) throw Error("senza webgl2");
     gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
@@ -230,8 +231,11 @@ void main(){
     const v = D.createElement("canvas");
     v.width = v.height = 1;
     vuota = trama(v);
-    /* se il telefono si riprende la scheda grafica, tornano i tasti disegnati */
-    sup.addEventListener("webglcontextlost", () => spegni());
+    /* se il telefono si riprende la scheda grafica tornano i tasti disegnati; se la ridà, torna la vernice */
+    if (nuova) {
+      sup.addEventListener("webglcontextlost", e => (e.preventDefault(), spegni()));
+      sup.addEventListener("webglcontextrestored", nasci);
+    }
   };
   let L = [],
     gira = 0,
@@ -239,7 +243,8 @@ void main(){
   const spegni = () => {
     L.forEach(b => (b.a.classList.remove("vivo"), b.tela.remove(), (b.io = null)));
     L = [];
-    gl = null;
+    occhio.disconnect();
+    gl = pO = null;
     cancelAnimationFrame(gira);
     gira = 0;
   };
