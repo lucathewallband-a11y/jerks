@@ -848,3 +848,177 @@ body:not(.fusi) #gdtab [data-t="fu"] {
     transition: none !important;
   }
 }
+
+/* ---- "Le carte da prendere" in Home: in mezzo la carta accesa, le altre girate ai lati ---- */
+.cadp {
+  --lk: 255, 196, 96;
+  position: relative;
+  min-height: 560px; /* il posto c'è già prima che arrivino le carte: la Home non salta */
+  margin-block: var(--sez);
+}
+.cadp[hidden] {
+  display: none;
+}
+.cadp[data-k="trap"] {
+  --lk: 200, 214, 232;
+}
+.cadp[data-k="punk"] {
+  --lk: 255, 72, 160;
+}
+.cadp[data-k="lava"] {
+  --lk: 70, 180, 255;
+}
+.cadp .rowh {
+  margin-top: 0;
+}
+.cadp[data-k="cur"] {
+  --lk: 255, 205, 40;
+}
+.cadp[data-k="leg"] {
+  --lk: 255, 232, 176;
+}
+.cadq {
+  display: flex;
+  gap: 8px;
+  margin-inline: calc(var(--lato) * -1);
+  padding-inline: var(--lato);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.cadq::-webkit-scrollbar {
+  display: none;
+}
+.cadq button {
+  flex: none;
+}
+/* Leggendarie: il conto alla rovescia per la mezzanotte */
+.cadl {
+  margin-top: 18px;
+  text-align: center;
+}
+.cadl[hidden] {
+  display: none;
+}
+.cadl b {
+  display: block;
+  font-size: 17px;
+  font-weight: 800;
+}
+.cadl time {
+  display: block;
+  font-size: clamp(46px, 15vw, 76px);
+  font-weight: 900;
+  font-stretch: 75%;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+  line-height: 1;
+  background: linear-gradient(177deg, #fff 18%, #f8e6b4 48%, #dca744 78%, #fff0c4);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.cadl small {
+  display: block;
+  margin-top: 2px;
+  color: #dcdfe5;
+  font-size: 16px;
+}
+.cadq button {
+  min-height: 44px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 22px;
+  background: linear-gradient(180deg, #3a3d44, #1a1b1f);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25);
+  color: #fff;
+  font: inherit;
+  font-weight: 750;
+}
+.cadq button[aria-pressed="true"] {
+  background: linear-gradient(180deg, #fff, #cfd4dc);
+  color: #0b0b0d;
+}
+.cadw {
+  position: relative;
+  margin-inline: calc(var(--lato) * -1);
+}
+/* la luce della carta che sta in mezzo, del suo materiale */
+.cadw::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(46% 50% at 50% 48%, rgba(var(--lk), 0.6), transparent 72%);
+}
+.cadr {
+  --l: clamp(190px, 58vw, 250px);
+  position: relative;
+  display: flex;
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: 26px calc(50% - var(--l) / 2) 30px;
+  perspective: 1100px;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+  overscroll-behavior-x: contain;
+}
+.cadr::-webkit-scrollbar {
+  display: none;
+}
+.cadr > button {
+  position: relative;
+  flex: 0 0 var(--l);
+  margin-inline: -9px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  scroll-snap-align: center;
+  cursor: pointer;
+}
+.cadr > button::after {
+  content: "";
+  position: absolute;
+  inset: 2% 2% 1%;
+  border-radius: 7%;
+  background: #08090b;
+  opacity: var(--bu2, 0);
+  pointer-events: none;
+}
+.cadr > button:focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: 4px;
+  border-radius: 16px;
+}
+/* il riflesso solo su quella in mezzo, e solo se la sezione si vede */
+.cadr > button:not(.su) .dc :is(.h, .l),
+.cadp:not(.vivo) .dc :is(.h, .l) {
+  display: none;
+}
+.vivo .su > * {
+  animation: ctsu 5s ease-in-out infinite;
+}
+@keyframes ctsu {
+  50% {
+    transform: translateY(-7px);
+  }
+}
+.cadd {
+  text-align: center;
+}
+.cadd b {
+  display: block;
+  font-size: 24px;
+  font-weight: 850;
+  line-height: 1.1;
+}
+.cadd span {
+  display: block;
+  margin: 4px 0 12px;
+  color: #dcdfe5;
+  font-size: 16px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .cadp * {
+    animation: none !important;
+  }
+}

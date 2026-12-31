@@ -360,14 +360,15 @@
     if (daDove && daDove.isConnected) daDove.focus({ preventScroll: true });
     daDove = null;
   };
-  const manca = p => {
+  /* K = il capitolo della carta: quello aperto, o quello che dice la fila in Home */
+  const manca = (p, K = C) => {
     if (!p) return;
     clearTimeout(timer);
     daDove = document.activeElement;
-    const cu = C[0] === "cu",
+    const cu = K[0] === "cu",
       n = D.soglia(p.a);
-    X.className = "alx k-" + C[2];
-    X.innerHTML = `<div class="afo"><div class="aca">${D.coperta(C[2], p.a)}</div><div class="ate"><h2 id="alxn">${p.s ? "Venerdì si scopre" : "Ti manca " + esc(p.a)}</h2><p>${
+    X.className = "alx k-" + K[2];
+    X.innerHTML = `<div class="afo"><div class="aca">${D.coperta(K[2], p.a)}</div><div class="ate"><h2 id="alxn">${p.s ? "Venerdì si scopre" : "Ti manca " + esc(p.a)}</h2><p>${
       p.s
         ? `Su ${esc(p.a)} hai già puntato. Se siete almeno ${n} a crederci, la carta viene qui.`
         : cu
@@ -467,5 +468,18 @@
     chiudi();
     document.querySelectorAll(".avola").forEach(e => location.hash !== "#gold" && e.remove());
   });
-  window.DRPALB = { apri, rifa, arriva };
+  window.DRPALB = {
+    apri,
+    rifa,
+    arriva,
+    /* dalla fila in Home */
+    manca: (t, a) => {
+      const K = D.capitoli().find(c => c[0] === t);
+      if (K)
+        manca(
+          D.posti(t).find(p => p.a === a),
+          K,
+        );
+    },
+  };
 })();
