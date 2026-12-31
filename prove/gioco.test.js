@@ -93,3 +93,15 @@ test("partite intere", () => {
     A.ok(JSON.stringify(L[0].P).length < 6000, "partita troppo grande per l'account");
   }
 });
+test("un artista escluso esce anche dalla partita salvata", () => {
+  const P = G.nuova("droppino", tutte, 5),
+    via = P.mazzo[0][0].split("|")[1],
+    fuori = id => id.split("|").slice(1).includes(via),
+    n = P.mazzo.length;
+  P.pr = { carte: [P.mazzo[0][0]], gad: [] };
+  P.gio = { [P.mazzo[0][0]]: 2 };
+  G.cambia(P, tutte, fuori);
+  A.equal(P.mazzo.length, n);
+  A.ok(!JSON.stringify(P).includes("|" + via + '"'));
+  A.equal(new Set(P.mazzo.map(c => c[0])).size, n);
+});

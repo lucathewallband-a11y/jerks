@@ -315,6 +315,25 @@
     P.s = R.s;
     return P;
   };
+  /* Un artista esce da DRP mentre hai una partita aperta: al posto della sua carta ne arriva una dello stesso materiale e della stessa forza, e la partita va avanti */
+  const cambia = (P, tutte, fuori) => {
+    const ho = new Set([...P.mazzo.map(c => c[0]), ...((P.pr && P.pr.carte) || [])]),
+      nuove = {},
+      al = id => {
+        if (id === SIL || !fuori(id)) return id;
+        if (nuove[id]) return nuove[id];
+        const k = id.split("|")[0],
+          m = mossa(id),
+          libere = tutte.filter(x => !ho.has(x) && !fuori(x)),
+          va = [x => x.split("|")[0] === k && mossa(x).n === m.n && mossa(x).c === m.c, x => x.split("|")[0] === k, () => true].map(f => libere.find(f)).find(Boolean) || SIL;
+        ho.add(va);
+        return (nuove[id] = va);
+      };
+    P.mazzo.forEach(c => (c[0] = al(c[0])));
+    if (P.pr && P.pr.carte) P.pr.carte = P.pr.carte.map(al);
+    if (P.gio) P.gio = Object.fromEntries(Object.entries(P.gio).filter(([id]) => !fuori(id)));
+    return P;
+  };
   const aperti = P => (P.qui ? (P.qui[0] === PIANI - 1 ? "boss" : P.mappa[P.qui[0]][P.qui[1]].v.map(c => [P.qui[0] + 1, c])) : P.mappa[0].map((q, c) => q && [0, c]).filter(Boolean));
   const chiC = (P, tipo) => {
     if (tipo === "boss") return ["silenzio"];
@@ -564,7 +583,7 @@
     if (g === "felpa") (P.max += 10), (P.vita += 10);
   };
   window.DRPGR = {
-    MOSSE, CHI, GADGET, NEMICI, PIANI, SIL, caso, tra, uno, mesci, mossa, testo, PAROLE, termini, nuova, aperti, chiC, lotta, gioca, passa, piano, colpo, costo, vivi, vinta, offri, gadget, metti, fascia,
+    MOSSE, CHI, GADGET, NEMICI, PIANI, SIL, caso, tra, uno, mesci, mossa, testo, PAROLE, termini, nuova, cambia, aperti, chiC, lotta, gioca, passa, piano, colpo, costo, vivi, vinta, offri, gadget, metti, fascia,
     gocce: f => {
       GOCCE = f;
       memo.clear();

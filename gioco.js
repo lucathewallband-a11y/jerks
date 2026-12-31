@@ -794,7 +794,8 @@ void main(){
     if (!c) return guida();
     const m = G.mossa(c.id, c.su),
       no = G.costo(B, c) > B.batt;
-    dici(`<b>${esc(D.nome(c.id))}.</b> ${G.testo(vera(m))}${m.k === "sil" ? "" : no ? " <em>Non hai abbastanza battiti.</em>" : S.tu ? "" : m.mira && G.vivi(B).length > 1 ? " <em>Ora tocca chi vuoi colpire.</em>" : m.mira ? " <em>Ora tocca il nemico.</em>" : " <em>Toccala ancora per usarla.</em>"}`);
+    const T = { k: "La Colata toglie vita a ogni turno.", h: "Con l'Hype ogni colpo fa più danni.", w: "Chi è Stonato colpisce più piano.", v: "Chi è Scoperto subisce più danni." }[G.termini(m).find(k => "khwv".includes(k))] || "";
+    dici(`<b>${esc(D.nome(c.id))}.</b> ${G.testo(vera(m))} ${T}${m.k === "sil" ? "" : no ? " <em>Non hai abbastanza battiti.</em>" : S.tu ? "" : m.mira && G.vivi(B).length > 1 ? " <em>Ora tocca chi vuoi colpire.</em>" : m.mira ? " <em>Ora tocca il nemico.</em>" : " <em>Toccala ancora per usarla.</em>"}`);
     if (!no) anteprima(m);
   };
   /* quanto toglieresti, già scritto sulla barra prima di giocare */
@@ -1342,6 +1343,7 @@ void main(){
       S = D.leggi();
       /* una partita di un'altra versione delle regole non si riprende */
       if (S.p && S.p.v !== 1) S.p = null;
+      if (S.p) G.cambia(S.p, tutte, D.fuori);
       titolo();
       scalda();
     },
