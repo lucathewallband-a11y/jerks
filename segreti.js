@@ -16,7 +16,7 @@ window.DRPSEG = (() => {
     },
     /* la Leggendaria piccola: la disegna DRPLEGG; finché non c'è, coperta con la goccia e il nome */
     GO = '<svg viewBox="4 1 16 22" aria-hidden="true"><path d="M12 1.8c3.6 4.6 7.4 8.6 7.4 13a7.4 7.4 0 0 1-14.8 0c0-4.4 3.8-8.4 7.4-13z"/></svg>',
-    mini = (a, y = U.anno()) => (window.DRPLEGG ? window.DRPLEGG.mini(a, y) : `<i class="uvm">${GO}<b>${a}</b></i>`),
+    mini = (a, y = U.anno(), pt) => (window.DRPLEGG ? window.DRPLEGG.mini(a, y, pt) : `<i class="uvm">${GO}<b>${a}</b></i>`),
     vibra = v => navigator.vibrate && navigator.vibrate(v),
     clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)),
     attesa = ms => new Promise(f => setTimeout(f, ms)),
@@ -200,10 +200,14 @@ void main(){
       carta = U.carta(k),
       o = el(
         "",
-        `<div class="uvw">${img("ap-" + k, "ap")}${img("ch-" + k, "ch")}${img("tappo", "tp")}</div><canvas aria-hidden="true"></canvas><div class="uvt1" role="status">${s.n ? `<b>${s.n}</b>` : ""}<span role="img" aria-label="${n} trovati su ${tot}">${U.ID.map((_, i) => `<i${i < n ? ' class="si"' : ""}></i>`).join("")}</span><button type="button" class="hbtn">${n === tot ? "Platinum ›" : "Guardali ›"}</button></div>${carta ? `<div class="uvca">${mini(carta)}</div>` : ""}`
+        `<div class="uvw">${img("ap-" + k, "ap")}${img("ch-" + k, "ch")}${img("tappo", "tp")}</div><canvas aria-hidden="true"></canvas><div class="uvt1" role="status">${s.n ? `<b>${s.n}</b>` : ""}<span role="img" aria-label="${n} trovati su ${tot}">${U.ID.map((_, i) => `<i${i < n ? ' class="si"' : ""}></i>`).join("")}</span><button type="button" class="hbtn">${n === tot ? "Platinum ›" : "Guardali ›"}</button></div>${carta ? `<div class="uvca">${/* alla settima diventa Platinum in scena, non prima */ mini(carta, U.anno(), n === tot ? false : undefined)}</div>` : ""}`
       ),
       cv = o.querySelector("canvas"),
       /* la vernice sta dietro al guscio aperto */ w = o.querySelector(".uvw");
+    const pronto = () => {
+      if (carta) o.querySelector(".uvca").innerHTML = mini(carta);
+      o.classList.add("f3");
+    };
     o.id = "uvo";
     o.prepend(cv);
     aperto = o;
@@ -239,7 +243,7 @@ void main(){
       o.classList.add("f2");
       setTimeout(() => {
         const r = w.getBoundingClientRect();
-        if (carta && window.DRPLEGG && aperto === o) window.DRPLEGG.esce(carta, U.anno(), r).then(() => o.classList.add("f3"), () => o.classList.add("f3"));
+        if (carta && window.DRPLEGG && aperto === o) window.DRPLEGG.esce(carta, U.anno(), r).then(pronto, pronto);
         else o.classList.add("f3");
       }, 1450);
       vernice({ tela: cv, c1: s.c, c2: s.c2, x: r.left + r.width / 2, y: r.top + r.height * 0.6, largo: 0.62 });

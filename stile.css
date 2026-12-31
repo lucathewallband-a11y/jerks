@@ -11401,7 +11401,7 @@ html.lgsu body {
 #leg {
   position: fixed;
   inset: 0;
-  z-index: 70;
+  z-index: 95; /* sopra al guscio del segreto (94) */
   background: #070709;
   animation: ofi 0.3s both;
   user-select: none;

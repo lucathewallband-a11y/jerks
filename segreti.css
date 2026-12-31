@@ -158,7 +158,7 @@
   align-items: center;
   justify-content: center;
   width: 100%;
-  aspect-ratio: 5/7;
+  aspect-ratio: 800/1184;
   border-radius: 10px;
   overflow: hidden;
   font-style: normal;
@@ -544,5 +544,9 @@ html.uvk body {
   #uvo *,
   .uvb {
     animation: none !important;
+  }
+  /* senza salto il pezzo di guscio resterebbe lì sopra */
+  #uvo.f2 .tp {
+    visibility: hidden;
   }
 }
