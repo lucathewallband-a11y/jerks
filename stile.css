@@ -676,26 +676,33 @@ footer a {
 .shop .rowh h2 {
   margin: 0;
 }
-#reg .rowh {
+#reg .rowh,
+#prod .rowh {
   margin-top: 0;
 }
-#reg .rowh h2 {
+#reg .rowh h2,
+#prod .rowh h2 {
   margin: 0;
 }
-#reg {
+#reg,
+#prod {
   margin-top: 30px;
 }
-#reg .rf {
+#reg .rf,
+#prod .rf {
   flex-basis: min(34%, 150px);
   border-width: 4px;
 }
-#reg .rf b {
+#reg .rf b,
+#prod .rf b {
   font-size: 17px;
 }
-#reg .rf small {
+#reg .rf small,
+#prod .rf small {
   font-size: 11px;
 }
-#reg .rf i {
+#reg .rf i,
+#prod .rf i {
   font-size: 22px;
   min-width: 34px;
   padding: 5px 9px 6px;
@@ -1664,7 +1671,8 @@ footer a {
   color: var(--mut);
   font-size: 15px;
 }
-#rgp .mvtop {
+#rgp .mvtop,
+#pdp .mvtop {
   background: var(--bg);
 }
 
