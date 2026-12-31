@@ -5950,7 +5950,14 @@
       if (!/=s(640|720)-/.test(m.src)) return;
       const g = new Image();
       g.referrerPolicy = "no-referrer";
-      g.onload = () => (m.src = g.src);
+      g.onload = () => {
+        m.src = g.src;
+        /* la patina (Luca, 31 dic 2026: "sembra vecchio lui", "dammi una patina, come se fosse un filtro"): la stessa foto sfocata sopra, solo dove schiarisce. Le pieghe scure si ammorbidiscono, i lineamenti restano quelli */
+        const p = m.cloneNode();
+        p.className = "pt";
+        p.removeAttribute("onerror");
+        m.after(p);
+      };
       g.src = m.src.replace(/=s\d+-/, "=s1600-");
     });
   }
