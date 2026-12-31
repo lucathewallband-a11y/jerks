@@ -1,0 +1,148 @@
+/* Banner di buon anno, vedi auguri.js */
+.topad:has(.ngy) {
+  margin: calc(var(--testa) * -1) calc((100vw - var(--barra) - 100%) / -2) 26px;
+}
+.ngy {
+  --h: clamp(430px, 116vw, 560px);
+  position: relative;
+  height: var(--h);
+  overflow: hidden;
+  isolation: isolate;
+  color: #fff;
+  background:
+    radial-gradient(62% 54% at 30% 56%, rgba(26, 200, 110, 0.5), transparent),
+    radial-gradient(52% 48% at 80% 50%, rgba(255, 170, 50, 0.34), transparent),
+    linear-gradient(#050908, #07120e 60%, #0c0d10);
+  -webkit-mask-image: linear-gradient(#000 95%, transparent);
+  mask-image: linear-gradient(#000 95%, transparent);
+}
+.ngb i {
+  position: absolute;
+  width: var(--d);
+  height: var(--d);
+  left: calc(var(--x) - var(--d) / 2);
+  top: calc(var(--y) - var(--d) / 2);
+  animation: botto 5.5s cubic-bezier(0.1, 0.72, 0.25, 1) var(--t) infinite both;
+}
+.ngb img {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.b0 { --x: 13%; --y: 27%; --d: 260px; --t: -1.2s; }
+.b1 { --x: 84%; --y: 22%; --d: 250px; --t: -2.6s; }
+.b2 { --x: 34%; --y: 17%; --d: 180px; --t: -4s; }
+.b3 { --x: 4%; --y: 52%; --d: 190px; --t: -0.2s; }
+.b4 { --x: 99%; --y: 48%; --d: 230px; --t: -3.4s; }
+@keyframes botto {
+  0% { transform: scale(0.08); opacity: 0; }
+  5% { opacity: 1; }
+  45% { transform: scale(1); opacity: 1; }
+  85%, 100% { transform: scale(1.06) translateY(14px); opacity: 0; }
+}
+.fuori .ngb i {
+  animation-play-state: paused;
+}
+.ngs {
+  position: absolute;
+  left: 50%;
+  bottom: 40px;
+  width: clamp(400px, 100%, 580px);
+  aspect-ratio: 1440/1180;
+  translate: -50% 0;
+  opacity: 0;
+  transition: opacity 0.5s;
+}
+.ngs.si {
+  opacity: 1;
+}
+.ngt {
+  position: absolute;
+  inset: auto 0 0;
+  padding: 90px 12px 34px;
+  text-align: center;
+  background: linear-gradient(transparent, rgba(9, 14, 13, 0.72) 42%, #0c0f10 88%);
+}
+.ngt b {
+  display: block;
+  font-weight: 900;
+  font-stretch: 75%;
+  font-size: min(20.6vw, 132px);
+  line-height: 0.86;
+  letter-spacing: -0.02em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.ngt em {
+  font-style: normal;
+  color: #21e27c;
+}
+.ngt span {
+  display: block;
+  margin-top: 10px;
+  font-size: clamp(18px, 4.9vw, 26px);
+  font-weight: 750;
+  line-height: 1.2;
+}
+@media (min-width: 581px) {
+  .ngs {
+    /* la pelliccia di ANNA nella foto finisce tagliata dritta: qui si scioglie */
+    -webkit-mask-image: linear-gradient(90deg, transparent, #000 10%);
+    mask-image: linear-gradient(90deg, transparent, #000 10%);
+  }
+}
+@media (max-height: 500px) {
+  .ngy {
+    --h: 450px;
+  }
+  .ngs {
+    width: 420px;
+    bottom: 84px;
+  }
+  .ngt {
+    padding-bottom: 66px;
+  }
+  .ngt b {
+    font-size: 84px;
+  }
+}
+@media (min-width: 1000px) and (min-height: 560px) {
+  .ngy {
+    --h: clamp(500px, 78vh, 820px);
+  }
+  .ngs {
+    left: auto;
+    right: 3%;
+    bottom: 0;
+    width: auto;
+    height: calc(100% - 40px);
+    translate: none;
+  }
+  .ngt {
+    inset: auto auto 0 0;
+    width: 60%;
+    padding: 0 0 84px var(--al);
+    text-align: left;
+    background: none;
+  }
+  .ngt b {
+    font-size: min(16.4vw, 31vh, 300px);
+  }
+  .ngt em {
+    display: block;
+  }
+  .ngt span {
+    margin-top: 16px;
+    font-size: 30px;
+  }
+  .b0 { --x: 12%; --y: 34%; --d: 400px; }
+  .b1 { --x: 94%; --y: 26%; --d: 420px; }
+  .b2 { --x: 34%; --y: 24%; --d: 300px; }
+  .b3 { --x: 46%; --y: 50%; --d: 320px; }
+  .b4 { --x: 62%; --y: 18%; --d: 340px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ngb i {
+    animation: none;
+  }
+}

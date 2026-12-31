@@ -778,6 +778,8 @@
     true
   );
   const adTop = () => {
+    /* buon anno: solo fino al 1° gennaio 2027 compreso (auguri.js) */
+    if (window.auguri && auguri.ora(ritirato)) return auguri.html();
     const b = inPosto("top")[0],
       d = b ? null : demo();
     return b
@@ -957,6 +959,7 @@
   const start = () => {
     $("spc").href = CONTATTO;
     $("topad").innerHTML = adTop();
+    if (window.auguri) auguri.monta($("topad"));
     aura("haura", (document.querySelector("#topad .dma[data-id]") || { dataset: {} }).dataset.id);
     top50();
     {
