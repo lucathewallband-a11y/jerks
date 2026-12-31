@@ -2483,6 +2483,12 @@ body.zapping .wrap svg * {
 .ina .gn-f path {
   animation-delay: -2.1s;
 }
+/* fuori schermo gli occhi e "Chiudi app" stanno fermi */
+.masc:not(.vivi) *,
+.chiudi:not(.vivi)::before,
+.chiudi:not(.vivi) * {
+  animation-play-state: paused !important;
+}
 @keyframes gnb {
   0%,
   30%,

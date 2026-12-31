@@ -481,7 +481,7 @@ void main(){
         lenti = 0;
         nitido *= 0.8;
         rifai();
-      }
+      } else if (lenti > 45 && dt > 90 && ora > 15e3) return quieto();
     } else if (lenti) lenti--;
     prima = ora;
     const vel = Math.max(-60, Math.min(60, scrollY - sy));
@@ -492,9 +492,25 @@ void main(){
     fondo(t);
     L.forEach(b => b.si && b.pronto && (b.tipo < 4 || (b.i + pg) % 2) && disegna(b, t)); // i contorni a turno, sono tanti
   };
+  /* nitidezza già al minimo e ancora meno di undici fotogrammi al secondo: su quel telefono la vernice resta, ma ferma, così l'app scorre */
+  let stanco = false;
+  const quieto = () => {
+    stanco = true;
+    cancelAnimationFrame(gira);
+    gira = 0;
+    let f = 0;
+    addEventListener("scroll", () => (clearTimeout(f), (f = setTimeout(avanti, 200))), { passive: true });
+    avanti();
+  };
   const avanti = () => {
     if (!gl) return;
-    if (fermo.matches) {
+    if (stanco) {
+      /* le carte si disegnano da sole quando arrivano in vista; il fondo quando ti fermi */
+      if (zitto()) return;
+      pg = 0;
+      col = scelto().slice();
+      fondo(3);
+    } else if (fermo.matches) {
       pg = 0;
       col = scelto().slice();
       fondo(3);
@@ -652,5 +668,5 @@ void main(){
     cerca();
     avanti();
   });
-  window.DRPQ = { L: () => L, nitido: v => (v && ((nitido = v), rifai()), nitido) };
+  window.DRPQ = { quieto, L: () => L, nitido: v => (v && ((nitido = v), rifai()), nitido) };
 })();
