@@ -22,13 +22,12 @@
     });
   const tenace = (u, n = 0) => prendi(u).catch(e => (n > 3 ? Promise.reject(e) : new Promise(k => setTimeout(k, 900 * 2 ** n)).then(() => tenace(u, n + 1))));
 
-  /* le tre zone da toccare, in percentuale della scena, dal più lontano al più vicino; g = dove sta la goccia col play */
+  /* le tre zone da toccare, in percentuale della scena, dal più lontano al più vicino. Sotto ai volti ognuno ha il suo tasto di vernice (.dropar, tasti.js) */
   const ZONE = {
-    Olly: ["30% 60%, 30% 34%, 41% 28%, 43% 6%, 60% 6%, 61% 28%, 74% 34%, 74% 60%", [51.5, 45.5]],
-    ANNA: ["0 100%, 0 72%, 5% 66%, 6% 42%, 14% 32%, 28% 31%, 38% 38%, 46% 54%, 46% 72%, 50% 100%", [10.5, 62]],
-    "22simba": ["46% 100%, 47% 58%, 60% 54%, 60% 42%, 63% 32%, 78% 31%, 84% 40%, 84% 60%, 97% 74%, 100% 100%", [88.5, 66]]
+    Olly: "30% 60%, 30% 34%, 41% 28%, 43% 6%, 60% 6%, 61% 28%, 74% 34%, 74% 60%",
+    ANNA: "0 100%, 0 72%, 5% 66%, 6% 42%, 14% 32%, 28% 31%, 38% 38%, 46% 54%, 46% 72%, 50% 100%",
+    "22simba": "46% 100%, 47% 58%, 60% 54%, 60% 42%, 63% 32%, 78% 31%, 84% 40%, 84% 60%, 97% 74%, 100% 100%"
   };
-  const GOCCIA = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 .8c3.900 4.900 7.900 9.200 7.900 13.900a7.900 7.900 0 0 1-15.800 0C4.100 10 8.100 5.700 12 .8z"/><path d="M9.800 11.200v7l5.600-3.500z"/></svg>';
 
   /* un artista nella luce della scena: ritaglio, toni, bordo verde e oro */
   const uno = (a, foto, sag, k) => {
@@ -75,25 +74,26 @@
     t.classList.add("si");
   };
 
-  /* la scritta è vernice che cola (Luca: "facciamo colare qualcosa"). L'immagine è fissa, si muovono solo le gocce che si staccano dalle punte: [x, y] in percentuale */
+  /* la scritta è vernice che cola, ma poco, col contorno nero dentro alle lettere (Luca: "facciamo colare qualcosa", poi "un po' meno"). L'immagine è fissa, si muovono solo le gocce che si staccano dalle punte: [x, y] in percentuale */
   const parola = (f, l, h, P) =>
-    `<span class="ng-${f === "buon" ? "b" : "n"}" style="--l:${l};--a:${l}/${h}"><img src="anno/${f}.webp?v=1" alt="" width="${l}" height="${h}">${P.map(([x, y], i) => `<i${(f === "buon" ? x > 30 : x < 80) ? ' class="m"' : ""} style="left:${x}%;top:${y}%;--t:${-(i * 1.7 + (f === "buon" ? 0 : 0.9))}s"></i>`).join("")}</span>`;
+    `<span class="ng-${f === "buon" ? "b" : "n"}" style="--l:${l};--a:${l}/${h}"><img src="anno/${f}.webp?v=2" alt="" width="${l}" height="${h}">${P.map(([x, y], i) => `<i style="left:${x}%;top:${y}%;--t:${-(i * 1.7 + (f === "buon" ? 0 : 0.9))}s"></i>`).join("")}</span>`;
 
   window.auguri = {
     ora: via => Date.now() < FINE && !CHI.some(a => via(a.n)),
     html: () =>
-      `<div class="ngy" role="group" aria-label="Buon 2027 a tutti quanti da DRP"><div class="ngb" aria-hidden="true">${["verde", "oro", "bianco", "oro", "verde"].map((c, i) => `<i class="b${i}"><img src="anno/${c}.webp?v=1" alt="" decoding="async"></i>`).join("")}</div><div class="ngs">${CHI.map(() => '<canvas aria-hidden="true"></canvas>').join("")}${CHI.map(a => `<button type="button" data-a="${a.n}" aria-label="Apri il DROP di ${a.n}" style="clip-path:polygon(${ZONE[a.n][0]})"></button>`).join("")}${CHI.map(a => `<i aria-hidden="true" style="left:${ZONE[a.n][1][0]}%;top:${ZONE[a.n][1][1]}%">${GOCCIA}</i>`).join("")}</div><div class="ngt" aria-hidden="true"><b>${parola("buon", 1419, 604, [[7.7, 92.7], [39.7, 83.1], [78.1, 81.8]])}${parola("2027", 1163, 627, [[19.0, 80.7], [56.7, 78.5], [83.5, 92.8]])}</b><span>A tutti quanti, da DRP</span></div></div>`,
+      `<div class="ngy" role="group" aria-label="Buon 2027 a tutti quanti da DRP"><div class="ngb" aria-hidden="true">${["verde", "oro", "bianco", "oro", "verde"].map((c, i) => `<i class="b${i}"><img src="anno/${c}.webp?v=1" alt="" decoding="async"></i>`).join("")}</div><div class="ngs">${CHI.map(() => '<canvas aria-hidden="true"></canvas>').join("")}${CHI.map(a => `<button type="button" tabindex="-1" aria-hidden="true" data-a="${a.n}" style="clip-path:polygon(${ZONE[a.n]})"></button>`).join("")}</div><div class="ngp">${[1, 0, 2].map(i => `<button type="button" class="dropar" data-a="${CHI[i].n}" data-z="${i}" aria-label="Apri il DROP di ${CHI[i].n}"><span class="orb"></span><b>${CHI[i].n}</b></button>`).join("")}</div><div class="ngt" aria-hidden="true"><b>${parola("buon", 1419, 521, [[7.7, 92.9]])}${parola("2027", 1163, 532, [[83.5, 92.9]])}</b><span>A tutti quanti, da DRP</span></div></div>`,
     monta: (q, apri) => {
       const n = q.querySelector(".ngy");
       if (!n) return;
       n.addEventListener("click", e => {
         const b = e.target.closest("[data-a]");
         if (!b) return;
-        const r = b.getBoundingClientRect(),
-          [x, y] = ZONE[b.dataset.a][1];
-        /* da tastiera non c'è un punto: si parte dalla goccia */
-        e.detail ? apri(b.dataset.a, e.clientX, e.clientY) : apri(b.dataset.a, r.left + (r.width * x) / 100, r.top + (r.height * y) / 100);
+        /* la vernice scoppia dal dito; da tastiera, dal tasto */
+        const t = n.querySelector(`.dropar[data-a="${b.dataset.a}"]`),
+          r = t.getBoundingClientRect();
+        e.detail ? apri(b.dataset.a, e.clientX, e.clientY) : apri(b.dataset.a, r.left + r.width / 2, r.top + r.height / 2);
       });
+      if (window.DRPT) n.querySelectorAll(".dropar").forEach(DRPT.aggiungi); // sennò li trova tasti.js quando arriva
       scena(n.querySelector(".ngs")).catch(e => console.warn("auguri", e));
       /* i botti si fermano quando il banner non si vede */
       if ("IntersectionObserver" in window) new IntersectionObserver(v => n.classList.toggle("fuori", !v[v.length - 1].isIntersecting)).observe(n);

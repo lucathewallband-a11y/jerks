@@ -6396,7 +6396,9 @@
     o.hidden = true;
     o.innerHTML = "";
     /* la carta appena aperta va a mettersi nel suo posto, nell'album */
-    if (ret && oroL[oroI] && /^#(gold|diary)/.test(location.hash)) {
+    const alb = o.dataset.alb;
+    delete o.dataset.alb;
+    if (ret && oroL[oroI] && (alb || /^#(gold|diary)/.test(location.hash))) {
       const c = oroL[oroI],
         t = c.cu ? "cu" : (CAPITOLI.find(x => x[2] === kC(c)) || ["oro"])[0];
       o.dataset.ap = "";
@@ -7221,6 +7223,75 @@
       });
     }
   };
+  /* La carta in regalo per il 2027 (regalo.js, lo accende account.js a chi ha il biglietto). Mai sopra a un video, a una finestra o a un'altra scena: aspetta che la Home sia libera */
+  {
+    let pronto = null,
+      parte = 0;
+    const carica = () =>
+        (pronto ||= new Promise((si, no) => {
+          const l = document.createElement("link"),
+            s = document.createElement("script");
+          l.rel = "stylesheet";
+          l.href = con("regalo.css");
+          s.src = con("regalo.js");
+          l.onload = () => document.body.append(s);
+          s.onload = si;
+          l.onerror = s.onerror = () => ((pronto = null), no(Error("regalo.js")));
+          document.head.append(l);
+        })),
+      libero = () =>
+        V.length &&
+        !document.hidden &&
+        /^(#home|#diary)?$/.test(location.hash) &&
+        !document.querySelector("#zap.on,.modal.on,.sheet:not([hidden]),#oro:not([hidden]),#fus:not([hidden]),#cuv:not([hidden]),#in,#gcs,#bv,#uvo,#leg,#drp"),
+      apri = (scegli, prova) =>
+        Promise.all([carica(), oroP]).then(() => {
+          if (!prova && !libero()) return zapOro.regalo.apri(scegli);
+          const mie = new Set(prova ? [] : mieOro().map(oroK));
+          DRPRGL({
+            carte: postiK().filter(([a, v, k]) => !ritirato(a) && kDisp(a).includes(k)).map(([, v, k]) => ({ ...daV(v, ""), k })),
+            ha: mie,
+            chiave: oroK,
+            html: oroH,
+            prova,
+            scegli: prova ? async () => "" : c => scegli({ a: c.a, i: c.id + "__" + c.k }),
+            fatta: c => {
+              /* si apre come una carta vinta e va al suo posto nell'album, anche dalla Home. Se nel Diary si è già aperta da sola, basta quella */
+              if (!$("oro").hidden) return;
+              oroApri([c], 0, true);
+              $("oro").dataset.alb = 1;
+            }
+          });
+        });
+    window.zapOro.regalo = {
+      ora: () => uoOra(),
+      apri: scegli => {
+        clearInterval(parte);
+        parte = setInterval(() => {
+          if (!libero()) return;
+          clearInterval(parte);
+          apri(scegli).catch(() => {});
+        }, 400);
+      },
+      via: () => clearInterval(parte)
+    };
+    /* Luca la prova quando vuole da #regalo: non salva niente */
+    const prova = () => {
+      if (location.hash !== "#regalo") return;
+      if (!zero) return void location.replace("#home");
+      history.replaceState(null, "", "#home");
+      dispatchEvent(new Event("hashchange"));
+      setTimeout(() => apri(null, 1).catch(() => {}), 300);
+    };
+    addEventListener("hashchange", prova);
+    /* l'account può arrivare dopo la pagina */ if (location.hash === "#regalo") {
+      let n = 0;
+      const t = setInterval(() => {
+        if (location.hash !== "#regalo" || ++n > 40) clearInterval(t);
+        if (zero || n > 40) prova();
+      }, 250);
+    }
+  }
   window.zapOro.tutte = () => posti().map(([a, v]) => daV(v, ""));
   window.zapOro.di = r => {
     const [i, k] = idK(r),

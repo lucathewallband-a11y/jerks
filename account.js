@@ -64,6 +64,7 @@ if (!FB) {
     arrayUnion,
     onSnapshot,
     writeBatch,
+    runTransaction,
     startAt,
     endAt
   } = mFs;
@@ -1892,6 +1893,52 @@ if (!FB) {
     window.zapOro.doni([]);
     soDraw();
   };
+  /* La carta in regalo per il 2027 (Luca, 31 dic 2026): "regali/{utente}" = {i: ""} è il biglietto di chi si è iscritto prima di mezzanotte (aggiorna/regalo.py). Si usa una volta sola, insieme alla carta in "doni": lo controllano le regole Firestore. Dal 1° al 6 gennaio, ora italiana */
+  const RGDA = 1798758000000,
+    RGA = 1799276400000;
+  let rgT = 0,
+    rgN = 0;
+  const rgEntra = u => {
+    clearTimeout(rgT);
+    rgN = 0;
+    window.zapOro.regalo.via();
+    if (u && u.uid !== FOND) rgVai(u);
+  };
+  const rgVai = async u => {
+    clearTimeout(rgT);
+    const ora = window.zapOro.regalo.ora();
+    if (me !== u || rgN < 0 || ora >= RGA) return;
+    /* app aperta a mezzanotte: qualche secondo a caso, così non bussano tutti insieme */
+    if (ora < RGDA) return void (rgT = RGDA - ora < 864e5 ? setTimeout(() => rgVai(u), RGDA - ora + 2000 + Math.random() * 6000) : 0);
+    try {
+      const r = doc(db, "regali", u.uid),
+        x = await getDoc(r);
+      if (me !== u) return;
+      /* il biglietto di chi si è iscritto all'ultimo arriva pochi minuti dopo mezzanotte */
+      if (!x.exists()) return void (rgT = ora < RGDA + 36e5 && ++rgN < 8 ? setTimeout(() => rgVai(u), 24e4) : 0);
+      rgN = -1;
+      if (x.data().i) return;
+      window.zapOro.regalo.apri(async c => {
+        /* in una transazione: senza rete si ferma subito, e non lascia in giro mezza carta */
+        const gia = await Promise.race([
+          runTransaction(db, async b => {
+            const y = (await b.get(r)).data().i;
+            if (y) return y;
+            b.update(r, { i: c.i, t: serverTimestamp() });
+            b.set(doc(db, "doni", u.uid + "_" + c.i), { u: u.uid, a: c.a, i: c.i, t: serverTimestamp() });
+          }),
+          new Promise((_, no) => setTimeout(() => no(Error("rete")), 15e3))
+        ]);
+        if (gia && gia !== c.i) return "La tua carta l'hai già scelta da un altro telefono.";
+        scout();
+        return "";
+      });
+    } catch (e) {
+      console.warn("jerks regalo", e);
+    }
+  };
+  /* il telefono addormentato a mezzanotte non fa partire il conto: si riguarda quando si torna sull'app */
+  document.addEventListener("visibilitychange", () => !document.hidden && me && me.uid !== FOND && rgN >= 0 && rgVai(me));
   const soEntra = u => {
     soVia();
     if (!u) return;
@@ -2759,6 +2806,7 @@ if (!FB) {
     prEntra(u);
     window.DRPM && window.DRPM.entrato();
     soEntra(u);
+    rgEntra(u);
     voEntra(u);
     cmEntra(u);
     szEntra(u);
