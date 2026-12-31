@@ -90,6 +90,8 @@
       true
     );
   })();
+  /* manca la foto piccola di un merch o di una Leggendaria: si usa la grande, mai un riquadro rotto */
+  document.addEventListener("error", e => e.target.srcset && e.target.removeAttribute("srcset"), true);
   document.addEventListener(
     "load",
     e => {
@@ -724,7 +726,7 @@
         sub = x => [x.prezzo, x.stato].filter(Boolean).join(" · "),
         gruppi = f => [...new Set(L.map(x => x.gruppo || ""))].map(g => f(g, L.filter(x => (x.gruppo || "") === g))).join("");
       $("merch").innerHTML =
-        `<div class="rowh"><h2>Merch</h2><a class="seeall" href="#merch">Vedi tutto ›</a></div>${gruppi((g, N) => `${g ? `<h3 class="megh">${esc(g)}</h3>` : ""}<div class="mor">${N.map(x => `<a class="mc" href="#merch"><div class="im" style="background:${c(x)}"><img loading="lazy" alt="" sizes="(min-width:700px) 230px, 45vw" srcset="${esc(x.img[0]).replace("merch/", "merch/m/")} 480w, ${esc(x.img[0])} 1000w" src="${esc(x.img[0])}"></div><h3>${esc(x.nome)}</h3><div class="m">${esc(sub(x))}</div></a>`).join("")}</div>`)}`;
+        `<div class="rowh"><h2>Merch</h2><a class="seeall" href="#merch">Vedi tutto ›</a></div>${gruppi((g, N) => `${g ? `<h3 class="megh">${esc(g)}</h3>` : ""}<div class="mor">${N.map(x => `<a class="mc" href="#merch"><div class="im" style="background:${c(x)}"><img loading="lazy" alt="" sizes="(min-width:700px) 230px, 45vw" srcset="${esc(x.img[0]).replace("merch/", "merch/m/")} 560w, ${esc(x.img[0])} 1000w" src="${esc(x.img[0])}"></div><h3>${esc(x.nome)}</h3><div class="m">${esc(sub(x))}</div></a>`).join("")}</div>`)}`;
       $("merch").hidden = false;
       const capo = x =>
         `<section class="mei" style="background:${c(x)}"><div class="mef">${x.img.map((u, i) => `<img loading="lazy" alt="${i ? "" : esc(x.nome)}" src="${esc(u)}">`).join("")}</div><div class="met"><h2>${esc(x.nome)}</h2>${x.prezzo ? `<b>${esc(x.prezzo)}</b>` : ""}${/^https:/.test(x.link || "") ? `<a href="${esc(x.link)}" target="_blank" rel="noopener">Da coppare ↗</a>` : `<span>${esc(x.stato || "")}</span>`}</div></section>`;
