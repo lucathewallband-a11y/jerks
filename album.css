@@ -1,0 +1,1028 @@
+/* Il mio album (Luca, 31 dic 2026): il raccoglitore delle carte, nella pagina #gold e chiuso in cima alle carte del Diary. Le pagine le fa album.js */
+#alb,
+#albc {
+  --lk: 255, 196, 96;
+}
+:is(#alb, #albc, .apag, .acop, .alx, .gcs).k-gold,
+#alb[data-k="gold"] {
+  --lk: 255, 196, 96;
+  --l1: #fff0b5;
+  --l2: #e0a63a;
+  --l3: #7c500f;
+}
+:is(#alb, #albc, .apag, .acop, .alx, .gcs).k-trap,
+#alb[data-k="trap"] {
+  --lk: 214, 226, 240;
+  --l1: #ffffff;
+  --l2: #aab2bd;
+  --l3: #4b515a;
+}
+:is(#alb, #albc, .apag, .acop, .alx, .gcs).k-punk,
+#alb[data-k="punk"] {
+  --lk: 255, 92, 170;
+  --l1: #ffd3e8;
+  --l2: #ff3f9c;
+  --l3: #7d0f45;
+}
+:is(#alb, #albc, .apag, .acop, .alx, .gcs).k-lava,
+#alb[data-k="lava"] {
+  --lk: 110, 205, 255;
+  --l1: #dcf3ff;
+  --l2: #3aa9f5;
+  --l3: #0d4478;
+}
+:is(#alb, #albc, .apag, .acop, .alx, .gcs).k-cur,
+#alb[data-k="cur"] {
+  --lk: 255, 200, 40;
+  --l1: #fff6b8;
+  --l2: #ffc814;
+  --l3: #8a4a00;
+}
+:is(#alb, #albc, .apag, .acop, .alx, .gcs).k-fus,
+#alb[data-k="fus"] {
+  --lk: 232, 236, 243;
+  --l1: #ffffff;
+  --l2: #d4d9e2;
+  --l3: #7b818d;
+}
+#alb[hidden] {
+  display: none;
+}
+.alpr {
+  margin-left: auto;
+  min-height: 44px;
+  padding: 0 4px;
+  border: 0;
+  background: none;
+  color: #cfd3da;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.alpr[hidden] {
+  display: none;
+}
+/* le linguette dei capitoli escono da dietro al libro, ognuna del suo colore */
+#gdp2 #gdtab {
+  position: relative;
+  gap: 5px;
+  padding: 10px 16px 0;
+  align-items: flex-end;
+}
+#gdp2 #gdtab button {
+  --c: #e0a63a;
+  min-height: 44px;
+  flex: none;
+  padding: 0 15px;
+  border-radius: 11px 11px 0 0;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--c) 34%, #17181b), #101113);
+  box-shadow: inset 0 2px 0 var(--c);
+  color: #e9ebef;
+  font-size: 15px;
+  text-shadow: none;
+}
+#gdp2 #gdtab [data-t="trap"] {
+  --c: #aab2bd;
+}
+#gdp2 #gdtab [data-t="punk"] {
+  --c: #ff3f9c;
+}
+#gdp2 #gdtab [data-t="lava"] {
+  --c: #3aa9f5;
+}
+#gdp2 #gdtab [data-t="cu"] {
+  --c: #ffc814;
+}
+#gdp2 #gdtab :is([data-t="fu"], [data-t="le"]) {
+  --c: #f2f4f8;
+}
+#gdp2 #gdtab button[aria-pressed="true"] {
+  background: linear-gradient(180deg, color-mix(in srgb, var(--c) 72%, #fff), var(--c));
+  color: #0b0b0d;
+}
+body:not(.fusi) #gdtab [data-t="fu"] {
+  display: none;
+}
+
+/* ---- il libro ---- */
+.alw {
+  --w: 340px;
+  position: relative;
+  width: var(--w);
+  height: calc(var(--w) * 1.41);
+  margin: 0 auto;
+  perspective: 1500px;
+  perspective-origin: 50% 40%;
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+  outline: 0;
+}
+.alw.adue {
+  width: calc(var(--w) * 2);
+  margin-top: 6px;
+  perspective: 2600px;
+}
+:is(.als, .alg) {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: var(--w);
+  height: 100%;
+}
+.als.asx {
+  right: auto;
+  left: 0;
+}
+.alw:not(.adue) .als.asx,
+.vuo {
+  visibility: hidden;
+}
+.alg {
+  z-index: 2;
+  transform-origin: 0 50%;
+  visibility: hidden;
+  will-change: transform;
+}
+.alg.on {
+  visibility: visible;
+}
+.alg > * {
+  position: absolute;
+  inset: 0;
+}
+/* dopo la metà si vede il retro. È già girato allo specchio, così torna dritto: nessun trucco 3D che su iPhone salta */
+.alg .aret {
+  transform: scaleX(-1);
+}
+.alg:not(.dietro) .aret,
+.alg.dietro .afr,
+.alg .vuo {
+  visibility: hidden;
+}
+.alg .aret.bia {
+  visibility: hidden;
+}
+.alg.on.dietro .aret.bia {
+  visibility: visible;
+  border-radius: 4px 14px 14px 4px;
+  background: linear-gradient(90deg, #0c0d0f, #22242a 40%, #15161a);
+}
+.alg::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 4px 14px 14px 4px;
+  pointer-events: none;
+  opacity: var(--o, 0);
+  background: linear-gradient(90deg, rgba(0, 0, 0, 0.55), rgba(255, 255, 255, 0.2) 34%, rgba(0, 0, 0, 0.12) 58%, rgba(0, 0, 0, 0.5));
+}
+.als::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 4px 14px 14px 4px;
+  pointer-events: none;
+  opacity: var(--od, 0);
+  background: linear-gradient(90deg, #000, rgba(0, 0, 0, 0.25) 70%);
+}
+.als.asx::after {
+  opacity: var(--os, 0);
+  transform: scaleX(-1);
+}
+.als.vuo::after {
+  display: none;
+}
+/* lo spessore delle altre pagine, sotto */
+.als.adx::before {
+  content: "";
+  position: absolute;
+  inset: 5px -4px -5px 6px;
+  border-radius: 4px 14px 14px 4px;
+  background: repeating-linear-gradient(90deg, #2b2d33 0 1px, #101114 1px 2px);
+  box-shadow: 0 22px 44px rgba(0, 0, 0, 0.7);
+}
+.ultima .als.adx::before {
+  display: none;
+}
+.adue:not(.chiuso) .als.asx::before {
+  content: "";
+  position: absolute;
+  inset: 5px 6px -5px -4px;
+  border-radius: 14px 4px 4px 14px;
+  background: repeating-linear-gradient(90deg, #2b2d33 0 1px, #101114 1px 2px);
+  box-shadow: 0 22px 44px rgba(0, 0, 0, 0.7);
+}
+
+/* ---- una pagina: plastica nera, nove tasche saldate ---- */
+.apag {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  overflow: hidden;
+  padding: 0 calc(var(--w) * 0.026) 0 calc(var(--w) * 0.066);
+  border-radius: 4px 14px 14px 4px;
+  background:
+    radial-gradient(120% 60% at 70% 0, rgba(var(--lk), 0.13), transparent 70%),
+    linear-gradient(90deg, #060607, #1b1c20 7%, #131417 30%, #17181c 80%, #0e0f11);
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 255, 255, 0.07),
+    inset 0 1px 0 rgba(255, 255, 255, 0.16);
+}
+/* gli anelli */
+.apag::before {
+  content: "";
+  position: absolute;
+  left: calc(var(--w) * 0.017);
+  top: 0;
+  bottom: 0;
+  width: calc(var(--w) * 0.03);
+  background: radial-gradient(circle at 50% 45%, #000 36%, #3a3d44 41%, transparent 50%) 0 50%/100% 25% repeat-y;
+}
+:is(.als.asx, .alg .aret) .apag {
+  padding: 0 calc(var(--w) * 0.066) 0 calc(var(--w) * 0.026);
+  border-radius: 14px 4px 4px 14px;
+  background:
+    radial-gradient(120% 60% at 30% 0, rgba(var(--lk), 0.13), transparent 70%),
+    linear-gradient(270deg, #060607, #1b1c20 7%, #131417 30%, #17181c 80%, #0e0f11);
+}
+:is(.als.asx, .alg .aret) .apag::before {
+  left: auto;
+  right: calc(var(--w) * 0.017);
+}
+.atgr {
+  flex: 1;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: calc(var(--w) * 0.018);
+}
+.atas {
+  position: relative;
+  aspect-ratio: 800/1184;
+  border-radius: 7px;
+  background: linear-gradient(160deg, #08080a, #0f1012);
+  box-shadow:
+    inset 0 2px 7px rgba(0, 0, 0, 0.9),
+    0 1px 0 rgba(255, 255, 255, 0.1);
+}
+.atas.niente {
+  opacity: 0.45;
+}
+.atas > :is(button, div) {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+}
+.atas > button:focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: 2px;
+  border-radius: 7px;
+}
+/* la bustina di plastica sopra a ogni tasca */
+.atas::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  border-radius: 7px;
+  pointer-events: none;
+  background: linear-gradient(
+    118deg,
+    rgba(255, 255, 255, 0.2),
+    rgba(255, 255, 255, 0.05) 22%,
+    transparent 23% 62%,
+    rgba(255, 255, 255, 0.07) 63% 72%,
+    transparent 73%
+  );
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.11);
+}
+/* dentro alla tasca la carta è piccola: solo volto, nome e tipo. Il resto si legge quando la apri */
+.atas .dc :is(.q, .p, .h, .l) {
+  display: none;
+}
+.atas .dc:not(.k-fus) .n {
+  top: 104cqw;
+}
+/* manca: la sagoma del suo colore, incisa nel nero */
+.asag.dc {
+  position: absolute;
+  inset: 0;
+}
+.asag.dc::before {
+  display: none;
+}
+.asag .t::before,
+.asag .o,
+.asag .r::after {
+  display: none;
+}
+.asag .r {
+  background: linear-gradient(180deg, rgba(var(--lk), 0.42), rgba(var(--lk), 0.05) 78%);
+}
+.asag .r2.go svg {
+  fill: rgba(var(--lk), 0.24);
+}
+.aman b {
+  position: absolute;
+  left: 4%;
+  right: 4%;
+  bottom: 9%;
+  z-index: 1;
+  overflow: hidden;
+  color: #dfe2e8;
+  font-size: calc(var(--w) * 0.034);
+  font-weight: 800;
+  font-stretch: 84%;
+  line-height: 1.1;
+  text-align: center;
+  text-overflow: ellipsis;
+}
+.aman b.lu {
+  font-size: calc(var(--w) * 0.03);
+  font-stretch: 72%;
+}
+.aman > button:active {
+  background: rgba(var(--lk), 0.14);
+}
+/* puntata: aspetta venerdì */
+.aman.att {
+  box-shadow:
+    inset 0 0 0 2px var(--l2),
+    inset 0 0 18px rgba(var(--lk), 0.4);
+}
+.aman.att i {
+  position: absolute;
+  left: 50%;
+  top: 6%;
+  z-index: 1;
+  translate: -50%;
+  padding: 1px 7px;
+  border-radius: 20px;
+  background: var(--l2);
+  color: #0b0b0d;
+  font-size: 11px;
+  font-style: normal;
+  font-weight: 800;
+}
+.atas.aqui {
+  z-index: 3;
+  animation: alqui 0.65s ease-in-out 4 alternate;
+}
+@keyframes alqui {
+  to {
+    scale: 1.08;
+    box-shadow:
+      0 0 0 3px var(--l1),
+      0 0 26px rgba(var(--lk), 0.9);
+  }
+}
+.afin {
+  position: absolute;
+  inset: 38% 12% auto;
+  color: #fff;
+  font-size: 20px;
+  font-weight: 800;
+  text-align: center;
+}
+/* pagina piena: il bordo diventa del suo metallo */
+.apag.apien::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  padding: 3px;
+  border-radius: inherit;
+  pointer-events: none;
+  background: linear-gradient(130deg, var(--l1), var(--l2) 22%, var(--l3) 42%, var(--l1) 56%, var(--l2) 72%, var(--l3));
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask:
+    linear-gradient(#000 0 0) content-box exclude,
+    linear-gradient(#000 0 0);
+}
+.apag.apien {
+  box-shadow: 0 0 30px rgba(var(--lk), 0.32);
+}
+.afesta .atas {
+  animation: alfe 0.7s calc(var(--i, 0) * 60ms) cubic-bezier(0.3, 0, 0.3, 1);
+}
+.afesta .atas:nth-child(3n + 2) {
+  --i: 1;
+}
+.afesta .atas:nth-child(3n) {
+  --i: 2;
+}
+.afesta .atas:nth-child(n + 4) {
+  animation-delay: calc(var(--i, 0) * 60ms + 90ms);
+}
+.afesta .atas:nth-child(n + 7) {
+  animation-delay: calc(var(--i, 0) * 60ms + 180ms);
+}
+@keyframes alfe {
+  40% {
+    scale: 1.07;
+    filter: brightness(1.7);
+  }
+}
+/* il bordo di metallo si accende quando l'ultima carta è entrata, non prima */
+#alb[data-vola] .apag.apien {
+  box-shadow: none;
+}
+#alb[data-vola] .apag.apien::after {
+  display: none;
+}
+/* la carta che arriva */
+.avola {
+  position: fixed;
+  z-index: 61;
+  transform-origin: 0 0;
+  pointer-events: none;
+  filter: drop-shadow(0 18px 26px rgba(0, 0, 0, 0.6));
+}
+#alb[data-vola] .atas.arr > button {
+  visibility: hidden;
+}
+.atas.den {
+  animation: alden 0.6s cubic-bezier(0.2, 1.6, 0.4, 1);
+}
+.atas.den::after {
+  animation: alluc 0.7s ease-out;
+}
+@keyframes alden {
+  0% {
+    scale: 0.93;
+    box-shadow:
+      0 0 0 4px var(--l1),
+      0 0 50px rgba(var(--lk), 1);
+  }
+}
+@keyframes alluc {
+  0% {
+    background-color: rgba(255, 255, 255, 0.85);
+  }
+}
+
+/* ---- la copertina ---- */
+.acop {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: 6px 16px 16px 6px;
+  background: #0b0b0d;
+  box-shadow: 0 20px 44px rgba(0, 0, 0, 0.65);
+  color: #fff;
+  cursor: pointer;
+}
+.acop > img {
+  position: absolute;
+  left: -8%;
+  top: -9%;
+  width: 116%;
+  height: 118%;
+  max-width: none;
+  object-fit: cover;
+}
+/* costa, piega e luce */
+.acop::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background:
+    linear-gradient(
+      90deg,
+      rgba(0, 0, 0, 0.75),
+      rgba(0, 0, 0, 0.35) 5%,
+      rgba(255, 255, 255, 0.22) 6.2%,
+      rgba(0, 0, 0, 0.42) 8.5%,
+      transparent 14%
+    ),
+    linear-gradient(180deg, transparent 30%, rgba(0, 0, 0, 0.72) 92%);
+}
+.acop .dor {
+  position: absolute;
+  inset: 3.4% 4.4% 3.4% 12%;
+  z-index: 1;
+  border: 2px solid var(--l1);
+  border-radius: 12px;
+  opacity: 0.75;
+}
+.acop strong {
+  position: absolute;
+  left: 17%;
+  right: 8%;
+  bottom: 9%;
+  z-index: 2;
+  font-size: calc(var(--w) * 0.21);
+  font-weight: 900;
+  font-stretch: 66%;
+  letter-spacing: -0.015em;
+  line-height: 0.9;
+  text-transform: uppercase;
+  text-shadow: 0 3px 14px rgba(0, 0, 0, 0.55);
+}
+.k-cur.acop strong {
+  font-size: calc(var(--w) * 0.17);
+}
+.acop em {
+  position: absolute;
+  left: 17.5%;
+  top: 7.5%;
+  z-index: 2;
+  font-size: calc(var(--w) * 0.066);
+  font-style: normal;
+  font-weight: 900;
+  font-stretch: 80%;
+  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.8);
+}
+.aliv {
+  position: absolute;
+  left: 50%;
+  top: 22%;
+  z-index: 2;
+  width: 38%;
+  translate: -42%;
+}
+.aliv svg {
+  display: block;
+  width: 100%;
+  overflow: visible;
+}
+.aliv .vu {
+  fill: rgba(8, 8, 10, 0.86);
+  stroke: var(--l1);
+  stroke-width: 0.5;
+}
+.aliv .lm {
+  fill: url(#allu);
+}
+.aliv .on {
+  fill: url(#algr);
+  animation: alon 3.6s linear infinite;
+}
+@keyframes alon {
+  to {
+    transform: translateX(-12px);
+  }
+}
+.aliv .lc {
+  fill: none;
+  stroke: #fff;
+  stroke-width: 1.1;
+  stroke-linecap: round;
+  opacity: 0.75;
+}
+
+/* ---- sotto al libro ---- */
+.alc {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  margin: 14px auto 0;
+  max-width: 460px;
+  padding: 0 16px;
+}
+.alv {
+  flex: none;
+  width: 48px;
+  height: 48px;
+  border: 0;
+  border-radius: 50%;
+  background: linear-gradient(180deg, #3a3d44, #1a1b1f);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25);
+  color: #fff;
+  font: 700 28px/1 inherit;
+  font-size: 28px;
+}
+.alv:disabled {
+  opacity: 0.3;
+}
+.alq {
+  flex: 1;
+  text-align: center;
+  font-size: 16px;
+}
+.alq b {
+  display: block;
+}
+.gcs {
+  display: flex;
+  justify-content: center;
+  gap: 3px;
+  margin-top: 4px;
+}
+.gcs svg {
+  width: 11px;
+  height: 15px;
+  fill: #3b3e45;
+}
+.gcs svg.on {
+  fill: var(--l2);
+}
+.alf {
+  display: flex;
+  gap: 10px;
+  max-width: 460px;
+  margin: 14px auto 0;
+  padding: 0 16px;
+}
+.alm {
+  flex: none;
+  min-height: 46px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 23px;
+  background: linear-gradient(180deg, #3a3d44, #1a1b1f);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25);
+  color: #fff;
+  font: inherit;
+  font-weight: 750;
+}
+.alm[aria-pressed="true"] {
+  background: linear-gradient(180deg, #fff, #cfd4dc);
+  color: #0b0b0d;
+}
+.alr {
+  flex: 1;
+  min-width: 0;
+  min-height: 46px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 23px;
+  background: #0b0c0e;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.2);
+  color: #fff;
+  font: inherit;
+  font-size: 16px;
+}
+.alr::placeholder {
+  color: #a4a9b3;
+}
+
+/* ---- la carta che manca, da vicino ---- */
+.alx {
+  position: fixed;
+  inset: 0;
+  z-index: 55;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  background: rgba(0, 0, 0, 0.72);
+  animation: pin 0.2s both;
+}
+.alx[hidden] {
+  display: none;
+}
+.alx .afo {
+  display: flex;
+  gap: 18px;
+  align-items: center;
+  width: min(100%, 560px);
+  max-height: 100%;
+  overflow-y: auto;
+  padding: 24px 18px calc(24px + var(--sab));
+  border-radius: 24px 24px 0 0;
+  background: radial-gradient(100% 90% at 10% 0, rgba(var(--lk), 0.3), transparent 65%), linear-gradient(180deg, #26282d, #111214);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25);
+  animation: alsu 0.34s cubic-bezier(0.2, 0.9, 0.3, 1) both;
+}
+@keyframes alsu {
+  from {
+    transform: translateY(60%);
+  }
+}
+@media (min-width: 700px) {
+  .alx {
+    align-items: center;
+  }
+  .alx .afo {
+    padding: 28px;
+    border-radius: 24px;
+  }
+}
+.alx .aca {
+  flex: 0 0 36%;
+}
+.alx .ate {
+  flex: 1;
+  min-width: 0;
+}
+.alx h2 {
+  font-size: 24px;
+  font-weight: 850;
+  line-height: 1.05;
+  overflow-wrap: anywhere;
+}
+.alx p {
+  margin: 10px 0 16px;
+  color: #dcdfe5;
+  font-size: 16px;
+  line-height: 1.4;
+}
+.alx .btn {
+  display: block;
+  width: 100%;
+  margin-top: 8px;
+}
+.alx .apro {
+  min-height: 44px;
+  margin-top: 6px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #dcdfe5;
+  font: inherit;
+  font-size: 14px;
+  text-align: left;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* ---- chiuso, nel Diary ---- */
+#albc {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  margin: 6px 0 26px;
+  padding: 78px 0 10px;
+  color: #fff;
+  text-decoration: none;
+}
+#albc .alib {
+  position: relative;
+  flex: 0 0 min(42%, 190px);
+  aspect-ratio: 100/134;
+  --w: min(38vw, 180px);
+  perspective: 900px;
+}
+#albc .acop {
+  transform: rotateY(-14deg);
+  transform-origin: 0 50%;
+  box-shadow:
+    3px 3px 0 #26282d,
+    6px 5px 0 #0e0f11,
+    7px 6px 0 #33363c,
+    0 22px 36px rgba(0, 0, 0, 0.65);
+}
+#albc .acop b {
+  position: absolute;
+  left: 17%;
+  bottom: 9%;
+  z-index: 2;
+  font-size: calc(var(--w) * 0.25);
+  font-weight: 900;
+  font-stretch: 70%;
+  line-height: 1;
+}
+#albc .acop svg {
+  position: absolute;
+  left: 34%;
+  top: 22%;
+  z-index: 2;
+  width: 42%;
+  fill: rgba(8, 8, 10, 0.86);
+  stroke: var(--l1);
+  stroke-width: 0.6;
+}
+/* le ultime carte spuntano da sopra */
+#albc:not(:has(.aven > span)) {
+  padding-top: 20px;
+}
+#albc .aven > span {
+  position: absolute;
+  left: 24%;
+  top: -38%;
+  width: 54%;
+  transform-origin: 50% 100%;
+  rotate: calc((var(--j, 0) - 1) * 12deg);
+}
+#albc .aven > :nth-child(2) {
+  --j: 1;
+}
+#albc .aven > :nth-child(3) {
+  --j: 2;
+}
+#albc .aven .dc :is(.h, .l) {
+  display: none;
+}
+#albc .atx {
+  flex: 1;
+  min-width: 0;
+}
+#albc strong {
+  display: block;
+  font-size: 26px;
+  font-weight: 850;
+  line-height: 1.02;
+}
+#albc small {
+  display: block;
+  margin: 8px 0 14px;
+  color: #dcdfe5;
+  font-size: 16px;
+  line-height: 1.35;
+}
+#albc:active .acop {
+  transform: rotateY(-26deg);
+}
+#albc .acop {
+  transition: transform 0.3s var(--ease);
+}
+@media (prefers-reduced-motion: reduce) {
+  :is(#alb, #albc) *,
+  .alx {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+/* ---- "Le carte da prendere" in Home: in mezzo la carta accesa, le altre girate ai lati ---- */
+.cadp {
+  --lk: 255, 196, 96;
+  position: relative;
+  min-height: 560px; /* il posto c'è già prima che arrivino le carte: la Home non salta */
+  margin-block: var(--sez);
+}
+.cadp[hidden] {
+  display: none;
+}
+.cadp[data-k="trap"] {
+  --lk: 200, 214, 232;
+}
+.cadp[data-k="punk"] {
+  --lk: 255, 72, 160;
+}
+.cadp[data-k="lava"] {
+  --lk: 70, 180, 255;
+}
+.cadp .rowh {
+  margin-top: 0;
+}
+.cadp[data-k="cur"] {
+  --lk: 255, 205, 40;
+}
+.cadp[data-k="leg"] {
+  --lk: 255, 232, 176;
+}
+.cadq {
+  display: flex;
+  gap: 8px;
+  margin-inline: calc(var(--lato) * -1);
+  padding-inline: var(--lato);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.cadq::-webkit-scrollbar {
+  display: none;
+}
+.cadq button {
+  flex: none;
+}
+/* Leggendarie: il conto alla rovescia per la mezzanotte */
+.cadl {
+  margin-top: 18px;
+  text-align: center;
+}
+.cadl[hidden] {
+  display: none;
+}
+.cadl b {
+  display: block;
+  font-size: 17px;
+  font-weight: 800;
+}
+.cadl time {
+  display: block;
+  font-size: clamp(46px, 15vw, 76px);
+  font-weight: 900;
+  font-stretch: 75%;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+  line-height: 1;
+  background: linear-gradient(177deg, #fff 18%, #f8e6b4 48%, #dca744 78%, #fff0c4);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.cadl small {
+  display: block;
+  margin-top: 2px;
+  color: #dcdfe5;
+  font-size: 16px;
+}
+.cadq button {
+  min-height: 44px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 22px;
+  background: linear-gradient(180deg, #3a3d44, #1a1b1f);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25);
+  color: #fff;
+  font: inherit;
+  font-weight: 750;
+}
+.cadq button[aria-pressed="true"] {
+  background: linear-gradient(180deg, #fff, #cfd4dc);
+  color: #0b0b0d;
+}
+.cadw {
+  position: relative;
+  margin-inline: calc(var(--lato) * -1);
+}
+.cadp.via .cadw {
+  content-visibility: hidden;
+  contain-intrinsic-size: auto 392px;
+}
+/* la luce della carta che sta in mezzo, del suo materiale */
+.cadw::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(46% 50% at 50% 48%, rgba(var(--lk), 0.6), transparent 72%);
+}
+.cadr {
+  --l: clamp(190px, 58vw, 250px);
+  position: relative;
+  display: flex;
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: 26px calc(50% - var(--l) / 2) 30px;
+  perspective: 1100px;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+  overscroll-behavior-x: contain;
+}
+.cadr::-webkit-scrollbar {
+  display: none;
+}
+.cadr > button {
+  position: relative;
+  flex: 0 0 var(--l);
+  margin-inline: -9px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  scroll-snap-align: center;
+  cursor: pointer;
+}
+.cadr > button::after {
+  content: "";
+  position: absolute;
+  inset: 2% 2% 1%;
+  border-radius: 7%;
+  background: #08090b;
+  opacity: var(--bu2, 0);
+  pointer-events: none;
+}
+.cadr > button:focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: 4px;
+  border-radius: 16px;
+}
+/* il riflesso solo su quella in mezzo, e solo se la sezione si vede */
+.cadr > button:not(.su) .dc :is(.h, .l),
+.cadp:not(.vivo) .dc :is(.h, .l) {
+  display: none;
+}
+.vivo .su > * {
+  animation: ctsu 5s ease-in-out infinite;
+}
+@keyframes ctsu {
+  50% {
+    transform: translateY(-7px);
+  }
+}
+.cadd {
+  text-align: center;
+}
+.cadd b {
+  display: block;
+  font-size: 24px;
+  font-weight: 850;
+  line-height: 1.1;
+}
+.cadd span {
+  display: block;
+  margin: 4px 0 12px;
+  color: #dcdfe5;
+  font-size: 16px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .cadp * {
+    animation: none !important;
+  }
+}

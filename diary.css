@@ -1,0 +1,938 @@
+/* Il Diary nello stile a gocce della Home (Luca, 31 dic 2026: "rendi il diary più coerente con tutte le modifiche che abbiamo fatto nella parte di home", "lo vedo un po' troppo quadrato, sembra di entrare su un'altra applicazione").
+   Prende il posto del Diary strappato. Si carica dopo metallo.css e usa le sue variabili: cromo sui titoli, acciaio sui riquadri, angoli tondi, vernice attorno alle foto (data-lq, lo mette LQ in app.js e la disegna liquido.js).
+   Di suo il Diary ha solo lo sfondo del colore scelto e le gocce che si riempiono: livello, traguardi, colori (sfondi/gocc*.webp, le fa jerks/diary/gocce/gocce.py). Mai spigoli vivi, mai carta bianca. */
+.dv {
+  /* --bg è la tinta media dello sfondo: si vede solo mentre l'immagine arriva */
+  --bg: #04211a;
+  --sf: url("sfondi/diary-0.webp?v=1");
+  --s1: rgba(8, 9, 12, 0.5);
+  --s2: rgba(8, 9, 12, 0.62);
+  --mut: rgba(255, 255, 255, 0.84);
+  --line: rgba(220, 230, 255, 0.14);
+  --lato: 16px;
+  /* lo sfondo sta fermo e la pagina ci scorre sopra: è lo sfondo del riquadro stesso, che non scorre col contenuto. Mai uno strato a parte: su iPhone finiva sopra alla pagina (Luca, 30 dic 2026).
+     Il velo d'acciaio sopra lo porta alla stessa luce della Home */
+  background:
+    url(grana.png),
+    linear-gradient(162deg, rgba(43, 47, 54, 0.5), rgba(12, 13, 16, 0.34) 30%, rgba(12, 13, 16, 0.3) 60%, rgba(12, 13, 16, 0.62)),
+    var(--sf) 50% 50%/cover no-repeat,
+    var(--bg);
+}
+.dv .pg {
+  position: relative;
+  isolation: isolate;
+}
+/* acciaio fumé: lascia vedere la vernice sotto, le scritte restano leggibili su tutti e cinque i colori */
+.dv :is(.acc, .aff, #sor, .dst, .avl, #krf, .dtr, .dgs, .krd.tik),
+#vop .krd.tik,
+.dv #kcb:has(.cnl),
+.dv .empty {
+  background: linear-gradient(158deg, rgba(74, 80, 92, 0.62), rgba(28, 31, 36, 0.72) 26%, rgba(14, 16, 19, 0.78) 50%, rgba(36, 40, 46, 0.7) 68%, rgba(16, 18, 21, 0.78));
+  box-shadow: var(--smusso), var(--om1);
+  border-radius: var(--rg);
+}
+
+/* ---------- titoli: gli stessi della Home ---------- */
+.dv .hand {
+  align-items: baseline;
+  margin: var(--sez) 0 14px;
+  font-size: min(20px, 5.4vw);
+  line-height: 1.2;
+  font-weight: 800;
+  font-stretch: 106%;
+  letter-spacing: -0.3px;
+}
+.dv .hand:not(.go, .cuo, .pkh, .azh, .fuh) {
+  color: #fff;
+  background: var(--cromot);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+.dv .hand > * {
+  -webkit-text-fill-color: currentColor;
+}
+.dv .hand :is(.catb, .seeall),
+.dv .ogh .seeall {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--mut);
+}
+.dv .ogh {
+  align-items: baseline;
+  margin-top: var(--sez);
+}
+.dv .ogh .hand {
+  margin-top: 0;
+}
+.dv #draw .hand small {
+  display: none;
+}
+.dp > .hand:first-child,
+.dp > :first-child:not([hidden]) > .hand:first-child,
+.dp > [hidden]:first-child + div > .hand:first-child {
+  margin-top: var(--sez);
+}
+
+/* ---------- testata: la foto si scioglie nel fondo come il banner della Home ---------- */
+.dhp {
+  position: absolute;
+  z-index: -1;
+  inset: 0 0 auto;
+  height: 380px;
+  overflow: hidden;
+  -webkit-mask-image: linear-gradient(#000 34%, rgba(0, 0, 0, 0.34) 62%, transparent 88%);
+  mask-image: linear-gradient(#000 34%, rgba(0, 0, 0, 0.34) 62%, transparent 88%);
+}
+.dhp img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 40%;
+  scale: 1.34; /* le bande nere di certe copertine restano fuori */
+}
+.dhp::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(rgba(12, 13, 16, 0.55), rgba(12, 13, 16, 0.08) 22%, rgba(12, 13, 16, 0.84) 54%);
+}
+.dv .dtop {
+  display: flex;
+  gap: 8px;
+}
+.dtop > :first-child {
+  margin-right: auto;
+}
+.dv .me {
+  align-items: center;
+  gap: 18px;
+  padding: 118px 0 0;
+}
+.me > .av,
+.avb {
+  position: relative;
+  flex: none;
+  border-radius: 50%;
+}
+.me > .av,
+.avb .av {
+  width: 108px;
+  height: 108px;
+  font-size: 44px;
+  font-stretch: 106%;
+  background: linear-gradient(158deg, #3c4048, #15171a 55%, #292c32);
+}
+.avb i {
+  z-index: 1;
+  right: -4px;
+  bottom: -2px;
+  width: 36px;
+  height: 36px;
+  background: var(--acciaio);
+  color: #fff;
+  box-shadow: var(--smusso), var(--om1);
+}
+/* chi non è entrato: il racconto resta subito in vista */
+.pg:has(> #acc:not([hidden])) .me {
+  padding-top: 56px;
+}
+.pg:has(> #acc:not([hidden])) .who {
+  margin-top: 16px;
+}
+/* il livello: una goccia che si riempie fino al prossimo */
+.dlv {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  column-gap: 10px;
+  min-width: 0;
+  flex: 1;
+}
+.dlv .gc {
+  grid-row: 1 / span 3;
+  width: 46px;
+}
+.dlv b {
+  align-self: end;
+  font-size: clamp(19px, 5.6vw, 24px);
+  line-height: 1.1;
+  font-weight: 850;
+  font-stretch: 106%;
+  letter-spacing: -0.4px;
+}
+.dlv span {
+  grid-column: 2;
+  margin-top: 3px;
+  font-size: 14px;
+  line-height: 1.3;
+  color: #e9e9ec;
+}
+.dlv span + span {
+  margin-top: 0;
+  color: var(--y);
+  font-weight: 700;
+}
+.gc {
+  position: relative;
+  display: block;
+  aspect-ratio: 192/257;
+  /* niente filter: su Safari l'ombra qui lasciava un quadrato nero in alto a sinistra */
+  background: url("sfondi/goccia-vuota.webp?v=1") 0 0/100% 100% no-repeat;
+}
+.gc::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: url("sfondi/goccia-piena.webp?v=1") 0 0/100% 100% no-repeat;
+  /* il pelo della vernice: un'onda, non una riga dritta. La goccia vera occupa dal 4 al 96% dell'altezza */
+  --a: calc(96% - var(--p, 0%) * 0.86);
+  clip-path: polygon(0 calc(var(--a) - 1%), 14% calc(var(--a) - 2.6%), 30% calc(var(--a) - 2.2%), 50% var(--a), 70% calc(var(--a) + 2%), 86% calc(var(--a) + 1.6%), 100% calc(var(--a) - 0.5%), 100% 100%, 0 100%);
+}
+.si > .gc {
+  background-image: url("sfondi/goccia-si.webp?v=1");
+}
+.si > .gc::after {
+  display: none;
+}
+/* il nome riempie la riga: più è corto più è grande. Se intero verrebbe sotto i 52px va a capo tra le parole, mai a metà parola (misure: nomone in account.js). Stesso carattere e stesso cromo del nome nel banner della Home */
+.dv .who {
+  margin-top: 26px;
+}
+.dv .who :is(#tname, #pname),
+.nmis {
+  font-weight: 900;
+  font-stretch: 62%;
+  letter-spacing: -0.015em;
+  word-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.dv .who :is(#tname, #pname) {
+  width: fit-content;
+  max-width: 100%;
+  margin: 0;
+  padding-bottom: 0.05em;
+  font-size: min(104px, max(calc((100vw - 32px) / var(--n, 2.4)), min(52px, calc((100vw - 32px) / var(--l, 2.4)))));
+  line-height: 0.9;
+  overflow-wrap: anywhere;
+  color: #fff;
+  background: var(--cromot);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+.nmis {
+  position: absolute;
+  top: 0;
+  left: 0;
+  visibility: hidden;
+  white-space: nowrap;
+  font-size: 100px;
+}
+.dv .mood {
+  margin-top: 8px;
+}
+.dv #psg {
+  margin-top: 16px;
+}
+/* i numeri: una lastra sola */
+.dst {
+  display: flex;
+  margin: 14px 0 0;
+  padding: 6px 4px;
+}
+.dst button {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  min-height: 72px;
+  padding: 8px 4px;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  text-align: center;
+}
+.dst button:not([hidden]) ~ button::before {
+  content: "";
+  position: absolute;
+  inset: 16px auto 16px 0;
+  width: 1px;
+  background: var(--line);
+}
+.dst b {
+  display: block;
+  font-size: 30px;
+  line-height: 1.1;
+  font-weight: 900;
+  font-stretch: 106%;
+  font-variant-numeric: tabular-nums;
+}
+.dst span {
+  display: block;
+  margin-top: 2px;
+  font-size: 13px;
+  color: var(--mut);
+}
+.dp > .cnt {
+  margin: 32px 0 22px;
+}
+.dv #acc {
+  margin-top: 14px;
+  padding: 16px;
+}
+
+/* ---------- tasti ---------- */
+.dv :is(.btn, .cd, .sos, .gdb) {
+  border-radius: 999px;
+  font-weight: 800;
+}
+.dv .sos:not(.si) {
+  background: var(--acciaio);
+  box-shadow: var(--smusso), var(--om1);
+}
+.dv :is(.sos.si, #myzap) {
+  background: var(--verde);
+  color: #04160c;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.8),
+    inset 0 -1px 0 rgba(0, 50, 25, 0.6),
+    0 10px 22px -8px rgba(0, 0, 0, 0.8);
+}
+.dv #myzap {
+  min-height: 64px;
+  margin-top: var(--sez);
+  font-size: 20px;
+  font-stretch: 106%;
+  letter-spacing: -0.3px;
+}
+.dv .gdb {
+  background: linear-gradient(168deg, rgba(69, 74, 83, 0.9), rgba(27, 29, 33, 0.9) 52%, rgba(45, 48, 55, 0.9));
+  border-width: 1px;
+}
+.dv .gdb.on {
+  background: linear-gradient(174deg, #fff3c4, #f3c04a 38%, #b97a1b 54%, #f0bb44 66%, #ffe39a);
+}
+.dv .gdb.cu.on {
+  background: linear-gradient(174deg, #ffe9a0, #ffb81f 38%, #c06a06 54%, #ffae1c 66%, #ffd978);
+}
+
+/* ---------- biglietto di un concerto, uguale in "I vostri concerti" ---------- */
+.krd.tik {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+  overflow: hidden;
+}
+.tih {
+  container-type: inline-size;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  min-height: 190px;
+  padding: 14px 16px 12px;
+  overflow: hidden;
+  background: linear-gradient(158deg, #3c4048, #15171a 55%, #292c32);
+}
+.tif {
+  position: absolute;
+  inset: 0;
+}
+.tif img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 30%;
+  scale: 1.34;
+}
+.tif::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(118deg, rgba(255, 255, 255, 0.2), rgba(255, 255, 255, 0.03) 20%, transparent 32%),
+    linear-gradient(rgba(12, 13, 16, 0.1) 30%, rgba(12, 13, 16, 0.9));
+}
+.tih :is(time, strong, span) {
+  position: relative;
+}
+.tih time {
+  padding: 5px 10px;
+  border-radius: 8px;
+  background: linear-gradient(170deg, rgba(112, 119, 133, 0.94), rgba(40, 44, 50, 0.94) 42%, rgba(17, 19, 22, 0.94) 56%, rgba(48, 52, 60, 0.94));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.45),
+    0 2px 6px rgba(0, 0, 0, 0.5);
+  color: #fff;
+  font-weight: 700;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.tih strong {
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  margin: auto 0 0;
+  padding-top: 14px;
+  color: #fff;
+  font-weight: 850;
+  font-stretch: 106%;
+  font-size: clamp(20px, calc(100cqw / (var(--n, 8) * 0.74)), 34px);
+  line-height: 1.06;
+  letter-spacing: -0.5px;
+  text-shadow: 0 2px 14px rgba(0, 0, 0, 0.6);
+}
+.krd .tih span {
+  margin-top: 4px;
+  font-size: 14px;
+  color: #e9e9ec;
+}
+.tib {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  padding: 14px 16px 10px;
+}
+.tib p {
+  margin: 0 0 16px;
+  font-size: 16px;
+  line-height: 1.5;
+}
+.tib .btn {
+  margin-bottom: 8px;
+}
+.tiv {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  margin-top: auto;
+}
+.tiv dl {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+}
+.krd .tiv dl > div {
+  flex-wrap: nowrap;
+  gap: 6px;
+  min-height: 27px;
+}
+.krd .tiv dt {
+  font-size: 13px;
+  color: var(--mut);
+}
+.krd .tiv .krs {
+  font-size: 15px;
+  letter-spacing: 0;
+  white-space: nowrap;
+  color: var(--y);
+}
+/* il voto sta dentro a una goccia */
+.krd .tim {
+  flex: none;
+  display: grid;
+  place-items: end center;
+  width: 68px;
+  aspect-ratio: 192/257;
+  padding-bottom: 19px;
+  background: url("sfondi/goccia-piena.webp?v=1") 0 0/100% 100% no-repeat;
+}
+.krd .tim b,
+.voz .tim b {
+  color: #04160c;
+  font-weight: 900;
+  font-stretch: 90%;
+  font-size: 24px;
+  line-height: 1;
+  letter-spacing: -0.5px;
+}
+.tib .catb {
+  align-self: flex-start;
+  margin: 2px 0 -4px;
+}
+.krd.tik .krq {
+  border-top: 1px solid var(--line);
+}
+/* la fila dei ricordi: sopra e sotto c'è posto per la vernice */
+.krg {
+  gap: 16px;
+  padding-block: 8px 14px;
+  margin-block: -8px -14px;
+  scrollbar-width: none;
+}
+.krg::-webkit-scrollbar {
+  display: none;
+}
+.krg .krd {
+  flex-basis: 290px;
+}
+.krg .tih {
+  min-height: 160px;
+}
+#krn:not(.krd *) {
+  margin-top: 30px;
+}
+/* il modulo */
+.dv #krf {
+  color-scheme: dark;
+  padding: 18px 16px;
+}
+.dv :is(.sq, #nick, #avc) {
+  border-radius: 16px;
+  background: linear-gradient(rgba(8, 9, 11, 0.82), rgba(30, 33, 38, 0.72));
+  box-shadow:
+    inset 0 2px 5px rgba(0, 0, 0, 0.65),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.2);
+}
+.dv :is(.sq, #nick, #avc):focus-visible,
+.dv :is(.sq, #nick):focus {
+  box-shadow:
+    inset 0 2px 5px rgba(0, 0, 0, 0.65),
+    0 0 0 2px var(--y);
+}
+.dv :is(.sq, #nick)::placeholder {
+  color: rgba(255, 255, 255, 0.62);
+}
+/* la data intera, gg/mm/aaaa, anche sugli schermi stretti */
+.dv #krf .kr2 {
+  grid-template-columns: 1.15fr 1fr;
+  gap: 10px;
+}
+.dv #krf .kr2 .sq {
+  padding-inline: 10px;
+}
+@container (max-width: 279px) {
+  .krr {
+    grid-template-columns: minmax(0, 220px);
+    justify-content: start;
+    margin-top: 8px;
+  }
+  .krv {
+    margin-left: -6px;
+  }
+  .dv #krf .kr2 {
+    grid-template-columns: 1fr;
+    gap: 0;
+  }
+}
+
+/* ---------- i miei concerti ---------- */
+.dv #kcb:has(.cnl) {
+  max-width: 640px;
+  padding: 4px 16px 8px;
+}
+#kcb h4 {
+  margin: 14px 0 2px;
+  color: var(--y);
+  font-weight: 700;
+  font-size: 14px;
+}
+#kcb .cnl li:last-child {
+  border: 0;
+}
+#kcb .cnl strong {
+  font-weight: 750;
+  font-size: 17px;
+  line-height: 1.25;
+}
+#kcb .cnl time b {
+  font-weight: 900;
+}
+
+/* ---------- la canzone ---------- */
+.dv .casw {
+  margin-top: var(--sez);
+}
+.dv .cas {
+  gap: 18px;
+  min-height: 0;
+  padding: 0;
+  border-radius: var(--r);
+  background: none;
+}
+.dv .rl {
+  width: 132px;
+  height: 132px;
+  overflow: hidden;
+  background: linear-gradient(158deg, #3c4048, #15171a 55%, #292c32);
+  border-radius: var(--rg);
+}
+.dv .rl :is(img, .th) {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.dv .rl > img,
+.dni > img {
+  scale: 1.34; /* via le bande nere */
+}
+.dv #mysong.on {
+  padding-right: 0;
+}
+.dv .cl {
+  min-width: 0;
+}
+.dv .cl em {
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  margin-top: 3px;
+  white-space: normal;
+  font-weight: 800;
+  font-size: 18px;
+  line-height: 1.22;
+}
+/* "Cambia" sta sotto al titolo, che gli lascia il posto */
+.dv #mysong.on .cl {
+  padding-bottom: 44px;
+}
+.dv .ced {
+  inset: auto auto 0 150px;
+  transform: none;
+  min-height: 36px;
+  background: var(--acciaio);
+  box-shadow: var(--smusso);
+}
+.dv .ced::after {
+  content: "";
+  position: absolute;
+  inset: -4px;
+}
+
+/* ---------- novità ---------- */
+#dnl {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  margin: -8px -16px 0;
+  padding: 8px 16px 4px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  scroll-snap-type: x proximity;
+  scroll-padding: 16px;
+}
+#dnl::-webkit-scrollbar {
+  display: none;
+}
+#dnl .empty {
+  flex: 1;
+}
+.dn {
+  position: relative;
+  flex: 0 0 min(62%, 250px);
+  scroll-snap-align: start;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  text-align: left;
+  text-decoration: none;
+}
+.dn:first-child {
+  flex-basis: min(78%, 320px);
+}
+.dni {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 16/9;
+  overflow: hidden;
+  border-radius: var(--r);
+  background: linear-gradient(158deg, #3c4048, #15171a 55%, #292c32);
+}
+.dni img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.dni .th {
+  width: 100%;
+  height: 100%;
+  border-radius: 0;
+}
+/* dove non c'è una foto, la goccia lucida */
+.dni:has(> svg) {
+  background:
+    url("sfondi/goccia-piena.webp?v=1") 50% 50%/auto 62% no-repeat,
+    linear-gradient(158deg, #3c4048, #15171a 55%, #292c32);
+}
+.dni > svg {
+  display: none;
+}
+.dns {
+  font-size: 44px !important;
+}
+.dnt b,
+.dnt span {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.dnt b {
+  margin-top: 14px;
+  font-weight: 650;
+  font-size: 15px;
+  line-height: 1.3;
+}
+.dn:first-child .dnt b {
+  font-weight: 800;
+  font-size: 18px;
+}
+.dnt span {
+  margin-top: 2px;
+  font-size: 13px;
+  color: var(--mut);
+}
+.dn em {
+  position: absolute;
+  z-index: 1;
+  top: 10px;
+  left: 10px;
+  padding: 4px 9px;
+  border-radius: 8px;
+  background: var(--verde);
+  color: #04160c;
+  font-style: normal;
+  font-weight: 800;
+  font-size: 12px;
+}
+/* copertine del Diary: gli stessi angoli della Home, e posto per la vernice */
+.dv :is(.drl, #favs) {
+  padding-block: 8px 10px;
+  margin-block: -8px -10px;
+  overflow-y: hidden;
+}
+.dv :is(.drl, #favs) > * {
+  flex-basis: min(58%, 250px);
+}
+.dv .album:not(.cat) {
+  padding-block: 8px 14px;
+  margin-block: -8px -14px;
+  overflow-y: hidden;
+}
+.dv .album:not(.cat) .fig b {
+  margin-top: 14px;
+}
+.dv .slot {
+  background: var(--acciaio);
+  box-shadow: var(--smusso);
+}
+
+/* ---------- il suono: colate di vernice, più lo ascolti più è lunga ---------- */
+.dgs {
+  display: grid;
+  gap: 12px;
+  max-width: 640px;
+  padding: 16px;
+}
+.dgs > div {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 7px 12px;
+  align-items: baseline;
+  min-height: 0;
+}
+.dgs span {
+  font-weight: 750;
+  font-size: 16px;
+}
+.dgs b {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--mut);
+}
+.dgs i {
+  position: relative;
+  grid-column: 1 / 3;
+  height: 16px;
+  overflow: visible;
+  border-radius: 99px;
+  background: linear-gradient(rgba(4, 5, 6, 0.9), rgba(34, 38, 44, 0.8));
+  box-shadow:
+    inset 0 2px 4px rgba(0, 0, 0, 0.7),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.18);
+}
+.dgs u {
+  position: relative;
+  display: block;
+  width: calc(var(--q) * 100%);
+  height: 100%;
+  border-radius: 99px;
+  background: linear-gradient(#a5ffcf, #21e27c 34%, #0fae5a 72%, #1fd074);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.7);
+}
+/* la goccia che cola dalla punta */
+.dgs u::after {
+  content: "";
+  position: absolute;
+  right: 9px;
+  top: calc(100% - 5px);
+  width: 9px;
+  height: 14px;
+  border-radius: 2px 2px 5px 5px / 2px 2px 7px 7px;
+  background: radial-gradient(2.5px 3.5px at 38% 62%, #c9ffe2, transparent), linear-gradient(#17c468, #17c468 30%, #0fae5a);
+  box-shadow: 0 2px 3px rgba(0, 0, 0, 0.4);
+}
+.dga {
+  margin-top: 14px;
+  font-size: 16px;
+}
+
+/* ---------- traguardi: ogni goccia si riempie ---------- */
+.dtr {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 20px 8px;
+  max-width: 640px;
+  margin: 0;
+  padding: 20px 10px 18px;
+  list-style: none;
+}
+.dtr li {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+.dtr .gc {
+  width: 54px;
+  margin-bottom: 8px;
+}
+.dtr b {
+  font-weight: 700;
+  font-size: 14px;
+  line-height: 1.25;
+}
+.dtr small {
+  margin-top: 2px;
+  font-size: 13px;
+  color: var(--mut);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- impostazioni ---------- */
+.dv .pedit .btn {
+  min-height: 52px;
+  padding-inline: 24px;
+}
+.dv #cif .sq {
+  flex: 1;
+  width: auto;
+  min-width: 150px;
+}
+.dv .sks {
+  gap: 2px;
+}
+.dv .sks button {
+  display: grid;
+  place-items: center;
+  height: 56px;
+  padding: 0;
+  border-radius: 0;
+}
+.dv .sks button::before {
+  width: 32px;
+  height: auto;
+  aspect-ratio: 96/129;
+  border-radius: 0;
+  background: url("sfondi/gocce-colori.webp?v=1") calc(var(--n) * 25%) 0/500% 100% no-repeat;
+  box-shadow: none;
+  opacity: 0.7;
+  transition: scale 0.25s var(--ease);
+}
+.dv .sks button.on {
+  box-shadow: none;
+}
+.dv .sks button.on::before {
+  scale: 1.45;
+  opacity: 1;
+}
+.dv .avl {
+  padding: 4px 16px;
+}
+.dv .avr {
+  min-height: 58px;
+}
+.dv .avr + .avr {
+  border-top: 1px solid var(--line);
+}
+.dv .avr i {
+  background: linear-gradient(rgba(4, 5, 6, 0.9), rgba(44, 48, 55, 0.9));
+  box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.6);
+}
+.dv .avr[aria-checked="true"] i {
+  background: linear-gradient(#0fae5a, #21e27c 60%, #6df5ac);
+}
+.dv .avr i::after {
+  background: var(--cromo);
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.5);
+}
+.dv #avc {
+  margin: 4px 0 12px;
+}
+.dv .afn {
+  font-weight: 900;
+}
+.dv .cmu {
+  min-height: 52px;
+}
+.dv .cat .cmav {
+  border-radius: 50%;
+  clip-path: none;
+}
+
+@media (min-width: 900px) {
+  .dhp {
+    inset-inline: 0;
+    height: 520px;
+    -webkit-mask:
+      linear-gradient(#000 40%, transparent),
+      linear-gradient(90deg, transparent, #000 12% 88%, transparent);
+    mask:
+      linear-gradient(#000 40%, transparent),
+      linear-gradient(90deg, transparent, #000 12% 88%, transparent);
+    -webkit-mask-composite: source-in;
+    mask-composite: intersect;
+  }
+  .dhp img {
+    object-position: 50% 25%;
+  }
+  .dv .me {
+    max-width: 640px;
+    padding-top: 210px;
+  }
+  #kra > :is(.krd, .btn),
+  .dst,
+  .dv .casw,
+  .dv #acc,
+  .dv #dp-set {
+    max-width: 640px;
+  }
+  .dv .who :is(#tname, #pname) {
+    font-size: min(128px, calc((min(100vw, 1240px) - 32px) / var(--l, 2.4)));
+  }
+  .krg .krd {
+    flex-basis: 330px;
+  }
+  /* sul computer il racconto e la lista dei concerti stanno accanto */
+  #dp-concerti {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    align-items: start;
+    column-gap: 40px;
+  }
+  .dv .hand {
+    font-size: 22px;
+  }
+}
+/* "Nuovo" sulle attività: una targhetta tonda, dritta */
+.cat em {
+  rotate: none;
+  transform: none;
+  clip-path: none;
+  border-radius: 99px;
+}

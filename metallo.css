@@ -95,34 +95,14 @@
 .metallo .udg > h2 small {
   -webkit-text-fill-color: var(--mut);
 }
-.metallo .topad .dma b,
-.metallo .ctp h2 {
-  filter: drop-shadow(0 6px 18px rgba(0, 0, 0, 0.5));
-}
+/* niente filter: drop-shadow su questi titoli: col motore di Safari compare un quadrato nero sul logo */
 .metallo #pkz .rowh h3 {
   background-image: linear-gradient(177deg, #ffe3ef 16%, #ff9cc5 38%, #f0629b 58%, #ffb5d3 74%, #f76ba1 96%);
 }
 .metallo #lvz .rowh h3 {
   background-image: linear-gradient(177deg, #e2f5ff 16%, #86d2ff 38%, #3f9fdc 58%, #aee2ff 74%, #4fb2ef 96%);
 }
-/* il riflesso si sposta mentre scorri, dove il browser lo sa fare da solo */
-@supports (animation-timeline: view()) {
-  @media (prefers-reduced-motion: no-preference) {
-    .metallo :is(.rowh h2, .rowh h3, .mo h2, .t10 h2, .udg > h2) {
-      background-size: 100% 190%;
-      animation: mtr steps(18) both; /* a scatti di un pixel e mezzo, che non si vedono: continuo, il telefono ridipingeva i titoli a ogni fotogramma */
-      animation-timeline: view();
-    }
-    @keyframes mtr {
-      from {
-        background-position: 0 100%;
-      }
-      to {
-        background-position: 0 0;
-      }
-    }
-  }
-}
+/* Il riflesso qui sta fermo: mosso con lo scorrimento faceva ridisegnare al telefono tutta la Home a ogni fotogramma, un terzo del lavoro. Il movimento sta nel fondo e nel contorno, che disegna la scheda grafica */
 
 /* ---------- barre ---------- */
 .metallo .bar:not(.cima) {

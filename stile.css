@@ -4366,7 +4366,6 @@ nav.tab a.on .gr {
 .dv {
   /* lo stesso verde del tasto DROP (Luca, 29 dic 2026), mai un altro: lo scuro è quel verde sul nero */
   --skc: color-mix(in srgb, var(--y) 36%, #000);
-  --tin: var(--y);
 }
 .dv.sk1 {
   --skc: #1f3bb0;
@@ -5150,1146 +5149,6 @@ nav.tab a.on .gr {
   display: block;
   margin-top: 10px;
   text-align: center;
-}
-
-/* Diary tagliente (Luca, 29 dic 2026: "più tagliente, lo vedo ancora troppo bambinesco"): da rivista e locandina di club. Nero, spigoli vivi, caratteri
-   stretti e grandi, linee sottili, una foto sola. Le sfumature sono scure e nascono dal colore scelto (--skc). Niente cerchi, pillole, medaglie. */
-.dv {
-  /* il colore scelto è lo sfondo, mai le scritte (Luca, 29 dic 2026), e mai una tinta piatta ("sono delle schermate desktop", 30 dic): vernice a pieghe
-     in sfondi/diary-N.webp, disegnata per stare sotto a scritte bianche. --bg è la sua tinta media: si vede solo mentre l'immagine arriva */
-  --bg: #04211a;
-  --sf: url("sfondi/diary-0.webp?v=1");
-  --s1: rgba(0, 0, 0, 0.42);
-  --s2: rgba(0, 0, 0, 0.5);
-  --mut: rgba(255, 255, 255, 0.88);
-  --line: rgba(255, 255, 255, 0.16);
-  --filo: rgba(255, 255, 255, 0.24);
-}
-/* lo sfondo sta fermo e la pagina ci scorre sopra: è lo sfondo del riquadro stesso, che non scorre col contenuto. Mai uno strato a parte: su iPhone
-   finiva sopra alla pagina e nel profilo aperto da Gold Top restava solo la carta (Luca, 30 dic 2026) */
-.dv {
-  background:
-    url("sfondi/diary-grana.webp?v=1") 0 0/90px,
-    var(--sf) 50% 50%/cover no-repeat,
-    var(--bg);
-}
-.dv .pg {
-  position: relative;
-  isolation: isolate;
-}
-/* spigoli vivi su tutto, tranne i tasti in alto (.hbtn): quelli sono gli stessi in tutta l'app (Luca, 29 dic 2026) */
-.dv :is(.btn, .sos, .cd, .ced, .gdb, .krd, .acc, .aff, .empty, .cas, .rl, .th, .dni, .av, .avb, .sq, #nick, #sor, #avc, .afa button, .slot, .du, .fi, .fi img) {
-  border-radius: 2px;
-}
-.dv :is(.btn, .cd, .sos, .gdb) {
-  font-weight: 800;
-  letter-spacing: 0.01em;
-}
-.dv .hand {
-  align-items: baseline;
-  margin-top: 44px;
-  padding-top: 14px;
-  border-top: 1px solid var(--filo);
-  font-weight: 900;
-  font-stretch: 62%;
-  font-size: 34px;
-  line-height: 1;
-  letter-spacing: 0;
-  word-spacing: 0.08em;
-  text-transform: uppercase;
-}
-/* titoli colorati (Pop-Punk, Lava) su uno sfondo della stessa tinta: un'ombra li stacca */
-.dv .hand.pkh {
-  text-shadow:
-    0 0 2px rgba(0, 0, 0, 0.7),
-    0 0 16px rgba(0, 0, 0, 0.75);
-}
-.dv .hand :is(small, .catb, .seeall) {
-  font-stretch: 100%;
-  letter-spacing: 0;
-  text-transform: none;
-}
-.dv .hand :is(small, .seeall, .catb) {
-  word-spacing: 0;
-}
-.dv #draw .hand small {
-  display: none;
-}
-.dv .ogh {
-  align-items: baseline;
-  margin-top: 44px;
-  border-top: 1px solid var(--filo);
-}
-.dv .ogh .hand {
-  margin-top: 0;
-  border-top: 0;
-}
-/* testata */
-.dhp {
-  position: absolute;
-  z-index: -1;
-  inset: 0 0 auto;
-  height: 460px;
-  overflow: hidden;
-  background: linear-gradient(160deg, var(--skc), var(--bg) 80%);
-}
-.dhp img {
-  display: block;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  object-position: 50% 30%;
-  transform: scale(1.34);
-  transform-origin: 50% 40%;
-}
-.dhp::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background:
-    linear-gradient(rgba(8, 8, 9, 0.5), rgba(8, 8, 9, 0.08) 22%, rgba(8, 8, 9, 0.58) 48%, var(--bg)),
-    linear-gradient(24deg, var(--skc) -10%, transparent 48%);
-}
-.dv .dtop {
-  display: flex;
-  gap: 8px;
-}
-.dtop > :first-child {
-  margin-right: auto;
-}
-.dv .me {
-  align-items: flex-end;
-  gap: 14px;
-  padding: 132px 0 16px;
-}
-.dv .av {
-  background: var(--k);
-}
-.me > .av,
-.avb .av {
-  width: 76px;
-  height: 76px;
-  font-size: 40px;
-  font-stretch: 62%;
-}
-.me > .av,
-.avb {
-  border: 1px solid rgba(255, 255, 255, 0.7);
-}
-.avb i {
-  right: -1px;
-  bottom: -1px;
-  width: 30px;
-  height: 30px;
-  border-radius: 0;
-  background: var(--ink);
-  box-shadow: none;
-}
-.dlv {
-  min-width: 0;
-  text-shadow: 0 1px 10px rgba(0, 0, 0, 0.8);
-}
-.dlv b {
-  display: block;
-  font-weight: 900;
-  font-stretch: 62%;
-  font-size: 30px;
-  line-height: 0.95;
-  text-transform: uppercase;
-}
-.dlv span {
-  display: block;
-  margin-top: 4px;
-  font-size: 14px;
-  line-height: 1.25;
-  color: #e9e9ec;
-}
-/* il nome riempie la riga: più è corto più è grande. Se intero verrebbe sotto i 52px va a capo tra le parole, mai a metà parola (misure: nomone in account.js) */
-.dv .who :is(#tname, #pname) {
-  margin: 0;
-  font-weight: 900;
-  font-stretch: 62%;
-  font-size: min(116px, max(calc((100vw - 32px) / var(--n, 2.4)), min(52px, calc((100vw - 32px) / var(--l, 2.4)))));
-  line-height: 0.84;
-  letter-spacing: -0.015em;
-  word-spacing: 0.06em;
-  text-transform: uppercase;
-  overflow-wrap: anywhere;
-}
-.nmis {
-  position: absolute;
-  top: 0;
-  left: 0;
-  visibility: hidden;
-  white-space: nowrap;
-  font-size: 100px;
-  font-weight: 900;
-  font-stretch: 62%;
-  letter-spacing: -0.015em;
-  word-spacing: 0.06em;
-  text-transform: uppercase;
-}
-.dv .mood {
-  margin-top: 14px;
-}
-.dv #psg {
-  margin-top: 16px;
-}
-.dst {
-  position: relative;
-  display: flex;
-  margin: 10px 0 0;
-  padding-top: 16px;
-  border-top: 1px solid var(--filo);
-}
-/* il livello: la linea sopra ai numeri */
-.dst::before {
-  content: "";
-  position: absolute;
-  top: -2px;
-  left: 0;
-  width: var(--lv, 0%);
-  height: 3px;
-  background: var(--y);
-}
-.dst button {
-  flex: 1;
-  min-width: 0;
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--ink);
-  text-align: left;
-}
-.dst b {
-  display: block;
-  font-weight: 900;
-  font-stretch: 62%;
-  font-size: 58px;
-  line-height: 0.88;
-  font-variant-numeric: tabular-nums;
-}
-.dst span {
-  font-size: 13px;
-  color: var(--mut);
-}
-.dp > .cnt {
-  margin: 28px 0 22px;
-}
-/* la canzone: una riga tra due fili */
-.dv .casw {
-  margin-top: 44px;
-}
-.dv .cas {
-  min-height: 96px;
-  padding: 10px 0;
-  border-block: 1px solid var(--filo);
-  background: linear-gradient(90deg, transparent, var(--skc) 240%);
-}
-.dv .rl {
-  width: 76px;
-  height: 76px;
-}
-.dv .cl {
-  min-width: 0;
-}
-.dv .cl b {
-  color: var(--mut);
-}
-.dv .cl em {
-  margin-top: 2px;
-  font-weight: 900;
-  font-stretch: 62%;
-  font-size: 24px;
-  line-height: 1.02;
-  white-space: normal;
-  word-spacing: 0.08em;
-  text-transform: uppercase;
-}
-.dv .ced {
-  right: 0;
-  border: 1px solid var(--filo);
-  background: var(--bg);
-}
-/* novità in fila, foto grande e testo sotto */
-#dnl {
-  display: flex;
-  gap: 10px;
-  margin: 0 -16px;
-  padding: 0 16px;
-  overflow-x: auto;
-  scroll-snap-type: x proximity;
-  scroll-padding: 16px;
-}
-#dnl .empty {
-  flex: 1;
-}
-.dn {
-  flex: 0 0 256px;
-  scroll-snap-align: start;
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--ink);
-  text-align: left;
-  text-decoration: none;
-}
-.dni {
-  display: grid;
-  place-items: center;
-  aspect-ratio: 16/9;
-  overflow: hidden;
-  background: linear-gradient(118deg, var(--skc), #0d0d0e 62%);
-}
-.dni img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-.dni svg {
-  fill: var(--ink);
-  width: 38px;
-  height: 38px;
-}
-.dns {
-  font-size: 44px;
-  color: var(--ink);
-}
-.dnt b,
-.dnt span {
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-}
-.dnt b {
-  margin-top: 10px;
-  font-weight: 800;
-  font-size: 15px;
-  line-height: 1.3;
-}
-.dnt span {
-  margin-top: 2px;
-  font-size: 13px;
-  color: var(--mut);
-}
-.dn em {
-  display: inline-block;
-  margin-top: 6px;
-  padding: 2px 6px;
-  background: var(--y);
-  color: var(--k);
-  font-style: normal;
-  font-weight: 800;
-  font-size: 11px;
-}
-/* biglietti dei concerti: nome enorme, fili sottili, codice a barre */
-.krd.tik {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  padding: 0;
-  border: 1px solid var(--filo);
-  background: linear-gradient(118deg, var(--skc) -10%, #0d0d0e 58%);
-  overflow: hidden;
-}
-.tih {
-  container-type: inline-size;
-  position: relative;
-  padding: 16px 62px 16px 16px;
-  border-bottom: 1px solid var(--filo);
-}
-.tih::after {
-  content: "";
-  position: absolute;
-  top: 16px;
-  right: 16px;
-  bottom: 16px;
-  width: 28px;
-  background: repeating-linear-gradient(#f6f6f7 0 1px, transparent 1px 4px, #f6f6f7 4px 7px, transparent 7px 9px, #f6f6f7 9px 10px, transparent 10px 13px);
-  opacity: 0.8;
-}
-.tih time {
-  display: block;
-  font-size: 13px;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-}
-.tih strong {
-  display: -webkit-box;
-  -webkit-line-clamp: 3;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-  margin: 10px 0 8px;
-  font-weight: 900;
-  font-stretch: 62%;
-  font-size: clamp(22px, calc(100cqw / (var(--n, 8) * 0.49)), 68px);
-  line-height: 0.88;
-  letter-spacing: -0.01em;
-  word-spacing: 0.08em;
-  text-transform: uppercase;
-}
-.krd .tih span {
-  color: #e9e9ec;
-}
-.tib {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  padding: 16px;
-}
-.tib p {
-  margin: 0 0 16px;
-  font-size: 17px;
-}
-.tiv {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  margin-top: auto;
-}
-.tiv dl {
-  flex: 1;
-  margin: 0;
-}
-.krd .tiv dl > div {
-  flex-wrap: nowrap;
-  gap: 6px;
-  min-height: 27px;
-}
-.krd .tiv dt {
-  font-size: 13px;
-}
-.krd .tiv .krs {
-  font-size: 14px;
-  letter-spacing: 0;
-  white-space: nowrap;
-  color: var(--ink);
-}
-.krd .tim {
-  flex: none;
-  color: var(--ink);
-}
-.krd .tim b {
-  font-weight: 900;
-  font-stretch: 62%;
-  font-size: 66px;
-  line-height: 0.82;
-  letter-spacing: -0.03em;
-}
-.tib .catb {
-  align-self: flex-start;
-}
-.krg .krd {
-  flex-basis: 296px;
-}
-/* gusti: il genere più suonato in grande, gli altri in riga */
-.dgs > div {
-  border-bottom: 1px solid var(--line);
-}
-.dgs > div:first-child {
-  grid-template-columns: 1fr auto;
-  row-gap: 10px;
-  padding-bottom: 14px;
-}
-.dgs > div:first-child span,
-.dgs > div:first-child b {
-  font-weight: 900;
-  font-stretch: 62%;
-  font-size: 58px;
-  line-height: 0.88;
-  text-transform: uppercase;
-}
-.dgs > div:first-child i {
-  grid-area: 2 / 1 / 3 / 3;
-}
-.dgs > div {
-  min-height: 44px;
-}
-.dgs i,
-.dgs u {
-  height: 3px;
-  border-radius: 0;
-}
-.dgs u {
-  background: var(--ink);
-}
-.dgs > div:first-child u {
-  background: linear-gradient(90deg, var(--skc), var(--y));
-}
-/* traguardi: numeri, non medaglie */
-.dtr {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  column-gap: 20px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.dtr li {
-  position: relative;
-  padding: 16px 0 14px;
-  border-bottom: 1px solid var(--line);
-  color: #a9a9b1;
-}
-.dtr li::after {
-  content: "";
-  position: absolute;
-  left: 0;
-  bottom: -1px;
-  width: var(--p);
-  height: 2px;
-  background: var(--y);
-}
-.dtr .si {
-  color: var(--ink);
-}
-.dtr em {
-  display: block;
-  font-style: normal;
-  font-weight: 900;
-  font-stretch: 62%;
-  font-size: 46px;
-  line-height: 0.9;
-  font-variant-numeric: tabular-nums;
-}
-.dtr small {
-  font-size: 24px;
-  opacity: 0.75;
-}
-.dtr b {
-  display: block;
-  margin-top: 6px;
-  font-weight: 600;
-  font-size: 14px;
-}
-.dv .aff {
-  border: 1px solid var(--filo);
-  background: linear-gradient(118deg, var(--skc) -10%, #0d0d0e 62%);
-}
-.dv .afn {
-  font-weight: 900;
-  font-stretch: 62%;
-  font-size: 72px;
-  line-height: 0.85;
-  color: var(--ink);
-}
-@media (min-width: 900px) {
-  #kra {
-    max-width: 640px;
-  }
-  .dhp {
-    height: 560px;
-  }
-  .dhp img {
-    object-position: 50% 25%;
-    transform: scale(1.3);
-  }
-  .dv .me {
-    padding-top: 220px;
-  }
-  .dst,
-  .dgs,
-  .dv .casw {
-    max-width: 640px;
-  }
-  .dv .who :is(#tname, #pname) {
-    font-size: min(136px, calc((min(100vw, 1240px) - 32px) / var(--l, 2.4)));
-  }
-  .dtr {
-    grid-template-columns: repeat(3, 1fr);
-  }
-}
-
-/* La mano (Luca, 29 dic 2026: "che non sembri fatta con l'IA, un po' più di umanize"): foto e biglietti strappati, scotch, cerchi e spunte a penna, etichette storte.
-   Ogni sezione ha la sua forma. --tin è il verde di DROP, uguale per tutti; --skc è il colore scelto e sta solo sullo sfondo. Segni a penna = maschere, così prendono il colore. */
-.dv,
-#vop {
-  --stra: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 24' preserveAspectRatio='none'%3E%3Cpath d='M0 0H400 L400 12.0 L397 6.6 L386 8.0 L379 12.8 L368 8.9 L357 11.1 L350 9.6 L347 14.0 L340 14.3 L337 10.9 L321 7.9 L314 6.9 L307 8.5 L291 5.6 L288 3.0 L277 3.0 L270 3.0 L259 3.0 L256 6.6 L249 5.5 L242 3.3 L235 3.0 L230 5.9 L225 3.0 L214 3.0 L207 3.0 L191 3.7 L175 6.7 L172 6.0 L165 10.1 L149 8.7 L144 12.6 L128 14.6 L123 14.2 L118 16.3 L115 15.7 L112 10.9 L96 10.1 L80 5.6 L75 4.3 L59 8.1 L48 12.5 L43 16.6 L32 17.4 L27 22.0 L24 19.9 L21 21.2 L18 18.0 L7 16.5 L0 12.0Z'/%3E%3C/svg%3E");
-  --strb: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 24' preserveAspectRatio='none'%3E%3Cpath d='M0 0H400 L400 12.0 L389 5.0 L378 4.5 L375 8.8 L364 8.9 L357 13.7 L346 11.2 L343 10.8 L340 6.1 L335 3.0 L324 3.0 L321 3.0 L310 3.0 L294 3.0 L278 4.3 L267 6.9 L251 4.1 L244 7.6 L233 7.1 L226 6.7 L219 10.6 L212 7.4 L205 3.0 L194 3.0 L191 6.3 L175 9.4 L170 9.0 L165 12.2 L154 10.5 L143 9.6 L132 12.8 L125 12.0 L118 10.4 L111 5.8 L104 5.1 L99 3.9 L96 3.0 L93 3.0 L82 4.3 L66 3.0 L55 3.7 L52 7.8 L41 3.8 L38 6.6 L33 8.9 L17 10.3 L10 11.1 L7 15.9 L0 12.0Z'/%3E%3C/svg%3E");
-  --strs: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 24' preserveAspectRatio='none'%3E%3Cpath transform='matrix(1 0 0 -1 0 24)' d='M0 0H400 L400 12.0 L398 9.5 L393 9.0 L382 8.0 L379 4.8 L368 3.0 L361 5.8 L345 9.2 L340 8.7 L335 13.1 L330 16.3 L325 19.1 L322 22.0 L315 20.8 L299 22.0 L292 19.8 L287 22.0 L280 22.0 L277 22.0 L266 21.5 L259 19.2 L254 22.0 L251 17.6 L240 16.6 L237 15.5 L226 14.0 L221 10.0 L218 5.2 L215 3.0 L208 4.9 L205 3.4 L198 3.0 L187 3.0 L182 3.9 L177 8.7 L166 5.1 L163 6.0 L158 10.0 L155 11.9 L150 12.6 L147 11.5 L140 14.3 L135 18.7 L130 16.8 L127 20.6 L122 20.1 L115 17.7 L110 22.0 L103 19.8 L100 20.5 L97 17.7 L81 16.8 L74 20.1 L69 15.3 L66 15.9 L61 14.3 L45 19.2 L34 15.7 L27 15.1 L16 14.3 L11 10.3 L0 12.0Z'/%3E%3C/svg%3E");
-  --cerchio: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 90' preserveAspectRatio='none'%3E%3Cpath d='M22 58C4 38 18 12 58 7c38-4 58 16 53 40-5 26-42 38-72 34C14 77 2 58 12 36 20 20 42 10 70 11' fill='none' stroke='%23000' stroke-width='3.0' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cpath d='M9 47c-1 20 22 34 48 34 28 0 50-13 55-34' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
-  --riga: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 300 20' preserveAspectRatio='none'%3E%3Cpath d='M3 9C48 5 92 10 140 6s104-1 157 1' fill='none' stroke='%23000' stroke-width='5.0' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cpath d='M38 16c60-5 126-1 206-5' fill='none' stroke='%23000' stroke-width='4.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
-  --spunta: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 36 30' preserveAspectRatio='none'%3E%3Cpath d='M3 16c3 2 6 6 9 11C17 17 24 8 34 2' fill='none' stroke='%23000' stroke-width='4.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
-  --carta: #f1f0ee;
-}
-.dv .hand {
-  margin-top: 56px;
-  padding-top: 0;
-  border-top: 0;
-}
-.dv .ogh {
-  margin-top: 56px;
-  border-top: 0;
-}
-/* etichette incollate storte */
-.dv :is(#dnz, #siw, #dgw) .hand {
-  display: block;
-  width: max-content;
-  max-width: 100%;
-  padding: 6px 12px 5px;
-  background: var(--carta);
-  color: #0b0a0c;
-  font-size: 27px;
-  rotate: -1.6deg;
-}
-.dv #dgw .hand {
-  background: var(--tin);
-  rotate: 1.1deg;
-}
-/* testata: la foto è strappata via, il nome ci finisce sopra */
-.dhp {
-  height: 286px;
-  background: none;
-  -webkit-mask: linear-gradient(#000 0 0) top/100% calc(100% - 25px) no-repeat, var(--stra) bottom/100% 26px no-repeat;
-  mask: linear-gradient(#000 0 0) top/100% calc(100% - 25px) no-repeat, var(--stra) bottom/100% 26px no-repeat;
-}
-/* il bianco della carta dove la foto è strappata: un secondo strappo, spostato in su, con la carta sotto */
-.dhp::before {
-  content: "";
-  position: absolute;
-  z-index: 1;
-  inset: 0;
-  background: linear-gradient(rgba(8, 8, 9, 0.45), transparent 36%);
-}
-.dhp::after {
-  z-index: 2;
-  inset: auto 0 0;
-  height: 32px;
-  background: var(--carta);
-  -webkit-mask: linear-gradient(#000 0 0), var(--strb) top/100% 25px no-repeat;
-  mask: linear-gradient(#000 0 0), var(--strb) top/100% 25px no-repeat;
-  -webkit-mask-composite: xor;
-  mask-composite: exclude;
-}
-.dhp img {
-  object-position: 50% 40%;
-  transform: none;
-  scale: 1.32;
-}
-.dv .me {
-  flex-direction: row-reverse;
-  justify-content: space-between;
-  align-items: flex-end;
-  padding: 86px 0 0;
-}
-.me > .av,
-.avb {
-  flex: none;
-  border: 5px solid var(--carta);
-  border-bottom-width: 14px;
-  rotate: 4deg;
-  overflow: visible;
-}
-.me > .av,
-.avb .av {
-  width: 96px;
-  height: 96px;
-  font-size: 58px;
-}
-.me > .av {
-  position: relative;
-  width: 106px;
-  height: 115px;
-}
-.avb::after,
-.me > .av::after,
-.dv .rl::after,
-#kcb:has(.cnl)::before {
-  content: "";
-  position: absolute;
-  top: -15px;
-  left: 50%;
-  width: 62px;
-  height: 20px;
-  margin-left: -34px;
-  rotate: -7deg;
-  background: rgba(232, 226, 196, 0.62);
-  clip-path: polygon(0 0, 3% 22%, 0 42%, 4% 63%, 1% 100%, 98% 100%, 100% 74%, 97% 52%, 100% 28%, 97% 0);
-}
-.avb i {
-  right: -5px;
-  bottom: -14px;
-  background: var(--tin);
-  color: #0b0a0c;
-}
-.dlv {
-  align-self: flex-end;
-  text-shadow: none;
-}
-.dlv b,
-.dlv span {
-  display: block;
-  width: max-content;
-  max-width: 100%;
-  color: #0b0a0c;
-}
-.dlv b {
-  position: relative;
-  padding: 7px 11px 5px;
-  background: var(--tin);
-  font-size: 34px;
-  rotate: -3deg;
-}
-.dlv span {
-  margin: 0 0 0 9px;
-  padding: 4px 9px;
-  background: var(--carta);
-  font-weight: 650;
-  font-size: 13px;
-  rotate: -1deg;
-}
-.dlv span + span {
-  margin-left: 30px;
-  background: #0b0a0c;
-  color: var(--carta);
-  rotate: 1deg;
-}
-.dv .who {
-  margin-top: 34px;
-}
-/* i numeri: il primo comanda */
-.dst {
-  align-items: baseline;
-  flex-wrap: wrap;
-  gap: 0 clamp(12px, 5vw, 22px);
-  margin-top: 8px;
-  padding-top: 0;
-  border-top: 0;
-}
-.dst::before {
-  display: none;
-}
-.dst button {
-  position: relative;
-  flex: none;
-  min-height: 44px;
-  white-space: nowrap;
-}
-.dst b {
-  display: inline;
-  font-size: 40px;
-}
-.dst span {
-  margin-left: 5px;
-  font-size: 15px;
-}
-.dst button:first-child b {
-  font-size: clamp(66px, 23vw, 92px);
-  letter-spacing: -0.02em;
-}
-/* chi non è entrato: il racconto resta subito in vista */
-.dv #acc {
-  margin-top: 10px;
-  padding: 14px 16px;
-}
-#acc + .dp .hand:first-child {
-  margin-top: 26px;
-}
-/* biglietto: matrice colorata con la foto stampata, strappata sopra al foglio bianco */
-.krd.tik {
-  --ink: #0b0a0c;
-  --mut: #55555c;
-  --line: rgba(0, 0, 0, 0.18);
-  border: 0;
-  border-radius: 0;
-  background: var(--carta);
-  color: var(--ink);
-  overflow: visible;
-  rotate: -0.9deg;
-}
-.krg .krd.tik {
-  rotate: 0.8deg;
-}
-.krg .krd.tik:nth-child(even) {
-  rotate: -1.1deg;
-}
-.krg {
-  padding-block: 8px;
-}
-.tih {
-  z-index: 1;
-  display: flex;
-  flex-direction: column;
-  min-height: 178px;
-  padding: 14px 16px 34px;
-  border: 0;
-  background: var(--tin);
-  overflow: hidden;
-  -webkit-mask: linear-gradient(#000 0 0) top/100% calc(100% - 19px) no-repeat, var(--stra) bottom/100% 20px no-repeat;
-  mask: linear-gradient(#000 0 0) top/100% calc(100% - 19px) no-repeat, var(--stra) bottom/100% 20px no-repeat;
-}
-.krg .tih {
-  -webkit-mask-image: linear-gradient(#000 0 0), var(--strb);
-  mask-image: linear-gradient(#000 0 0), var(--strb);
-}
-.tih::after {
-  display: none;
-}
-.tif {
-  position: absolute;
-  inset: 0 0 0 26%;
-  mix-blend-mode: multiply;
-  -webkit-mask: linear-gradient(90deg, transparent, #000 38%);
-  mask: linear-gradient(90deg, transparent, #000 38%);
-}
-.tif img {
-  display: block;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  object-position: 50% 20%;
-  scale: 1.28;
-  filter: grayscale(1) contrast(1.5) brightness(1.45);
-}
-.tih :is(time, strong, span) {
-  position: relative;
-  align-self: flex-start;
-}
-.tih time,
-.krd .tih span {
-  padding: 3px 7px;
-  background: var(--carta);
-  color: var(--ink);
-  font-weight: 700;
-  font-size: 13px;
-}
-.tih strong {
-  margin: auto 0 6px;
-  padding: 5px 9px 3px;
-  background: #0b0a0c;
-  color: #fff;
-  font-size: clamp(22px, calc((100cqw - 18px) / (var(--n, 8) * 0.49)), 62px);
-}
-.tib {
-  padding: 8px 16px 14px;
-}
-.tib p {
-  font-size: 18px;
-  line-height: 1.42;
-}
-.krd .tim {
-  position: relative;
-  padding: 10px 14px 8px 10px;
-}
-.krd .tim::after {
-  content: "";
-  position: absolute;
-  inset: -4px -6px -6px -4px;
-  background: var(--tin);
-  -webkit-mask: var(--cerchio) center/100% 100% no-repeat;
-  mask: var(--cerchio) center/100% 100% no-repeat;
-}
-.krd .tim b {
-  font-size: 54px;
-}
-/* il modulo è un foglio, si scrive sulle righe */
-.dv #krf {
-  --ink: #0b0a0c;
-  --mut: #55555c;
-  background: var(--carta);
-  color: var(--ink);
-  color-scheme: light;
-  border-radius: 0;
-}
-/* la data intera, gg/mm/aaaa, anche sugli schermi stretti */
-.dv #krf .kr2 {
-  grid-template-columns: 1.15fr 1fr;
-  gap: 10px;
-}
-.dv #krf .kr2 .sq {
-  padding-inline: 10px;
-}
-@container (max-width: 279px) {
-  .krr {
-    grid-template-columns: minmax(0, 220px);
-    justify-content: start;
-    margin-top: 8px;
-  }
-  .krv {
-    margin-left: -6px;
-  }
-  .dv #krf .kr2 {
-    grid-template-columns: 1fr;
-    gap: 0;
-  }
-}
-.dv #krf .sq {
-  border: 0;
-  border-bottom: 2px solid #0b0a0c;
-  border-radius: 0;
-  background: rgba(0, 0, 0, 0.05);
-  color: var(--ink);
-  color-scheme: light;
-}
-.dv #krf .btn {
-  background: #0b0a0c;
-  color: #fff;
-}
-.dv #krf .krv label {
-  color: rgba(0, 0, 0, 0.22);
-}
-.dv #krf .krv input:checked ~ label {
-  color: #0b0a0c;
-}
-.krs i,
-.krd.tik .krs i {
-  color: rgba(0, 0, 0, 0.2);
-}
-.krd.tik .catb {
-  color: var(--ink);
-}
-.krd.tik .krq {
-  border-top: 2px dashed rgba(0, 0, 0, 0.3);
-}
-.krd.tik .btn {
-  background: #0b0a0c;
-  color: #fff;
-}
-#krn:not(.krd *) {
-  margin-top: 22px;
-}
-/* la scaletta sul palco: foglio bianco attaccato con lo scotch */
-#kcb:has(.cnl) {
-  --ink: #0b0a0c;
-  --mut: #55555c;
-  --line: rgba(0, 0, 0, 0.16);
-  position: relative;
-  max-width: 560px;
-  margin: 26px 10px 0 0;
-  padding: 12px 14px 26px 18px;
-  background: var(--carta);
-  color: var(--ink);
-  rotate: 0.7deg;
-  -webkit-mask: linear-gradient(#000 0 0) 0 -20px/100% calc(100% + 1px) no-repeat, var(--strb) bottom/100% 20px no-repeat;
-  mask: linear-gradient(#000 0 0) 0 -20px/100% calc(100% + 1px) no-repeat, var(--strb) bottom/100% 20px no-repeat;
-}
-#kcb:has(.cnl)::before {
-  display: none;
-}
-#kcb .cnl li {
-  padding: 6px 0;
-}
-#kcb .cnl li:last-child {
-  border: 0;
-}
-#kcb .cnl time {
-  text-align: left;
-  font-weight: 600;
-}
-#kcb .cnl strong {
-  font-weight: 900;
-  font-stretch: 62%;
-  font-size: 27px;
-  line-height: 0.98;
-  word-spacing: 0.08em;
-  text-transform: uppercase;
-}
-#kcb .cnl span {
-  margin: 0;
-}
-#kcb .catb {
-  color: var(--ink);
-}
-/* la canzone: la copertina appesa, il titolo accanto */
-.dv .casw {
-  margin-top: 64px;
-}
-.dv .cas {
-  gap: 20px;
-  border: 0;
-  background: none;
-}
-.dv .rl {
-  position: relative;
-  flex: none;
-  width: 124px;
-  height: 124px;
-  border: 5px solid var(--carta);
-  overflow: visible;
-  rotate: -4deg;
-}
-.dv .rl :is(img, .th) {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  border-radius: 0;
-}
-.dv .cl em {
-  display: -webkit-box;
-  -webkit-line-clamp: 4;
-  -webkit-box-orient: vertical;
-  font-size: 30px;
-  line-height: 0.98;
-}
-.dv .ced {
-  top: auto;
-  bottom: -38px;
-  left: 144px;
-  right: auto;
-  min-height: 44px;
-  padding: 0;
-  border: 0;
-  background: none;
-  text-decoration: underline;
-  text-underline-offset: 4px;
-}
-/* novità: la prima grande, le altre dietro */
-#dnl {
-  align-items: flex-start;
-  padding-top: 6px;
-}
-.dn {
-  position: relative;
-  flex-basis: 176px;
-}
-.dn:first-child {
-  flex-basis: 282px;
-}
-.dn:first-child .dnt b {
-  font-weight: 900;
-  font-stretch: 62%;
-  font-size: 28px;
-  line-height: 1;
-  word-spacing: 0.08em;
-  text-transform: uppercase;
-}
-.dn .dni {
-  border-radius: 0;
-}
-.dn:not(:first-child) .dni {
-  aspect-ratio: 1;
-}
-.dn em {
-  position: absolute;
-  top: -5px;
-  left: 8px;
-  margin: 0;
-  padding: 4px 8px;
-  font-size: 13px;
-  rotate: -5deg;
-}
-.dn:nth-child(odd) .dni {
-  clip-path: polygon(0 0, 100% 5%, 97.5% 100%, 1.5% 95%);
-}
-.dn:nth-child(even) .dni {
-  clip-path: polygon(3% 4%, 98% 0, 100% 96%, 0 100%);
-}
-/* "Il mio DRP": una striscia strappata da un bordo all'altro (Luca: "un margine un po' strappato, più aggressivo") */
-.dv #myzap {
-  width: calc(100% + 32px);
-  min-height: 96px;
-  margin: 56px -16px 0;
-  font-weight: 900;
-  font-stretch: 62%;
-  font-size: 34px;
-  text-transform: uppercase;
-  word-spacing: 0.08em;
-  clip-path: none;
-  -webkit-mask: linear-gradient(#000 0 0) 0 50%/100% calc(100% - 38px) no-repeat, var(--stra) bottom/100% 20px no-repeat, var(--strs) top/100% 20px no-repeat;
-  mask: linear-gradient(#000 0 0) 0 50%/100% calc(100% - 38px) no-repeat, var(--stra) bottom/100% 20px no-repeat, var(--strs) top/100% 20px no-repeat;
-}
-/* il suono: più lo ascolti, più è scritto grande */
-.dgs {
-  margin-top: 18px;
-}
-.dgs > div,
-.dgs > div:first-child {
-  display: flex;
-  align-items: baseline;
-  gap: 10px;
-  min-height: 0;
-  padding: 3px 0;
-  border: 0;
-}
-.dgs > div span,
-.dgs > div:first-child span {
-  font-weight: 900;
-  font-stretch: 62%;
-  font-size: calc(26px + var(--q) * 82px);
-  line-height: 0.88;
-  text-transform: uppercase;
-}
-.dgs > div b,
-.dgs > div:first-child b {
-  width: auto;
-  font-weight: 700;
-  font-stretch: 100%;
-  font-size: 15px;
-  color: var(--mut);
-}
-.dga {
-  font-size: 17px;
-}
-/* traguardi: un elenco buttato giù di fila, spuntato a penna */
-.dtr {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 12px 22px;
-  margin-top: 14px;
-}
-.dtr li {
-  padding: 0;
-  border: 0;
-  color: rgba(255, 255, 255, 0.76);
-}
-.dtr li::after {
-  display: none;
-}
-.dtr b {
-  display: inline;
-  margin: 0;
-  font-weight: 900;
-  font-stretch: 62%;
-  font-size: 31px;
-  line-height: 1;
-  word-spacing: 0.08em;
-  text-transform: uppercase;
-}
-.dtr small {
-  font-size: 15px;
-  color: var(--mut);
-  opacity: 1;
-}
-.dtr .si::after {
-  content: "";
-  display: inline-block;
-  position: static;
-  width: 27px;
-  height: 23px;
-  margin: -6px 0 0 5px;
-  background: var(--tin);
-  -webkit-mask: var(--spunta) center/100% 100% no-repeat;
-  mask: var(--spunta) center/100% 100% no-repeat;
-}
-/* tasti tagliati a mano */
-.dv :is(.btn, .cd):not(#pub .sg) {
-  border-radius: 0;
-  clip-path: polygon(0.4% 5%, 52% 0, 100% 3%, 99.3% 96%, 41% 100%, 0 95%);
-}
-.dv :is(.btn, .cd):focus-visible {
-  outline-offset: -5px;
-  outline-color: currentColor;
-}
-@media (max-width: 359px) {
-  .dv .hand {
-    font-size: 27px;
-  }
-}
-@media (min-width: 900px) {
-  .dhp {
-    height: 404px;
-  }
-  .dv .me {
-    max-width: 640px;
-    padding-top: 204px;
-  }
-  .krg .krd {
-    flex-basis: 330px;
-  }
-  .dtr {
-    max-width: 760px;
-  }
 }
 
 /* seguirsi (Luca, 28 dic 2026) */
@@ -7446,9 +6305,9 @@ nav.tab a[href="#diary"] {
   --lu: 255, 196, 96;
   --n1: #fff4cf;
   --n2: #d99b35;
-  --sg: url(oro/d/sagoma.webp);
-  --bu: url(oro/d/busto.webp);
-  --bo: url(oro/d/bordo.webp);
+  --sg: url(oro/d/sagoma.webp?2);
+  --bu: url(oro/d/busto.webp?2);
+  --bo: url(oro/d/bordo.webp?2);
   position: relative;
   display: block;
   width: 100%;
@@ -7506,6 +6365,16 @@ nav.tab a[href="#diary"] {
 .k-fus .m .r2 img {
   filter: grayscale(1) contrast(1.02);
 }
+/* la patina da stampa sulla carta aperta (fotoG in app.js) */
+.dc :is(.r, .r2) img.pt {
+  mix-blend-mode: lighten;
+  opacity: 0.42;
+  filter: blur(0.75cqw) contrast(1.03) saturate(0.95);
+  animation: none;
+}
+.k-fus .m :is(.r, .r2) img.pt {
+  filter: grayscale(1) blur(0.75cqw);
+}
 .dc.k-fus .t::before {
   background: radial-gradient(48% 52% at 52% 60%, rgba(60, 68, 84, 0.5), rgba(60, 68, 84, 0.2) 55%, transparent);
   transform: none;
@@ -7534,8 +6403,8 @@ nav.tab a[href="#diary"] {
   position: absolute;
 }
 .dc .mb {
-  -webkit-mask: url(oro/d/fus-meta.webp) 0 0/100% 100%;
-  mask: url(oro/d/fus-meta.webp) 0 0/100% 100%;
+  -webkit-mask: url(oro/d/fus-meta.webp?2) 0 0/100% 100%;
+  mask: url(oro/d/fus-meta.webp?2) 0 0/100% 100%;
 }
 .dc .m .t > * {
   transform: translateX(var(--fx)) scale(0.88);
@@ -7555,8 +6424,8 @@ nav.tab a[href="#diary"] {
   transform-origin: var(--fz);
 }
 .dc .ma.ff {
-  -webkit-mask: url(oro/d/fus-metas.webp) 0 0/100% 100%;
-  mask: url(oro/d/fus-metas.webp) 0 0/100% 100%;
+  -webkit-mask: url(oro/d/fus-metas.webp?2) 0 0/100% 100%;
+  mask: url(oro/d/fus-metas.webp?2) 0 0/100% 100%;
 }
 .dc .mb .r2 > div {
   left: 41cqw;
@@ -7836,8 +6705,8 @@ nav.tab a[href="#diary"] {
   position: absolute;
   inset: -12.5%;
   background: conic-gradient(from 20deg, #a184ff, #5cc6ff, #bfeaff, #ffe3a0, #ffb36b, #ff93c6, #a184ff);
-  -webkit-mask: url(oro/d/alone.webp) 0 0/100% 100%;
-  mask: url(oro/d/alone.webp) 0 0/100% 100%;
+  -webkit-mask: url(oro/d/alone.webp?2) 0 0/100% 100%;
+  mask: url(oro/d/alone.webp?2) 0 0/100% 100%;
   animation: oal 5s ease-in-out infinite alternate;
 }
 @keyframes oal {
@@ -10053,11 +8922,6 @@ button.cuc > * {
   display: none;
 }
 /* I vostri concerti (Luca, 29 dic 2026) */
-#vop {
-  /* lo stesso verde del tasto DROP (Luca, 29 dic 2026), mai un altro: lo scuro è quel verde sul nero */
-  --skc: color-mix(in srgb, var(--y) 36%, #000);
-  --tin: var(--y);
-}
 #vobox .empty {
   margin: 28px 16px;
   color: var(--mut);
@@ -10203,9 +9067,6 @@ b.von {
 }
 #krf > small:not(#krc) {
   margin-bottom: 14px;
-}
-.voz .tim b {
-  font-size: 40px;
 }
 /* COMMENTI (Luca, 29 dic 2026), vedi commenti.js. Colori da qui: --cc campo, --cl filo, --cu testo spento, così stanno bene anche sulla carta del Magazine */
 .cm {
@@ -10979,11 +9840,6 @@ b.von {
   background: #fff;
   color: #0a0a0b;
 }
-#gdp2:not([data-t="cu"]) #gdu,
-#gdp2:not([data-t="fu"]) #gdfw,
-#gdp2:not([data-t="oro"]) :is(#gdg, #gdk, #gdz, .gdt) {
-  display: none;
-}
 #oro.cu .gt {
   overflow: visible;
 }
@@ -11313,6 +10169,54 @@ b.von {
     animation: none !important;
   }
 }
+/* I segreti: la riga in Home e nel Diary, e i due che in Home si possono trascinare (segreti.css ha il resto, si carica dopo) */
+.uvr {
+  margin: 10px 0 34px;
+}
+.uvr span {
+  display: flex;
+  gap: 5px;
+}
+.uvr i {
+  width: 8px;
+  height: 8px;
+  border-radius: 0 50% 50% 50%;
+  rotate: 45deg;
+  background: rgba(255, 255, 255, 0.2);
+}
+.uvr .si {
+  background: var(--y);
+}
+.masc .gcon {
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+.masc .gcon img {
+  -webkit-user-drag: none;
+  pointer-events: none;
+}
+.masc .gcon.uvt {
+  z-index: 3;
+}
+.masc .gcon.uvt .gn-f {
+  animation: none !important;
+  -webkit-mask: none;
+  mask: none;
+}
+#trz h2 {
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+#cotit {
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
 
 /* FUSIONI: album e scena. In prova: solo dove app.js mette .fusi */
 body:not(.fusi) :is(#orfw, #gdfw, #gdtab [data-t="fu"]) {
@@ -11494,6 +10398,50 @@ body:not(.fusi) :is(#orfw, #gdfw, #gdtab [data-t="fu"]) {
   width: 100%;
   height: 100%;
 }
+/* la bianca pulsa: due colpi vicini e una pausa, come in 3D */
+.lgm:not(.lgp)::before,
+.lgm:not(.lgp)::after {
+  content: "";
+  position: absolute;
+  left: 4cqw;
+  right: 4cqw;
+  top: 6.8cqw;
+  bottom: 4cqw;
+  border-radius: 8cqw;
+  pointer-events: none;
+  opacity: 0.3;
+  animation: lgbatte 2.6s linear infinite;
+}
+.lgm:not(.lgp)::before {
+  box-shadow: 0 0 5cqw 1cqw rgba(255, 190, 80, 0.75), 0 0 14cqw 1cqw rgba(255, 170, 60, 0.4);
+}
+.lgm:not(.lgp)::after {
+  box-shadow: inset 0 0 0 1.1cqw rgba(255, 226, 150, 0.75), inset 0 0 6cqw rgba(255, 200, 100, 0.45);
+}
+@keyframes lgbatte {
+  0%,
+  100% {
+    opacity: 0.12;
+  }
+  5% {
+    opacity: 0.62;
+  }
+  13% {
+    opacity: 0.3;
+  }
+  19% {
+    opacity: 1;
+  }
+  60% {
+    opacity: 0.16;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lgm::before,
+  .lgm::after {
+    animation: none !important;
+  }
+}
 .lgf {
   position: absolute;
   left: 6.05cqw;
@@ -11507,12 +10455,97 @@ body:not(.fusi) :is(#orfw, #gdfw, #gdtab [data-t="fu"]) {
   position: absolute;
   filter: drop-shadow(0.5cqw -0.3cqw 0 var(--g1)) drop-shadow(-0.5cqw -0.3cqw 0 var(--g3));
 }
+.lgm:not(.lgp) .lgf > div {
+  filter: none;
+}
 .lgf img {
   width: 100%;
   height: 100%;
   display: block;
+  /* gli stessi toni della scena in 3D */
+  filter: contrast(0.97) saturate(0.93) sepia(0.05);
   -webkit-mask: var(--m) 0 0/100% 100%;
   mask: var(--m) 0 0/100% 100%;
+}
+#gdin {
+  display: block;
+  margin: 16px auto 4px;
+}
+#gdin[hidden],
+.fusi #gdin {
+  display: none;
+}
+#gdl > * {
+  content-visibility: visible;
+}
+/* nel Diary: la luce attorno alla carta non va tagliata */
+#orl {
+  gap: 16px;
+  padding-block: 16px 22px;
+}
+#orl > * {
+  content-visibility: visible;
+  cursor: pointer;
+}
+.hand.leh {
+  background: linear-gradient(177deg, #fff 25%, #f6dfa6 60%, #dca744);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  width: fit-content;
+}
+/* tenere premuto non apre il menu delle immagini di Safari */
+[data-leg],
+#leg {
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+  touch-action: manipulation;
+}
+[data-leg] img {
+  pointer-events: none;
+  -webkit-user-drag: none;
+}
+[data-leg] {
+  transition: transform 0.45s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+#gdp2 [data-leg].lgti,
+#orl [data-leg].lgti {
+  transform: scale(1.06);
+}
+/* una riga sotto alla carta, sparisce appena lo fai */
+#leg .lgin {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: calc(76px + env(safe-area-inset-bottom));
+  margin: 0;
+  text-align: center;
+  font-weight: 700;
+  font-size: 15px;
+  color: #f0d9a4;
+  opacity: 0;
+  pointer-events: none;
+}
+#leg.lgok:not(.lgfa, .lgsa) .lgin {
+  animation: lgin 4.5s 0.9s both;
+}
+@keyframes lgin {
+  0%,
+  100% {
+    opacity: 0;
+  }
+  15%,
+  75% {
+    opacity: 1;
+  }
+}
+/* nella scena resta solo lui: anche Chiudi si fa da parte */
+#leg.lgfa .lgch {
+  opacity: 0.55;
+}
+#gdl .gdt {
+  grid-column: 1/-1;
 }
 #gdp2 [data-leg] {
   cursor: pointer;
@@ -11527,6 +10560,17 @@ body:not(.fusi) :is(#orfw, #gdfw, #gdtab [data-t="fu"]) {
 .gdtab button {
   flex: none;
 }
+@media (max-width: 460px) {
+  /* le quattro schede stanno tutte nello schermo */
+  #gdtab {
+    gap: 6px;
+  }
+  #gdtab button {
+    flex: 1 0 auto;
+    padding-inline: 8px;
+    font-size: 14px;
+  }
+}
 html.lgsu,
 html.lgsu body {
   overflow: hidden;
@@ -11534,7 +10578,7 @@ html.lgsu body {
 #leg {
   position: fixed;
   inset: 0;
-  z-index: 70;
+  z-index: 95;
   background: #070709;
   animation: ofi 0.3s both;
   user-select: none;
