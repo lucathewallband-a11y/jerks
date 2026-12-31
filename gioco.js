@@ -290,9 +290,14 @@ void main(){
     const p = P();
     scrivi(TOP, `<a class="hbtn" href="#home">← Home</a>${
       p && p.fase !== "fine" && B0.dataset.s !== "titolo"
-        ? `<span class="gx-vi" aria-label="Vita ${p.vita} su ${p.max}">${ico("r")}<b>${B ? Math.max(0, B.io.vita) : p.vita}</b></span><span class="gx-pn">Piano ${p.qui && p.fase !== "mappa" ? (p.boss ? "finale" : p.qui[0] + 1) : Math.min(G.PIANI, p.f) || "terra"}</span><span class="gx-gd">${p.gad.map(g => `<button type="button" data-gad="${g}" aria-label="${esc(G.GADGET[g].n + ": " + G.GADGET[g].d)}"><img src="${G.GADGET[g].i}" alt=""></button>`).join("")}</span><button type="button" class="hbtn gx-mz" data-mazzo aria-label="Il tuo mazzo, ${p.mazzo.length} carte">${ico("p")}${p.mazzo.length}</button>`
+        ? `<span class="gx-vi" >${ico("r")}<b></b></span><span class="gx-pn">Piano ${p.qui && p.fase !== "mappa" ? (p.boss ? "finale" : p.qui[0] + 1) : Math.min(G.PIANI, p.f) || "terra"}</span><span class="gx-gd">${p.gad.map(g => `<button type="button" data-gad="${g}" aria-label="${esc(G.GADGET[g].n + ": " + G.GADGET[g].d)}"><img src="${G.GADGET[g].i}" alt=""></button>`).join("")}</span><button type="button" class="hbtn gx-mz" data-mazzo aria-label="Il tuo mazzo, ${p.mazzo.length} carte">${ico("p")}${p.mazzo.length}</button>`
         : ""
     }`);
+    const v = q(".gx-vi b", TOP);
+    if (v) {
+      v.textContent = B ? Math.max(0, B.io.vita) : p.vita;
+      v.parentNode.setAttribute("aria-label", `Vita ${v.textContent} su ${p.max}`);
+    }
   };
   const scena = (s, h) => {
     B0.dataset.s = s;
