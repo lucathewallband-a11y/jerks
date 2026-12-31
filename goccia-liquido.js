@@ -235,13 +235,13 @@ void main(){
     indugia = t => (t < 1.05 ? t : t < 1.4 + RESTA ? 1.05 + ((t - 1.05) * 0.35) / (0.35 + RESTA) : t - RESTA);
   return {
     pronta: () => forma().catch(() => {}),
-    /* ina = Droppina */ avvia: async (o, src, S, OC, esce, ina) => {
+    /* ina: true = Droppina, "lui" = la stessa scena in verde, che allaga e si apre sul DROP */ avvia: async (o, src, S, OC, esce, ina) => {
       const c = document.createElement("canvas"),
         gl = c.getContext("webgl2", { alpha: !!ina, antialias: false, powerPreference: "high-performance" });
       if (!gl) return null;
       const fine = () => gl.getExtension("WEBGL_lose_context")?.loseContext();
       try {
-        const [a, d] = await Promise.all([img(src), forma(ina ? "forma-ina" : "forma")]);
+        const [a, d] = await Promise.all([img(src), forma(ina === true ? "forma-ina" : "forma")]);
         const pr = gl.createProgram();
         for (const [k, s] of [
           [gl.VERTEX_SHADER, VS],
@@ -359,7 +359,7 @@ void main(){
           gl.uniform1f(u.W, Math.min(innerWidth * 0.74, innerHeight * 0.42, 380) * q);
           gl.uniform1f(u.F, innerHeight * 0.24 * q);
           gl.uniform1f(u.T, t);
-          gl.uniform1f(u.H, ina ? 1 : 0);
+          gl.uniform1f(u.H, ina === true ? 1 : 0);
           gl.uniform1f(u.N, s.N || 0);
           gl.uniform3fv(u.B, G);
           for (const k of "MVLEPSOQ") gl.uniform1f(u[k], s[k]);

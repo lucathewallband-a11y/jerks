@@ -1028,7 +1028,7 @@
       /(come|cosa|che).*(dropp)|tasto droppa|droppare/,
       () => ({
         t: "Un tocco sulla goccia. Fine. Il pezzo è nel tuo drop della settimana, nel Diary.",
-        b: [["Apri DRP", () => dentro("#drop")]]
+        b: [["Fammi vedere", () => spiega("droppa")]]
       })
     ],
     [
@@ -1119,7 +1119,7 @@
       () => ({
         t: "La musica italiana. Quella nuova. Da guardare. Scorri, droppi quello che ami, e il tuo Diary si scrive da solo.",
         b: [
-          ["Spiegamelo", giroGocce],
+          ["Spiegamelo", () => spiega()],
           ["Apri DRP", () => dentro("#drop"), 1]
         ]
       })
@@ -1142,7 +1142,7 @@
         b: [
           ["Trovami il pezzo giusto", () => passo1()],
           ["Una scaletta", "fammi una scaletta di mezz'ora"],
-          ["Fammi fare un giro", giroGocce]
+          ["Fammi fare un giro", () => spiega()]
         ]
       })
     ],
@@ -2167,7 +2167,7 @@
       }
     }
     if (/\b(rif\w+|rispond\w+|cambi\w+|torn\w+)\b.*\b(domande|risposte)\b/.test(n)) return { fai: domande };
-    if (/\b(fammi fare un )?giro\b|\btour\b(?! di )|mostrami l app|esplor/.test(n)) return { fai: () => giroGocce() };
+    if (/\b(fammi fare un )?giro\b|\btour\b(?! di )|mostrami l app|esplor/.test(n)) return { fai: () => spiega() };
     if (/^(falli|falle|fallo|falla) (partire|andare)|^(parti|play|mettil[ie])$/.test(n) && coda.length) {
       return { fai: suona };
     }
@@ -2600,7 +2600,7 @@
         setTimeout(() => acceso && look("azzurra"), 1300);
         setTimeout(() => acceso && look(""), 2700);
       }
-      if (prese().length === GOCCE.length) {
+      if (!document.querySelector(".gd:not(.su)")) {
         inGocce = false;
         schizzi();
       }
@@ -2898,7 +2898,7 @@
     inGocce = true;
     cambia("#home");
     semina();
-    parla({ t: "Sette gocce. Sette idee. Tu scorri, io colpisco.", u: "felice", min: 1, b: [["Vai", () => (chiudi(), prima())]] });
+    parla({ t: "Adesso il resto. Tu scorri, io ti indico le cose che contano.", u: "felice", min: 1, b: [["Vai", () => (chiudi(), prima())]] });
   };
   const prima = () => {
     const n = [...document.querySelectorAll(".gd:not(.su)")].find(e => e.offsetHeight);
@@ -3079,30 +3079,74 @@
       fine_();
     });
   };
-  /* La prima volta presenta le gocce. Lo fa una volta sola, anche a chi lo usava già. */
   const saluta = () => {
-    const primo = !M.go && !M.gs;
     M.ok = M.pr = 1;
-    M.go = prese();
     salva();
     sveglia();
-    if (primo)
-      return parla({
-        t: "Ciao. Non ti spiego DRP. Te lo mostro. Tu scorri, io colpisco.",
-        u: "felice",
-        min: 1,
-        b: [
-          ["Vai", () => ((inGocce = true), chiudi(), semina(), prima())],
-          ["No, faccio da solo", () => { M.gs = 1; salva(); viaGocce(); parla({ t: "Giusto. Dimmi solo come stai. Al pezzo penso io.", u: "felice", b: BASE() }); }, 1]
-        ]
-      });
     parla({ t: scegli(["Bentornato su DRP. Da dove partiamo?", "Una domanda sola. Come stai oggi?"]), u: "felice", b: BASE() });
+  };
+  /* La prima volta non si siede nella barra: ti porta nel DROP e te lo spiega (Luca, 31 dic 2026). Una volta sola, anche a chi lo usava già; poi basta chiedergli "fammi fare un giro".
+     La scena è quella dell'altra, in verde: torna liquido, allaga lo schermo e dentro si apre il DROP. */
+  const spiega = passo => {
+    chiudi();
+    viaGocce();
+    inGocce = false;
+    M.ok = M.pr = M.gd = 1;
+    salva();
+    if (!acceso) stato(true);
+    return window.DRPGIRO(passo);
+  };
+  const portami = () => {
+    if (!window.DRPL || !DRPL.TUFFO) return spiega();
+    const o = document.createElement("div"),
+      T = [],
+      fra = (s, f) => T.push(setTimeout(f, s * 1e3)),
+      v = k => navigator.vibrate && navigator.vibrate(k);
+    let ferma = null,
+      andata = false,
+      chiusa = false;
+    scena = o;
+    o.id = "dgsc";
+    o.setAttribute("aria-hidden", "true");
+    const passa = () => andata || ((andata = true), spiega());
+    const via = () => {
+      if (chiusa) return;
+      chiusa = true;
+      T.forEach(clearTimeout);
+      passa();
+      ferma && ferma();
+      o.remove();
+      scena = null;
+    };
+    document.body.appendChild(o);
+    o.addEventListener("click", via);
+    /* se il telefono non ce la fa o ci mette troppo, si entra e basta */
+    const tardi = setTimeout(via, 1200);
+    DRPL.avvia(o, "goccia/felpa-verde.webp?v=" + VV, "", OC, false, "lui").then(
+      f => {
+        clearTimeout(tardi);
+        if (chiusa) return f && f();
+        if (!f) return via();
+        ferma = f;
+        o.classList.add("via");
+        fra(0.47, () => v([22, 40, 12]));
+        fra(2.08, () => v(14));
+        fra(3.7, () => v([10, 30, 30]));
+        fra(DRPL.VARCO, passa);
+        fra(DRPL.FINE, via);
+      },
+      () => {
+        clearTimeout(tardi);
+        via();
+      }
+    );
   };
   /* Entrata in scena: la goccia cade, si apre una pozza, dalla pozza esce lui, apre gli occhi e va a sedersi nella barra. Un tocco la salta. */
   const entra = () => {
     if (scena || acceso) return;
     navigator.vibrate && navigator.vibrate(8);
     look("");
+    if (!M.gd) return fermo ? void spiega() : portami();
     if (fermo || !Element.prototype.animate) {
       stato(true);
       return saluta();
@@ -3218,6 +3262,7 @@
   };
   window.zapGoccia = {
     dopo,
+    resto: giroGocce /* dopo il giro del DROP (giro.js), le altre sezioni */,
     umori: a => umA[nz(a)] || "" /* per il DROP su misura (gusti.js) */,
     nuovo: () => {
       CT = null;
