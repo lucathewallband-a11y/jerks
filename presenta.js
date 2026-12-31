@@ -33,9 +33,9 @@
     [38.6, 40.4, 0.55, "g", "So tutto|_di tutti._"],
     [40.6, 42.2, 0.55, "m", "Soldi. Dissing.|Amicizie."],
     [42.4, 44.2, 0.55, "m", "_DROP CURIOSITY._|Casa mia."],
-    [45.1, 46.3, 0.5, "", "Poi c'è lui."],
-    [46.75, 48.5, 0.66, "x", "Skizzo!"],
-    [48.8, 50.6, 0.66, "m", "Nostro figlio.|Un birbantello."],
+    [45.25, 46.6, 0.62, "", "Poi è arrivato lui."],
+    [46.95, 48.5, 0.6, "g", "Skizzo."],
+    [48.8, 50.6, 0.66, "m", "Nostro figlio.|Piccolo e birbante."],
     [50.8, 52.6, 0.66, "m", "Se sbagli,|*ti metto a posto io.*"],
     [54, 56, 0.62, "m", "Noi ti diamo una mano."],
     [56.2, 999, 0.62, "g", "La musica|*la scegli tu.*"]
@@ -886,132 +886,113 @@ void main(){
           x.globalAlpha = 1;
         }
       },
-      /* 4. lei: entra spingendo via lui */
+      /* 4. lei: lui le fa posto e resta lì accanto a guardarla. Si vogliono bene: mai farli litigare o maltrattare */
       () => {
         fondo("#7a4e05", "#0b0803", 0);
-        raggi(0, -0.2, "rgba(255,200,60,.55)", 0.4);
+        raggi(0.06, -0.2, "rgba(255,200,60,.55)", 0.4);
         const s = t - SCENE[4],
-          su = molla((s - 0.75) * 1.05),
-          urto = 0.95;
-        pozza = [-alto + 0.075 * lin(s, 0.1, 0.5), GIALLO];
-        /* lui era ancora lì che salutava */
-        const vola = Math.max(0, s - urto);
-        if (vola < 1.2)
-          chi("lui", -0.05 - vola * 2.2, -alto - 0.02 + (molla((s - 0.15) * 1.3) - 1) * 0.9 + vola * 0.9 - 1.2 * vola * vola, 0.6, {
-            o: vola ? "tondi" : "felice",
-            r: -vola * 4.5
-          });
-        scoppio(s - urto, -0.12, -0.35, 10, 1.6, 0.04, GIALLO, 51);
-        const storto = t > 40.6 && t < 42.2,
+          su = molla((s - 0.6) * 0.95),
+          posto = dol(lin(s, 0.6, 1.15)),
+          cuore = Math.exp(-(((s - 1.35) / 0.22) ** 2)),
           casa = t > 42.4;
-        chi("lei", mix(0.9, 0, su), -alto - 0.02 + 0.03 * Math.abs(Math.sin(t * 4.4)) * (casa ? 1 : 0), 0.84, {
-          o: casa ? "felice" : storto ? "noia" : t > 38.6 && t < 39.5 ? "occhiolino" : "",
-          r: (1 - su) * -0.5 + 0.05 * Math.sin(t * 2.7) + (storto ? 0.08 * Math.sign(Math.sin(t * 5.5)) * 0.5 : 0),
-          k: 0.02 * Math.sin(t * 9) + 0.1 * Math.exp(-(((s - 1.15) / 0.12) ** 2)),
-          sx: storto ? Math.sign(Math.sin(t * 5.5)) * 1.1 : Math.sin(t * 1.6) * 0.7
+        pozza = [-alto + 0.075 * lin(s, 0.1, 0.5), GIALLO];
+        chi(
+          "lui",
+          mix(0, -Math.min(0.31, largo * 0.31), posto) + 0.03 * cuore,
+          -alto - 0.03 + (molla((s - 0.1) * 1.3) - 1) * 0.9 + 0.015 * Math.abs(Math.sin(t * 2.2)),
+          0.56,
+          {
+            o: "felice",
+            r: 0.05 * posto + 0.06 * cuore + 0.02 * Math.sin(t * 2),
+            sx: posto
+          }
+        );
+        chi("lei", mix(1, 0.11, su) - 0.02 * cuore, -alto - 0.02 + 0.03 * Math.abs(Math.sin(t * 4.4)) * (casa ? 1 : 0), 0.8, {
+          o: casa || cuore > 0.3 ? "felice" : t > 38.6 && t < 39.6 ? "occhiolino" : "",
+          r: (1 - su) * 0.3 - 0.07 * cuore + 0.04 * Math.sin(t * 2.4),
+          k: 0.018 * Math.sin(t * 8),
+          sx: s < 1.7 ? -1 : t > 40.6 && t < 42.2 ? Math.sin(t * 4.5) : Math.sin(t * 1.6) * 0.7
         });
+        scoppio(s - 1.3, -0.1, -0.12, 7, 0.8, 0.026, GIALLO, 51);
       },
-      /* 5. buio, due occhi enormi che fanno paura... ed è Skizzo, il figlio piccolo dei due (Luca, 31 dic: "un birbantello che ti mette a posto se sbagli") */
+      /* 5. una goccia di lui e una di lei si incontrano, e nasce Skizzo: piccolo, tenero, birbante. Mai spaventoso (Luca, 31 dic: "deve essere qualcosa di carino") */
       () => {
-        const botto = 46.7,
-          e = t - botto,
-          scossa = e > 0 ? Math.exp(-e * 7) * 0.05 : 0;
-        x.save();
-        x.fillStyle = "#050506";
-        x.fillRect(0, 0, W, H);
-        x.translate(Math.sin(t * 91) * scossa * S, Math.cos(t * 77) * scossa * S);
-        if (e < 0) {
-          const ap = lin(t, 45.3, 45.45) * (Math.abs(t - 46.05) < 0.06 ? 0.1 : 1),
-            z = 1 + 0.5 * lin(t, 46.2, 46.7) ** 3;
-          x.fillStyle = "#fff";
-          x.shadowColor = "#fff";
-          x.shadowBlur = 0.05 * S * dpr;
-          [
-            [-0.13, 0.07],
-            [0.13, 0.046]
-          ].forEach(([a, r]) => {
-            x.beginPath();
-            x.ellipse(X(a * z), Y(-0.2), r * z * S, Math.max(0.5, r * z * ap * S), 0, 0, TAU);
-            ap && x.fill();
-          });
-          x.shadowColor = "transparent";
-          x.fillStyle = "#050506";
-          const gx = 0.03 * Math.sign(Math.sin((t - 45.3) * 8));
-          if (ap > 0.5)
-            [
-              [-0.13, 0.022],
-              [0.13, 0.013]
-            ].forEach(([a, r]) => {
-              x.beginPath();
-              x.arc(X(a * z + gx * z), Y(-0.2), r * z * S, 0, TAU);
-              x.fill();
-            });
-        } else {
-          fondo("#24302a", "#050506", -0.15);
-          x.fillStyle = "#eef0ef";
-          for (let i = 0; i < 7; i++) {
-            const lato = i % 2 ? 1 : -1,
-              z = molla((e - i * 0.045) * 1.6);
-            spruzzo(
-              lato * largo * (0.46 + 0.08 * sorte(i)),
-              mix(alto * 0.3, -alto * 0.85, (i + 0.3) / 7),
-              (0.12 + 0.09 * sorte(i * 7)) * z,
-              i + 3
-            );
-          }
-          pozza = [-alto + (0.085 - 0.05 * lin(t, 48.5, 49)) * lin(e, 0, 0.12), BIANCO];
-          /* è piccolo: piomba giù, rimbalza da una parte all'altra; poi arrivano mamma e papà, e lui si mette davanti */
-          const casa = dol(lin(t, 48.5, 49)),
-            tocca = dol(lin(t, 50.7, 50.95)),
-            pazzo = Math.exp(-((((t * 0.8) % 1) - 0.5) ** 2) / 0.006),
-            salto = Math.abs(Math.sin(e * 5.6)) * (1 - 0.75 * casa),
-            z = e < 0.22 ? mix(2.6, 0.88, fuori(e / 0.22)) : 1 - 0.12 * Math.exp(-(e - 0.22) * 8) * Math.cos((e - 0.22) * 24),
-            parla = e < 1.6 ? 1 : t > 50.8 && t < 52.4 ? 0.5 + 0.5 * Math.sin(t * 19) : 0.15 + 0.5 * pazzo;
-          if (casa > 0) {
-            const l = Math.min(0.27, largo * 0.27),
-              guarda = t > 50.8 ? 0.9 : 0.2;
-            for (const [nome, v, o_] of [
-              ["lui", -1, t > 50.9 ? "noia" : "felice"],
-              ["lei", 1, t > 50.9 ? "occhiolino" : "felice"]
-            ]) {
-              const m = molla((t - 48.5 - (v > 0 ? 0.12 : 0)) * 1.1);
-              chi(nome, v * (l + (1 - m) * 0.9), -alto - 0.02, 0.66, {
-                o: o_,
-                r: v * (0.05 + (1 - m) * 0.3) + 0.02 * Math.sin(t * 2 + v),
-                sx: -v * guarda,
-                sy: guarda
-              });
-            }
-          }
-          skizzo(
-            -0.05 + 0.1 * Math.sin(e * 2.8) * (1 - casa) * lin(e, 0.2, 0.5) + 0.008 * Math.sin(t * 43) * pazzo,
-            -alto - 0.08 + 0.05 * casa + 0.13 * salto * lin(e, 0.2, 0.4),
-            (0.7 - 0.1 * casa + 0.2 * tocca) * z,
-            {
-              r: 0.06 * Math.sin(t * 3.1) + 0.09 * Math.sin(t * 37) * pazzo,
-              k: 0.09 * Math.exp(-((Math.sin(e * 5.6) / 0.25) ** 2)) * (1 - casa) + 0.02 * Math.sin(t * 11),
-              b: parla,
-              sx: Math.sign(Math.sin(t * 2.7)) * 0.8 * (1 - tocca)
-            }
-          );
-          /* la fionda: la goccia verde vola verso di te, e il mare verde arriva da lì */
-          const tiro = lin(t, 52.15, 52.62);
-          if (tiro > 0) {
-            const d = tiro ** 2.4,
-              r_ = 0.03 + 0.62 * d;
-            goccia(mix(0.205, 0, tiro), mix(-alto + 0.17, 0.05, fuori(tiro)), r_, VERDE);
-            if (tiro > 0.75)
-              for (let i = 0; i < 9; i++)
-                goccia(
-                  Math.cos(i * 0.7 + 0.3) * r_ * (1.05 + 0.3 * sorte(i)),
-                  0.05 + Math.sin(i * 0.7 + 0.3) * r_ * (1.05 + 0.3 * sorte(i + 4)),
-                  0.09 * sorte(i + 2) + 0.03,
-                  VERDE
-                );
-          }
-          scoppio(e * 1.5, 0, -0.1, 12, 3.6, 0.045, BIANCO, 61);
+        const nasce = 46.7,
+          e = t - nasce,
+          s = t - SCENE[5];
+        fondo("#2c5a35", "#0a0d08", -0.2);
+        /* verde dalla parte di lui, oro dalla parte di lei */
+        for (const [v, c] of [
+          [-1, "rgba(45,240,138,.34)"],
+          [1, "rgba(255,194,51,.36)"]
+        ]) {
+          const gx = X(v * largo * 0.5),
+            g = x.createRadialGradient(gx, Y(-alto * 0.5), 0, gx, Y(-alto * 0.5), S * 0.95);
+          g.addColorStop(0, c);
+          g.addColorStop(1, "transparent");
+          x.fillStyle = g;
+          x.fillRect(0, 0, W, H);
         }
-        x.restore();
+        if (e > 0) raggi(0, -alto + 0.4, "rgba(255,255,240,.5)", 0.3 * lin(e, 0, 0.5));
+        pozza = [-alto + 0.05 * lin(s, 0.1, 0.5), BIANCO];
+        /* i genitori: si fanno da parte per fargli posto, poi lo guardano */
+        const largoLoro = Math.min(0.27, largo * 0.27),
+          parla = t > 50.8 && t < 52.3;
+        for (const [nome, v] of [
+          ["lui", -1],
+          ["lei", 1]
+        ]) {
+          const m = molla((s - 0.35 - (v > 0 ? 0.1 : 0)) * 1.1);
+          chi(nome, v * (largoLoro + (1 - m) * 0.9), -alto - 0.02 + 0.02 * Math.abs(Math.sin(t * 3 + v)), 0.66, {
+            o: parla ? (v < 0 ? "" : "occhiolino") : t > 45.5 ? "felice" : "",
+            r: v * (0.04 + (1 - m) * 0.3) + 0.025 * Math.sin(t * 2 + v),
+            k: 0.08 * Math.exp(-(((t - 45.55) / 0.1) ** 2)),
+            sx: -v * 0.9,
+            sy: 0.5
+          });
+        }
+        /* le due gocce saltano, si girano intorno e diventano una */
+        const vola = lin(t, 45.55, 46.35);
+        if (vola > 0 && e < 0) {
+          const su_ = fuori(vola),
+            gira = lin(t, 45.9, 46.4),
+            giu_ = lin(t, 46.4, nasce) ** 2,
+            d = mix(largoLoro, 0.16, su_) * (1 - dol(lin(t, 46.1, 46.42))),
+            a = Math.PI * 1.6 * dol(gira),
+            cy = mix(mix(-alto + 0.45, 0.05, su_), -alto + 0.05, giu_);
+          goccia(-d * Math.cos(a), cy + d * Math.sin(a), 0.05, VERDE);
+          goccia(d * Math.cos(a), cy - d * Math.sin(a), 0.05, GIALLO);
+        }
+        scoppio(e, 0, -alto + 0.1, 8, 1.5, 0.036, VERDE, 61);
+        scoppio(e, 0, -alto + 0.1, 8, 1.5, 0.036, GIALLO, 67);
+        if (e > 0) {
+          /* sbuca, si guarda intorno, saltella */
+          const su_ = molla(e * 1.05),
+            hop = Math.abs(Math.sin(e * 5)) * (t < 48.5 ? 1 : 0.25) * lin(e, 0.5, 0.8),
+            avanti = dol(lin(t, 50.7, 50.95));
+          skizzo(-0.03, -alto - 0.03 + (su_ - 1) * 0.55 + 0.045 * hop, 0.56 + 0.12 * avanti, {
+            r: 0.05 * Math.sin(t * 2.6),
+            k: 0.05 * Math.exp(-((Math.sin(e * 5) / 0.25) ** 2)) * lin(e, 0.5, 0.8) * (t < 48.5 ? 1 : 0.3),
+            b: parla ? 0.5 + 0.5 * Math.sin(t * 17) : 0.35,
+            sx: t < 48.5 ? Math.sin(t * 3.4) : t < 50.6 ? (t < 49.7 ? -0.9 : 0.9) : 0,
+            sy: t > 48.5 && t < 50.6 ? -0.8 : 0
+          });
+        }
+        /* la goccia verde vola verso di te, e il mare verde arriva da lì */
+        const tiro = lin(t, 52.15, 52.62);
+        if (tiro > 0) {
+          const d = tiro ** 2.4,
+            q_ = 0.03 + 0.62 * d;
+          goccia(mix(0.16, 0, tiro), mix(-alto + 0.18, 0.05, fuori(tiro)), q_, VERDE);
+          if (tiro > 0.75)
+            for (let i = 0; i < 9; i++)
+              goccia(
+                Math.cos(i * 0.7 + 0.3) * q_ * (1.05 + 0.3 * sorte(i)),
+                0.05 + Math.sin(i * 0.7 + 0.3) * q_ * (1.05 + 0.3 * sorte(i + 4)),
+                0.09 * sorte(i + 2) + 0.03,
+                VERDE
+              );
+        }
       },
       /* 6. tutti e tre */
       () => {
@@ -1032,29 +1013,7 @@ void main(){
         for (const i of [0, 1, 2]) scoppio(s - 0.5 - i * 0.16, (i - 1) * l, giu, 6, 1.4, 0.034, [VERDE, BIANCO, GIALLO][i], 71 + i);
       }
     ];
-    /* uno spruzzo piatto sullo sfondo */
-    const spruzzo = (a, b, r, seme) => {
-      if (r <= 0.002) return;
-      x.beginPath();
-      const n = 11;
-      for (let i = 0; i <= 198; i++) {
-        const c = (i / 198) * TAU,
-          p = (i / 198) * n,
-          k = Math.floor(p) % n,
-          l = 0.25 + 0.95 * sorte(seme * 11 + k),
-          q_ = 0.6 + l * 0.85 * Math.exp(-((((p % 1) - 0.5) / 0.2) ** 4));
-        x.lineTo(X(a + Math.cos(c) * r * q_), Y(b + Math.sin(c) * r * q_));
-      }
-      x.fill();
-      for (let i = 0; i < 4; i++) {
-        const c = sorte(seme + i * 13) * TAU,
-          d = r * (1.55 + 0.5 * sorte(seme * 2 + i));
-        x.beginPath();
-        x.arc(X(a + Math.cos(c) * d), Y(b + Math.sin(c) * d), r * S * (0.06 + 0.1 * sorte(seme + i)), 0, TAU);
-        x.fill();
-      }
-    };
-    const COLORI = [, VERDE, VERDE, GIALLO, GIALLO, null, VERDE];
+    const COLORI = [, VERDE, VERDE, GIALLO, GIALLO, BIANCO, VERDE];
 
     const scenaDi = s => {
       let i = SCENE.length - 1;
@@ -1090,13 +1049,6 @@ void main(){
       x.setTransform(dpr, 0, 0, dpr, 0, 0);
       DIS[i]();
       for (let k = 1; k < SCENE.length; k++) if (COLORI[k] != null && !calmo) allaga(t - SCENE[k], COLORI[k]);
-      /* a Skizzo si arriva col buio, non col mare */
-      const buio = Math.max(0, 1 - Math.abs(t - SCENE[5]) / 0.22);
-      if (buio && !calmo) {
-        x.fillStyle = `rgba(5,5,6,${buio})`;
-        x.fillRect(0, 0, W, H);
-        if (t < SCENE[5]) pozza[0] -= buio * 0.2;
-      }
       if (gl) {
         gl.uniform2f(u.R, gl.canvas.width, gl.canvas.height);
         gl.uniform1f(u.S, (S * gl.canvas.width) / W);
