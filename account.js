@@ -197,12 +197,21 @@ if (!FB) {
     scO = false,
     scR = false; /* da rifare appena finisce */
   /* Curiosity: come sotto, sulla raccolta curio. A parte, così se qui va male le Gold non se ne accorgono */
+  /* Le puntate di tutti in una settimana chiusa. GitHub le mette in una riga sola (aggiorna/chiuse.py): una lettura invece di una per utente. Finché non c'è, se sono poche si leggono qui; se sono tante si aspetta, al massimo un giorno: null = riprova alla prossima apertura */
+  const tutteDi = async (c, s) => {
+    const r = await getDoc(doc(db, c, "chiusa_" + s));
+    if (r.exists()) return r.data().r || [];
+    const q = query(collection(db, c), where("w", "==", s));
+    if (Date.now() - Date.parse(s) < 8.1 * 864e5 && (await getCountFromServer(q)).data().count > 40) return null;
+    return (await getDocs(q)).docs.map(d => d.data());
+  };
   const scoutCu = async () => {
     try {
       const C = await window.zapOro.cuVoti();
       for (const s of window.zapOro.chiuse()) {
         if (C[s]) continue;
-        const D = (await getDocs(query(collection(db, "curio"), where("w", "==", s)))).docs.map(d => d.data());
+        const D = await tutteDi("curio", s);
+        if (!D) break;
         window.zapOro.cuChiudi(
           s,
           D.filter(x => Array.isArray(x.v) && typeof x.u === "string")
@@ -224,10 +233,12 @@ if (!FB) {
       const G = await window.zapOro.voti();
       for (const s of window.zapOro.chiuse()) {
         if (G[s]) continue;
-        const D = (await getDocs(query(collection(db, "gold"), where("w", "==", s)))).docs
-          .map(d => d.data())
-          .filter(x => Array.isArray(x.v) && typeof x.u === "string");
-        window.zapOro.chiudi(s, D);
+        const D = await tutteDi("gold", s);
+        if (!D) break;
+        window.zapOro.chiudi(
+          s,
+          D.filter(x => Array.isArray(x.v) && typeof x.u === "string")
+        );
       }
       localStorage.removeItem("jerks-gdc");
       const W = await window.zapOro.vinti(),
@@ -365,7 +376,7 @@ if (!FB) {
     if (mt) memOra();
   });
   // Memoria (raccolta "memoria", la legge solo il proprietario): g gusti, v video visti, c "Riprendi", p Droppino, o carte già scoperte.
-  // I concerti del Diary (k) e la città (ci) viaggiano dentro p, alle voci "kc" e "ci": così le regole Firestore restano quelle.
+  // I concerti del Diary (k), la città (ci) e i segreti trovati (uo) viaggiano dentro p, alle voci "kc", "ci" e "uo": così le regole Firestore restano quelle.
   // "jerks-mu" = account di cui questo telefono ha già la memoria. Finché non si è letta quella online non si scrive niente. Se le regole
   // non ci sono ancora resta tutto sul telefono e il resto dell'app non se ne accorge.
   let mt = 0,
@@ -384,7 +395,7 @@ if (!FB) {
     const d = {
         g: M.g,
         c: M.c,
-        /* Firestore non vuole elenchi dentro elenchi */ p: JSON.stringify({ ...M.p, kc: M.k, ci: M.ci }),
+        /* Firestore non vuole elenchi dentro elenchi */ p: JSON.stringify({ ...M.p, kc: M.k, ci: M.ci, uo: M.uo }),
         o: M.o,
         t: serverTimestamp()
       },
@@ -409,7 +420,7 @@ if (!FB) {
     if (me && memOk === me.uid && !mt) mt = setTimeout(memOra, 20000);
   };
   const memVia = () => {
-    window.zapMem.set({ g: {}, c: null, p: {}, o: [], v: [], k: [], ci: {} });
+    window.zapMem.set({ g: {}, c: null, p: {}, o: [], v: [], k: [], ci: {}, uo: {} });
     ["jerks-md", "jerks-mu"].forEach(k => localStorage.removeItem(k));
   };
   const memEntra = async u => {
@@ -420,7 +431,7 @@ if (!FB) {
       if (me !== u) return;
       const r = { g: {}, c: null, p: {}, o: [], v: [], ...(s.exists() ? s.data() : {}) },
         l = window.zapMem.get(),
-        { kc = [], ci = {}, ...rp } = typeof r.p === "string" ? JSON.parse(r.p) || {} : {},
+        { kc = [], ci = {}, uo = {}, ...rp } = typeof r.p === "string" ? JSON.parse(r.p) || {} : {},
         noto = mu === u.uid,
         mio = noto && !!localStorage.getItem("jerks-md"),
         unisci = (a, b) => [...new Set([...a, ...b])],
@@ -428,7 +439,8 @@ if (!FB) {
           v: unisci(r.v, l.v),
           o: unisci(r.o, l.o).slice(-400),
           k: window.zapMem.unisciK(kc, l.k),
-          ci: (l.ci.t || 0) > (ci.t || 0) ? l.ci : ci
+          ci: (l.ci.t || 0) > (ci.t || 0) ? l.ci : ci,
+          uo: window.zapMem.unisciU(uo, l.uo)
         };
       if (noto) Object.assign(m, mio ? { g: { ...r.g, ...l.g }, c: l.c, p: l.p } : { g: r.g, c: r.c, p: rp });
       else {
@@ -451,7 +463,7 @@ if (!FB) {
       }
       window.zapMem.set(m);
       localStorage.setItem("jerks-mu", u.uid);
-      if (!noto || m.ci !== ci || JSON.stringify(m.k) !== JSON.stringify(window.zapMem.unisciK(kc))) localStorage.setItem("jerks-md", "1");
+      if (!noto || m.ci !== ci || JSON.stringify(m.k) !== JSON.stringify(window.zapMem.unisciK(kc)) || JSON.stringify(m.uo) !== JSON.stringify(window.zapMem.unisciU(uo))) localStorage.setItem("jerks-md", "1");
       memV = new Set(r.v.length >= 4000 ? m.v : r.v);
       memC = s.exists();
       memOk = u.uid;

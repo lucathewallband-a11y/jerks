@@ -1,0 +1,552 @@
+/* I sette segreti: pagina #segreti, guscio che si apre e le quattro scene (segreti.js) */
+/* ---------- la pagina ---------- */
+#uvbox {
+  max-width: 620px;
+  margin: 0 auto;
+  padding: 0 var(--lato) 40px;
+  text-align: center;
+}
+.uvn {
+  margin: 10px 0 0;
+  font-size: clamp(64px, 19vw, 104px);
+  font-weight: 900;
+  font-stretch: 62%;
+  line-height: 0.86;
+  letter-spacing: -0.02em;
+  color: #fff;
+}
+.uvn small {
+  font-size: 0.42em;
+  color: var(--mut);
+  letter-spacing: 0;
+}
+.uvc {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  margin: 4px 0 0;
+}
+.uvg {
+  --k: 255, 255, 255;
+  position: relative;
+  flex: none;
+  width: 32%;
+  margin: 0 0 -7%;
+  padding: 0;
+  border: 0;
+  background: none;
+  -webkit-tap-highlight-color: transparent;
+}
+/* due, tre, due */
+.uvg:nth-child(1),
+.uvg:nth-child(6) {
+  margin-left: 16%;
+}
+.uvg:nth-child(2),
+.uvg:nth-child(7) {
+  margin-right: 16%;
+}
+.uvg::before {
+  content: "";
+  position: absolute;
+  inset: 22% -14% 0;
+  background: radial-gradient(closest-side, rgba(var(--k), 0.34), transparent);
+  opacity: 0;
+  transition: opacity 0.5s;
+}
+.uvg.si::before {
+  opacity: 1;
+}
+.uvg.qui::before {
+  opacity: 0.8;
+}
+.uvg img {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 480/682;
+  transform-origin: 50% 82%;
+}
+.uvg:not(.si) img {
+  animation: uv-dondola 5.4s ease-in-out var(--q) infinite;
+}
+.uvg.si img {
+  animation: uv-vivo 4.2s ease-in-out var(--q) infinite;
+}
+.uvg:active {
+  scale: 0.95;
+}
+.uvg.tr img {
+  animation: uv-trema 0.6s;
+}
+@keyframes uv-dondola {
+  0%,
+  72%,
+  100% {
+    transform: none;
+  }
+  76% {
+    transform: rotate(-5deg);
+  }
+  81% {
+    transform: rotate(4deg);
+  }
+  86% {
+    transform: rotate(-2deg);
+  }
+}
+@keyframes uv-vivo {
+  50% {
+    transform: translateY(-3%) scale(1.02, 0.985);
+  }
+}
+@keyframes uv-trema {
+  20% {
+    transform: rotate(-11deg);
+  }
+  40% {
+    transform: rotate(9deg);
+  }
+  60% {
+    transform: rotate(-6deg);
+  }
+  80% {
+    transform: rotate(3deg);
+  }
+}
+.uvi {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 86px;
+  margin: 8px 0 -10px;
+}
+.uvi p {
+  margin: 0;
+  max-width: 24em;
+  font-size: 17px;
+  font-weight: 650;
+  line-height: 1.3;
+  text-wrap: balance;
+}
+/* la collezione delle Leggendarie: sette caselle, si scoprono coi gusci */
+.uvh {
+  margin: 34px 0 0;
+  font-size: 22px;
+}
+.uvl {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px 10px;
+  margin: 18px 0 0;
+}
+.uvl > * {
+  flex: none;
+  width: calc(25% - 8px);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+}
+.uvm {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  aspect-ratio: 800/1184;
+  border-radius: 10px;
+  overflow: hidden;
+  font-style: normal;
+  container-type: inline-size;
+  background: linear-gradient(115deg, #ff5a7a, #ffc21a 26%, #21e27c 48%, #3aa7ff 72%, #a06bff);
+  box-shadow: 0 8px 22px #0009;
+}
+/* tutte e sette: Platinum */
+.pt > .uvm:not(.no),
+.pt button .uvm {
+  background: linear-gradient(120deg, #7f8794, #fff 24%, #b9c4d6 40%, #f3f8ff 58%, #8d98ab 76%, #eef3fb);
+}
+#uvp.pt .uvn {
+  background: linear-gradient(100deg, #8d98ab, #fff 30%, #a9b5c8 48%, #fff 66%, #8d98ab) 0 0/220% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: uv-platino 5s ease-in-out infinite alternate;
+}
+#uvp.pt .uvn small {
+  color: inherit;
+}
+@keyframes uv-platino {
+  to {
+    background-position: 100% 0;
+  }
+}
+.uvm.no {
+  background: linear-gradient(150deg, #2a2c32, #0e0f11 62%);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.13);
+}
+.uvm:not(.no)::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(105deg, transparent 38%, rgba(255, 255, 255, 0.5) 50%, transparent 62%) 130% 0/260% 100% no-repeat;
+  animation: uv-luce 4.4s ease-in-out infinite;
+}
+@keyframes uv-luce {
+  60%,
+  100% {
+    background-position: -60% 0;
+  }
+}
+.uvm svg {
+  width: 36%;
+  fill: #0a0a0c;
+}
+.uvm:not(.no) svg {
+  margin-top: -14cqw;
+}
+.uvl > .uvm {
+  width: calc(25% - 8px);
+}
+.uvm.no svg {
+  fill: rgba(255, 255, 255, 0.12);
+}
+.uvm b {
+  position: absolute;
+  left: 4px;
+  right: 4px;
+  bottom: 9cqw;
+  color: #0a0a0c;
+  font-size: 17cqw;
+  font-weight: 900;
+  font-stretch: 62%;
+  line-height: 0.95;
+  text-align: center;
+  text-transform: uppercase;
+}
+/* e la carta che salta fuori dal guscio */
+.uvca {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: min(34vw, 23vh, 170px);
+  margin: 0 0 0 min(6vw, 40px);
+  opacity: 0;
+}
+#uvo.f3 .uvca {
+  opacity: 1;
+  translate: 0 -112%;
+  rotate: 9deg;
+  animation: uv-carta 0.8s cubic-bezier(0.2, 1.5, 0.4, 1) both;
+}
+@keyframes uv-carta {
+  0% {
+    opacity: 0;
+    translate: -45% -60%;
+    rotate: -40deg;
+    scale: 0.2;
+  }
+  30% {
+    opacity: 1;
+  }
+}
+.uvz {
+  margin: 10px 0 0;
+  color: var(--mut);
+  font-size: 14px;
+}
+@media (min-width: 700px) {
+  .uvg {
+    width: 30%;
+  }
+}
+/* ---------- il guscio che si apre ---------- */
+#uvo,
+.uvs {
+  position: fixed;
+  inset: 0;
+  z-index: 94;
+  overflow: hidden;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+#uvo {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  background: rgba(8, 8, 9, 0.93);
+  animation: pin 0.3s;
+}
+#uvo > canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.uvw {
+  position: relative;
+  width: min(64vw, 44vh, 330px);
+  aspect-ratio: 480/682;
+}
+.uvw img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.uvw .ap,
+.uvw .tp {
+  visibility: hidden;
+}
+#uvo.f1 .ch {
+  animation:
+    uv-cade 0.62s cubic-bezier(0.5, 0, 0.9, 0.6) both,
+    uv-forte 0.9s 0.72s both;
+}
+#uvo.f2 .ch {
+  visibility: hidden;
+}
+#uvo.f2 .ap {
+  visibility: visible;
+  transform-origin: 50% 84%;
+  animation: uv-esce 0.75s cubic-bezier(0.2, 1.7, 0.4, 1) both;
+}
+#uvo.f2 .tp {
+  visibility: visible;
+  animation: uv-salta 1s cubic-bezier(0.2, 0.5, 0.6, 1) both;
+}
+@keyframes uv-cade {
+  0% {
+    transform: translateY(-90vh) scale(0.9, 1.12);
+  }
+  78% {
+    transform: none;
+    animation-timing-function: ease-out;
+  }
+  86% {
+    transform: translateY(3%) scale(1.09, 0.9);
+  }
+}
+@keyframes uv-forte {
+  0%,
+  100% {
+    rotate: 0deg;
+    scale: 1;
+  }
+  12% {
+    rotate: -5deg;
+  }
+  24% {
+    rotate: 6deg;
+  }
+  36% {
+    rotate: -7deg;
+    scale: 1.02;
+  }
+  50% {
+    rotate: 8deg;
+    scale: 1.04;
+  }
+  64% {
+    rotate: -9deg;
+    scale: 1.06;
+  }
+  78% {
+    rotate: 9deg;
+    scale: 1.09;
+  }
+  90% {
+    rotate: -4deg;
+    scale: 1.14 1.02;
+  }
+}
+@keyframes uv-esce {
+  0% {
+    transform: scale(1.2, 0.72);
+  }
+}
+@keyframes uv-salta {
+  40% {
+    opacity: 1;
+  }
+  100% {
+    transform: translate(46vw, -72vh) rotate(260deg);
+    opacity: 1;
+  }
+}
+.uvt1 {
+  position: relative;
+  min-height: 128px;
+  margin: 10px 20px 0;
+  text-align: center;
+  opacity: 0;
+}
+#uvo.f3 .uvt1 {
+  opacity: 1;
+  animation: uv-su 0.45s cubic-bezier(0.2, 1.5, 0.4, 1) both;
+}
+@keyframes uv-su {
+  from {
+    transform: translateY(26px);
+    opacity: 0;
+  }
+}
+.uvt1 b {
+  display: block;
+  font-size: clamp(34px, 10vw, 54px);
+  font-weight: 900;
+  font-stretch: 62%;
+  line-height: 0.92;
+  text-transform: uppercase;
+}
+.uvt1 span {
+  display: flex;
+  justify-content: center;
+  gap: 7px;
+  margin: 14px 0 18px;
+}
+.uvt1 i {
+  width: 9px;
+  height: 9px;
+  background: rgba(255, 255, 255, 0.2);
+  border-radius: 0 50% 50% 50%;
+  rotate: 45deg;
+}
+.uvt1 .si {
+  background: var(--y);
+}
+/* ---------- scena: cade tutto ---------- */
+html.uvk body * {
+  contain: none !important;
+}
+html.uvk :is(.rail, .t10r, .mor, main, main > *, .topad, .due) {
+  overflow: visible !important;
+  content-visibility: visible !important;
+  -webkit-mask: none !important;
+  mask: none !important;
+}
+html.uvk .topad {
+  position: relative;
+  z-index: 3;
+}
+html.uvk .topad * {
+  overflow: visible !important;
+}
+html.uvk,
+html.uvk body {
+  overflow: hidden !important;
+}
+.uvf {
+  position: fixed;
+  inset: 0;
+  z-index: 93;
+}
+/* ---------- scena: al buio ---------- */
+.uvb {
+  background: #000;
+  animation: uv-spegni 0.7s steps(1) both;
+}
+@keyframes uv-spegni {
+  0%,
+  18%,
+  34% {
+    opacity: 0;
+  }
+  10%,
+  26%,
+  46%,
+  100% {
+    opacity: 1;
+  }
+}
+.uvb.via {
+  animation: uv-accendi 0.5s steps(1) both;
+}
+@keyframes uv-accendi {
+  0%,
+  30% {
+    opacity: 1;
+  }
+  15%,
+  45%,
+  100% {
+    opacity: 0;
+  }
+}
+.uvb .mu {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(90% 60% at 50% 100%, #2b2d33, transparent),
+    repeating-linear-gradient(0deg, #17181b 0 38px, #101114 38px 40px);
+}
+.uvb figure {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: var(--w);
+  aspect-ratio: 460/552;
+  margin: 0;
+}
+.uvb figure img,
+.uvb figure svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.uvb svg {
+  fill: #fff;
+  filter: drop-shadow(0 0 7px #fff9);
+}
+.uvb .nn {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle at var(--x, -50vw) var(--y0, -50vh), transparent 0, #0009 74px, #000 158px);
+}
+.uvs > .hbtn {
+  position: absolute;
+  left: 50%;
+  bottom: calc(26px + var(--sab));
+  translate: -50% 0;
+}
+/* ---------- scena: accendini ---------- */
+.uva {
+  background: #050407;
+  animation: pin 0.7s;
+}
+.uva.via,
+.uvx.via,
+#uvo.via {
+  opacity: 0;
+  transition: opacity 0.5s;
+}
+.uvs > canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.uvx {
+  pointer-events: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .uvg img,
+  .uvm::after,
+  #uvo *,
+  .uvb {
+    animation: none !important;
+  }
+  /* senza salto il pezzo di guscio resterebbe lì sopra */
+  #uvo.f2 .tp {
+    visibility: hidden;
+  }
+}

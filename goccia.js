@@ -915,6 +915,7 @@
       () => vai("#top50"),
       "Un anno. Cinquanta video. I più amati."
     ],
+    [/easter|segret[oi] (dell ?app|di drp|nascost)|uov[ao]/, () => vai("#segreti"), "Sette. Io non ho detto niente."],
     [/top ?(5|cinque) regist|regist[ai]|videomaker/, () => vai("#registi"), "Hai visto i loro video. Adesso sai chi sono."],
     [/artisti piu droppati|piu droppat|in crescita|esploden/, () => vai("#droppati"), "Eccoli, i più amati."],
     [/(invi|scriv|mand)\w* .*articol|(mio|tuo) articolo/, () => vai("#magazine/invia"), "365 caratteri, un video e la tua firma."],
@@ -2447,7 +2448,7 @@
     ["generi", ".ud2", "Ogni scena ha il suo colore.", "Rosa il punk. Azzurra la Campania. Guardami.", "#ff62a6", "", ".droppk .orb", ".dropin .orb"],
     ["mag", "#dmg", "Una persona. Non un algoritmo.", "Recensioni vere, senza peli sulla lingua.", VERDE, "", ".mgr > *", ".mgr > *"],
     ["diary", "#dst", "Questo sei tu.", "Quello che droppi, i tuoi artisti, i tuoi amici. In una pagina.", VERDE, "#diary", "", ":scope > *"],
-    ["carte", "#gdg", "Vedilo prima degli altri.", "Droppi un pezzo, punti sull'artista. Se in settimana ci credono in tanti, la carta è tua.", "#ffd24a", "#gold", ":scope > *", ":scope > *"]
+    ["carte", "#alb .als.adx", "Vedilo prima degli altri.", "Droppi un pezzo, punti sull'artista. Se in settimana ci credono in tanti, la carta è tua.", "#ffd24a", "#gold", ".atas", ".atas"]
   ];
   const prese = () => (Array.isArray(M.go) ? M.go.filter(k => GOCCE.some(g => g[0] === k)) : []);
   const riempi = () => gc.style.setProperty("--pieno", (prese().length / GOCCE.length) * 100 + "%");

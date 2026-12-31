@@ -3,7 +3,7 @@
   "use strict";
   const D = document;
   /* sezione: colore. Chi non c'è resta acciaio */
-  const DOVE = { due: "#1fd476", masc: "#1fd476", ytp: "#1fd476", ctk: "#e0327c", merch: "#8fa3c4", shop: "#6f8fd0", vos: "#1fd476", cuho: "#b8741a", trz: "#aab6cf", udg: "#e83e86", pkz: "#e83e86", lvz: "#1f8fd8", dmg: "#9a6bff", apd: "#1fd476", t10: "#c98324" };
+  const DOVE = { due: "#1fd476", masc: "#1fd476", ytp: "#1fd476", ctk: "#e0327c", merch: "#8fa3c4", shop: "#6f8fd0", vos: "#1fd476", cuho: "#b8741a", trz: "#aab6cf", udg: "#e83e86", pkz: "#e83e86", lvz: "#1f8fd8", dmg: "#9a6bff", apd: "#1fd476", t10: "#c98324", cadp: "#c98324" };
   const fondo = D.createElement("div"),
     L = {};
   fondo.id = "mtl";
