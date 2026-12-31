@@ -959,7 +959,12 @@
   const start = () => {
     $("spc").href = CONTATTO;
     $("topad").innerHTML = adTop();
-    if (window.auguri) auguri.monta($("topad"));
+    /* toccare un artista apre il DROP con solo la sua roba (Luca, 31 dic 2026) */
+    if (window.auguri)
+      auguri.monta($("topad"), (a, x, y) => {
+        const vai = () => soloDrop(a);
+        window.DRPT ? window.DRPT.parti(document.querySelector(".dropgo"), vai, doveVideo, [x, y]) : vai();
+      });
     aura("haura", (document.querySelector("#topad .dma[data-id]") || { dataset: {} }).dataset.id);
     top50();
     {
@@ -1744,10 +1749,24 @@
     builtMode = "#drop";
   /* DROP PUNK e DROP LAVA: "Tutto" = Short e video con "drop"; con un tasto acceso solo quel tipo, documentari e interviste compresi */ let pkT =
     "";
+  /* DROP di un artista solo: tutto quello che c'è di suo, videoclip davanti e interviste in fondo. null = il DROP di sempre */ let soloA = null,
+    soloVia = false;
+  const soloDrop = a => {
+      soloA = a;
+      soloVia = true;
+      builtMode = "";
+      enterDrop("#drop");
+    },
+    soloPosto = i => {
+      const v = DZ[i];
+      return v[16] && !v[17] ? 0 : v[5] === "talk" || v[5] === "story" ? 3 : v[5] === "mv" && v[17] ? 2 : 1;
+    };
   const inPk = v => (pkMode === "Trap" ? trap(v) && v[16] !== "indietano" : pkMode === "Indietano" ? lava(v) : punk(v) && v[16] !== "indietano"),
     inDrop = v =>
       pkMode === "Curiosity"
         ? !!v[21]
+        : soloA
+        ? !v[20] && nomiV(v).includes(soloA)
         : v[20] && pkMode !== "Indietano"
         ? false
         : !pkMode
@@ -1806,12 +1825,17 @@
       if (m.length) return sh(m);
     }
     const T = DV.map((_, i) => i).filter(
-        i => inDrop(DV[i]) && !via.has(DV[i][0]) && (pkMode || (zsrc === "tt") === DV[i][0].startsWith("tt:"))
+        i => inDrop(DV[i]) && !via.has(DV[i][0]) && (pkMode || soloA || (zsrc === "tt") === DV[i][0].startsWith("tt:"))
       ),
       S = T.filter(i => !bad.includes(DV[i][0]));
     /* quello appena passato non torna subito, se c'è altro da far uscire */
     const M = S.length ? S : T,
-      U = new Set(order.slice(-Math.min(60, M.length >> 1)));
+      U = new Set(order.slice(-(soloA ? Math.max(0, M.length - 3) : Math.min(60, M.length >> 1))));
+    if (soloA)
+      return mix(
+        M.filter(i => !U.has(i)),
+        !order.length
+      ).sort((a, b) => soloPosto(a) - soloPosto(b));
     return spingi(
       mix(
         M.filter(i => !U.has(i)),
@@ -1890,7 +1914,7 @@
   };
   const drawSrc = () => {
     document.querySelectorAll("#zsrc button").forEach(b => b.classList.toggle("on", b.dataset.src === zsrc));
-    $("zsrc").hidden = myMode || pkMode || !V.some(v => v[0].startsWith("tt:"));
+    $("zsrc").hidden = myMode || pkMode || soloA || !V.some(v => v[0].startsWith("tt:"));
   };
   $("zsrc").addEventListener("click", e => {
     const b = e.target.closest("[data-src]");
@@ -1916,6 +1940,11 @@
           })
         : [];
     pkT = ora;
+    if (soloA) {
+      $("ztip").hidden = false;
+      $("ztip").innerHTML = `<button type="button" class="on" aria-pressed="true">Solo ${esc(soloA)}</button><button type="button" data-tutti aria-pressed="false">Tutti</button>`;
+      return;
+    }
     $("ztip").hidden = L.length < 2;
     $("ztip").innerHTML =
       L.length < 2
@@ -1930,6 +1959,11 @@
   $("ztip").addEventListener("click", e => {
     const b = e.target.closest("[data-t]");
     e.stopPropagation();
+    if (e.target.closest("[data-tutti]")) {
+      soloA = null;
+      builtMode = "";
+      return enterDrop("#drop");
+    }
     if (!b || b.dataset.t === pkT) return;
     const x = $("ztip").scrollLeft;
     pkT = b.dataset.t;
@@ -2427,7 +2461,7 @@
     /* DROP PUNK: i pezzi che infila lei subito dopo questo; codaS li tiene fermi finché non sono passati. Torna quanti ne ha messi */
     infila: ids => {
       if (cur < 0) return 0;
-      const m = ids.map(id => DV.findIndex(v => v[0] === id)).filter(i => i >= 0 && !via.has(DV[i][0]) && !bad.includes(DV[i][0]));
+      const m = ids.map(id => DV.findIndex(v => v[0] === id)).filter(i => i >= 0 && !via.has(DV[i][0]) && !bad.includes(DV[i][0]) && (!soloA || inDrop(DV[i]))); // nel DROP di un artista solo entra soltanto lui
       if (!m.length) return 0;
       m.forEach(i => codaS.add(DV[i][0]));
       rifai([...m, ...batch().filter(i => !m.includes(i))]);
@@ -4920,6 +4954,11 @@
       builtMode = "";
     }
     czVia = false;
+    if (soloA && !soloVia && (h !== "#drop" || !$("zap").classList.contains("on"))) {
+      soloA = null;
+      builtMode = "";
+    }
+    soloVia = false;
     if (on && V.length && builtMode !== h && (h !== "#curiosity" || CZ.length)) {
       builtMode = h;
       pkT = "";
