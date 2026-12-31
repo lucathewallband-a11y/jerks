@@ -5591,8 +5591,8 @@
   const drawAlbC = () => {
     const es = albEs;
     albEs = false; // la copertina dice sempre la verità, anche se Luca sta guardando l'esempio
-    const C = CAPITOLI.filter(c => c[0] !== "fu").map(c => {
-        const P = albPosti(c[0]);
+    const C = CAPITOLI.map(c => {
+        const P = c[0] === "fu" ? fusPosti() : albPosti(c[0]);
         let m = null;
         for (let i = 0; i + 9 <= P.length; i += 9) {
           const n = P.slice(i, i + 9).filter(p => !p.h).length;
@@ -5607,7 +5607,7 @@
     const o = q || V;
     $("albc").dataset.t = o.c[0];
     $("albc").className = "k-" + o.c[2];
-    $("albc").innerHTML = `<span class="alib" aria-hidden="true"><span class="aven">${U.map(p => `<span>${p.c.cu ? cuH(p.c) : oroH(p.c)}</span>`).join("")}</span><span class="acop"><img alt="" src="oro/d/${o.c[2]}-fondo.webp?2"><b>DRP</b>${GOC}</span></span><span class="atx"><strong>Il mio album</strong><small>${q ? `${q.c[1]}, pagina ${q.m[1]}: ${q.m[0] > 1 ? "ne mancano " + q.m[0] : "ne manca una"}.` : V.H.length ? "Ogni carta ha il suo posto." : "È tutto da riempire. Comincia da una carta."}</small><span class="btn">Sfoglia</span></span>`;
+    $("albc").innerHTML = `<span class="alib" aria-hidden="true"><span class="aven">${U.map(p => `<span>${p.c.b ? fusH(p.c.a, p.c.b, p.c.t) : p.c.cu ? cuH(p.c) : oroH(p.c)}</span>`).join("")}</span><span class="acop"><img alt="" src="oro/d/${o.c[2]}-fondo.webp?2"><b>DRP</b>${GOC}</span></span><span class="atx"><strong>Il mio album</strong><small>${q ? `${q.c[1]}, pagina ${q.m[1]}: ${q.m[0] > 1 ? "ne mancano " + q.m[0] : "ne manca una"}.` : V.H.length ? "Ogni carta ha il suo posto." : "È tutto da riempire. Comincia da una carta."}</small><span class="btn">Sfoglia</span></span>`;
   };
   $("albc").addEventListener("click", () => gdTab($("albc").dataset.t || "oro"));
   $("alpr").addEventListener("click", () => {
@@ -5715,6 +5715,13 @@
       .map(fusOrd)
       .map(c => ({ ...c, no: [c.a, c.b].filter(a => !ho(a)) }))
       .sort((x, y) => (y.l || 0) - (x.l || 0) || x.no.length + !x.d - (y.no.length + !y.d));
+  };
+  /* le stesse caselle di fusAlbum, nello stesso ordine, senza toccare fusL e fusM: servono alla copertina mentre l'album è aperto */
+  const fusPosti = () => {
+    const T = fusTutte(),
+      pr = c => c.d && !c.no.length,
+      ha = c => ({ h: "1", c });
+    return zero ? [...T, ...fusMie()].map(ha) : [...T.filter(pr).map(() => ({})), ...fusMie().map(ha), ...T.filter(c => !pr(c)).map(() => ({}))];
   };
   let fusL = [],
     fusM = [];
@@ -5833,6 +5840,8 @@
       localStorage.setItem("jerks-drd", "1");
       drSalva([`${drSett()}&${c.id}|${c.a}|${c.b}|${c.t}`, ...dr]);
       drawFus();
+      drawAlbC();
+      drawCat(false);
       window.zapDrPush && window.zapDrPush();
       fusApri(c, 1);
     } else if (v) fusApri(fusM[+v.dataset.fuv], zero);
@@ -6633,6 +6642,7 @@
     ["leg", "Leggendarie"],
     ["top", "Più importanti"],
     ["nuove", "Nuove"],
+    ["fu", "Fusioni"],
     ["oro", "Gold"],
     ["trap", "Trap"],
     ["punk", "Punk"],
@@ -6703,10 +6713,17 @@
   const ctDice = () => {
     const x = ctL[ctI];
     if (!x) return;
-    $("cadp").dataset.k = x.leg ? "leg" : ctQ === "cu" ? "cur" : kDi(x.a);
+    $("cadp").dataset.k = x.leg ? "leg" : x.b ? "fus" : ctQ === "cu" ? "cur" : kDi(x.a);
     if (x.leg) {
       const st = legStato();
       $("cadd").innerHTML = `<b>${esc(x.a)}</b><span>${x.c ? "Ce l'hai" : st === "fuori" ? "Sta dentro a un segreto di DRP" : "Leggendaria 2027"}</span>${x.c || st === "fuori" ? `<button type="button" class="btn" data-ctv="${ctI}">${x.c ? "Guardala" : "Vai a cercarla"}</button>` : ""}`;
+      return;
+    }
+    if (x.b) {
+      const F = x.f,
+        pr = F.d && !F.no.length;
+      /* manca solo il drop: il tasto apre il pezzo, come nell'album */
+      $("cadd").innerHTML = `<b>${esc(x.a)} e ${esc(x.b)}</b><span>${x.c ? "Ce l'hai" : pr ? "È pronta da fondere" : esc(fusManca(F))}</span><button type="button" class="btn" ${x.c || pr || F.no.length || !byId(F.id) ? `data-ctv="${ctI}"` : `data-id="${F.id}"`}>${x.c ? "Guardala" : pr ? "Vai a fonderla" : F.no.length ? "Cosa serve" : "Vai a prenderla"}</button>`;
       return;
     }
     $("cadd").innerHTML = `<b>${esc(x.a)}</b><span>${x.c ? "Ce l'hai" : x.s ? "Venerdì si scopre" : "Ti manca"}</span><button type="button" class="btn" data-ctv="${ctI}">${x.c ? "Guardala" : x.s ? "Com'è messa" : "Vai a prenderla"}</button>`;
@@ -6715,12 +6732,17 @@
     if (!ctVicino || !CA || !DV.length) return;
     $("cadp").classList.remove("via"); // si misura: devono esserci
     /* le clip Curiosity arrivano dopo */
-    if (ctQ === "cu" && !CZ.length) return void czP.then(() => ctQ === "cu" && drawCat());
+    if ((ctQ === "cu" || ctQ === "fu") && !CZ.length) return void czP.then(() => CZ.length && (ctQ === "cu" || ctQ === "fu") && drawCat());
     const leg = ctQ === "leg",
       { M, L, S } = albFonti(ctQ === "cu");
     if (leg) {
       const mie = legMie()[2027] || [];
       ctL = Object.keys(LEG[2027]).map(a => ({ a, leg: 1, c: mie.includes(a) }));
+    } else if (ctQ === "fu") {
+      const T = [...fusTutte().map(f => [f, zero]), ...fusMie().map(f => [fusOrd(f), true])].sort((x, y) => (y[0].l || 0) - (x[0].l || 0)).slice(0, CTN);
+      if (!T.length) return;
+      ctL = T.map(([f, c]) => ({ a: f.a, b: f.b, f, c }));
+      if (zero || T.some(([f, c]) => !c && f.d && !f.no.length)) fusJs();
     } else {
       const T = ctPosti();
       if (!T.length) return;
@@ -6741,7 +6763,7 @@
       $("cadl").innerHTML = { poi: "<b>In arrivo</b>", conto: `<b>Escono a mezzanotte</b><time role="timer">${legManca()}</time>`, fuori: "<b>Sono uscite</b><small>Sette carte, sette segreti. Solo nel 2027.</small>" }[ctSt];
     const x = $("cadr").scrollLeft;
     $("cadr").innerHTML = ctL
-      .map((x, i) => `<button type="button" data-ct="${i}" aria-label="${esc(x.a)}: ${x.c ? "ce l'hai" : "ti manca"}">${x.leg ? DRPLEGG.mini(x.a, 2027, false) : ctQ === "cu" ? cuH(x.c || { a: x.a, id: x.v[0] }, 0) : oroH(x.c || daV(x.v, ""), 0)}</button>`)
+      .map((x, i) => `<button type="button" data-ct="${i}" aria-label="${esc(x.b ? x.a + " e " + x.b : x.a)}: ${x.c ? "ce l'hai" : "ti manca"}">${x.leg ? DRPLEGG.mini(x.a, 2027, false) : x.b ? fusH(x.a, x.b, x.f.t) : ctQ === "cu" ? cuH(x.c || { a: x.a, id: x.v[0] }, 0) : oroH(x.c || daV(x.v, ""), 0)}</button>`)
       .join("");
     const p = $("cadr").children[Math.floor((ctL.length - 1) / 2)];
     $("cadr").scrollLeft = daCapo ? p.offsetLeft + p.offsetWidth / 2 - $("cadr").clientWidth / 2 : x;
@@ -6754,6 +6776,16 @@
     if (x.leg) {
       if (x.c) DRPLEGG.esce(x.a, 2027, null, zero);
       else if (legStato() === "fuori") location.hash = "#segreti";
+      return;
+    }
+    if (x.b) {
+      const F = x.f;
+      if (x.c) fusApri(F, zero);
+      else if (F.d && !F.no.length) {
+        gdTab("fu");
+        location.hash = "#gold";
+      }
+      else fusApri({ ...F, co: 1 }, 0);
       return;
     }
     if (x.c) return oroApri([x.c], 0);
