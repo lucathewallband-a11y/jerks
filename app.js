@@ -5748,7 +5748,7 @@
   };
   /* Carte donate da Luca (29 dic 2026): stanno in Firestore "doni", si vedono uguali alle altre: che sono un regalo dello staff non si scrive da nessuna parte (Luca, 31 dic 2026: "non devi specificarlo che sono state donate da me"). In Gold Top contano come quelle vinte (Luca, 30 dic 2026). */
   let DONI = [];
-  /* le carte prese al Silenzio (Luca, 31 dic 2026: "quando batti il boss vinci una carta gold, a tua scelta tra le carte che ho utilizzato per vincere la partita"): GI.c = [[vittoria, materiale, artista]] */
+  /* le carte prese al Silenzio (Luca, 31 dic 2026: "quando batti il boss vinci una carta gold"): GI.c = [[vittoria, materiale, artista]] */
   const gioVinte = () =>
     (GI.c || [])
       .map(([, k, a]) => {
@@ -6613,7 +6613,7 @@
   };
   /* DROP THE SILENCE, IL GIOCO DI CARTE (Luca, 31 dic 2026: "crea un videogioco... le carte che abbiamo, i personaggi che abbiamo", "mettimelo esattamente sotto buon 2027"). Qui la porta in Home, le carte e il salvataggio; le regole stanno in giocoregole.js, la scena in gioco.js, scaricati solo quando si apre.
      Per ora lo vedono Luca e chi ha il link: per aprirlo a tutti basta GIOTUTTI = true.
-     "jerks-gi" = {p partita in corso, v vinte, g giocate, m piano più alto, t quando, r carte ancora da scegliere [[vittoria, "materiale|artista"...]], c carte prese [[vittoria, materiale, artista]], rv vittorie già premiate}. Nell'account viaggia dentro "memoria", alla voce "gi" di p: vale la più recente, ma le carte si sommano (giUnisci) */
+     "jerks-gi" = {p partita in corso, v vinte, g giocate, m piano più alto, t quando, r carte ancora da aprire [[vittoria]], c carte prese [[vittoria, materiale, artista]], rv vittorie già premiate}. Nell'account viaggia dentro "memoria", alla voce "gi" di p: vale la più recente, ma le carte si sommano (giUnisci) */
   const GIOTUTTI = false;
   /* L'INVITO: chi apre il link del gioco (silence/, porta a #silence) lo gioca anche senza account, e da lì in poi trova la porta nella sua Home. Agli altri non compare niente */
   let gioInv = localStorage.getItem("jerks-gip") === "1";
@@ -6753,22 +6753,14 @@
       giMetti(giUnisci(GI, s));
       memo();
     },
-    /* LA CARTA DI CHI BATTE IL SILENZIO: Gold se di quell'artista c'è (i neomelodici no), sennò la sua nel suo colore. Le Leggendarie restano dei segreti: di quei sette si prende la Gold. gia = ce l'ha già */
-    premi: ids => {
-      const ho = new Set([...mieOro(1).map(oroK), ...cuVinte(1).map(c => c.a + "|cur")]),
-        T = kTutte(),
-        cu = new Set(cuPosti().map(x => x[0]));
-      return [...new Set(ids)]
-        .filter(id => !gioNo(id))
-        .map(id => {
-          const [m, a] = id.split("|"),
-            L = T.has(a) ? Object.keys(T.get(a)) : [],
-            k = L.includes("gold") ? "gold" : L.includes(m) ? m : L.length ? kRaro(a) : cu.has(a) ? "cur" : "";
-          return { a, k, gia: ho.has(a + "|" + k) };
-        })
-        .filter((c, i, L) => c.k && L.findIndex(x => x.a === c.a) === i);
+    /* LA CARTA DI CHI BATTE IL SILENZIO (Luca, 1 gen 2027: "una carta gold che non possiedi... una a caso, random"): tutte le Gold dell'album che non ha, non solo gli artisti del gioco. Vuoto = le ha tutte */
+    premi: () => {
+      const ho = new Set(mieOro(1).map(oroK));
+      return postiK()
+        .filter(([a, , k]) => k === "gold" && !ho.has(a + "|gold") && !ritirato(a) && !gioNo("gold|" + a))
+        .map(([a]) => ({ a, k: "gold" }));
     },
-    /* scelta: è scritta subito, prima della festa. Poi "tieni" la mette al sicuro tra le altre */
+    /* pescata: è scritta subito, prima della festa: chiudere e riaprire non la cambia. Poi "tieni" la mette al sicuro tra le altre */
     prendi: (w, c) => {
       giMetti(giUnisci(GI, { ...GI, t: Date.now(), c: [...(GI.c || []), [w, c.k, c.a]] }));
       localStorage.setItem("jerks-orov", JSON.stringify([...new Set([...oroVis(), c.k === "cur" ? oroK({ a: c.a, cu: 1 }) : c.a + "|" + c.k])].slice(-400)));
