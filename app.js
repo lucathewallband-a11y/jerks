@@ -1596,7 +1596,7 @@
       }
     }
     if (pkMode === "Curiosity") {
-      const T = CZ.map((_, j) => DV.length + j).filter(i => !via.has(DZ[i][0])),
+      const T = CZ.map((_, j) => DV.length + j).filter(i => !via.has(DZ[i][0]) && (czF ? czF.has(DZ[i][0]) : !(CU[i - DV.length].sec > 900))),
         S = T.filter(i => !bad.includes(DZ[i][0])),
         M = S.length ? S : T,
         U = new Set(order.slice(-Math.min(400, Math.floor(M.length * 0.7)))),
@@ -3923,13 +3923,15 @@
     })
     .catch(() => {});
   /* Curiosity (Luca, 29 dic 2026): clip brevi sugli artisti ma non sui brani: aneddoti, soldi, live su Twitch. UNICO posto con contenuti fino a 4 anni fa, non 365 giorni.
-     curiosity.json = [{id, artista, titolo, canale, data, v: 1 = ha la copertina verticale, largo: 1 = video orizzontale}], i nuovi in testa: li aggiunge aggiorna/curiosity.py.
+     curiosity.json = [{id, artista, titolo, canale, data, v: 1 = ha la copertina verticale, largo: 1 = video orizzontale, sec = durata, arg = argomenti e gen = genere (aggiorna/argomenti.py), testa: 1 = apre la sua fila}], i nuovi in testa: li aggiunge aggiorna/curiosity.py.
      Nella finestra niente va sopra al player: è una regola di YouTube. */
   let CU = [],
     cuK = -1,
+    cuL = null,
     cuDa = null;
-  const cuCard = (x, i) =>
-      `<button type="button" class="cuc" data-cu="${i}"><span class="cui"><img loading="lazy" alt=""${x.v ? "" : ' class="z"'} src="https://i.ytimg.com/vi/${x.id}/${x.v ? "oardefault" : "hq2"}.jpg"></span><b>${esc(x.artista)}</b><small>${esc(x.titolo)}</small></button>`,
+  const cuDur = n => (n >= 3600 ? Math.floor(n / 3600) + ":" + String(Math.floor((n % 3600) / 60)).padStart(2, "0") : Math.floor(n / 60)) + ":" + String(n % 60).padStart(2, "0"),
+    /* l = 1: scheda orizzontale, per le file di soli video lunghi */ cuCard = (x, i, l) =>
+      `<button type="button" class="cuc${l ? " cuw" : ""}" data-cu="${i}"><span class="cui"><img loading="lazy" alt=""${l ? nitida(x.id) + ` src="https://i.ytimg.com/vi/${x.id}/mqdefault.jpg"` : `${x.v ? "" : ' class="z"'} src="https://i.ytimg.com/vi/${x.id}/${x.v ? "oardefault" : "hq2"}.jpg"`}>${x.sec ? `<i>${cuDur(x.sec)}</i>` : ""}</span><b>${esc(x.artista)}</b><small>${esc(x.titolo)}</small></button>`,
     cuVia = () => {
       if (cuK < 0) return;
       cuK = -1;
@@ -3938,18 +3940,23 @@
       document.body.classList.remove("cuon");
       if (cuDa && cuDa.isConnected) cuDa.focus({ preventScroll: true });
     },
-    cuApri = i => {
+    /* cuL = le clip della fila da cui si è partiti: avanti e indietro restano lì */ cuPasso = n => {
+      const i = cuL ? cuL[cuL.indexOf(cuK) + n] : cuK + n;
+      if (CU[i]) cuApri(i, cuL);
+    },
+    cuApri = (i, L) => {
       const x = CU[i];
       if (!x) return cuVia();
       cuK = i;
+      cuL = L && L.includes(i) ? L : null;
       $("cuvn").textContent = x.artista;
       $("cuvt").textContent = `${x.titolo} · ${x.canale}, ${x.data.slice(0, 4)}`;
       $("cuvy").href = "https://www.youtube.com/watch?v=" + x.id;
       $("cuvc").dataset.cmk = "v:" + x.id;
       $("cuvc").querySelector("b").textContent = "";
       window.DRPC && window.DRPC.conti($("cuv"));
-      $("cuvi").disabled = !i;
-      $("cuvo").disabled = i === CU.length - 1;
+      $("cuvi").disabled = i === (cuL ? cuL[0] : 0);
+      $("cuvo").disabled = i === (cuL ? cuL[cuL.length - 1] : CU.length - 1);
       $("cuvf").classList.toggle("largo", !!x.largo);
       $("cuvf").innerHTML =
         `<iframe title="${esc(x.artista + ", " + x.titolo)}" allow="autoplay; encrypted-media; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin" src="https://www.youtube.com/embed/${x.id}?autoplay=1&playsinline=1&rel=0"></iframe>`;
@@ -3960,23 +3967,177 @@
     const b = e.target.closest("[data-cu]");
     if (!b) return;
     cuDa = b;
-    cuApri(+b.dataset.cu);
+    const f = b.closest("[data-cul]");
+    cuApri(+b.dataset.cu, f && cuDi(f.dataset.cul));
     $("cuvx").focus({ preventScroll: true });
   });
+  /* certe copertine verticali YouTube le toglie: al loro posto manda un quadratino grigio di 120 pixel. Allora si usa un fotogramma */
+  ["load", "error"].forEach(t =>
+    document.addEventListener(
+      t,
+      e => {
+        const m = e.target;
+        if (m.tagName !== "IMG" || !/oardefault/.test(m.src) || (t === "load" && m.naturalWidth > 120)) return;
+        m.src = m.src.replace("oardefault", "hq2");
+        if (m.closest(".cui")) m.className = "z";
+      },
+      true
+    )
+  );
   $("cuvx").addEventListener("click", cuVia);
-  $("cuvi").addEventListener("click", () => cuApri(cuK - 1));
-  $("cuvo").addEventListener("click", () => cuApri(cuK + 1));
+  $("cuvi").addEventListener("click", () => cuPasso(-1));
+  $("cuvo").addEventListener("click", () => cuPasso(1));
   addEventListener("hashchange", cuVia);
+  /* LA PARTE CURIOSITY (Luca, 31 dic 2026: "in stile netflixiano, diviso per long, shorts, long play, shorts play", le live dal Rosso, "per argomento, artista, genere musicale").
+     #curiosity-tutte = le file, #cu-SIGLA = una fila intera: shorts, long, un argomento, g-GENERE, a-ARTISTA. "Play" le fa partire una dopo l'altra nel DROP dei fatti. */
+  const CUARG = {
+      live: "Live Twitch",
+      dissing: "Dissing",
+      amore: "Amori e flirt",
+      soldi: "Soldi",
+      ridere: "Da ridere",
+      inizi: "Prima del successo",
+      amici: "Amicizie",
+      backstage: "Backstage",
+      giochi: "Quiz e sfide",
+      sanremo: "Sanremo",
+      famiglia: "Famiglia",
+      stile: "Stile",
+      sport: "Sport",
+      tv: "Tv e cinema",
+      libera: "A ruota libera"
+    },
+    CUGEN = { rap: "Rap", pop: "Pop", indie: "Indie", cantautori: "Cantautori", "pop-punk": "Punk", dance: "Dance" },
+    cuTit = k =>
+      k === "shorts" ? "Shorts" : k === "long" ? "Long" : k === "artisti" ? "Artisti" : k.startsWith("g-") ? CUGEN[k.slice(2)] : k.startsWith("a-") ? k.slice(2) : CUARG[k],
+    /* i posti in CU di una fila, dalla più recente; davanti chi ha "testa" */ cuDi = ricorda(k => {
+      const f =
+        k === "shorts"
+          ? x => !x.largo
+          : k === "long"
+            ? x => x.largo
+            : k.startsWith("g-")
+              ? x => (x.gen || "").toLowerCase() === k.slice(2)
+              : k.startsWith("a-")
+                ? x => x.artista === k.slice(2)
+                : x => (x.arg || []).includes(k);
+      const L = CU.map((x, i) => i)
+        .filter(i => f(CU[i]))
+        .sort((a, b) => (k === "live" ? (CU[b].testa || 0) - (CU[a].testa || 0) : 0) || CU[b].data.localeCompare(CU[a].data));
+      return k.startsWith("a-") ? L : sparsi(L, i => CU[i].artista);
+    }),
+    cuHref = k => "#cu-" + encodeURIComponent(k),
+    cuFila = (k, T = "h2") => {
+      const L = cuDi(k),
+        l = k === "long" || k === "live",
+        M = l ? L.filter(i => CU[i].largo) : L;
+      return L.length < 4
+        ? ""
+        : `<section class="cur1"><div class="rowh"><${T}>${esc(cuTit(k))}</${T}><a class="seeall" href="${cuHref(k)}">Vedi tutto ›</a></div><div class="mor" data-cul="${esc(k)}">${M.slice(0, FILA)
+            .map(i => cuCard(CU[i], i, l))
+            .join("")}${fin(cuHref(k), "cuc" + (l ? " cuw" : ""), "cui")}</div></section>`;
+    },
+    cuPlay = (k, t, c = "") =>
+      `<button type="button" class="hp${c}" data-cuplay="${esc(k)}"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M7 4.5l13 7.5-13 7.5z" fill="currentColor"/></svg>${t}</button>`,
+    cuArt = ricorda(() => {
+      const n = new Map();
+      CU.forEach(x => n.set(x.artista, (n.get(x.artista) || 0) + 1));
+      return [...n].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).map(x => x[0]);
+    }),
+    cuTondo = a => {
+      const x = CU[cuDi("a-" + a).find(i => CU[i].v)] || CU[cuDi("a-" + a)[0]];
+      return `<a class="cua" href="${cuHref("a-" + a)}"><span>${(CA[a] && CA[a].length && fotoI(CA[a], 320)) || `<img loading="lazy" alt="" src="https://i.ytimg.com/vi/${x.id}/${x.v ? "oardefault" : "hq2"}.jpg">`}</span><b>${esc(a)}</b></a>`;
+    },
+    cuSpicchi = k =>
+      `<nav class="cus" aria-label="Sezioni di Curiosity">${[["", "Tutto"], ["shorts"], ["long"], ["live"], ["artisti"], ...Object.keys(CUARG).slice(1).map(x => [x]), ...Object.keys(CUGEN).map(x => ["g-" + x])]
+        .filter(([x]) => !x || x === "artisti" || cuDi(x).length > 3)
+        .map(([x, t]) => `<a href="${x ? cuHref(x) : "#curiosity-tutte"}"${x === k ? ' class="on" aria-current="page"' : ""}>${t || esc(cuTit(x))}</a>`)
+        .join("")}</nav>`;
   /* la pagina si disegna solo quando si apre: in Home non pesa */
+  let cuOra = null,
+    cuFoto = true;
   const cuPag = () => {
-    if (location.hash === "#curiosity-tutte" && !$("cug").firstChild) $("cug").innerHTML = CU.map(cuCard).join("");
+    const h = location.hash,
+      tutte = h === "#curiosity-tutte";
+    if (!CU.length || (!tutte && !h.startsWith("#cu-"))) return;
+    let k = "";
+    try {
+      k = tutte ? "" : decodeURIComponent(h.slice(4));
+    } catch (_) {}
+    if (k && k !== "artisti" && !(cuTit(k) && cuDi(k).length)) return void (location.hash = "#curiosity-tutte");
+    if (cuOra === k) return;
+    cuOra = k;
+    /* le foto degli artisti arrivano dopo le clip */ if (!CA.ANNA && cuFoto) {
+      cuFoto = false;
+      oroP.then(() => {
+        cuOra = null;
+        cuPag();
+      });
+    }
+    $("cut").textContent = k ? cuTit(k) : "Curiosity";
+    $("cuback").href = k ? "#curiosity-tutte" : "#home";
+    $("cuback").textContent = k ? "← Curiosity" : "← Home";
+    let H = "";
+    if (!k) {
+      const i = cuDi("live").find(i => CU[i].largo),
+        x = CU[i];
+      H =
+        (x
+          ? `<div class="cuhero" data-cul="live"><button type="button" class="cuhi" data-cu="${i}" aria-label="${esc(x.artista + ", " + x.titolo)}"><img alt="" src="https://i.ytimg.com/vi/${x.id}/maxresdefault.jpg"></button><div class="cuht"><b>${esc(x.artista)}</b><p>${esc(x.titolo)}</p><div class="cupl">${cuPlay("shorts", "Shorts Play")}${cuPlay("long", "Long Play", " hs")}</div></div></div>`
+          : "") +
+        cuSpicchi("") +
+        ["live", "shorts", "long"].map(x => cuFila(x)).join("") +
+        `<section class="cur1"><div class="rowh"><h2>Artisti</h2><a class="seeall" href="#cu-artisti">Vedi tutto ›</a></div><div class="mor">${cuArt().slice(0, 14).map(cuTondo).join("")}</div></section>` +
+        Object.keys(CUARG).slice(1).map(x => cuFila(x)).join("") +
+        Object.keys(CUGEN).map(x => cuFila("g-" + x)).join("");
+    } else if (k === "artisti") H = cuSpicchi(k) + `<div class="cuag">${cuArt().map(cuTondo).join("")}</div>`;
+    else {
+      const L = cuDi(k),
+        S = L.filter(i => !CU[i].largo),
+        W = L.filter(i => CU[i].largo),
+        due = S.length && W.length,
+        blocco = (M, t, l) =>
+          M.length
+            ? `${due ? `<div class="rowh cug2"><h2>${t}</h2></div>` : ""}<div class="cug${l ? " cuw" : ""}" data-cul="${esc(k)}">${M.map(i => cuCard(CU[i], i, l)).join("")}</div>`
+            : "",
+        pri = k === "live" || k === "long";
+      H =
+        cuSpicchi(k) +
+        `<div class="cupl">${due ? cuPlay(k + "|s", "Shorts Play") + cuPlay(k + "|l", "Long Play", " hs") : cuPlay(k, S.length ? "Shorts Play" : "Long Play")}</div>` +
+        (pri ? blocco(W, "Long", 1) + blocco(S, "Shorts") : blocco(S, "Shorts") + blocco(W, "Long", 1));
+    }
+    $("cug").innerHTML = H;
+    $("cup").scrollTop = 0;
+    const on = $("cug").querySelector(".cus .on");
+    if (on) on.parentNode.scrollLeft = on.offsetLeft - 60;
+  };
+  /* Play: il DROP dei fatti, ma solo con quella fila. czF = le clip ammesse, null = tutte */
+  let czF = null,
+    czVia = false;
+  document.addEventListener("click", e => {
+    const b = e.target.closest("[data-cuplay]");
+    if (!b) return;
+    const [k, t] = b.dataset.cuplay.split("|");
+    czF = new Set(
+      cuDi(k)
+        .filter(i => !t || !!CU[i].largo === (t === "l"))
+        .map(i => CU[i].id)
+    );
+    czVia = true;
+    builtMode = "";
+    enterDrop("#curiosity");
+  });
+  const cuCasa = () => {
+    $("cuho").innerHTML =
+      capo("Curiosity", "#curiosity-tutte") + cuSpicchi(null) + ["live", "shorts", "long"].map(x => cuFila(x, "h3")).join("");
+    $("cuho").hidden = CU.length < 40;
   };
   addEventListener("hashchange", cuPag);
   addEventListener("keydown", e => {
     if (cuK < 0) return;
     if (e.key === "Escape") cuVia();
-    else if (e.key === "ArrowLeft" && cuK) cuApri(cuK - 1);
-    else if (e.key === "ArrowRight" && cuK < CU.length - 1) cuApri(cuK + 1);
+    else if (e.key === "ArrowLeft") cuPasso(-1);
+    else if (e.key === "ArrowRight") cuPasso(1);
   });
   const cuRiga = x => {
     const v = [x.id, x.titolo, x.artista, x.data.slice(0, 7), 0, x.largo ? "mv" : "short", "", "", 0, "", "Curiosity", 0];
@@ -3996,6 +4157,7 @@
         x => x.artista
       );
       cuPag();
+      cuCasa();
       $("cur").hidden = CU.length < 4;
       CZ = CU.map(cuRiga);
       DZ = DV.concat(CZ);
@@ -4308,7 +4470,7 @@
     }
     ["top50:t5p", "under25:u3p", "droppati:dpp", "mieidrop:mdp", "curiosity-tutte:cup"].forEach(x => {
       const [a, i] = x.split(":"),
-        o = h === "#" + a;
+        o = h === "#" + a || (i === "cup" && h.startsWith("#cu-"));
       if (o && a === "mieidrop") drawMiei();
       if (o && !$(i).classList.contains("on")) $(i).scrollTop = 0;
       $(i).classList.toggle("on", o);
@@ -4375,6 +4537,7 @@
         h === "#sponsor" ||
         h === "#contest" ||
         h === "#curiosity-tutte" ||
+        h.startsWith("#cu-") ||
         h === "#negozio" ||
         h.startsWith("#magazine") ||
         h.startsWith("#concerti") ||
@@ -4395,6 +4558,7 @@
         h === "#sponsor" ||
         h === "#contest" ||
         h === "#curiosity-tutte" ||
+        h.startsWith("#cu-") ||
         h.startsWith("#magazine") ||
         h.startsWith("#concerti") ||
         h.startsWith("#vostri") ||
@@ -4418,6 +4582,12 @@
       myMode = h === "#myzap";
       pkMode = h === "#punk" ? "Pop-Punk" : h === "#indietano" ? "Indietano" : h === "#trap" ? "Trap" : h === "#curiosity" && "Curiosity";
     }
+    /* si rientra da un'altra porta: via la fila scelta con Play */
+    if (h === "#curiosity" && czF && !czVia && !$("zap").classList.contains("on")) {
+      czF = null;
+      builtMode = "";
+    }
+    czVia = false;
     if (on && V.length && builtMode !== h && (h !== "#curiosity" || CZ.length)) {
       builtMode = h;
       pkT = "";
@@ -7838,8 +8008,8 @@
         dpQui = null;
       }));
   const dpDove = () => {
-    document.body.classList.toggle("cupag", location.hash === "#curiosity-tutte");
-    if (location.hash.startsWith("#curiosity") || location.hash === "#punk") dpina();
+    document.body.classList.toggle("cupag", location.hash === "#curiosity-tutte" || location.hash.startsWith("#cu-"));
+    if (/^#cu(riosity|-)/.test(location.hash) || location.hash === "#punk") dpina();
   };
   addEventListener("hashchange", dpDove);
   setTimeout(dpDove);
