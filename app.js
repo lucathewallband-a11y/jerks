@@ -6044,6 +6044,8 @@
   const legMie = () => (window.DRPUOVA && DRPUOVA.leggendarie ? DRPUOVA.leggendarie() || {} : zero ? { 2027: Object.keys(LEG[2027]) } : {}),
     legTutte = n => !!LEG[n] && Object.keys(LEG[n]).every(a => (legMie()[n] || []).includes(a)),
     legFoto = (d, n) => `https://yt3.googleusercontent.com/${d.yt}=s${n}-c-k-c0x00ffffff-no-rj`;
+  /* cambia quando si rifanno le immagini: senza, il telefono mostra ancora quelle vecchie che ha in memoria */
+  const LEGV = 3;
   const legMini = (a, n, pl) => {
     const d = (LEG[n] || {})[a];
     if (!d) return "";
@@ -6052,8 +6054,8 @@
       [x, y, z] = d.posto,
       p = pl ? "-p" : "",
       rgb = c => "rgb(" + c.map(v => Math.round(v * 255)).join() + ")",
-      img = q => `<img alt="" loading="lazy" decoding="async" src="oro/leg/${d.f}-${q}${p}.webp">`;
-    return `<div class="lgm${pl ? " lgp" : ""}" style="${pl ? `--g1:${rgb(d.colori[0])};--g3:${rgb(d.colori[2])}` : "--g1:#fff6e0;--g3:#e3b04b"}" role="img" aria-label="${pl ? "Platinum" : "Leggendaria"}: ${esc(a)}">${img("dietro")}<div class="lgf"><div style="left:${(((x - z) * k + 1.0695) * u - 6.05).toFixed(2)}cqw;top:${((1.583 - (y + z - 0.053) * k) * u - 9.02).toFixed(2)}cqw;width:${(2 * z * k * u).toFixed(2)}cqw;height:${(2 * z * k * u).toFixed(2)}cqw"><img alt="" loading="lazy" referrerpolicy="no-referrer" style="--m:url(oro/leg/${d.f}-sagoma.webp)" src="${legFoto(d, 640)}"></div></div>${img("davanti")}</div>`;
+      img = q => `<img alt="" loading="lazy" decoding="async" src="oro/leg/${d.f}-${q}${p}.webp?${LEGV}">`;
+    return `<div class="lgm${pl ? " lgp" : ""}" style="${pl ? `--g1:${rgb(d.colori[0])};--g3:${rgb(d.colori[2])}` : "--g1:#fff6e0;--g3:#e3b04b"}" role="img" aria-label="${pl ? "Platinum" : "Leggendaria"}: ${esc(a)}">${img("dietro")}<div class="lgf"><div style="left:${(((x - z) * k + 1.0695) * u - 6.05).toFixed(2)}cqw;top:${((1.583 - (y + z - 0.053) * k) * u - 9.02).toFixed(2)}cqw;width:${(2 * z * k * u).toFixed(2)}cqw;height:${(2 * z * k * u).toFixed(2)}cqw"><img alt="" loading="lazy" referrerpolicy="no-referrer" style="--m:url(oro/leg/${d.f}-sagoma.webp?${LEGV})" src="${legFoto(d, 640)}"></div></div>${img("davanti")}</div>`;
   };
   let legP = null;
   const legJs = () =>
@@ -6061,6 +6063,7 @@
       legP ||
       new Promise((si, no) => {
         window.DRPLEGP = {
+          v: LEGV,
           D7: Object.assign({}, ...Object.values(LEG).map(o => Object.fromEntries(Object.entries(o).map(([a, d]) => [a, { ...d, taglio: [0, 0, 1, 1] }])))),
           foto: d => legFoto(d, 1200),
           mini: (a, pl) => legMini(a, Object.keys(LEG).find(n => LEG[n][a]), pl)
@@ -6094,6 +6097,11 @@
         .then(v => v.apri(a, { platino: t && !nuova, arrivo: !!r, trasforma: nuova, r, prove: zero }))
         .catch(() => {});
     },
+    /* tenuta premuta nell'album: si apre ed entra subito nella scena */
+    entra: (a, n, bianca) =>
+      legJs()
+        .then(v => v.apri(a, { platino: legTutte(n) && !bianca, entra: true, prove: zero }))
+        .catch(() => {}),
     platino: n =>
       legJs()
         .then(v => v.apri((legMie()[n] || Object.keys(LEG[n]))[0], { trasforma: true, prove: zero }))
@@ -6127,10 +6135,39 @@
     $("gdlb").hidden = !n;
     if (!n && $("gdp2").dataset.t === "le") gdTab("oro");
   };
-  for (const i of ["gdl", "orl"]) $(i).addEventListener("click", e => {
-    const b = e.target.closest("[data-leg]");
-    if (b) DRPLEGG.esce(b.dataset.leg, +b.dataset.an, null, "bi" in b.dataset);
-  });
+  /* un tocco apre la carta, tenerla premuta entra nella scena (Luca, 31 dic 2026: "tieni premuta la carta e si attiva un'animazione a tutto schermo") */
+  for (const i of ["gdl", "orl"]) {
+    let t = 0,
+      x = 0,
+      y = 0,
+      fatto = 0;
+    const via = () => clearTimeout(t);
+    $(i).addEventListener("pointerdown", e => {
+      const b = e.target.closest("[data-leg]");
+      via();
+      fatto = 0;
+      if (!b || !e.isPrimary) return;
+      x = e.clientX;
+      y = e.clientY;
+      b.classList.add("lgti");
+      t = setTimeout(() => {
+        fatto = 1;
+        DRPLEGG.entra(b.dataset.leg, +b.dataset.an, "bi" in b.dataset);
+      }, 450);
+    });
+    $(i).addEventListener("pointermove", e => Math.hypot(e.clientX - x, e.clientY - y) > 9 && via());
+    for (const n of ["pointerup", "pointercancel", "pointerleave", "scroll"])
+      $(i).addEventListener(n, () => {
+        via();
+        $(i).querySelectorAll(".lgti").forEach(b => b.classList.remove("lgti"));
+      });
+    $(i).addEventListener("contextmenu", e => e.target.closest("[data-leg]") && e.preventDefault());
+    $(i).addEventListener("click", e => {
+      const b = e.target.closest("[data-leg]");
+      if (b && !fatto) DRPLEGG.esce(b.dataset.leg, +b.dataset.an, null, "bi" in b.dataset);
+      fatto = 0;
+    });
+  }
   addEventListener("drp-uova", () => ($("gdp2").classList.contains("on") ? drawGold() : drawLegD()));
   $("oro").addEventListener("click", e => {
     e.stopPropagation();
