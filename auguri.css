@@ -53,6 +53,9 @@
   translate: -50% 0;
   opacity: 0;
   transition: opacity 0.5s;
+  /* il fondo della scena si scioglie, senza riga */
+  -webkit-mask-image: linear-gradient(#000 80%, transparent);
+  mask-image: linear-gradient(#000 80%, transparent);
 }
 .ngs.si {
   opacity: 1;
@@ -215,7 +218,7 @@
 /* sta tra le due colature lunghe */
 .ngt > span {
   display: block;
-  margin-top: 1%;
+  margin-top: 0;
   position: relative;
   z-index: 1;
   font-size: clamp(18px, 4.9vw, 26px);
@@ -225,8 +228,10 @@
 @media (min-width: 581px) {
   .ngs {
     /* la pelliccia di ANNA nella foto finisce tagliata dritta: qui si scioglie */
-    -webkit-mask-image: linear-gradient(90deg, transparent, #000 10%);
-    mask-image: linear-gradient(90deg, transparent, #000 10%);
+    -webkit-mask-image: linear-gradient(90deg, transparent, #000 10%), linear-gradient(#000 82%, transparent);
+    mask-image: linear-gradient(90deg, transparent, #000 10%), linear-gradient(#000 82%, transparent);
+    -webkit-mask-composite: source-in;
+    mask-composite: intersect;
   }
 }
 @media (max-height: 500px) {
@@ -304,7 +309,7 @@
   .ngt b .ng-n {
     z-index: 0;
     width: 94%;
-    margin-top: -3.5%;
+    margin-top: -5.2%;
   }
   .ngt > span {
     margin-top: 6px;
