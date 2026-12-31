@@ -7521,7 +7521,8 @@
       [".avb, .me > .av", "verde", 1],
       ["#kra > .krd.tik", "verde", 1],
       [".krg .krd.tik, .rl, #dral .c > .th, #favs .c > .th", "cromo"],
-      [".dni, #drl .c > .th, #pdrl .c > .th, .album .fi", "verde"],
+      [".dni, #drl .c > .th, #pdrl .c > .th", "verde"],
+      [".album .fi", "verde", 1],
       ["#drc .c > .th", "giallo"]
     ],
     lqMetti = () => {
