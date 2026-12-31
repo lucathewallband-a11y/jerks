@@ -1,0 +1,86 @@
+// Regole del gioco (giocoregole.js), senza pagina: node --test prove/gioco.test.js   Con GIRI=2000 dice anche quanto è difficile.
+const { test } = require("node:test"),
+  A = require("node:assert"),
+  fs = require("fs"),
+  path = require("path");
+global.window = global;
+eval(fs.readFileSync(path.join(__dirname, "../giocoregole.js"), "utf8"));
+const G = window.DRPGR,
+  gocce = JSON.parse(fs.readFileSync(path.join(__dirname, "../gocce.json"), "utf8")),
+  nomi = [...new Set(JSON.parse(fs.readFileSync(path.join(__dirname, "../album.json"), "utf8")).map(x => x.split("|")[0]))],
+  trap = nomi.filter((_, i) => i % 4 === 0),
+  tutte = [
+    ...nomi.map(a => "gold|" + a),
+    ...trap.map(a => "trap|" + a),
+    ...nomi.filter((_, i) => i % 6 === 1).map(a => "punk|" + a),
+    ...nomi.filter((_, i) => i % 5 === 2).map(a => "lava|" + a),
+    ...nomi.filter((_, i) => i % 2).map(a => "cur|" + a),
+    ...["Olly|Juli", "Latrelle|18K", "Naska|Simone Panetti", "Kid Yugi|ANNA", "Marracash|Guè"].map(x => "fus|" + x),
+    ...["Olly", "22simba", "Macello", "18K", "Ultimo", "ANNA", "Juli"].map(a => "leg|" + a)
+  ];
+G.gocce(id => gocce[id.split("|")[1]] || 1);
+/* un giocatore qualunque: para se stanno per fargli male, sennò colpisce */
+const lotta = (P, tipo) => {
+  const [B] = G.lotta(P, G.chiC(P, tipo));
+  while (!B.fine) {
+    A.ok(B.turno < 60, "battaglia infinita");
+    for (;;) {
+      const V = G.vivi(B),
+        arriva = V.reduce((t, n) => { B.forteV = B.forte; const o = G.piano(B, n); return t + (o.a ? o.a[0] * o.a[1] : 0); }, 0),
+        C = B.mano.filter(c => G.costo(B, c) <= B.batt);
+      if (!C.length || !V.length) break;
+      const n = [...V].sort((a, b) => a.vita - b.vita)[0],
+        voto = c => {
+          const m = G.mossa(c.id, c.su), manca = Math.max(0, arriva - B.io.s);
+          return m.e.reduce((t, [o, q, v = 1]) => t + ({ d: q * v, da: q * V.length, s: Math.min(q, manca) * 1.3 + 0.1, h: q * 5, k: q * 1.6, ka: q * 1.6 * V.length, w: manca ? 5 : 2, wa: 6, v: 5, va: 6, p: q * 4, b: 6, x: -q, r: B.io.max - B.io.vita > q ? q : 0, Ph: 12, Ps: 14, Pp: 12, Pb: 16 }[o] || 0), 0) / Math.max(0.6, G.costo(B, c));
+        },
+        c = C.sort((a, b) => voto(b) - voto(a))[0];
+      const L = G.gioca(B, c.u, n.i);
+      A.ok(Array.isArray(L));
+      if (B.fine) break;
+    }
+    if (!B.fine) G.passa(B);
+    for (const x of [B.io, ...B.ne]) A.ok(x.vita >= 0 && Number.isInteger(x.vita) && x.s >= 0 && x.k !== -1);
+  }
+  return B;
+};
+const partita = (chi, seme, porta) => {
+  let P = G.nuova(chi, tutte, seme, porta);
+  A.ok(P.mazzo.length === (porta ? 11 : 10), chi + " " + P.mazzo.length);
+  for (;;) {
+    P = JSON.parse(JSON.stringify(P)); // si deve poter chiudere e riprendere
+    const L = G.aperti(P),
+      tipo = L === "boss" ? "boss" : null;
+    if (!tipo) {
+      A.ok(L.length, "strada senza uscita");
+      P.qui = [...L].sort((a, b) => { const v = q => ({ r: P.vita < P.max * 0.5 ? 5 : 1, g: 4, e: P.vita > P.max * 0.7 ? 3 : 0, b: 2, "?": 2.5 })[P.mappa[q[0]][q[1]].t]; return v(b) - v(a); })[0];
+    }
+    const t = tipo || P.mappa[P.qui[0]][P.qui[1]].t;
+    if ("be".includes(t[0])) {
+      const B = lotta(P, tipo || t);
+      if (B.fine < 0) return { ok: 0, f: P.f, P };
+      if (tipo) return { ok: 1, f: P.f, vita: B.io.vita, t: B.turno, P };
+      const O = G.vinta(P, B, t, tutte);
+      A.equal(new Set(O.carte).size, 3 + P.gad.includes("borsa"));
+      G.metti(P, O.gad);
+      const s = [...O.carte].sort((a, b) => G.mossa(b).n - G.mossa(a).n)[0];
+      if (P.mazzo.length < 17) P.mazzo.push([s, 0]);
+    } else if (t === "g") G.metti(P, G.gadget(P));
+    else if (t === "r") P.vita < P.max * 0.6 ? (P.vita = Math.min(P.max, P.vita + Math.round(P.max * 0.35))) : (P.mazzo.find(c => !c[1]) || [])[1] === 0 && (P.mazzo.find(c => !c[1])[1] = 1);
+    P.f++;
+  }
+};
+test("ogni carta fa qualcosa e si legge", () => {
+  tutte.forEach(id => [0, 1].forEach(su => { const m = G.mossa(id, su); A.ok(m.e.length && m.c >= 0 && !/undefined|NaN/.test(G.testo(m)), id); }));
+  tutte.forEach(id => A.ok(JSON.stringify(G.mossa(id, 1)) !== JSON.stringify({ ...G.mossa(id), su: 1 }), "potenziata uguale: " + id + JSON.stringify(G.mossa(id))));
+});
+test("partite intere", () => {
+  const N = +process.env.GIRI || 150;
+  for (const chi in G.CHI) {
+    const L = Array.from({ length: N }, (_, i) => partita(chi, i * 7919 + 13)),
+      v = L.filter(x => x.ok);
+    console.log(chi, "vinte", Math.round((v.length / N) * 100) + "%", "piani persi", [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(f => L.filter(x => !x.ok && x.f === f).length).join(" "), "vita alla fine", Math.round(v.reduce((t, x) => t + x.vita, 0) / (v.length || 1)), "turni boss", Math.round(v.reduce((t, x) => t + x.t, 0) / (v.length || 1)));
+    A.ok(v.length / N > 0.2 && v.length / N < 0.95);
+    A.ok(JSON.stringify(L[0].P).length < 6000, "partita troppo grande per l'account");
+  }
+});
