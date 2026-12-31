@@ -1024,3 +1024,8 @@ body.giocando {
   background: var(--verde);
   color: #04150c;
 }
+/* telefoni stretti (360): la vita viene prima del piano, che si legge sulla mappa */
+.gx-vi svg { flex: none; }
+@media (max-width: 380px) {
+  .gx-pn { display: none; }
+}
