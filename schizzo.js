@@ -55,6 +55,21 @@
 .szp p{margin:4px 0 0;font-size:15px;line-height:1.4;color:var(--mut,#b3b3b8)}
 .szp p.br{color:var(--ink,#fff);font-weight:650}
 .szp a{color:inherit;display:inline-block;padding:4px 0}
+.szp.gig{flex-direction:column;text-align:center;gap:4px}
+.szp.gig>div:last-child{flex:none;width:100%}
+.szp.gig b{font-size:22px}
+.sal{position:fixed;inset:0;z-index:97;overflow:hidden;background:rgba(0,0,0,.6);color:#101012;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:calc(12px + var(--sat)) 20px calc(16px + var(--sab));text-align:center;--h:min(55vh,620px,112vw)}
+.sal>*{position:relative}
+.sal .sal-m{position:absolute;left:calc(50% - 100px);top:calc(50% - 100px);width:200px;height:200px}
+.sal .szv{--w:calc(var(--h)*.833);margin-top:-4.5vh}
+.sal-t{flex:none;font:900 min(27vw,17vh,170px)/.86 Archivo,system-ui,sans-serif;font-stretch:76%;letter-spacing:-.02em;text-transform:uppercase}
+.sal.bra .sal-t{visibility:hidden}
+.sal-d{flex:none;max-width:460px;min-height:128px}
+.sal-h{display:block;font:850 24px/1.15 Archivo,system-ui,sans-serif;font-stretch:112%}
+.sal-d p{margin:8px 0 0;font-size:16px;line-height:1.35;font-weight:550}
+.sal-d .sal-b{font-weight:750}
+.sal .btn{flex:none;margin-top:14px;max-width:340px}
+@media (max-height:620px){.sal{--h:44vh}.sal-t{font-size:min(22vw,14vh)}.sal-h{font-size:20px}.sal-d{min-height:104px}.sal-d p{font-size:15px;margin-top:5px}}
 #szkf{z-index:96}
 #szkf textarea{display:block;width:100%;box-sizing:border-box;min-height:104px;padding:14px;border:0;border-radius:var(--r,14px);background:var(--s2,#26262a);color:#fff;font:500 16px/1.45 Archivo,system-ui,sans-serif;resize:none}
 #szkf textarea::placeholder{color:#b3b3b8;opacity:1}
@@ -433,6 +448,142 @@
     },
     MALE =
       /\b(suicid\w*|ammazzarmi|uccidermi|farla finita|tagliarmi|farmi (del )?male|voglio (morire|sparire)|vorrei (morire|sparire)|non voglio (piu )?vivere|autolesion\w*)\b/;
+  /* trema di rabbia e sbuffa */ const infuria = (V, ms) => {
+    anima(
+      V,
+      [
+        { transform: "scale(.45)", easing: "cubic-bezier(.2,1.4,.4,1)" },
+        { transform: "scale(1.08)", offset: 0.22 },
+        ...[...Array(14)].map((_, i) => ({
+          transform: `translate(${i % 2 ? 2 : -2}%,${i % 4 ? 0 : -2}%) rotate(${i % 2 ? 3 : -3}deg) scale(1.05)`,
+          offset: 0.28 + i * 0.05
+        })),
+        { transform: "none" }
+      ],
+      { duration: ms + 300, easing: "linear" }
+    );
+    V.querySelectorAll(".fu-z").forEach((e, i) =>
+      anima(
+        e,
+        [
+          { transform: "scale(.3)", opacity: 0 },
+          { transform: `translate(${i ? 30 : -30}%,-20%)`, opacity: 0.95, offset: 0.35 },
+          { transform: `translate(${i ? 70 : -70}%,-60%) scale(1.4)`, opacity: 0 }
+        ],
+        { duration: 800, delay: 350, iterations: 2 }
+      )
+    );
+  };
+  /* L'allarme della casellina (Luca, 31 dic 2026: "un po' più di alert, dagli un po' di grandezza"): Skizzo enorme sull'arancione che grida Alt!, poi si calma, diventa tutto verde e ti dice che hai fatto bene a chiedere.
+     Non è la scena del ban: niente pennellata, niente broncio, e finisce col sorriso */ const allarme = (frase, bravo) => {
+    const A = el("div", "sal arr url"),
+      V = el("div", "szv"),
+      t = el("b", "sal-t", "Alt!"),
+      h = el("b", "sal-h", "Questo no!"),
+      p = el("p", "", frase),
+      q = el("p", "sal-b"),
+      D = el("div", "sal-d"),
+      go = el("button", "btn", "Ho capito"),
+      prima = document.activeElement,
+      giri = [];
+    A.setAttribute("role", "alertdialog");
+    A.setAttribute("aria-modal", "true");
+    A.setAttribute("aria-label", "Skizzo dice di no");
+    V.innerHTML = FACCIA;
+    V.setAttribute("aria-hidden", "true");
+    t.setAttribute("aria-hidden", "true");
+    D.setAttribute("role", "status");
+    go.type = "button";
+    D.append(h, p, q);
+    A.append(t, V, D, go);
+    /* una macchia che si allarga fino a coprire tutto, poi diventa lo sfondo: ingrandire un disegno piccolo non pesa */ const tinta = (
+      c,
+      ms
+    ) => {
+      const m = document.createElementNS("http://www.w3.org/2000/svg", "svg"),
+        copre = (Math.hypot(innerWidth, innerHeight) / 2 / 60) * 1.25,
+        fatto = () => (m.remove(), (A.style.background = c));
+      m.setAttribute("viewBox", "0 0 200 200");
+      m.setAttribute("class", "sal-m");
+      m.innerHTML = macchia();
+      m.style.fill = c;
+      A.prepend(m);
+      const a = anima(m, [{ transform: "scale(.2)" }, { transform: `scale(${copre.toFixed(1)})` }], {
+        duration: ms,
+        easing: "ease-in",
+        fill: "forwards"
+      });
+      if (a) a.onfinish = fatto;
+      else fatto();
+    };
+    const chiudi = () => {
+      giri.forEach(clearTimeout);
+      removeEventListener("keydown", tasto, true);
+      A.remove();
+      if (prima && prima.isConnected) prima.focus({ preventScroll: true });
+    };
+    const tasto = e => {
+      if (e.key === "Tab") return (e.preventDefault(), go.focus());
+      if (e.key !== "Escape") return;
+      e.stopPropagation();
+      chiudi();
+    };
+    addEventListener("keydown", tasto, true);
+    go.addEventListener("click", chiudi);
+    document.body.append(A);
+    go.focus({ preventScroll: true });
+    tinta("#ff8a14", 260);
+    trema([60, 40, 60, 40, 140]);
+    infuria(V, 1300);
+    anima(
+      t,
+      [
+        { transform: "scale(2.6) rotate(-9deg)", opacity: 0 },
+        { transform: "scale(.92) rotate(-3deg)", opacity: 1, offset: 0.6 },
+        { transform: "none", opacity: 1 }
+      ],
+      { duration: 340, delay: 180, fill: "backwards" }
+    );
+    anima(
+      A,
+      [0, 9, -6, 4, -2, 0].map(x => ({ transform: x ? `translate(${x}px,${-x / 2}px)` : "none" })),
+      { duration: 300, delay: 360 }
+    );
+    giri.push(setTimeout(() => A.classList.remove("url"), 1500));
+    giri.push(
+      setTimeout(
+        () => {
+          tinta("#1fce6d", 420);
+          A.classList.remove("arr");
+          A.classList.add("bra");
+          h.textContent = "Hai fatto bene a chiedermelo.";
+          q.textContent = bravo;
+          anima(
+            V,
+            [
+              { transform: "none" },
+              { transform: "translateY(-7%) rotate(3deg)" },
+              { transform: "scale(1.05,.94)" },
+              { transform: "translateY(-3%) rotate(-2deg)" },
+              { transform: "none" }
+            ],
+            { duration: 760 }
+          );
+          [h, q].forEach((e, i) =>
+            anima(
+              e,
+              [
+                { transform: "translateY(14px)", opacity: 0 },
+                { transform: "none", opacity: 1 }
+              ],
+              { duration: 280, delay: 120 + i * 90, fill: "backwards" }
+            )
+          );
+        },
+        fermo() ? 1200 : 2300
+      )
+    );
+  };
   /* il parere dentro a qualunque riquadro: la faccia e due righe. bene = cosa fare se va bene. Torna il verdetto */ window.zapParere =
     async (dove, t, bene) => {
       const R = el("div", "szp"),
@@ -478,7 +629,7 @@
         .replace(/[\u0300-\u036f]/g, "");
       if (r.no <= 0 && MALE.test(x)) {
         b.textContent = "Questo non è da fermare.";
-      /* qui niente sorrisino */ V.querySelector(".bo").style.opacity = 0;
+        /* qui niente sorrisino */ V.querySelector(".bo").style.opacity = 0;
         p.append("Se stai male davvero, non restare in silenzio. Telefono Azzurro: ");
         const n = (t, h) => {
           const a = el("a", "", t);
@@ -494,41 +645,30 @@
         b.textContent = r.no === -2 ? "Per oggi basta." : "Adesso non riesco a leggerlo.";
         p.textContent = r.no === -2 ? "Ne ho letti venti dei tuoi. Domani ricomincio." : "Riprova tra poco.";
       } else {
-        R.classList.add("arr", "url");
         b.textContent = "Questo no!";
         p.textContent = r.frase;
-        trema([30, 30, 60]);
-        anima(
-          V,
-          [...Array(13)].map((_, i) => ({
-            transform: i % 12 ? `translate(${i % 2 ? 4 : -4}px,${i % 4 ? 0 : -5}px) rotate(${i % 2 ? 3 : -3}deg)` : "none"
-          })),
-          { duration: 900, easing: "linear" }
+        const bravo = r.no === 2 ? "Così non hai rischiato il ban." : "Niente ban, ma così non parte.",
+          fine = () => T.append(el("p", "br", "Hai fatto bene a chiedermelo. " + bravo));
+        if (dove.id === "szkp") {
+          fine();
+          if (!K.hidden) allarme(r.frase, bravo);
+          return r.no;
+        }
+        /* sotto a un commento c'è il player acceso, e sopra non ci va niente: qui diventa grande al suo posto */ R.classList.add(
+          "gig",
+          "arr",
+          "url"
         );
-        V.querySelectorAll(".fu-z").forEach((e, i) =>
-          anima(
-            e,
-            [
-              { transform: "scale(.3)", opacity: 0 },
-              { transform: `translate(${i ? 30 : -30}%,-20%)`, opacity: 0.95, offset: 0.35 },
-              { transform: `translate(${i ? 70 : -70}%,-60%) scale(1.4)`, opacity: 0 }
-            ],
-            { duration: 800, delay: 200 }
-          )
-        );
-        setTimeout(() => R.classList.remove("url"), 900);
+        V.style.setProperty("--w", "min(230px,60vw)");
+        R.scrollIntoView({ block: "nearest" });
+        trema([40, 40, 40, 40, 90]);
+        infuria(V, 1000);
+        setTimeout(() => R.classList.remove("url"), 1300);
         /* ce l'ha con la frase, non con te */ setTimeout(
           () => {
             if (!vivo()) return;
             R.classList.remove("arr");
-            T.append(
-              el(
-                "p",
-                "br",
-                "Hai fatto bene a controllare prima di pubblicare. " +
-                  (r.no === 2 ? "Sennò ti avrei fermato per 24 ore." : "Sennò ti avrei segnalato.")
-              )
-            );
+            fine();
             salto();
           },
           fermo() ? 0 : 1900
