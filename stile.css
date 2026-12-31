@@ -10378,6 +10378,9 @@ body:not(.fusi) :is(#orfw, #gdfw, #gdtab [data-t="fu"]) {
   position: absolute;
   filter: drop-shadow(0.5cqw -0.3cqw 0 var(--g1)) drop-shadow(-0.5cqw -0.3cqw 0 var(--g3));
 }
+.lgm:not(.lgp) .lgf > div {
+  filter: none;
+}
 .lgf img {
   width: 100%;
   height: 100%;
@@ -10411,6 +10414,56 @@ body:not(.fusi) :is(#orfw, #gdfw, #gdtab [data-t="fu"]) {
   background-clip: text;
   color: transparent;
   width: fit-content;
+}
+/* tenere premuto non apre il menu delle immagini di Safari */
+[data-leg],
+#leg {
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+  touch-action: manipulation;
+}
+[data-leg] img {
+  pointer-events: none;
+  -webkit-user-drag: none;
+}
+[data-leg] {
+  transition: transform 0.45s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+#gdp2 [data-leg].lgti,
+#orl [data-leg].lgti {
+  transform: scale(1.06);
+}
+/* una riga sotto alla carta, sparisce appena lo fai */
+#leg .lgin {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: calc(76px + env(safe-area-inset-bottom));
+  margin: 0;
+  text-align: center;
+  font-weight: 700;
+  font-size: 15px;
+  color: #f0d9a4;
+  opacity: 0;
+  pointer-events: none;
+}
+#leg.lgok:not(.lgfa, .lgsa) .lgin {
+  animation: lgin 4.5s 0.9s both;
+}
+@keyframes lgin {
+  0%,
+  100% {
+    opacity: 0;
+  }
+  15%,
+  75% {
+    opacity: 1;
+  }
+}
+/* nella scena resta solo lui: anche Chiudi si fa da parte */
+#leg.lgfa .lgch {
+  opacity: 0.55;
 }
 #gdl .gdt {
   grid-column: 1/-1;
