@@ -5252,23 +5252,23 @@ nav.tab a.on .gr {
 .sos:disabled {
   opacity: 0.6;
 }
-#sor {
+:is(#sor, #sca) {
   margin-top: 22px;
   background: var(--s1);
   border-radius: 20px;
   padding: 14px 16px 8px;
 }
-#sor h3 {
+:is(#sor, #sca) h3 {
   margin: 0 0 4px;
   font-size: 17px;
 }
-#sor .sor {
+:is(#sor, #sca) .sor {
   gap: 8px;
 }
-#sor .sos {
+:is(#sor, #sca) .sos {
   padding: 0 13px;
 }
-#sor .soa {
+:is(#sor, #sca) .soa {
   background: var(--s2);
 }
 #sov {

@@ -5582,7 +5582,8 @@
   const tieni = () => {
     const via = [];
     [
-      ["!", mieOro(1).map(c => [c.a, [c.id, c.t || "", c.mi || 0, c.w || 0, c.x || 0, c.s || "", tipo(c.a), c.d ? 1 : 0]])],
+      /* le carte prese con uno scambio stanno solo nel registro: se le ricede non devono tornare */
+      ["!", mieOro(1).filter(c => !c.sc).map(c => [c.a, [c.id, c.t || "", c.mi || 0, c.w || 0, c.x || 0, c.s || "", tipo(c.a), c.d ? 1 : 0]])],
       ["?", cuVinte(1).reverse().map(c => [c.a, [c.id, "", 0, 0, 0, c.s || "", "", 0]])]
     ].forEach(([k, L]) => {
       const o = CTEN(k),
@@ -5641,8 +5642,34 @@
       posti().forEach(([a, v]) => {
         if (!o.has(a)) o.set(a, daV(v, ""));
       });
-    return [...o.values()].sort((a, b) => (a.s < b.s ? 1 : a.s > b.s ? -1 : 0));
+    return regola(
+      [...o.values()].sort((a, b) => (a.s < b.s ? 1 : a.s > b.s ? -1 : 0)),
+      zero ? null : REG
+    );
   };
+  /* SCAMBI (Luca, 31 dic 2026: "in base a come fanno gli scambi in NBA"). REG = il mio registro su Firestore, "carte/{utente}": c = {carta: video} quelle che ho, h = {carta: quando} quelle vinte o donate già contate.
+     In h e non in c = l'ho ceduta. In c ma non fra le mie = l'ho presa con uno scambio (sc). Una carta è "artista|materiale" */
+  let REG = null;
+  try {
+    REG = JSON.parse(localStorage.getItem("jerks-ct") || "null");
+  } catch (_) {}
+  const scK = c => c.a + "|" + (c.k || kDi(c.a)),
+    scCarta = (k, i) => {
+      const [a, m] = k.split("|");
+      return { ...daDono({ a, i }), a, k: m, d: 0, sc: 1 };
+    },
+    regola = (L, R) => {
+      if (!R || !R.c) return L;
+      const h = R.h || {},
+        mie = L.filter(c => R.c[scK(c)] || !h[scK(c)]),
+        ho = new Set(mie.map(scK));
+      return [
+        ...Object.keys(R.c)
+          .filter(k => !ho.has(k))
+          .map(k => scCarta(k, R.c[k])),
+        ...mie
+      ];
+    };
   const sigil = () => {
     const h = new Set(mieOro().map(c => c.a));
     return setts()
@@ -5800,7 +5827,7 @@
     /* la Fusione vale quanto i suoi due artisti insieme: la media, arrotondata in su */
     gocceF = (a, b) => gocceN(Math.ceil(((GOCC[a] || 1) + (GOCC[b] || 1)) / 2));
   const oroH = (c, i = 0) =>
-    cartaH(kDi(c.a), c.a, { i, g: 1, v: c.d ? "DONO DI LUCA" : c.x ? c.x + " CI CREDONO" : "", p: esc(c.t) });
+    cartaH(kDi(c.a), c.a, { i, g: 1, v: c.sc ? "DA UNO SCAMBIO" : c.d ? "DONO DI LUCA" : c.x ? c.x + " CI CREDONO" : "", p: esc(c.t) });
   const sigH = (a, t) => cartaH(kDi(a), a, { sg: 1, p: t });
   const chiH = a => cartaH(kDi(a), a, { co: 1 });
   const btnH = (c, i) =>
@@ -6888,6 +6915,7 @@
     $("pog4").hidden = !pubC.length;
     drawAlbP();
   };
+  let scP = null;
   window.zapOro = {
     fusH,
     via: () => {
@@ -6973,9 +7001,52 @@
       });
       return v;
     },
-    mostra: (V, D) => {
-      const L = [...(V || [])];
+    /* il registro degli scambi: r = null quando si esce */
+    registro: r => {
+      const t = r ? JSON.stringify({ c: r.c || {}, h: r.h || {} }) : "";
+      if (t === (localStorage.getItem("jerks-ct") || "")) return;
+      REG = t ? JSON.parse(t) : null;
+      if (t) localStorage.setItem("jerks-ct", t);
+      else localStorage.removeItem("jerks-ct");
+      if ($("gdp2").classList.contains("on")) drawGold();
+      if ($("tu").classList.contains("on")) {
+        drawOro();
+        dvLivello();
+        oroNuove();
+      }
+    },
+    scK,
+    /* le carte di un registro pronte per il tavolo (scambi.js), con le gocce di oggi */
+    scCarte: (r, G) =>
+      Object.keys((r && r.c) || {})
+        .map(k => [k, ...k.split("|")])
+        .filter(([, a]) => !ritirato(a))
+        .map(([k, a, m]) => ({ a: k, h: cartaH(m, a, { g: 1 }).replace(gocceH(a), gocceN(G[a] || 1)) })),
+    scambi: () => {
+      const metti = (e, casa) =>
+        new Promise((si, no) => {
+          e.onload = si;
+          e.onerror = () => (e.remove(), no(Error("scambi")));
+          casa.append(e);
+        });
+      return (scP =
+        scP ||
+        Promise.all([
+          datiP,
+          metti(Object.assign(document.createElement("link"), { rel: "stylesheet", href: con("scambi.css") }), document.head),
+          metti(Object.assign(document.createElement("script"), { src: con("scambi.js") }), document.body)
+        ]).then(
+          () => window.DRPSC,
+          e => {
+            scP = null;
+            throw e;
+          }
+        ));
+    },
+    mostra: (V, D, R) => {
+      let L = [...(V || [])];
       (D || []).forEach(x => L.some(c => c.a === x.a) || L.push(daDono(x)));
+      L = regola(L, R);
       pubO = L;
       $("pogw").hidden = !pubO.length;
       drawAlbP();

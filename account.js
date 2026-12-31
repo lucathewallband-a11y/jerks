@@ -64,6 +64,7 @@ if (!FB) {
     arrayUnion,
     onSnapshot,
     writeBatch,
+    runTransaction,
     startAt,
     endAt
   } = mFs;
@@ -680,10 +681,12 @@ if (!FB) {
     cmS = null,
     cmR = null /* chi mi ha scritto, dal vivo */,
     cmU = null;
-  /* il numero sul Diary in basso: richieste di seguirsi e commenti nuovi */ let sobR = 0;
+  /* il numero sul Diary in basso: richieste di seguirsi e commenti nuovi */ let sobR = 0,
+    scN = 0;
   const sobDraw = () => {
-    const n = sobR + cmN,
+    const n = sobR + cmN + scN,
       T = [];
+    if (scN) T.push(scN === 1 ? "1 scambio" : scN + " scambi");
     if (sobR) T.push(sobR === 1 ? "1 richiesta" : sobR + " richieste");
     if (cmN) T.push(cmN === 1 ? "1 commento nuovo" : cmN + " commenti nuovi");
     $("sob").hidden = !n;
@@ -946,13 +949,16 @@ if (!FB) {
     $("pvis").textContent = (p.v || 0) + 1 + (p.v ? " visite" : " visita");
     $("pdrl").innerHTML = window.zapDr ? window.zapDr.carte(p.dr) : "";
     doPub = [];
+    scPub = null;
     window.zapOro.mostra(oroU.get(id));
     window.zapOro.cuMostra(p.dr);
-    getDocs(query(collection(db, "doni"), where("u", "==", id)))
-      .then(s => {
+    /* il registro dice cosa ha ceduto e cosa ha preso con gli scambi */
+    Promise.all([getDocs(query(collection(db, "doni"), where("u", "==", id))), getDoc(doc(db, "carte", id)).catch(() => null)])
+      .then(([s, r]) => {
         if (pick !== id) return;
         doPub = s.docs.map(d => d.data());
-        window.zapOro.mostra(oroU.get(id), doPub);
+        scPub = r && r.exists() ? r.data() : null;
+        window.zapOro.mostra(oroU.get(id), doPub, scPub);
       })
       .catch(() => {});
     window.zapAlbumPub && window.zapAlbumPub(p.al, $("palbum"), p.ap);
@@ -1055,7 +1061,7 @@ if (!FB) {
       if (doU === u) doHa = [...doHa, c];
       if (pick === u && $("pub").classList.contains("on")) {
         doPub = [...doPub, c];
-        window.zapOro.mostra(oroU.get(u), doPub);
+        window.zapOro.mostra(oroU.get(u), doPub, scPub);
       }
       const x = [...$("dol").querySelectorAll("[data-dona]")].find(x => x.dataset.dona === c.i);
       if (x) {
@@ -1884,12 +1890,172 @@ if (!FB) {
     siL = [];
     siK = "";
     $("gente").hidden = $("dona").hidden = true;
+    scVia();
     window.zapOro.doni([]);
     soDraw();
   };
+  /* SCAMBI DI CARTE (Luca, 31 dic 2026: "in base a come fanno gli scambi in NBA... sempre bilanciati"). "scambi/{chi propone}_{chi riceve}" = {a, b, d: carte che a dà, r: carte che chiede, s: 0 in attesa 1 fatto 2 no, t, q}.
+     "carte/{utente}" = il registro, vedi REG in app.js. Accettare sposta le carte dei due insieme, o niente: il conto lo rifà Firestore (firestore.rules). Il tavolo è scambi.js. L'account di DRP non scambia: lui dona. */
+  let scPub = null,
+    scOk = false /* le regole nuove ci sono */,
+    scU = [];
+  const scM = { a: new Map(), b: new Map() },
+    SCT = 3 * 864e5,
+    scRif = x => doc(db, "scambi", x.a + "_" + x.b),
+    scViva = x => x.s === 0 && Date.now() - soSec(x.t) < SCT;
+  const scVia = () => {
+    scU.forEach(f => f());
+    scU = [];
+    scM.a.clear();
+    scM.b.clear();
+    scOk = false;
+    scDraw();
+  };
+  const scEntra = u => {
+    if (u.uid === FOND) return;
+    const vivo = f => s => me && me.uid === u.uid && f(s),
+      no = e => console.warn("jerks scambi", e);
+    scU.push(
+      onSnapshot(
+        doc(db, "carte", u.uid),
+        vivo(s => {
+          scOk = true;
+          window.zapOro.registro(s.exists() ? s.data() : null);
+          if ($("pub").classList.contains("on")) soPub();
+        }),
+        no
+      ),
+      ...["a", "b"].map(k =>
+        onSnapshot(
+          query(collection(db, "scambi"), where(k, "==", u.uid), limit(100)),
+          vivo(s => {
+            scM[k].clear();
+            s.docs.forEach(d => scM[k].set(d.id, d.data()));
+            scDraw();
+          }),
+          no
+        )
+      )
+    );
+  };
+  const scApri = async (fa, ...x) => {
+    try {
+      (await window.zapOro.scambi())[fa](...x);
+    } catch (e) {
+      console.warn("jerks scambi", e);
+    }
+  };
+  /* nel Diary: le proposte ricevute, quelle fatte e com'è andata */
+  let scG = 0;
+  const scDraw = async () => {
+    const io = ++scG,
+      R = [...scM.b.values()].filter(x => scViva(x) && !soB.has(x.a)),
+      M = [...scM.a.values()];
+    scN = R.length;
+    sobDraw();
+    const L = await Promise.all([...R.map(async x => [x, 0, await avOf(x.a)]), ...M.map(async x => [x, 1, await avOf(x.b)])]);
+    if (io !== scG) return;
+    const T = (testo, si, f) => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "sos" + (si ? " si" : "");
+      b.textContent = testo;
+      b.addEventListener("click", f);
+      return b;
+    };
+    $("scal").replaceChildren(
+      ...L.filter(([, , p]) => p).map(([x, mia, p]) => {
+        const n = p.n || "Drop",
+          via = () => deleteDoc(scRif(x)).catch(e => console.warn("jerks scambi", e)),
+          r = soRiga(
+            mia ? x.b : x.a,
+            p,
+            !mia
+              ? T("Guarda", 1, () => scApri("guarda", x, n, false))
+              : scViva(x)
+                ? T("Guarda", 0, () => scApri("guarda", x, n, true))
+                : T("Ok", 0, via)
+          );
+        r.querySelector(".sot span").textContent = !mia
+          ? "Ti propone uno scambio"
+          : x.s === 1
+            ? "Ha accettato: scambio fatto"
+            : x.s === 2
+              ? "Ha detto di no"
+              : scViva(x)
+                ? "Non ha ancora risposto"
+                : "Proposta scaduta";
+        return r;
+      })
+    );
+    $("sca").hidden = !$("scal").children.length;
+  };
+  const scFermo = e => e && e.code === "permission-denied";
+  window.DRPSCD = {
+    io: () => (me ? me.uid : ""),
+    registro: async u => {
+      const s = await getDocFromServer(doc(db, "carte", u));
+      return s.exists() ? s.data() : { c: {} };
+    },
+    gocce: async () => {
+      const s = await getDocFromServer(doc(db, "pubblico", "gocce"));
+      return (s.exists() && s.data().g) || {};
+    },
+    /* tornano "" se è andata, o la frase da mostrare */
+    proponi: async (b, d, r) => {
+      const x = { a: me.uid, b, d, r, s: 0, t: serverTimestamp() };
+      try {
+        const s = await getDocFromServer(scRif({ a: b, b: me.uid }));
+        if (s.exists() && scViva(s.data())) return "Ti ha già proposto uno scambio: rispondi prima a quello, è nel tuo Diary.";
+        await setDoc(scRif(x), x);
+      } catch (e) {
+        if (scFermo(e)) return "Non si può proporre questo scambio. Chiudi e riprova.";
+        throw e;
+      }
+      inviato("Scambio proposto");
+      return "";
+    },
+    accetta: async x => {
+      const cambiato = "Le carte o le gocce sono cambiate: questo scambio non si può più fare.";
+      try {
+        const m = await runTransaction(db, async T => {
+          const [s, A, B] = await Promise.all([T.get(scRif(x)), T.get(doc(db, "carte", x.a)), T.get(doc(db, "carte", x.b))]),
+            v = s.exists() && s.data();
+          if (!v || v.s || v.d.join() !== x.d.join() || v.r.join() !== x.r.join()) return "Questa proposta non c'è più.";
+          if (!scViva(v)) return "La proposta è scaduta.";
+          const a = { ...((A.data() || {}).c || {}) },
+            b = { ...((B.data() || {}).c || {}) };
+          if (v.d.some(k => !a[k] || b[k]) || v.r.some(k => !b[k] || a[k])) return cambiato;
+          const passa = (L, da, verso) =>
+            L.forEach(k => {
+              verso[k] = da[k];
+              delete da[k];
+            });
+          passa(v.d, a, b);
+          passa(v.r, b, a);
+          const t = serverTimestamp(),
+            id = x.a + "_" + x.b;
+          T.update(scRif(x), { s: 1, q: t });
+          T.update(A.ref, { c: a, x: id, t });
+          T.update(B.ref, { c: b, x: id, t });
+          return "";
+        });
+        if (m) return m;
+      } catch (e) {
+        if (scFermo(e)) return cambiato;
+        throw e;
+      }
+      navigator.vibrate && navigator.vibrate([20, 60, 60]);
+      inviato("Scambio fatto");
+      return "";
+    },
+    rifiuta: async x => (await updateDoc(scRif(x), { s: 2, q: serverTimestamp() }), ""),
+    via: async x => (await deleteDoc(scRif(x)), "")
+  };
   const soEntra = u => {
     soVia();
-    if (!u) return;
+    if (!u) return void window.zapOro.registro(null);
+    scEntra(u);
     const P = new Set(),
       ascolta = (M, col, mio, altro) =>
         soU.push(
@@ -2013,7 +2179,7 @@ if (!FB) {
     const D = $("psg"),
       id = pick,
       ok = !!(me && soOn && id && id !== me.uid);
-    const x = [ok, id, soB.has(id), (soF.get(id) || {}).s, (soD.get(id) || {}).s, soM].join();
+    const x = [ok, id, scOk, soB.has(id), (soF.get(id) || {}).s, (soD.get(id) || {}).s, soM].join();
     /* stesso stato: non si ridisegna, così non si perde un tocco a metà */ if (D.dataset.s === x && !soM) return;
     D.dataset.s = x;
     D.hidden = !ok;
@@ -2033,6 +2199,14 @@ if (!FB) {
         doAm = [];
         doCarte(id, $("pname").textContent);
       });
+      D.appendChild(g);
+    }
+    if (scOk && me.uid !== FOND && id !== FOND && soAmico(id)) {
+      const g = document.createElement("button");
+      g.type = "button";
+      g.className = "sos";
+      g.textContent = "Scambia carte";
+      g.addEventListener("click", () => scApri("nuovo", id, $("pname").textContent));
       D.appendChild(g);
     }
     p.setAttribute("role", "status");

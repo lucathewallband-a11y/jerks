@@ -203,6 +203,70 @@ service cloud.firestore {
         && request.resource.data.a is string && request.resource.data.a.size() >= 1 && request.resource.data.a.size() <= 60;
     }
 
+    // SCAMBI (Luca, 31 dic 2026: "in base a come fanno gli scambi in NBA, devono essere sempre bilanciati"). Vale la somma delle gocce, non il numero
+    // delle carte: una da 7 contro sette da 1. Solo carte Gold (Trap, Punk e Lava comprese): le Carte base sono di chi droppa, senza limite.
+    // carte/{utente} = {c, h, x, t}: il registro. Una carta è "artista|materiale" (oroK in app.js).
+    // c = {carta: video} quelle che ha adesso, h = {carta: quando} l'ultima volta che ne ha vinta o
+    // ricevuta in dono una: se sta in h e non in c, l'ha ceduta. Le carte ce le mette solo GitHub (aggiorna/carte.py) e h da qui non si tocca:
+    // si possono soltanto spostare, i due lati insieme, con uno scambio accettato (x).
+    match /carte/{uid} {
+      allow read: if dentro();
+      allow update: if dentro()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['c', 'x', 't'])
+        && request.resource.data.t == request.time && request.resource.data.x is string && request.resource.data.x.size() <= 129
+        && uid in request.resource.data.x.split('_')
+        && get(/databases/$(database)/documents/scambi/$(request.resource.data.x)).data.s == 0
+        && getAfter(/databases/$(database)/documents/scambi/$(request.resource.data.x)).data.s == 1;
+    }
+    // Quante gocce vale ogni artista oggi, da 1 a 7 (chi manca vale 1). Le scrive solo GitHub, uguali a gocce.json.
+    match /pubblico/gocce {
+      allow get: if dentro();
+    }
+    // scambi/{chi propone}_{chi riceve} = {a, b, d: carte che a dà, r: carte che a chiede, s, t, q}. s 0 in attesa, 1 fatto, 2 rifiutato. Uno alla volta
+    // per coppia. Chi riceve ha tre giorni; il bilancio e chi ha cosa si ricontrollano quando accetta. L'account di DRP resta fuori: lui le carte le dona.
+    match /scambi/{id} {
+      function capo() { return 'sOysWpSYUITi2WzErwbY1SjX8lC3'; }
+      function riga(a, b) { return /databases/$(database)/documents/follow/$(a + '_' + b); }
+      function amici(a, b) {
+        return exists(riga(a, b)) && (get(riga(a, b)).data.s == 1 || exists(riga(b, a)))
+          || exists(riga(b, a)) && get(riga(b, a)).data.s == 1;
+      }
+      function lista(L) { return L is list && L.size() >= 1 && L.size() <= 7 && L.toSet().size() == L.size(); }
+      function g(G, L, i) { return L.size() > i ? G.get(L[i].split('[|]')[0], 1) : 0; }
+      function somma(G, L) { return g(G, L, 0) + g(G, L, 1) + g(G, L, 2) + g(G, L, 3) + g(G, L, 4) + g(G, L, 5) + g(G, L, 6); }
+      function pari(d) {
+        let G = get(/databases/$(database)/documents/pubblico/gocce).data.g;
+        return somma(G, d.d) == somma(G, d.r);
+      }
+      function prima(u) { return get(/databases/$(database)/documents/carte/$(u)).data.c; }
+      function dopo(u) { return getAfter(/databases/$(database)/documents/carte/$(u)).data; }
+      // un lato: p prima, n dopo; dava = le carte che cede, prende = quelle che riceve, P = le carte dell'altro prima
+      function lato(p, n, dava, prende, P) {
+        let x = n.diff(p);
+        return x.removedKeys() == dava.toSet() && x.addedKeys() == prende.toSet() && x.changedKeys().size() == 0
+          && n.diff(P).unchangedKeys().hasAll(prende);
+      }
+      function scambiate(d) {
+        let p = prima(d.a); let P = prima(d.b); let n = dopo(d.a); let N = dopo(d.b);
+        return n.x == id && N.x == id && lato(p, n.c, d.d, d.r, P) && lato(P, N.c, d.r, d.d, p);
+      }
+      function proposta(d) {
+        return mio(d.a) && d.keys().hasOnly(['a', 'b', 'd', 'r', 's', 't']) && d.b is string && d.a != d.b && id == d.a + '_' + d.b
+          && d.a != capo() && d.b != capo() && d.s == 0 && d.t == request.time
+          && lista(d.d) && lista(d.r) && !d.d.hasAny(d.r) && pari(d) && amici(d.a, d.b) && libero();
+      }
+      function risponde(p, n) {
+        return mio(p.b) && p.s == 0 && n.diff(p).affectedKeys().hasOnly(['s', 'q']) && n.q == request.time
+          && (n.s == 2 || n.s == 1 && request.time < p.t + duration.value(3, 'd') && libero() && pari(p) && scambiate(p));
+      }
+      // le due righe della coppia: si legge anche quella che non c'è ancora
+      allow get: if dentro() && request.auth.uid in id.split('_');
+      allow list: if dentro() && (resource.data.a == request.auth.uid || resource.data.b == request.auth.uid);
+      allow create: if proposta(request.resource.data);
+      allow update: if proposta(request.resource.data) || risponde(resource.data, request.resource.data);
+      allow delete: if dentro() && (resource.data.a == request.auth.uid || resource.data.b == request.auth.uid);
+    }
+
     // Cassetta dei suggerimenti: chi è entrato propone un artista, al massimo tre al giorno (il giorno e il numero stanno
     // nell'id: utente_AAAA-MM-GG_1..3). Le legge e le toglie solo l'account di DRP; ognuno può vedere solo le sue.
     match /proposte/{id} {
