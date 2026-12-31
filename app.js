@@ -5482,12 +5482,19 @@
   addEventListener("load", () => setTimeout(() => (navigator.connection || {}).saveData || quiete(precarte), 5000));
   const RITI = "Carta ritirata",
     nomeC = a => (ritirato(a) ? RITI : a);
+  /* il nome sta sempre tra le due colate: si misura lettera per lettera (centesimi di quadratone, Archivo 850), non col numero di lettere. Prima MAMBOLOSCO usciva dalla carta */
+  const LAR = {};
+  "A70B69C70D70E64F59G75H73I31J59K72L58M88N73O75P65Q75R69S64T64U73V68W92X69Y68Z64 16.29'24-30&77!30*38".replace(/(.)(\d\d)/g, (_, c, n) => (LAR[c] = +n));
+  const nomeZ = (a, max, w) => {
+    const l = [...a.toUpperCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "")].reduce((t, c) => t + (LAR[c] || (c > "/" && c < ":" ? 59 : 75)), 0) / 100,
+      z = Math.min(max, w / l);
+    return z < 0.76 * max ? [Math.min(0.88 * max, z / 0.86), 78] : [z, 92];
+  };
   const cartaH = (k, a, x = {}) => {
     if (ritirato(a)) [a, x] = [RITI, { i: x.i }];
     else if (x.p && tolto("", x.p)) x = { ...x, p: "" };
-    const n = a.length,
-      z = n < 8 ? 15.5 : (n > 14 ? 124 : n > 9 ? 120 : 117) / n;
-    return `<div class="dc k-${k}${x.co ? " co" : ""}${x.sg ? " sg" : ""}" style="--z:${z.toFixed(1)}cqw;--s:${n > 10 ? 78 : 92}%;--d:${-(x.i || 0) * 1.3}s"><img class="f" alt="" fetchpriority="high" loading="lazy" src="oro/d/${k}-fondo.webp?2">${cartaF(a, x.co || x.sg)}<img class="d" alt="" fetchpriority="high" loading="lazy" src="oro/d/${k}-cornice.webp?2"><div class="h"></div><div class="n">${esc(a)}</div>${x.g && a !== RITI ? gocceH(a) : ""}${x.p ? `<div class="p">${x.p}</div>` : ""}<div class="v">${KN[k]}${x.v ? " · " + x.v : ""}</div><div class="l"></div></div>`;
+    const [z, st] = nomeZ(a, 15.5, 73.5);
+    return `<div class="dc k-${k}${x.co ? " co" : ""}${x.sg ? " sg" : ""}" style="--z:${z.toFixed(1)}cqw;--s:${st}%;--d:${-(x.i || 0) * 1.3}s"><img class="f" alt="" fetchpriority="high" loading="lazy" src="oro/d/${k}-fondo.webp?2">${cartaF(a, x.co || x.sg)}<img class="d" alt="" fetchpriority="high" loading="lazy" src="oro/d/${k}-cornice.webp?2"><div class="h"></div><div class="n">${esc(a)}</div>${x.g && a !== RITI ? gocceH(a) : ""}${x.p ? `<div class="p">${x.p}</div>` : ""}<div class="v">${KN[k]}${x.v ? " · " + x.v : ""}</div><div class="l"></div></div>`;
   };
   /* CARTE FUSIONE (Luca, 30 dic 2026: "le classi che si pongono insieme e creano un'altra razza", "bianco, grigio bianco"). I colori delle due carte spariscono: ne nasce una bianca, di perla, coi due in bianco e nero e il filo d'argento che li salda. Vale per ogni coppia: nessuna immagine da rifare */
   /* I DUE INSIEME DAVVERO (Luca, 31 dic 2026: "una foto dove stanno tutte e due insieme"). Fotogrammi e copertine di YouTube, dai canali ufficiali, solo quando il video dichiara loro due e si vedono loro due: chi è chi lo dice il video, mai la faccia. Niente immagini salvate qui.
@@ -5541,13 +5548,15 @@
       /* basta che esca uno dei due: la carta era di tutti e due insieme */
       if (ritirato(a) || ritirato(b))
         return `<div class="dc k-fus rit" style="--z:12.4cqw;--s:78%;--d:${-i * 1.3}s"><img class="f" alt="" loading="lazy" src="oro/d/fus-fondo.webp?2">${cartaF(RITI)}<img class="d" alt="" loading="lazy" src="oro/d/fus-cornice.webp?2"><div class="h"></div><div class="n">${RITI}</div><div class="v">FUSIONE</div><div class="l"></div></div>`;
-    const z = n => (n.length < 8 ? 13 : Math.min(13, (n.length > 14 ? 124 : 114) / n.length)).toFixed(1),
-      m = (x, c) => {
+    const m = (x, c) => {
         const A = CA[x] || [];
         /* foto intera: si ferma al filo; testa tagliata in alto: resta attaccata al bordo */
         return `<div class="m ${c}${A.length < 4 ? " ff" : ""}${FZ[x] ? " fz" : ""}" style="--fz:${FZ[x] || 0};--fy:${A[11] ? (A[8] * 100).toFixed(1) + "%" : "88cqw"}">${cartaF(x, co)}</div>`;
       },
-      n = (x, c) => `<div class="n ${c}" style="--z:${z(x)}cqw;--s:${x.length > 10 ? 78 : 92}%">${esc(x)}</div>`;
+      n = (x, c) => {
+        const [z, st] = nomeZ(x, 13, 76);
+        return `<div class="n ${c}" style="--z:${z.toFixed(1)}cqw;--s:${st}%">${esc(x)}</div>`;
+      };
     const F = !co && EMBED && insDi(a, b);
     return `<div class="dc k-fus${co ? " co" : ""}${F ? " ci" : ""}" style="--d:${-i * 1.3}s"><img class="f" alt="" loading="lazy" src="oro/d/fus-fondo.webp?2">${m(a, "ma")}${m(b, "mb")}${F ? insH(F) : ""}<img class="d" alt="" loading="lazy" src="oro/d/fus-cornice.webp?2"><div class="h"></div>${n(a, "na")}${n(b, "nb")}<div class="p">${esc(t)}</div><div class="v">FUSIONE</div><div class="l"></div></div>`;
   };
