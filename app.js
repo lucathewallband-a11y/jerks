@@ -90,8 +90,86 @@
       true
     );
   })();
-  /* manca la foto piccola di un merch o di una Leggendaria: si usa la grande, mai un riquadro rotto */
-  document.addEventListener("error", e => e.target.srcset && e.target.removeAttribute("srcset"), true);
+  /* Una foto che non arriva riprova da sola (Luca, 31 dic 2026: due Leggendarie rimaste con la sagoma vuota). Prima bastava un attimo senza rete e restava nascosta per sempre. Riprova dopo 1,5, 5, 15 e 40 secondi, e quando torna la rete o si riapre l'app; l'indirizzo cambia di poco, sennò il telefono ridà l'errore che ha in memoria. Intanto si vede il fondo della carta, mai il segno di foto rotta */
+  const NIENTE = "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7",
+    ferme = new Map(),
+    altroIndirizzo = (u, n) => {
+      if (/googleusercontent\.com/.test(u)) return u.replace(/=([sw])(\d+)/, (_, k, l) => `=${k}${+l - n}`);
+      return u + (u.includes("?") ? "&" : "?") + "r=" + n;
+    },
+    riprovaOra = t => {
+      const f = ferme.get(t);
+      if (!f) return;
+      clearTimeout(f.ti);
+      f.ti = 0;
+      if (!t.isConnected) return ferme.delete(t);
+      t.src = altroIndirizzo(f.u, ++f.n);
+    },
+    /* true = ci pensa lui */ riprova = t => {
+      const f = ferme.get(t) || { u: t.src, n: 0 };
+      if (!/^https:\/\/(yt3\.googleusercontent|i\.ytimg)\.com\//.test(f.u) && !f.u.startsWith(location.origin)) return false;
+      ferme.set(t, f);
+      t.src = NIENTE;
+      clearTimeout(f.ti);
+      f.ti = f.n < 4 ? setTimeout(riprovaOra, [1500, 5000, 15000, 40000][f.n], t) : 0;
+      return true;
+    },
+    tutteFerme = () => {
+      if (document.hidden) return;
+      [...ferme].forEach(([t, f]) => {
+        if (t.src !== NIENTE) return;
+        f.n %= 4;
+        riprovaOra(t);
+      });
+    };
+  addEventListener("online", () => setTimeout(tutteFerme, 800));
+  document.addEventListener("visibilitychange", tutteFerme);
+  /* la sagoma che ritaglia il volto: se non arriva il volto non si vede, e il foglio di stile non riprova né avvisa. La si chiede anche da qui */
+  const sagome = new Map(),
+    sagoma = t => {
+      const e = t.closest('[style*="--m:"]'),
+        m = e && /url\(["']?([^"')]+)/.exec(e.style.getPropertyValue("--m"));
+      if (!m) return;
+      const u = m[1];
+      if (!sagome.has(u))
+        sagome.set(
+          u,
+          new Promise(ok => {
+            const va = n => {
+              const i = new Image(),
+                v = n ? altroIndirizzo(u, n) : u;
+              i.onload = () => ok(v);
+              i.onerror = () => (n < 6 ? setTimeout(va, 1500 * 2 ** n, n + 1) : (sagome.delete(u), ok(u)));
+              i.src = v;
+            };
+            va(0);
+          })
+        );
+      sagome.get(u).then(v => v !== u && e.style.setProperty("--m", `url(${v})`));
+    };
+  document.addEventListener(
+    "load",
+    e => {
+      const t = e.target;
+      if (!t || t.tagName !== "IMG" || t.src === NIENTE) return;
+      ferme.delete(t);
+      sagoma(t);
+    },
+    true
+  );
+  /* con poca rete una foto può restare a metà senza dare errore: se una carta che stai guardando aspetta da più di dieci secondi, si richiede */
+  const lente = new WeakMap();
+  setInterval(() => {
+    if (document.hidden) return;
+    document.querySelectorAll(".lgf img, .dc .r img").forEach(t => {
+      if (t.complete || ferme.has(t)) return;
+      const b = t.getBoundingClientRect();
+      if (!b.width || b.bottom < 0 || b.top > innerHeight || b.right < 0 || b.left > innerWidth) return;
+      const n = (lente.get(t) || 0) + 1;
+      lente.set(t, n);
+      if (n === 3) riprova(t), riprovaOra(t);
+    });
+  }, 5000);
   document.addEventListener(
     "load",
     e => {
@@ -120,6 +198,8 @@
           t.src = f;
           return;
         }
+        if (t.dataset.hq) return; // ha già la sua riserva, qui sotto
+        if (riprova(t)) return;
         t.style.visibility = "hidden";
       }
     },
@@ -625,7 +705,11 @@
     "error",
     e => {
       const t = e.target;
-      if (t.tagName === "IMG" && t.dataset.hq && t.src !== t.dataset.hq) t.src = t.dataset.hq;
+      if (t.tagName !== "IMG" || !t.dataset.hq) return;
+      /* una volta sola: se manca anche questa ci pensa "riprova" */
+      const u = t.dataset.hq;
+      delete t.dataset.hq;
+      t.src = u;
     },
     true
   );
