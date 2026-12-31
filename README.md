@@ -111,6 +111,7 @@ I pesi sono tutti in cima a [`gusti.js`](gusti.js), in `PESI`. L'ispirazione è 
 | `nere.json` | Quanto ingrandire le copertine con le bande nere (lo fa `aggiorna/nere.py`) |
 | `regole.html` | "La Bibbia di DRP": tutte le regole per chi la usa. Se cambia una regola nel codice (carte, livelli, limiti) va cambiata anche lì |
 | `gusti.js` | L'algoritmo del DROP: solo calcoli, senza pagina né rete |
+| `presenta.js`, `presenta.css` | Il minuto che spiega DRP a chi si è appena iscritto, prima delle cinque domande. Non è un file video: lo disegna il telefono. Frasi e tempi sono in cima, in `FRASI` e `SCENE`. Si rivede chiedendo all'assistente "rivediamo il video" |
 | `benvenuto.js`, `benvenuto.css` | Le cinque domande a chi si è appena iscritto. Si caricano solo in quel momento |
 | `giro.js`, `giro.css` | Il giro guidato del DROP (`window.DRPGIRO(passo)` in app.js): un tasto alla volta, una goccia e una frase corta, mai sopra al video. Mentre è aperto `body` ha la classe `dgiro` |
 | `affinita.js` | Quanto si somigliano i gusti di due utenti, da 0 a 100: artisti preferiti, generi, drop della settimana. Solo calcoli, pesi in cima. La lista "Chi ti somiglia" la legge `account.js` |

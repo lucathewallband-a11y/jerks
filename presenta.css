@@ -1,0 +1,158 @@
+/* il minuto che spiega DRP a chi si è appena iscritto (presenta.js) */
+html.pv-su,
+html.pv-su body {
+  overflow: hidden;
+}
+#pv {
+  position: fixed;
+  inset: 0;
+  z-index: 61;
+  overflow: hidden;
+  background: #070a08;
+  color: #fff;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: manipulation;
+  cursor: pointer;
+}
+#pv.va {
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.3s;
+}
+#pv canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.pv-t {
+  position: absolute;
+  z-index: 3;
+  top: calc(env(safe-area-inset-top) + 8px);
+  left: 18px;
+  right: 8px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.pv-b {
+  flex: 1;
+  display: flex;
+  gap: 5px;
+}
+.pv-b i {
+  position: relative;
+  flex: 1;
+  height: 4px;
+  border-radius: 4px;
+  overflow: hidden;
+  background: rgba(255, 255, 255, 0.28);
+}
+.pv-b i::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 4px;
+  background: #fff;
+  transform-origin: 0 50%;
+  transform: scaleX(var(--p, 0));
+}
+.pv-s {
+  min-height: 44px;
+  padding: 0 14px;
+  border: 0;
+  background: none;
+  color: #fff;
+  font:
+    700 16px Archivo,
+    sans-serif;
+  text-shadow: 0 1px 8px rgba(0, 0, 0, 0.8);
+  cursor: pointer;
+}
+.pv-p {
+  position: absolute;
+  z-index: 2;
+  left: 0;
+  right: 0;
+  top: 0;
+  margin: 0;
+  padding: 0;
+  text-align: center;
+  font:
+    800 calc(var(--s) * 0.086) / 1.08 Archivo,
+    sans-serif;
+  letter-spacing: -0.022em;
+  pointer-events: none;
+  visibility: hidden;
+}
+.pv-p span {
+  display: inline-block;
+  white-space: nowrap;
+  will-change: transform, opacity;
+}
+.pv-p.g {
+  font-size: calc(var(--s) * 0.142);
+  font-weight: 900;
+  font-stretch: 112%;
+  line-height: 0.95;
+  letter-spacing: -0.035em;
+}
+.pv-p.x {
+  font-size: calc(var(--s) * 0.2);
+  font-weight: 900;
+  font-stretch: 100%;
+  line-height: 0.9;
+  letter-spacing: -0.03em;
+  text-transform: uppercase;
+}
+.pv-p.m {
+  font-size: calc(var(--s) * 0.105);
+  font-weight: 900;
+}
+.pv-p.n {
+  color: #0a0a0b;
+}
+.pv-p b {
+  font: inherit;
+  color: #2df08a;
+}
+.pv-p b.o {
+  color: #ffc233;
+}
+.pv-f {
+  position: absolute;
+  z-index: 3;
+  left: 24px;
+  right: 24px;
+  bottom: calc(env(safe-area-inset-bottom) + 26px);
+  display: flex;
+  justify-content: center;
+  visibility: hidden;
+}
+.pv-f .btn {
+  width: 100%;
+  max-width: 340px;
+  margin: 0;
+}
+.pv-l {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+#pv button:focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: 3px;
+}
+.pv-p i {
+  display: block;
+  width: max-content;
+  margin: 0 auto;
+  font-style: normal;
+}
+#pv:focus {
+  outline: 0;
+}

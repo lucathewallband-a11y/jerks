@@ -2782,7 +2782,7 @@ if (!FB) {
             n = base + caso();
           }
           prof = { n };
-          window.zapBenvenuto();
+          window.zapBenvenuto(true);
           /* chi si iscrive diventa subito amico di Luca (Luca, 29 dic 2026); può smettere quando vuole */
           if (u.uid !== FOND) setDoc(soId(u.uid, FOND), { f: u.uid, o: FOND, s: 1, t: serverTimestamp() }).catch(() => {});
         }

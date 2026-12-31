@@ -8876,10 +8876,10 @@
       return carico.then(() => window.DRPGIRO.apri(passo), () => {});
     };
   }
-  /* Le cinque domande a chi si è appena iscritto (benvenuto.js). Mai sopra a un video: se ne sta guardando uno si aspetta che esca. "Rifacciamo le domande" all'assistente le riapre. */
+  /* Il video e le cinque domande a chi si è appena iscritto (presenta.js, benvenuto.js). Mai sopra a un video: se ne sta guardando uno si aspetta che esca. "Rifacciamo le domande" all'assistente le riapre. */
   {
     let parte = 0;
-    const libero = () => !document.querySelector("#zap.on,.modal.on,.sheet:not([hidden]),#gcs,#bv"),
+    const libero = () => !document.querySelector("#zap.on,.modal.on,.sheet:not([hidden]),#gcs,#bv,#pv"),
       carica = () => {
         const l = document.createElement("link"),
           s = document.createElement("script");
@@ -8890,14 +8890,30 @@
         s.onload = () => window.DRPBV();
         document.head.appendChild(l);
       };
-    window.zapBenvenuto = () => {
+    /* prima il minuto che spiega DRP (presenta.js), poi le domande. Se non si scarica si passa subito alle domande */
+    const video = dopo => {
+      if (window.DRPPV) return window.DRPPV(dopo);
+      const l = document.createElement("link"),
+        s = document.createElement("script");
+      l.rel = "stylesheet";
+      l.href = con("presenta.css");
+      s.src = con("presenta.js");
+      l.onload = () => document.body.appendChild(s);
+      s.onload = () => window.DRPPV(dopo);
+      l.onerror = s.onerror = () => dopo && dopo();
+      document.head.appendChild(l);
+    };
+    const domande = () => (window.DRPBV ? window.DRPBV() : carica());
+    /* nuovo = chi si è appena iscritto: video e domande. Senza, solo le domande */
+    window.zapBenvenuto = nuovo => {
       clearInterval(parte);
       parte = setInterval(() => {
         /* le gocce lucide le disegna goccia.js */ if (!V.length || !window.DRPTASTO || document.hidden || !libero()) return;
         clearInterval(parte);
-        window.DRPBV ? window.DRPBV() : carica();
+        nuovo ? video(domande) : domande();
       }, 250);
     };
+    window.zapVideo = () => video();
   }
   /* i due che sbirciano tra Pop-Punk e Lava: "Chiudi app", la sigla di chiusura (ciao.js). Si carica solo quando ci si avvicina */
   {

@@ -2167,6 +2167,7 @@
       }
     }
     if (/\b(rif\w+|rispond\w+|cambi\w+|torn\w+)\b.*\b(domande|risposte)\b/.test(n)) return { fai: domande };
+    /* il minuto che spiega DRP (presenta.js) */ if (/\bvideo\b.*\b(benvenuto|iniziale|spieg\w+)\b|\b(riv\w+|rifa\w+)\b.*\bil video\b$/.test(n)) return { fai: () => (chiudi(), window.zapVideo()) };
     if (/\b(fammi fare un )?giro\b|\btour\b(?! di )|mostrami l app|esplor/.test(n)) return { fai: () => spiega() };
     if (/^(falli|falle|fallo|falla) (partire|andare)|^(parti|play|mettil[ie])$/.test(n) && coda.length) {
       return { fai: suona };
