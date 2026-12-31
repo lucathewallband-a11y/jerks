@@ -997,8 +997,8 @@ body.giocando {
 .gx-pa2 li { display: grid; grid-template-columns: 26px 1fr; gap: 11px; align-items: start; font-size: 14px; line-height: 1.35; color: #c4c9d1; text-align: left; }
 .gx-pa2 li > svg, .gx-pa2 li > img { width: 26px; height: 26px; object-fit: contain; }
 .gx-pa2 b { color: #fff; }
-#gio:is([data-s="titolo"], [data-s="fine"], [data-s="vera"], [data-s="strappo"]) .gx-ai { margin-left: auto; }
-#gio:is([data-s="titolo"], [data-s="fine"], [data-s="vera"], [data-s="strappo"]) .gx-ai + .gx-vo { margin-left: 0; }
+#gio:is([data-s="titolo"], [data-s="fine"], [data-s="strappo"]) .gx-ai { margin-left: auto; }
+#gio:is([data-s="titolo"], [data-s="fine"], [data-s="strappo"]) .gx-ai + .gx-vo { margin-left: 0; }
 .gx-ai { font-size: 17px !important; font-weight: 850; }
 .gx-fo.come .gx-pa2 li { font-size: 15.500px; }
 .gx-fo .gx-bt { position: sticky; bottom: 14px; z-index: 5; }
@@ -1059,7 +1059,6 @@ body.giocando {
 /* il tasto che manda avanti è verde, come "Gioca" */
 #gio :is([data-comincia], [data-prendi], [data-avanti]:only-child, [data-riprendi], [data-ancora]:not(.k)),
 #gio [data-scegli],
-#gio [data-verasi],
 #gio [data-entra],
 #gio [data-album] {
   background: var(--verde);
@@ -1092,13 +1091,7 @@ body.giocando {
 }
 #gio[data-s="fine"] .gx-bt { position: sticky; bottom: calc(env(safe-area-inset-bottom) + 12px); z-index: 6; }
 
-/* LA CARTA VERA (chi batte il Silenzio la sceglie, poi la strappa al nero) */
-.gx-h3 { font-size: clamp(24px, 7vw, 34px) !important; }
-.gx-ve2 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; width: 100%; max-width: 640px; padding: 8px 4px 90px; }
-.gx-ve2 button { display: block; padding: 0; border: 0; border-radius: 12px; background: none; color: inherit; transition: transform 0.2s, filter 0.2s; }
-.gx-ve2 button:disabled { filter: grayscale(1) brightness(0.4); }
-.gx-ve2 .sel { transform: translateY(-5px) scale(1.06); z-index: 2; filter: drop-shadow(0 0 14px var(--t)); }
-#gio[data-s="vera"] .gx-bt { position: sticky; bottom: calc(env(safe-area-inset-bottom) + 12px); z-index: 6; }
+/* LA CARTA VERA (chi batte il Silenzio la strappa al nero) */
 .gx-pre { flex: none; min-height: 52px; font-size: 17px; }
 .gx-str { position: relative; flex: none; display: grid; grid-template-columns: 100%; place-items: center; width: 100%; height: min(135vw, 66vh, 560px); }
 .gx-str > * { grid-area: 1/1; }
@@ -1120,8 +1113,6 @@ body.giocando {
 @keyframes gxtrema { 0%, 100% { transform: none; } 50% { transform: scale(1.035) rotate(0.8deg); } }
 @keyframes gxgirata { from { transform: perspective(900px) scale(0.7) rotateY(-720deg); } 60% { transform: perspective(900px) scale(1.16) rotateY(0); } to { transform: perspective(900px) scale(1.08); } }
 @media (prefers-reduced-motion: reduce) { .gx-cov, .gx-str.lib * { animation: none !important; } }
-.gx-str ~ .gx-bt .btn:not(.k), #gio[data-s="vera"] .gx-bt .btn, .gx-pre { min-width: 190px; }
-#gio[data-s="vera"] .gx-bt [disabled] { visibility: hidden; opacity: 1; }
-.gx-vin:has([data-scegli]) { min-height: 100%; justify-content: center; }
+.gx-str ~ .gx-bt .btn:not(.k), .gx-vin:has([data-scegli]) { min-height: 100%; justify-content: center; }
 .gx-vin:has([data-scegli]) .gx-ult { width: min(88vw, 440px); height: min(44vh, 400px); }
 @media (min-width: 700px) { .gx-ami { margin-left: calc(50% - 310px); } }

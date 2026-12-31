@@ -514,7 +514,7 @@ void main(){
     if (!mie.length) mie = D.mie().filter(id => !id.startsWith("leg")).sort(() => Math.random() - 0.5).slice(0, 3);
     scena(
       "titolo",
-      `<div class="gx-ti"><h1 class="gx-sg"><img src="gioco/porta-m.webp?v=1" alt=""><img class="gx-sc2" src="gioco/titolo-m.webp?v=1" alt="Drop the silence"></h1>${daPrendere() ? '<button type="button" class="btn gx-pre" data-scegli>Hai vinto una carta: sceglila</button>' : vivo ? "" : "<p>Sali dieci piani e batti il Silenzio. Vinci una carta vera.</p>"}${
+      `<div class="gx-ti"><h1 class="gx-sg"><img src="gioco/porta-m.webp?v=1" alt=""><img class="gx-sc2" src="gioco/titolo-m.webp?v=1" alt="Drop the silence"></h1>${daPrendere() ? '<button type="button" class="btn gx-pre" data-scegli>Hai vinto una Gold: aprila</button>' : vivo ? "" : "<p>Sali dieci piani e batti il Silenzio. Vinci una Gold che non hai.</p>"}${
         vivo
           ? `<div class="gx-rip">${figura(p.chi)}<button type="button" class="btn" data-riprendi>Riprendi dal piano ${Math.max(1, Math.min(G.PIANI, p.f + (p.fase === "mappa" ? 1 : 0)))}</button><button type="button" class="btn k" data-abbandona>Ricomincia da capo</button></div>`
           : `<h2>Con chi sali?</h2><div class="gx-chi">${Object.entries(G.CHI)
@@ -1111,51 +1111,26 @@ void main(){
     salva();
     scena("incontro", `<div class="gx-pr"><h2>${N.t}</h2><div class="gx-due">${figura(N.c)}</div><div class="gx-op">${N.o.map(([k, b, s], i) => `<button type="button" data-inc="${i}">${ico(k)}<b>${b}</b><span>${s}</span></button>`).join("")}</div></div>`);
   };
-  /* LA CARTA VERA PER CHI BATTE IL SILENZIO (Luca, 31 dic 2026): ogni vittoria vale una carta dell'album, scelta tra quelle del mazzo che ha vinto.
-     S.r = le vittorie ancora da premiare, S.rv = quante ne sono già state segnate. Le vittorie di prima del premio valgono lo stesso: se il mazzo non c'è più si sceglie tra tutte ("*") */
+  /* LA CARTA VERA PER CHI BATTE IL SILENZIO (Luca, 31 dic 2026 e 1 gen 2027): ogni vittoria vale una Gold dell'album pescata a caso tra quelle che non hai.
+     S.r = le vittorie ancora da premiare, S.rv = quante ne sono già state segnate. Valgono anche le vittorie di prima del premio */
   const biglietti = ora => {
-    const v = S.v || 0,
-      p = P(),
-      R = [...(S.r || [])];
+    const v = S.v || 0;
     if ((S.rv || 0) >= v) return false;
-    for (let n = Math.max(S.rv || 0, v - 6) + 1; n <= v; n++) {
-      const gio = (p && p.gio) || {};
-      R.push([
-        (n === v && ora) || "v" + n,
-        ...(n === v && p && p.fase === "fine" && p.ok ? [...new Set(p.mazzo.map(x => x[0]))].filter(id => !id.startsWith("sil")).sort((a, b) => (gio[b] || 0) - (gio[a] || 0)) : ["*"])
-      ]);
-    }
+    const R = [...(S.r || [])];
+    for (let n = Math.max(S.rv || 0, v - 6) + 1; n <= v; n++) R.push([(n === v && ora) || "v" + n]);
     S.r = R.slice(-6);
     S.rv = v;
     return true;
   };
-  /* la prima vittoria con almeno una carta che non hai: [vittoria, carte] */
-  const daPrendere = () => {
-    for (const [w, ...L] of S.r || []) {
-      const C = D.premi(L[0] === "*" ? tutte : L);
-      if (C.some(c => !c.gia)) return [w, C];
-    }
-    return null;
-  };
-  const NCARTA = { gold: "Gold", trap: "Trap", punk: "Punk", lava: "Lava", cur: "base" };
+  const daPrendere = () => !!(S.r || []).length && D.premi().length > 0;
   const vera2 = c => D.faccia(c.k + "|" + c.a);
-  let vi = null, // [vittoria, carte]
-    viS = null; // quella toccata, poi quella presa
-  const scegliVera = () => {
-    vi = daPrendere();
-    viS = null;
-    if (!vi) return titolo();
-    scena(
-      "vera",
-      `<div class="gx-pr"><h2 class="gx-h3">Scegli la tua carta</h2><div class="gx-ve2">${vi[1]
-        .map((c, i) => `<button type="button" data-vera="${i}" style="--t:${TINTA[c.k]}"${c.gia ? " disabled" : ""} aria-label="${esc(D.nome(c.k + "|" + c.a))}, carta ${NCARTA[c.k]}${c.gia ? ", ce l'hai già" : ""}">${vera2(c)}</button>`)
-        .join("")}</div><div class="gx-bt"><button type="button" class="btn" data-verasi disabled>Prendila</button></div></div>`
-    );
-  };
+  let viS = null; // la carta pescata
   /* il Silenzio l'ha coperta di nero: tre colpi, tre note, e la vernice nera si spacca e cola via. Chi non tocca la vede aprirsi da sola */
   const strappa = () => {
-    const c = viS,
-      w = vi[0],
+    const L = D.premi();
+    if (!L.length || !(S.r || []).length) return titolo();
+    const c = (viS = L[Math.floor(Math.random() * L.length)]),
+      w = S.r[0][0],
       t = TINTA[c.k],
       p = P(),
       TUTTI = ["#21e27c", "#ffd023", "#ff3f9d", "#38b8ff"];
@@ -1163,9 +1138,9 @@ void main(){
     S = D.leggi();
     scena(
       "strappo",
-      `<div class="gx-str" style="--t:${t}"><i class="gx-rag" aria-hidden="true"></i><button type="button" class="gx-cov" data-colpo aria-label="Libera la tua carta"><span class="gx-ca3">${vera2(c)}</span><canvas aria-hidden="true"></canvas></button><div class="gx-ami ch-${(p && p.chi) || chi}" aria-hidden="true">${figura((p && p.chi) || chi)}</div></div><div class="gx-bt" hidden>${
+      `<div class="gx-str" style="--t:${t}"><i class="gx-rag" aria-hidden="true"></i><button type="button" class="gx-cov" data-colpo aria-label="Libera la tua carta Gold"><span class="gx-ca3">${vera2(c)}</span><canvas aria-hidden="true"></canvas></button><div class="gx-ami ch-${(p && p.chi) || chi}" aria-hidden="true">${figura((p && p.chi) || chi)}</div></div><div class="gx-bt" hidden>${
         D.ospite() ? '<button type="button" class="btn" data-entra>Entra e tienila per sempre</button>' : '<button type="button" class="btn" data-album>Mettila nell\'album</button>'
-      }<button type="button" class="btn k" data-dopo>${daPrendere() ? "Scegli la prossima" : "Rigioca"}</button></div>`
+      }<button type="button" class="btn k" data-dopo>${daPrendere() ? "Apri la prossima" : "Rigioca"}</button></div>`
     );
     const o = q(".gx-str"),
       cv = q("canvas", o),
@@ -1332,7 +1307,7 @@ void main(){
     const boss = '<img class="gx-ub" src="gioco/silenzio.webp?v=2" alt="">';
     scena(
       "fine",
-      `<div class="gx-pr ${p.ok ? "gx-vin" : "gx-per"}"><div class="gx-ult ch-${p.chi}" aria-hidden="true"><i></i>${boss}${figura(p.chi)}</div><h1>${(p.ok ? ["Il Silenzio", "è caduto"] : ["Ti hanno", "zittito"]).map(t => `<span>${t}</span>`).join(" ")}</h1>${p.ok ? "" : `<b class="gx-fin">${p.boss ? "Finale" : "Piano " + p.f + " di " + G.PIANI}</b>`}${top.length ? `<h2>I tuoi più suonati</h2><div class="gx-tre q${top.length}">${top.map(id => `<div>${cartaH(id, 0, { tag: "div" })}<button type="button" class="btn k" data-ascolta="${esc(id)}">Ascolta</button></div>`).join("")}</div>` : ""}<div class="gx-bt">${pr ? '<button type="button" class="btn" data-scegli>Scegli la tua carta</button>' : ""}<button type="button" class="btn${pr ? " k" : ""}" data-ancora>${p.ok ? "Rigioca" : "Riprova"}</button></div></div>`
+      `<div class="gx-pr ${p.ok ? "gx-vin" : "gx-per"}"><div class="gx-ult ch-${p.chi}" aria-hidden="true"><i></i>${boss}${figura(p.chi)}</div><h1>${(p.ok ? ["Il Silenzio", "è caduto"] : ["Ti hanno", "zittito"]).map(t => `<span>${t}</span>`).join(" ")}</h1>${p.ok ? "" : `<b class="gx-fin">${p.boss ? "Finale" : "Piano " + p.f + " di " + G.PIANI}</b>`}${top.length ? `<h2>I tuoi più suonati</h2><div class="gx-tre q${top.length}">${top.map(id => `<div>${cartaH(id, 0, { tag: "div" })}<button type="button" class="btn k" data-ascolta="${esc(id)}">Ascolta</button></div>`).join("")}</div>` : ""}<div class="gx-bt">${pr ? '<button type="button" class="btn" data-scegli>Apri la tua Gold</button>' : ""}<button type="button" class="btn${pr ? " k" : ""}" data-ancora>${p.ok ? "Rigioca" : "Riprova"}</button></div></div>`
     );
     pieno();
     SU.fai(p.ok ? "vinta" : "persa");
@@ -1428,18 +1403,12 @@ void main(){
       return r === "premio" ? premio() : mappa();
     }
     if (d.ascolta) return D.ascolta(d.ascolta);
-    if ("scegli" in d) return scegliVera();
-    if (d.vera) {
-      viS = vi[1][+d.vera];
-      SC.querySelectorAll("[data-vera]").forEach(x => x.classList.toggle("sel", x === b));
-      return void (q("[data-verasi]").disabled = false);
-    }
-    if ("verasi" in d) return viS && strappa();
+    if ("scegli" in d) return strappa();
     if ("colpo" in d) return colpo(e);
     if ("entra" in d) return D.entra();
     if ("album" in d) return D.album(viS, q(".gx-ca3").getBoundingClientRect());
     if ("dopo" in d) {
-      if (daPrendere()) return scegliVera();
+      if (daPrendere()) return strappa();
       if (S.p && S.p.fase === "fine") S.p = null;
       salva();
       return titolo();
