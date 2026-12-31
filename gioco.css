@@ -828,29 +828,65 @@ body.giocando {
   text-align: center;
 }
 .gx-pr { justify-content: center; }
-.gx-ti > .gx-bo,
-.gx-pr > .gx-bo {
-  width: min(50%, 240px);
-  margin-bottom: -84px;
-  -webkit-mask-image: linear-gradient(#000 56%, transparent 88%);
-  mask-image: linear-gradient(#000 56%, transparent 88%);
-}
-.gx-vin > .gx-bo { rotate: 176deg; opacity: 0.5; margin-bottom: -60px; }
 #gio h1 {
   position: relative;
-  margin: 0;
-  font-size: min(17.500vw, 96px);
+  z-index: 2;
+  margin: -34px 0 0;
   font-weight: 900;
   font-stretch: 84%;
   letter-spacing: -0.045em;
-  line-height: 0.82;
-  word-spacing: 0.16em;
+  line-height: 0.86;
   text-transform: uppercase;
-  background: linear-gradient(#fff 20%, #aeb6c1 50%, #fff 53%, #8a939f 84%);
+  word-spacing: 0.1em;
+}
+#gio h1 span {
+  display: block;
+  width: max-content;
+  margin: 0 auto;
+  padding: 0.1em 0.05em 0.02em;
+  background: linear-gradient(#fff 24%, #aeb6c1 52%, #fff 55%, #8a939f 88%);
   -webkit-background-clip: text;
   background-clip: text;
   -webkit-text-fill-color: transparent;
+  filter: drop-shadow(0 3px 5px rgba(0, 0, 0, 0.75));
 }
+/* il finale: chi resta in piedi */
+.gx-ult { position: relative; width: min(74vw, 330px); height: min(34vh, 290px); flex: none; }
+.gx-ult > * { position: absolute; left: 50%; bottom: 0; translate: -50% 0; }
+.gx-ult .gx-fi { height: 100%; width: auto; aspect-ratio: 460/552; }
+.gx-ult .gx-ub { height: 104%; width: auto; max-width: none; }
+.gx-ult > i { width: 150%; aspect-ratio: 1; bottom: -34%; background: conic-gradient(from 0deg, #21e27c00, #21e27c88, #21e27c00 14%, #ffd02300 20%, #ffd02388, #ffd02300 38%, #ff3f9d00 45%, #ff3f9d88, #ff3f9d00 63%, #38b8ff00 70%, #38b8ff88, #38b8ff00 90%); -webkit-mask: radial-gradient(#000 8%, transparent 66%); mask: radial-gradient(#000 8%, transparent 66%); opacity: 0; }
+.gx-vin .gx-ult > i { opacity: 0.8; animation: gxluce 0.9s 1s both, gxgira 26s linear infinite; }
+.gx-vin .gx-ub { animation: gxcade 1.15s cubic-bezier(0.6, 0, 0.9, 0.5) both; }
+.gx-vin .gx-ult .gx-fi { animation: gxsale 0.75s 1s cubic-bezier(0.2, 1.5, 0.4, 1) both; }
+.gx-vin h1 { animation: gxbotta 0.5s 1.25s cubic-bezier(0.2, 1.4, 0.4, 1) both; }
+.gx-vin h1 ~ * { animation: gxarriva 0.45s 1.6s both; }
+.gx-per .gx-ult .gx-fi { height: 56%; left: 26%; rotate: -14deg; filter: grayscale(0.85) brightness(0.55); }
+.gx-per .gx-ult .gx-ub { left: 58%; }
+.gx-per .gx-ub { animation: gxarriva 0.7s both; }
+#gio:has(.gx-vin)::before { opacity: 0.95 !important; animation: gxluce2 1.2s 0.9s both; }
+@keyframes gxcade {
+  0%, 100% { transform-origin: 50% 100%; }
+  0% { transform: none; opacity: 1; }
+  12% { transform: rotate(-3deg); }
+  22% { transform: rotate(3deg); }
+  32% { transform: rotate(-4deg); }
+  44% { transform: rotate(4deg); }
+  85% { opacity: 1; }
+  100% { transform: rotate(78deg) translateY(60%) scale(0.8); opacity: 0; }
+}
+@keyframes gxsale { from { transform: translateY(60%) scale(0.6, 1.2); opacity: 0; } 40% { opacity: 1; } to { transform: none; } }
+@keyframes gxbotta { from { transform: scale(1.7); opacity: 0; } to { transform: none; } }
+@keyframes gxarriva { from { transform: translateY(18px); opacity: 0; } to { transform: none; } }
+@keyframes gxluce { from { opacity: 0; } }
+@keyframes gxgira { to { rotate: 360deg; } }
+@keyframes gxluce2 { from { filter: brightness(0.2) saturate(0); } }
+.gx-fin { padding: 8px 18px; border-radius: 99px; background: linear-gradient(#2b3038, #1b1f25); font-size: 18px; font-weight: 850; font-stretch: 100%; }
+@media (prefers-reduced-motion: reduce) {
+  .gx-vin *, #gio:has(.gx-vin)::before { animation: none !important; }
+  .gx-vin .gx-ub { display: none; }
+}
+
 #gio .gx-sg {
   width: 100vw;
   max-width: 620px;
@@ -865,9 +901,9 @@ body.giocando {
 }
 .gx-sg img { position: absolute; left: 0; top: 0; width: 100%; }
 .gx-sg .gx-sc2 { animation: gxin 5s ease-in-out infinite; }
-#gio h1 small { display: block; font-size: 0.46em; letter-spacing: -0.03em; line-height: 1.05; }
 .gx-ti > p,
-.gx-de { margin: 0; max-width: 420px; font-size: 15.500px; line-height: 1.4; color: #d3d7de; }
+.gx-de { margin: 0; max-width: 420px; font-size: 17px; font-weight: 750; line-height: 1.3; color: #fff; text-wrap: balance; }
+.gx-de:empty { display: none; }
 .gx-att { padding-top: 40vh; margin: 0 auto; text-align: center; }
 .gx-chi { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; width: 100%; }
 .gx-chi button::before {
@@ -947,6 +983,7 @@ body.giocando {
   color: #fff;
   text-align: left;
 }
+.gx-op button:disabled { opacity: 0.5; }
 .gx-op button:active { transform: scale(0.98); }
 .gx-op svg { grid-row: 1/3; width: 42px; height: 42px; }
 .gx-op b { grid-column: 2; font-size: 17px; font-weight: 850; }
@@ -960,8 +997,8 @@ body.giocando {
 .gx-pa2 li { display: grid; grid-template-columns: 26px 1fr; gap: 11px; align-items: start; font-size: 14px; line-height: 1.35; color: #c4c9d1; text-align: left; }
 .gx-pa2 li > svg, .gx-pa2 li > img { width: 26px; height: 26px; object-fit: contain; }
 .gx-pa2 b { color: #fff; }
-#gio[data-s="titolo"] .gx-ai { margin-left: auto; }
-#gio[data-s="titolo"] .gx-ai + .gx-vo { margin-left: 0; }
+#gio:is([data-s="titolo"], [data-s="fine"]) .gx-ai { margin-left: auto; }
+#gio:is([data-s="titolo"], [data-s="fine"]) .gx-ai + .gx-vo { margin-left: 0; }
 .gx-ai { font-size: 17px !important; font-weight: 850; }
 .gx-fo.come .gx-pa2 li { font-size: 15.500px; }
 .gx-fo .gx-bt { position: sticky; bottom: 14px; z-index: 5; }
@@ -1029,3 +1066,24 @@ body.giocando {
 @media (max-width: 380px) {
   .gx-pn { display: none; }
 }
+/* CARTE CON LA FOTO INTERA (senza volto ritagliato): attorno alla persona il buio prende il colore della carta, così stanno insieme alle altre. Al centro la foto resta com'è */
+.gx-fa .k-gold { --ld: #7a4d10; }
+.gx-fa .k-punk { --ld: #8a1552; }
+.gx-fa .k-lava { --ld: #0f5c9c; }
+.gx-fa .k-trap { --ld: #5a6472; }
+.gx-fa .k-cur { --ld: #7d5d05; }
+.gx-fa .dc .r2 { isolation: isolate; }
+.gx-fa .dc .r2:not(.go) img { filter: brightness(1.1) contrast(1.04); }
+.gx-fa .dc .r2:not(.go)::before {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  background: radial-gradient(60% 50% at 50% 42%, #000 42%, var(--ld, #000));
+  mix-blend-mode: lighten;
+}
+.gx-fa .dc .r2:not(.go)::after {
+  z-index: 2;
+  background: linear-gradient(200deg, rgba(var(--lu), 0.26), transparent 36%), linear-gradient(transparent 40%, rgba(0, 0, 0, 0.45) 64%);
+}
+#gio[data-s="fine"] .gx-bt { position: sticky; bottom: calc(env(safe-area-inset-bottom) + 12px); z-index: 6; }
