@@ -102,6 +102,7 @@ I pesi sono tutti in cima a [`gusti.js`](gusti.js), in `PESI`. L'ispirazione è 
 | `index.html` | La pagina: struttura, versione, richiesta dei dati |
 | `app.js`, `stile.css` | L'app: Home, DROP, ricerca, Diary, player. Qui stanno gli artisti esclusi (`MAI`, `VIA`) |
 | `sistema.css` | Il sistema grafico comune: misure, titoli, schede, tasti, finestra del video, barra laterale sul computer. Si carica dopo `stile.css` |
+| `segreti.js`, `segreti.css`, `segreti/` | I sette easter egg: pagina `#segreti`, guscio che si apre, quattro scene. Conto, salvataggio (`memoria`, voce `uo` di `p`) e inneschi stanno in app.js (`DRPUOVA`); si azzerano il 1° gennaio |
 | `tasti.js` | I tasti DROP di vernice viva e lo scoppio che apre il DROP. Senza webgl2 restano quelli disegnati in sistema.css |
 | `metallo.css`, `metallo.js` | La grafica di metallo (sfumature, cromo, fondo che cambia colore scorrendo). Per tutti: vale con la classe `metallo` su `<html>`. Si carica dopo `sistema.css` |
 | `liquido.js`, `liquido.css` | La vernice dell'intro su fondo, carte di Drop Magazine, numeri dei più droppati e pannelli. Si carica dopo `tasti.js`, da cui prende la vernice. Disegna anche il contorno delle immagini (colore per sezione in `TINTE`, oro per Gold Top; altrove si chiede con `data-lq="verde"` sull'elemento, `data-lqg="1"` per le gocce lunghe) e i numeri della Top 50 |

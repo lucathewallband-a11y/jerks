@@ -124,9 +124,17 @@
     true
   );
   /* Aggiornamento da soli. Se arriva ancora la pagina vecchia si riprova, sempre più di rado: mai in tondo, mai fermi alla vecchia */
+  /* di quanto sbaglia l'orologio del telefono rispetto al sito: serve ai segreti, che valgono solo nel loro anno */ let scarto = 0;
   const quale = () =>
       fetch("version.json?t=" + Date.now(), { cache: "no-store" })
-        .then(r => r.json())
+        .then(r => {
+          const d = Date.parse(r.headers.get("date")) - Date.now();
+          if (Math.abs(d) > 6e5 !== !!scarto) {
+            scarto = scarto ? 0 : d;
+            dispatchEvent(new Event("drp-ora"));
+          }
+          return r.json();
+        })
         .then(j => String(j.v)),
     PAUSE = [0, 60e3, 3e5, 9e5, 36e5];
   const prendi = v => {
@@ -4475,10 +4483,11 @@
       if (me && !$("mep").classList.contains("on")) $("mep").scrollTop = 0;
       $("mep").classList.toggle("on", me);
     }
-    ["top50:t5p", "under25:u3p", "droppati:dpp", "mieidrop:mdp", "curiosity-tutte:cup"].forEach(x => {
+    ["top50:t5p", "under25:u3p", "droppati:dpp", "mieidrop:mdp", "curiosity-tutte:cup", "segreti:uvp"].forEach(x => {
       const [a, i] = x.split(":"),
         o = h === "#" + a || (i === "cup" && h.startsWith("#cu-"));
       if (o && a === "mieidrop") drawMiei();
+      if (o && a === "segreti") uoApri();
       if (o && !$(i).classList.contains("on")) $(i).scrollTop = 0;
       $(i).classList.toggle("on", o);
     });
@@ -4554,6 +4563,7 @@
         h === "#top50" ||
         h === "#droppati" ||
         h === "#merch" ||
+        h === "#segreti" ||
         h === "#gold" ||
         h === "#mieidrop"
     );
@@ -4573,6 +4583,7 @@
         h === "#under25" ||
         h === "#top50" ||
         h === "#droppati" ||
+        h === "#segreti" ||
         h === "#merch"
           ? "#home"
           : m[h] !== undefined
@@ -4820,8 +4831,8 @@
     s.async = false;
     document.body.appendChild(s);
   }
-  /* tutto il resto della stessa vernice dell'intro: per tutti dal 30 dic 2026, col sì di Luca */
-  {
+  /* tutto il resto della stessa vernice dell'intro: per tutti dal 30 dic 2026, col sì di Luca. Parte a pagina letta: prima metallo.js deve aver messo il fondo (#mtl) */
+  addEventListener("DOMContentLoaded", () => {
     const l = document.createElement("link");
     l.rel = "stylesheet";
     l.href = con("liquido.css");
@@ -4830,7 +4841,7 @@
     s.src = con("liquido.js");
     s.async = false; // dopo tasti.js
     document.body.appendChild(s);
-  }
+  });
   $("zout").addEventListener("click", () => {
     location.hash = outTo;
   });
@@ -5983,12 +5994,13 @@
   };
   window.zapMem = {
     unisciK: kcUnisci,
+    unisciU: uoUnisci,
     get: () => {
       let p = {};
       try {
         p = JSON.parse(localStorage.getItem("jerks-gc") || "{}") || {};
       } catch (_) {}
-      return { g: { ...taste }, c: cw, p, o: oroVis(), v: window.zapSeenTutti(), k: KC, ci: CI };
+      return { g: { ...taste }, c: cw, p, o: oroVis(), v: window.zapSeenTutti(), k: KC, ci: CI, uo: UO };
     },
     set: m => {
       taste = m.g;
@@ -5998,6 +6010,7 @@
       localStorage.setItem("jerks-orov", JSON.stringify(m.o));
       kcMetti(kcUnisci(m.k));
       ciMetti(m.ci);
+      uoMetti(uoUnisci(m.uo));
       if (cw) localStorage.setItem(CWK, JSON.stringify(cw));
       else localStorage.removeItem(CWK);
       window.zapSeenMetti(m.v);
@@ -8482,6 +8495,190 @@
       const su = () => setTimeout(() => b.classList.remove("giu"), 700);
       Promise.all([carica(), new Promise(f => setTimeout(f, 260))]).then(() => DRPCIAO()).catch(() => {}).then(su);
     });
+  }
+  /* ---------- I sette segreti (Luca, 31 dic 2026: "fai una sezione degli easter eggs che si resettano il primo gennaio di ogni anno"; "sette carte per sette segreti": ognuno ha dentro la sua Leggendaria).
+     Qui il conto e gli inneschi; pagina, scene e guscio che si apre stanno in segreti.js, caricato solo quando serve. "theo", "calma" e "salta" li segnala droppina.js con l'evento "drp-uovo": nella pagina restano muti, non si spiega perché succedono.
+     "jerks-uo" = {s: {segreto: quando}, l: {anno: [segreti trovati]}}. Nell'account viaggia dentro "memoria", alla voce "uo" di p. Vale chi è stato trovato quest'anno: il 1° gennaio si richiudono da soli, l resta: sono le carte vinte. ---------- */
+  const UOID = ["cade", "buio", "theo", "scontro", "calma", "salta", "fiamme"],
+    uoOra = () => Date.now() + scarto,
+    /* la prima edizione è il 2027 */ uoAnno = t => Math.max(2027, new Date(t || uoOra()).getFullYear()),
+    /* Luca, 31 dic 2026: le Leggendarie "si possono sbloccare per un anno", poi "finito il 2027 non si possono più sbloccare". Prima del 1° gennaio 2027 è tutto chiuso e nascosto, tranne che per lui, che li prova. A fine anno uoAnno passa al 2028 e in quei gusci le carte del 2027 non ci sono più */ uoAperto = () => zero || new Date(uoOra()).getFullYear() >= 2027,
+    /* quale carta c'è in ogni guscio, anno per anno. Le sette del 2027 le ha scelte Luca. Un anno senza riga = segreti senza carte */ UOCARTE = {
+      2027: { cade: "Olly", buio: "18K", theo: "Macello", scontro: "Juli", calma: "ANNA", salta: "22simba", fiamme: "Ultimo" }
+    };
+  function uoUnisci(a, b) {
+    const U = { s: {}, l: {} };
+    for (const o of [a, b]) {
+      if (!o || typeof o !== "object") continue;
+      for (const k of UOID) {
+        const t = +(o.s || {})[k] || 0,
+          v = U.s[k] || 0;
+        /* anno più nuovo; nello stesso anno conta la prima volta */ if (t && (!v || uoAnno(t) > uoAnno(v) || (uoAnno(t) === uoAnno(v) && t < v))) U.s[k] = t;
+      }
+      const vinte = Object.entries(o.l || {}).concat(UOID.filter(k => +(o.s || {})[k]).map(k => [uoAnno(o.s[k]), [k]]));
+      for (const [y, L] of vinte) if (/^20\d\d$/.test(y) && Array.isArray(L)) U.l[y] = UOID.filter(k => L.includes(k) || (U.l[y] || []).includes(k));
+    }
+    return U;
+  }
+  let UO = uoUnisci();
+  try {
+    UO = uoUnisci(JSON.parse(localStorage.getItem("jerks-uo") || "{}"));
+  } catch (_) {}
+  const uoHa = k => !!UO.s[k] && uoAnno(UO.s[k]) === uoAnno(),
+    uoMetti = o => {
+      UO = o;
+      localStorage.setItem("jerks-uo", JSON.stringify(UO));
+      uoRiga();
+      dispatchEvent(new Event("drp-uova"));
+    },
+    uoRiga = () =>
+      document.querySelectorAll(".uvr span").forEach(e => {
+        e.parentNode.hidden = !uoAperto();
+        const n = UOID.filter(uoHa).length;
+        e.innerHTML = UOID.map((_, i) => `<i${i < n ? ' class="si"' : ""}></i>`).join("");
+        e.setAttribute("role", "img");
+        e.setAttribute("aria-label", n + " trovati su " + UOID.length);
+      });
+  let uoP = null;
+  const uova = () =>
+    (uoP ||= new Promise((si, no) => {
+      const l = document.createElement("link"),
+        s = document.createElement("script");
+      l.rel = "stylesheet";
+      l.href = con("segreti.css");
+      s.src = con("segreti.js");
+      l.onload = () => document.body.appendChild(s);
+      s.onload = () => si(window.DRPSEG);
+      l.onerror = s.onerror = () => {
+        uoP = null;
+        no();
+      };
+      document.head.appendChild(l);
+    }));
+  const uoApri = () => (uoAperto() ? (uoRiga(), uova().then(S => S.pagina(), () => {})) : location.replace("#home")),
+    uoScena = (k, da) => uoAperto() && uova().then(S => S.scena(k, da), () => {}),
+    /* c'è ancora da trovare, e adesso si può */ uoDa = k => uoAperto() && !uoHa(k);
+  window.DRPUOVA = {
+    ID: UOID,
+    ha: uoHa,
+    /* questo segreto si può trovare adesso */ da: uoDa,
+    quanti: () => UOID.filter(uoHa).length,
+    anno: () => uoAnno(),
+    /* la Leggendaria dentro a un guscio di quest'anno */ carta: k => (UOCARTE[uoAnno()] || {})[k] || "",
+    /* tutte le carte vinte: {2027: ["Olly", ...]}. Luca le ha tutte, qualunque sia il conto dei segreti ("sono il capo", 31 dic 2026) */ leggendarie: () => {
+      const V = Object.fromEntries(Object.entries(UO.l).map(([y, L]) => [y, L.map(k => (UOCARTE[y] || {})[k]).filter(Boolean)]));
+      if (zero) for (const y in UOCARTE) if (+y <= uoAnno()) V[y] = UOID.map(k => UOCARTE[y][k]);
+      return V;
+    },
+    trova: k => {
+      if (!UOID.includes(k) || !uoDa(k)) return false;
+      uoMetti(uoUnisci({ ...UO, s: { ...UO.s, [k]: uoOra() } }));
+      memo();
+      uova().then(S => S.scopri(k), () => {});
+      return true;
+    }
+  };
+  addEventListener("drp-uovo", e => window.DRPUOVA.trova(e.detail));
+  uoRiga();
+  addEventListener("drp-ora", () => uoMetti(UO));
+  addEventListener("hashchange", uoRiga);
+  document.addEventListener("visibilitychange", uoRiga);
+  /* app aperta a mezzanotte di Capodanno */ {
+    const m = new Date(new Date(uoOra()).getFullYear() + 1, 0, 1) - uoOra();
+    if (m < 864e5) setTimeout(() => uoMetti(UO), m + 1500);
+  }
+  /* I nostri quattro stanno sparsi nell'app, ognuno dove c'entra col suo artista (Luca, 31 dic 2026: "magari devi risolvere qualche testo, qualcosa di musica italiana, però più di quello"). Già trovati non si mettono più in mezzo: si rifanno dalla pagina */
+  /* 1, Olly: in Cerca il titolo del pezzo che ha vinto Sanremo 2025 */ ["hq", "sq2"].forEach(i =>
+    $(i).addEventListener("input", e => {
+      if (!/^balorda nostalgia$/.test(e.target.value.toLowerCase().trim()) || !uoDa("cade")) return;
+      e.target.value = "";
+      e.target.dispatchEvent(new Event("input"));
+      e.target.blur();
+      uoScena("cade");
+    })
+  );
+  /* 2, 18K: diciotto tocchi sull'insegna di Trap Zone, che a ogni tocco perde luce. Dopo tre secondi senza tocchi si riaccende */ {
+    const h = document.querySelector("#trz h2");
+    let n = 0,
+      t = 0;
+    const su = () => {
+      n = 0;
+      h.style.opacity = "";
+    };
+    h.addEventListener("click", () => {
+      if (!uoDa("buio")) return;
+      clearTimeout(t);
+      n++;
+      if (n === 3) uova().catch(() => {});
+      if (n >= 18) {
+        uoScena("buio");
+        return (t = setTimeout(su, 1500));
+      }
+      h.style.opacity = 1 - n * 0.05;
+      h.animate([{ opacity: 0.15 }, { opacity: 1, offset: 0.3 }, { opacity: 0.3, offset: 0.45 }, { opacity: 1 - n * 0.05 }], { duration: 190 });
+      navigator.vibrate && navigator.vibrate(6);
+      t = setTimeout(su, 3000);
+    });
+  }
+  /* 3, Juli che fa incontrare le voci: in Home uno trascinato addosso all'altro. In verticale la pagina scorre come sempre */ {
+    const A = [$("gcon"), $("gcona")];
+    let d = null;
+    const giu = () => {
+      if (!d) return;
+      const { b, f } = d;
+      d = null;
+      f.style.translate = "";
+      b.classList.remove("uvt");
+    };
+    A.forEach((b, i) => {
+      b.addEventListener("pointerdown", e => {
+        if (e.button || b.classList.contains("su") || !uoAperto()) return;
+        const f = b.querySelector(".gn-f"),
+          r = f.getBoundingClientRect(),
+          q = A[1 - i].querySelector(".gn-f").getBoundingClientRect();
+        d = { b, f, x: e.clientX, y: e.clientY, m: q.left + q.width / 2 - r.left - r.width / 2, id: e.pointerId };
+      });
+      b.addEventListener("dragstart", e => e.preventDefault());
+      /* chi è stato trascinato non è stato toccato */ b.addEventListener(
+        "click",
+        e => {
+          if (!b._uv) return;
+          b._uv = 0;
+          e.preventDefault();
+          e.stopImmediatePropagation();
+        },
+        true
+      );
+    });
+    addEventListener("pointermove", e => {
+      if (!d || e.pointerId !== d.id) return;
+      const x = e.clientX - d.x,
+        y = e.clientY - d.y;
+      if (!d.b.classList.contains("uvt")) {
+        if (Math.abs(x) < 9 || Math.abs(x) < Math.abs(y)) return;
+        d.b.classList.add("uvt");
+        d.b._uv = 1;
+        setTimeout(b => (b._uv = 0), 4000, d.b);
+        uova().catch(() => {});
+      }
+      d.f.style.translate = `${x}px ${y * 0.5}px`;
+      if (Math.abs(x) > Math.abs(d.m) * 0.62 && x * d.m > 0) {
+        giu();
+        uoScena("scontro");
+      }
+    });
+    ["pointerup", "pointercancel"].forEach(k => addEventListener(k, giu));
+  }
+  /* 4, Ultimo: nei Concerti si tiene premuto il titolo, come un accendino */ {
+    let t = 0;
+    const b = $("cotit"),
+      no = () => clearTimeout(t);
+    b.addEventListener("pointerdown", e => {
+      no();
+      t = setTimeout(uoScena, 550, "fiamme", [e.clientX, e.clientY]);
+    });
+    b.addEventListener("contextmenu", e => e.preventDefault());
+    ["pointerup", "pointercancel", "pointerleave"].forEach(k => b.addEventListener(k, no));
   }
   /* In cima alla Home la testata è trasparente e si vede la luce della copertina */
   {

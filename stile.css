@@ -10140,6 +10140,54 @@ b.von {
     animation: none !important;
   }
 }
+/* I segreti: la riga in Home e nel Diary, e i due che in Home si possono trascinare (segreti.css ha il resto, si carica dopo) */
+.uvr {
+  margin: 10px 0 34px;
+}
+.uvr span {
+  display: flex;
+  gap: 5px;
+}
+.uvr i {
+  width: 8px;
+  height: 8px;
+  border-radius: 0 50% 50% 50%;
+  rotate: 45deg;
+  background: rgba(255, 255, 255, 0.2);
+}
+.uvr .si {
+  background: var(--y);
+}
+.masc .gcon {
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+.masc .gcon img {
+  -webkit-user-drag: none;
+  pointer-events: none;
+}
+.masc .gcon.uvt {
+  z-index: 3;
+}
+.masc .gcon.uvt .gn-f {
+  animation: none !important;
+  -webkit-mask: none;
+  mask: none;
+}
+#trz h2 {
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+#cotit {
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
 
 /* FUSIONI: album e scena. In prova: solo dove app.js mette .fusi */
 body:not(.fusi) :is(#orfw, #gdfw, #gdtab [data-t="fu"]) {
