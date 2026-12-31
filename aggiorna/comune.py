@@ -50,6 +50,17 @@ def esclusi():
     return controlla
 
 
+def citati(*file):
+    """Gli id che l'app usa in altre sezioni: quei video non si tolgono da soli. Di registi e produttori conta solo la foto: un video sparito dal loro elenco non si vede e basta."""
+    o = ""
+    for f in file:
+        if f in ("registi.json", "produttori.json"):
+            o += " ".join(g["foto"] for g in leggi(f)) if os.path.exists(os.path.join(REPO, f)) else ""
+        else:
+            o += testo(f)
+    return o
+
+
 def scrivi_contenuti(D):
     scrivi("contenuti.json", "[\n" + ",\n".join(json.dumps(x, ensure_ascii=False) for x in D) + "\n]\n")
 
@@ -110,11 +121,25 @@ def catalogo():
     return "{\n" + ",\n".join(json.dumps(k) + ":" + json.dumps(v, ensure_ascii=False, separators=(",", ":")) for k, v in C.items()) + "\n}\n"
 
 
+def album():
+    """Il posto fisso di ogni artista nell'album delle carte (album.json). I nomi nuovi si aggiungono in fondo e nessuno si sposta mai:
+    così la carta che manca a pagina 3 domani è ancora a pagina 3. Mai riordinarlo né togliere nomi."""
+    L = leggi("album.json")
+    c_e = {attacca(n) for n in L}
+    for x in leggi("contenuti.json") + leggi("curiosity.json"):
+        n = re.split(r"\s*(?:,|&|\bfeat\b\.?)\s*", x["artista"])[0].strip()
+        if n and attacca(n) not in c_e:
+            c_e.add(attacca(n))
+            L.append(n)
+    return json.dumps(L, ensure_ascii=False, indent=0) + "\n"
+
+
 def alza_versione():
     """Da chiamare quando cambia qualcosa nell'app: chi ha già DRP sul telefono scarica il nuovo solo se la versione sale.
     Rifà catalogo.json e le impronte (?v=...) dei file, così dal telefono si riscarica solo quello che è cambiato davvero:
     quelle dei .js e .css scritti nella pagina, e in IMP quelle dei .json e dei file che app.js carica dopo."""
     scrivi("catalogo.json", catalogo())
+    scrivi("album.json", album())
     impronta = lambda f: hashlib.sha256(testo(f).encode()).hexdigest()[:8]
     pagina = testo("index.html")
     if not re.search(r"\bIMP=\{", pagina):

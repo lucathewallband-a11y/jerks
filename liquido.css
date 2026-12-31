@@ -198,3 +198,10 @@
 .liquido #zrail .zu:first-child .rk {
   background: #f0bb44;
 }
+/* su iPhone una fetta del contorno usciva sopra alla barra in basso (foto di Luca, 31 dic): la barra ha il suo strato e le file restano nel loro */
+.liquido .dock {
+  transform: translateZ(0);
+}
+.liquido main :is(.rail, .mor, .t10r) {
+  isolation: isolate;
+}
