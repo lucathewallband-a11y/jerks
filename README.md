@@ -43,7 +43,7 @@ Su **Firebase** (progetto `jerks-app`), mai su GitHub. Accesso con Google, dati 
 | `ritmo/{uid}` | Freno contro lo spam dei commenti (uno ogni 5 secondi, 100 al giorno) e quando uno ha letto le risposte |
 | `follow`, `blocchi` | Chi segue chi, chi ha bloccato chi |
 | `gold` | Puntate settimanali di Gold Drop |
-| `curio` | Puntate settimanali delle carte Curiosity: stesse regole di `gold`, raccolta a parte |
+| `curio` | Non più usata (dal 31 dic 2026): le vecchie puntate Curiosity. Le carte base si prendono droppando una clip, stanno in `users.dr` e, per gli altri, in una riga di `profiles.dr` |
 | `board` | Chi droppa di più |
 | `avvisi/{uid}` | Avvisi accesi, città, telefoni |
 | `proposte`, `reports` | Cassetta dei suggerimenti, segnalazioni |
@@ -123,6 +123,7 @@ I pesi sono tutti in cima a [`gusti.js`](gusti.js), in `PESI`. L'ispirazione è 
 | `schizzo.js` | La faccia di Skizzo infuriato, a tutto schermo. La carica `app.js` (`zapFuria`) solo alla prima frase da ban; senza, resta il foglio semplice |
 | `goccia.js`, `goccia.css`, `sapere.js` | Droppino, l'assistente. In `sapere.js` ci sono le domande che conosce e le risposte. Niente intelligenza artificiale: riconosce le parole |
 | `album.js`, `album.css`, `album.json` | Il mio album (`#gold`): capitoli, pagine da nove tasche che si girano, posti vuoti di chi manca, la carta vinta che va al suo posto. Quali carte ci sono lo dice `app.js` (`albPosti`, `DRPALBD`). `album.json` dà a ogni artista un posto fisso: i nomi nuovi li aggiunge in fondo `aggiorna/comune.py`, mai riordinarlo. In `album.css` anche "Collezionale tutte" in Home (`#cadp`, `drawCat` in `app.js`): dieci carte per categoria, Leggendarie col conto alla rovescia legato ai segreti |
+| `nastro.js`, `nastro.css` | DROP CURIOSITY chiuso per 15 minuti dopo tre KEEP CALM! in 5 minuti: il nastro sul tasto in Home, la pagina con lei che spiega e il conto. Il conto sta in app.js (`DRPNAS`, `jerks-kc`) |
 | `droppina.js`, `droppina.css` | Droppina, l'assistente di DROP CURIOSITY. Risponde solo con le clip di `curiosity.json`: non afferma niente di suo sugli artisti. Dalla Home entra con la scena di liquido (`goccia-liquido.js`, `TUFFO`) che si apre su DROP CURIOSITY, poi le sue gocce spiegano audio, scorri e Droppa |
 | `inviato.js` | La conferma dipinta di ogni invio (commento, recensione, carta donata...). La chiama `account.js` con `inviato("...")` solo dopo il sì di Firestore. Mai sopra a un player |
 | `inchiostro.js` | Le animazioni di Drop Magazine: l'entrata con la goccia e quelle di Ultimo, Olly e 22simba |

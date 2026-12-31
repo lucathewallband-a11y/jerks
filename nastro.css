@@ -1,0 +1,333 @@
+/* Il nastro di DROP CURIOSITY chiuso (nastro.js) */
+.nst {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+}
+.nt {
+  position: absolute;
+  left: 50%;
+  top: var(--y);
+  width: 112%;
+  height: var(--nh, 40px);
+  margin: calc(var(--nh, 40px) / -2) 0 0 -56%;
+  rotate: var(--r);
+  overflow: hidden;
+  font-style: normal;
+  background:
+    linear-gradient(100deg, transparent 18%, rgba(255, 255, 255, 0.55) 24%, transparent 31%, transparent 62%, rgba(255, 255, 255, 0.35) 67%, transparent 75%),
+    linear-gradient(#ffe04a, #ffd000 55%, #eeb400);
+  visibility: hidden;
+}
+/* le righe nere sui bordi */
+.nt::before,
+.nt::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 19%;
+  background: repeating-linear-gradient(-45deg, #0c0c0d 0 9px, transparent 9px 18px);
+}
+.nt::before {
+  top: 0;
+}
+.nt::after {
+  bottom: 0;
+}
+.nt u {
+  text-decoration: none;
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #0c0c0d;
+  -webkit-text-fill-color: #0c0c0d;
+  font: 900 calc(var(--nh, 40px) * 0.46) / 1 Archivo, system-ui, sans-serif;
+  font-stretch: 78%;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+  text-shadow: none;
+}
+.nt s {
+  flex: none;
+  width: 0.5em;
+  height: 0.5em;
+  margin: 0 0.7em;
+  background: #0c0c0d;
+  rotate: 45deg;
+}
+/* arriva di corsa, si tende e trema */
+.tira .nt {
+  visibility: visible;
+  animation: nti 0.75s var(--d) cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+@keyframes nti {
+  0% {
+    transform: translateX(calc(var(--da) * 115%)) rotate(calc(var(--da) * 7deg));
+  }
+  52% {
+    transform: translateX(calc(var(--da) * -2.5%)) rotate(calc(var(--da) * -1.6deg)) scaleY(0.86);
+  }
+  70% {
+    transform: translateX(calc(var(--da) * 0.8%)) rotate(calc(var(--da) * 0.9deg)) scaleY(1.06);
+  }
+  85% {
+    transform: rotate(calc(var(--da) * -0.35deg));
+  }
+  100% {
+    transform: none;
+  }
+}
+.cade .nt {
+  animation: nca 0.8s calc(var(--d) / 3) cubic-bezier(0.5, 0, 0.9, 0.6) both;
+}
+@keyframes nca {
+  18% {
+    transform: translateY(-6px) rotate(calc(var(--da) * -3deg));
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(70vh) rotate(calc(var(--da) * 34deg));
+    opacity: 0;
+  }
+}
+/* il tasto in Home: si spegne, il nastro resta acceso */
+.dropcu .nst {
+  overflow: hidden;
+  border-radius: var(--fam, 24px);
+  inset: -6px;
+}
+.dropcu.nch .tv,
+.dropcu.nch .orb,
+.dropcu.nch .dgi {
+  filter: brightness(0.42) saturate(0.75);
+}
+.dropcu.nch b {
+  opacity: 0.35;
+}
+.due .dropcu.nch small {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 12%;
+  z-index: 4;
+  margin: 0;
+  text-align: center;
+  color: #ffd21f !important;
+  -webkit-text-fill-color: #ffd21f !important;
+  font-variant-numeric: tabular-nums;
+  text-shadow: 0 1px 10px #000 !important;
+}
+@media (min-width: 600px) {
+  .nt {
+    --nh: 50px;
+  }
+}
+/* la pagina */
+#nasp {
+  z-index: 8;
+  background: radial-gradient(90% 55% at 50% 42%, #4a3000, #1b1406 60%, #0f0d0a);
+  overflow-x: hidden;
+}
+#nasp > .nas {
+  overflow: clip visible;
+}
+#nasp .mvtop {
+  background: none;
+}
+.nas {
+  min-height: calc(100dvh - 190px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+.npa {
+  width: 100%;
+  max-width: 560px;
+  box-sizing: border-box;
+  min-height: 148px;
+  padding: 0 18px 14px;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 10px;
+  font-size: 17px;
+  font-weight: 650;
+  line-height: 1.32;
+}
+.npa p {
+  margin: 0;
+  padding: 11px 16px;
+  border-radius: 20px;
+  max-width: 82%;
+  opacity: 0;
+}
+.nio {
+  align-self: flex-end;
+  background: #2b2722;
+  color: #fff;
+  border-bottom-right-radius: 5px !important;
+}
+.nlei {
+  align-self: flex-start;
+  min-height: 1.32em;
+  background: #ffc21a;
+  color: #191100;
+  border-bottom-left-radius: 5px !important;
+}
+.npa .su {
+  opacity: 1;
+  animation: npa 0.32s cubic-bezier(0.2, 1.3, 0.4, 1) both;
+}
+.npa .nlei.su {
+  animation-delay: 0.4s;
+}
+@keyframes npa {
+  0% {
+    opacity: 0;
+    transform: translateY(14px) scale(0.9);
+  }
+}
+.libera .npa p {
+  opacity: 0;
+  animation: none;
+}
+.nsc {
+  position: relative;
+  width: 100%;
+  display: grid;
+  place-items: center;
+}
+.nsc .nst {
+  inset: 0;
+  cursor: pointer;
+  pointer-events: none;
+}
+.nsc .nt {
+  pointer-events: auto;
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.5);
+}
+.nfa {
+  position: relative;
+  width: min(66vw, 34dvh, 330px);
+  aspect-ratio: 440/528;
+  padding: 0;
+  border: 0;
+  background: none;
+  transform-origin: 50% 95%;
+}
+.nfa img,
+.nfa svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.nfa path {
+  fill: #fff;
+}
+.parla .nfa {
+  animation: nfa 0.5s 0.4s ease-in-out 3;
+}
+@keyframes nfa {
+  30% {
+    transform: rotate(-3deg);
+  }
+  70% {
+    transform: rotate(3deg) scaleY(1.02);
+  }
+}
+.nte {
+  margin: 22px 0 14px;
+  color: #ffd21f;
+  font: 900 52px/1 Archivo, system-ui, sans-serif;
+  font-stretch: 78%;
+  font-variant-numeric: tabular-nums;
+}
+.nbt {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+  padding: 0 16px;
+}
+.nap {
+  min-height: 44px;
+  flex-basis: 100%;
+  border: 0;
+  background: none;
+  color: #cfc6b6;
+  font: inherit;
+  text-decoration: underline;
+}
+.nvh {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+@media (max-height: 680px) {
+  .nas {
+    justify-content: flex-start;
+  }
+  .npa {
+    min-height: 122px;
+    padding-bottom: 6px;
+    font-size: 15px;
+  }
+  .npa p {
+    padding: 8px 14px;
+    max-width: 88%;
+  }
+  .nfa {
+    width: 27dvh;
+  }
+  .nte {
+    margin: 12px 0 8px;
+    font-size: 40px;
+  }
+}
+/* telefono girato */
+@media (max-height: 520px) {
+  .nas {
+    min-height: 0;
+    max-width: none;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+  .nsc {
+    grid-row: 1 / 4;
+    overflow: hidden;
+  }
+  .nsc .nst {
+    inset: 0;
+  }
+  .nfa {
+    width: min(40vw, 52dvh);
+  }
+  .npa {
+    grid-column: 2;
+    min-height: 100px;
+    font-size: 15px;
+  }
+  .nte {
+    margin: 8px 0;
+    text-align: center;
+    font-size: 36px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .nt,
+  .npa .su,
+  .nfa {
+    animation: none !important;
+  }
+  .cade {
+    display: none;
+  }
+}
