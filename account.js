@@ -813,6 +813,32 @@ if (!FB) {
     togli: id => arV(deleteDoc(doc(db, "commenti", id))),
     segnala: id => arV(addDoc(collection(db, "reports"), { u: "k:" + id, by: me.uid, t: serverTimestamp() })).then(segnalata),
     schizzo: t => schizzo([t]),
+    /* La casellina di Skizzo (Luca, 31 dic 2026): legge un testo PRIMA che parta, con la stessa lista e la stessa AI di quando parte davvero. Non banna mai e non conta come ban.
+       Torna {no: 0 va bene, 1 non partirebbe, 2 sarebbe un ban, -1 adesso non si sa, -2 per oggi basta, frase} */ prova: async t => {
+      const x = t.trim().slice(0, 1500),
+        g = window.PULITO.guarda(x);
+      if (g) return { no: g, frase: (g === 2 && SZPER[window.PULITO.perche(x)]) || window.PULITO.no(x) };
+      if ((x.match(/\p{L}/gu) || []).length < 4) return { no: 0 };
+      if (!szVisti.has(x)) {
+        /* 20 letture al giorno a testa: quelle gratis dell'AI servono anche ai commenti di tutti */ const [g0, n0] = (localStorage.getItem("jerks-szp") || "").split(":"),
+          oggi = new Date().toDateString(),
+          n = g0 === oggi ? +n0 : 0;
+        if (n >= 20) return { no: -2 };
+        const r = await Promise.race([avChiedi("schizzo", { x }), new Promise(r => setTimeout(r, 7000))]);
+        if (!r) return { no: -1 };
+        localStorage.setItem("jerks-szp", oggi + ":" + (n + 1));
+        szVisti.set(x, r.no);
+      }
+      return szVisti.get(x) ? { no: 1, frase: "Così offendi qualcuno." } : { no: 0 };
+    },
+    /* i commenti degli altri scritti proprio così, per segnalarli dalla casellina. null = non si sa */ uguali: async t => {
+      try {
+        return cmL(await getDocsFromServer(query(collection(db, "commenti"), where("x", "==", t), limit(8)))).filter(d => d.u !== me.uid && !soB.has(d.u));
+      } catch (e) {
+        console.warn("jerks commenti", e);
+        return null;
+      }
+    },
     /* solo per l'account di DRP: chi ha fermato Skizzo, [{id, n 1 = fermo 24 ore, 2 = eliminato, x cosa ha scritto, t}], e come rimetterlo dentro */ fermati: async () => {
       try {
         return (await getDocs(query(collection(db, "schizzo"), orderBy("t", "desc"), limit(50)))).docs

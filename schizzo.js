@@ -2,6 +2,7 @@
 //   k 1 = fermo per 24 ore: arriva sorridente, legge la tua frase (scarabocchiata), si arrabbia, salta su e la copre con una pennellata. Poi tiene il broncio: pesta i piedi, sbuffa, e se lo tocchi strilla.
 //   k 2 = account eliminato: fa i capricci sul serio, lancia vernice e la fa colare su tutto lo schermo.
 // Arrabbiato come un bimbo che fa i capricci, mai inquietante (Luca: "un po' pestifero, ma non troppo").
+// In fondo c'è la casellina "Chiedi a Skizzo" (zapCasella) e il parere che esce anche sotto ai commenti (zapParere).
 // Si veste sul foglio #schizzo che c'è già in index.html: i testi li mette account.js. Rimprovera ma non insulta mai. Solo transform e opacity, niente lampi; con "riduci movimento" sta fermo.
 (() => {
   const st = document.createElement("style");
@@ -46,6 +47,22 @@
 #schizzo.fuori{background:#0f7a3c}
 #schizzo.fuori .fu-n,#schizzo.fuori .fu-s{display:none}
 #schizzo.fuori #szp,#schizzo.fuori .invp,#schizzo.fuori .invp a{color:#fff}
+.szv{position:relative;flex:none;width:var(--w,132px);aspect-ratio:440/528}
+.szv .fu-c{-webkit-mask:linear-gradient(#000 86%,transparent);mask:linear-gradient(#000 86%,transparent)}
+.szp{display:flex;align-items:center;gap:12px;min-height:84px;padding:8px 0}
+.szp>div:last-child{flex:1;min-width:0}
+.szp b{display:block;font-size:17px;line-height:1.25;color:var(--ink,#fff)}
+.szp p{margin:4px 0 0;font-size:15px;line-height:1.4;color:var(--mut,#b3b3b8)}
+.szp p.br{color:var(--ink,#fff);font-weight:650}
+.szp a{color:inherit;display:inline-block;padding:4px 0}
+#szkf{z-index:96}
+#szkf textarea{display:block;width:100%;box-sizing:border-box;min-height:104px;padding:14px;border:0;border-radius:var(--r,14px);background:var(--s2,#26262a);color:#fff;font:500 16px/1.45 Archivo,system-ui,sans-serif;resize:none}
+#szkf textarea::placeholder{color:#b3b3b8;opacity:1}
+#szkf .btn{margin-top:12px}
+#szkf .szl{display:block;min-height:44px;margin:6px 0 0;padding:0;border:0;background:none;color:#d6d6da;font:600 15px/1.3 Archivo,system-ui,sans-serif;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+#szkf .szn{margin:12px 0 0;font-size:13px;line-height:1.45;color:var(--mut,#b3b3b8)}
+#szkf .cat{margin-top:10px}
+#szkf .msg{margin:10px 0 0;font-size:15px;line-height:1.4;color:#d6d6da}
 @media (max-height:600px){#schizzo.fur h3{font-size:19px}#schizzo.fur #szp{font-size:14.500px;line-height:1.35}#schizzo.fur .btn{margin-top:12px}#schizzo.fur .sbox{padding-top:calc(6px + var(--sat));padding-bottom:calc(8px + var(--sab))}.fu-f{width:29vh}}
 `;
   document.head.append(st);
@@ -407,6 +424,219 @@
     }, 6300);
     poi(vive, 8200);
   };
+  // ---- La casellina (Luca, 31 dic 2026): gli fai leggere un testo prima di pubblicarlo. Sorride se va bene; se no si arrabbia, poi è contento che hai controllato ----
+  const el = (t, c, x) => {
+      const e = document.createElement(t);
+      if (c) e.className = c;
+      if (x) e.textContent = x;
+      return e;
+    },
+    MALE =
+      /\b(suicid\w*|ammazzarmi|uccidermi|farla finita|tagliarmi|farmi (del )?male|voglio (morire|sparire)|vorrei (morire|sparire)|non voglio (piu )?vivere|autolesion\w*)\b/;
+  /* il parere dentro a qualunque riquadro: la faccia e due righe. bene = cosa fare se va bene. Torna il verdetto */ window.zapParere =
+    async (dove, t, bene) => {
+      const R = el("div", "szp"),
+        V = el("div", "szv"),
+        T = el("div"),
+        b = el("b", "", "Fammi leggere…"),
+        p = el("p"),
+        vivo = () => R.isConnected && R.parentNode === dove;
+      V.innerHTML = FACCIA;
+      V.setAttribute("aria-hidden", "true");
+      T.setAttribute("role", "status");
+      T.append(b, p);
+      R.append(V, T);
+      dove.replaceChildren(R);
+      const pu = V.querySelectorAll(".pu"),
+        occhi = (x, y) => pu.forEach(e => (e.style.transform = `translate(${x}px,${y}px)`)),
+        salto = () =>
+          anima(
+            V,
+            [
+              { transform: "none" },
+              { transform: "translateY(-10px) rotate(3deg)" },
+              { transform: "scale(1.05,.94)" },
+              { transform: "none" }
+            ],
+            {
+              duration: 460
+            }
+          ),
+        /* legge: gli occhi vanno da sinistra a destra */ legge = setInterval(
+          () => occhi((Math.floor(Date.now() / 260) % 4) * 3 - 4, 4),
+          130
+        );
+      if (dove.id === "szkp") V.style.setProperty("--w", "min(150px,38vw)");
+      else V.style.setProperty("--w", "84px");
+      const [r] = await Promise.all([window.zapCm.prova(t).catch(() => ({ no: -1 })), new Promise(f => setTimeout(f, fermo() ? 0 : 900))]);
+      clearInterval(legge);
+      occhi(0, 0);
+      if (!vivo()) return null;
+      const x = t
+        .toLowerCase()
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "");
+      if (r.no <= 0 && MALE.test(x)) {
+        b.textContent = "Questo non è da fermare.";
+      /* qui niente sorrisino */ V.querySelector(".bo").style.opacity = 0;
+        p.append("Se stai male davvero, non restare in silenzio. Telefono Azzurro: ");
+        const n = (t, h) => {
+          const a = el("a", "", t);
+          a.href = "tel:" + h;
+          return a;
+        };
+        p.append(n("19696", "19696"), ". Telefono Amico: ", n("02 2327 2327", "0223272327"), ". In pericolo: ", n("112", "112"), ".");
+      } else if (r.no === 0) {
+        b.textContent = "Va bene!";
+        p.textContent = "Puoi pubblicarlo. " + bene;
+        salto();
+      } else if (r.no < 0) {
+        b.textContent = r.no === -2 ? "Per oggi basta." : "Adesso non riesco a leggerlo.";
+        p.textContent = r.no === -2 ? "Ne ho letti venti dei tuoi. Domani ricomincio." : "Riprova tra poco.";
+      } else {
+        R.classList.add("arr", "url");
+        b.textContent = "Questo no!";
+        p.textContent = r.frase;
+        trema([30, 30, 60]);
+        anima(
+          V,
+          [...Array(13)].map((_, i) => ({
+            transform: i % 12 ? `translate(${i % 2 ? 4 : -4}px,${i % 4 ? 0 : -5}px) rotate(${i % 2 ? 3 : -3}deg)` : "none"
+          })),
+          { duration: 900, easing: "linear" }
+        );
+        V.querySelectorAll(".fu-z").forEach((e, i) =>
+          anima(
+            e,
+            [
+              { transform: "scale(.3)", opacity: 0 },
+              { transform: `translate(${i ? 30 : -30}%,-20%)`, opacity: 0.95, offset: 0.35 },
+              { transform: `translate(${i ? 70 : -70}%,-60%) scale(1.4)`, opacity: 0 }
+            ],
+            { duration: 800, delay: 200 }
+          )
+        );
+        setTimeout(() => R.classList.remove("url"), 900);
+        /* ce l'ha con la frase, non con te */ setTimeout(
+          () => {
+            if (!vivo()) return;
+            R.classList.remove("arr");
+            T.append(
+              el(
+                "p",
+                "br",
+                "Hai fatto bene a controllare prima di pubblicare. " +
+                  (r.no === 2 ? "Sennò ti avrei fermato per 24 ore." : "Sennò ti avrei segnalato.")
+              )
+            );
+            salto();
+          },
+          fermo() ? 0 : 1900
+        );
+      }
+      return r.no;
+    };
+  let K;
+  window.zapCasella = testo => {
+    if (!K) {
+      K = el("div", "sheet");
+      K.id = "szkf";
+      K.hidden = true;
+      K.setAttribute("role", "dialog");
+      K.setAttribute("aria-modal", "true");
+      K.setAttribute("aria-label", "Chiedi a Skizzo");
+      K.innerHTML = `<div class="sbox"><div class="shd"><b>Chiedi a Skizzo</b><button type="button" class="sx" data-close="szkf" aria-label="Chiudi">×</button></div><div id="szkp"></div><form novalidate><textarea maxlength="1500" placeholder="Scrivi o incolla un commento" aria-label="Il testo da far leggere a Skizzo"></textarea><button type="submit" class="btn">Fallo leggere</button></form><div id="szks"></div><p class="szn">Qui non si banna nessuno. Il testo lo legge anche un'AI: se lo ferma, lo vede chi fa DRP. <a href="privacy.html" style="color:inherit">Privacy</a></p></div>`;
+      document.body.append(K);
+      const a = K.querySelector("textarea"),
+        P = K.querySelector("#szkp"),
+        Z = K.querySelector("#szks"),
+        go = K.querySelector(".btn");
+      K.addEventListener("click", e => e.target === K && (K.hidden = true));
+      addEventListener("keydown", e => {
+        if (e.key === "Escape" && !K.hidden) K.hidden = true;
+      });
+      const saluta = () => {
+        P.innerHTML = `<div class="szp"><div class="szv" aria-hidden="true" style="--w:min(150px,38vw)">${FACCIA}</div><div><b>Hai un dubbio?</b><p>Dallo a me prima di pubblicarlo. Se qualcuno ha scritto qualcosa che mi è scappato, incollalo qui.</p></div></div>`;
+        Z.replaceChildren();
+      };
+      K.saluta = saluta;
+      a.addEventListener("input", () => (Z.replaceChildren(), P.querySelector(".szp") && K.letto && (saluta(), (K.letto = false))));
+      K.querySelector("form").addEventListener("submit", async e => {
+        e.preventDefault();
+        const t = window.DRPC.pulisci(a.value);
+        if (!t || go.disabled) return void a.focus();
+        /* senza account l'AI non risponde: si entra dal Diary */ if (window.zapOspite !== false) {
+          Z.replaceChildren(el("p", "msg", "Entra nel tuo account e te lo leggo."));
+          const b = el("button", "btn k", "Entra");
+          b.type = "button";
+          b.addEventListener("click", () => ((K.hidden = true), (location.hash = "#diary")));
+          Z.append(b);
+          return;
+        }
+        go.disabled = true;
+        Z.replaceChildren();
+        a.blur();
+        K.letto = true;
+        K.firstChild.scrollTop = 0;
+        const r = await window.zapParere(P, t, "");
+        go.disabled = false;
+        if (r === null || window.DRPC.pulisci(a.value) !== t) return;
+        const s = el("button", "szl", "L'ha scritto un altro? Segnalalo");
+        s.type = "button";
+        s.addEventListener("click", () => segnala(Z, t));
+        Z.replaceChildren(s);
+      });
+    }
+    const a = K.querySelector("textarea");
+    if (testo) a.value = testo;
+    K.saluta();
+    K.letto = false;
+    K.hidden = false;
+    K.firstChild.scrollTop = 0;
+  };
+  /* si cerca il commento scritto proprio così: la segnalazione deve dire quale, sennò chi fa DRP non può toglierlo */ const segnala =
+    async (Z, t) => {
+      const C = window.zapCm;
+      Z.replaceChildren(el("p", "msg", "Lo cerco tra i commenti…"));
+      const L = await C.uguali(t);
+      if (!L) return Z.replaceChildren(el("p", "msg", "La rete non va. Riprova tra poco."));
+      if (!L.length) {
+        const p = el(
+            "p",
+            "msg",
+            "Non lo trovo scritto così. Incollalo tutto intero, o tocca Segnala sotto al commento. Se sta da un'altra parte "
+          ),
+          m = el("a", "", "scrivi a chi fa DRP");
+        m.style.color = "#fff";
+        m.href =
+          "mailto:drp.italia.app@gmail.com?subject=" + encodeURIComponent("Segnalazione da Skizzo") + "&body=" + encodeURIComponent(t);
+        p.append(m, ".");
+        return Z.replaceChildren(p);
+      }
+      Z.replaceChildren(
+        el("p", "msg", L.length === 1 ? "Trovato." : "Ne ho trovati " + L.length + ". Quale?"),
+        ...L.map(d => {
+          const r = el("div", "cat"),
+            c = el("div", "cab"),
+            h = el("span", "cah"),
+            g = el("div", "cag"),
+            p = window.DRPX.posto(d.k),
+            [a, n] = window.DRPC.persona(d);
+          h.append(n, el("time", "", d.t ? C.ago(d.t) : ""));
+          g.append(
+            window.DRPC.due(el("button", "sos si", "Segnala"), "Tocca ancora per segnalarlo", async b => {
+              if (!(await C.segnala(d.id))) return false;
+              b.textContent = "Segnalato, grazie";
+              b.disabled = true;
+              return true;
+            })
+          );
+          c.append(h, el("small", "", p ? p.t : ""), g);
+          r.append(a, c);
+          return r;
+        })
+      );
+    };
   /* le immagini pronte prima della scena */ new Image().src = "skizzo/corpo.webp?v=1";
   new MutationObserver(() => S.hidden && aperto && via()).observe(S, { attributes: true, attributeFilter: ["hidden"] });
 })();
