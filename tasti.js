@@ -188,7 +188,9 @@ void main(){
     dropcu: { c: [1, 0.72, 0.05], im: "goccia/droppina.webp?v=1", chi: "lei" },
     droptr: { c: [0.72, 0.75, 0.8], im: "tasti/trap.webp?v=1", cromo: 1 },
     droppk: { c: [1, 0.25, 0.56], im: "tasti/punk.webp?v=1" },
-    dropin: { c: [0.1, 0.62, 0.97], im: "tasti/lava.webp?v=1" }
+    dropin: { c: [0.1, 0.62, 0.97], im: "tasti/lava.webp?v=1" },
+    /* piccolo, col nome di un artista: apre il DROP con solo la sua roba (banner di buon anno) */
+    dropar: { c: [0.11, 0.87, 0.46], im: "tasti/drop.webp?v=1", mini: 1 }
   };
   let prontoT, gl, sup, pT, pO, uT, uO, vuota;
   /* Preparare una vernice costa caro alla scheda grafica (secondi, su un telefono non nuovo) e intanto si fermava tutta la pagina. Ora si prepara una vernice alla volta, si aspetta che abbia finito senza bloccare niente, le si fa disegnare un punto, e solo allora si usa. Fino a quel momento restano i disegni del foglio di stile. Vale anche per liquido.js */
@@ -284,8 +286,8 @@ void main(){
     const r = b.a.getBoundingClientRect();
     if (!r.width) return false;
     /* s = quanto è grande rispetto al telefono: onde, colature e bordo crescono insieme al tasto. Da qui in poi le misure sono divise per s */
-    const s = (b.s = b.k === "droppk" || b.k === "dropin" ? Math.max(1, Math.min(r.width / 190, r.height / 232)) : Math.max(1, r.height / 204)),
-      q = Math.min(devicePixelRatio || 1, r.width > 500 ? 1.5 : 2) * nitido;
+    const s = (b.s = TIPI[b.k].mini ? r.height / 104 : b.k === "droppk" || b.k === "dropin" ? Math.max(1, Math.min(r.width / 190, r.height / 232)) : Math.max(1, r.height / 204)),
+      q = Math.min(devicePixelRatio || 1, TIPI[b.k].mini ? 3 : r.width > 500 ? 1.5 : 2) * nitido;
     b.w = r.width / s;
     b.h = r.height / s;
     b.q = q * s;
@@ -296,7 +298,7 @@ void main(){
     const o = b.a.querySelector(".orb").getBoundingClientRect(); // il buco sta dove il foglio di stile mette la goccia
     b.g = [o.left - r.left + o.width / 2, o.top - r.top + (o.height * 1.423) / 2.163, o.height / 2.163].map(x => x / s);
     const R = caso(b.i * 97 + 11),
-      n = Math.max(3, Math.min(6, Math.round(b.w / 75)));
+      n = TIPI[b.k].mini ? 2 : Math.max(3, Math.min(6, Math.round(b.w / 75)));
     b.j = Array.from({ length: n }, (_, i) => {
       /* mai oltre 34 px sotto al tasto (per s), goccia che cade compresa: il foglio di stile lascia quello spazio, così un tasto non cola sull'altro (Luca, 30 dic 2026). Una lunga, due medie, le altre appena accennate: in fila uguali sembrano una frangia */
       const g = [1, 0.2, 0.6, 0.12, 0.8, 0.3][(i * 2 + b.i) % 6];
@@ -464,6 +466,27 @@ void main(){
       disegna(b, b.nato + (fermo.matches ? 4.4 : 0));
       b.a.classList.add("vivo");
     })());
+  /* un tasto in più, anche arrivato dopo */
+  const aggiungi = a => {
+    if (!gl || L.some(b => b.a === a)) return;
+    const tela = D.createElement("canvas");
+    tela.className = "tv";
+    tela.setAttribute("aria-hidden", "true");
+    a.prepend(tela);
+    const b = { a, i: L.length, tela, x2: tela.getContext("2d"), k: Object.keys(TIPI).find(k => a.classList.contains(k)), toc: -9, tx: 0, ty: 0, ox: 0, oy: 0, sx: 0, sy: 0 };
+    L.push(b);
+    occhio.observe(a);
+    a.addEventListener(
+      "pointerdown",
+      e => {
+        const r = a.getBoundingClientRect();
+        b.tx = e.clientX - r.left;
+        b.ty = e.clientY - r.top;
+        b.toc = performance.now() / 1e3;
+      },
+      { passive: true }
+    );
+  };
   const nasci = () => {
     if (gl) return;
     try {
@@ -473,26 +496,8 @@ void main(){
       gl = null;
       return;
     }
-    L = [...D.querySelectorAll(".dropgo,.dropcu,.droptr,.droppk,.dropin")].map((a, i) => {
-      const tela = D.createElement("canvas");
-      tela.className = "tv";
-      tela.setAttribute("aria-hidden", "true");
-      a.prepend(tela);
-      return { a, i, tela, x2: tela.getContext("2d"), k: Object.keys(TIPI).find(k => a.classList.contains(k)), toc: -9, tx: 0, ty: 0, ox: 0, oy: 0, sx: 0, sy: 0 };
-    });
-    L.forEach(b => {
-      occhio.observe(b.a);
-      b.a.addEventListener(
-        "pointerdown",
-        e => {
-          const r = b.a.getBoundingClientRect();
-          b.tx = e.clientX - r.left;
-          b.ty = e.clientY - r.top;
-          b.toc = performance.now() / 1e3;
-        },
-        { passive: true }
-      );
-    });
+    L = [];
+    D.querySelectorAll(".dropgo,.dropcu,.droptr,.droppk,.dropin,.dropar").forEach(aggiungi);
     new ResizeObserver(() => {
       L.forEach(b => b.chi && misura(b));
       avanti();
@@ -581,5 +586,5 @@ void main(){
     f();
   };
   nasci();
-  return { parti, L: () => L, VS, BASE, programma }; // VS e BASE: la stessa vernice la usa liquido.js
+  return { parti, aggiungi, L: () => L, VS, BASE, programma }; // VS e BASE: la stessa vernice la usa liquido.js
 })();
