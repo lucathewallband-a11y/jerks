@@ -134,6 +134,13 @@
   color: #fff;
   box-shadow: var(--smusso), var(--om1);
 }
+/* chi non è entrato: il racconto resta subito in vista */
+.pg:has(> #acc:not([hidden])) .me {
+  padding-top: 56px;
+}
+.pg:has(> #acc:not([hidden])) .who {
+  margin-top: 16px;
+}
 /* il livello: una goccia che si riempie fino al prossimo */
 .dlv {
   display: grid;
@@ -552,6 +559,7 @@
   width: 132px;
   height: 132px;
   overflow: hidden;
+  background: linear-gradient(158deg, #3c4048, #15171a 55%, #292c32);
   border-radius: var(--rg);
 }
 .dv .rl :is(img, .th) {
@@ -646,10 +654,14 @@
   height: 100%;
   border-radius: 0;
 }
-.dni svg {
-  fill: var(--y);
-  width: 44px;
-  height: 44px;
+/* dove non c'è una foto, la goccia lucida */
+.dni:has(> svg) {
+  background:
+    url("sfondi/goccia-piena.webp?v=1") 50% 50%/auto 62% no-repeat,
+    linear-gradient(158deg, #3c4048, #15171a 55%, #292c32);
+}
+.dni > svg {
+  display: none;
 }
 .dns {
   font-size: 44px !important;
