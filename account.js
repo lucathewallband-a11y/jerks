@@ -1381,7 +1381,7 @@ if (!FB) {
             duration: 1100,
             easing: "ease-out"
           });
-        sgT = setTimeout(() => sgM("Arriva dritta a chi fa DRP."), 4500);
+        sgT = setTimeout(() => sgM(""), 4500);
         if (u === FOND) sgLeggi();
       }
     } catch (e) {

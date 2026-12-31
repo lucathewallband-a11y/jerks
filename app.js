@@ -3683,7 +3683,7 @@
         (poi.length ? `<h4>Ci vado</h4><ul class="cnl">${poi.map(riga).join("")}</ul>` : "") +
         (pr.length ? `<h4>C'ero</h4><ul class="cnl">${pv.map(riga).join("")}</ul>` : "") +
         (pr.length > pv.length ? '<button type="button" class="catb" id="ktut">Mostra tutti ›</button>' : "")
-      : '<p class="empty">Segna i concerti dove vai e quelli dove sei stato. I biglietti si perdono, qui no.</p>';
+      : '<p class="empty">Segna i concerti dove vai e quelli dove sei stato.</p>';
     drawKr();
   };
   /* "I vostri concerti" (Luca, 29 dic 2026): quello che ognuno sceglie di mostrare dal Diary, diviso per artista. Fila in Home, pagina #vostri e
@@ -3776,7 +3776,7 @@
     },
     voInvito = () => {
       const f = window.zapOspite !== false;
-      return `<div class="vov"><b>${f ? "Com'è andata, detto da chi c'era." : "Eri sotto palco? Raccontalo per primo."}</b><p>${f ? "Entra e leggi le recensioni dei concerti." : "Due righe e le stelle a performance, organizzazione e location."}</p><a class="btn" href="${f ? "#diary" : "#diary/concerti"}">${f ? "Entra" : "Scrivi la prima"}</a></div>`;
+      return `<div class="vov"><b>${f ? "Com'è andata, detto da chi c'era." : "Eri sotto palco? Raccontalo per primo."}</b>${f ? "" : "<p>Due righe e le stelle a performance, organizzazione e location.</p>"}<a class="btn" href="${f ? "#diary" : "#diary/concerti"}">${f ? "Entra" : "Scrivi la prima"}</a></div>`;
     },
     voHome = () => {
       const L = voArtisti();
@@ -6084,7 +6084,7 @@
     const o = q || V;
     $("albc").dataset.t = o.c[0];
     $("albc").className = "k-" + o.c[2];
-    $("albc").innerHTML = `${albLibro(o.c[2], U.map(p => p.c))}<span class="atx"><strong>Il mio album</strong><small>${q ? `${q.c[1]}, pagina ${q.m[1]}: ${q.m[0] > 1 ? "ne mancano " + q.m[0] : "ne manca una"}.` : V.H.length ? "Ogni carta ha il suo posto." : "È tutto da riempire. Comincia da una carta."}</small><span class="btn">Sfoglia</span></span>`;
+    $("albc").innerHTML = `${albLibro(o.c[2], U.map(p => p.c))}<span class="atx"><strong>Il mio album</strong><small>${q ? `${q.c[1]}, pagina ${q.m[1]}: ${q.m[0] > 1 ? "ne mancano " + q.m[0] : "ne manca una"}.` : ""}</small><span class="btn">Sfoglia</span></span>`;
   };
   /* l'album degli altri: la copertina, e sotto le loro carte */
   const drawAlbP = () => {
@@ -6098,7 +6098,7 @@
     $("palb").hidden = !k;
     if (!k) return;
     $("palb").className = "k-" + k;
-    $("palb").innerHTML = `${albLibro(k, L.slice(0, 3))}<span class="atx"><strong>Il suo album</strong><small>Le carte che ha trovato finora.</small></span>`;
+    $("palb").innerHTML = `${albLibro(k, L.slice(0, 3))}<span class="atx"><strong>Il suo album</strong></span>`;
   };
   $("albc").addEventListener("click", () => gdTab($("albc").dataset.t || "cu"));
   $("alpr").addEventListener("click", () => {
@@ -7472,7 +7472,7 @@
     /* la prima sta in mezzo e le altre si aprono a ventaglio ai due lati: seconda a destra, terza a sinistra... */
     ctL = ctL.reduce((o, x, i) => (i % 2 ? [...o, x] : [x, ...o]), []);
     if (!$("cadr")) {
-      $("cadp").innerHTML = `<div class="rowh"><h2>Collezionale tutte</h2><a class="seeall" href="#gold">L'album ›</a></div><div class="cadq" role="group" aria-label="Tipo di carta">${CTCAT.map(c => `<button type="button" data-q="${c[0]}">${c[1]}</button>`).join("")}</div><div class="cadl" id="cadl"></div><div class="cadw"><div class="cadr" id="cadr"></div></div><div class="cadd" id="cadd" aria-live="polite"></div>`;
+      $("cadp").innerHTML = `<div class="rowh"><h2>Le carte</h2><a class="seeall" href="#gold">L'album ›</a></div><div class="cadq" role="group" aria-label="Tipo di carta">${CTCAT.map(c => `<button type="button" data-q="${c[0]}">${c[1]}</button>`).join("")}</div><div class="cadl" id="cadl"></div><div class="cadw"><div class="cadr" id="cadr"></div></div><div class="cadd" id="cadd" aria-live="polite"></div>`;
       $("cadr").addEventListener("scroll", () => (ctAn = ctAn || requestAnimationFrame(ctMezzo)), { passive: true });
     }
     $("cadp")
@@ -7481,7 +7481,7 @@
     $("cadl").hidden = !leg;
     ctSt = legStato();
     if (leg)
-      $("cadl").innerHTML = { poi: "<b>In arrivo</b>", conto: `<b>Escono a mezzanotte</b><time role="timer">${legManca()}</time>`, fuori: "<b>Sono uscite</b><small>Sette carte, sette segreti. Solo nel 2027.</small>" }[ctSt];
+      $("cadl").innerHTML = { poi: "<b>In arrivo</b>", conto: `<b>Escono a mezzanotte</b><time role="timer">${legManca()}</time>`, fuori: "<b>Sono uscite</b>" }[ctSt];
     const x = $("cadr").scrollLeft;
     $("cadr").innerHTML = ctL
       .map((x, i) => `<button type="button" data-ct="${i}" aria-label="${esc(x.b ? x.a + " e " + x.b : x.a)}: ${x.c ? "ce l'hai" : "ti manca"}">${x.leg ? DRPLEGG.mini(x.a, 2027, false).replace(/sizes="[^"]*"/g, 'sizes="(min-width:431px) 250px, 58vw"') : x.b ? fusH(x.a, x.b, x.f.t) : ctQ === "cu" ? cuH(x.c || { a: x.a, id: x.v[0] }, 0) : oroH(x.c || { ...daV(x.v, ""), k: x.k }, 0)}</button>`)
@@ -7827,7 +7827,7 @@
         ? `<button type="button" class="dn" data-add="1"><span class="dni">${GOC}</span><span class="dnt"><b>Scegli i tuoi artisti</b><span>Quando esce qualcosa di loro lo trovi qui.</span></span></button>`
         : N.length
           ? ""
-          : '<p class="empty">Per ora tutto tranquillo. Il venerdì è giorno di uscite.</p>');
+          : '<p class="empty">Nessuna novità, per ora.</p>');
   };
   const dvSuono = () => {
     const D = dvPezzi().map(byId).filter(Boolean),

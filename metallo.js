@@ -42,6 +42,11 @@
           e.target.classList.toggle("lont", via);
           dispatchEvent(new CustomEvent("drp-lont", { detail: [e.target, via] })); // la vernice (liquido.js) guarda solo le vicine
         }), { rootMargin: "1100px 0px" });
+  /* il punto a goccia di ogni capitolo cade una volta sola, quando lo raggiungi */
+  if (m && !matchMedia("(prefers-reduced-motion:reduce)").matches) {
+    const c = new IntersectionObserver(E => E.forEach(e => e.isIntersecting && (c.unobserve(e.target), e.target.classList.replace("su", "giu"))), { rootMargin: "0px 0px -18% 0px" });
+    m.querySelectorAll(".at").forEach(e => (e.classList.add("su"), c.observe(e)));
+  }
   if (m) {
     const nuove = L => L.forEach(e => e.nodeType === 1 && s.observe(e));
     nuove([...m.children].flatMap(e => (e.id === "rows" ? [...e.children] : [e])));
