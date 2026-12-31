@@ -1,0 +1,206 @@
+/* LA LEGGENDARIA (Luca, 30 dic 2026: "si devono muovere come le dinamiche di Pokémon TCGP", "con tanto di animazione"). Una scena 3D vera: il turbine dell'intro in fondo, l'artista, la vernice che sale, la cornice, il nome, ognuno alla sua profondità. Si inclina e si gira col dito; un tocco e la camera entra nella carta. Tutto disegnato in WebGL, niente librerie. */
+(() => {
+  const VS = `attribute vec2 p;uniform mat4 M;uniform vec3 c;uniform vec2 s;varying vec3 P;varying vec2 u;void main(){u=p;P=vec3(c.xy+p*s,c.z);gl_Position=M*vec4(P,1.);}`;
+  const TESTA = `precision highp float;varying vec3 P;varying vec2 u;uniform vec3 C;uniform float T,ga,al,lu,ph;uniform sampler2D luce;
+float sr(vec2 q){q=abs(q)-vec2(.94,1.443)+.15;return length(max(q,0.))+min(max(q.x,q.y),0.)-.15;}
+float buco(){float t=C.z/(C.z-P.z);vec2 q=mix(C,P,t).xy;return P.z>C.z-.02?0.:mix(1.,smoothstep(.006,-.006,sr(q)),ga);}
+vec3 lin(vec3 c){return pow(c,vec3(2.2));}
+vec3 olio(float x){x=fract(x)*7.;float f=fract(x);f=f*f*(3.-2.*f);vec3 a=vec3(.353,.133,1.),b=vec3(.753,.169,1.),c=vec3(1.,.247,.62),d=vec3(1.,.624,.69),e=vec3(.604,.941,1.),g=vec3(.086,.84,.91),h=vec3(.141,.4,1.);vec3 o=x<1.?mix(a,b,f):x<2.?mix(b,c,f):x<3.?mix(c,d,f):x<4.?mix(d,e,f):x<5.?mix(e,g,f):x<6.?mix(g,h,f):mix(h,a,f);return lin(o);}
+uniform vec3 c1,c2,c3;vec3 mondo(float x){x=fract(x)*4.;float f=fract(x);f=f*f*(3.-2.*f);vec3 o=x<1.?mix(c1,c2,f):x<2.?mix(c2,c3,f):x<3.?mix(c3,c2,f):mix(c2,c1,f);return lin(o);}
+vec2 vis(){return (C.xy-P.xy)/max(C.z-P.z,.25);}
+float env(vec2 g){vec2 q=clamp(g/5.2+.5,0.,1.);float e=texture2D(luce,vec2(q.x,q.y)).r;return e*e*6.;}
+uniform float pla;float plq(){return smoothstep(0.,.5,pla*4.4-distance(P.xy,vec2(0.,1.45)));}
+vec3 lac(vec2 g,float film,float so,float mo){vec2 v=vis();float r=env(g-v*.95);float x=film+.42*g.x-.34*g.y+ph-.22*v.x+.12*v.y;vec3 i=mo>.5?mondo(x):olio(x);float n=1./sqrt(1.+dot(g,g));vec3 o=pow(max(r-so,0.),1.25)*1.2*i+max(r-1.3,0.)*.5+i*(.012+.05*pow(1.-n,3.));
+if(pla>.001){vec2 w=g-v*.95;vec3 m=vec3(env(w*.93+.012),r,env(w*1.07-.012));m=pow(max(m-so*.8,0.)*1.08,vec3(1.1));vec3 q=m*vec3(.90,.93,1.)*1.05+m.g*i*.6+i*.012;q+=vec3(.010,.011,.014);float k=plq(),e=pla*4.4-distance(P.xy,vec2(0.,1.45))-.12;o=mix(o,q,k)+(pla<.999?1.:0.)*exp(-e*e*60.)*vec3(1.3,1.25,1.5);}return o;}
+vec3 fine(vec3 r){r=mix(r,.7+.3*(1.-exp(-(r-.7)/.55)),step(.7,r));r=pow(clamp(r,0.,1.),vec3(.4545));return mix(r,r*(.62+.76*r),step(r,vec3(.5)));}
+`;
+  /* il turbine: si calcola, così scorre davvero e resta nitido anche quando ci entri */
+  const MARE = `uniform float gi,ve,sp,sm;
+float H(vec2 p){vec2 q=p+.10*vec2(sin(p.y*1.7+T*.31)+.5*sin(p.y*3.7-p.x*1.9+1.+T*.23),sin(p.x*2.1-T*.27+2.)+.5*sin(p.x*3.3+p.y*2.7-T*.19));float r=length(q)+.03,a=atan(q.y,q.x),f=2.*a-4.6*log(r/.24)+gi;float k=smoothstep(.12,.85,r),c=sin(f)*.5+.5;return k*(.25*(1.-pow(1.-pow(c,1.5),1.6))+.021*sin(2.*f+1.1+2.*sin(p.x*2.+p.y))+.006*sin(4.*a+5.*log(r)+3.*sin(p.y*3.)-gi*.5));}
+void main(){float w=buco();if(w<.004)discard;vec2 p=P.xy*sm+vec2(ve*.7,ve*.4);float e=.006,h=H(p);vec2 g=vec2(H(p+vec2(e,0.))-h,H(p+vec2(0.,e))-h)/e*-1.;g.y=-g.y*-1.;float r=length(p),A=1.;if(sp>.5){A=smoothstep(.17,.215,h)*smoothstep(3.4,2.2,r);if(A*w<.004)discard;}
+float fi=.13*sin(atan(p.y,p.x)+.6)+.22*log(r/.24+.2)+.5*h+ve*.31+.08*sin(p.x*1.3+p.y*1.7+T*.2);vec3 c=lac(g,fi,.27,1.)*(1.05-.5*smoothstep(1.3,3.6,r))*lu;float al2=al*w*A;gl_FragColor=vec4(fine(c)*al2,al2);}`;
+  /* vernice e cornice: rilievo già pronto nelle immagini */
+  const PELLE = `uniform sampler2D t;uniform float cor,su,ve,sq;vec4 q4(vec2 k){return vec4(texture2D(t,k*vec2(.5,.33333)).r,texture2D(t,k*vec2(.5,.33333)+vec2(.5,0.)).r,texture2D(t,k*vec2(.5,.33333)+vec2(0.,.33333)).r,texture2D(t,k*vec2(.5,.33333)+vec2(.5,.33333)).r);}
+#define B(a,b,v) v*(smoothstep(a-1.3,a+1.3,D)-smoothstep(b-1.3,b+1.3,D))
+float filo(float D){return B(0.,5.,2.4)+B(5.,13.,.75)+B(13.,15.,.3)+B(24.,28.,-1.9)+B(28.,31.,1.1)+B(31.,37.,-1.2)+.08*sin(D*.33);}
+void main(){vec2 n1_=vec2(0.);float D_=0.,fm=0.;vec2 k=vec2(u.x,-u.y)*.5+.5;float w=cor>.5?1.:buco();if(cor<.5){float s=smoothstep(.72,.2,k.y);k.x+=s*.006*sin(k.y*11.+T*1.3);k.y+=su+.004*sin(k.x*9.+T*1.1)*(1.-s);if(k.y<0.)discard;}k=clamp(k,vec2(.002),vec2(.998));vec4 a=q4(k);if(cor<.5&&k.y>.55){vec2 z=vec2(.0021,.0014);a.xy=(q4(k+z).xy+q4(k-z).xy+q4(k+z*vec2(-1.,1.)).xy+q4(k+z*vec2(1.,-1.)).xy+a.xy)*.2;}if(a.a*w<.004)discard;vec2 b=texture2D(t,k*vec2(.5,.33333)+vec2(0.,.66666)).rg,e2=texture2D(t,k*vec2(.5,.33333)+vec2(.5,.66666)).rr;vec2 g=a.xy*2.-1.;g=g*.7/(1.-abs(g)+.004);
+if(cor>.5){vec2 h=P.xy*374.,q=abs(h)-vec2(312.,500.);float D=62.-length(max(q,0.))-min(max(q.x,q.y),0.);vec2 n=q.x>0.&&q.y>0.?normalize(q)*sign(h):q.x>q.y?vec2(sign(h.x),0.):vec2(0.,sign(h.y));
+n1_=n;D_=D;float m=smoothstep(46.,54.,length((P.xy-vec2(0.,1.46))*374.*vec2(1.,.72)));fm=m;a.a=mix(a.a,smoothstep(-1.,1.,D)*smoothstep(37.,35.,D),m);}
+float fi=a.z*2.5-.5+(cor>.5?0.:.05*sin(k.y*7.-T*.6));vec3 c=vec3(0.);if(cor>.5&&fm>.5){for(int i=0;i<5;i++)c+=lac(n1_*filo(D_+(float(i)-2.)*sq*.45)+P.yx*vec2(.05,.03),fi,.17,0.)*.2;}else c=lac(g,fi,cor>.5?.17:.17+.3*e2.x,1.-cor);if(cor<.5)c*=1.-.7*smoothstep(-1.0,-1.17,P.y);if(cor>.5)c+=olio(fi*2.2+ph+.15)*e2.x*(.25+.35*sin(T*1.4)*.4);float al2=al*w*smoothstep(.35,.65,a.a);gl_FragColor=vec4(fine(c*b.x*lu)*al2,al2);}`;
+  const UOMO = `uniform sampler2D f,m;uniform vec4 fr;uniform vec2 pie;uniform float bu,na,rm;void main(){float w=buco();vec2 k=vec2(u.x,-u.y)*.5+.5;float a=texture2D(m,k).a;vec2 v=vis();vec2 d=vec2(.012,.008)*rm;
+float r1=a*(1.-texture2D(m,k+vec2(d.x*(1.+v.x*1.6),-d.y)).a),r2=a*(1.-texture2D(m,k+vec2(-d.x*(1.-v.x*1.6),-d.y)).a);vec3 c=texture2D(f,fr.xy+k*fr.zw).rgb;c=(c-.5)*1.1+.5;float g=dot(c,vec3(.3,.59,.11));c=mix(vec3(g),c,.95);
+vec3 lA=mix(c1,vec3(1.),.12),lB=mix(c3,vec3(1.),.12);float so=smoothstep(.62,.95,k.x),ss2=smoothstep(.38,.05,k.x);c=mix(c,c*(.6+lA*.9),so*.6);c=mix(c,c*(.6+lB*.9),ss2*.55);c*=mix(1.,.0,bu);c+=(lA*r1*.85+lB*r2*.8)*(1.+bu*.5);
+float pi=smoothstep(pie.x,pie.y,P.y);c*=1.-.8*pi;float al2=a*w*al*na*(1.-smoothstep(.55,1.,pi));gl_FragColor=vec4(clamp(c,0.,1.)*al2,al2);}`;
+  const OMBRA = `void main(){float w=buco();float a=al*w*exp(-dot(u,u)*3.2);gl_FragColor=vec4(vec3(.012,0.,.045)*a,a);}`;
+  /* una goccia sospesa: palla di vernice, tonda da ogni lato */
+  const GOCCIA = `uniform float ve,pu;void main(){vec2 q=u*1.35;if(pu>.5){q*=1.12;q.y+=.2;float y=max(q.y,0.)/1.42;q.x/=max(1.-.80*pow(y,1.15),.05);if(q.y>0.)q.y/=1.42;}float r=length(q);float w=buco();float ha=exp(-dot(u,u)*4.5)*.5*lu;float A=smoothstep(1.,.96,r);if((A+ha)*w<.004)discard;float n=sqrt(max(1.-r*r,.02));vec2 g=q/n*.8;vec3 c=lac(g,ve+.3*r,.1,0.)*1.2;c+=olio(ve+ph+.4*q.y+.1)*(.10+.75*smoothstep(-.1,.95,dot(q,vec2(.45,-.75))))*1.1;c*=lu;vec3 h=olio(ve+.1)*ha*(1.-A);float al2=al*w;gl_FragColor=vec4(fine(c)*A*al2+fine(h)*al2*.7,A*al2);}`;
+  const NOME = `uniform sampler2D t,t2;uniform float fo;void main(){float w=buco(),pq=plq();vec2 k=vec2(u.x,-u.y)*.5+.5;vec4 a=mix(texture2D(t,k),texture2D(t2,k),pq);vec2 v=vis();float x=k.x*.62-k.y*.18+v.x*.9+ph*.5+fo;vec3 c=.5+.5*cos(6.283*(x*1.2+vec3(.0,.33,.62)));c=mix(vec3(.80,.70,1.),mix(c,vec3(1.),.62),.8);float s=smoothstep(.13,0.,abs(fract(x*.9)-.5));c+=s*.55;c=mix(c,mix(vec3(.62,.66,.76),vec3(1.),smoothstep(.25,.75,.5+.5*sin(x*9.+k.y*3.)))+s*.3+(c-.8)*.35,pq);float al2=a.r*w*al;float b=a.g*(1.-a.r)*w*al*.85;gl_FragColor=vec4(clamp(c,0.,1.)*mix(1.,.86,a.b)*al2,al2+b);}`;
+  const DIETRO = `uniform sampler2D t;void main(){float w=smoothstep(.006,-.006,sr(P.xy));if(w<.004)discard;vec2 q=vec2(-P.x,-P.y)/vec2(.78,.259);float d=1.-texture2D(t,q*.5+.5).r;float in2=step(max(abs(q.x),abs(q.y)),1.);vec2 e=vec2(1./450.,1./150.);float gx=1.-texture2D(t,q*.5+.5+vec2(e.x,0.)).r-d,gy=1.-texture2D(t,q*.5+.5+vec2(0.,e.y)).r-d;float l=smoothstep(.49,.52,d)*in2;float b=smoothstep(.72,.5,d);vec2 g=vec2(gx,-gy)*-22.*b;float om=smoothstep(.30,.5,d)*in2;vec3 c=lac(g,.55+P.x*.3+d*.5,.05,0.)*1.5+olio(.6+P.x*.35+ph)*.10+.25*l*vec3(.7,.6,1.);gl_FragColor=vec4(fine(c)*l*w,w*max(l,om*.75)*al);}`;
+  const LAMPO = `void main(){float r=length(P.xy);float a=al*(exp(-r*r*1.4)+.55*al);gl_FragColor=vec4(mix(vec3(.75,.6,1.),vec3(1.),clamp(a,0.,1.))*min(a,1.),min(a,1.)*.9);}`;
+  const FONDO = `void main(){float r=length(u*vec2(1.,1.2));float a=exp(-r*r*2.6);gl_FragColor=vec4(vec3(.027,.027,.035)+vec3(.075,.035,.17)*a*lu,1.);}`;
+
+  const per = (a, b) => { const o = new Float32Array(16); for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) for (let k = 0; k < 4; k++) o[j * 4 + i] += a[k * 4 + i] * b[j * 4 + k]; return o; };
+  const ss = (a, b, x) => ((x = Math.min(1, Math.max(0, (x - a) / (b - a)))), x * x * (3 - 2 * x));
+  const mix = (a, b, t) => a + (b - a) * t;
+  const carica = (u, k) => new Promise((o, n) => { const i = new Image(); i.crossOrigin = "anonymous"; i.referrerPolicy = "no-referrer"; i.onload = () => o(i); i.onerror = () => n(Error("immagine " + u)); i.src = u; });
+
+  /* dati: {base, foto, maschera, taglio:[x,y,w] nel quadrato della foto, posto:[cx,cy,mx,my] in unità carta, nome, num} */
+  window.LEGGENDA = async (tela, D) => {
+    const g = ["webgl2", "webgl"].reduce((x, n) => x || tela.getContext(n, { alpha: !!D.trasp, antialias: true, powerPreference: "high-performance", preserveDrawingBuffer: !!D.fermo }), null);
+    const w2 = window.WebGL2RenderingContext && g instanceof WebGL2RenderingContext;
+    if (!g) throw Error("webgl");
+    const pr = f => {
+      const p = g.createProgram();
+      for (const [k, s] of [[g.VERTEX_SHADER, VS], [g.FRAGMENT_SHADER, TESTA + f]]) { const h = g.createShader(k); g.shaderSource(h, s); g.compileShader(h); if (!g.getShaderParameter(h, g.COMPILE_STATUS)) throw Error(g.getShaderInfoLog(h)); g.attachShader(p, h); }
+      g.bindAttribLocation(p, 0, "p"); g.linkProgram(p);
+      const U = {}; for (let i = 0, n = g.getProgramParameter(p, g.ACTIVE_UNIFORMS); i < n; i++) { const a = g.getActiveUniform(p, i); U[a.name] = [g.getUniformLocation(p, a.name), a.type]; }
+      return { p, U };
+    };
+    const Q = { mare: pr(MARE), pelle: pr(PELLE), uomo: pr(UOMO), ombra: pr(OMBRA), goccia: pr(GOCCIA), nome: pr(NOME), dietro: pr(DIETRO), lampo: pr(LAMPO), fondo: pr(FONDO) };
+    const tex = (i, mip) => { const t = g.createTexture(); g.bindTexture(g.TEXTURE_2D, t); g.pixelStorei(g.UNPACK_PREMULTIPLY_ALPHA_WEBGL, 0); g.texImage2D(g.TEXTURE_2D, 0, g.RGBA, g.RGBA, g.UNSIGNED_BYTE, i); for (const [a, b] of [[g.TEXTURE_WRAP_S, g.CLAMP_TO_EDGE], [g.TEXTURE_WRAP_T, g.CLAMP_TO_EDGE], [g.TEXTURE_MIN_FILTER, g.LINEAR], [g.TEXTURE_MAG_FILTER, g.LINEAR]]) g.texParameteri(g.TEXTURE_2D, a, b); if (w2 && mip) { g.generateMipmap(g.TEXTURE_2D); g.texParameteri(g.TEXTURE_2D, g.TEXTURE_MIN_FILTER, g.LINEAR_MIPMAP_LINEAR); } return t; };
+    const [li, co, lu, fo, ma, lo] = await Promise.all([D.base + "liquido.webp", D.base + "cornice.webp", D.base + "luce.webp", D.foto, D.maschera, D.logo].map(carica));
+    await document.fonts.load("850 100px Archivo", D.nome).catch(() => 0);
+    const X = { li: tex(li, 1), co: tex(co, 1), lu: tex(lu), fo: tex(fo, 1), ma: tex(ma), lo: tex(lo) };
+    { /* nome e riga in fondo: rosso = scritta, verde = ombra, blu = parti più quiete */
+      const c = document.createElement("canvas"), W = (c.width = 1200), H = (c.height = 560), x = c.getContext("2d"); x.fillStyle = "#000"; x.fillRect(0, 0, W, H);
+      const scr = (o, dy, riga) => { x.textAlign = "center"; x.textBaseline = "alphabetic"; let z = 300; const N = D.nome.toUpperCase(); x.font = `850 ${z}px Archivo`; try { x.letterSpacing = "-4px"; } catch (e) {} const w = x.measureText(N).width; if (w > 1070) { z *= 1070 / w; x.font = `850 ${z}px Archivo`; } x.fillStyle = o; x.fillText(N, W / 2, 250 + dy);
+        try { x.letterSpacing = "9px"; } catch (e) {} x.font = "800 58px Archivo"; x.fillText(riga, W / 2 + 4, 428 + dy);
+        try { x.letterSpacing = "1px"; } catch (e) {} x.font = "650 48px Archivo"; x.textAlign = "left"; x.fillText(D.num, 96, 428 + dy);
+        for (let i = 0; i < 4; i++) { const X0 = W - 112 - i * 38, Y0 = 408 + dy; x.beginPath(); x.moveTo(X0, Y0 - 24); x.bezierCurveTo(X0 + 5, Y0 - 9, X0 + 16, Y0 - 1, X0 + 16, Y0 + 9); x.arc(X0, Y0 + 9, 16, 0, Math.PI); x.bezierCurveTo(X0 - 16, Y0 - 1, X0 - 5, Y0 - 9, X0, Y0 - 24); x.fill(); } };
+      const fai = riga => { x.globalCompositeOperation = "source-over"; x.fillStyle = "#000"; x.fillRect(0, 0, W, H); x.globalCompositeOperation = "lighter"; x.shadowColor = "#0f0"; x.shadowBlur = 16; x.shadowOffsetY = 6; scr("#0f0", 0, riga); scr("#0f0", 0, riga); x.shadowColor = "transparent"; scr("#f00", 0, riga); return tex(c, 1); };
+      X.no = fai("LEGGENDARIA"); X.np = fai("PLATINUM"); }
+    const b = g.createBuffer(); g.bindBuffer(g.ARRAY_BUFFER, b); g.bufferData(g.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), g.STATIC_DRAW); g.enableVertexAttribArray(0); g.vertexAttribPointer(0, 2, g.FLOAT, false, 0, 0);
+    g.enable(g.BLEND); g.blendFunc(g.ONE, g.ONE_MINUS_SRC_ALPHA);
+    let com = {};
+    const dis = (n, u) => {
+      const q = Q[n]; g.useProgram(q.p); let k = 0; u = { ...com, al: 1, lu: 1, ...u };
+      for (const a in q.U) { const [l, t] = q.U[a], v = u[a]; if (v === undefined) continue; if (t === g.SAMPLER_2D) { g.activeTexture(g.TEXTURE0 + k); g.bindTexture(g.TEXTURE_2D, v); g.uniform1i(l, k++); } else if (t === g.FLOAT) g.uniform1f(l, v); else if (t === g.FLOAT_VEC2) g.uniform2fv(l, v); else if (t === g.FLOAT_VEC3) g.uniform3fv(l, v); else if (t === g.FLOAT_VEC4) g.uniform4fv(l, v); else g.uniformMatrix4fv(l, false, v); }
+      g.drawArrays(g.TRIANGLE_STRIP, 0, 4);
+    };
+    /* le sette gocce, una per segreto, più qualche schizzo vicino alla camera */
+    const G7 = [[-0.76, 1.12, -0.75, 0.085], [0.78, 1.2, -0.5, 0.055], [0.8, 0.72, 0.16, 0.075], [-0.86, 0.35, -0.3, 0.05], [0.62, 1.34, -0.95, 0.04], [-0.6, 1.36, 0.1, 0.034], [0.88, 0.2, -0.6, 0.05]];
+    const SP = [[-0.75, 0.55, 0.75, 0.05], [0.7, -0.35, 0.95, 0.06], [-0.5, -0.5, 1.15, 0.035], [0.9, 0.95, 0.6, 0.04]];
+    /* S = stato: {t, rx, ry, ex, ey, cz, fov, lx, ly, gi, ph, uomo, buio, su, corn, nome, lampo, goc:[...], est} */
+    const disegna = S => {
+      const w = tela.width, h = tela.height, a = w / h; g.viewport(0, 0, w, h);
+      const fy = 1 / Math.tan(S.fov / 2), n = 0.05, f = 30, Pj = new Float32Array([fy / a, 0, 0, 0, 0, fy, 0, 0, 0, 0, (f + n) / (n - f), -1, 0, 0, (2 * f * n) / (n - f), 0]);
+      /* camera che guarda (lx,ly,lz) */
+      const E = [S.ex, S.ey, S.cz], L = [S.lx, S.ly, S.lz]; let z = E.map((v, i) => v - L[i]), m = Math.hypot(...z); z = z.map(v => v / m); let x = [z[2], 0, -z[0]]; m = Math.hypot(...x); x = x.map(v => v / m); const ro = S.ro || 0, y0 = [z[1] * x[2] - z[2] * x[1], z[2] * x[0] - z[0] * x[2], z[0] * x[1] - z[1] * x[0]], cr = Math.cos(ro), sr = Math.sin(ro), x1 = x.map((v, i) => v * cr + y0[i] * sr), y = y0.map((v, i) => v * cr - x[i] * sr); x = x1;
+      const dot = (p, q) => p[0] * q[0] + p[1] * q[1] + p[2] * q[2];
+      const V = new Float32Array([x[0], y[0], z[0], 0, x[1], y[1], z[1], 0, x[2], y[2], z[2], 0, -dot(x, E), -dot(y, E), -dot(z, E), 1]);
+      const cy = Math.cos(S.ry), sy = Math.sin(S.ry), cx = Math.cos(S.rx), sx = Math.sin(S.rx);
+      /* R = Rx * Ry */
+      const R = [cy, sx * sy, -cx * sy, 0, 0, cx, sx, 0, sy, -sx * cy, cx * cy, 0, 0, 0, 0, 1];
+      const PV = per(Pj, V), M = per(PV, new Float32Array(R)), C = [dot([R[0], R[1], R[2]], E), dot([R[4], R[5], R[6]], E), dot([R[8], R[9], R[10]], E)];
+      const I = new Float32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]);
+      com = { pla: S.pla || 0, c1: D.colori[0], c2: D.colori[1], c3: D.colori[2], M, C, T: S.t, ga: S.ga, ph: S.ph, luce: X.lu };
+      S.parte ? (g.clearColor(0, 0, 0, 0), g.clear(g.COLOR_BUFFER_BIT)) : dis("fondo", { M: I, c: [0, 0, 0], s: [1, 1], lu: S.alone });
+      const cor = (s, l) => S.corn > 0.003 && dis("pelle", { t: X.co, cor: 1, sq: Math.max(1.3, (1.5 * 374 * Math.max(0.3, Math.abs(C[2]))) / ((h * fy) / 2) / Math.max(0.35, Math.abs(cy))), su: 0, c: [0, 0.053, 0], s: [1.0695 * s, 1.583], al: S.corn, lu: l || 1 });
+      if (C[2] < 0) { /* il dorso */
+        const C2 = C; com.C = [C2[0], C2[1], -C2[2]]; com.ga = 1;
+        dis("mare", { c: [0, 0, 0], s: [1, 1.5], gi: S.gi, ve: 0.4, sp: 0, sm: 1.25, lu: 0.75 }); dis("dietro", { t: X.lo, c: [0, 0, 0], s: [1, 1.5] }); cor(-1); if (S.lampo > 0.003) dis("lampo", { c: [0, 0, 0], s: [4, 4], al: S.lampo }); return; }
+      const v = S.mondo;
+      S.parte !== "davanti" && dis("mare", { c: [0, 0.15, -1.75], s: [9, 9], gi: S.gi, ve: 0, sp: 0, sm: 0.72, lu: v });
+      const K = [];
+      K.push([-1.15, () => dis("mare", { c: [0, 0.2, -1.15], s: [6, 6], gi: S.gi * 1.35 + 2.1, ve: 1.3, sp: 1, sm: 0.8, lu: v * 1.1 })]);
+      if (S.est > 0.01) K.push([-0.72, () => dis("mare", { c: [0, 0.2, -0.72], s: [6, 6], gi: S.gi * 1.7 + 4, ve: 2.6, sp: 1, sm: 0.72, lu: v * 1.15, al: S.est })]);
+      if (S.uomo > 0.003) {
+        const [px, py, mx, my] = D.posto;
+        K.push([-0.46, () => dis("ombra", { c: [px, py - 0.1, -0.46], s: [mx * 1.5, my * 1.35], al: 0.85 * S.uomo })]);
+        K.push([-0.34, () => dis("uomo", { f: X.fo, m: X.ma, fr: D.taglio, c: [px, py, -0.34], s: [mx, my], pie: [-0.45 + 0.9 * S.su, -1 + 0.9 * S.su], bu: S.buio, rm: 1.2 / mx, na: S.uomo, lu: 1 })]);
+      }
+      if (S.su < 0.98) K.push([0.03, () => dis("pelle", { t: X.li, cor: 0, su: -S.su, c: [0, 0.053, 0.03], s: [1.0695 * 1.0, 1.583], lu: 1 })]);
+      K.push([0.0, () => cor(1)]);
+      G7.forEach((q, i) => { const o = S.goc && S.goc(i), t = S.t, p = o || [q[0] + 0.02 * Math.sin(t * 0.7 + i * 2), q[1] + 0.03 * Math.sin(t * 0.9 + i), q[2], q[3], 1]; if (p[4] > 0.003) K.push([p[2], () => dis("goccia", { c: [p[0], p[1], p[2]], s: [p[3] * 1.35, p[3] * 1.35], ve: i * 0.143 + 0.05, pu: p[5] || 0, al: p[4], lu: p[6] || 1 })]); });
+      if (S.sch > 0.003) SP.forEach((q, i) => K.push([q[2], () => dis("goccia", { ga: 0, c: [q[0], q[1] + 0.05 * Math.sin(S.t + i), q[2]], s: [q[3] * 1.35, q[3] * 1.35], ve: i * 0.23, pu: 0, al: S.sch })]));
+      if (S.gem) K.push([S.gem[2], () => dis("goccia", { c: S.gem, s: [S.gem[3] * 1.35, S.gem[3] * 1.35], ve: 0.1 + S.t * 0.2, pu: 1, al: S.gem[4], lu: 1.5 })]);
+      if (S.nome > 0.003) K.push([0.17, () => dis("nome", { t: X.no, t2: X.np, c: [0, -0.985, 0.17], s: [0.90, 0.42], al: S.nome, fo: S.fo })]);
+      K.sort((a, b) => a[0] - b[0]).forEach(k => k[0] < C[2] - 0.06 && (!S.parte || (S.parte === "dietro") === k[0] < -0.4) && k[1]());
+      if (S.lampo > 0.003) dis("lampo", { M: PV, c: [0, 0.15, 0.3], s: [6, 6], al: S.lampo });
+    };
+    const FOV = 0.62, CZ0 = 5.9;
+    let CZ = CZ0;
+    const base = t => ({ t, rx: 0, ry: 0, ex: 0, ey: 0, cz: CZ, fov: FOV, lx: 0, ly: 0.04, lz: 0, gi: t * 0.35, ph: 0.02 * Math.sin(t * 0.5), uomo: 1, buio: 0, su: 0, corn: 1, nome: 1, lampo: 0, ga: 1, est: 0, sch: 0, mondo: 1, alone: 1, fo: 0 });
+    /* L'ARRIVO: sei dentro al turbine, le sette gocce girano e si fondono, lampo, la camera esce dalla cornice e scopri che era una carta; un giro su sé stessa e si ferma */
+    const ARRIVO = 7.2;
+    const arrivo = (q, S) => {
+      const fuori = ss(3.0, 4.9, q), gi = ss(4.15, 6.3, q);
+      S.gi = S.t * 0.35 + 9 * Math.pow(Math.min(q, 3.1) / 3.1, 2.2) + 2.2 * ss(3, 5.5, q); S.mondo = 0.10 + 0.25 * ss(0.2, 2.6, q) + 0.65 * ss(2.7, 3.1, q); S.alone = fuori;
+      S.cz = mix(1.75, CZ, fuori * fuori * (3 - 2 * fuori) * 0.35 + fuori * 0.65); S.fov = mix(1.15, FOV, fuori); S.ro = mix(-0.5, 0, ss(0, 3.4, q)); S.lz = mix(-0.6, 0, fuori); S.ly = mix(0.15, 0.04, fuori); S.ey = mix(0.15, 0, fuori); S.est = 1 - fuori;
+      const e = 1 - Math.pow(1 - gi, 2.6); S.ry = Math.PI * 2 * e * (q > 4.15 ? 1 : 0); S.rx = 0.16 * Math.sin(Math.PI * gi);
+      S.ga = ss(3.0, 3.3, q); S.uomo = ss(2.85, 2.95, q); S.buio = 1 - ss(5.0, 6.0, q); S.su = 1 - ss(2.85, 3.9, q); S.corn = ss(2.9, 3.2, q); S.nome = ss(5.5, 6.1, q); S.fo = -1.1 * (1 - ss(5.5, 7.1, q)); S.sch = 0.9 * (1 - fuori);
+      S.lampo = 1.25 * Math.max(0, ss(2.62, 2.86, q) - ss(2.88, 3.7, q)) + 0.35 * Math.max(0, ss(5.7, 5.85, q) - ss(5.85, 6.5, q));
+      S.goc = i => { if (q > 2.95) { const k = ss(3.0, 4.4, q), a = G7[i]; return [a[0] * k, 0.15 + (a[1] - 0.15) * k, mix(-0.55, a[2], k), a[3], k]; } const n = ss(0.1 + i * 0.16, 0.75 + i * 0.16, q), k = Math.pow(ss(0.9, 2.75, q), 1.3), r = mix(mix(2.2, 0.95, n), 0.02, k), an = i * 0.8976 + q * 1.1 + 7.5 * k; return [r * Math.cos(an) * 0.72, 0.15 + r * Math.sin(an) * 0.95, mix(-0.2, -0.5, k), 0.085 * (1 - 0.3 * k), n, 0, 1.2 + k]; };
+      const gm = ss(2.2, 2.8, q) * (1 - ss(2.86, 3.0, q)); if (gm > 0.003) S.gem = [0, 0.15, -0.4, 0.12 + 0.5 * ss(2.2, 2.85, q), gm];
+    };
+    /* ENTRARE: la camera passa la cornice, gira attorno all'artista in mezzo al turbine e torna fuori */
+    const DENTRO = 7;
+    const dentro = (q, S) => {
+      const k = ss(0, 1.7, q) * (1 - ss(5.3, 6.9, q)), o = ss(1.0, 5.8, q), a = Math.sin((o - 0.5) * Math.PI) * ss(0.6, 1.8, q) * (1 - ss(5.0, 6.6, q));
+      S.cz = mix(CZ, 1.32, k); S.fov = mix(FOV, 1.12, k); S.ex = a * 0.95; S.ey = mix(0, 0.12 + 0.22 * Math.cos(o * 6.28), k); S.lx = a * 0.10; S.ly = mix(0.04, 0.24, k); S.lz = mix(0, -0.45, k); S.ro = -a * 0.13; S.rx *= 1 - k; S.ry *= 1 - k;
+      S.gi += 9 * ss(0.4, 6.2, q); S.ph += 0.5 * ss(0.5, 6, q); S.est = k; S.sch = ss(0.3, 1.2, q) * (1 - ss(5.6, 6.6, q)); S.nome = 1 - ss(0.15, 0.8, q) * (1 - ss(6.0, 6.7, q)); S.mondo = 1 + 0.35 * k; S.fo = 0.8 * ss(6, 7, q);
+      S.goc = i => { const g0 = G7[i], an = i * 0.8976 + q * 0.9, r = 0.85 + 0.25 * Math.sin(i * 2.4); return [mix(g0[0], r * Math.cos(an), k), mix(g0[1], 0.2 + r * Math.sin(an) * 0.85, k), mix(g0[2], -0.35 + 0.75 * Math.sin(an + i), k), g0[3] * mix(1, 0.9, k), 1]; };
+    };
+    /* PLATINUM: la vernice cambia materia, dalla goccia in giù, mentre la carta fa un giro */
+    const PLATINO = 6;
+    const platino = (q, S) => {
+      const a = ss(0, 1.3, q), e = 1 - Math.pow(1 - ss(1.5, 4.6, q), 2.2);
+      S.goc = i => { const g0 = G7[i], k = Math.pow(ss(0.1 + i * 0.09, 1.5 + i * 0.04, q), 1.4), t = ss(3.4, 5.2, q), n = k * (1 - t), an = i * 0.8976 + q * 2.4, r = 0.55 * (1 - ss(0.9, 1.6, q)); return [mix(g0[0], r * Math.cos(an), n), mix(g0[1], 1.45 + r * Math.sin(an) * 0.6, n), mix(g0[2], 0.35, n), g0[3], q > 1.62 && q < 3.4 ? 0 : 1]; };
+      S.rx = -0.14 * a * (1 - ss(1.3, 2.6, q)) + 0.1 * Math.sin(Math.PI * ss(1.5, 4.6, q)); S.ry = Math.PI * 2 * e; S.cz = CZ - 0.5 * a * (1 - ss(3.6, 5.2, q)); S.pla = ss(1.5, 3.9, q) * 0.999 + (q > 3.95 ? 0.001 : 0);
+      S.lampo = 0.5 * Math.max(0, ss(1.45, 1.62, q) - ss(1.62, 2.4, q)) + 0.3 * Math.max(0, ss(4.0, 4.2, q) - ss(4.2, 5.0, q)); S.gi += 5 * e; S.fo = -1.1 * (1 - ss(4.2, 5.8, q)); S.mondo = 1 + 0.4 * Math.sin(Math.PI * ss(1.5, 4.6, q));
+    };
+    return { disegna, base, arrivo, dentro, platino, lontano: v => (CZ = v), ARRIVO, DENTRO, PLATINO, g };
+  };
+})();
+/* DRPLEGG: quello che vede l'app. D7 = i dati delle sette carte; le tre immagini di ognuna (dietro, sagoma, davanti) stanno in oro/leg/, la foto resta su YouTube come per tutte le altre carte */
+(() => {
+  const P = window.DRPLEGP, D7 = P.D7, CASA = "oro/leg/", rid = matchMedia("(prefers-reduced-motion: reduce)");
+  const crea = (t, c) => { const e = document.createElement(t); if (c) e.className = c; return e; };
+  let ap = null;
+  /* o = {platino, arrivo, trasforma, r rettangolo di partenza, prove} */
+  const apri = (a, o) => new Promise(fine => {
+    if (ap) ap();
+    const d = D7[a]; if (!d) return fine();
+    const prima = document.activeElement, B = crea("div"), tela = crea("canvas"), ch = crea("button", "lgch");
+    B.id = "leg"; B.setAttribute("role", "dialog"); B.setAttribute("aria-modal", "true"); B.setAttribute("aria-label", "Carta Leggendaria: " + a);
+    ch.type = "button"; ch.textContent = "Chiudi"; B.append(tela, ch);
+    if (o.r) { const x = o.r.left + o.r.width / 2, y = o.r.top + o.r.height / 2; B.style.setProperty("--lx", x + "px"); B.style.setProperty("--ly", y + "px"); B.classList.add("lgda"); }
+    document.body.append(B); document.documentElement.classList.add("lgsu"); ch.focus({ preventScroll: true });
+    let M = null, vivo = true, raf = 0, fase = "", t0 = 0, q = 0, ul = 0, t = 0, pla = o.platino ? 1 : 0, nit = Math.min(devicePixelRatio || 1, 2), lento = 0, conta = 0;
+    /* il dito: dove vuole andare la carta (tx,ty), dov'è (rx,ry), velocità */
+    let rx = 0, ry = 0, vx = 0, vy = 0, tx = 0, ty = 0, giri = 0, giu = null, fermo = 0;
+    const via = () => { if (!vivo) return; vivo = false; ap = null; cancelAnimationFrame(raf); removeEventListener("resize", mis); document.removeEventListener("keydown", tasto, true); document.removeEventListener("visibilitychange", vis); B.classList.add("lgvia"); document.documentElement.classList.remove("lgsu");
+      setTimeout(() => { B.remove(); const x = M && M.g.getExtension("WEBGL_lose_context"); x && x.loseContext(); }, 260); prima && prima.focus && prima.focus({ preventScroll: true }); fine(); };
+    ap = via;
+    const mis = () => { const w = B.clientWidth, h = B.clientHeight; tela.width = Math.round(w * nit); tela.height = Math.round(h * nit); const a = w / h; /* la carta intera sempre dentro, col posto per il tasto */ if (M) M.lontano(Math.max(5.6, 3.95 / Math.min(a, 1))); };
+    const tasto = e => { if (e.key === "Escape") { e.stopPropagation(); e.preventDefault(); via(); } else if (e.key === "Tab") { const L = [...B.querySelectorAll("button")], i = L.indexOf(document.activeElement); e.preventDefault(); L[(i + (e.shiftKey ? L.length - 1 : 1)) % L.length].focus(); } else if (e.target.tagName !== "BUTTON" || e.target === ch) { if (e.key === "ArrowLeft") giri--; else if (e.key === "ArrowRight") giri++; else return; e.preventDefault(); } };
+    const parte = f => { if (rid.matches) { if (f === "platino") pla = 1; fase = ""; return; } fase = f; q = 0; };
+    const vis = () => { ul = 0; if (!document.hidden && vivo && M) { cancelAnimationFrame(raf); raf = requestAnimationFrame(giro); } };
+    const DUR = { arrivo: 7.2, dentro: 7, platino: 6 };
+    const giro = n => {
+      if (!vivo) return; if (document.hidden) return; raf = requestAnimationFrame(giro);
+      const dt = ul ? Math.min(0.05, (n - ul) / 1000) : 0.016;
+      /* se il telefono fatica si abbassa la nitidezza, mai la fluidità */
+      if (ul) { lento += n - ul; if (++conta === 24) { if (lento / 24 > 21 && nit > 0.8) { nit = Math.max(0.8, nit * 0.82); mis(); } lento = conta = 0; } }
+      ul = n; t += dt; if (fase) q += dt;
+      if (!giu) { const f = 0.5 * Math.sin(t * 0.9), g = 0.5 * Math.cos(t * 0.7), k = Math.min(1, (t - fermo) / 1.5); tx = 0.16 * f * k * (rid.matches ? 0 : 1); ty = 0.09 * g * k * (rid.matches ? 0 : 1); }
+      const my = giri * Math.PI + tx; vx += ((my - ry) * 90 - vx * 13) * dt; vy += ((ty - rx) * 90 - vy * 13) * dt; ry += vx * dt; rx += vy * dt;
+      const S = M.base(t); S.pla = pla; S.rx = rx; S.ry = Math.atan2(Math.sin(ry), Math.cos(ry));
+      if (fase) { const f = fase; if (q >= DUR[f]) { fase = ""; if (f === "platino") pla = S.pla = 1; if (f === "arrivo" && o.trasforma) setTimeout(() => vivo && !fase && parte("platino"), 900); if (f === "arrivo") fermo = t; } else { const kx = S.rx, ky = S.ry; M[f](q, S); if (f !== "dentro") { S.rx += kx * 0.5; S.ry += ky * 0.5; } } }
+      M.disegna(S); B.classList.toggle("lgfa", !!fase);
+    };
+    tela.addEventListener("pointerdown", e => { if (giu) return; giu = { id: e.pointerId, x: e.clientX, y: e.clientY, g: giri, t: performance.now(), m: 0, lx: e.clientX, lt: performance.now(), v: 0 }; try { tela.setPointerCapture(e.pointerId); } catch (_) {} });
+    tela.addEventListener("pointermove", e => { if (!giu || e.pointerId !== giu.id) return; const w = Math.min(innerWidth, 560), dx = e.clientX - giu.x, dy = e.clientY - giu.y, n = performance.now(); giu.m = Math.max(giu.m, Math.hypot(dx, dy)); giu.v = giu.v * 0.6 + 0.4 * ((e.clientX - giu.lx) / Math.max(1, n - giu.lt)); giu.lx = e.clientX; giu.lt = n; if (!fase) { tx = (dx / w) * 2.7; ty = Math.max(-0.6, Math.min(0.6, (dy / w) * 1.5)); } });
+    const su = e => { if (!giu || e.pointerId !== giu.id) return; const g = giu; giu = null; fermo = t;
+      if (e.type === "pointerup" && g.m < 9 && performance.now() - g.t < 450) { if (fase === "dentro") { q = Math.max(q, 5.3); } else if (fase) { q = DUR[fase]; } else if (giri % 2) giri++; else parte("dentro"); return; }
+      if (!fase) { const k = Math.round(tx / Math.PI + g.v * 0.32); giri += Math.max(-2, Math.min(2, k)); } tx = ty = 0; };
+    tela.addEventListener("pointerup", su); tela.addEventListener("pointercancel", su);
+    ch.addEventListener("click", via); document.addEventListener("keydown", tasto, true); document.addEventListener("visibilitychange", vis); addEventListener("resize", mis);
+    if (o.prove) { const L = crea("div", "lgpr"); [["Arrivo", () => { pla = 0; parte("arrivo"); }], ["Normale", () => { fase = ""; pla = 0; }], ["Diventa Platinum", () => { pla = 0; parte("platino"); }]].forEach(([n, f]) => { const b = crea("button"); b.type = "button"; b.textContent = n; b.addEventListener("click", f); L.append(b); }); B.append(L); }
+    /* senza scheda grafica, o se la foto non arriva, resta la carta ferma, grande */
+    const ferma = () => { if (!vivo) return; tela.remove(); const f = crea("div", "lgfe"); f.innerHTML = P.mini(a, o.platino); B.prepend(f); };
+    tela.addEventListener("webglcontextlost", e => { e.preventDefault(); if (vivo) { cancelAnimationFrame(raf); M = null; ferma(); } });
+    window.LEGGENDA(tela, { ...d, base: CASA, foto: P.foto(d), maschera: CASA + d.f + "-sagoma.webp", logo: "goccia/forma-logo.png" }).then(m => { if (!vivo) return; M = m; mis(); B.classList.add("lgok"); if (o.arrivo && !rid.matches) { pla = 0; parte("arrivo"); } else if (o.trasforma) { pla = 0; parte("platino"); } if (rid.matches && o.trasforma) pla = 1; vis(); }, ferma);
+  });
+  window.DRPLEGV = { apri };
+})();

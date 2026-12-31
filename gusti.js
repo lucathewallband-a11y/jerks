@@ -46,8 +46,22 @@
     decisioneSorprese: 0.5,
     ognunQuanti: 4, // una sorpresa ogni quattro video
     giaVisto: 0.3,
+    risposta: { genere: 0.6, umore: 0.4 }, // le cinque domande a chi entra: una spinta leggera, poi conta quello che guardi
     riferimento: 1.8 // gli artisti di riferimento di DRP
   };
+
+  /**
+   * Le domande a chi entra la prima volta (benvenuto.js). Tra i gusti c'è solo il numero della risposta ("q:0": 2): qui c'è cosa vuol dire.
+   * g generi, u umori (le lettere di UMART in goccia.js), ogni = una sorpresa ogni quanti video, piuSorprese = una ogni tanti di meno.
+   */
+  const RISPOSTE = [
+    [{ u: "RN" }, { g: ["Rap"], u: "C" }, { g: ["Cantautori"], u: "TA" }, { g: ["Indie"], piuSorprese: 1 }], // le 3 di notte
+    [{ g: ["Dance"], u: "F" }, { g: ["Rap"], u: "C" }, { g: ["Pop"], u: "S" }, { g: ["Rock", "Pop-Punk"], u: "P" }], // la festa moscia
+    [{ u: "R" }, { u: "P" }, { g: ["Rap"], u: "N" }, { u: "F" }], // che forma ha
+    [{ g: ["Rap", "Indietano"], u: "C" }, { g: ["Pop"], u: "AT" }, { g: ["Rock", "Pop-Punk"], u: "P" }, { u: "FS" }], // la frase sul muro
+    [{ ogni: 6 }, { ogni: 4 }, { ogni: 2 }] // quante volte di fila
+  ];
+  const risposteDi = gusti => RISPOSTE.map((R, i) => R[(gusti || {})["q:" + i]]).filter(Boolean);
 
   const stringi = (x, min, max) => Math.max(min, Math.min(max, x));
 
@@ -125,7 +139,9 @@
     };
     if (genereDi(video)) sposta(nuovi.generi, genereDi(video), PESI.ritmo.genere);
     artistiDi(video).forEach(a => sposta(nuovi.artisti, a, PESI.ritmo.artista));
-    return scrivi(nuovi);
+    /* le risposte d'ingresso restano com'erano */
+    const risposte = Object.entries(gusti || {}).filter(([k]) => k.startsWith("q:"));
+    return { ...scrivi(nuovi), ...Object.fromEntries(risposte) };
   };
 
   /** Chi canta con chi: artista -> insieme degli artisti con cui ha un pezzo. */
@@ -177,7 +193,16 @@
       totale = conUmore.reduce((somma, [, x]) => somma + x, 0);
     conUmore.forEach(([a, x]) => [...umoriDi(a)].forEach(u => umori.set(u, (umori.get(u) || 0) + x / totale)));
 
-    return { artisti, generi, vicini, umori, umoriDi };
+    let ognunQuanti = PESI.ognunQuanti,
+      meno = 0;
+    risposteDi(gusti).forEach(r => {
+      (r.g || []).forEach(g => aggiungi(generi, g, PESI.risposta.genere));
+      [...(r.u || "")].forEach(u => umori.set(u, Math.min(1, (umori.get(u) || 0) + PESI.risposta.umore)));
+      if (r.ogni) ognunQuanti = r.ogni;
+      meno += r.piuSorprese || 0;
+    });
+
+    return { artisti, generi, vicini, umori, umoriDi, ognunQuanti: Math.max(2, ognunQuanti - meno) };
   };
 
   /** Quanto un video somiglia a chi guarda. Zero = non sappiamo niente. */
@@ -255,13 +280,13 @@
 
     if (apertura) prendi(tuoi.filter(s => s.riferimento && !s.giaVisto)) || prendi(tuoi.filter(s => s.riferimento));
     while (fila.length < posti.length) {
-      const toccaASorpresa = (passati.length + fila.length + 1) % PESI.ognunQuanti === 0;
+      const toccaASorpresa = (passati.length + fila.length + 1) % chi.ognunQuanti === 0;
       if (!(toccaASorpresa && prendi(sorprese))) prendi(tuoi);
     }
     return fila;
   };
 
-  const DrpGusti = { PESI, nomi, voto, impara, ritratto, punti, ordina };
+  const DrpGusti = { PESI, RISPOSTE, nomi, voto, impara, ritratto, punti, ordina };
   if (typeof module === "object") module.exports = DrpGusti;
   else window.DrpGusti = DrpGusti;
 })();

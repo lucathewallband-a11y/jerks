@@ -634,6 +634,60 @@
   width: 100%;
   height: 100%;
 }
+/* la tempesta di copertine in DROP PUNK */
+#dpkeep .fo {
+  position: absolute;
+  aspect-ratio: 16/9;
+  object-fit: cover;
+  border: 5px solid #fff;
+  box-shadow: 0 10px 26px rgba(40, 20, 0, 0.45);
+  transform: translate(-50%, calc(-50% + var(--giu, 0px))) rotate(var(--g));
+  animation: dpfo 0.2s cubic-bezier(0.2, 0.9, 0.3, 1.25) both;
+}
+@keyframes dpfo {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -50%) rotate(calc(var(--g) * -1.6)) scale(2.3);
+  }
+  30% {
+    opacity: 1;
+  }
+}
+#dpkeep .lei {
+  position: absolute;
+  left: 50%;
+  bottom: -1vh;
+  width: min(74vw, 56vh);
+  transform: translate(-50%, var(--giu, 0px));
+  animation: dplei 0.5s 1.55s cubic-bezier(0.2, 1.4, 0.4, 1) backwards;
+  filter: drop-shadow(0 14px 26px rgba(40, 20, 0, 0.55));
+}
+@keyframes dplei {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, 100%) rotate(-24deg);
+  }
+}
+#dpkeep .no {
+  animation: dplei 0.35s 0.5s cubic-bezier(0.2, 1.4, 0.4, 1) backwards;
+}
+#dpkeep .no .dpv {
+  transform-origin: 50% 88%;
+  animation: dpno 0.85s 0.85s ease-in-out both;
+}
+@keyframes dpno {
+  15%,
+  55% {
+    transform: translateX(-7%) rotate(-7deg);
+  }
+  35%,
+  78% {
+    transform: translateX(7%) rotate(7deg);
+  }
+}
+#dpkeep.piano :is(.fo, .lei, .dpv) {
+  animation: none;
+}
 #dpkeep b {
   position: relative;
   margin-bottom: 8vh;

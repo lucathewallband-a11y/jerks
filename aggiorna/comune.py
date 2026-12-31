@@ -93,6 +93,20 @@ def catalogo():
             C[k].append(v)
         if resto:
             C["altro"][n] = resto
+    # I pezzi usciti da DRP (Luca, 31 dic 2026: "l'unica cosa che non scade mai è la tua collezione di carte"): il conto delle carte deve
+    # riconoscerli per sempre, sennò chi ci ha vinto una carta la perde. Quelli che spariscono da contenuti.json restano qui da soli.
+    C["usciti"] = usciti = {}
+    try:
+        P = leggi("catalogo.json")
+    except (OSError, ValueError):
+        P = {}
+    ora = set(C["id"])
+    for i, r in (P.get("usciti") or {}).items():
+        if i not in ora:
+            usciti[i] = r
+    for n, i in enumerate(P.get("id") or []):
+        if i not in ora and i not in usciti:
+            usciti[i] = [P["titolo"][n], P["artista"][n], P["sezioni"][P["sezione"][n]], P["generi"][P["genere"][n]], P["quando"][n][:10]]
     return "{\n" + ",\n".join(json.dumps(k) + ":" + json.dumps(v, ensure_ascii=False, separators=(",", ":")) for k, v in C.items()) + "\n}\n"
 
 

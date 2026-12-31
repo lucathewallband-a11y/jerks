@@ -157,10 +157,9 @@ void main(){
       gl.texParameteri(gl.TEXTURE_2D, k, v);
     return t;
   };
-  try {
-    sup = D.createElement("canvas");
+  const prepara = () => {
     gl = sup.getContext("webgl2", { alpha: true, antialias: false, premultipliedAlpha: true });
-    if (!gl) return;
+    if (!gl) return false;
     gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
     gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
     gl.enableVertexAttribArray(0);
@@ -169,6 +168,11 @@ void main(){
     [pC, uC] = programma(CARTA, ["T", "H", "q", "C", "X", "M", "Z", "G", "K", "J", "S", "N", "NN"]);
     [pB, uB] = programma(CONT, ["T", "H", "q", "C", "X", "M", "Z", "J", "S"]);
     nulla = tramaF(new Float32Array([50]), 1, 1);
+    return true;
+  };
+  try {
+    sup = D.createElement("canvas");
+    if (!prepara()) return;
   } catch (e) {
     console.warn("liquido", e);
     return;
@@ -201,7 +205,7 @@ void main(){
   /* ---------- il fondo ---------- */
   const fl = D.createElement("canvas"),
     fx = fl.getContext("2d"),
-    mtl = D.getElementById("mtl"),
+    lastre = () => D.getElementById("mtl"), // le crea metallo.js, che su Safari può arrivare dopo
     ACC = [0.42, 0.48, 0.6];
   fl.id = "fl";
   fl.setAttribute("aria-hidden", "true");
@@ -211,19 +215,23 @@ void main(){
   /* pagina: colore. Le altre restano acciaio */
   const PAG = { dpp: "#1fd476", cop: "#6f8fd0", vop: "#1fd476", ctp: "#e0327c", rgp: "#c98324", cup: "#e0a020", srp: "#1fd476" };
   const casa = () => {
+    if (!gl) return;
     const p = [...D.querySelectorAll(".mvp.on")].pop() || null;
     if (p === pagina && fl.isConnected) return;
+    const dove = p || lastre();
+    if (!dove) return;
     pagina = p;
-    p ? p.prepend(fl) : mtl.prepend(fl);
+    dove.prepend(fl);
     col = scelto().slice();
     pg = 0;
   };
   const scelto = () => {
     if (pagina) return hex(PAG[pagina.id]) || ACC;
-    const i = mtl.querySelector("i.si");
+    const i = D.querySelector("#mtl i.si");
     return (i && hex(i.style.getPropertyValue("--m"))) || ACC;
   };
   const fondo = t => {
+    if (!fl.isConnected) casa();
     if (++pg % 2 === 0 && pg > 2) return; // quindici volte al secondo: è lento e grande
     const w = innerWidth,
       h = innerHeight,
@@ -458,7 +466,7 @@ void main(){
   let gira = 0,
     prima = 0,
     lenti = 0;
-  const zitto = () => !gl || D.hidden || D.body.classList.contains("zapping") || D.querySelector("#modal.on,#modal.open,dialog#modal[open]") || D.querySelector(".tonda,#in");
+  const zitto = () => !gl || D.hidden || D.body.classList.contains("zapping") || D.querySelector("#modal.on,#modal.open,dialog#modal[open]") || D.querySelector(".tonda,#in,#leg");
   /* cambiare misura svuota la tela: si ridisegna subito, sennò lampeggia */
   const rifai = () => L.forEach(b => b.pronto && (b.pronto = misura(b)) && b.si && disegna(b, performance.now() / 1e3));
   const giro = ora => {
@@ -473,7 +481,7 @@ void main(){
         lenti = 0;
         nitido *= 0.8;
         rifai();
-      }
+      } else if (lenti > 45 && dt > 90 && ora > 15e3) return quieto();
     } else if (lenti) lenti--;
     prima = ora;
     const vel = Math.max(-60, Math.min(60, scrollY - sy));
@@ -484,9 +492,25 @@ void main(){
     fondo(t);
     L.forEach(b => b.si && b.pronto && (b.tipo < 4 || (b.i + pg) % 2) && disegna(b, t)); // i contorni a turno, sono tanti
   };
+  /* nitidezza già al minimo e ancora meno di undici fotogrammi al secondo: su quel telefono la vernice resta, ma ferma, così l'app scorre */
+  let stanco = false;
+  const quieto = () => {
+    stanco = true;
+    cancelAnimationFrame(gira);
+    gira = 0;
+    let f = 0;
+    addEventListener("scroll", () => (clearTimeout(f), (f = setTimeout(avanti, 200))), { passive: true });
+    avanti();
+  };
   const avanti = () => {
     if (!gl) return;
-    if (fermo.matches) {
+    if (stanco) {
+      /* le carte si disegnano da sole quando arrivano in vista; il fondo quando ti fermi */
+      if (zitto()) return;
+      pg = 0;
+      col = scelto().slice();
+      fondo(3);
+    } else if (fermo.matches) {
       pg = 0;
       col = scelto().slice();
       fondo(3);
@@ -497,7 +521,7 @@ void main(){
     E => {
       E.forEach(e => {
         const b = L.get(e.target);
-        if (!b) return;
+        if (!b || !gl) return;
         b.si = e.isIntersecting;
         if (!b.si && b.tipo === 4 && b.pronto) {
           // fuori schermo lascia la memoria: le copertine sono centinaia
@@ -542,8 +566,8 @@ void main(){
     ROSA = [1, 0.27, 0.58],
     CROMO = [0.72, 0.75, 0.8],
     TINTE = [
-      ["#ctk,#pkz,#nov-punk,#b-punk,#apk,#su-punk,.k-punk,#ctp", ROSA],
-      ["#nov-lava,#b-lava,#lvz,#su-lava,#cop", [0.1, 0.62, 0.97]],
+      ["#ctk,#pkz,#nov-punk,#apk,#su-punk,.k-punk,#ctp", ROSA],
+      ["#nov-lava,#lvz,#su-lava,#cop", [0.1, 0.62, 0.97]],
       ["#feat,#merch,#sette,#u25,#sug,#pro", V],
       ["#cup", [1, 0.72, 0.05]]
     ],
@@ -579,6 +603,7 @@ void main(){
     });
   };
   const cerca = () => {
+    if (!gl) return;
     L.forEach((b, a) => {
       if (a.isConnected && b.tela.isConnected) return;
       occhio.unobserve(a);
@@ -607,11 +632,34 @@ void main(){
     rifai();
     avanti();
   });
-  sup.addEventListener("webglcontextlost", () => {
+  /* il telefono si riprende la scheda grafica (capita tornando da un'altra app): si torna a metallo.css, senza lasciare niente a metà. Se poi la ridà si ricomincia da capo */
+  sup.addEventListener("webglcontextlost", e => {
+    e.preventDefault();
     gl = null;
+    cancelAnimationFrame(gira);
+    gira = 0;
     H.classList.remove("liquido");
     fl.remove();
-    L.forEach(b => (b.tela.remove(), b.a.classList.remove("lqs", "lqn"), b.p.classList.remove("lqs")));
+    occhio.disconnect();
+    L.forEach(b => {
+      b.tela.remove();
+      if (b.perno) b.perno.remove();
+      [b.a, b.p].forEach(x => x.classList.remove("lqs", "lqn", "lq3", "lqv"));
+    });
+    D.querySelectorAll(".lqp").forEach(x => x.classList.remove("lqp"));
+    L.clear();
+  });
+  sup.addEventListener("webglcontextrestored", () => {
+    try {
+      if (!prepara()) return;
+    } catch (e) {
+      gl = null;
+      return console.warn("liquido", e);
+    }
+    H.classList.add("liquido");
+    casa();
+    cerca();
+    avanti();
   });
   D.addEventListener("visibilitychange", avanti);
   if (fermo.matches) addEventListener("scroll", avanti, { passive: true });
@@ -620,5 +668,5 @@ void main(){
     cerca();
     avanti();
   });
-  window.DRPQ = { L: () => L, nitido: v => (v && ((nitido = v), rifai()), nitido) };
+  window.DRPQ = { quieto, L: () => L, nitido: v => (v && ((nitido = v), rifai()), nitido) };
 })();

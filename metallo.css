@@ -110,7 +110,7 @@
   @media (prefers-reduced-motion: no-preference) {
     .metallo :is(.rowh h2, .rowh h3, .mo h2, .t10 h2, .udg > h2) {
       background-size: 100% 190%;
-      animation: mtr linear both;
+      animation: mtr steps(18) both; /* a scatti di un pixel e mezzo, che non si vedono: continuo, il telefono ridipingeva i titoli a ogni fotogramma */
       animation-timeline: view();
     }
     @keyframes mtr {

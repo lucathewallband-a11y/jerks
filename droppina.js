@@ -466,8 +466,12 @@
   let giri = [],
     ultimoKeep = -RIPOSO,
     keepE = null;
+  /* un segreto è appena successo: chi raccoglie i segreti trovati ascolta questo evento */
+  const nuovo = nome => !!window.DRPUOVA && !window.DRPUOVA.ha(nome);
+  const uovo = nome => dispatchEvent(new CustomEvent("drp-uovo", { detail: nome }));
   /* muta = solo la macchia, senza scritta e senza lei, e sotto si passa alla clip dopo */
-  const keep = muta => {
+  /* foto = la tempesta: le copertine si appiccicano sul giallo una sopra l'altra, e lei in mezzo che gode */
+  const keep = (muta, foto, no) => {
     const o = document.createElement("div"),
       c = document.createElement("canvas"),
       g = c.getContext("2d"),
@@ -477,13 +481,30 @@
       R = Math.hypot(W, H),
       piano = fermo.matches,
       T0 = performance.now(),
-      TIENI = muta ? 1.1 : 2,
+      TIENI = foto ? 2.7 : no ? 1.9 : muta ? 1.1 : 2,
       poi = muta ? C.dove() + 1 : undefined;
     let raf = 0;
     keepE = o;
     o.id = "dpkeep";
     muta ? o.setAttribute("aria-hidden", "true") : o.setAttribute("role", "status");
     /* lei nell'angolo che ti guarda male (Luca, 30 dic 2026): solo qui gli occhi sono storti, una palpebra più giù dell'altra. Buffa, non cattiva */ if (!muta) o.innerHTML = `<b>KEEP<br>CALM!</b><span class="dpm" aria-hidden="true"><img src="goccia/droppina.webp?v=1" alt=""><svg viewBox="0 0 460 552"><g class="m1"><path d="M-27 0Q0-5 27 3Q22 21 0 21Q-23 20-27 0z"/></g><g class="m2"><path d="M26-17Q3-17-24-6Q-25 22 1 23Q27 21 26-17z"/></g></svg></span>`;
+    if (foto) {
+      o.classList.add("tem");
+      /* sparse a griglia storta, così riempiono lo schermo e nessuna sta sola in un angolo */
+      const nx = W > H ? 5 : 3,
+        ny = W > H ? 3 : 6,
+        l = Math.max(W / nx, ((H / ny) * 16) / 9) * 1.22,
+        P = Array.from({ length: nx * ny }, (_, i) => i).sort(() => Math.random() - 0.5);
+      o.innerHTML =
+        P.map((p, i) => {
+          const x = ((p % nx) + 0.5 + (Math.random() - 0.5) * 0.4) / nx,
+            y = (Math.floor(p / nx) + 0.5 + (Math.random() - 0.5) * 0.4) / ny;
+          return `<img class="fo" alt="" src="${foto[i % foto.length].src}" style="left:${(x * 100).toFixed(1)}%;top:${(y * 100).toFixed(1)}%;width:${l.toFixed(0)}px;--g:${((Math.random() - 0.5) * 34).toFixed(0)}deg;animation-delay:${(0.62 + (i / P.length) ** 0.7 * 1.25).toFixed(2)}s">`;
+        }).join("") + `<span class="lei">${FACCIA}</span>`;
+      o.querySelector(".lei svg").innerHTML = `<g transform="translate(187 280)"><path d="${OCCHI.felice}"/></g><g transform="translate(273 280)"><path d="${OCCHI.felice}"/></g>`;
+    }
+    /* lei che fa di no con la testa, e basta */
+    if (no) o.innerHTML = `<span class="lei no">${FACCIA.replace(/<svg[\s\S]*<\/svg>/, `<svg viewBox="0 0 460 552"><g transform="translate(187 280)"><path d="M-27 0Q0-5 27 3Q22 21 0 21Q-23 20-27 0z"/></g><g transform="translate(273 280)"><path d="M26-3Q0-7-26 1Q-22 21 0 21Q24 20 26-3z"/></g></svg>`)}</span>`;
     o.prepend(c);
     c.width = W * D;
     c.height = H * D;
@@ -501,6 +522,7 @@
     addEventListener("hashchange", via);
     if (piano) {
       o.classList.add("piano");
+      muta && C.sposta(poi);
       setTimeout(via, 1900);
       return;
     }
@@ -583,6 +605,7 @@
       giri = [];
       ultimoKeep = n;
       keep();
+      uovo("calma");
       return true;
     }
     forse();
@@ -654,7 +677,14 @@
      NESSUNA scritta e nessuna spiegazione, da nessuna parte: "sembra una cosa randomica, non si dice perché". Niente che possa offendere chi sta nel video. Per rivederla si torna su, e quella non la tocca più. ---------- */
   const SUOI = /(^|[^a-z0-9])(la sad|the[øo]|plant|fiks|naska|bnkr44|villabanks|articolo 31|dari)(?![a-z0-9])/i,
     piace = v => SUOI.test(v[2] + " " + v[1]),
-    inPunk = () => location.hash === "#punk" && !document.hidden && !document.body.classList.contains("dpno") && !fermo.matches && !keepE,
+    puo = () => $("zap").classList.contains("on") && !document.hidden && !scena && !document.body.classList.contains("dpno") && !keepE,
+    inPunk = () => location.hash === "#punk" && puo() && !fermo.matches,
+    /* piaciuto, droppato, o già pieno di altro: quello non si tocca */
+    suoi = () => $("zdr").classList.contains("on") || $("zfav").classList.contains("on") || $("zfav").getAttribute("aria-pressed") === "true",
+    tutto = () => {
+      const t = $("ztip").querySelector(".on");
+      return !t || !t.dataset.t;
+    },
     fatte = new Set();
   let pT = 0,
     pE = null,
@@ -685,7 +715,7 @@
   const dispetto = come => {
     const v = C.chi();
     if (!v || !inPunk() || occupato() || pE || piace(v) || fatte.has(v[0]) || performance.now() - toccato > 45e3 || !C.va()) return;
-    if ($("zdr").classList.contains("on") || $("zfav").classList.contains("on") || $("zfav").getAttribute("aria-pressed") === "true" || !C.ce(C.dove() + 1)) return;
+    if (suoi() || !C.ce(C.dove() + 1)) return;
     fatte.add(v[0]);
     nPunk++;
     uPunk = performance.now();
@@ -693,16 +723,109 @@
     C.ferma();
     keep(true);
   };
+  /* L'IRRUZIONE (Luca, 31 dic 2026: "random entra in punk e ti spamma theo"): una volta per visita, quando le va, la tempesta di theø e poi quattro pezzi suoi di fila. Sempre zitta. Se ne esce subito: tornando su, o saltandone due di corsa, la fila torna quella di prima. */
+  const THEO = /(^|[^a-z0-9])the[øo](?![a-z0-9])/i;
+  let nClip = 0,
+    irr = false,
+    tem = null;
+  const irrompi = () => {
+    const v = C.chi();
+    if (!v || irr || location.hash !== "#punk" || !puo() || occupato() || pE || piace(v) || performance.now() - toccato > 45e3 || !C.va() || suoi() || !tutto()) return;
+    /* prima quelli girati davvero, poi il resto; mai interviste */
+    const L = C.pezzi(x => THEO.test(x[2]) && x[5] === "mv" && !x[0].includes(":"))
+      .map(x => [x[0], (x[16] ? 0 : 1) + Math.random() * 0.9])
+      .sort((a, b) => a[1] - b[1])
+      .map(x => x[0]);
+    if (L.length < 3) return;
+    irr = true;
+    const qui = v[0],
+      F = L.slice(0, 8).map(id => Object.assign(new Image(), { src: `https://i.ytimg.com/vi/${id}/mqdefault.jpg` }));
+    /* parte solo con le copertine già arrivate: con poca rete niente tempesta vuota */
+    Promise.race([Promise.all(F.map(f => f.decode().then(() => f, () => null))), new Promise(z => setTimeout(z, 4000))]).then(R => {
+      R = (R || F.map(f => (f.complete && f.naturalWidth ? f : null))).filter(Boolean);
+      const ora = C.chi();
+      if (R.length < 3 || !ora || ora[0] !== qui || location.hash !== "#punk" || !puo() || occupato() || pE || !C.va()) return (irr = false);
+      const n = C.infila(L.slice(0, 4));
+      if (!n) return;
+      fatte.add(qui);
+      uPunk = performance.now();
+      tem = { da: C.dove() + 1, a: C.dove() + n, t: 0, corsa: 0 };
+      C.ferma();
+      keep(true, R);
+      uovo("theo");
+    });
+  };
   /* la chiama app.js a ogni clip nuova di DROP PUNK. Al massimo tre dispetti per visita, uno ogni cento secondi */
   window.DRPINApunk = () => {
     clearTimeout(pT);
     const v = C.chi(),
       n = performance.now();
-    if (!v || !inPunk()) return;
+    if (tem) {
+      const d = C.dove();
+      tem.corsa = tem.t && n - tem.t < 3500 ? tem.corsa + 1 : 0;
+      tem.t = n;
+      if (d > tem.a) tem = null;
+      else if (d < tem.da || tem.corsa > 1) {
+        tem = null;
+        setTimeout(() => puo() && C.dove() === d && C.libera(), 400);
+      }
+    }
+    if (!v || !puo()) return;
+    /* chi non l'ha ancora trovata la incontra subito, gli altri a caso */
+    if (!irr && !piace(v) && (++nClip > 1 && nuovo("theo") ? true : nClip > 3 && Math.random() < 0.22)) {
+      pT = setTimeout(irrompi, 3500 + Math.random() * (nuovo("theo") ? 1500 : 6000));
+      return;
+    }
+    if (!inPunk()) return;
     if (piace(v)) {
       if (!fatte.has(v[0]) && n - uGioia > 45e3) pT = setTimeout(gioia, 1500);
     } else if (nPunk < 3 && n - uPunk > 100e3 && Math.random() < 0.4) pT = setTimeout(dispetto, 4000 + Math.random() * 6000, Math.random() < 0.5);
   };
-  addEventListener("hashchange", () => clearTimeout(pT));
-  window.DRPINApunkProva = { gioia, dispetto, piace };
+  addEventListener("hashchange", () => {
+    clearTimeout(pT);
+    tem = null;
+    nClip = 0;
+  });
+  /* QUESTO NO (Luca, 31 dic 2026): certi video, in qualunque DROP, non li vuole vedere: fa di no con la testa e passa oltre. Muta, il perché non si dice da nessuna parte, nemmeno qui. Tornando su, lo lascia stare. Al massimo tre per visita, uno al minuto. */
+  let NO = ["Ditonellapiaga", "DrefGold", "Mecna"],
+    sT = 0,
+    nNo = 0,
+    uNo = -1e9,
+    passati = 0,
+    portato = false;
+  const suNo = v => NO.length && !v[0].startsWith("tt:") && String(v[2]).split(/, | & | x /i).some(a => NO.includes(a.trim())),
+    salta = () => {
+      const v = C.chi();
+      if (!v || !suNo(v) || !puo() || occupato() || pE || tem || gP || fatte.has(v[0]) || performance.now() - toccato > 45e3 || !C.va() || suoi() || !C.ce(C.dove() + 1)) return;
+      fatte.add(v[0]);
+      nNo++;
+      uNo = uPunk = performance.now();
+      clearTimeout(pT);
+      clearTimeout(dT);
+      C.ferma();
+      keep(true, null, true);
+      uovo("salta");
+    };
+  /* la chiama app.js a ogni clip nuova di ogni DROP */
+  window.DRPINAsalta = () => {
+    clearTimeout(sT);
+    const v = C.chi();
+    if (!v || !NO.length || !puo()) return;
+    passati++;
+    if (suNo(v)) {
+      if (nNo < 3 && performance.now() - uNo > 60e3 && !fatte.has(v[0])) sT = setTimeout(salta, 3500 + Math.random() * 2500);
+      return;
+    }
+    /* chi non l'ha ancora trovato se ne vede arrivare uno presto, una volta per visita */
+    if (portato || passati < 2 || tem || !nuovo("salta") || !tutto()) return;
+    const L = C.pezzi(suNo).map(x => x[0]);
+    if (L.length) portato = !!C.infila([uno(L)]);
+  };
+  addEventListener("hashchange", () => {
+    clearTimeout(sT);
+    passati = 0;
+    portato = false;
+  });
+  window.DRPINAno = L => (L && (NO = L), salta);
+  window.DRPINApunkProva = { irrompi, gioia, dispetto, piace };
 })();

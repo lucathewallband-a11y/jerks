@@ -2483,6 +2483,12 @@ body.zapping .wrap svg * {
 .ina .gn-f path {
   animation-delay: -2.1s;
 }
+/* fuori schermo gli occhi e "Chiudi app" stanno fermi */
+.masc:not(.vivi) *,
+.chiudi:not(.vivi)::before,
+.chiudi:not(.vivi) * {
+  animation-play-state: paused !important;
+}
 @keyframes gnb {
   0%,
   30%,
@@ -4103,11 +4109,11 @@ nav.tab a.on .gr {
 }
 #sette .rowh,
 #feat .rowh,
+#livm .rowh,
+#con .rowh,
 #nov-trap .rowh,
 #nov-punk .rowh,
 #nov-lava .rowh,
-#livm .rowh,
-#con .rowh,
 #u25 .rowh,
 #apd .rowh,
 #apk .rowh,
@@ -4116,11 +4122,11 @@ nav.tab a.on .gr {
 }
 #sette .rowh h2,
 #feat .rowh h2,
+#livm .rowh h2,
+#con .rowh h2,
 #nov-trap .rowh h2,
 #nov-punk .rowh h2,
 #nov-lava .rowh h2,
-#livm .rowh h2,
-#con .rowh h2,
 #u25 .rowh h2,
 #apd .rowh h2,
 #apk .rowh h2,
@@ -7466,8 +7472,88 @@ nav.tab a[href="#diary"] {
   --n1: #fffbe0;
   --n2: #ffc814;
 }
+.k-fus {
+  --tx: #23262d;
+  --et: #5b616d;
+  --lu: 232, 236, 243;
+  --n1: #4a4f5a;
+  --n2: #0f1115;
+}
 .dc > * {
   position: absolute;
+}
+/* Fusione: bianca, coi due artisti in bianco e nero ai lati del filo d'argento */
+.k-fus .m .r img,
+.k-fus .m .r2 img {
+  filter: grayscale(1) contrast(1.02);
+}
+.dc.k-fus .t::before {
+  background: radial-gradient(48% 52% at 52% 60%, rgba(60, 68, 84, 0.5), rgba(60, 68, 84, 0.2) 55%, transparent);
+  transform: none;
+}
+.dc.k-fus .n {
+  filter: drop-shadow(0 0.4cqw 0 rgba(255, 255, 255, 0.9));
+}
+.dc.k-fus .r2:not(.go)::after {
+  background: linear-gradient(200deg, rgba(255, 255, 255, 0.3), transparent 40%);
+}
+.dc.k-fus.co {
+  --tx: #dde2ea;
+  --et: #b9c0cc;
+  --n1: #f6f8fb;
+  --n2: #aeb5c1;
+}
+.dc.k-fus.co .n {
+  opacity: 0.85;
+  filter: drop-shadow(0 0.4cqw 0 rgba(0, 0, 0, 0.7));
+}
+/* la maschera della metà destra vale solo per la persona */
+.dc .m {
+  inset: 0;
+}
+.dc .m > * {
+  position: absolute;
+}
+.dc .mb {
+  -webkit-mask: url(oro/d/fus-meta.webp) 0 0/100% 100%;
+  mask: url(oro/d/fus-meta.webp) 0 0/100% 100%;
+}
+.dc .m .t > * {
+  transform: translateX(var(--fx)) scale(0.88);
+  transform-origin: 50% var(--fy);
+}
+.dc .ma {
+  --fx: -21cqw;
+}
+.dc .mb {
+  --fx: 22cqw;
+}
+.dc .m .r2 > div {
+  width: 56cqw;
+}
+.dc .fz .r2 img {
+  transform: scale(2);
+  transform-origin: var(--fz);
+}
+.dc .ma.ff {
+  -webkit-mask: url(oro/d/fus-metas.webp) 0 0/100% 100%;
+  mask: url(oro/d/fus-metas.webp) 0 0/100% 100%;
+}
+.dc .mb .r2 > div {
+  left: 41cqw;
+}
+.dc.k-fus .na,
+.dc.k-fus .nb {
+  line-height: 13cqw;
+  top: 96cqw;
+}
+.dc.k-fus .nb {
+  top: 107.5cqw;
+}
+.dc.k-fus .n + .p {
+  top: 122.5cqw;
+  font-size: 5cqw;
+  -webkit-line-clamp: 1;
 }
 /* la carta disegnata, sotto alle immagini: si vede solo finché non arrivano */
 .dc::before {
@@ -9515,13 +9601,6 @@ button.prp::after {
   animation: none;
   transform: scale(0.88);
 }
-.cur .seeall {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  min-height: 44px;
-  padding: 0 14px;
-}
 @media (min-width: 600px) {
   .dropcu {
     min-height: 190px;
@@ -9560,7 +9639,7 @@ button.prp::after {
   position: relative;
   isolation: isolate;
   overflow: hidden;
-  padding: 60px 18px 286px;
+  padding: 18px 18px 20px;
   background:
     conic-gradient(from 151deg at 12% -12%, transparent 0 1deg, rgba(255, 79, 154, 0.62) 9deg 15deg, transparent 25deg),
     conic-gradient(from 184deg at 88% -12%, transparent 0 1deg, rgba(255, 79, 154, 0.62) 10deg 16deg, transparent 25deg),
@@ -9571,14 +9650,13 @@ button.prp::after {
 .ctp p {
   display: flex;
   align-items: center;
-  justify-content: space-between;
   gap: 10px;
   margin: 0;
   font-size: 15px;
   font-weight: 750;
 }
 .ctp p span {
-  padding: 6px 13px;
+  padding: 4px 11px;
   border-radius: 99px;
   background: #ff4f9a;
   color: #14060d;
@@ -9588,14 +9666,20 @@ button.prp::after {
   font-style: normal;
 }
 .ctp h2 {
-  margin: 18px 0 0;
-  font-size: clamp(56px, 18.5vw, 84px);
+  margin: 14px 0 0;
+  font-size: 27px;
   font-weight: 900;
   font-stretch: 112%;
-  line-height: 0.86;
-  letter-spacing: -2.5px;
-  text-align: center;
-  text-wrap: balance;
+  line-height: 1;
+  letter-spacing: -0.6px;
+}
+.ctp .ctq {
+  display: block;
+  max-width: 47%;
+  margin: 7px 0 0;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.3;
 }
 /* loro due in mezzo alla folla: strati della stessa scena, dal fondo alla prima fila */
 .sco {
@@ -9626,9 +9710,48 @@ button.prp::after {
   width: 100%;
   height: 100%;
 }
-@media (min-width: 800px) {
+/* in Home la scena sta a destra e la scritta a sinistra, sul buio */
+.ctk .sco div {
+  left: auto;
+  right: -100px;
+  bottom: -10px;
+  width: 416px;
+  translate: none;
+}
+.ctk .sco .luci {
+  display: none;
+}
+.ctk .sco::after {
+  background: linear-gradient(90deg, #14060d 34%, rgba(20, 6, 13, 0.6) 48%, transparent 62%);
+}
+@media (max-width: 359px) {
+  .ctp h2 {
+    font-size: 23px;
+  }
   .ctk .sco div {
-    bottom: -34px;
+    right: -92px;
+    width: 350px;
+  }
+}
+@media (min-width: 800px) {
+  .ctp h2 {
+    font-size: 36px;
+  }
+  .ctp .ctq {
+    font-size: 18px;
+  }
+  .ctk .ctp {
+    padding: 30px 34px 32px;
+  }
+  .ctk .sco div {
+    right: 2%;
+    width: 600px;
+    bottom: -40px;
+    -webkit-mask-image: linear-gradient(90deg, transparent, #000 26% 76%, transparent);
+    mask-image: linear-gradient(90deg, transparent, #000 26% 76%, transparent);
+  }
+  .ctk .sco::after {
+    background: none;
   }
 }
 /* la nebbia del palco: i fari passano anche davanti a loro, e in basso si va al buio */
@@ -9693,16 +9816,6 @@ button.prp::after {
   padding: 0;
   border-radius: 20px;
 }
-.ctd {
-  padding: 10px 20px 20px;
-}
-.ctd p {
-  margin: 0 0 14px;
-  font-size: 20px;
-  font-weight: 700;
-  line-height: 1.25;
-}
-.ctd .ctq,
 .ctc .ctq {
   margin: 0 0 6px;
   font-size: 27px;
@@ -9719,31 +9832,6 @@ button.prp::after {
 .ctc h3:has(+ .ctq) {
   margin: 0 0 8px;
   font-size: 17px;
-}
-.ctd .cts2 {
-  margin-bottom: 16px;
-  color: var(--mut);
-  font-size: 16px;
-  font-weight: 500;
-}
-.ctd .ctx {
-  font-size: 17px;
-}
-.ctd small {
-  color: #ff8fbd;
-}
-@media (min-width: 800px) {
-  .ctk {
-    display: grid;
-    grid-template-columns: 1.5fr 1fr;
-  }
-  .ctp h2 {
-    font-size: clamp(76px, 8vw, 104px);
-  }
-  .ctd {
-    align-self: center;
-    padding: 28px 34px;
-  }
 }
 /* Il contest dentro al racconto del concerto */
 .krq {
@@ -10709,8 +10797,9 @@ b.von {
   background: #fff;
   color: #0a0a0b;
 }
-#gdp2[data-t="oro"] #gdu,
-#gdp2[data-t="cu"] :is(#gdg, #gdk, #gdz, .gdt) {
+#gdp2:not([data-t="cu"]) #gdu,
+#gdp2:not([data-t="fu"]) #gdfw,
+#gdp2:not([data-t="oro"]) :is(#gdg, #gdk, #gdz, .gdt) {
   display: none;
 }
 #oro.cu .gt {
@@ -11040,5 +11129,311 @@ b.von {
   .prc.vivi .prv,
   .prc.vivi .bra {
     animation: none !important;
+  }
+}
+
+/* FUSIONI: album e scena. In prova: solo dove app.js mette .fusi */
+body:not(.fusi) :is(#orfw, #gdfw, #gdtab [data-t="fu"]) {
+  display: none;
+}
+.fud {
+  margin: 0 16px 12px;
+  max-width: 560px;
+  color: #b9b9bf;
+  font-size: 15px;
+  line-height: 1.4;
+}
+#gdfw .fud {
+  margin-top: 16px;
+}
+.fuh {
+  color: #e8ecf4;
+}
+.fup {
+  position: relative;
+}
+.fup .dc.co :is(.f, .d) {
+  filter: brightness(0.5);
+}
+.fup > button {
+  position: absolute;
+  left: 50%;
+  top: 36%;
+  transform: translate(-50%, -50%);
+  min-width: 96px;
+  min-height: 48px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: 999px;
+  color: #14161b;
+  font: 850 17px/1 Archivo, system-ui, sans-serif;
+  background: linear-gradient(100deg, #fff, #d9dee8 28%, #fff 46%, #e9e2f2 62%, #cfd6e2 80%, #fff) 0 0/220% 100%;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.7), inset 0 -3px 6px rgba(40, 50, 80, 0.3), 0 4px 18px rgba(225, 235, 255, 0.4);
+  animation: fub 3.2s ease-in-out infinite alternate;
+}
+@keyframes fub {
+  to {
+    background-position: 100% 0;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.7), inset 0 -3px 6px rgba(40, 50, 80, 0.3), 0 4px 30px rgba(235, 242, 255, 0.7);
+  }
+}
+#fus {
+  position: fixed;
+  inset: 0;
+  z-index: 9200;
+  background: #08070b;
+  overflow: hidden;
+  --l: min(78vw, 54vh, 420px);
+}
+#fus[hidden] {
+  display: none;
+}
+#fus > * {
+  position: absolute;
+  left: 50%;
+  top: 46%;
+}
+#fus .al {
+  width: 150vmax;
+  height: 150vmax;
+  margin: -75vmax;
+  background: radial-gradient(closest-side, rgba(190, 120, 255, 0.34), rgba(70, 150, 220, 0.14) 38%, transparent 66%);
+}
+#fus .ca,
+#fus .cu {
+  width: var(--l);
+  margin-left: calc(var(--l) / -2);
+  margin-top: calc(var(--l) * -0.74);
+}
+#fus .cu {
+  opacity: 0;
+}
+#fus .btn {
+  top: auto;
+  bottom: calc(26px + env(safe-area-inset-bottom, 0px));
+  transform: translateX(-50%);
+}
+#fus canvas {
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+#fus.qui .cu {
+  display: none;
+}
+#fus .al {
+  background: radial-gradient(closest-side, rgba(225, 232, 245, 0.3), rgba(130, 145, 175, 0.12) 38%, transparent 66%);
+}
+#fus.va .al {
+  animation: fun 1.2s 2.3s ease-out both;
+}
+/* le due carte arrivano, si annusano, tremano mentre si sciolgono */
+#fus.va .cu {
+  animation: fua 1.7s linear both;
+  --k: -1;
+}
+#fus.va .cu.b {
+  --k: 1;
+}
+/* sotto alla vernice bianca la carta c'è già: compare quando la vernice scola via */
+#fus.va .ca {
+  animation: fuc 0.01s 3.42s linear both;
+}
+#fus.va .k-fus .l::before {
+  animation-delay: 1.6s;
+}
+#fus.va .btn {
+  animation: fun 0.4s 4.7s ease-out both;
+}
+@keyframes fua {
+  0% {
+    opacity: 0;
+    transform: translateX(calc(var(--k) * 75vw)) rotate(calc(var(--k) * 22deg)) scale(0.6);
+    animation-timing-function: cubic-bezier(0.1, 0.8, 0.3, 1);
+  }
+  8% {
+    opacity: 1;
+  }
+  46%,
+  58% {
+    opacity: 1;
+    transform: translateX(calc(var(--k) * var(--dx))) rotate(calc(var(--k) * 6deg)) scale(0.6);
+  }
+  99% {
+    opacity: 1;
+    transform: translateX(calc(var(--k) * var(--dx))) rotate(calc(var(--k) * 6deg)) scale(0.6);
+  }
+  100% {
+    opacity: 0;
+    transform: translateX(calc(var(--k) * var(--dx))) rotate(calc(var(--k) * 6deg)) scale(0.6);
+  }
+}
+@keyframes fuc {
+  0% {
+    visibility: hidden;
+  }
+}
+@keyframes fun {
+  0% {
+    opacity: 0;
+  }
+}
+/* senza la scheda grafica: si sovrappongono e la bianca esce dalla luce */
+#fus.sem .ca {
+  animation: fusm 0.9s 1.6s cubic-bezier(0.2, 1.2, 0.4, 1) both;
+}
+#fus.sem .btn {
+  animation-delay: 2.6s;
+}
+@keyframes fusm {
+  0% {
+    opacity: 0;
+    transform: scale(0.7);
+    filter: brightness(3);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .fup > button {
+    animation: none;
+  }
+}
+
+/* LEGGENDARIE (Luca, 31 dic 2026): la carta ferma (.lgm), la pagina e la scena in 3D (#leg, leggenda.js) */
+.lgm {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 800/1184;
+  container-type: inline-size;
+}
+.lgm > img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.lgf {
+  position: absolute;
+  left: 6.05cqw;
+  right: 6.05cqw;
+  top: 9.02cqw;
+  height: 96cqw;
+  overflow: hidden;
+  border-radius: 6cqw;
+}
+.lgf > div {
+  position: absolute;
+  filter: drop-shadow(0.5cqw -0.3cqw 0 var(--g1)) drop-shadow(-0.5cqw -0.3cqw 0 var(--g3));
+}
+.lgf img {
+  width: 100%;
+  height: 100%;
+  display: block;
+  -webkit-mask: var(--m) 0 0/100% 100%;
+  mask: var(--m) 0 0/100% 100%;
+}
+#gdp2 [data-leg] {
+  cursor: pointer;
+}
+#gdp2:not([data-t="le"]) #gdl {
+  display: none;
+}
+.gdtab {
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.gdtab button {
+  flex: none;
+}
+html.lgsu,
+html.lgsu body {
+  overflow: hidden;
+}
+#leg {
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+  background: #070709;
+  animation: ofi 0.3s both;
+  user-select: none;
+  -webkit-user-select: none;
+}
+#leg canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+  opacity: 0;
+  cursor: grab;
+}
+#leg canvas:active {
+  cursor: grabbing;
+}
+#leg.lgok canvas {
+  opacity: 1;
+  transition: opacity 0.35s;
+}
+#leg.lgda {
+  animation: lgda 0.6s cubic-bezier(0.3, 0, 0.2, 1) both;
+}
+@keyframes lgda {
+  from {
+    clip-path: circle(0 at var(--lx) var(--ly));
+  }
+  to {
+    clip-path: circle(150vmax at var(--lx) var(--ly));
+  }
+}
+#leg.lgvia {
+  opacity: 0;
+  transition: opacity 0.24s;
+  pointer-events: none;
+}
+#leg .lgch {
+  position: absolute;
+  top: calc(12px + env(safe-area-inset-top));
+  right: 14px;
+  z-index: 2;
+}
+#leg button {
+  min-height: 44px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: 4px;
+  background: rgba(109, 109, 110, 0.5);
+  color: #fff;
+  font: inherit;
+  font-weight: 750;
+  cursor: pointer;
+}
+#leg .lgpr {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: calc(14px + env(safe-area-inset-bottom));
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+#leg .lgpr {
+  transition: opacity 0.3s;
+}
+#leg.lgfa .lgpr {
+  opacity: 0;
+  pointer-events: none;
+}
+#leg .lgfe {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: min(78vw, 52vh);
+  transform: translate(-50%, -52%);
+}
+@media (prefers-reduced-motion: reduce) {
+  #leg,
+  #leg.lgda {
+    animation: none;
   }
 }

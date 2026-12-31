@@ -186,7 +186,7 @@
   const VIA = /sal da vinci|gigi d.?alessio|brancale|bambole di pezza|santa ?marea|\brob\b|\blevante\b|margherita vicario|la ni[ñn]a\b/i;
   /* Mai più, duetti compresi (Luca, 27 dic 2026). Nome esatto: "Emma" esce, "Emma Nolde" resta. Lo leggono anche gli script in aggiorna/ */
   const MAI = new Set(
-      "achille lauro|aiello|alborosie|alessio bernabei|annalisa|baby k|bella espo|biagio antonacci|clementino|cosmo|cristiano malgioglio|delia|dj gruff|dolcenera|elettra lamborghini|emma|emma marrone|enzo avitabile|ermal meta|fabri fibra|francesco gabbani|fred de palma|fred depalma|gabbani|francesco renga|renga|gianna nannini|gio evan|giordana angi|giorgia|giusy ferreri|ivana spagna|spagna|ivan granatino|j ax|laura pausini|le vibrazioni|leo gassmann|ligabue|luciano ligabue|lina simons|low low|lowlow|lucariello|luk3|malika ayane|mannarino|marco masini|masini|maria antonietta|michele bravi|mina|mina mazzini|myss keta|miss keta|noemi|nu genea|orietta berti|ornella vanoni|paola iezzi|paola turci|patty pravo|planet funk|raf|rocco hunt|rose villain|subsonica|the kolors|the zen circus|zen circus|tiromancino|tiziano ferro|tommaso paradiso|tropico".split(
+      "achille lauro|aiello|alborosie|alessandra amoroso|alessio bernabei|annalisa|baby k|bella espo|biagio antonacci|clementino|cosmo|cristiano malgioglio|delia|dj gruff|dolcenera|elettra lamborghini|emma|emma marrone|enzo avitabile|ermal meta|fabri fibra|francesco gabbani|fred de palma|fred depalma|gabbani|francesco renga|renga|gianna nannini|gio evan|giordana angi|giorgia|giusy ferreri|ivana spagna|spagna|ivan granatino|j ax|laura pausini|le vibrazioni|leo gassmann|ligabue|luciano ligabue|lina simons|low low|lowlow|lucariello|luk3|malika ayane|mannarino|marco masini|masini|maria antonietta|michele bravi|mina|mina mazzini|myss keta|miss keta|noemi|nu genea|orietta berti|ornella vanoni|paola iezzi|paola turci|patty pravo|planet funk|raf|rocco hunt|rose villain|subsonica|the kolors|the zen circus|zen circus|tiromancino|tiziano ferro|tommaso paradiso|tropico".split(
         "|"
       )
     ),
@@ -402,6 +402,10 @@
           const v = riga(x);
           if (v[0]) TUTTI.set(v[0], v);
         });
+        /* i pezzi tolti da DRP: non si vedono da nessuna parte, servono solo a riconoscere le carte vinte (le carte non scadono mai) */
+        Object.entries(cat.usciti || {}).forEach(([i, [t, a, z, g, u]]) => {
+          if (!TUTTI.has(i)) TUTTI.set(i, riga({ link: "https://www.youtube.com/watch?v=" + i, titolo: t, artista: a, sezione: z, genere: g, uscita: u, durata: "" }));
+        });
         VA = vivi
           .filter(soloArc)
           .map(x => [...riga(x), 1])
@@ -525,7 +529,7 @@
     }
   };
   const adA = (b, c) =>
-    `<a class="${c}" href="${esc(adLink(b))}" target="_blank" rel="sponsored noopener"><i class="adl">Pubblicità</i>${/^https:/.test(b.img || "") ? `<img alt="${esc(b.nome || "")}" src="${esc(b.img)}">` : `<span>${esc(b.nome || "")}</span>`}</a>`;
+    `<a class="${c}" href="${esc(adLink(b))}" target="_blank" rel="sponsored noopener"><i class="nar">Pubblicità</i>${/^https:/.test(b.img || "") ? `<img alt="${esc(b.nome || "")}" src="${esc(b.img)}">` : `<span>${esc(b.nome || "")}</span>`}</a>`;
   // Banner dimostrativi (Luca, 25 dic 2026): dove non c'è un banner vero esce il singolo appena uscito di un artista scelto da lui, per far vedere come viene. Si aggiornano da soli da contenuti.json:
   // videoclip girati degli ultimi 60 giorni, uno per artista, prima i suoi riferimenti (CUORE, CUOREPK) e poi gli altri del DROP ("drop": true) dal più nuovo. In cima un riferimento, gli altri a rotazione.
   // Solo cose vere (nome, titolo, data) e mai la scritta "Pubblicità": nessuno ha pagato. Un banner vero in banner.json prende il posto.
@@ -1177,12 +1181,12 @@
         d = new Date(Date.now() - 6e1 * 864e5).toISOString().slice(0, 10);
       return L.find(v => v[15].slice(0, 10) >= d && (MI[v[0]] || 0) >= (MI[(L[9] || L[0])[0]] || 0) / 2) || L[0];
     };
-    /* Le file degli artisti spinti, Short compresi: una a testa, o una sola insieme finché qualcuno ha meno di tre video */
-    const fileSu = () => {
+    /* Le file degli artisti spinti, Short compresi: una a testa, o una sola insieme in Home e finché qualcuno ha meno di tre video */
+    const fileSu = casa => {
       const di = a => V.filter(v => spinto(v, [a])).sort(piu),
         G = PNK.su.map(a => [a, di(a)]).filter(x => x[1].length),
         R =
-          G.length > 1 && G.some(x => x[1].length < 3)
+          G.length > 1 && (casa || G.some(x => x[1].length < 3))
             ? [[G.map(x => x[0]).join(" e "), V.filter(v => spinto(v)).sort(piu)]]
             : G;
       return R.map(
@@ -1190,17 +1194,9 @@
           `<div class="rowh"><h2${t.length > 20 ? ' class="lu"' : ""}>${esc(t)}</h2></div><div class="rail">${L.slice(0, FILA).map(card).join("")}</div>`
       ).join("");
     };
-    /* La vetrina in Home di Pop-Punk Italy e Lava Music: il pezzo in evidenza (Luca, 29 dic 2026: la Top 10 qui è ridondante, sta nella pagina) */
-    const vetrina = k => {
-      const h = evid(k);
-      if (!h || !$("b-" + k)) return;
-      $("b-" + k).innerHTML =
-        `<div class="hb">${EMBED ? heroImg(h[0]) : ""}</div><div class="hx"><span class="hg">In evidenza</span><h4>${esc(h[1])}</h4><b>${esc(h[2])}</b><div class="ha"><a class="hp" href="${yt(h[0])}" data-id="${h[0]}">▶ Guarda</a><a class="hp hs" href="#s-${k}">Esplora</a></div></div>`;
-      if (k === "punk") $("su-punk").innerHTML = fileSu();
-    };
     const rowDraw = k => {
       sSync(k);
-      if (STILI[k]) vetrina(k);
+      if (k === "punk") $("su-punk").innerHTML = fileSu(true);
       /* Novità Trap, Pop-Punk e Lava, sotto ai tasti DROP (Luca, 29 dic 2026): identiche alla fila generale. Novità Trap salta i pezzi già in Novità (Luca, 30 dic 2026) */
       if (ZONE[k]) {
         const N = base(k)
@@ -1208,7 +1204,7 @@
           .sort(piu)
           .slice(0, FILA);
         if (k === "trap") inCasa.novtrap = N.map(v => v[0]);
-        filaNovita($("nov-" + k), { trap: "Novità Trap", punk: "Novità Punk", lava: "Novità Lava" }[k], `#s-${k}/novita`, N);
+        filaNovita($("nov-" + k), { trap: "Novità Trap", punk: "Novità Punk", lava: "Novità Lava" }[k], k !== "trap" ? `#s-${k}` : `#s-${k}/novita`, N);
       }
       const r = $("r-" + k);
       if (!r) return;
@@ -2210,7 +2206,21 @@
   };
   /* Lo scherzo di Droppina (droppina.js, Luca, 30 dic 2026): mentre il giallo copre lo schermo il player è nascosto e fermo, e la clip nuova non è ancora partita. Mai niente sopra a un video che va: lo vieta YouTube. */ let calma =
     false;
+  /* la fila dopo il pezzo di adesso si rifà con questi */
+  const rifai = L => {
+    const da = cur + 1;
+    order.length = da;
+    $("feed")
+      .querySelectorAll(".sl")
+      .forEach(el => {
+        if (+el.dataset.i >= da) el.remove();
+      });
+    L = L.slice(0, 40);
+    order.push(...L);
+    addSlides(L, da);
+  };
   window.zapCalma = {
+    pezzi: f => DV.filter(f),
     va: () => !!(P && pReady && !ytWait && !isTT() && P.getPlayerState && P.getPlayerState() === 1),
     vaiA: goTo,
     dove: () => cur,
@@ -2220,6 +2230,21 @@
     salta: n => {
       if (visione) visione.automatico = true;
       goTo(n);
+    },
+    /* DROP PUNK: i pezzi che infila lei subito dopo questo; codaS li tiene fermi finché non sono passati. Torna quanti ne ha messi */
+    infila: ids => {
+      if (cur < 0) return 0;
+      const m = ids.map(id => DV.findIndex(v => v[0] === id)).filter(i => i >= 0 && !via.has(DV[i][0]) && !bad.includes(DV[i][0]));
+      if (!m.length) return 0;
+      m.forEach(i => codaS.add(DV[i][0]));
+      rifai([...m, ...batch().filter(i => !m.includes(i))]);
+      return m.length;
+    },
+    /* via quelli rimasti: da qui in poi la fila di sempre */
+    libera: () => {
+      codaS.clear();
+      const b = batch();
+      if (cur >= 0 && b.length) rifai(b);
     },
     ferma: () => {
       calma = true;
@@ -2277,6 +2302,9 @@
       return;
     }
     if (pkMode === "Pop-Punk" && window.DRPINApunk) window.DRPINApunk();
+    /* in ogni DROP: se non c'è ancora si carica con calma, dopo il primo video */
+    if (window.DRPINAsalta) window.DRPINAsalta();
+    else if (!n) setTimeout(() => dpina().then(() => window.DRPINAsalta && $("zap").classList.contains("on") && window.DRPINAsalta()), 2500);
     if (DZ[order[n]][0].startsWith("tt:")) {
       loadApi();
       play(n);
@@ -4038,7 +4066,8 @@
     if (!a) K.dataset.k = "";
     else if (K.dataset.k !== a.id + a.inizio) {
       K.dataset.k = a.id + a.inizio;
-      K.innerHTML = `<div class="ctp"><p><span>${a.tipo === "contest" ? "Contest" : "Giveaway"}</span><em></em></p><h2>${esc(a.titolo)}</h2>${ctScena()}</div><div class="ctd"><p class="ctq">${esc(a.breve || a.testo || "")}</p>${a.breve && a.testo ? `<p class="cts2">${esc(a.testo)}</p>` : ""}${a.vinci || a.premio ? `<p class="ctx"><small>Cosa vinci</small>${esc(a.vinci || a.premio)}</p>` : ""}<span class="btn full">${a.inizio ? "Partecipa" : "Come funziona"}</span></div>`;
+      /* bassa e di traverso (Luca, 31 dic 2026: "troppo grande la parte del contest"): premio e regole stanno nella pagina */
+      K.innerHTML = `<div class="ctp"><p><span>${a.tipo === "contest" ? "Contest" : "Giveaway"}</span><em></em></p><h2>${esc(a.titolo)}</h2><p class="ctq">${esc(a.breve || a.testo || "")}</p>${ctScena()}</div>`;
       ctGuarda(K);
     }
     if (a) K.querySelector("em").textContent = a.inizio ? "Ancora " + ctManca(a.al - o).replace(/ e .*/, "") : "In arrivo";
@@ -4709,7 +4738,7 @@
     b.lastElementChild.textContent = f ? "Droppata" : "Droppa";
   };
   // La puntata si può cambiare solo nei primi 20 minuti, poi è fissa (Luca, 25 dic 2026). L'ora sta in jerks-gdt; se manca (altro telefono) la puntata è già fissa. Lo stesso limite è nelle regole Firestore di gold.
-  /* le due puntate, segno dentro a dr: "*" Gold Drop, "+" Curiosity ("&" = fusione creata) */ const GK = { "*": "Gold Drop", "+": "Curiosity" };
+  /* le due puntate, segno dentro a dr: "*" Gold Drop, "+" Curiosity ("&" = fusione creata, vedi fusMie) */ const GK = { "*": "Gold Drop", "+": "Curiosity" };
   const GDT = 20 * 6e4;
   let gdt = {};
   try {
@@ -4750,7 +4779,13 @@
       drawDv();
     }
   };
-  window.zapDr = { get: () => dr.slice(), set: a => drSalva(a, 1), ora: drOra, carte: drCarte };
+  window.zapDr = {
+    get: () => dr.slice(),
+    set: a => {
+      drSalva(a, 1);
+      /* le carte vinte prima di questa regola si mettono al sicuro al primo accesso */ if (a.length) datiP.then(tieni);
+    },
+    ora: drOra, carte: drCarte };
   let drT = 0,
     drAt = 0;
   const drAnima = () => {
@@ -4944,7 +4979,37 @@
       );
       PKA.n = DV.length;
     }
-    return PKA.get(a) || "";
+    /* un artista senza più video tiene il colore che aveva la sua carta */
+    return PKA.get(a) ?? ((CTEN("!")[a] || [])[6] || "");
+  };
+  /* LE CARTE NON SCADONO MAI (Luca, 31 dic 2026: "è l'unica cosa che non scade mai su drop, la tua collezione di carte"). Appena vinta, una carta si scrive intera nell'account, dentro a dr: una riga sola con "!" per le Gold (anche Punk, Lava, Trap e i doni) e una con "?" per le Curiosity. Così resta anche se il pezzo esce dall'app, se l'artista non ha più video o se cambiano le regole. {artista: [id, titolo, mi piace, views, quanti ci credono, settimana, tipo, dono]}. La data finta la tiene sempre in cima all'elenco */
+  const TENS = "9999-12-31";
+  let ctC = {};
+  const CTEN = k => {
+    const L = dr.filter(x => typeof x === "string" && x[10] === k),
+      z = L.join("\n");
+    if (!ctC[k] || ctC[k].z !== z) {
+      const o = {};
+      L.reverse().forEach(x => {
+        try {
+          Object.assign(o, JSON.parse(x.slice(11)));
+        } catch (_) {}
+      });
+      ctC[k] = { z, o };
+    }
+    return ctC[k].o;
+  };
+  const tieni = () => {
+    const via = [];
+    [
+      ["!", mieOro(1).map(c => [c.a, [c.id, c.t || "", c.mi || 0, c.w || 0, c.x || 0, c.s || "", tipo(c.a), c.d ? 1 : 0]])],
+      ["?", cuVinte(1).map(c => [c.a, [c.id, "", 0, 0, 0, c.s || "", "", 0]])]
+    ].forEach(([k, L]) => {
+      const o = CTEN(k),
+        n = L.filter(([a]) => !o[a]);
+      if (n.length || dr.filter(x => x[10] === k).length > 1) via.push([k, JSON.stringify({ ...o, ...Object.fromEntries(n) })]);
+    });
+    if (via.length) drSalva([...via.map(([k, j]) => TENS + k + j), ...dr.filter(x => !via.some(v => v[0] === x[10]))], 1);
   };
   const pk = a => ({ pk: "p-", az: "a-" })[tipo(a)] || "",
     pc = a => (tipo(a) ? " " + tipo(a) : ""),
@@ -4973,7 +5038,7 @@
     const v = byId(x.i) || (posti().find(p => p[0] === x.a) || [])[1];
     return { ...(v ? daV(v, "") : { id: x.i, t: "", mi: 0, w: 0, s: "" }), a: x.a, d: 1 };
   };
-  const mieOro = () => {
+  const mieOro = vere => {
     const o = new Map();
     setts().forEach(s => {
       const w = CRE.vinti && CRE.vinti[s];
@@ -4984,7 +5049,8 @@
         });
     });
     DONI.forEach(c => o.has(c.a) || o.set(c.a, c));
-    if (zero)
+    Object.entries(CTEN("!")).forEach(([a, [id, t, mi, w, x, s, , d]]) => o.has(a) || o.set(a, { a, id, t, mi, w, s, ...(d ? { d: 1 } : { x }) }));
+    if (zero && !vere)
       posti().forEach(([a, v]) => {
         if (!o.has(a)) o.set(a, daV(v, ""));
       });
@@ -5058,12 +5124,25 @@
     if (preso) return;
     preso = 1;
     for (const k in KN) for (const p of ["cornice", "fondo"]) new Image().src = `oro/d/${k}-${p}.webp`;
+    if (zero) for (const p of ["fondo", "cornice", "seme", "meta"]) new Image().src = `oro/d/fus-${p}.webp`;
   };
   addEventListener("load", () => setTimeout(() => (navigator.connection || {}).saveData || (window.requestIdleCallback || setTimeout)(precarte), 5000));
   const cartaH = (k, a, x = {}) => {
     const n = a.length,
       z = n < 8 ? 15.5 : (n > 14 ? 124 : n > 9 ? 120 : 117) / n;
     return `<div class="dc k-${k}${x.co ? " co" : ""}${x.sg ? " sg" : ""}" style="--z:${z.toFixed(1)}cqw;--s:${n > 10 ? 78 : 92}%;--d:${-(x.i || 0) * 1.3}s"><img class="f" alt="" fetchpriority="high" loading="lazy" src="oro/d/${k}-fondo.webp">${cartaF(a, x.co || x.sg)}<img class="d" alt="" fetchpriority="high" loading="lazy" src="oro/d/${k}-cornice.webp"><div class="h"></div><div class="n">${esc(a)}</div>${x.q ? `<div class="q">${x.q.map(([b, i]) => `<span><b>${b}</b><i>${i}</i></span>`).join("")}</div>` : ""}${x.p ? `<div class="p">${x.p}</div>` : ""}<div class="v">${KN[k]}</div><div class="l"></div></div>`;
+  };
+  /* CARTE FUSIONE (Luca, 30 dic 2026: "le classi che si pongono insieme e creano un'altra razza", "bianco, grigio bianco"). I colori delle due carte spariscono: ne nasce una bianca, di perla, coi due in bianco e nero e il filo d'argento che li salda. Vale per ogni coppia: nessuna immagine da rifare */
+  const FZ = { Juli: "82% 0" }, // foto intera con la persona piccola: da dove si ingrandisce
+    fusH = (a, b, t, i = 0, co) => {
+    const z = n => (n.length < 8 ? 13 : Math.min(13, (n.length > 14 ? 124 : 114) / n.length)).toFixed(1),
+      m = (x, c) => {
+        const A = CA[x] || [];
+        /* foto intera: si ferma al filo; testa tagliata in alto: resta attaccata al bordo */
+        return `<div class="m ${c}${A.length < 4 ? " ff" : ""}${FZ[x] ? " fz" : ""}" style="--fz:${FZ[x] || 0};--fy:${A[11] ? (A[8] * 100).toFixed(1) + "%" : "88cqw"}">${cartaF(x, co)}</div>`;
+      },
+      n = (x, c) => `<div class="n ${c}" style="--z:${z(x)}cqw;--s:${x.length > 10 ? 78 : 92}%">${esc(x)}</div>`;
+    return `<div class="dc k-fus${co ? " co" : ""}" style="--d:${-i * 1.3}s"><img class="f" alt="" loading="lazy" src="oro/d/fus-fondo.webp">${m(a, "ma")}${m(b, "mb")}<img class="d s" alt="" loading="lazy" src="oro/d/fus-seme.webp"><img class="d" alt="" loading="lazy" src="oro/d/fus-cornice.webp"><div class="h"></div>${n(a, "na")}${n(b, "nb")}<div class="p">${esc(t)}</div><div class="v">FUSIONE</div><div class="l"></div></div>`;
   };
   const numC = c => [
     [oroN(c.mi), "mi piace"],
@@ -5087,6 +5166,8 @@
       $(x[4]).innerHTML = g(T.filter(a => tipo(a) === x[0]));
     });
     $("gdu").innerHTML = cuAlbum();
+    $("gdf").innerHTML = fusAlbum();
+    drawLeg();
   };
 /* CARTE CURIOSITY (Luca, 29 dic 2026): gialle come Droppina, solo da collezione. c = {a artista, id clip o pezzo droppato} */
   /* sotto al nome c'è il fatto: il titolo della clip che hai droppato. Se manca, il suo pezzo più amato */
@@ -5107,10 +5188,11 @@
     });
     return [...n].sort((x, y) => y[1] - x[1]).map(x => [x[0], p.get(x[0])]);
   };
-  const cuVinte = () => {
+  const cuVinte = vere => {
     const o = new Map();
     setts().forEach(s => CUW[s] && punti(s, "+").forEach(p => CUW[s][p.id] && !o.has(p.a) && o.set(p.a, { a: p.a, id: p.id, s, cu: 1 })));
-    if (zero) cuPosti().forEach(([a, v]) => o.has(a) || o.set(a, { a, id: v[0], s: "", cu: 1 }));
+    Object.entries(CTEN("?")).forEach(([a, [id, , , , , s]]) => o.has(a) || o.set(a, { a, id, s, cu: 1 }));
+    if (zero && !vere) cuPosti().forEach(([a, v]) => o.has(a) || o.set(a, { a, id: v[0], s: "", cu: 1 }));
     return [...o.values()];
   };
   const cuAlbum = max => {
@@ -5134,7 +5216,194 @@
         .join("")
     );
   };
+  /* FUSIONI (Luca, 29 e 30 dic 2026): "quando all'interno di uno stesso video trovi entrambi i personaggi... puoi creare una fusione", solo se hai già le loro carte Curiosity. Si salvano in dr: "AAAA-MM-GG&id|artista|artista|titolo". Il titolo resta scritto lì, così la carta non cambia quando il pezzo scade. Fuori dai verdetti e da Gold Top. */
+  const fusK = (a, b) => [a, b].sort().join("|"),
+    fusNomi = v => {
+      const L = v[10] === "Curiosity" ? [...nomiC(v)] : nomiV(v),
+        t = v[1].match(v[10] === "Curiosity" ? /\bcon ([^«»"]+)$/ : /\bfeat\. (.+)$/);
+      return [...new Set([...L, ...(t ? nomiS(t[1]) : [])])].filter(a => CA[a]);
+    },
+    fusTit = v => (v[10] === "Curiosity" ? v[1].replace(/,? con [^«»"]+$/, "") : v[1].replace(/,? feat\. .+$/, "")).replace(/[«»"|]/g, "").trim(),
+    fusVid = i => byId(i) || TUTTI.get(i) || CUT.get(i),
+    /* le prime tre coppie le ha scelte Luca ("olly e july, latrelle e 18k, naska e panetti"): stanno davanti, coi nomi in quest'ordine. Latrelle e 18K entrano anche se non hanno ancora clip */
+    fusLuca = [
+      ["Olly", "Juli"],
+      ["Latrelle", "18K"],
+      ["Naska", "Simone Panetti"]
+    ],
+    fusOrd = c => {
+      const i = fusLuca.findIndex(p => fusK(...p) === fusK(c.a, c.b));
+      return i < 0 ? c : { ...c, a: fusLuca[i][0], b: fusLuca[i][1], l: fusLuca.length - i };
+    },
+    coppie = N => N.flatMap((a, i) => N.slice(i + 1).map(b => [a, b]));
+  const fusMie = () => {
+    const o = new Map();
+    dr.filter(x => typeof x === "string" && x[10] === "&")
+      .reverse()
+      .forEach(x => {
+        const [id, a, b, t] = x.slice(11).split("|");
+        if (a && b && !o.has(fusK(a, b))) o.set(fusK(a, b), { a, b, t: t || "", id });
+      });
+    return [...o.values()].reverse();
+  };
+  /* tutte le coppie da raccogliere: prima quelle pronte, poi quelle a cui manca meno */
+  const fusTutte = () => {
+    const fatte = new Set(fusMie().map(c => fusK(c.a, c.b))),
+      H = new Set(cuVinte().map(c => c.a)),
+      A = new Set([...cuPosti().map(x => x[0]), ...fusLuca.flat(), ...H]),
+      D = new Set(dr.filter(x => x[10] === ":").map(x => x.slice(11))),
+      ho = a => H.has(a) || (zero && A.has(a)),
+      o = new Map();
+    [...DV.filter(v => v[10] !== "Curiosity").sort(piu), ...CZ].forEach(v =>
+      coppie(fusNomi(v).filter(a => A.has(a))).forEach(([a, b]) => {
+        const k = fusK(a, b),
+          c = o.get(k),
+          d = D.has(v[0]);
+        if (!fatte.has(k) && (!c || (d && !c.d))) o.set(k, { a, b, t: fusTit(v), id: v[0], d });
+      })
+    );
+    dr.forEach(x => {
+      const v = x[10] === ":" && !byId(x.slice(11)) && fusVid(x.slice(11));
+      if (v)
+        coppie(fusNomi(v).filter(ho)).forEach(([a, b]) => {
+          const k = fusK(a, b);
+          if (!fatte.has(k) && !(o.get(k) || {}).d) o.set(k, { a, b, t: fusTit(v), id: v[0], d: true });
+        });
+    });
+    return [...o.values()]
+      .map(fusOrd)
+      .map(c => ({ ...c, no: [c.a, c.b].filter(a => !ho(a)) }))
+      .sort((x, y) => (y.l || 0) - (x.l || 0) || x.no.length + !x.d - (y.no.length + !y.d));
+  };
+  let fusL = [],
+    fusM = [];
+  const fusAlbum = max => {
+    /* IN PROVA solo nell'account di Luca (zero), finché non dice di sì per tutti. Lui le ha già tutte (Luca, 31 dic 2026: "tutte le carte fusione le devo avere io all'interno del mio roster") e a ogni tocco rivede la scena */
+    if (!zero) return "";
+    fusM = [...fusTutte(), ...fusMie()];
+    fusL = [];
+    return (
+      fusL
+        .map((c, i) =>
+          c.d && !c.no.length
+            ? `<div class="fup">${fusH(c.a, c.b, c.t, i, 1)}<button type="button" data-fus="${i}" aria-label="Fondi ${esc(c.a)} e ${esc(c.b)}">Fondi</button></div>`
+            : ""
+        )
+        .join("") +
+      fusM
+        .slice(0, max || 999)
+        .map((c, i) => `<button type="button" data-fuv="${i}" aria-label="Fusione: ${esc(c.a)} e ${esc(c.b)}">${fusH(c.a, c.b, c.t, i)}</button>`)
+        .join("") +
+      fusL
+        .filter(c => !c.d || c.no.length)
+        .slice(0, max ? Math.max(0, 8 - fusM.length) : 999)
+        .map(c => {
+          const h = fusH(c.a, c.b, c.no.length > 1 ? "Servono le due Curiosity" : c.no.length ? "Ti manca " + c.no[0] : "Droppa " + c.t, 0, 1);
+          /* manca solo il drop: un tocco apre il pezzo */
+          return c.no.length || !byId(c.id) ? `<div>${h}</div>` : `<button type="button" data-id="${c.id}" aria-label="Apri ${esc(c.t)}">${h}</button>`;
+        })
+        .join("")
+    );
+  };
+  const drawFus = () => {
+    document.body.classList.toggle("fusi", zero);
+    if (zero) fusJs();
+    $("orf").innerHTML = fusAlbum(12);
+    if ($("gdp2").classList.contains("on")) $("gdf").innerHTML = fusAlbum();
+  };
+  /* la scena: le due Curiosity si scontrano, i materiali si incastrano, il metallo cola in mezzo e li salda. nuova = 0 mostra solo la carta */
+  let fusT = 0,
+    fusDa = null,
+    fusG = null;
+  const fusJs = () => {
+    if (window.DRPF !== undefined) return;
+    window.DRPF = null;
+    /* dopo tasti.js, da cui prende la vernice */
+    const s = document.createElement("script");
+    s.src = con("fusione.js");
+    const su = n => (window.DRPT ? document.body.appendChild(s) : n && setTimeout(su, 500, n - 1));
+    su(20);
+  };
+  const fusVia = () => {
+      const o = $("fus");
+      if (o.hidden) return;
+      clearTimeout(fusT);
+      if (fusG) fusG.via();
+      fusG = null;
+      o.hidden = true;
+      o.innerHTML = "";
+      if (fusDa && fusDa.isConnected) fusDa.focus({ preventScroll: true });
+      fusDa = null;
+    },
+    fusApri = (c, nuova) => {
+      const o = $("fus"),
+        fermo = matchMedia("(prefers-reduced-motion:reduce)").matches;
+      clearTimeout(fusT);
+      fusDa = document.activeElement;
+      const va = nuova && !fermo;
+      o.className = va ? "va" : "qui";
+      /* si sciolgono le due Curiosity che hai: dentro c'è il colore della classe di ognuno */
+      o.innerHTML = `<div class="al"></div>${va ? `<div class="cu a">${cartaH("cur", c.a)}</div><div class="cu b">${cartaH("cur", c.b)}</div>` : ""}<div class="ca">${fusH(c.a, c.b, c.t)}</div>${va ? "<canvas></canvas>" : ""}<button type="button" class="btn">Chiudi</button>`;
+      o.hidden = false;
+      o.querySelector(".btn").focus({ preventScroll: true });
+      if (nuova) fusT = setTimeout(() => navigator.vibrate && navigator.vibrate([14, 60, 45]), fermo ? 0 : 2400);
+      if (!va) return;
+      const n = o.querySelector(".ca"),
+        l = n.offsetWidth,
+        x = innerWidth / 2,
+        y = innerHeight * 0.46 + l * 0.031, // il centro del rettangolo, senza la goccia in alto
+        m = l * 0.6,
+        dx = Math.min(innerWidth * 0.255, l * 0.42);
+      o.style.setProperty("--dx", dx + "px");
+      fusG =
+        window.DRPF &&
+        DRPF.parti(o.querySelector("canvas"), {
+          a: kDi(c.a),
+          b: kDi(c.b),
+          da: [
+            [x - dx, innerHeight * 0.46 + m * 0.031, m * 0.94, m * 1.41, -6],
+            [x + dx, innerHeight * 0.46 + m * 0.031, m * 0.94, m * 1.41, 6]
+          ],
+          ca: [x, y, l * 0.94, l * 1.41],
+          fine: () => (fusG = null)
+        });
+      if (!fusG) o.classList.add("sem");
+      window.fusProva = fusG;
+    };
+  addEventListener("hashchange", () => fusVia());
+  document.addEventListener("click", e => {
+    const f = e.target.closest("[data-fus]"),
+      v = e.target.closest("[data-fuv]");
+    if (f) {
+      const c = fusL[+f.dataset.fus];
+      if (!c || !c.d || c.no.length) return;
+      localStorage.setItem("jerks-drd", "1");
+      drSalva([`${drSett()}&${c.id}|${c.a}|${c.b}|${c.t}`, ...dr]);
+      drawFus();
+      window.zapDrPush && window.zapDrPush();
+      fusApri(c, 1);
+    } else if (v) fusApri(fusM[+v.dataset.fuv], zero);
+    else if (e.target.closest("#fus") && (fusG || !e.target.closest("#fus .ca"))) {
+      if (fusG) {
+        fusG.via();
+        fusG = null;
+        clearTimeout(fusT);
+        $("fus").className = "qui";
+      } else fusVia();
+    }
+  });
+  addEventListener(
+    "keydown",
+    e => {
+      if (e.key === "Escape" && !$("fus").hidden) {
+        e.stopImmediatePropagation();
+        fusVia();
+      }
+    },
+    true
+  );
   const drawCu = () => {
+    drawFus();
     $("oru").innerHTML = cuAlbum(12);
     if ($("gdp2").classList.contains("on")) $("gdu").innerHTML = cuAlbum();
   };
@@ -5147,7 +5416,9 @@
   };
   $("gdtab").addEventListener("click", e => {
     const b = e.target.closest("button");
-    if (b) gdTab(b.dataset.t);
+    if (!b) return;
+    gdTab(b.dataset.t);
+    $("gdtab").scrollTo({ left: b.offsetLeft - $("gdtab").clientWidth / 2 + b.offsetWidth / 2, behavior: "smooth" });
   });
   $("dp-carte").addEventListener("click", e => {
     const a = e.target.closest(".seeall");
@@ -5363,6 +5634,96 @@
       return [];
     }
   };
+  /* LE LEGGENDARIE (Luca, 31 dic 2026: "sette carte per sette segreti", "si devono muovere come le dinamiche di Pokémon TCGP", "se le hai tutte diventano leggendarie platinum"). Sette all'anno, una per ogni segreto: quali hai lo dice DRPUOVA.leggendarie() = {anno: [artisti]}. Con tutte e sette dello stesso anno diventano Platinum. Non scadono mai.
+     Qui c'è la carta ferma (mini) e la porta; la carta in 3D, l'arrivo e la trasformazione stanno in leggenda.js, che si scarica solo quando serve. yt = la foto, che resta su YouTube; in oro/leg/ ci sono solo sagome e vernice. posto = centro e mezzo lato della foto, con la carta larga 2 */
+  const LEG = {
+    2027: {
+      "Olly": {"f": "olly", "nome": "Olly", "num": "1/7", "yt": "u9-TsF9Uyy6GTy84qClTtntx9ws4d9-j-S2HycyEfpN9sx1j9i06TiVK6--M2m9xJERz3cHa-Wc", "posto": [0, 0.09, 1.23, 1.23], "colori": [[1.0, 0.416, 0.302], [1.0, 0.176, 0.435], [0.353, 0.133, 1.0]]},
+      "22simba": {"f": "22simba", "nome": "22simba", "num": "2/7", "yt": "86dZkpWUTfA9xGE5AOHhPSbOrlIYPvOt0WTxRrNcCvWtspHYvILLFvvmpwNrjhFI-Z5nVdHLAg", "posto": [0, 0.09, 1.2, 1.2], "colori": [[0.49, 1.0, 0.69], [0.071, 0.839, 0.627], [0.169, 0.302, 1.0]]},
+      "Macello": {"f": "macello", "nome": "Macello", "num": "3/7", "yt": "kHpPBpkUPeRboXcYrc4Ei5cagA8GZv783OstC2Qiycvx3aSgxtEG6QSULMwSPZPxdxOSQkFT", "posto": [0, 0.42, 1.12, 1.12], "colori": [[1.0, 0.478, 0.165], [1.0, 0.122, 0.239], [0.416, 0.059, 0.431]]},
+      "18K": {"f": "18k", "nome": "18K", "num": "4/7", "yt": "SQwC5Q0_btR_uiaCt6CfI1FeSujSfVuiigy4y2HnvM1Uz8PtgYrj5j8iIayeXCq9vPSkT4rcOQ", "posto": [0.02, 0.05, 1.35, 1.35], "colori": [[1.0, 0.878, 0.627], [1.0, 0.561, 0.353], [0.627, 0.169, 1.0]]},
+      "Ultimo": {"f": "ultimo", "nome": "Ultimo", "num": "5/7", "yt": "rK171q7mREi-sWUYr9lngP48cOkNSQT2q1XZB2PlopQZV_nbSC2TmIp0CrXrouURfCDTSkzQ0Sg", "posto": [0.07, 0.05, 1.3, 1.3], "colori": [[0.604, 0.941, 1.0], [0.184, 0.482, 1.0], [0.169, 0.114, 1.0]]},
+      "ANNA": {"f": "anna", "nome": "ANNA", "num": "6/7", "yt": "DxmCUtAFGeyEOmPHdzuWHNucbbKv10LRHtdUfILU1MiGse2mbwaThOKlYLzxjRFHBSAc2t0s", "posto": [-0.02, 0.07, 1.25, 1.25], "colori": [[1.0, 0.627, 0.847], [1.0, 0.184, 0.69], [0.416, 0.114, 1.0]]},
+      "Juli": {"f": "juli", "nome": "Juli", "num": "7/7", "yt": "mxu5Blh7VgDq7h2NB_nh657n6nX3GdqgX9GjvZCj0K_vu8ZE3uAXjEEnDeQ85ogdx9SL_1Lv", "posto": [-0.06, -0.05, 1.75, 1.75], "colori": [[0.541, 1.0, 0.918], [0.353, 0.608, 1.0], [0.69, 0.416, 1.0]]}
+    }
+  };
+  /* finché la sezione dei segreti non c'è, le ha solo Luca, già tutte ("perché sono il capo") */
+  const legMie = () => (window.DRPUOVA && DRPUOVA.leggendarie ? DRPUOVA.leggendarie() || {} : zero ? { 2027: Object.keys(LEG[2027]) } : {}),
+    legTutte = n => !!LEG[n] && Object.keys(LEG[n]).every(a => (legMie()[n] || []).includes(a)),
+    legFoto = (d, n) => `https://yt3.googleusercontent.com/${d.yt}=s${n}-c-k-c0x00ffffff-no-rj`;
+  const legMini = (a, n, pl) => {
+    const d = (LEG[n] || {})[a];
+    if (!d) return "";
+    const k = 0.9725,
+      u = 46.75,
+      [x, y, z] = d.posto,
+      p = pl ? "-p" : "",
+      rgb = c => "rgb(" + c.map(v => Math.round(v * 255)).join() + ")",
+      img = q => `<img alt="" loading="lazy" decoding="async" src="oro/leg/${d.f}-${q}${p}.webp">`;
+    return `<div class="lgm" style="--g1:${rgb(d.colori[0])};--g3:${rgb(d.colori[2])}" role="img" aria-label="${pl ? "Platinum" : "Leggendaria"}: ${esc(a)}">${img("dietro")}<div class="lgf"><div style="left:${(((x - z) * k + 1.0695) * u - 6.05).toFixed(2)}cqw;top:${((1.583 - (y + z - 0.053) * k) * u - 9.02).toFixed(2)}cqw;width:${(2 * z * k * u).toFixed(2)}cqw;height:${(2 * z * k * u).toFixed(2)}cqw"><img alt="" loading="lazy" referrerpolicy="no-referrer" style="--m:url(oro/leg/${d.f}-sagoma.webp)" src="${legFoto(d, 640)}"></div></div>${img("davanti")}</div>`;
+  };
+  let legP = null;
+  const legJs = () =>
+    (legP =
+      legP ||
+      new Promise((si, no) => {
+        window.DRPLEGP = {
+          D7: Object.assign({}, ...Object.values(LEG).map(o => Object.fromEntries(Object.entries(o).map(([a, d]) => [a, { ...d, taglio: [0, 0, 1, 1] }])))),
+          foto: d => legFoto(d, 1200),
+          mini: (a, pl) => legMini(a, Object.keys(LEG).find(n => LEG[n][a]), pl)
+        };
+        const s = document.createElement("script");
+        s.src = con("leggenda.js");
+        s.onload = () => (window.DRPLEGV ? si(window.DRPLEGV) : no(Error("leggenda.js")));
+        s.onerror = () => {
+          legP = null;
+          s.remove();
+          no(Error("leggenda.js"));
+        };
+        document.body.append(s);
+      }));
+  const legVisto = k => {
+    if (oroVis().includes(k)) return true;
+    localStorage.setItem("jerks-orov", JSON.stringify([...oroVis(), k].slice(-400)));
+    memo();
+    return false;
+  };
+  window.DRPLEGG = {
+    anni: () => Object.keys(LEG).map(Number),
+    artisti: n => Object.keys(LEG[n] || {}),
+    platinum: legTutte,
+    /* la carta ferma, larga quanto il suo contenitore: diventa Platinum da sola */ mini: (a, n, pl = legTutte(n)) => legMini(a, n, pl),
+    /* con r (il rettangolo del guscio) la carta arriva con la sua scena; senza, si apre e basta. Alla settima si trasforma, una volta sola */
+    esce: (a, n, r) => {
+      const t = legTutte(n),
+        nuova = !!r && t && !zero && !legVisto("pl:" + n);
+      return legJs()
+        .then(v => v.apri(a, { platino: t && !nuova, arrivo: !!r, trasforma: nuova, r, prove: zero }))
+        .catch(() => {});
+    },
+    platino: n =>
+      legJs()
+        .then(v => v.apri((legMie()[n] || Object.keys(LEG[n]))[0], { trasforma: true, prove: zero }))
+        .catch(() => {})
+  };
+  const drawLeg = () => {
+    const L = Object.entries(legMie())
+      .filter(([n]) => LEG[n])
+      .sort((a, b) => b[0] - a[0])
+      .flatMap(([n, A]) =>
+        Object.keys(LEG[n])
+          .filter(a => A.includes(a))
+          .map(a => [a, n])
+      );
+    $("gdl").innerHTML = L.map(([a, n]) => `<button type="button" data-leg="${esc(a)}" data-an="${n}" aria-label="Apri ${esc(a)}">${DRPLEGG.mini(a, n)}</button>`).join("");
+    $("gdlb").hidden = !L.length;
+    if (!L.length && $("gdp2").dataset.t === "le") gdTab("oro");
+  };
+  $("gdl").addEventListener("click", e => {
+    const b = e.target.closest("[data-leg]");
+    if (b) DRPLEGG.esce(b.dataset.leg, +b.dataset.an);
+  });
+  addEventListener("drp-uova", () => $("gdp2").classList.contains("on") && drawLeg());
   $("oro").addEventListener("click", e => {
     e.stopPropagation();
     /* mentre si apre un tocco non la chiude, va dritto alla carta */ if (!$("oro").classList.contains("fuo") && $("oro").dataset.ap) return zero ? oroSalta() : undefined;
@@ -5610,6 +5971,7 @@
   let pubO = [],
     pubC = [];
   window.zapOro = {
+    fusH,
     via: () => {
       gdt = {};
       localStorage.removeItem("jerks-gdt");
@@ -5626,6 +5988,7 @@
       CUV[s] = verdetto(D, (CUV[setPiu(s, -7)] || {}).n || {}, artCu);
       localStorage.setItem("jerks-cuv", JSON.stringify(CUV));
       CUW = vintiDa(CUV, 1);
+      tieni();
       if ($("gdp2").classList.contains("on")) drawGold();
       if ($("tu").classList.contains("on")) {
         drawDr();
@@ -5644,6 +6007,7 @@
       GDV[s] = verdetto(D, (GDV[setPiu(s, -7)] || {}).n || {});
       localStorage.setItem("jerks-gdv", JSON.stringify(GDV));
       CRE.vinti = vintiDa(GDV);
+      tieni();
       if ($("gdp2").classList.contains("on")) drawGold();
       if ($("tu").classList.contains("on")) {
         drawDr();
@@ -5657,6 +6021,7 @@
       const k = L.map(x => x.a).join();
       if (k === DONI.map(c => c.a).join()) return;
       DONI = L.map(daDono);
+      tieni();
       if ($("gdp2").classList.contains("on")) drawGold();
       if ($("tu").classList.contains("on")) {
         drawOro();
@@ -7367,6 +7732,7 @@
   const maVivi = new IntersectionObserver(L => L.forEach(x => x.target.classList.toggle("vivi", x.isIntersecting)));
   ["sgk", "prc"].forEach(k => maVivi.observe($(k)));
   /* le due mascotte in Home pulsano solo quando sono sullo schermo */
+  $("chiudi") && maVivi.observe($("chiudi"));
   new IntersectionObserver(L => $("masc").classList.toggle("vivi", L[L.length - 1].isIntersecting)).observe($("masc"));
   /* Droppina, l'assistente di DROP CURIOSITY (droppina.js): si carica solo quando si entra lì. Dalla Home (#gcona) apre la pagina e si presenta. Gli occhi sono disegnati sopra all'immagine, così sbatte le palpebre. */
   const DPO = "M-24-1C-21-13-9-19 4-18C16-17 24-12 33-9C28-4 26 0 24 4C19 13 10 17 0 17C-14 17-24 10-24-1z";
@@ -7574,6 +7940,11 @@
     ind,
     suona,
     taste: () => taste,
+    /* le cinque domande a chi entra (benvenuto.js): da qui il prossimo DROP si rifà */ rispondi: (i, a) => {
+      taste = { ...taste, ["q:" + i]: a };
+      salvaGusti();
+      if (!$("zap").classList.contains("on")) builtMode = "";
+    },
     azzeraGusti: () => {
       taste = {};
       salvaGusti();
@@ -7605,6 +7976,29 @@
       document.head.appendChild(l);
     };
     setTimeout(G, 900);
+  }
+  /* Le cinque domande a chi si è appena iscritto (benvenuto.js). Mai sopra a un video: se ne sta guardando uno si aspetta che esca. "Rifacciamo le domande" all'assistente le riapre. */
+  {
+    let parte = 0;
+    const libero = () => !document.querySelector("#zap.on,.modal.on,.sheet:not([hidden]),#gcs,#bv"),
+      carica = () => {
+        const l = document.createElement("link"),
+          s = document.createElement("script");
+        l.rel = "stylesheet";
+        l.href = con("benvenuto.css");
+        s.src = con("benvenuto.js");
+        l.onload = () => document.body.appendChild(s);
+        s.onload = () => window.DRPBV();
+        document.head.appendChild(l);
+      };
+    window.zapBenvenuto = () => {
+      clearInterval(parte);
+      parte = setInterval(() => {
+        /* le gocce lucide le disegna goccia.js */ if (!V.length || !window.DRPTASTO || document.hidden || !libero()) return;
+        clearInterval(parte);
+        window.DRPBV ? window.DRPBV() : carica();
+      }, 250);
+    };
   }
   /* i due che sbirciano tra Pop-Punk e Lava: "Chiudi app", la sigla di chiusura (ciao.js). Si carica solo quando ci si avvicina */
   {
