@@ -6472,6 +6472,7 @@
       );
     };
   window.zapFondo = (q, p) => dvFondo(q, [p.song, ...(p.dr || []).map(x => x.slice(11)), ...dvDi(p.al)].filter(Boolean));
+  const dvGoc = q => `<i class="gc" aria-hidden="true" style="--p:${q ? Math.round(Math.max(0.12, Math.min(1, q)) * 100) : -6}%"></i>`;
   const dvLivello = () => {
     const n = dvPezzi().length,
       i = DVL.findLastIndex(x => n >= x[0]),
@@ -6481,8 +6482,8 @@
     $("dsd").textContent = n;
     $("dsdl").textContent = n === 1 ? "droppato" : "droppati";
     $("dsg").textContent = mieOro().length;
-    /* la riga sotto al nome si riempie fino al livello dopo */ $("tu").style.setProperty("--lv", (p ? Math.max(3, Math.round(((n - da) / (p[0] - da)) * 100)) : 100) + "%");
     $("dlv").innerHTML =
+      /* la goccia si riempie fino al livello dopo */ dvGoc(p ? (n - da) / (p[0] - da) : 1) +
       `<b>${DVL[i][1]}</b><span>${p ? `${p[0] - n === 1 ? "Un drop" : p[0] - n + " drop"} e sei ${p[1]}` : "Più su non si va"}</span>` +
       (s.n > 1 && s.qui ? `<span>${s.n} settimane di fila</span>` : "");
     dvFondo($("dhp"), [localStorage.getItem("jerks-song"), ...dvPezzi().reverse(), ...fav, ...dvDi(alb)], true);
@@ -6571,7 +6572,7 @@
     $("dgu").innerHTML =
       L.length < 5
         ? '<p class="empty">Droppa o salva cinque pezzi, poi ti diciamo che tipo sei.</p>'
-        : `<div class="dgs">${G.map(([g, n]) => `<div style="--q:${(n / G[0][1]).toFixed(2)}"><span>${esc(g)}</span><b>${Math.round((n / tot) * 100)}%</b></div>`).join("")}</div>` +
+        : `<div class="dgs">${G.map(([g, n]) => `<div style="--q:${(n / G[0][1]).toFixed(2)}"><span>${esc(g)}</span><b>${Math.round((n / tot) * 100)}%</b><i aria-hidden="true"><u></u></i></div>`).join("")}</div>` +
           (A.length > 1 && A[0][1] > 1 ? `<p class="dga">Alla fine torni sempre da <b>${A.map(x => esc(x[0])).join(", ").replace(/, ([^,]+)$/, "</b> e <b>$1")}</b>.</p>` : "");
   };
   const dvTrag = () => {
@@ -6592,9 +6593,28 @@
     $("dtn").textContent = k + "/" + T.length;
     $("dtr").innerHTML = T.map(
       ([t, x, y]) =>
-        `<li${x >= y ? ' class="si"' : ""}><b>${t}</b>${x >= y ? "" : ` <small>${x}/${y}</small>`}</li>`
+        `<li${x >= y ? ' class="si"' : ""}>${dvGoc(x / y)}<b>${t}</b>${x >= y ? "" : ` <small>${x}/${y}</small>`}</li>`
     ).join("");
   };
+  /* la vernice attorno alle foto del Diary, mio e degli altri: che cosa e di che colore. La disegna liquido.js; le liste le scrivono in tanti (qui, account.js, commenti.js), quindi si guarda la pagina */
+  const LQ = [
+      [".avb, .me > .av", "verde", 1],
+      ["#kra > .krd.tik", "verde", 1],
+      [".krg .krd.tik, .rl, #dral .c > .th, #favs .c > .th", "cromo"],
+      [".dni, #drl .c > .th, #pdrl .c > .th, .album .fi", "verde"],
+      ["#drc .c > .th", "giallo"]
+    ],
+    lqMetti = () => {
+      for (const q of [$("tu"), $("pub")])
+        for (const [s, c, g] of LQ)
+          q.querySelectorAll(s).forEach(e => {
+            if (e.dataset.lq) return;
+            if (g) e.dataset.lqg = 1;
+            e.dataset.lq = c;
+          });
+    };
+  for (const q of ["tu", "pub"]) new MutationObserver(lqMetti).observe($(q), { childList: true, subtree: true });
+  lqMetti();
   const drawDv = () => {
     if (!cardF || !$("tu").classList.contains("on")) return;
     dvLivello();
