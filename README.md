@@ -104,7 +104,7 @@ I pesi sono tutti in cima a [`gusti.js`](gusti.js), in `PESI`. L'ispirazione è 
 | `sistema.css` | Il sistema grafico comune: misure, titoli, schede, tasti, finestra del video, barra laterale sul computer. Si carica dopo `stile.css` |
 | `tasti.js` | I tasti DROP di vernice viva e lo scoppio che apre il DROP. Senza webgl2 restano quelli disegnati in sistema.css |
 | `metallo.css`, `metallo.js` | La grafica di metallo (sfumature, cromo, fondo che cambia colore scorrendo). Per tutti: vale con la classe `metallo` su `<html>`. Si carica dopo `sistema.css` |
-| `liquido.js`, `liquido.css` | La vernice dell'intro su fondo, carte di Drop Magazine, numeri dei più droppati e pannelli. Si carica dopo `tasti.js`, da cui prende la vernice. Disegna anche il contorno delle immagini (colore per sezione in `TINTE`) e i numeri della Top 50 |
+| `liquido.js`, `liquido.css` | La vernice dell'intro su fondo, carte di Drop Magazine, numeri dei più droppati e pannelli. Si carica dopo `tasti.js`, da cui prende la vernice. Disegna anche il contorno delle immagini (colore per sezione in `TINTE`, oro per Gold Top) e i numeri della Top 50 |
 | `tasti/` | Le gocce lucide dei tasti DROP, una per colore. Stile comune in fondo a `sistema.css` |
 | `grana.png` | Grana finissima sopra alle luci sfumate (sistema.css), evita le righe nelle sfumature scure |
 | `nere.json` | Quanto ingrandire le copertine con le bande nere (lo fa `aggiorna/nere.py`) |
