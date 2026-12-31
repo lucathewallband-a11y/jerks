@@ -7732,6 +7732,7 @@
   const maVivi = new IntersectionObserver(L => L.forEach(x => x.target.classList.toggle("vivi", x.isIntersecting)));
   ["sgk", "prc"].forEach(k => maVivi.observe($(k)));
   /* le due mascotte in Home pulsano solo quando sono sullo schermo */
+  $("chiudi") && maVivi.observe($("chiudi"));
   new IntersectionObserver(L => $("masc").classList.toggle("vivi", L[L.length - 1].isIntersecting)).observe($("masc"));
   /* Droppina, l'assistente di DROP CURIOSITY (droppina.js): si carica solo quando si entra lì. Dalla Home (#gcona) apre la pagina e si presenta. Gli occhi sono disegnati sopra all'immagine, così sbatte le palpebre. */
   const DPO = "M-24-1C-21-13-9-19 4-18C16-17 24-12 33-9C28-4 26 0 24 4C19 13 10 17 0 17C-14 17-24 10-24-1z";
