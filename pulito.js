@@ -1,5 +1,5 @@
-// Schizzo, il guardiano (Luca, 30 dic 2026: "deve bannare tutte le cose che non vanno bene sull'applicazione").
-// Qui c'è solo la testa di Schizzo: le frasi vietate, divise per motivo, e i trucchi per scriverle di nascosto. La faccia sta in schizzo.js, i ban in account.js.
+// Skizzo, il guardiano (Luca, 30 dic 2026: "deve bannare tutte le cose che non vanno bene sull'applicazione").
+// Qui c'è solo la testa di Skizzo: le frasi vietate, divise per motivo, e i trucchi per scriverle di nascosto. La faccia sta in schizzo.js, i ban in account.js.
 //   guarda(testo, nome) torna 2 = vietato e senza dubbi: non parte e scatta l'autoban; 1 = non parte e basta; 0 = a posto. nome = true se è un nickname.
 //   perche(testo, nome) torna il motivo: bestemmie, fascismo, razzismo, omofobia, minacce, abusi, offese, contatti, spam.
 // Un account eliminato non torna indietro: una frase nuova si mette in FORTI solo se non ha un uso innocente (scherzi, testi di canzoni, "ti ammazzo di baci").
