@@ -6772,9 +6772,7 @@ nav.tab a[href="#diary"] {
 .gdg > * {
   background: none;
   border: 0;
-  padding: 0;
-  content-visibility: auto;
-  contain-intrinsic-size: 200px 296px;
+  padding: 0; /* niente content-visibility sulle carte: su Safari i volti spariscono */
 }
 #gdp2 .dc .h,
 #gdp2 .dc .l {
@@ -6977,7 +6975,6 @@ nav.tab a[href="#diary"] {
   display: none;
 }
 .ogr > * {
-  content-visibility: auto;
   aspect-ratio: 800/1184;
   flex: 0 0 min(44%, 200px);
   scroll-snap-align: start;
@@ -10639,11 +10636,17 @@ b.von {
   -webkit-mask: var(--m) 0 0/100% 100%;
   mask: var(--m) 0 0/100% 100%;
 }
+/* volto già ritagliato (ritaglia in app.js): un'immagine normale, che Safari non perde */
+.lgf img.tg {
+  filter: none;
+  -webkit-mask: none;
+  mask: none;
+}
 /* finché la foto non arriva la sagoma è d'oro, o di cromo sulla Platinum: mai un buco grigio */
-.lgm:not(.lgp) .lgf img {
+.lgm:not(.lgp) .lgf img:not(.tg) {
   background: linear-gradient(160deg, #f7dc93, #b9781f 45%, #6d3f0a 70%, #e0ac4a);
 }
-.lgp .lgf img {
+.lgp .lgf img:not(.tg) {
   background: linear-gradient(160deg, #dfe3e8, #6b7078 45%, #2b2d31 70%, #aab0b8);
 }
 #gdin {
@@ -10654,16 +10657,12 @@ b.von {
 .fusi #gdin {
   display: none;
 }
-#gdl > * {
-  content-visibility: visible;
-}
 /* nel Diary: la luce attorno alla carta non va tagliata */
 #orl {
   gap: 16px;
   padding-block: 16px 22px;
 }
 #orl > * {
-  content-visibility: visible;
   cursor: pointer;
 }
 .hand.leh {

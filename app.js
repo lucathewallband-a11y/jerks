@@ -103,6 +103,7 @@
       clearTimeout(f.ti);
       f.ti = 0;
       if (!t.isConnected) return ferme.delete(t);
+      if (f.n === 2) t.removeAttribute("crossorigin"); // se è quello che non va, la foto arriva lo stesso, con la maschera
       t.src = altroIndirizzo(f.u, ++f.n);
     },
     /* true = ci pensa lui */ riprova = t => {
@@ -126,11 +127,12 @@
   document.addEventListener("visibilitychange", tutteFerme);
   /* la sagoma che ritaglia il volto: se non arriva il volto non si vede, e il foglio di stile non riprova né avvisa. La si chiede anche da qui */
   const sagome = new Map(),
+    /* Safari ridà l'indirizzo con le barre rovesciate (oro\\/leg\\/...): si tolgono */
+    dovSagoma = e => (/url\(["']?([^"')]+)/.exec(e.style.getPropertyValue("--m").replace(/\\/g, "")) || [])[1],
     sagoma = t => {
       const e = t.closest('[style*="--m:"]'),
-        m = e && /url\(["']?([^"')]+)/.exec(e.style.getPropertyValue("--m"));
-      if (!m) return;
-      const u = m[1];
+        u = e && dovSagoma(e);
+      if (!u) return;
       if (!sagome.has(u))
         sagome.set(
           u,
@@ -147,13 +149,75 @@
         );
       sagome.get(u).then(v => v !== u && e.style.setProperty("--m", `url(${v})`));
     };
+  /* LEGGENDARIE: appena foto e sagoma ci sono, il volto si ritaglia una volta sola e diventa un'immagine normale. La maschera del foglio di stile su Safari si perdeva quando la carta tornava sullo schermo, e restava un buco grigio (iPhone di Luca, 31 dic 2026: rifatto col motore di Safari). Se qualcosa non va resta la maschera */
+  const tagliate = new Map(),
+    immagine = u =>
+      new Promise((ok, no) => {
+        const i = new Image();
+        i.onload = () => ok(i);
+        i.onerror = no;
+        i.src = u;
+      }),
+    ritaglia = t => {
+      const m = dovSagoma(t);
+      if (!m || !t.crossOrigin || !sagome.has(m)) return;
+      const k = m.split("?")[0];
+      if (!tagliate.has(k))
+        tagliate.set(
+          k,
+          sagome
+            .get(m)
+            .then(immagine)
+            .then(s => {
+              const L = Math.min(720, t.naturalWidth),
+                c = document.createElement("canvas"),
+                x = c.getContext("2d", { willReadFrequently: true });
+              c.width = c.height = L;
+              x.drawImage(t, 0, 0, L, L);
+              /* gli stessi toni del foglio di stile: contrast(.97) saturate(.93) sepia(.05) */
+              const I = x.getImageData(0, 0, L, L),
+                d = I.data;
+              for (let i = 0; i < d.length; i += 4) {
+                let r = d[i] * 0.97 + 3.8,
+                  g = d[i + 1] * 0.97 + 3.8,
+                  b = d[i + 2] * 0.97 + 3.8;
+                const l = (0.213 * r + 0.715 * g + 0.072 * b) * 0.07;
+                r = r * 0.93 + l;
+                g = g * 0.93 + l;
+                b = b * 0.93 + l;
+                d[i] = 0.9696 * r + 0.0385 * g + 0.0095 * b;
+                d[i + 1] = 0.0175 * r + 0.9843 * g + 0.0084 * b;
+                d[i + 2] = 0.0136 * r + 0.0267 * g + 0.9566 * b;
+              }
+              x.putImageData(I, 0, 0);
+              x.globalCompositeOperation = "destination-in";
+              x.drawImage(s, 0, 0, L, L);
+              return new Promise((ok, no) => c.toBlob(b => ((c.width = 0), b ? ok(URL.createObjectURL(b)) : no(Error("vuota"))), "image/png"));
+            })
+            .catch(e => {
+              tagliate.delete(k);
+              console.warn("ritaglio", e);
+            })
+        );
+      tagliate.get(k).then(async u => {
+        if (!u) return;
+        const n = await immagine(u).catch(() => null);
+        if (!n) return;
+        n.alt = "";
+        n.className = "tg";
+        /* si cambia solo quando è pronta, così non lampeggia */
+        if (n.decode) await n.decode().catch(() => {});
+        if (t.isConnected) t.replaceWith(n);
+      });
+    };
   document.addEventListener(
     "load",
     e => {
       const t = e.target;
-      if (!t || t.tagName !== "IMG" || t.src === NIENTE) return;
+      if (!t || t.tagName !== "IMG" || t.src === NIENTE || t.classList.contains("tg")) return;
       ferme.delete(t);
       sagoma(t);
+      if (t.closest(".lgf")) ritaglia(t);
     },
     true
   );
@@ -6461,7 +6525,7 @@
       rgb = c => "rgb(" + c.map(v => Math.round(v * 255)).join() + ")",
       /* due misure: il telefono prende quella che serve al suo schermo */
       img = q => `<img alt="" loading="lazy" decoding="async" sizes="(min-width:431px) 300px, 75vw" srcset="oro/leg/m/${d.f}-${q}${p}.webp?${LEGV} 520w, oro/leg/${d.f}-${q}${p}.webp?${LEGV} 900w" src="oro/leg/${d.f}-${q}${p}.webp?${LEGV}">`;
-    return `<div class="lgm${pl ? " lgp" : ""}" style="${pl ? `--g1:${rgb(d.colori[0])};--g3:${rgb(d.colori[2])}` : "--g1:#fff6e0;--g3:#e3b04b"}" role="img" aria-label="${pl ? "Platinum" : "Leggendaria"}: ${esc(a)}">${img("dietro")}<div class="lgf"><div style="left:${(((x - z) * k + 1.0695) * u - 6.05).toFixed(2)}cqw;top:${((1.583 - (y + z - 0.053) * k) * u - 9.02).toFixed(2)}cqw;width:${(2 * z * k * u).toFixed(2)}cqw;height:${(2 * z * k * u).toFixed(2)}cqw"><img alt="" loading="lazy" referrerpolicy="no-referrer" style="--m:url(oro/leg/${d.f}-sagoma.webp?${LEGV})" src="${legFoto(d, d.posto[2] > 1.5 ? 1000 : 720)}"></div></div>${img("davanti")}</div>`;
+    return `<div class="lgm${pl ? " lgp" : ""}" style="${pl ? `--g1:${rgb(d.colori[0])};--g3:${rgb(d.colori[2])}` : "--g1:#fff6e0;--g3:#e3b04b"}" role="img" aria-label="${pl ? "Platinum" : "Leggendaria"}: ${esc(a)}">${img("dietro")}<div class="lgf"><div style="left:${(((x - z) * k + 1.0695) * u - 6.05).toFixed(2)}cqw;top:${((1.583 - (y + z - 0.053) * k) * u - 9.02).toFixed(2)}cqw;width:${(2 * z * k * u).toFixed(2)}cqw;height:${(2 * z * k * u).toFixed(2)}cqw"><img alt="" crossorigin="anonymous" loading="lazy" referrerpolicy="no-referrer" style="--m:url(oro/leg/${d.f}-sagoma.webp?${LEGV})" src="${legFoto(d, d.posto[2] > 1.5 ? 1000 : 720)}"></div></div>${img("davanti")}</div>`;
   };
   let legP = null;
   const legJs = () =>
@@ -7038,7 +7102,7 @@
   };
   const drawCat = (daCapo = true) => {
     if (!ctVicino || !CA || !DV.length) return;
-    $("cadp").classList.remove("via"); // si misura: devono esserci
+    $("cadp").classList.remove("via", "spe"); // si misura: devono esserci
     /* le clip Curiosity arrivano dopo */
     if ((ctQ === "cu" || ctQ === "fu") && !CZ.length) return void czP.then(() => CZ.length && (ctQ === "cu" || ctQ === "fu") && drawCat());
     const leg = ctQ === "leg",
@@ -7137,7 +7201,14 @@
         /* fuori dallo schermo sta tutto fermo */
         new IntersectionObserver(E => $("cadp").classList.toggle("vivo", E[E.length - 1].isIntersecting)).observe($("cadp"));
         /* lontana, le carte non si disegnano proprio: sette carte in 3D pesavano su tutto lo scorrimento della Home */
-        new IntersectionObserver(E => $("cadp").classList.toggle("via", !E[E.length - 1].isIntersecting), { rootMargin: "400px 0px" }).observe($("cadp"));
+        new IntersectionObserver(
+          E => {
+            const via = !E[E.length - 1].isIntersecting;
+            $("cadp").classList.toggle("via", via);
+            $("cadp").classList.toggle("spe", via && !$("cadp").querySelector(".dc, .lgf img:not(.tg)"));
+          },
+          { rootMargin: "400px 0px" }
+        ).observe($("cadp"));
       },
       { rootMargin: "500px 0px" }
     );
