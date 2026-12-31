@@ -13,8 +13,8 @@
     GIALLO = 1,
     BIANCO = 2;
   /* inizio di ogni scena, in secondi */
-  const SCENE = [0, 9.4, 17, 28.2, 35.6, 44.6, 53.2],
-    DURA = 59.6;
+  const SCENE = [0, 9.4, 17, 28.2, 35.6, 44.6, 59.6],
+    DURA = 66;
   /* [da, a, altezza, stile, testo] ; stile: "" normale, g grande, m medio, x urlo, n scritta nera. *verde* _giallo_ | a capo */
   const FRASI = [
     [1.75, 2.85, -0.24, "m", "Drop the music"],
@@ -37,10 +37,14 @@
     [42.4, 44.2, 0.55, "g", "_Droppina._|So tutto."],
     [45.25, 46.6, 0.62, "", "Poi una goccia|ha incontrato l'altra."],
     [46.95, 48.5, 0.6, "g", "Skizzo."],
-    [48.8, 50.6, 0.66, "m", "Una regola sola:|*rispetto.*"],
-    [50.8, 52.6, 0.66, "m", "Te la scordi?|*Ti rimetto a posto io.*"],
-    [54, 56.3, 0.62, "m", "Manca solo|una cosa."],
-    [57, 999, 0.6, "x", "*Tu.*"]
+    [48.8, 50.1, 0.68, "m", "Una regola sola:|*rispetto.*"],
+    [50.3, 52, 0.68, "m", "Hai un dubbio?|*Chiedi a me.*"],
+    [52.2, 53.3, 0.68, "g", "*Pubblica.*"],
+    [54.1, 55.2, 0.68, "g", "Questa no!"],
+    [55.4, 57, 0.68, "m", "Bravo che|*hai chiesto prima.*"],
+    [57.2, 59, 0.68, "m", "E se non chiedi?|*Ti rimetto a posto io.*"],
+    [60.4, 62.7, 0.62, "m", "Manca solo|una cosa."],
+    [63.4, 999, 0.6, "x", "*Tu.*"]
   ];
   const FS = `#version 300 es
 precision highp float;
@@ -584,6 +588,32 @@ void main(){
         ovale(-5 + sx, 12 + sy, 3.6, 3.6, "#fff");
         x.restore();
       }
+      /* arrabbiato come un bimbo che fa i capricci: palpebre, sopracciglia e broncio (gli stessi di schizzo.js) */
+      if (e.a > 0.02) {
+        x.shadowBlur = 0;
+        x.save();
+        x.translate(0, -34 * (1 - e.a));
+        x.globalAlpha = e.a;
+        x.fillStyle = "#141516";
+        x.save();
+        x.beginPath();
+        for (const ox of [56, 144]) (x.moveTo(ox + 27.5, 92), x.ellipse(ox, 92, 27.5, 31.5, 0, 0, TAU));
+        x.clip();
+        x.fill(path("M20 50H92V84Q60 80 24 66ZM180 50H108V84Q140 80 176 66Z"));
+        x.restore();
+        x.strokeStyle = "#fff";
+        x.lineWidth = 9;
+        x.stroke(path("M33 64Q58 68 80 79M167 64Q142 68 120 79"));
+        x.restore();
+        if (e.a > 0.5) {
+          x.strokeStyle = "#fff";
+          x.lineWidth = 5.5;
+          x.lineJoin = "round";
+          x.stroke(path("M80 147Q86 136 93 141T108 140Q115 134 122 146"));
+          x.restore();
+          return;
+        }
+      }
       /* la bocca: sorriso col dentino; quando parla si apre */
       const b_ = e.b || 0;
       x.shadowBlur = 0;
@@ -601,6 +631,74 @@ void main(){
       x.lineWidth = 5.5;
       x.stroke(path("M82 134Q100 150 121 131"));
       x.fill(path("M103.500 143L112 140L112.500 146Q109.500 150 105 148Z"));
+      x.restore();
+    };
+
+    /* la casellina di Skizzo: ci scrivi un commento prima di pubblicarlo e lui ti dice se va. Prima uno buono, poi uno cattivo, che resta uno scarabocchio */
+    const legge = t => (t > 51.3 && t < 52.1) || (t > 53.4 && t < 53.95),
+      SCARABOCCHIO =
+        "M4 30q10-26 20 0t20 0 20 0 20 0M106 14l24 24M130 14l-24 24M152 30q9-24 18 0t18 0 18 0M226 8v22M226 42v.5M244 8v22M244 42v.5";
+    const CARATTERE = getComputedStyle(D.body).fontFamily;
+    const casella = (da, a, y, ira) => {
+      const k = molla((t - da) * 1.3) * (1 - dol(lin(t, a - 0.2, a)));
+      if (t < da || k <= 0.01) return;
+      const w = 0.8 * S,
+        h = 0.17 * S,
+        due = t > 53.35,
+        si = molla((t - 52.1) * 1.6) * (due ? 0 : 1),
+        no_ = t > 54 ? molla((t - 54) * 1.6) : 0,
+        bordo = no_ > 0 ? "#ff5a4d" : si > 0 ? "#2df08a" : "rgba(255,255,255,.4)";
+      x.save();
+      x.translate(X(0) + 0.012 * S * ira * Math.sin(t * 60), Y(y));
+      x.scale(k, k);
+      x.shadowColor = "rgba(0,0,0,.45)";
+      x.shadowBlur = 0.06 * S * dpr;
+      tondo(-w / 2, -h / 2, w, h, h / 2);
+      x.fillStyle = "#101512";
+      x.fill();
+      x.shadowBlur = 0;
+      x.lineWidth = 0.008 * S;
+      x.strokeStyle = bordo;
+      x.stroke();
+      const sx = -w / 2 + 0.07 * S;
+      let fine = sx;
+      if (due) {
+        const l = 0.5 * S * lin(t, 53.4, 53.95);
+        x.save();
+        x.beginPath();
+        x.rect(sx - 0.01 * S, -h / 2, l + 0.01 * S, h);
+        x.clip();
+        x.translate(sx, -0.049 * S);
+        x.scale((0.49 * S) / 250, (0.49 * S) / 250);
+        x.strokeStyle = "#fff";
+        x.lineWidth = 7;
+        x.lineCap = x.lineJoin = "round";
+        x.stroke(path(SCARABOCCHIO));
+        x.restore();
+        fine += l;
+      } else {
+        const frase = "Che pezzo!".slice(0, Math.round(10 * lin(t, 50.8, 51.6)));
+        x.font = `700 ${0.075 * S}px ${CARATTERE}`;
+        x.textAlign = "left";
+        x.textBaseline = "middle";
+        x.fillStyle = "#fff";
+        x.fillText(frase, sx, 0.004 * S);
+        fine += x.measureText(frase).width;
+      }
+      if (!si && !no_ && (t * 2.5) % 1 < 0.6) {
+        x.fillStyle = "#2df08a";
+        x.fillRect(fine + 0.012 * S, -0.045 * S, 0.008 * S, 0.09 * S);
+      }
+      const v = si || no_;
+      if (v > 0.01) {
+        x.translate(w / 2 - h / 2, 0);
+        x.scale(v, v);
+        x.beginPath();
+        x.arc(0, 0, 0.058 * S, 0, TAU);
+        x.fillStyle = bordo;
+        x.fill();
+        icona(no_ ? "M7 7l10 10M17 7l-10 10" : "M5 12.5l4.5 4.5L19 7.5", 0, 0, 0.075 * S, no_ ? "#fff" : "#06240f");
+      }
       x.restore();
     };
 
@@ -959,7 +1057,9 @@ void main(){
         pozza = [-alto + 0.05 * lin(s, 0.1, 0.5), BIANCO];
         /* i genitori: si fanno da parte per fargli posto, poi lo guardano */
         const largoLoro = Math.min(0.27, largo * 0.27),
-          parla = t > 50.8 && t < 52.3;
+          parla = t > 57.2 && t < 58.7,
+          dice = parla || (t > 50.3 && t < 51.3) || (t > 55.4 && t < 56.5),
+          ira = dol(lin(t, 53.95, 54.15)) * (1 - dol(lin(t, 55.2, 55.45)));
         for (const [nome, v] of [
           ["lui", -1],
           ["lei", 1]
@@ -991,18 +1091,20 @@ void main(){
           /* sbuca, si guarda intorno, saltella */
           const su_ = molla(e * 1.05),
             hop = Math.abs(Math.sin(e * 5)) * (t < 48.5 ? 1 : 0.25) * lin(e, 0.5, 0.8),
-            avanti = dol(lin(t, 50.7, 50.95));
+            avanti = dol(lin(t, 50.15, 50.45));
           skizzo(-0.03, -alto - 0.03 + (su_ - 1) * 0.55 + 0.045 * hop, 0.56 + 0.12 * avanti, {
-            r: 0.05 * Math.sin(t * 2.6),
+            r: 0.05 * Math.sin(t * 2.6) * (1 - ira) + 0.035 * ira * Math.sin(t * 46),
             k: 0.05 * Math.exp(-((Math.sin(e * 5) / 0.25) ** 2)) * lin(e, 0.5, 0.8) * (t < 48.5 ? 1 : 0.3),
-            b: parla ? 0.5 + 0.5 * Math.sin(t * 17) : 0,
-            o: t > 50 && t < 50.7 ? "felice" : "",
-            sx: t < 48.5 ? Math.sin(t * 3.4) : t < 50.6 ? (t < 49.7 ? -0.9 : 0.9) : 0,
-            sy: t > 48.5 && t < 50.6 ? -0.8 : 0
+            b: dice ? 0.5 + 0.5 * Math.sin(t * 17) : 0,
+            a: ira,
+            o: (t > 52.15 && t < 53.2) || (t > 56.3 && t < 57.1) ? "felice" : "",
+            sx: t < 48.5 ? Math.sin(t * 3.4) : t < 50.1 ? (t < 49.5 ? -0.9 : 0.9) : legge(t) ? Math.sin(t * 7) : 0,
+            sy: (t > 48.5 && t < 50.1) || legge(t) ? -0.9 : 0
           });
         }
+        casella(50.45, 57.05, -alto + 1, ira);
         /* ti mette a posto lui: una bella pennellata verde sullo schermo, e il mare arriva da lì */
-        const tiro = lin(t, 51.75, 52.55);
+        const tiro = lin(t, 58.15, 58.95);
         if (tiro > 0) {
           const N_ = 17;
           for (let i = 0; i < N_; i++) {
@@ -1027,11 +1129,11 @@ void main(){
           y = i => giu + (molla((s - 0.35 - i * 0.16) * 0.95) - 1) * 1.2 + 0.035 * Math.abs(Math.sin(t * 3.4 + i * 1.05)),
           l = Math.min(0.29, largo * 0.29);
         pozza = [-alto + 0.27 * dol(lin(s, 0.1, 0.8)), VERDE];
-        chi("lui", -l, y(0), 0.56, { o: t > 57 ? "felice" : "", r: -0.05 + 0.03 * Math.sin(t * 1.9), sx: 0.7 });
-        chi("lei", l, y(1), 0.56, { o: t > 57 ? "felice" : "", r: 0.05 + 0.04 * Math.sin(t * 2.6), sx: -0.7 });
+        chi("lui", -l, y(0), 0.56, { o: t > 63.4 ? "felice" : "", r: -0.05 + 0.03 * Math.sin(t * 1.9), sx: 0.7 });
+        chi("lei", l, y(1), 0.56, { o: t > 63.4 ? "felice" : "", r: 0.05 + 0.04 * Math.sin(t * 2.6), sx: -0.7 });
         skizzo(-0.03, Math.min(giu + 0.05, y(2)) + 0.03 + 0.02 * Math.abs(Math.sin(t * 6)), 0.47, {
           r: 0.05 * Math.sin(t * 5),
-          o: t > 57 && t < 58.6 ? "felice" : "",
+          o: t > 63.4 && t < 65 ? "felice" : "",
           sx: Math.sin(t * 2.2)
         });
         for (const i of [0, 1, 2]) scoppio(s - 0.5 - i * 0.16, (i - 1) * l, giu, 6, 1.4, 0.034, [VERDE, BIANCO, GIALLO][i], 71 + i);
@@ -1104,9 +1206,9 @@ void main(){
       barre.forEach((b, k) => b.style.setProperty("--p", lin(t, SCENE[k], SCENE[k + 1] || DURA).toFixed(3)));
       const k = F.findIndex(f => f.su);
       if (k >= 0 && k !== detta) voce.textContent = F[(detta = k)].testo;
-      const pronto = t > 57.9;
+      const pronto = t > 64.3;
       if ((bottone.style.visibility === "visible") !== pronto) bottone.style.visibility = pronto ? "visible" : "hidden";
-      if (pronto && !calmo) bottone.style.transform = `translateY(${((1 - molla((t - 57.9) * 1.4)) * 90).toFixed(1)}px)`;
+      if (pronto && !calmo) bottone.style.transform = `translateY(${((1 - molla((t - 64.3) * 1.4)) * 90).toFixed(1)}px)`;
     };
 
     /* ---------- misure ---------- */
