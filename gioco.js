@@ -70,7 +70,7 @@
   };
 
   /* sotto alla carta, cosa fa, a parole e subito */
-  const conTesto = (id, su, at) => `<div class="gx-co">${cartaH(id, su, { at: at || "tabindex=-1", tag: at ? "" : "div" })}<${at ? `button type="button" tabindex="-1" ${at}` : "p"} class="gx-tx">${G.testo(G.mossa(id, su))}</${at ? "button" : "p"}></div>`;
+  const conTesto = (id, su, at) => `<div class="gx-ca2">${cartaH(id, su, { at: at || "tabindex=-1", tag: at ? "" : "div" })}<${at ? `button type="button" tabindex="-1" ${at}` : "p"} class="gx-tx">${G.testo(G.mossa(id, su))}</${at ? "button" : "p"}></div>`;
   /* le parole nostre che compaiono in quelle carte, una riga a testa */
   const parole = K => `<ul class="gx-pa2">${K.map(k => `<li>${ico(k)}<span><b>${G.PAROLE[k][0]}.</b> ${G.PAROLE[k][1]}</span></li>`).join("")}</ul>`,
     paroleDi = L => {

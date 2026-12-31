@@ -952,13 +952,15 @@ body.giocando {
 .gx-op span { grid-column: 2; font-size: 14px; color: #c4c9d1; }
 .gx-op button:not(:has(svg)) > * { grid-column: 1/3; }
 /* cosa fa la carta, a parole, e le parole nostre spiegate */
-.gx-co { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.gx-ca2 { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
 .gx-tx { margin: 0; padding: 0; border: 0; background: none; color: #eef1f5; font-family: inherit; font-size: 13.500px; font-weight: 650; line-height: 1.3; text-align: center; text-wrap: balance; }
-.gx-co:has(.sel) .gx-tx { color: #5cf09f; }
+.gx-ca2:has(.sel) .gx-tx { color: #5cf09f; }
 .gx-pa2 { display: grid; gap: 11px; width: min(100%, 420px); margin: 0; padding: 0; list-style: none; }
 .gx-pa2 li { display: grid; grid-template-columns: 26px 1fr; gap: 11px; align-items: start; font-size: 14px; line-height: 1.35; color: #c4c9d1; text-align: left; }
 .gx-pa2 li > svg, .gx-pa2 li > img { width: 26px; height: 26px; object-fit: contain; }
 .gx-pa2 b { color: #fff; }
+#gio[data-s="titolo"] .gx-ai { margin-left: auto; }
+#gio[data-s="titolo"] .gx-ai + .gx-vo { margin-left: 0; }
 .gx-ai { font-size: 17px !important; font-weight: 850; }
 .gx-fo.come .gx-pa2 li { font-size: 15.500px; }
 .gx-fo .gx-bt { position: sticky; bottom: 14px; z-index: 5; }
