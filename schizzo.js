@@ -1,11 +1,12 @@
-// La faccia di Skizzo quando ti becca (Luca, 30 dic 2026: "deve essere un pazzo fottuto"). Si scarica solo alla prima frase da ban: la chiama app.js con zapFuria(k, motivo).
-//   k 1 = fermo per 24 ore: buio, due occhi, ti arriva addosso, lo schermo trema e si riempie di vernice. Ti segue con gli occhi, e se lo tocchi urla.
-//   k 2 = account eliminato: si mangia lo schermo.
-// Si veste sul foglio #schizzo che c'è già in index.html: i testi li mette account.js. Urla, ma non insulta mai chi legge. Solo transform e opacity, niente lampi; con "riduci movimento" sta fermo.
+// Skizzo quando ti becca (Luca, 31 dic 2026: piccolo, tenero, "un birbantello che ti mette apposto se sbagli"). Si scarica solo alla prima frase da ban: la chiama app.js con zapFuria(k, motivo).
+//   k 1 = fermo per 24 ore: arriva sorridente, legge la tua frase (scarabocchiata), si arrabbia, salta su e la copre con una pennellata. Poi tiene il broncio: pesta i piedi, sbuffa, e se lo tocchi strilla.
+//   k 2 = account eliminato: fa i capricci sul serio, lancia vernice e la fa colare su tutto lo schermo.
+// Arrabbiato come un bimbo che fa i capricci, mai inquietante (Luca: "un po' pestifero, ma non troppo").
+// Si veste sul foglio #schizzo che c'è già in index.html: i testi li mette account.js. Rimprovera ma non insulta mai. Solo transform e opacity, niente lampi; con "riduci movimento" sta fermo.
 (() => {
   const st = document.createElement("style");
   st.textContent = `
-#schizzo.fur{background:#0a0a0b;overflow:hidden;align-items:center}
+#schizzo.fur{background:#141414;overflow:hidden;align-items:center}
 #schizzo.fur .sbox{position:relative;z-index:2;width:100%;max-width:560px;height:100%;max-height:none;border-radius:0;background:none;overflow:hidden auto;padding:calc(14px + var(--sat)) 20px calc(18px + var(--sab));animation:none;display:flex;flex-direction:column;align-items:center}
 #schizzo.fur .sbox:before,#schizzo.fur .sbox:after{content:"";flex:1 0 0}
 #schizzo.fur .sbox>.szf{display:none}
@@ -14,35 +15,44 @@
 #schizzo.fur .btn{margin-top:16px;flex:none;max-width:420px}
 #schizzo.fur .invp{margin-top:12px}
 .fu-s{position:absolute;inset:0;z-index:1;pointer-events:none}
-.fu-s svg{position:absolute;overflow:visible;fill:#f6f6f7}
-.fu-u{flex:none;margin:0 0 -4px;color:#fff;font:900 var(--f)/.84 Archivo,system-ui,sans-serif;font-stretch:62%;letter-spacing:-.01em;text-transform:uppercase;text-align:center;rotate:-5deg;user-select:none;-webkit-user-select:none;position:relative;z-index:2}
-.fu-u span{display:inline-block;white-space:nowrap}
-.fu-u i{display:inline-block;font-style:normal;rotate:var(--r)}
-.fu-f{flex:none;width:min(86vw,400px,43vh);aspect-ratio:1;margin:0 auto 14px;padding:0;border:0;background:none;color:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation;display:block}
-.fu-f svg{display:block;width:100%;height:100%;overflow:visible}
-.fu-f g{transform-box:fill-box;transform-origin:50% 50%}
-.fu-f .bo{transform-origin:50% 12%}
-.fu-f .pu{transition:transform .09s linear}
-.fu-b{position:absolute;inset:0;z-index:4;pointer-events:none}
-.fu-b div{position:absolute;left:0;right:0;height:54%;background:#f6f6f7}
-.fu-b div:first-child{top:0;transform:translateY(-104%)}
-.fu-b div:last-child{bottom:0;transform:translateY(104%)}
-.fu-b svg{position:absolute;left:0;width:100%;height:9vh;fill:#f6f6f7;display:block}
-.fu-b div:first-child svg{top:99.6%}
-.fu-b div:last-child svg{bottom:99.6%}
-#schizzo.fuori{background:#f6f6f7}
-#schizzo.fuori .fu-f,#schizzo.fuori .fu-s{display:none}
-#schizzo.fuori .fu-u{color:#0a0a0b;margin-bottom:22px}
-#schizzo.fuori h3{color:#0a0a0b}
-#schizzo.fuori #szp,#schizzo.fuori .invp{color:#3b3b40}
-#schizzo.fuori .invp a{color:#0a0a0b}
-#schizzo.fuori .btn{background:#0a0a0b;color:#fff}
-@media (max-height:600px){#schizzo.fur h3{font-size:19px}#schizzo.fur #szp{font-size:14.500px;line-height:1.35}#schizzo.fur .btn{margin-top:12px}#schizzo.fur .sbox{padding-top:calc(6px + var(--sat));padding-bottom:calc(8px + var(--sab))}.fu-f{width:36vh}}
+.fu-s svg{position:absolute;overflow:visible}
+.fu-n{flex:none;position:relative;width:min(88vw,400px);height:min(25vw,112px,14vh);user-select:none;-webkit-user-select:none}
+.fu-t{position:absolute;inset:14% 4%;border-radius:18px;background:#2b2b2f;display:flex;align-items:center;justify-content:center}
+.fu-t:after{content:"";position:absolute;left:26px;bottom:-9px;border:10px solid transparent;border-top-color:#2b2b2f;border-bottom:0}
+.fu-t svg{width:74%;height:56%;overflow:visible;fill:none;stroke:#8a8a92;stroke-width:5;stroke-linecap:round;stroke-linejoin:round}
+.fu-p{position:absolute;inset:0;overflow:hidden}
+.fu-p div{position:absolute;inset:0}
+.fu-p svg{position:absolute;inset:0;width:100%;height:100%}
+.fu-u{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;gap:.24em;color:#fff;font:900 var(--f)/1 Archivo,system-ui,sans-serif;font-stretch:76%;letter-spacing:-.01em;white-space:nowrap;rotate:-2deg}
+.fu-u span{display:inline-block}
+.fu-f{flex:none;position:relative;z-index:2;width:min(66vw,300px,34vh);aspect-ratio:440/528;margin:-2px auto 6px;padding:0;border:0;background:none;color:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation;display:block;transform-origin:50% 100%}
+.fu-c{position:absolute;inset:0;-webkit-mask:linear-gradient(#000 84%,transparent 99%);mask:linear-gradient(#000 84%,transparent 99%)}
+.fu-c img{display:block;width:100%;height:100%}
+.fu-v{position:absolute;left:27.500%;top:30.300%;width:45%;aspect-ratio:1;overflow:visible}
+.fu-v g{transform-box:fill-box;transform-origin:50% 50%}
+.fu-v .pu{transition:transform .12s ease-out}
+.fu-v .ci{transition:transform .13s cubic-bezier(.3,1.6,.5,1),opacity .08s;opacity:0}
+.fu-v .c1{transform:translate(-4px,-26px) rotate(-16deg)}
+.fu-v .c2{transform:translate(4px,-26px) rotate(16deg)}
+.fu-v .br,.fu-v .gr,.arr .fu-v .bo{opacity:0}
+.arr .fu-v .ci{opacity:1;transform:none}
+.arr .fu-v .br,.arr.url .fu-v .gr{opacity:1}
+.arr.url .fu-v .br{opacity:0}
+.fu-z{position:absolute;top:30%;width:15%;aspect-ratio:1;opacity:0;pointer-events:none}
+.fu-z svg{display:block;width:100%;height:100%;fill:#f1ece2}
+.fu-b{position:absolute;inset:0;z-index:4;pointer-events:none;transform:translateY(-125%)}
+.fu-b i{position:absolute;inset:0;background:#0f7a3c}
+.fu-b svg{position:absolute;left:0;top:99.800%;width:100%;height:20%;fill:#0f7a3c;display:block}
+#schizzo.fuori{background:#0f7a3c}
+#schizzo.fuori .fu-n,#schizzo.fuori .fu-s{display:none}
+#schizzo.fuori #szp,#schizzo.fuori .invp,#schizzo.fuori .invp a{color:#fff}
+@media (max-height:600px){#schizzo.fur h3{font-size:19px}#schizzo.fur #szp{font-size:14.500px;line-height:1.35}#schizzo.fur .btn{margin-top:12px}#schizzo.fur .sbox{padding-top:calc(6px + var(--sat));padding-bottom:calc(8px + var(--sab))}.fu-f{width:29vh}}
 `;
   document.head.append(st);
   const $ = id => document.getElementById(id),
     S = $("schizzo"),
     B = S.querySelector(".sbox"),
+    VERDE = "#14934a",
     fermo = () => matchMedia("(prefers-reduced-motion: reduce)").matches,
     caso = (a, b) => a + Math.random() * (b - a),
     trema = n => {
@@ -50,68 +60,43 @@
         navigator.vibrate && navigator.vibrate(n);
       } catch (_) {}
     };
-  // Una macchia di vernice: n punte di lunghezza diversa, con le gocce scappate
-  const macchia = (n, min, max, seme, valle = 0.8) => {
-    let s = seme;
-    const c = () => (s = (s * 16807) % 2147483647) / 2147483647,
-      p = (a, r) => (100 + Math.cos(a) * r).toFixed(1) + " " + (100 + Math.sin(a) * r).toFixed(1);
-    let d = "",
-      g = "";
-    const P = [...Array(n)].map((_, i) => [
-        ((i + (c() - 0.5) * 0.4) / n) * 6.2832,
-        min + (max - min) * (i % 2 ? c() * 0.35 : 0.45 + c() * 0.55)
-      ]),
-      w = 6.2832 / n;
-    P.forEach(([a, r], i) => {
-      const [b, q] = P[(i + 1) % n],
-        z = i === n - 1 ? b + 6.2832 : b,
-        m = (a + z) / 2,
-        v = min * valle;
-      d +=
-        (i ? "" : "M" + p(a - w * 0.13, r)) +
-        "Q" +
-        p(a, r * 1.09) +
-        " " +
-        p(a + w * 0.13, r) +
-        "C" +
-        p(a + w * 0.16, (r + v) / 2) +
-        " " +
-        p(m - w * 0.12, v) +
-        " " +
-        p(m, v) +
-        "C" +
-        p(m + w * 0.12, v) +
-        " " +
-        p(z - w * 0.16, (q + v) / 2) +
-        " " +
-        p(z - w * 0.13, q);
-      if (c() > 0.6)
-        g += `<circle cx="${(100 + Math.cos(a) * r * 1.25).toFixed(1)}" cy="${(100 + Math.sin(a) * r * 1.25).toFixed(1)}" r="${(2 + c() * 4).toFixed(1)}"/>`;
+  // Una macchia di vernice tonda, con le gocce scappate
+  const macchia = () => {
+    const n = 7,
+      P = [...Array(n * 2)].map((_, i) => {
+        const a = (i / n) * Math.PI,
+          r = i % 2 ? caso(50, 58) : caso(66, 96);
+        return [100 + Math.cos(a) * r, 100 + Math.sin(a) * r];
+      }),
+      m = (a, b) => `${((a[0] + b[0]) / 2).toFixed(1)} ${((a[1] + b[1]) / 2).toFixed(1)}`;
+    let d = "M" + m(P.at(-1), P[0]);
+    P.forEach((p, i) => (d += `Q${p[0].toFixed(1)} ${p[1].toFixed(1)} ${m(p, P[(i + 1) % P.length])}`));
+    const g = [0, 1, 2].map(() => {
+      const a = caso(0, 6.28),
+        r = caso(100, 122);
+      return `<circle cx="${(100 + Math.cos(a) * r).toFixed(1)}" cy="${(100 + Math.sin(a) * r).toFixed(1)}" r="${caso(3, 8).toFixed(1)}"/>`;
     });
-    return `<path d="${d}Z"/>` + g;
+    return `<path d="${d}Z"/>${g.join("")}`;
   };
-  const denti = (x0, x1, y, h, n, su) => {
-    let d = `M${x0} ${y}`;
-    const w = (x1 - x0) / n;
-    for (let i = 0; i < n; i++)
-      d += `L${(x0 + w * (i + 0.5)).toFixed(1)} ${y + (su ? h : -h) * (i % 2 ? 0.72 : 1)}L${(x0 + w * (i + 1)).toFixed(1)} ${y}`;
-    return d + "Z";
+  const occhio = x =>
+    `<g class="oc"><ellipse cx="${x}" cy="92" rx="25" ry="29" fill="#fff"/><g class="pu"><ellipse cx="${x + 1}" cy="93" rx="19.500" ry="23.500" fill="url(#szi)"/><ellipse cx="${x + 1}" cy="93" rx="11" ry="14" fill="#07100a"/><circle cx="${x + 8}" cy="83" r="7.400" fill="#fff"/><circle cx="${x - 6}" cy="104" r="3.600" fill="#fff"/></g></g>`;
+  const SBUFFO = `<svg viewBox="0 0 40 40"><circle cx="13" cy="24" r="10"/><circle cx="25" cy="18" r="12"/><circle cx="29" cy="29" r="8"/></svg>`;
+  const FACCIA = `<span class="fu-c"><img src="skizzo/corpo.webp?v=1" alt="" width="440" height="528"></span><svg class="fu-v" viewBox="0 0 200 200" aria-hidden="true"><defs><radialGradient id="szi" cx=".5" cy=".72" r=".75"><stop offset="0" stop-color="#7dffa0"/><stop offset=".45" stop-color="#1fc65a"/><stop offset="1" stop-color="#06602a"/></radialGradient><clipPath id="szc"><ellipse cx="56" cy="92" rx="27.500" ry="31.500"/><ellipse cx="144" cy="92" rx="27.500" ry="31.500"/></clipPath></defs>${occhio(56)}${occhio(144)}
+<g class="bo"><path d="M82 134Q100 150 121 131" stroke="#fff" stroke-width="5.500" stroke-linecap="round" fill="none"/><path d="M103.500 143L112 140L112.500 146Q109.500 150 105 148Z" fill="#fff" stroke="#fff" stroke-width="1.500" stroke-linejoin="round"/></g><g class="br"><path d="M80 147Q86 136 93 141T108 140Q115 134 122 146" stroke="#fff" stroke-width="5.500" stroke-linecap="round" stroke-linejoin="round" fill="none"/></g><g class="gr"><path d="M80 151C78 138 88 130 101 130C114 130 124 138 122 151C121 157 112 156 101 156C90 156 81 157 80 151Z" fill="#7a1f2b" stroke="#fff" stroke-width="5" stroke-linejoin="round"/><path d="M104 132.500H114L113 140Q109 143 105 140Z" fill="#fff"/></g>
+<g clip-path="url(#szc)"><g class="ci c1"><path d="M20 50H92V84Q60 80 24 66Z" fill="#141516"/></g><g class="ci c2"><path d="M180 50H108V84Q140 80 176 66Z" fill="#141516"/></g></g><g class="ci c1"><path d="M33 64Q58 68 80 79" stroke="#fff" stroke-width="9" stroke-linecap="round" fill="none"/></g><g class="ci c2"><path d="M167 64Q142 68 120 79" stroke="#fff" stroke-width="9" stroke-linecap="round" fill="none"/></g></svg><span class="fu-z" style="left:4%">${SBUFFO}</span><span class="fu-z" style="right:4%">${SBUFFO}</span>`;
+  // La tua frase, scarabocchiata: quello che hai scritto non si rilegge mai
+  const NUVOLA = `<div class="fu-t"><svg viewBox="0 0 260 50"><path d="M4 30q10-26 20 0t20 0 20 0 20 0M106 14l24 24M130 14l-24 24M152 30q9-24 18 0t18 0 18 0M226 8v22M226 42v.500M244 8v22M244 42v.500"/></svg></div>
+<div class="fu-p"><div><svg viewBox="0 0 400 112" preserveAspectRatio="none"><path fill="${VERDE}" d="M16 34C8 28 14 20 30 21L58 16C120 10 210 12 292 8L352 7C372 5 384 12 370 18L390 21C398 25 392 31 380 31L394 40C400 46 392 51 382 50L396 62C400 69 390 73 380 71L388 82C390 89 378 91 366 89L340 95C250 99 160 97 78 102L38 103C22 104 18 97 30 93L10 88C2 84 8 77 20 77L6 66C0 60 8 54 18 56L6 46C2 40 6 35 16 34Z"/><path d="M34 34C130 24 270 24 366 24M26 66C130 60 260 62 372 58M44 88C150 84 250 84 350 80" stroke="#1fb35d" stroke-width="3" stroke-linecap="round" fill="none" opacity=".7"/></svg><b class="fu-u"></b></div></div>`;
+  const DICE = {
+    bestemmie: ["Questa no!", "Sciacquati la bocca!", "Lassù ti sentono!"],
+    fascismo: ["Qui no!", "Studia la storia!", "Mai più!"],
+    razzismo: ["Questa no!", "Siamo tutti uguali!", "Chiedi scusa!"],
+    omofobia: ["Questa no!", "Ognuno ama chi vuole!", "Chiedi scusa!"],
+    minacce: ["Calmati!", "Giù le mani!", "Fai il bravo!"],
+    abusi: ["Qui no!", "Mai!"],
+    "": ["Questa no!", "Fai il bravo!", "Ti ho visto!"]
   };
-  const FACCIA = `<svg viewBox="0 0 200 200" aria-hidden="true"><g class="tu"><g class="co" fill="#f6f6f7">${macchia(17, 80, 106, 77, 0.94)}</g>
-<g class="oo"><g class="o1"><circle cx="68" cy="72" r="25" fill="#0a0a0b"/><circle cx="68" cy="72" r="20.500" fill="#f6f6f7"/><path d="M50 66l9 4M52 82l8-4M86 80l-8-4" stroke="#21e27c" stroke-width="1.800" fill="none" stroke-linecap="round"/><g class="pu"><circle cx="68" cy="72" r="6" fill="#0a0a0b"/></g></g>
-<g class="o2"><circle cx="130" cy="75" r="18" fill="#0a0a0b"/><circle cx="130" cy="75" r="13.500" fill="#f6f6f7"/><g class="pu"><circle cx="130" cy="75" r="3.200" fill="#0a0a0b"/></g></g>
-<path class="ci" d="M36 40L92 57l-3 10L36 54zM158 45l-48 14 4 9 46-9z" fill="#0a0a0b"/></g>
-<g class="bo"><path d="M45 104Q100 92 157 102Q160 158 103 161Q42 158 45 104Z" fill="#0a0a0b"/><path d="M70 149Q86 124 105 135Q128 126 134 147Q122 157.500 103 158Q84 157 70 149Z" fill="#21e27c"/><path d="M104 138L102.500 154" stroke="#0a0a0b" stroke-width="2.500" stroke-linecap="round"/><path d="${denti(49, 154, 100.5, 19, 8, true)}" fill="#f6f6f7"/><path d="${denti(65, 140, 157, 13, 7, false)}" fill="#f6f6f7"/></g></g></svg>`;
-  const URLA = {
-    bestemmie: ["Beccato!", "Sciacquati la bocca!", "No no no no!", "Ma ti senti?!", "Nemmeno per scherzo!"],
-    fascismo: ["Qui no!", "È finita nel '45!", "Mai più!", "Studia la storia!", "Fuori da DRP!"],
-    razzismo: ["Ma che dici?!", "Siamo tutti uguali!", "Qui no!", "Rimangiatelo!", "Mai su DRP!"],
-    omofobia: ["Ma che dici?!", "Ognuno ama chi vuole!", "Qui no!", "Rimangiatelo!", "Mai su DRP!"],
-    minacce: ["Giù le mani!", "Ti ho visto!", "Calmati!", "Qui comando io!", "Provaci con me!"],
-    abusi: ["Fuori!", "Ti ho visto!", "Mai!", "Qui no!"],
-    "": ["Beccato!", "Ti ho visto!", "Così no!", "Rimangiatelo!"]
-  };
-  let U,
+  let N,
     F,
     M,
     D,
@@ -121,151 +106,173 @@
     aperto = 0;
   const poi = (f, ms) => giri.push(setTimeout(f, ms));
   const anima = (e, k, o) => !fermo() && e && e.animate && e.animate(k, { easing: "ease-out", ...o });
-  const urla = (t, ms = 0) => {
+  const dice = (t, ms = 0) => {
+    const U = N.querySelector(".fu-u");
     U.textContent = "";
-    const parole = t.split(" "),
-      lungo = Math.max(...parole.map(p => p.length));
     U.style.setProperty(
       "--f",
-      `min(${Math.min(27, 128 / lungo).toFixed(1)}vw, ${t.length > 14 ? 10 : 14}vh, ${Math.min(124, 700 / lungo).toFixed(0)}px)`
+      `min(${(158 / Math.max(t.length, 10)).toFixed(1)}vw, ${(700 / Math.max(t.length, 10)).toFixed(0)}px, 6.500vh)`
     );
-    let n = 0;
-    parole.forEach((p, j) => {
-      if (j) U.append(" ");
+    t.split(" ").forEach((p, i) => {
       const s = document.createElement("span");
-      [...p].forEach(c => {
-        const i = document.createElement("i");
-        i.textContent = c;
-        i.style.setProperty("--r", caso(-7, 7).toFixed(1) + "deg");
-        s.append(i);
-        anima(
-          i,
-          [
-            { transform: "scale(3.4)", opacity: 0 },
-            { transform: "scale(.86)", opacity: 1, offset: 0.7 },
-            { transform: "none", opacity: 1 }
-          ],
-          { duration: 230, delay: ms + n++ * 34, fill: "backwards" }
-        );
-      });
+      s.textContent = p;
       U.append(s);
+      anima(
+        s,
+        [
+          { transform: "translateY(14px) scale(.6)", opacity: 0 },
+          { transform: "scale(1.08)", opacity: 1, offset: 0.7 },
+          { transform: "none", opacity: 1 }
+        ],
+        { duration: 260, delay: ms + i * 70, fill: "backwards" }
+      );
     });
   };
-  const scossa = (g = 1) =>
-    anima(
-      B,
-      [...Array(9)].map((_, i) => ({
-        transform:
-          i === 8
-            ? "none"
-            : `translate(${(caso(-13, 13) * g * (1 - i / 9)).toFixed(1)}px,${(caso(-12, 12) * g * (1 - i / 9)).toFixed(1)}px) rotate(${(caso(-1.6, 1.6) * g * (1 - i / 9)).toFixed(2)}deg)`
-      })),
-      { duration: 460, easing: "linear" }
-    );
-  const spruzza = (x, y, d, ms = 0) => {
+  const spruzza = (x, y, d, c, ms = 0) => {
     const s = document.createElementNS("http://www.w3.org/2000/svg", "svg");
     s.setAttribute("viewBox", "0 0 200 200");
-    s.innerHTML = macchia(9 + Math.floor(caso(0, 7)), 44, 98, Math.floor(caso(1, 1e6)));
-    s.style.cssText = `width:${d}px;height:${d}px;left:${x - d / 2}px;top:${y - d / 2}px;rotate:${caso(0, 360).toFixed(0)}deg`;
+    s.innerHTML = macchia();
+    s.style.cssText = `width:${d}px;height:${d}px;left:${x - d / 2}px;top:${y - d / 2}px;fill:${c}`;
     M.append(s);
-    while (M.children.length > 16) M.firstChild.remove();
-    anima(s, [{ transform: "scale(0)" }, { transform: "scale(1.18)", offset: 0.6 }, { transform: "none" }], {
-      duration: 240,
+    while (M.children.length > 12) M.firstChild.remove();
+    anima(s, [{ transform: "scale(0)" }, { transform: "scale(1.14)", offset: 0.6 }, { transform: "none" }], {
+      duration: 260,
       delay: ms,
       fill: "backwards"
     });
   };
-  const bocca = n =>
-    anima(
-      F.querySelector(".bo"),
-      [...Array(n * 2 + 1)].map((_, i) => ({ transform: i % 2 ? "scale(.94,.5)" : "scale(1.05,1.08)" })),
-      { duration: n * 170, easing: "ease-in-out" }
+  const bordi = () => {
+    const w = innerWidth,
+      h = innerHeight,
+      G = Math.min(w, 700);
+    [
+      [0.02, 0.05, 0.26, VERDE],
+      [1, 0.44, 0.2, "#eab02c"],
+      [-0.01, 0.52, 0.15, "#f1ece2"],
+      [0.99, 0.97, 0.22, VERDE]
+    ].forEach(([x, y, d, c], i) => spruzza(w * x, h * y, G * d, c, i * 60));
+  };
+  const chiudiOcchi = (ms = 0) =>
+    F.querySelectorAll(".oc").forEach(o =>
+      anima(o, [{ transform: "none" }, { transform: "scale(1.06,.08)" }, { transform: "none" }], { duration: 190, delay: ms })
     );
-  /* gli tremano gli occhi, scatta di lato, apre la bocca: a caso, mai due volte uguale */ const tic = () => {
+  /* le nuvolette che gli escono dal cappuccio */ const sbuffa = () =>
+    F &&
+    F.querySelectorAll(".fu-z").forEach((e, i) => {
+      const l = i ? 1 : -1;
+      anima(
+        e,
+        [
+          { transform: "scale(.3)", opacity: 0 },
+          { transform: `translate(${l * 45}%,-15%) scale(1)`, opacity: 0.95, offset: 0.35 },
+          { transform: `translate(${l * 130}%,-60%) scale(1.5)`, opacity: 0 }
+        ],
+        { duration: 620 }
+      );
+    });
+  /* lo schermo sobbalza quando atterra */ const tonfo = (g = 1) => {
+    anima(
+      B,
+      [0, 7, -4, 2, 0].map(y => ({ transform: y ? `translateY(${y * g}px)` : "none" })),
+      { duration: 240 }
+    );
+    trema(18 * g);
+  };
+  /* strilla per ms, poi torna al broncio */ const strilla = ms => {
+    F.classList.add("url");
+    anima(
+      F.querySelector(".gr"),
+      [...Array(Math.round(ms / 90))].map((_, i) => ({ transform: i % 2 ? "scale(.94,.72)" : "scale(1.06,1.12)" })),
+      { duration: ms, easing: "ease-in-out" }
+    );
+    poi(() => F && F.classList.remove("url"), ms);
+  };
+  /* pesta i piedi: n saltini di rabbia, un po' di qua e un po' di là */ const pesta = (n, h = 20, g = 1) => {
+    if (fermo()) return;
+    const K = [{ transform: "none" }],
+      P = 230;
+    for (let i = 0; i < n; i++) {
+      const r = (i % 2 ? 1 : -1) * (4 + g * 2);
+      K.push({ transform: `translateY(-${h}px) rotate(${r}deg) scale(.97,1.05)` }, { transform: `rotate(${r / 3}deg) scale(1.08,.88)` });
+      poi(() => tonfo(g), P * (i + 1) - 15);
+    }
+    K.push({ transform: "none" });
+    anima(F, K, { duration: P * n + 115, easing: "ease-in-out" });
+  };
+  /* tiene il broncio: pesta, sbuffa, si gira dall'altra parte, a caso */ const vive = () => {
     if (S.hidden) return via();
-    const t = F.querySelector(".tu"),
-      q = Math.floor(caso(0, 4));
-    if (q === 0)
-      anima(t, [{ transform: "none" }, { transform: `rotate(${caso(-16, 16)}deg) scale(1.07)` }, { transform: "none" }], { duration: 260 });
-    if (q === 1)
-      anima(
-        t,
-        [...Array(7)].map((_, i) => ({ transform: i % 6 ? `translate(${caso(-3, 3)}px,${caso(-3, 3)}px)` : "none" })),
-        { duration: 330, easing: "linear" }
-      );
-    if (q === 2) bocca(3);
-    if (q === 3)
-      anima(
-        F.querySelector(".o1"),
-        [{ transform: "none" }, { transform: "scale(1.32)" }, { transform: "scale(.8)" }, { transform: "none" }],
-        { duration: 420 }
-      );
-    poi(tic, caso(500, 1500));
+    const q = Math.floor(caso(0, 4));
+    if (q === 0) pesta(2, 14, 0.6);
+    if (q === 1) sbuffa();
+    if (q === 2) {
+      const l = Math.random() < 0.5 ? 0 : innerWidth,
+        g = `rotate(${l ? 5 : -5}deg)`;
+      guarda(l, 0);
+      anima(F, [{ transform: "none" }, { transform: g, offset: 0.2 }, { transform: g, offset: 0.8 }, { transform: "none" }], {
+        duration: 1100,
+        easing: "ease-in-out"
+      });
+      poi(() => guarda(innerWidth / 2, innerHeight), 1000);
+    }
+    if (q === 3) chiudiOcchi();
+    poi(vive, caso(1500, 2600));
   };
   const guarda = (x, y) => {
     if (!F) return;
-    F.querySelectorAll(".pu").forEach((p, i) => {
+    F.querySelectorAll(".pu").forEach(p => {
       const r = p.parentNode.getBoundingClientRect(),
-        a = Math.atan2(y - r.top - r.height / 2, x - r.left - r.width / 2),
-        m = i ? 7.5 : 12;
-      p.style.transform = `translate(${(Math.cos(a) * m).toFixed(1)}px,${(Math.sin(a) * m).toFixed(1)}px)`;
+        a = Math.atan2(y - r.top - r.height / 2, x - r.left - r.width / 2);
+      p.style.transform = `translate(${(Math.cos(a) * 4.5).toFixed(1)}px,${(Math.sin(a) * 4.5).toFixed(1)}px)`;
     });
   };
   const segue = e => guarda(e.clientX, e.clientY);
-  const tocca = e => {
-    const L = URLA[motivo] || URLA[""];
+  const lancia = (n, d0 = 44, d1 = 88) => {
+    const w = innerWidth;
+    for (let i = 0; i < n; i++)
+      spruzza(
+        Math.random() < 0.5 ? caso(-8, w * 0.07) : caso(w * 0.93, w + 8),
+        caso(innerHeight * 0.05, innerHeight * 0.42),
+        caso(d0, d1),
+        [VERDE, "#eab02c", "#f1ece2"][Math.floor(caso(0, 3))],
+        i * 90
+      );
+  };
+  const tocca = () => {
+    const L = DICE[motivo] || DICE[""];
     detto = (detto + 1) % L.length;
-    urla(L[detto]);
-    bocca(3);
-    scossa(0.7);
-    trema([30, 30, 60]);
-    anima(
-      F,
-      [
-        { transform: "none" },
-        { transform: "scale(1.2,.72)" },
-        { transform: "scale(.86,1.2)" },
-        { transform: "scale(1.05,.96)" },
-        { transform: "none" }
-      ],
-      { duration: 420 }
-    );
-    const w = innerWidth,
-      h = innerHeight;
-    spruzza(Math.random() < 0.5 ? caso(-10, w * 0.1) : caso(w * 0.9, w + 10), caso(0, h * 0.5), caso(60, 130));
+    dice(L[detto]);
+    strilla(560);
+    pesta(2, 24);
+    sbuffa();
+    if (aperto === 1) lancia(1);
   };
   const via = () => {
     giri.forEach(clearTimeout);
     giri = [];
     removeEventListener("pointermove", segue);
-    [U, F, M, D].forEach(e => e && e.remove());
-    U = F = M = D = null;
+    [N, F, M, D].forEach(e => e && e.remove());
+    N = F = M = D = null;
     S.classList.remove("fur", "fuori");
     aperto = 0;
   };
-  /* il video che suona sotto si ferma: Skizzo copre tutto, e sopra a un player acceso non ci va niente */ const zitti = () =>
+  /* il video che suona sotto si ferma: la scena copre tutto, e sopra a un player acceso non ci va niente */ const zitti = () =>
     document.querySelectorAll('iframe[src*="youtube"]').forEach(f => {
       try {
         f.contentWindow.postMessage('{"event":"command","func":"pauseVideo","args":""}', "*");
       } catch (_) {}
     });
-  // I testi e il tasto arrivano dopo l'urlo, ma ci sono da subito per chi usa il lettore di schermo
+  // I testi e il tasto arrivano dopo la pennellata, ma ci sono da subito per chi usa il lettore di schermo
   const testi = ms =>
     [$("szt"), $("szp"), $("szo"), $("sze")].forEach((e, i) =>
       anima(
         e,
         [
-          { transform: "translateY(26px)", opacity: 0 },
+          { transform: "translateY(20px)", opacity: 0 },
           { transform: "none", opacity: 1 }
         ],
         { duration: 300, delay: ms + i * 70, fill: "backwards" }
       )
     );
-  const fuori = () => {
-    S.classList.add("fuori");
-    urla("Sei fuori.");
-    trema(200);
-  };
   window.zapSchizzo = (k, perche) => {
     if (aperto) via();
     aperto = k;
@@ -273,9 +280,10 @@
     detto = 0;
     zitti();
     S.classList.add("fur");
-    U = document.createElement("div");
-    U.className = "fu-u";
-    U.setAttribute("aria-hidden", "true");
+    N = document.createElement("div");
+    N.className = "fu-n";
+    N.setAttribute("aria-hidden", "true");
+    N.innerHTML = NUVOLA;
     F = document.createElement("button");
     F.type = "button";
     F.className = "fu-f";
@@ -284,97 +292,121 @@
     F.addEventListener("click", tocca);
     M = document.createElement("div");
     M.className = "fu-s";
-    B.prepend(U, F);
+    B.prepend(N, F);
     S.prepend(M);
     B.scrollTop = 0;
-    const w = innerWidth,
-      h = innerHeight,
-      L = URLA[motivo] || URLA[""];
+    const L = DICE[motivo] || DICE[""];
     if (fermo()) {
-      if (k === 2) return fuori();
-      urla(L[0]);
-      [
-        [0, 0.04],
-        [1, 0.12],
-        [0, 0.6],
-        [1, 0.52]
-      ].forEach(([x, y]) => spruzza(w * x, h * y, 130));
+      F.classList.add("arr");
+      dice(L[0]);
+      if (k === 2) {
+        S.classList.add("fuori");
+      } else bordi();
       return;
     }
-    addEventListener("pointermove", segue);
-    /* 1. il buio e due occhi che ti cercano */ const co = F.querySelector(".co"),
-      bo = F.querySelector(".bo"),
-      oo = F.querySelector(".oo"),
-      BUIO = 620;
-    [co, bo].forEach(e => anima(e, [{ opacity: 0 }, { opacity: 0 }], { duration: BUIO, fill: "backwards" }));
-    F.querySelector(".ci").animate &&
-      anima(oo, [{ transform: "scale(1,0)" }, { transform: "none", offset: 0.25 }, { transform: "none" }], { duration: 420 });
-    [
-      [0, h * 0.4],
-      [w, h * 0.4],
-      [w / 2, h]
-    ].forEach(([x, y], i) => poi(() => guarda(x, y), 60 + i * 190));
-    /* 2. ti arriva addosso */ anima(
+    /* 1. la tua frase, e lui che spunta da sotto, tutto contento, a leggerla */ const n = N.getBoundingClientRect(),
+      f = F.getBoundingClientRect(),
+      T0 = 1380 /* prima di saltare si arrabbia */,
+      T1 = 560;
+    anima(
+      N.querySelector(".fu-t"),
+      [{ transform: "scale(.5)", opacity: 0 }, { transform: "scale(1.05)", opacity: 1, offset: 0.7 }, { transform: "none" }],
+      {
+        duration: 300
+      }
+    );
+    guarda(n.left + n.width / 2, n.top);
+    /* 2. salta e passa il pennello da sinistra a destra: la punta (93% e 52% della figura) segue il bordo della vernice */ const px =
+        f.left + f.width * 0.93,
+      dy = n.top + n.height * 0.5 - (f.top + f.height * 0.54),
+      x0 = n.left - px,
+      x1 = n.right - px,
+      giu = innerHeight - f.top + 40,
+      tot = 3200,
+      q = ms => ms / tot,
+      m = (x, y, r = 0, s = "") => `translate(${x.toFixed(0)}px,${y.toFixed(0)}px) rotate(${r}deg) ${s}`;
+    anima(
       F,
       [
-        { transform: "scale(.72)", offset: 0 },
-        { transform: "scale(.6)", offset: 0.62, easing: "cubic-bezier(.7,0,1,.6)" },
-        { transform: "scale(3.3) rotate(9deg)", offset: 0.8 },
-        { transform: "scale(.82) rotate(-7deg)", offset: 0.92 },
+        { transform: m(0, giu), offset: 0, easing: "cubic-bezier(.2,1.3,.4,1)" },
+        { transform: m(0, f.height * 0.12), offset: q(380) },
+        { transform: m(0, f.height * 0.12), offset: q(700) },
+        /* gli sale la rabbia: trema tutto */ ...[...Array(10)].map((_, i) => ({
+          transform: m(i % 2 ? 4 : -4, f.height * (0.12 + i * 0.006), i % 2 ? 1.6 : -1.6, `scale(${1 + i * 0.008},${1 - i * 0.012})`),
+          offset: q(760 + i * 58)
+        })),
+        { transform: m(0, f.height * 0.2, 0, "scale(1.1,.84)"), offset: q(T0), easing: "ease-out" },
+        { transform: m(x0, dy, -7), offset: q(T0 + 330), easing: "linear" },
+        { transform: m(x1, dy, 7), offset: q(T0 + 330 + T1), easing: "ease-in" },
+        { transform: m(0, 0, 0, "scale(1.08,.9)"), offset: q(T0 + 330 + T1 + 330), easing: "ease-out" },
+        { transform: m(0, -12, 0, "scale(.98,1.03)"), offset: q(T0 + 330 + T1 + 500), easing: "ease-in" },
+        { transform: m(0, 0), offset: q(T0 + 330 + T1 + 640) },
         { transform: "none", offset: 1 }
       ],
-      { duration: 1000, easing: "linear" }
+      { duration: tot, easing: "linear" }
     );
     poi(() => {
-      scossa(1.5);
-      trema([90, 40, 160, 40, 90]);
-      const G = Math.min(w, 700);
-      [
-        [0.02, 0.03, 0.42],
-        [0.98, 0.09, 0.34],
-        [0, 0.42, 0.24],
-        [1, 0.38, 0.3],
-        [-0.02, 0.74, 0.1],
-        [1.02, 0.68, 0.1],
-        [0.12, 0.98, 0.3],
-        [0.94, 0.99, 0.36]
-      ].forEach(([x, y, d], i) => spruzza(w * x, h * y, G * d, i * 38));
-      bocca(6);
-    }, 800);
-    urla(L[0], 860);
+      F.classList.add("arr");
+      trema(30);
+    }, 720);
+    poi(sbuffa, 900);
+    poi(() => strilla(330 + T1 + 500), T0);
+    const P = N.querySelector(".fu-p"),
+      o = { duration: T1, delay: T0 + 330, easing: "linear", fill: "backwards" };
+    anima(P, [{ transform: "translateX(-100%)" }, { transform: "none" }], o);
+    anima(P.firstChild, [{ transform: "translateX(100%)" }, { transform: "none" }], o);
+    dice(L[0], T0 + 330 + T1 + 60);
+    poi(
+      () => {
+        tonfo(1.6);
+        bordi();
+      },
+      T0 + 330 + T1 + 330
+    );
+    const FINE = T0 + 330 + T1 + 420;
+    poi(sbuffa, FINE + 300);
     if (k === 1) {
-      testi(1500);
-      poi(tic, 2100);
+      testi(FINE);
+      poi(() => addEventListener("pointermove", segue), FINE);
+      poi(() => pesta(3), FINE + 480);
+      poi(vive, FINE + 2300);
       return;
     }
-    /* 3. account eliminato: si mangia lo schermo in due morsi */ testi(3500);
+    /* 3. account eliminato: capricci sul serio, lancia vernice dappertutto, poi la fa colare e copre lo schermo. Lui resta lì, col broncio */ testi(
+      6350
+    );
+    poi(() => {
+      pesta(6, 34, 1.5);
+      strilla(1450);
+      lancia(8, 60, 150);
+    }, FINE + 250);
+    poi(sbuffa, FINE + 900);
     D = document.createElement("div");
     D.className = "fu-b";
-    const z = su => `<svg viewBox="0 0 120 20" preserveAspectRatio="none"><path d="${denti(0, 120, su ? 0 : 20, 19, 9, su)}"/></svg>`;
-    D.innerHTML = `<div>${z(true)}</div><div>${z(false)}</div>`;
+    D.innerHTML =
+      '<i></i><svg viewBox="0 0 400 100" preserveAspectRatio="none"><path d="M0 0H400V38C392 60 374 60 366 38C360 22 344 24 340 44V78C338 98 314 98 312 78V40C306 24 288 24 282 40C274 60 254 58 248 38C240 22 226 24 222 42V62C220 80 198 80 196 62V36C188 20 172 22 166 38V86C164 104 140 102 138 84V40C132 24 116 24 110 40C102 60 84 58 78 40C70 24 58 26 54 44V66C52 82 32 82 30 66V40C24 26 8 26 0 40Z"/></svg>';
     S.append(D);
-    [...D.children].forEach((e, i) => {
-      const f = i ? 104 : -104,
-        y = v => ({ transform: `translateY(${(f * v).toFixed(1)}%)` });
-      const a = anima(
-        e,
-        [
-          { ...y(1.2), offset: 0 },
-          { ...y(0.36), offset: 0.2 },
-          { ...y(0.62), offset: 0.42 },
-          { ...y(0), offset: 0.6 },
-          { ...y(0), offset: 0.74 },
-          { ...y(1.2), offset: 1 }
-        ],
-        { duration: 1500, delay: 1900, easing: "ease-in", fill: "both" }
-      );
-      if (a && i) a.onfinish = () => D && (D.remove(), (D = null));
+    anima(D, [{ transform: "translateY(-125%)" }, { transform: "none" }], {
+      duration: 1150,
+      delay: 4500,
+      easing: "cubic-bezier(.5,0,.6,1)",
+      fill: "both"
     });
-    poi(() => scossa(1), 2200);
     poi(() => {
-      trema([120, 60, 200]);
-      fuori();
-    }, 2850);
+      S.classList.add("fuori");
+      trema(80);
+      const g = anima(D, [{ opacity: 1 }, { opacity: 0 }], { duration: 350, fill: "forwards" }),
+        r = () => D && (D.remove(), (D = null));
+      if (g) g.onfinish = r;
+      else r();
+    }, 5700);
+    poi(() => {
+      strilla(400);
+      pesta(2);
+      sbuffa();
+    }, 6300);
+    poi(vive, 8200);
   };
+  /* le immagini pronte prima della scena */ new Image().src = "skizzo/corpo.webp?v=1";
   new MutationObserver(() => S.hidden && aperto && via()).observe(S, { attributes: true, attributeFilter: ["hidden"] });
 })();
