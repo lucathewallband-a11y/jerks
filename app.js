@@ -6607,7 +6607,15 @@
   const GIOTUTTI = false;
   /* L'INVITO: chi apre il link del gioco (silence/, porta a #silence) lo gioca anche senza account, e da lì in poi trova la porta nella sua Home. Agli altri non compare niente */
   let gioInv = localStorage.getItem("jerks-gip") === "1";
-  const gioPuo = () => GIOTUTTI || zero || gioInv,
+  /* gli account a cui Luca ha dato il gioco (31 dic 2026): li riconosce account.js, vale finché su questo telefono non entra un altro */
+  let gioAcc = localStorage.getItem("jerks-gia") === "1";
+  window.zapGioco = si => {
+    if (si === gioAcc) return;
+    gioAcc = si;
+    si ? localStorage.setItem("jerks-gia", "1") : localStorage.removeItem("jerks-gia");
+    gioPorta();
+  };
+  const gioPuo = () => GIOTUTTI || zero || gioInv || gioAcc,
     gioInvita = () => {
       gioInv = true;
       localStorage.setItem("jerks-gip", "1");
