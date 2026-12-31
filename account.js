@@ -210,7 +210,8 @@ if (!FB) {
         .filter(Boolean)
         .concat(T)
         .forEach(c => {
-          if (m.size < 3 && !m.has(c.a)) m.set(c.a, c);
+          const k = window.zapOro.chiave(c);
+          if (m.size < 3 && !m.has(k)) m.set(k, c);
         });
       return [...m.values()];
     };
@@ -246,25 +247,28 @@ if (!FB) {
       localStorage.removeItem("jerks-gdc");
       const W = await window.zapOro.vinti(),
         S = Object.keys(W).sort();
-      const U = new Map([[FOND, new Map((await prime()).map(c => [c.a, c]))]]);
+      const U = new Map([[FOND, new Map((await prime()).map(c => [window.zapOro.chiave(c), c]))]]);
       S.forEach(s =>
         Object.entries(G[s].u).forEach(([u, I]) =>
           I.forEach(i => {
-            const q = W[s][i];
+            const q = window.zapOro.carta(s, i);
             if (!q) return;
+            const k = window.zapOro.chiave(q);
             if (!U.has(u)) U.set(u, new Map());
-            if (!U.get(u).has(q[0])) U.get(u).set(q[0], { a: q[0], x: q[1], t: q[2], mi: q[3], w: q[4], id: i, s });
+            if (!U.get(u).has(k)) U.get(u).set(k, q);
           })
         )
       );
       const O = new Map([...U].map(([u, m]) => [u, [...m.values()].reverse()]));
-      /* Le carte donate da Luca valgono come quelle vinte (Luca, 30 dic 2026: "quando io regalo una carta gold mettilo comunque in classifica"). Lo stesso artista conta una volta sola. */
+      /* Le carte donate da Luca valgono come quelle vinte (Luca, 30 dic 2026: "quando io regalo una carta gold mettilo comunque in classifica"). La stessa carta conta una volta sola; due versioni dello stesso artista (Gold e Lava) sono due carte. */
       const doni = await getDocs(collection(db, "doni")).catch(e => (console.warn("jerks doni", e), []));
       doni.forEach(d => {
         const x = d.data();
         if (!O.has(x.u)) O.set(x.u, []);
-        const c = O.get(x.u);
-        if (!c.some(k => k.a === x.a)) c.push(window.zapOro.dono(x));
+        const c = O.get(x.u),
+          q = window.zapOro.dono(x),
+          k = window.zapOro.chiave(q);
+        if (!c.some(y => window.zapOro.chiave(y) === k)) c.push(q);
       });
       oroU = O;
       const forza = c => c.reduce((n, x) => n + (+x.x || 0), 0),
@@ -965,7 +969,7 @@ if (!FB) {
     if (location.hash !== "#u") location.hash = "#u";
     updateDoc(doc(db, "profiles", id), { v: increment(1) }).catch(() => {});
   };
-  /* Dona una carta (Luca, 29 dic 2026): solo l'account di DRP, solo a chi è tra i suoi amici, quante ne vuole. "doni/{chi riceve}_{video}" = {u,a,i,t}. Le regole Firestore controllano le stesse cose. */
+  /* Dona una carta (Luca, 29 dic 2026): solo l'account di DRP, solo a chi è tra i suoi amici, quante ne vuole. "doni/{chi riceve}_{video}" = {u,a,i,t}, col materiale in coda al video ("id__lava"). Le regole Firestore controllano le stesse cose. */
   let doPub = [],
     doC = null,
     doU = null /* a chi: null = si sta scegliendo l'amico */,
@@ -999,7 +1003,7 @@ if (!FB) {
       if (!L.length) $("dol").innerHTML = '<p class="mvno">Nessun amico con questo nome.</p>';
       return;
     }
-    const ha = new Set([...(oroU.get(doU) || []), ...doHa].map(c => c.a));
+    const ha = new Set([...(oroU.get(doU) || []), ...doHa.map(window.zapOro.dono)].map(window.zapOro.chiave));
     const k = doU + ":" + [...ha].sort().join();
     if ($("dol").dataset.k !== k || !$("dol").querySelector("[data-dona]")) {
       $("dol").innerHTML = window.zapOro.scelta(ha) + '<p class="mvno">Nessuna carta con questo nome.</p>';
@@ -1039,7 +1043,7 @@ if (!FB) {
       .forEach(x => x.classList.remove("si"));
     b.classList.add("si");
     doC = { i: b.dataset.dona, a: b.dataset.a };
-    $("dov").textContent = "Dona " + doC.a;
+    $("dov").textContent = "Dona " + b.dataset.n;
     $("dov").hidden = false;
   });
   $("dov").addEventListener("click", async () => {
