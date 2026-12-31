@@ -8054,54 +8054,88 @@ nav.tab a[href="#diary"] {
   color: var(--mut);
   font-size: 14px;
 }
-/* La casellina di Skizzo: un angolino in Home, e un tastino sotto a dove si scrive un commento */
+/* Il tasto di Skizzo in Home (Luca, 31 dic 2026: "un tasto decente, centrale, coi colori di Skizzo, verde, arancione e argento"): sta sotto agli altri due.
+   La lastra è un'immagine sola, skizzo/tasto.webp (la disegna jerks/schizzo/tasto/tasto.py), 460x150: tutte le misure qui sono parti della sua larghezza */
 .szk {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  width: 100%;
-  height: 92px;
-  margin: 34px 0;
-  padding: 0 8px 0 16px;
+  --u: min(calc((100vw - 32px) / 460), 1.14px);
+  position: relative;
+  display: block;
+  width: calc(460 * var(--u));
+  height: calc(150 * var(--u));
+  margin: calc(58 * var(--u)) auto 40px;
+  padding: 0;
   border: 0;
-  border-radius: 16px;
-  background: var(--s1);
-  color: var(--ink);
+  background: url("skizzo/tasto.webp?v=1") center / 100% 100% no-repeat;
+  color: #0c1512;
   font: inherit;
   text-align: left;
   cursor: pointer;
+  filter: none;
+  transition: transform 0.25s var(--ease);
+  -webkit-tap-highlight-color: transparent;
 }
 .szk:active {
-  transform: scale(0.975);
+  transform: scale(0.96);
+}
+.szk img {
+  position: absolute;
+  left: calc(-2 * var(--u));
+  bottom: calc(20 * var(--u));
+  width: calc(150 * var(--u));
+  height: auto;
+  transform-origin: 50% 100%;
+  animation: szk 4.6s ease-in-out infinite;
+}
+.szk span {
+  position: absolute;
+  left: calc(152 * var(--u));
+  right: calc(52 * var(--u));
+  top: calc(60 * var(--u));
 }
 .szk b,
 .szk small {
   display: block;
 }
 .szk b {
-  font-size: 17px;
-  font-weight: 700;
+  font-size: calc(29 * var(--u));
+  font-weight: 850;
+  font-stretch: 108%;
+  line-height: 1;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
 }
 .szk small {
-  margin-top: 3px;
-  max-width: 34ch;
-  color: var(--mut);
-  font-size: 14px;
-  line-height: 1.35;
+  margin-top: calc(8 * var(--u));
+  font-size: max(13px, calc(16 * var(--u)));
+  font-weight: 600;
+  line-height: 1.22;
+  color: #26332d;
 }
-/* spunta da sotto, tagliato dal bordo */
-.szk i {
-  flex: none;
-  align-self: stretch;
-  width: 104px;
-  margin-top: -18px;
-  overflow: hidden;
+@media (hover: hover) {
+  .szk:hover {
+    transform: translateY(-3px) scale(1.015);
+  }
 }
-.szk img {
-  display: block;
-  width: 104px;
-  height: auto;
+@keyframes szk {
+  0%,
+  62%,
+  100% {
+    transform: none;
+  }
+  70% {
+    transform: translateY(-3%) rotate(-4deg);
+  }
+  78% {
+    transform: rotate(3.500deg) scale(1.03, 0.97);
+  }
+  86% {
+    transform: translateY(-2%) rotate(-1deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .szk img {
+    animation: none;
+  }
 }
 .cmz {
   display: flex;
