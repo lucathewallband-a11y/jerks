@@ -10811,6 +10811,11 @@ b.von {
 #gdl .gdt {
   grid-column: 1/-1;
 }
+#gdl .plv {
+  color: #dfe6f5;
+  font-size: 18px;
+  font-weight: 700;
+}
 #gdp2 [data-leg] {
   cursor: pointer;
 }

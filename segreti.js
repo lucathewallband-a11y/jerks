@@ -200,7 +200,7 @@ void main(){
       carta = U.carta(k),
       o = el(
         "",
-        `<div class="uvw">${img("ap-" + k, "ap")}${img("ch-" + k, "ch")}${img("tappo", "tp")}</div><canvas aria-hidden="true"></canvas><div class="uvt1" role="status">${s.n ? `<b>${s.n}</b>` : ""}<span role="img" aria-label="${n} trovati su ${tot}">${U.ID.map((_, i) => `<i${i < n ? ' class="si"' : ""}></i>`).join("")}</span><button type="button" class="hbtn">${n === tot ? "Platinum ›" : "Guardali ›"}</button></div>${carta ? `<div class="uvca">${/* alla settima diventa Platinum in scena, non prima */ mini(carta, U.anno(), n === tot ? false : undefined)}</div>` : ""}`
+        `<div class="uvw">${img("ap-" + k, "ap")}${img("ch-" + k, "ch")}${img("tappo", "tp")}</div><canvas aria-hidden="true"></canvas><div class="uvt1" role="status">${s.n ? `<b>${s.n}</b>` : ""}<span role="img" aria-label="${n} trovati su ${tot}">${U.ID.map((_, i) => `<i${i < n ? ' class="si"' : ""}></i>`).join("")}</span><button type="button" class="hbtn">${n === tot && U.sceglie() ? "Scegli la tua Platinum ›" : "Guardali ›"}</button></div>${carta ? `<div class="uvca">${mini(carta, U.anno(), false)}</div>` : ""}`
       ),
       cv = o.querySelector("canvas"),
       /* la vernice sta dietro al guscio aperto */ w = o.querySelector(".uvw");
@@ -226,6 +226,7 @@ void main(){
       if (e.target.closest("button")) {
         via();
         location.hash = "#segreti";
+        /* la settima: si va dritti alla scelta */ if (n === tot && U.sceglie()) setTimeout(scegli, 750, U.sceglie());
       } else if (o.classList.contains("f3")) via();
     });
     addEventListener("keydown", esc);
@@ -252,6 +253,185 @@ void main(){
   const scopri = k => {
     coda([...coda().filter(x => x !== k), k]);
     /* prima finisce quello che sta succedendo */ setTimeout(guarda, 500);
+  };
+
+  /* ---------- la Platinum: la scelta ----------
+     Luca, 31 dic 2026: "se completi tutte le 7 carte leggendarie, puoi scegliere solo una carta all'anno da platinare", "l'artista che ti è piaciuto di più", "metterci proprio tutto te stesso". Sette carte davanti, ne porti avanti una, la tieni premuta: le altre sei le danno la loro luce. Lasciando prima della fine non succede niente. prova = Luca rifà la scena, non si salva niente */
+  const scegli = (y, prova) => {
+    const G = window.DRPLEGG,
+      A = U.leggendarie()[y] || [];
+    if (!G || aperto || D.querySelector("#uvq") || (!prova && U.sceglie() !== +y)) return;
+    G.prepara();
+    const o = el(
+        "",
+        `<canvas aria-hidden="true"></canvas><button type="button" class="hbtn uvqx">${prova ? "Chiudi" : "Dopo"}</button><h2>Una sola<br>diventa Platinum</h2><p class="uvqs" role="status">Scegli l'artista che ti è piaciuto di più. È per sempre.</p><div class="uvqc">${A.map(a => `<button type="button" data-a="${a}" aria-label="Scegli ${G.nome(a)}">${mini(a, y, false)}</button>`).join("")}</div><div class="uvqg" hidden></div><div class="uvqr" aria-hidden="true" hidden></div><div class="uvqb" hidden><button type="button" class="uvqt"><i></i><span>Tieni premuto</span></button><button type="button" class="uvqn">Cambia</button></div>`
+      ),
+      q = s => o.querySelector(s),
+      g = q(".uvqg"),
+      t = q(".uvqt"),
+      s = q(".uvqs"),
+      prima = D.activeElement;
+    let scelta = "",
+      giu = 0,
+      h = 0,
+      ul = 0,
+      ug = 0,
+      raf = 0,
+      finita = 0,
+      armata = 0;
+    o.id = "uvq";
+    o.setAttribute("role", "dialog");
+    o.setAttribute("aria-modal", "true");
+    o.setAttribute("aria-label", "Scegli la tua Platinum " + y);
+    D.body.append(o);
+    aperto = o;
+    D.documentElement.classList.add("lgsu");
+    q(".uvqc button").focus({ preventScroll: true });
+    const via = () => {
+      if (aperto !== o) return;
+      aperto = null;
+      cancelAnimationFrame(raf);
+      D.documentElement.classList.remove("lgsu", "uvqa");
+      removeEventListener("keydown", tasto, true);
+      removeEventListener("hashchange", via);
+      o.classList.add("via");
+      disegna();
+      prima && prima.isConnected && prima.focus({ preventScroll: true });
+      setTimeout(() => (o.remove(), guarda()), 480);
+    };
+    const testo = x => (s.textContent = x);
+    const avanti = b => {
+      scelta = b.dataset.a;
+      armata = 0;
+      const r = b.getBoundingClientRect();
+      g.innerHTML = mini(scelta, y, false);
+      q(".uvqr").innerHTML = A.filter(a => a !== scelta).map(a => `<span>${mini(a, y, false)}</span>`).join("");
+      g.hidden = q(".uvqr").hidden = q(".uvqb").hidden = false;
+      o.classList.add("una");
+      o.querySelectorAll(".uvqc button").forEach(e => (e.classList.toggle("lei", e === b), (e.tabIndex = -1)));
+      const d = g.getBoundingClientRect();
+      fermo.matches || g.animate([{ transform: `translate(${r.left + r.width / 2 - d.left - d.width / 2}px,${r.top + r.height / 2 - d.top - d.height / 2}px) scale(${r.width / d.width})` }, { transform: "none" }], { duration: 520, easing: "cubic-bezier(.2,1.25,.35,1)" });
+      testo(`${G.nome(scelta)}, la tua Platinum ${y}. Non si torna indietro.`);
+      t.querySelector("span").textContent = "Tieni premuto";
+      t.focus({ preventScroll: true });
+      vibra(12);
+    };
+    const indietro = () => {
+      if (finita) return;
+      giu = h = 0;
+      o.style.setProperty("--h", 0);
+      const b = q(".lei");
+      scelta = "";
+      o.classList.remove("una");
+      g.hidden = q(".uvqr").hidden = q(".uvqb").hidden = true;
+      o.querySelectorAll(".uvqc button").forEach(e => (e.classList.remove("lei"), e.removeAttribute("tabindex")));
+      testo("Scegli l'artista che ti è piaciuto di più. È per sempre.");
+      b && b.focus({ preventScroll: true });
+    };
+    /* una goccia di luce da una delle altre sei a lei */
+    const luce = () => {
+      const L = [...o.querySelectorAll(".uvqr span")],
+        a = L[(Math.random() * L.length) | 0].getBoundingClientRect(),
+        d = g.getBoundingClientRect(),
+        e = el("uvql"),
+        x = a.left + a.width * Math.random(),
+        z = a.top + a.height * Math.random(),
+        X = d.left + d.width / 2,
+        Z = d.top + d.height * 0.06,
+        r = (Math.atan2(Z - z, X - x) * 180) / Math.PI + 90;
+      o.append(e);
+      e.animate(
+        [
+          { transform: `translate(${x}px,${z}px) rotate(${r}deg) scale(.2)`, opacity: 0 },
+          { transform: `translate(${x + (X - x) * 0.25}px,${z + (Z - z) * 0.25}px) rotate(${r}deg) scale(1)`, opacity: 1, offset: 0.35 },
+          { transform: `translate(${X}px,${Z}px) rotate(${r}deg) scale(.5)`, opacity: 1 }
+        ],
+        { duration: 620, easing: "cubic-bezier(.5,0,.8,.5)" }
+      ).onfinish = () => e.remove();
+    };
+    const DURA = 2600;
+    const giro = n => {
+      if (aperto !== o || finita) return;
+      const dt = Math.min(60, n - ul);
+      ul = n;
+      h = clamp(h + (giu ? dt / DURA : -dt / 420));
+      o.style.setProperty("--h", h.toFixed(4));
+      if (!fermo.matches) {
+        const v = h * h * 5;
+        g.style.translate = `${(Math.random() - 0.5) * v}px ${(Math.random() - 0.5) * v}px`;
+        if (giu && n - ug > 150 - 105 * h) {
+          ug = n;
+          luce();
+          vibra(6 + 10 * h);
+        }
+      }
+      if (h >= 1) return fine();
+      if (giu || h > 0) raf = requestAnimationFrame(giro);
+      else g.style.translate = "";
+    };
+    const premi = () => {
+      if (finita || !scelta || giu) return;
+      giu = 1;
+      ul = performance.now();
+      o.classList.add("giu");
+      cancelAnimationFrame(raf);
+      raf = requestAnimationFrame(giro);
+    };
+    const lascia = () => {
+      if (!giu || finita) return;
+      giu = 0;
+      o.classList.remove("giu");
+    };
+    const fine = async () => {
+      if (finita) return;
+      if (!prova && !U.platina(scelta, y)) return via();
+      finita = 1;
+      o.classList.remove("giu");
+      o.classList.add("fatta");
+      g.style.translate = "";
+      vibra([30, 40, 30, 40, 160]);
+      const r = g.getBoundingClientRect();
+      D.documentElement.classList.add("uvqa");
+      let pronta;
+      const P = new Promise(f => (pronta = f));
+      /* la carta in 3D si prepara sotto alla vernice, si vede solo quando è pronta */ const C = G.platino(scelta, pronta);
+      await Promise.all([Promise.race([P, attesa(9000)]), new Promise(f => vernice({ tela: q("canvas"), c1: [0.8, 0.84, 0.92], c2: [0.36, 0.39, 0.5], gira: 1, x: r.left + r.width / 2, y: r.top + r.height / 2, meta: f }))]);
+      D.documentElement.classList.remove("uvqa");
+      await C;
+      via();
+      $("uvp").querySelector(".uvpl, .uvl")?.scrollIntoView({ block: "center", behavior: "instant" });
+    };
+    const tasto = e => {
+      if (e.key === "Escape" && !finita) {
+        e.stopPropagation();
+        scelta ? indietro() : via();
+      } else if (e.key === "Tab" && !finita) {
+        const L = [...o.querySelectorAll("button")].filter(b => b.tabIndex > -1 && b.getClientRects().length),
+          i = L.indexOf(D.activeElement);
+        e.preventDefault();
+        L[(i + (e.shiftKey ? L.length - 1 : 1)) % L.length].focus();
+      }
+    };
+    for (const e of [t, g]) {
+      e.addEventListener("pointerdown", e => e.button || premi());
+      e.addEventListener("contextmenu", e => e.preventDefault());
+    }
+    for (const e of ["pointerup", "pointercancel", "blur"]) addEventListener(e, lascia);
+    o.addEventListener("touchstart", e => e.target.closest(".uvqt, .uvqg") && e.preventDefault(), { passive: false });
+    o.addEventListener("click", e => {
+      const b = e.target.closest("button");
+      if (!b || finita) return;
+      if (b.classList.contains("uvqx")) return via();
+      if (b.classList.contains("uvqn")) return indietro();
+      if (b.dataset.a) return scelta ? 0 : avanti(b);
+      /* da tastiera o con la lettura dello schermo non si tiene premuto: due conferme */ if (e.detail === 0) {
+        if (armata) return fine();
+        armata = 1;
+        t.querySelector("span").textContent = "Conferma " + G.nome(scelta);
+      }
+    });
+    addEventListener("keydown", tasto, true);
+    addEventListener("hashchange", via);
   };
 
   /* ---------- le scene ---------- */
@@ -767,11 +947,15 @@ void main(){
       anni
         .map(a => {
           const L = V[a] || [],
-            /* tutte e sette dello stesso anno: Platinum, per sempre (Luca) */ pt = L.length === U.ID.length,
+            tutte = L.length === U.ID.length,
+            /* una sola all'anno, quella scelta */ pl = U.platinum(a),
             ora = +a === y;
           return (
-            `<h2 class="uvh">${pt ? "Leggendarie Platinum" : "Leggendarie"} ${a}</h2><p class="uvz">${pt ? "Tutte e sette. Non scadono mai." : ora ? "Una in ogni guscio. Tutte e sette diventano Platinum." : "Le tue, per sempre."}</p><div class="uvl${pt ? " pt" : ""}">` +
-            (ora ? U.ID.map(k => (L.includes(U.carta(k)) ? U.carta(k) : "")) : L).map(c => (c ? `<button type="button" data-le="${c}" data-an="${a}" aria-label="Leggendaria: ${window.DRPLEGG ? window.DRPLEGG.nome(c) : c}">${mini(c, +a)}</button>` : `<i class="uvm no">${GO}</i>`)).join("") +
+            (pl ? `<h2 class="uvh">La tua Platinum ${a}</h2><div class="uvpl"><button type="button" data-le="${pl}" data-an="${a}" aria-label="Platinum: ${window.DRPLEGG ? window.DRPLEGG.nome(pl) : pl}">${mini(pl, +a, true)}</button></div>` : "") +
+            `<h2 class="uvh">Leggendarie ${a}</h2><p class="uvz">${pl ? "Le tue, per sempre." : tutte ? "Le hai tutte. Una sola può diventare Platinum, e la scegli tu." : ora ? "Una in ogni guscio. Trovale tutte e sette, e ne scegli una da platinare." : "Le tue, per sempre."}</p>` +
+            (+a === U.sceglie() ? `<button type="button" class="hbtn uvsc" data-sc="${a}">Scegli la tua Platinum</button>` : U.prova() && tutte ? `<button type="button" class="hbtn uvsc" data-sc="${a}" data-pr>Prova la scelta</button>` : "") +
+            `<div class="uvl">` +
+            (ora ? U.ID.map(k => (L.includes(U.carta(k)) ? U.carta(k) : "")) : L).filter(c => !pl || c !== pl || U.prova()).map(c => (c ? `<button type="button" data-le="${c}" data-an="${a}" aria-label="Leggendaria: ${window.DRPLEGG ? window.DRPLEGG.nome(c) : c}">${mini(c, +a)}</button>` : `<i class="uvm no">${GO}</i>`)).join("") +
             "</div>"
           );
         })
@@ -782,7 +966,9 @@ void main(){
   $("uvbox").addEventListener("click", e => {
     const b = e.target.closest(".uvg"),
       r = e.target.closest("[data-ri]"),
-      l = e.target.closest("[data-le]");
+      l = e.target.closest("[data-le]"),
+      c = e.target.closest("[data-sc]");
+    if (c) return scegli(+c.dataset.sc, "pr" in c.dataset);
     if (l) return window.DRPLEGG && window.DRPLEGG.esce(l.dataset.le, +l.dataset.an);
     if (r) {
       const k = r.dataset.ri;
