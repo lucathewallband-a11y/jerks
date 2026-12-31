@@ -54,8 +54,12 @@
       : v.e
           .map(([o, n, t], j) => {
             const s = o.length > 1 && o[1] === "a" ? o[0] : o,
-              d = n - m.e[j][1];
-            return `<span class="e-${s}${d > 0 ? " su" : d < 0 ? " giu" : ""}">${ico(s)}<b>${o === "x" ? "-" : ""}${n}${t ? "×" + t : ""}</b>${o.length > 1 && o[1] === "a" ? "<u>tutti</u>" : o[0] === "P" ? "<u>sempre</u>" : ""}</span>`;
+              k = o[0] === "P" ? o[1] : s,
+              d = n - m.e[j][1],
+              uno = n === 1;
+            /* scritto come si dice: "+1 carta, ogni turno" (Luca, 31 dic 2026: "banalmente fai 1 più una carta") */
+            const F = { d: uno ? "danno" : "danni", s: "scudo", h: "Hype", k: "Colata", w: "Stonato", v: "Scoperto", p: uno ? "carta" : "carte", b: uno ? "battito" : "battiti", x: "vita", r: "vita" }[k];
+            return `<span class="e-${s}${d > 0 ? " su" : d < 0 ? " giu" : ""}">${ico(s)}<b>${o === "x" ? "-" : "hpbr".includes(k) || (o[0] === "P" && k === "s") ? "+" : ""}${n}${t ? "×" + t : ""}</b><em>${F}${o.length > 1 && o[1] === "a" ? "<u>a tutti</u>" : o[0] === "P" ? "<u>ogni turno</u>" : ""}</em></span>`;
           })
           .join("");
   };
@@ -64,6 +68,15 @@
       c = x.c ?? m.c;
     return `<${x.tag || "button type=button"} class="gx-c c-${m.k}${su ? " pot" : ""}${x.cl ? " " + x.cl : ""}" ${x.at || ""} aria-label="${esc(D.nome(id))}, costa ${Math.max(0, c)}. ${esc(G.testo(vera(m)))}"><span class="gx-fa">${m.k === "sil" ? '<span class="gx-sil"><img src="gioco/silenzio.webp?v=2" alt=""><b>SILENZIO</b></span>' : D.faccia(id)}</span><span class="gx-ef">${effetti(m)}</span>${m.c >= 0 ? `<span class="gx-co${c < m.c ? " meno" : ""}">${segno("batt")}<b>${c}</b></span>` : ""}${su ? '<span class="gx-pi" aria-hidden="true">+</span>' : ""}</${(x.tag || "button").split(" ")[0]}>`;
   };
+
+  /* sotto alla carta, cosa fa, a parole e subito */
+  const conTesto = (id, su, at) => `<div class="gx-ca2">${cartaH(id, su, { at: at || "tabindex=-1", tag: at ? "" : "div" })}<${at ? `button type="button" tabindex="-1" ${at}` : "p"} class="gx-tx">${G.testo(G.mossa(id, su))}</${at ? "button" : "p"}></div>`;
+  /* le parole nostre che compaiono in quelle carte, una riga a testa */
+  const parole = K => `<ul class="gx-pa2">${K.map(k => `<li>${ico(k)}<span><b>${G.PAROLE[k][0]}.</b> ${G.PAROLE[k][1]}</span></li>`).join("")}</ul>`,
+    paroleDi = L => {
+      const K = [...new Set(L.flatMap(([id, su]) => G.termini(G.mossa(id, su))))];
+      return K.length ? parole(K) : "";
+    };
 
   /* ---------- la vernice che vola ---------- */
   /* Ogni goccia è una macchia sfumata su una tela piccola e nascosta (CA); la scheda grafica la taglia sul bordo, ne ricava il rilievo e la luce: dove due gocce si toccano si fondono, come vernice vera.
@@ -162,6 +175,7 @@ void main(){
     gl.drawArrays(gl.TRIANGLES, 0, 3);
   };
   const palla = (x, y, r, col, a = 0, st = 1) => {
+    if (!(r > 0)) return;
     X.save();
     X.translate(x, y);
     X.rotate(a);
@@ -419,7 +433,7 @@ void main(){
       p && p.fase !== "fine" && B0.dataset.s !== "titolo"
         ? `<span class="gx-vi" >${ico("r")}<b></b></span><span class="gx-pn">Piano ${p.qui && p.fase !== "mappa" ? (p.boss ? "finale" : p.qui[0] + 1) : Math.min(G.PIANI, p.f) || "terra"}</span><span class="gx-gd">${p.gad.map(g => `<button type="button" data-gad="${g}" aria-label="${esc(G.GADGET[g].n + ": " + G.GADGET[g].d)}"><img src="${G.GADGET[g].i}" alt=""></button>`).join("")}</span><button type="button" class="hbtn gx-mz" data-mazzo aria-label="Il tuo mazzo, ${p.mazzo.length} carte">${ico("p")}${p.mazzo.length}</button>`
         : ""
-    }<button type="button" class="hbtn gx-vo" data-voce aria-pressed="${!S.zi}" aria-label="Suoni"><svg viewBox="0 0 24 24" aria-hidden="true">${VOCE[S.zi ? 0 : 1]}</svg></button>`);
+    }<button type="button" class="hbtn gx-vo gx-ai" data-come aria-label="Come si gioca">?</button><button type="button" class="hbtn gx-vo" data-voce aria-pressed="${!S.zi}" aria-label="Suoni"><svg viewBox="0 0 24 24" aria-hidden="true">${VOCE[S.zi ? 0 : 1]}</svg></button>`);
     const v = q(".gx-vi b", TOP);
     if (v) {
       v.textContent = B ? Math.max(0, B.io.vita) : p.vita;
@@ -448,15 +462,36 @@ void main(){
     foChiudi = null;
     f && f();
   };
-  const griglia = (L, at) => `<div class="gx-gr">${L.map(([id, su], i) => cartaH(id, su, { at: at ? `data-${at}="${i}"` : "tabindex=-1", tag: at ? "" : "div" })).join("")}</div>`;
-  const vediMazzo = () => foglio(`<h2>Il tuo mazzo</h2>${griglia(P().mazzo)}<button type="button" class="btn k" data-via>Chiudi</button>`);
-  /* scegli una carta del mazzo per potenziarla o toglierla */
+  const griglia = (L, at) => `<div class="gx-gr">${L.map(([id, su], i) => conTesto(id, su, at && `data-${at}="${i}"`)).join("")}</div>`;
+  const vediMazzo = () => foglio(`<h2>Il tuo mazzo</h2>${griglia(P().mazzo)}${paroleDi(P().mazzo)}<button type="button" class="btn k" data-via>Chiudi</button>`);
+  /* COME SI GIOCA, sempre a un tocco dal "?" in alto */
+  const come = () => {
+    const p = P(),
+      gad = p && p.fase !== "fine" ? p.gad : [],
+      riga = (k, b, t) => `<li>${k}<span><b>${b}</b> ${t}</span></li>`;
+    foglio(
+      `<h2>Come si gioca</h2><ul class="gx-pa2">${[
+        ["b", "Hai 3 battiti a turno.", "La goccia verde sulla carta dice quanti ne costa."],
+        ["p", "Tocca una carta e leggi cosa fa.", "Poi tocca il nemico. Se non è per lui, tocca ancora la carta."],
+        ["d", "Guarda sopra al nemico.", "Lì c'è cosa sta per farti. Toccalo per leggerlo a parole."],
+        ["s", "Poi tocca Fine turno.", "Tocca a lui. Le carte rimaste si scartano e ne peschi 5 nuove."],
+        ["h", "Vinci e scegli una carta.", "Più gocce ha sotto al nome, più è forte. Il mazzo resta tuo fino in cima."],
+        ["r", "La vita non torna da sola.", "La recuperi nel Backstage. In cima, al decimo piano, c'è il Silenzio."]
+      ]
+        .map(([k, b, t]) => riga(ico(k), b, t))
+        .join("")}</ul><h2>I segni</h2>${parole(Object.keys(G.PAROLE))}${
+        gad.length ? `<h2>I tuoi gadget</h2><ul class="gx-pa2">${gad.map(g => riga(`<img src="${G.GADGET[g].i}" alt="">`, G.GADGET[g].n + ".", G.GADGET[g].d)).join("")}</ul>` : ""
+      }<div class="gx-bt"><button type="button" class="btn k gx-sv" data-voce>${S.zi ? "Accendi i suoni" : "Spegni i suoni"}</button><button type="button" class="btn" data-via>Ho capito</button></div>`,
+      "come"
+    );
+  };
+  /* scegli una carta del mazzo per potenziarla o darla in cambio */
   const scegliCarta = (titolo, f, filtro = () => true) =>
     new Promise(ok => {
       const L = P()
         .mazzo.map((c, i) => [c, i])
         .filter(([c]) => filtro(c));
-      foglio(`<h2>${titolo}</h2>${griglia(L.map(([c]) => (f === "su" ? [c[0], 1] : c)), "sc")}<button type="button" class="btn k" data-via>Torna indietro</button>`);
+      foglio(`<h2>${titolo}</h2>${f === "su" ? '<p class="gx-de">Qui le vedi già più forti.</p>' : ""}${griglia(L.map(([c]) => (f === "su" ? [c[0], 1] : c)), "sc")}<button type="button" class="btn k" data-via>Torna indietro</button>`);
       foChiudi = () => ok(-1);
       FO.onclick = e => {
         const b = e.target.closest("[data-sc]");
@@ -625,10 +660,10 @@ void main(){
     const x = a < 0 ? B.io : B.ne[a];
     scrivi(q(".gx-st", e), ["h", "k", "w", "v", "sp", "Ph", "Ps", "Pp", "Pb"]
       .filter(k => x[k] > 0)
-      .map(k => `<span class="i-${k}">${ico(k)}${x[k]}${k[0] === "P" ? "<u>↻</u>" : ""}</span>`)
+      .map(k => `<span class="i-${k}" data-k="${k}">${ico(k)}${k[0] === "P" ? "+" : ""}${x[k]}${k[0] === "P" ? "<u>/turno</u>" : ""}</span>`)
       .join(""));
   };
-  const DICE = { q: "Al prossimo turno peschi una carta in meno", b: "Al prossimo turno hai un battito in meno", z: "Ti infila carte Silenzio nel mazzo", w: "Ti rende Stonato: colpisci un quarto in meno", v: "Ti lascia Scoperto: subisci metà danni in più", h: "Prende Hype: colpirà più forte", s: "Si mette lo scudo", c: "Sta caricando. Il colpo grosso arriva dopo" };
+  const DICE = { q: "Al prossimo turno peschi una carta in meno", b: "Al prossimo turno hai un battito in meno", z: "Ti infila nel mazzo carte Silenzio, che non si giocano", w: "Ti rende Stonato: i tuoi colpi fanno un quarto di danni in meno", v: "Ti lascia Scoperto: subisci metà danni in più", h: "Si carica di Hype: da ora colpisce più forte", s: "Si mette lo scudo", c: "Sta caricando. Il colpo grosso arriva dopo" };
   /* si riscrive solo se cambia: Safari ricarica le immagini a ogni riscrittura e i segni sfarfallano */
   const scrivi = (e, h) => e._h !== h && ((e._h = h), (e.innerHTML = h));
   const intento = n => {
@@ -651,8 +686,8 @@ void main(){
       f = [];
     if (o.a) f.push(o.copia ? `Rifà il tuo colpo più forte di questo turno: per ora ${o.a[0]}` : `Sta per colpirti: ${o.a[0]}${o.a[1] > 1 ? " per " + o.a[1] + " volte" : ""}`);
     for (const k in DICE) if (o[k]) f.push(DICE[k]);
-    if (N.cresce) f.push(`Più dura, più picchia: Hype +${N.cresce} a ogni turno`);
-    if (N.sp) f.push(`Punge: chi lo colpisce perde ${N.sp}`);
+    if (N.cresce) f.push(`A ogni turno colpisce più forte di ${N.cresce}`);
+    if (N.sp) f.push(`Punge: ogni volta che lo colpisci perdi ${N.sp} di vita`);
     return `<b>${N.n}.</b> ${f.join(". ")}.`;
   };
   const allinea = () => {
@@ -759,7 +794,8 @@ void main(){
     if (!c) return guida();
     const m = G.mossa(c.id, c.su),
       no = G.costo(B, c) > B.batt;
-    dici(`<b>${esc(D.nome(c.id))}.</b> ${G.testo(vera(m))}${m.k === "sil" ? "" : no ? " <em>Non hai abbastanza battiti.</em>" : S.tu ? "" : m.mira && G.vivi(B).length > 1 ? " <em>Ora tocca chi vuoi colpire.</em>" : m.mira ? " <em>Ora tocca il nemico.</em>" : " <em>Toccala ancora per usarla.</em>"}`);
+    const T = { k: "La Colata toglie vita a ogni turno.", h: "Con l'Hype ogni colpo fa più danni.", w: "Chi è Stonato colpisce più piano.", v: "Chi è Scoperto subisce più danni." }[G.termini(m).find(k => "khwv".includes(k))] || "";
+    dici(`<b>${esc(D.nome(c.id))}.</b> ${G.testo(vera(m))} ${T}${m.k === "sil" ? "" : no ? " <em>Non hai abbastanza battiti.</em>" : S.tu ? "" : m.mira && G.vivi(B).length > 1 ? " <em>Ora tocca chi vuoi colpire.</em>" : m.mira ? " <em>Ora tocca il nemico.</em>" : " <em>Toccala ancora per usarla.</em>"}`);
     if (!no) anteprima(m);
   };
   /* quanto toglieresti, già scritto sulla barra prima di giocare */
@@ -858,7 +894,7 @@ void main(){
           V[x.a].vita += x.n;
           barra(x.a);
         }
-        const T = { s: "Scudo ", h: "Hype +", k: "Colata ", w: "Stonato ", v: "Scoperto ", r: "+", b: "Battiti +", Ph: "Hype ↻ ", Ps: "Scudo ↻ ", Pp: "Carte ↻ ", Pb: "Battiti ↻ ", q: "Carta in meno", bm: "Battito in meno", z: "Silenzio nel mazzo" }[x.k];
+        const T = { s: "Scudo ", h: "Hype +", k: "Colata ", w: "Stonato, turni ", v: "Scoperto, turni ", r: "Vita +", b: "Battiti +", Ph: "Hype ogni turno +", Ps: "Scudo ogni turno +", Pp: "Carte ogni turno +", Pb: "Battiti ogni turno +", q: "Carta in meno", bm: "Battito in meno", z: "Silenzio nel mazzo" }[x.k];
         numero(c, "qz".includes(x.k) || x.k === "bm" ? T : T + x.n, "st s-" + x.k);
         muovi(c, x.a < 0 && "wvqzbm".includes(x.k) ? [{ transform: "none" }, { transform: "rotate(-4deg)" }, { transform: "rotate(3deg)" }, { transform: "none" }] : [{ transform: "none" }, { transform: "translateY(-9px) scale(1.04)" }, { transform: "none" }], { duration: 280 });
         SU.fai(x.k === "s" || x.k === "Ps" ? "scudo" : x.k === "k" ? "colata" : "wvqzbm".includes(x.k) ? "male" : "su");
@@ -955,7 +991,7 @@ void main(){
     const g = O.gad && G.GADGET[O.gad];
     scena(
       "premio",
-      `<div class="gx-pr"><h2>${O.carte.length ? "Chi porti con te?" : "Un gadget per te"}</h2>${g ? `<div class="gx-ga2"><img src="${g.i}" alt=""><div><b>${g.n}</b><span>${g.d}</span></div></div>` : ""}${O.carte.length ? `<div class="gx-tre q${O.carte.length}">${O.carte.map((id, i) => cartaH(id, 0, { at: `data-pr="${i}"` })).join("")}</div><p class="gx-de" data-pde>Tocca una carta per leggerla, toccala ancora per prenderla.</p>` : ""}<div class="gx-bt">${O.carte.length ? '<button type="button" class="btn" data-prendi disabled>Prendila</button><button type="button" class="btn k" data-avanti>Nessuna, grazie</button>' : '<button type="button" class="btn" data-avanti>Avanti</button>'}</div></div>`
+      `<div class="gx-pr"><h2>${O.al >= 0 ? "Chi entra al suo posto?" : O.carte.length ? "Chi porti con te?" : "Un gadget per te"}</h2>${g ? `<div class="gx-ga2"><img src="${g.i}" alt=""><div><b>${g.n}</b><span>${g.d}</span></div></div>` : ""}${O.carte.length ? `<div class="gx-tre q${O.carte.length}">${O.carte.map((id, i) => conTesto(id, 0, `data-pr="${i}"`)).join("")}</div>${paroleDi(O.carte.map(id => [id, 0]))}` : ""}<div class="gx-bt">${O.carte.length ? `<button type="button" class="btn" data-prendi disabled>Prendila</button><button type="button" class="btn k" data-avanti>${O.al >= 0 ? "Tieni quella di prima" : "Nessuna, grazie"}</button>` : '<button type="button" class="btn" data-avanti>Avanti</button>'}</div></div>`
     );
     SU.fai("premio");
     schizza([innerWidth / 2, innerHeight * 0.3], "#21e27c", 26, 1.4);
@@ -968,22 +1004,61 @@ void main(){
     const n = Math.min(p.max - p.vita, Math.round(p.max * 0.35));
     scena(
       "backstage",
-      `<div class="gx-pr"><h2>Backstage</h2><div class="gx-due">${figura(p.chi)}</div><p class="gx-de">Un attimo solo per te. Una cosa e si torna su.</p><div class="gx-op"><button type="button" data-bk="vita">${ico("r")}<b>Riprendi fiato</b><span>Recuperi ${n} di vita</span></button><button type="button" data-bk="su">${ico("h")}<b>Alza il volume</b><span>Una carta diventa più forte</span></button><button type="button" data-bk="via">${ico("w")}<b>Taglia</b><span>Una carta esce dal mazzo</span></button></div></div>`
+      `<div class="gx-pr"><h2>Backstage</h2><div class="gx-due">${figura(p.chi)}</div><p class="gx-de">Un attimo solo per te. Una cosa e si torna su.</p><div class="gx-op"><button type="button" data-bk="vita">${ico("r")}<b>Riprendi fiato</b><span>Recuperi ${n} di vita</span></button><button type="button" data-bk="su">${ico("h")}<b>Alza il volume</b><span>Una carta diventa più forte fino alla fine</span></button><button type="button" data-bk="cambia">${ico("p")}<b>Fai cambio</b><span>Dai la tua carta più debole e ne scegli una buona tra tre</span></button></div></div>`
     );
+  };
+  /* OGNI SCELTA È UN GUADAGNO CHIARO (Luca, 31 dic 2026, giocando col suo esperto: "Taglia una carta... non va bene come regola. Cambiala"). Niente carte buttate e basta: o diventa più forte, o al suo posto ne entra una migliore. Quello che costa è scritto */
+  const scritta = ([id, su]) => G.testo(G.mossa(id, su));
+  /* dopo che una carta è salita: com'era e com'è adesso */
+  const salite = L => {
+    P().fase = "mappa";
+    SU.fai("premio");
+    return new Promise(ok => {
+      foglio(
+        `<h2>${L.length > 1 ? "Più forti" : "Più forte"} fino alla fine</h2><div class="gx-sal">${L.map(c => `<div>${cartaH(c[0], 1, { tag: "div" })}<p><s>${scritta([c[0], 0])}</s><b>${scritta(c)}</b></p></div>`).join("")}</div><button type="button" class="btn" data-via>Avanti</button>`
+      );
+      foChiudi = ok;
+      requestAnimationFrame(() => FO.querySelectorAll(".gx-sal > div > :first-child").forEach(e => schizza(centro(e), TINTA[L[0][0].split("|")[0]], 26, 1.2)));
+    });
+  };
+  const daAlzare = c => !c[1] && c[0] !== G.SIL;
+  const alza = async (p, quante, T) => {
+    const L = [];
+    for (let k = 0; k < Math.min(quante, Math.max(1, p.mazzo.filter(daAlzare).length)); k++) {
+      const i = await scegliCarta(T[k], "su", c => daAlzare(c) && !L.includes(c));
+      if (i < 0) return null;
+      L.push(p.mazzo[i]);
+    }
+    L.forEach(c => (c[1] = 1));
+    return L;
+  };
+  /* una carta esce solo se ne entra una tra tre, da 3 gocce in su. Si può ancora dire di no: il mazzo cambia quando si prende quella nuova */
+  const cambia = async p => {
+    const i = await scegliCarta("Quale dai in cambio?");
+    if (i < 0) return "no";
+    p.pr = { carte: G.offri(p, p, tutte, 3, false, 2), al: i };
+    return "premio";
+  };
+  const grande = (p, x) => {
+    p.pr = { carte: G.offri(p, p, tutte, 1, false, 3), ...x };
+    return "premio";
   };
   const INCONTRI = {
     barattolo: {
       c: "skizzo",
       t: "Il barattolo",
-      d: "Skizzo ha trovato un barattolo di vernice vera. Dice che se ci pucci una carta diventa più forte. Dice anche che macchia.",
+      d: "Skizzo ha trovato un barattolo di vernice vera. Dice che se ci pucci le carte diventano più forti. Dice anche che macchia.",
       o: [
-        ["Puccia una carta", "Una carta diventa più forte. Ti costa 7 di vita", async p => {
-          const i = await scegliCarta("Quale ci pucci?", "su", c => !c[1]);
-          if (i < 0) return "no";
-          p.mazzo[i][1] = 1;
+        ["h", "Pucciane due", "Due carte più forti fino alla fine. Ti costa 7 di vita", async p => {
+          const L = await alza(p, 2, ["Quale ci pucci?", "E la seconda?"]);
+          if (!L) return "no";
           p.vita = Math.max(1, p.vita - 7);
+          await salite(L);
         }],
-        ["Lavati le mani", "Recuperi 10 di vita", p => void (p.vita = Math.min(p.max, p.vita + 10))]
+        ["r", "Tieniti il barattolo", "Recuperi 10 di vita e la tua vita massima sale di 3", p => {
+          p.max += 3;
+          p.vita = Math.min(p.max, p.vita + 10);
+        }]
       ]
     },
     cavo: {
@@ -991,13 +1066,11 @@ void main(){
       t: "Il cavo staccato",
       d: "C'è un cavo per terra. Attaccandolo torna la musica, ma il Silenzio se ne accorge.",
       o: [
-        ["Attacca il cavo", "Una carta da campioni, più un Silenzio nel mazzo", p => {
-          const [id] = G.offri(p, p, tutte, 1, false, 3);
-          p.mazzo.push([G.SIL, 0]);
-          p.pr = { carte: id ? [id] : [] };
+        ["b", "Attacca il cavo", "Prendi una carta da almeno 5 gocce. In cambio entra anche un Silenzio, che occupa la mano e non si gioca", p => grande(p, { sil: 1 })],
+        ["p", "Segui il cavo piano piano", "Scegli una carta in più tra tre, senza svegliare nessuno", p => {
+          p.pr = { carte: G.offri(p, p, tutte, 3) };
           return "premio";
-        }],
-        ["Lascialo lì", "Non succede niente", () => {}]
+        }]
       ]
     },
     porta: {
@@ -1005,28 +1078,32 @@ void main(){
       t: "La porta di servizio",
       d: "Droppina sa una scorciatoia. Droppina sa sempre una scorciatoia. Dietro c'è un gadget, ma la porta sbatte forte.",
       o: [
-        ["Passa di lì", "Prendi un gadget. Ti costa 12 di vita", p => {
+        ["b", "Passa di lì", "Prendi un gadget, vale per tutta la salita. Ti costa 12 di vita", p => {
           p.vita = Math.max(1, p.vita - 12);
           p.pr = { gad: G.gadget(p), carte: [] };
           return "premio";
         }],
-        ["Fai le scale", "La vita massima sale di 4", p => {
-          p.max += 4;
-          p.vita += 4;
+        ["r", "Fai le scale", "La tua vita massima sale di 5", p => {
+          p.max += 5;
+          p.vita += 5;
         }]
       ]
     },
     prove: {
       c: "droppina",
       t: "Il soundcheck",
-      d: "Prima di salire si prova. Qualcosa stona, e lo sai anche tu.",
+      d: "Prima di salire si prova. Il palco è tuo, hai tempo per una cosa sola.",
       o: [
-        ["Taglia una carta", "Una carta esce dal mazzo", async p => {
-          const i = await scegliCarta("Quale togli?");
-          if (i < 0) return "no";
-          p.mazzo.splice(i, 1);
+        ["h", "Accorda una carta", "Diventa più forte fino alla fine", async p => {
+          const L = await alza(p, 1, ["Quale accordi?"]);
+          if (!L) return "no";
+          await salite(L);
         }],
-        ["Tieni tutto", "Recuperi 8 di vita", p => void (p.vita = Math.min(p.max, p.vita + 8))]
+        ["p", "Cambia strumento", "Dai la tua carta più debole e ne scegli una buona tra tre", cambia],
+        ["b", "Chiama un big", "Entra una carta da almeno 5 gocce. Ti costa 8 di vita", p => {
+          p.vita = Math.max(1, p.vita - 8);
+          return grande(p);
+        }]
       ]
     }
   };
@@ -1035,7 +1112,7 @@ void main(){
       N = INCONTRI[p.inc] || INCONTRI.cavo;
     p.fase = "incontro";
     salva();
-    scena("incontro", `<div class="gx-pr"><h2>${N.t}</h2><div class="gx-due">${figura(N.c)}</div><p class="gx-de">${N.d}</p><div class="gx-op">${N.o.map(([b, s], i) => `<button type="button" data-inc="${i}"><b>${b}</b><span>${s}</span></button>`).join("")}</div></div>`);
+    scena("incontro", `<div class="gx-pr"><h2>${N.t}</h2><div class="gx-due">${figura(N.c)}</div><p class="gx-de">${N.d}</p><div class="gx-op">${N.o.map(([k, b, s], i) => `<button type="button" data-inc="${i}">${ico(k)}<b>${b}</b><span>${s}</span></button>`).join("")}</div></div>`);
   };
   const finale = () => {
     const p = P(),
@@ -1062,12 +1139,15 @@ void main(){
       S.zi = S.zi ? 0 : 1;
       S.zi ? SU.zitti() : SU.fai("su");
       salva();
+      const v = q(".gx-sv", FO);
+      if (v) v.textContent = S.zi ? "Accendi i suoni" : "Spegni i suoni";
       return alto();
     }
     if (!d.a && !("passa" in d)) SU.fai("tocco");
     if ("via" in d) return viaFoglio();
     if (d.gad) return foglio(`<div class="gx-ga2"><img src="${G.GADGET[d.gad].i}" alt=""><div><b>${G.GADGET[d.gad].n}</b><span>${G.GADGET[d.gad].d}</span></div></div><button type="button" class="btn k" data-via>Chiudi</button>`, "pic");
     if ("mazzo" in d) return vediMazzo();
+    if ("come" in d) return come();
     if (d.chi) {
       chi = d.chi;
       SC.querySelectorAll("[data-chi]").forEach(x => x.setAttribute("aria-pressed", x === b));
@@ -1098,25 +1178,24 @@ void main(){
     if (d.n) return entra(d.n);
     if ("passa" in d) return passa();
     if (d.pr) {
-      if (b.classList.contains("sel")) return prendi();
-      SC.querySelectorAll("[data-pr]").forEach(x => x.classList.toggle("sel", x === b));
-      const id = p.pr.carte[+d.pr];
-      q("[data-pde]").innerHTML = `<b>${esc(D.nome(id))}.</b> ${G.testo(G.mossa(id))}`;
+      const c = q(`.gx-c[data-pr="${d.pr}"]`);
+      if (c.classList.contains("sel")) return prendi();
+      SC.querySelectorAll(".gx-c[data-pr]").forEach(x => x.classList.toggle("sel", x === c));
       return void (q("[data-prendi]").disabled = false);
     }
     if ("prendi" in d) return prendi();
     if ("avanti" in d) return mappa();
     if (d.bk) {
       if (d.bk === "vita") p.vita = Math.min(p.max, p.vita + Math.round(p.max * 0.35));
-      else {
-        const i = await scegliCarta(d.bk === "su" ? "Quale alzi?" : "Quale tagli?", d.bk, d.bk === "su" ? c => !c[1] && c[0] !== G.SIL : undefined);
-        if (i < 0) return;
-        d.bk === "su" ? (p.mazzo[i][1] = 1) : p.mazzo.splice(i, 1);
-      }
+      else if (d.bk === "su") {
+        const L = await alza(p, 1, ["Quale alzi?"]);
+        if (!L) return;
+        await salite(L);
+      } else return (await cambia(p)) === "premio" ? premio() : undefined;
       return mappa();
     }
     if (d.inc) {
-      const r = await INCONTRI[p.inc].o[+d.inc][2](p);
+      const r = await INCONTRI[p.inc].o[+d.inc][3](p);
       if (r === "no") return;
       return r === "premio" ? premio() : mappa();
     }
@@ -1126,17 +1205,27 @@ void main(){
       salva();
       return titolo();
     }
+    /* i segni sotto alla vita si leggono toccandoli */
+    const st = d.a !== undefined && B && !sel && e.target.closest(".gx-st [data-k]");
+    if (st) return leggi(st.dataset.k);
     if (d.a !== undefined && B && !ferma) toccaArena(+d.a);
   });
   const prendi = () => {
     const x = q("[data-pr].sel"),
       p = P();
     if (!x || p.fase !== "premio") return;
-    p.mazzo.push([p.pr.carte[+x.dataset.pr], 0]);
+    const nuova = [p.pr.carte[+x.dataset.pr], 0];
+    p.pr.al >= 0 ? p.mazzo.splice(p.pr.al, 1, nuova) : p.mazzo.push(nuova);
+    if (p.pr.sil) p.mazzo.push([G.SIL, 0]);
     p.fase = "mappa";
     schizza(centro(x), TINTA[p.pr.carte[+x.dataset.pr].split("|")[0]], 30, 1.2);
     muovi(x, [{ transform: "none" }, { transform: "translateY(-30px) scale(1.06)" }, { transform: "translateY(-70vh) scale(.3)", opacity: 0 }], { duration: 420, fill: "forwards" });
     setTimeout(mappa, piano.matches ? 0 : 380);
+  };
+  const leggi = k => {
+    if (k === "sp") return dici("<b>Punge.</b> Chi lo colpisce perde vita.");
+    const [n, t] = G.PAROLE[k[0] === "P" ? k[1] : k];
+    dici(`<b>${n}${k[0] === "P" ? " a ogni turno" : ""}.</b> ${t}`);
   };
   const toccaArena = a => {
     const c = B.mano.find(c => c.u === sel);
