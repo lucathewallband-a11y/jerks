@@ -102,9 +102,6 @@
   background: linear-gradient(180deg, color-mix(in srgb, var(--c) 72%, #fff), var(--c));
   color: #0b0b0d;
 }
-body:not(.fusi) #gdtab [data-t="fu"] {
-  display: none;
-}
 
 /* ---- il libro ---- */
 .alw {
