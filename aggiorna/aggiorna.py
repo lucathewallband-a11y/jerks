@@ -15,7 +15,7 @@
 #   Ci vanno anche gli id dei canali (UC...) da non seguire mai: radio, tv, chi carica in continuazione.
 import collections, concurrent.futures, datetime, json, os, re, sys
 
-from comune import ROMA, alza_versione, attacca, catalogo, esclusi, esito, leggi, riepilogo, scrivi, scrivi_contenuti, testo
+from comune import ROMA, alza_versione, attacca, catalogo, citati, esclusi, esito, leggi, riepilogo, scrivi, scrivi_contenuti, testo
 from titoli import COMPARE, DALVIVO, FATTO_AI, FERMO, OSPITI, chiacchiere, chiave, spezza
 from youtube import feed, incorporabile, si_muove
 import ufficiale
@@ -291,7 +291,7 @@ def main():
 
     gia = {x["link"][-11:] for x in D}
     chiavi = {chiave(x["artista"], x["titolo"]) + (x["sezione"] == "live",): x for x in D}
-    altrove = "".join(testo(f) for f in ("registi.json", "oro.json", "indietano.json", "under25.json"))
+    altrove = citati("registi.json", "produttori.json", "oro.json", "indietano.json", "under25.json")
     dal = adesso - datetime.timedelta(days=GIORNI)
     candidati = [e for _, L in letti for e in L or [] if dal <= e["quando"] <= adesso]
 
