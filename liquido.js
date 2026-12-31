@@ -623,6 +623,10 @@ void main(){
         g = !!a.closest(".nvt");
       nuovo(a, a, 4, "", t => (a.parentElement.classList.add("lqp"), a.after(t)), c, { cromo: c === CROMO, grande: g, c });
     });
+    /* Curiosity: gialla come la sua parte (non nelle risposte dell'assistente) */
+    D.querySelectorAll(".cuc:not(.fin) > .cui").forEach(a => {
+      if (!L.has(a) && !a.closest("#dpl")) nuovo(a, a, 4, "", t => (a.parentElement.classList.add("lqp"), a.after(t)), NOMI.giallo, { c: NOMI.giallo });
+    });
     /* chi lo vuole altrove: data-lq="verde|rosa|blu|giallo|oro|cromo" sull'elemento, data-lqg="1" per le gocce lunghe (30 px liberi sotto) */
     D.querySelectorAll("[data-lq]").forEach(a => {
       if (L.has(a)) return;

@@ -129,6 +129,16 @@
 :is(.mc, .c, .t1 > .b) > :is(.im, .th) {
   margin-bottom: 7px;
 }
+.cuc > .cui {
+  margin-bottom: 15px;
+}
+#dpl .cuc > .cui {
+  margin-bottom: 8px;
+}
+.cuc.lqp > .cui > i {
+  right: 13px;
+  bottom: 13px;
+}
 .nvt .mc > .im {
   margin-bottom: 0;
 }
