@@ -118,7 +118,7 @@ void main(){
     noia: "M-23-3Q-10-5 0-5L17-6Q25-6 23 1Q18 11 5 12Q-10 13-18 9Q-24 5-23-3z",
     tondi: "M-19-2Q-19-20 0-20Q19-20 19-2Q19 17 0 17Q-19 17-19-2z"
   };
-  const IMG = { lui: "goccia/felpa-verde.webp?v=96", lei: "goccia/droppina.webp?v=1", sk: "goccia/skizzo.webp?v=2" };
+  const IMG = { lui: "goccia/felpa-verde.webp?v=96", lei: "goccia/droppina.webp?v=1", sk: "goccia/skizzo.webp?v=3" };
 
   let via = null;
   window.DRPPV = dopo => {
@@ -543,42 +543,65 @@ void main(){
       const l = w * S,
         h = l * 1.2;
       x.drawImage(i, -l / 2, -h, l, h);
-      x.translate(-l / 2 + l * 0.268, -h + h * 0.32);
-      x.scale((l * 0.46) / 200, (l * 0.46) / 200);
-      x.fillStyle = "#fff";
-      x.shadowColor = "rgba(255,255,255,.6)";
-      x.shadowBlur = 0.018 * l * dpr;
-      x.fill(path("M32 78Q58 72 88 90Q92 124 62 126Q32 124 32 78Z"));
-      x.fill(path("M112 84Q118 58 142 58Q170 62 168 94Q164 124 140 124Q112 120 112 84Z"));
-      /* la bocca si apre e si chiude tenendo fermo il labbro di sopra */
-      x.save();
-      x.translate(106, 148);
-      x.rotate(-0.04 * Math.sin(t * 5));
-      x.scale(1, 0.7 + 0.42 * (e.b == null ? 0.7 : e.b));
-      x.translate(-106, -148);
-      x.fill(path("M62 146Q104 164 150 134Q158 131 156 141Q144 176 106 176Q74 174 58 151Q56 144 62 146Z"));
-      x.shadowColor = "transparent";
-      x.strokeStyle = x.fillStyle = "#0a0b0c";
-      x.lineWidth = 2.6;
-      x.stroke(path("M78 152L80 169M96 155.500L96.500 175M132 146L136 164"));
-      x.fill(path("M96 155.500Q106 156 115 153.500L116.500 174.500Q106 176 96.500 175Z"));
-      x.fillStyle = "#21e27c";
-      x.fill(path("M99 175Q105 164 115.500 172L116 174.500Q107 176 99 175Z"));
-      x.restore();
-      x.shadowColor = "transparent";
-      const sx = (e.sx || 0) * 9 - 5,
-        sy = (e.sy || 0) * 5;
-      for (const [cx, cy, q_, c] of [
-        [70, 104, 11.5, "#050607"],
-        [148, 97, 13, "#050607"],
-        [74, 99.5, 3.6, "#fff"],
-        [153, 92, 4.2, "#fff"]
-      ]) {
-        x.fillStyle = c;
-        x.beginPath();
-        x.arc(cx + sx, cy + sy, q_, 0, TAU);
-        x.fill();
+      x.translate(-l / 2 + l * 0.275, -h + h * 0.303);
+      x.scale((l * 0.45) / 200, (l * 0.45) / 200);
+      /* le guance */
+      for (const gx of [32, 168]) {
+        const g = x.createRadialGradient(gx, 130, 0, gx, 130, 20);
+        g.addColorStop(0, "rgba(255,125,142,.8)");
+        g.addColorStop(1, "rgba(255,125,142,0)");
+        x.fillStyle = g;
+        x.fillRect(gx - 20, 110, 40, 40);
       }
+      /* gli occhioni: ogni tanto li chiude, e ride quando e.o = "felice" */
+      const batte = Math.abs(((t * 1000) % 2900) - 1500) < 70 ? 0.1 : 1,
+        sx = (e.sx || 0) * 5,
+        sy = (e.sy || 0) * 4,
+        ovale = (cx, cy, rx, ry, c) => {
+          x.fillStyle = c;
+          x.beginPath();
+          x.ellipse(cx, cy, rx, ry, 0, 0, TAU);
+          x.fill();
+        };
+      x.lineCap = "round";
+      x.shadowColor = "rgba(255,255,255,.5)";
+      for (const ox of [56, 144]) {
+        x.shadowBlur = 0.014 * l * dpr;
+        if (e.o === "felice") {
+          x.strokeStyle = "#fff";
+          x.lineWidth = 8;
+          x.beginPath();
+          x.arc(ox, 104, 22, Math.PI * 1.12, Math.PI * 1.88);
+          x.stroke();
+          continue;
+        }
+        x.save();
+        x.translate(ox, 92);
+        x.scale(1, batte);
+        ovale(0, 0, 25, 29, "#fff");
+        x.shadowBlur = 0;
+        ovale(2 + sx, 1 + sy, 19, 23, "#0b0c0d");
+        ovale(9 + sx, -9 + sy, 7.4, 7.4, "#fff");
+        ovale(-5 + sx, 12 + sy, 3.6, 3.6, "#fff");
+        x.restore();
+      }
+      /* la bocca: sorriso col dentino; quando parla si apre */
+      const b_ = e.b || 0;
+      x.shadowBlur = 0;
+      if (b_ > 0.05) {
+        x.fillStyle = "#fff";
+        x.beginPath();
+        x.moveTo(82, 134);
+        x.quadraticCurveTo(100, 144, 121, 131);
+        x.quadraticCurveTo(122, 134 + 30 * b_, 102, 138 + 30 * b_);
+        x.quadraticCurveTo(82, 134 + 28 * b_, 82, 134);
+        x.fill();
+        ovale(102, 139 + 21 * b_, 9, 6 * b_, "#ff7d8e");
+      }
+      x.strokeStyle = x.fillStyle = "#fff";
+      x.lineWidth = 5.5;
+      x.stroke(path("M82 134Q100 150 121 131"));
+      x.fill(path("M103.500 143L112 140L112.500 146Q109.500 150 105 148Z"));
       x.restore();
     };
 
@@ -915,7 +938,7 @@ void main(){
         });
         scoppio(s - 1.3, -0.1, -0.12, 7, 0.8, 0.026, GIALLO, 51);
       },
-      /* 5. una goccia di lui e una di lei si incontrano, e nasce Skizzo: piccolo, tenero, birbante. Mai spaventoso (Luca, 31 dic: "deve essere qualcosa di carino") */
+      /* 5. una goccia di lui e una di lei si incontrano, e nasce Skizzo: piccolo, tenero, birbante. Mai spaventoso (Luca, 31 dic: "deve essere qualcosa di carino"). Col pennello ti mette a posto */
       () => {
         const nasce = 46.7,
           e = t - nasce,
@@ -973,25 +996,27 @@ void main(){
           skizzo(-0.03, -alto - 0.03 + (su_ - 1) * 0.55 + 0.045 * hop, 0.56 + 0.12 * avanti, {
             r: 0.05 * Math.sin(t * 2.6),
             k: 0.05 * Math.exp(-((Math.sin(e * 5) / 0.25) ** 2)) * lin(e, 0.5, 0.8) * (t < 48.5 ? 1 : 0.3),
-            b: parla ? 0.5 + 0.5 * Math.sin(t * 17) : 0.35,
+            b: parla ? 0.5 + 0.5 * Math.sin(t * 17) : 0,
+            o: t > 50 && t < 50.7 ? "felice" : "",
             sx: t < 48.5 ? Math.sin(t * 3.4) : t < 50.6 ? (t < 49.7 ? -0.9 : 0.9) : 0,
             sy: t > 48.5 && t < 50.6 ? -0.8 : 0
           });
         }
-        /* la goccia verde vola verso di te, e il mare verde arriva da lì */
-        const tiro = lin(t, 52.15, 52.62);
+        /* ti mette a posto lui: una bella pennellata verde sullo schermo, e il mare arriva da lì */
+        const tiro = lin(t, 51.75, 52.55);
         if (tiro > 0) {
-          const d = tiro ** 2.4,
-            q_ = 0.03 + 0.62 * d;
-          goccia(mix(0.16, 0, tiro), mix(-alto + 0.18, 0.05, fuori(tiro)), q_, VERDE);
-          if (tiro > 0.75)
-            for (let i = 0; i < 9; i++)
-              goccia(
-                Math.cos(i * 0.7 + 0.3) * q_ * (1.05 + 0.3 * sorte(i)),
-                0.05 + Math.sin(i * 0.7 + 0.3) * q_ * (1.05 + 0.3 * sorte(i + 4)),
-                0.09 * sorte(i + 2) + 0.03,
-                VERDE
-              );
+          const N_ = 17;
+          for (let i = 0; i < N_; i++) {
+            const p = i / (N_ - 1),
+              z = lin(tiro * 1.25 - p, 0, 0.2);
+            if (z <= 0) break;
+            goccia(
+              Math.min(0.42, largo * 0.42) * Math.cos(p * Math.PI * 3) * (0.55 + 0.45 * p),
+              mix(-alto + 0.42, 0.3, p),
+              0.1 * fuori(z) * (0.75 + 0.5 * sorte(i + 3)),
+              VERDE
+            );
+          }
         }
       },
       /* 6. tutti e tre */
@@ -1007,7 +1032,7 @@ void main(){
         chi("lei", l, y(1), 0.56, { o: t > 56.6 ? "occhiolino" : "", r: 0.05 + 0.04 * Math.sin(t * 2.6), sx: -0.7 });
         skizzo(-0.03, Math.min(giu + 0.05, y(2)) + 0.03 + 0.02 * Math.abs(Math.sin(t * 6)), 0.47, {
           r: 0.05 * Math.sin(t * 5),
-          b: 0.5 + 0.5 * Math.sin(t * 6),
+          o: t > 56 && t < 57.4 ? "felice" : "",
           sx: Math.sin(t * 2.2)
         });
         for (const i of [0, 1, 2]) scoppio(s - 0.5 - i * 0.16, (i - 1) * l, giu, 6, 1.4, 0.034, [VERDE, BIANCO, GIALLO][i], 71 + i);
