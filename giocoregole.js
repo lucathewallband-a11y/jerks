@@ -28,101 +28,107 @@
     };
 
   /* ---------- le carte ----------
-     una mossa = {c costo, e [[cosa, quanto, volte]], u una volta sola, f forza fissa}
+     una mossa = {c costo, e [[cosa, quanto, volte]], u una volta sola}
      d colpo · da colpo a tutti · s scudo · h Hype · k Colata · ka Colata a tutti · w Stonato · wa a tutti · v Scoperto · va a tutti · p pesca · b battiti · x ti costa vita · r recuperi vita
-     e gli effetti che restano: Ph Hype a ogni turno · Ps scudo a ogni turno · Pp una carta in più · Pb un battito in più */
+     e gli effetti che restano: Ph Hype a ogni turno · Ps scudo a ogni turno · Pp una carta in più · Pb un battito in più
+
+     COSTO E VALORE (Luca, 31 dic 2026: "stai attento ai costi di risolta rispetto ai costi di danni"). Ogni carta ha un valore da spendere che dipende SOLO dai battiti che costa e dalle gocce: BUDGET. Si tolgono gli effetti fissi al loro PREZZO,
+     quello che resta diventa danni, scudo o Colata. 1 di valore = 1 danno. Un numero fra ~ (es. ["d", "~"]) lo riempie la formula, diviso in parti uguali o coi pesi [cosa, "~", volte, peso] */
+  const BUDGET = [4.5, 7, 16.5, 28],
+    CRESCITA = 0.11, // ogni goccia in più vale l'11%
+    COLA = n => 0.7 * ((n * (n + 1)) / 2), // Colata 5 = 5+4+3+2+1, ma arriva piano e il nemico può cadere prima
+    TUTTI = 1.6, // a tutti: di solito i nemici sono uno o due
+    PREZZO = { h: 3.5, w: 3, v: 3, p: 3.5, b: 5.5, x: -1, r: 1.3, Ph: 13, Pp: 14, Pb: 24, d: 1, s: 1.15, Ps: 5.5 };
+  const valore = ([o, q, t = 1]) => {
+    const tutti = o.length > 1 && o[1] === "a",
+      k = tutti ? o[0] : o;
+    return (k === "k" ? COLA(q) : PREZZO[k] * q * t) * (tutti ? TUTTI : 1);
+  };
+  const T = "~";
   const MOSSE = {
     gold: [
-      { c: 1, e: [["d", 7]] },
-      { c: 1, e: [["s", 6]] },
-      { c: 1, e: [["d", 5], ["s", 4]] },
-      { c: 2, e: [["d", 14]] },
-      { c: 1, e: [["d", 5], ["p", 1]] },
-      { c: 2, e: [["d", 9], ["v", 2]] }
+      { c: 1, e: [["d", T]] },
+      { c: 1, e: [["s", T]] },
+      { c: 1, e: [["d", T], ["s", T]] },
+      { c: 2, e: [["d", T]] },
+      { c: 1, e: [["d", T], ["p", 1]] },
+      { c: 2, e: [["d", T], ["v", 2]] }
     ],
     trap: [
-      { c: 1, e: [["d", 3, 2]] },
-      { c: 1, e: [["d", 4], ["h", 1]] },
-      { c: 1, e: [["s", 6]] },
-      { c: 2, e: [["d", 4, 3]] },
-      { c: 1, e: [["d", 6], ["w", 1]] },
-      { c: 1, e: [["h", 2]], u: 1 }
+      { c: 1, e: [["d", T, 2]] },
+      { c: 1, e: [["d", T], ["h", 1]] },
+      { c: 1, e: [["s", T]] },
+      { c: 2, e: [["d", T, 3]] },
+      { c: 1, e: [["d", T], ["w", 1]] },
+      { c: 1, e: [["h", 1], ["s", T]] }
     ],
     punk: [
-      { c: 1, e: [["da", 5]] },
-      { c: 1, e: [["d", 11], ["x", 2]] },
-      { c: 1, e: [["s", 6]] },
-      { c: 2, e: [["da", 10]] },
-      { c: 0, e: [["d", 5], ["x", 1]] },
-      { c: 1, e: [["da", 3], ["va", 1]] }
+      { c: 1, e: [["da", T]] },
+      { c: 1, e: [["d", T], ["x", 2]] },
+      { c: 1, e: [["s", T]] },
+      { c: 2, e: [["da", T]] },
+      { c: 0, e: [["d", T], ["x", 1]] },
+      { c: 2, e: [["da", T], ["va", 1]] }
     ],
     lava: [
-      { c: 1, e: [["k", 5]] },
-      { c: 1, e: [["s", 6]] },
-      { c: 1, e: [["s", 5], ["k", 2]] },
-      { c: 1, e: [["d", 5], ["k", 3]] },
-      { c: 2, e: [["ka", 5]] },
-      { c: 2, e: [["s", 13]] }
+      { c: 1, e: [["k", T]] },
+      { c: 1, e: [["s", T]] },
+      { c: 1, e: [["s", T], ["k", 2]] },
+      { c: 1, e: [["d", T], ["k", 2]] },
+      { c: 2, e: [["ka", T]] },
+      { c: 2, e: [["s", T]] }
     ],
     cur: [
-      { c: 1, e: [["s", 6]] },
-      { c: 1, e: [["d", 6]] },
-      { c: 1, e: [["s", 4], ["p", 1]] },
-      { c: 1, e: [["w", 2], ["p", 1]] },
-      { c: 1, e: [["v", 2], ["p", 1]] },
-      { c: 0, e: [["b", 1], ["p", 1]], u: 1 }
+      { c: 1, e: [["s", T]] },
+      { c: 1, e: [["d", T]] },
+      { c: 1, e: [["s", T], ["p", 1]] },
+      { c: 1, e: [["s", T], ["w", 1]] },
+      { c: 1, e: [["d", T], ["v", 1]] },
+      { c: 0, e: [["s", T], ["p", 1]] }
     ]
   };
   /* da 5 gocce in su: le mosse da campioni */
   const GRANDI = {
     gold: [
-      { c: 2, e: [["d", 11], ["h", 2]] },
-      { c: 3, e: [["d", 22], ["p", 1]] },
-      { c: 1, e: [["d", 6], ["s", 6]] }
+      { c: 2, e: [["d", T], ["h", 2]] },
+      { c: 3, e: [["d", T], ["p", 1]] },
+      { c: 1, e: [["d", T], ["s", T]] }
     ],
     trap: [
-      { c: 2, e: [["Ph", 1]], u: 1, f: 1 },
-      { c: 1, e: [["d", 2, 5]] },
-      { c: 2, e: [["d", 5, 3], ["h", 1]] }
+      { c: 2, e: [["Ph", 1], ["s", T]], u: 1 },
+      { c: 1, e: [["d", T, 4]] },
+      { c: 2, e: [["d", T, 3], ["h", 1]] }
     ],
     punk: [
-      { c: 2, e: [["da", 14], ["x", 2]] },
-      { c: 0, e: [["b", 2], ["x", 3]], u: 1 },
-      { c: 1, e: [["da", 6], ["va", 1]] }
+      { c: 2, e: [["da", T], ["x", 2]] },
+      { c: 0, e: [["b", 1], ["d", T]], u: 1 },
+      { c: 2, e: [["da", T], ["va", 1]] }
     ],
     lava: [
-      { c: 2, e: [["Ps", 4]], u: 1 },
-      { c: 2, e: [["k", 10]] },
-      { c: 1, e: [["ka", 4], ["s", 4]] }
+      { c: 2, e: [["Ps", T]], u: 1 },
+      { c: 2, e: [["k", T]] },
+      { c: 2, e: [["ka", T], ["s", T]] }
     ],
     cur: [
-      { c: 2, e: [["Pp", 1]], u: 1, f: 1 },
-      { c: 1, e: [["p", 3]], f: 1 },
-      { c: 1, e: [["wa", 2], ["va", 2]] }
+      { c: 2, e: [["Pp", 1], ["s", T]], u: 1 },
+      { c: 1, e: [["p", 2], ["s", T]] },
+      { c: 2, e: [["wa", 1], ["va", 1], ["s", T]] }
     ]
   };
-  const FUSIONI = [
-      { c: 2, e: [["d", 11], ["s", 9]] },
-      { c: 1, e: [["h", 1], ["p", 2]] },
-      { c: 2, e: [["da", 8], ["ka", 3]] },
-      { c: 1, e: [["d", 6], ["k", 4]] },
-      { c: 2, e: [["s", 12], ["h", 1]] },
-      { c: 2, e: [["d", 5, 2], ["v", 2]] }
-    ],
-    LEGGENDE = {
-      Olly: { c: 3, e: [["da", 24], ["va", 1]] },
-      "22simba": { c: 2, e: [["h", 3], ["p", 2]] },
-      Macello: { c: 3, e: [["d", 8, 4]] },
-      "18K": { c: 3, e: [["Pb", 1]], u: 1 },
-      Ultimo: { c: 2, e: [["s", 20], ["r", 6]], u: 1 },
-      ANNA: { c: 1, e: [["wa", 2], ["va", 2], ["p", 2]] },
-      Juli: { c: 3, e: [["Pp", 1], ["Ph", 1]], u: 1 }
+  /* le sette Leggendarie valgono 8 gocce e un po' */
+  const LEGGENDE = {
+      Olly: { c: 3, e: [["da", T], ["va", 1]] },
+      "22simba": { c: 2, e: [["h", 3], ["p", 2], ["s", T]] },
+      Macello: { c: 3, e: [["d", T, 4]] },
+      "18K": { c: 3, e: [["Pb", 1], ["s", T]], u: 1 },
+      Ultimo: { c: 2, e: [["s", T], ["r", 6]], u: 1 },
+      ANNA: { c: 2, e: [["wa", 1], ["va", 1], ["p", 2], ["d", T]] },
+      Juli: { c: 3, e: [["Pp", 1], ["Ph", 1], ["s", T]], u: 1 }
     };
-  const SIL = "sil|Silenzio",
-    CRESCE = new Set(["d", "da", "s", "k", "ka", "r", "Ps"]);
+  const SIL = "sil|Silenzio";
   let GOCCE = () => 1; // quante gocce ha una carta: lo dice app.js
   const memo = new Map();
-  /* cosa fa una carta; su = potenziata */
+  /* cosa fa una carta; su = potenziata: vale il 40% in più */
   const mossa = (id, su = 0) => {
     const ch = id + "/" + su;
     if (memo.has(ch)) return memo.get(ch);
@@ -132,17 +138,30 @@
     let m;
     if (k === "sil") m = { c: -1, e: [] };
     else if (k === "leg") m = LEGGENDE[a] || LEGGENDE.Olly;
-    else if (k === "fus") m = FUSIONI[h % FUSIONI.length];
-    else m = n > 4 && h % 5 < 3 ? GRANDI[k][h % 3] : MOSSE[k][h % 6];
-    const forza = k === "leg" ? 1 : 1 + 0.11 * (n - 1);
+    else m = n > 4 && h % 5 < 3 ? (GRANDI[k] || GRANDI.gold)[h % 3] : (MOSSE[k] || MOSSE.gold)[h % 6];
+    const tot = m.c < 0 ? 0 : BUDGET[m.c] * (1 + CRESCITA * (n - 1)) * (k === "leg" ? 1.1 : 1) * (su ? 1.4 : 1),
+      fissi = m.e.filter(x => x[1] !== T),
+      liberi = m.e.length - fissi.length,
+      parte = (tot - fissi.reduce((t, x) => t + valore(x), 0)) / (liberi || 1);
+    let resto = 0;
     const e = m.e.map(([o, q, t]) => {
-      let x = CRESCE.has(o) ? Math.round(q * (t ? 1 + (forza - 1) * 0.6 : forza)) : q;
-      if (su) x = CRESCE.has(o) ? Math.max(x + 1, Math.round(x * 1.4)) : o === "x" ? Math.max(1, x - 2) : o === "b" || o[0] === "P" ? x : x + (m.e.length === 1 || o === "h" || (o === "p" && !m.c) ? 1 : 0);
-      return t ? [o, x, t] : [o, x];
+      if (q === T) {
+        const K = o[0] === "k",
+          uno = valore([o, 1, t]);
+        q = K ? 1 : Math.max(1, Math.round(parte / uno));
+        if (K) {
+          while (valore([o, q + 1]) <= parte) q++;
+          resto += parte - valore([o, q]);
+        }
+      }
+      return t ? [o, q, t] : [o, q];
     });
-    /* chi ha solo un effetto che resta, potenziato costa meno */
-    const c = su && m.c > 0 && m.e.every(x => x[0][0] === "P" || !CRESCE.has(x[0])) ? m.c - 1 : m.c;
-    const r = { id, k, n, c, e, u: m.u || 0, su, mira: e.some(x => ["d", "k", "w", "v"].includes(x[0])), att: e.some(x => x[0][0] === "d") };
+    /* la Colata va a scalini grandi: quello che avanza è scudo */
+    if (resto >= 1.5) {
+      const s = e.find(x => x[0] === "s");
+      s ? (s[1] += Math.round(resto)) : e.push(["s", Math.round(resto)]);
+    }
+    const r = { id, k, n, c: m.c, e, u: m.u || 0, su, mira: e.some(x => ["d", "k", "w", "v"].includes(x[0])), att: e.some(x => x[0][0] === "d") };
     memo.set(ch, r);
     return r;
   };
@@ -185,8 +204,8 @@
 
   /* ---------- chi gioca ---------- */
   const CHI = {
-    droppino: { n: "Droppino", vita: 74, k: ["gold", "trap"], d: "Entra già carico: ogni battaglia parte con 1 Hype, quindi ogni colpo fa 1 danno in più." },
-    droppina: { n: "Droppina", vita: 68, k: ["cur", "gold"], d: "Sa tutto di tutti: la prima Carta base di ogni turno è gratis." },
+    droppino: { n: "Droppino", vita: 78, k: ["gold", "trap"], d: "Entra già carico: ogni battaglia parte con 1 Hype, quindi ogni colpo fa 1 danno in più." },
+    droppina: { n: "Droppina", vita: 58, k: ["cur", "gold"], d: "Sa tutto di tutti: la prima Carta base di ogni turno costa un battito in meno." },
     skizzo: { n: "Skizzo", vita: 70, k: ["lava", "punk"], d: "Sporca tutti: i nemici partono Stonati, cioè colpiscono più piano, e con Colata 2, che gli toglie vita a ogni turno." }
   };
   const GADGET = {
@@ -213,7 +232,7 @@
     pausa: { n: "Pausa", vita: [40, 46], g: [{ v: 2, s: 8 }, { a: [12] }, { a: [7], s: 7 }], col: "#e81c86" },
     tormentone: { n: "Tormentone", vita: [74, 80], cresce: 2, g: [{ a: [7] }, { a: [3, 3] }, { a: [5], s: 9 }], col: "#ff2a6a", duro: 1 },
     playback: { n: "Playback", vita: [78, 84], g: [{ copia: 1 }, { s: 12, h: 1 }, { copia: 1 }, { a: [5, 2] }], col: "#c9d2de", duro: 1 },
-    silenzio: { n: "Il Silenzio", vita: [175, 175], g: [{ z: 2, s: 10 }, { a: [13] }, { a: [5, 3] }, { h: 2, s: 14 }, { a: [22] }], col: "#e9edf2", boss: 1 }
+    silenzio: { n: "Il Silenzio", vita: [185, 185], g: [{ z: 2, s: 10 }, { a: [13] }, { a: [5, 3] }, { h: 2, s: 14 }, { a: [22] }], col: "#e9edf2", boss: 1 }
   };
   const INCONTRI = [
     [["skip"], ["ronzio", "ronzio"], ["muto"], ["fischio"]],
@@ -262,7 +281,7 @@
   };
   const fascia = id => {
     const n = mossa(id).n;
-    return n > 4 ? 3 : n > 2 || id.startsWith("fus") ? 2 : 1;
+    return n > 4 ? 3 : n > 2 ? 2 : 1;
   };
   /* tre carte tra cui scegliere: più spesso quelle del tuo personaggio, mai due volte lo stesso artista */
   const offri = (R, P, tutte, quante, tosta, min = 0) => {
@@ -271,7 +290,7 @@
       visti = new Set(),
       K = CHI[P.chi].k;
     for (let g = 0; fuori.length < quante && g < 300; g++) {
-      const leg = tosta && caso(R) < 0.07,
+      const leg = (tosta || min > 2) && caso(R) < 0.15, // le sette Leggendarie: dai tosti e quando prendi un big
         f = Math.max(min, rarita(R, P.f, tosta)),
         mio = caso(R) < 0.62,
         L = tutte.filter(id => {
@@ -325,7 +344,8 @@
         const k = id.split("|")[0],
           m = mossa(id),
           libere = tutte.filter(x => !ho.has(x) && !fuori(x)),
-          va = [x => x.split("|")[0] === k && mossa(x).n === m.n && mossa(x).c === m.c, x => x.split("|")[0] === k, () => true].map(f => libere.find(f)).find(Boolean) || SIL;
+          vicina = x => Math.abs(mossa(x).n - m.n) * 2 + (x.split("|")[0] !== k) * 3 + Math.abs(mossa(x).c - m.c) + (mossa(x).att !== m.att) + (x.startsWith("leg") && k !== "leg") * 9,
+          va = libere.sort((a, b) => vicina(a) - vicina(b))[0] || SIL;
         ho.add(va);
         return (nuove[id] = va);
       };
@@ -345,7 +365,7 @@
      B = {io, ne[], mano, mazzo, scarti, via, turno, batt}. Ogni gesto restituisce quello che è successo, in ordine: la scena lo anima. */
   const lotta = (P, chi) => {
     const G = new Set(P.gad),
-      q = 1 + P.f * 0.028;
+      q = 1 + P.f * 0.034;
     let u = 0;
     const B = {
       R: P,
@@ -410,7 +430,7 @@
   };
   const costo = (B, c) => {
     const m = mossa(c.id, c.su);
-    return m.c < 0 ? 99 : B.gratis && m.k === "cur" ? 0 : m.c;
+    return m.c < 0 ? 99 : B.gratis && m.k === "cur" ? Math.max(0, m.c - 1) : m.c;
   };
   /* quanto fa davvero un colpo, contando Hype, Stonato e Scoperto */
   const colpo = (n, da, a) => Math.max(0, Math.floor((n + da.h) * (da.w ? 0.75 : 1) * (a && a.v ? 1.5 : 1)));
@@ -583,7 +603,7 @@
     if (g === "felpa") (P.max += 10), (P.vita += 10);
   };
   window.DRPGR = {
-    MOSSE, CHI, GADGET, NEMICI, PIANI, SIL, caso, tra, uno, mesci, mossa, testo, PAROLE, termini, nuova, cambia, aperti, chiC, lotta, gioca, passa, piano, colpo, costo, vivi, vinta, offri, gadget, metti, fascia,
+    MOSSE, CHI, GADGET, NEMICI, PIANI, SIL, caso, tra, uno, mesci, mossa, valore, testo, PAROLE, termini, nuova, cambia, aperti, chiC, lotta, gioca, passa, piano, colpo, costo, vivi, vinta, offri, gadget, metti, fascia,
     gocce: f => {
       GOCCE = f;
       memo.clear();

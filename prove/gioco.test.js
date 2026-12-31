@@ -7,17 +7,7 @@ global.window = global;
 eval(fs.readFileSync(path.join(__dirname, "../giocoregole.js"), "utf8"));
 const G = window.DRPGR,
   gocce = JSON.parse(fs.readFileSync(path.join(__dirname, "../gocce.json"), "utf8")),
-  nomi = [...new Set(JSON.parse(fs.readFileSync(path.join(__dirname, "../album.json"), "utf8")).map(x => x.split("|")[0]))],
-  trap = nomi.filter((_, i) => i % 4 === 0),
-  tutte = [
-    ...nomi.map(a => "gold|" + a),
-    ...trap.map(a => "trap|" + a),
-    ...nomi.filter((_, i) => i % 6 === 1).map(a => "punk|" + a),
-    ...nomi.filter((_, i) => i % 5 === 2).map(a => "lava|" + a),
-    ...nomi.filter((_, i) => i % 2).map(a => "cur|" + a),
-    ...["Olly|Juli", "Latrelle|18K", "Naska|Simone Panetti", "Kid Yugi|ANNA", "Marracash|Guè"].map(x => "fus|" + x),
-    ...["Olly", "22simba", "Macello", "18K", "Ultimo", "ANNA", "Juli"].map(a => "leg|" + a)
-  ];
+  tutte = JSON.parse(fs.readFileSync(path.join(__dirname, "../giococarte.json"), "utf8"));
 G.gocce(id => gocce[id.split("|")[1]] || 1);
 /* un giocatore qualunque: para se stanno per fargli male, sennò colpisce */
 const lotta = (P, tipo) => {
@@ -32,7 +22,7 @@ const lotta = (P, tipo) => {
       const n = [...V].sort((a, b) => a.vita - b.vita)[0],
         voto = c => {
           const m = G.mossa(c.id, c.su), manca = Math.max(0, arriva - B.io.s);
-          return m.e.reduce((t, [o, q, v = 1]) => t + ({ d: q * v, da: q * V.length, s: Math.min(q, manca) * 1.3 + 0.1, h: q * 5, k: q * 1.6, ka: q * 1.6 * V.length, w: manca ? 5 : 2, wa: 6, v: 5, va: 6, p: q * 4, b: 6, x: -q, r: B.io.max - B.io.vita > q ? q : 0, Ph: 12, Ps: 14, Pp: 12, Pb: 16 }[o] || 0), 0) / Math.max(0.6, G.costo(B, c));
+          return m.e.reduce((t, [o, q, v = 1]) => t + ({ d: q * v, da: q * V.length, s: Math.min(q, manca) * 1.3 + 0.1, h: q * 5, k: 0.35 * q * (q + 1), ka: 0.35 * q * (q + 1) * V.length, w: manca ? 5 : 2, wa: 6, v: 5, va: 6, p: q * 4, b: 6, x: -q, r: B.io.max - B.io.vita > q ? q : 0, Ph: 12, Ps: 14, Pp: 12, Pb: 16 }[o] || 0), 0) / Math.max(0.6, G.costo(B, c));
         },
         c = C.sort((a, b) => voto(b) - voto(a))[0];
       const L = G.gioca(B, c.u, n.i);
@@ -104,4 +94,19 @@ test("un artista escluso esce anche dalla partita salvata", () => {
   A.equal(P.mazzo.length, n);
   A.ok(!JSON.stringify(P).includes("|" + via + '"'));
   A.equal(new Set(P.mazzo.map(c => c[0])).size, n);
+});
+test("151 carte, una per artista, e il costo torna con quello che fanno", () => {
+  A.ok(tutte.length <= 151 && new Set(tutte.map(x => x.split("|")[1])).size === tutte.length);
+  const v = (id, su) => G.mossa(id, su).e.reduce((t, x) => t + G.valore(x), 0);
+  for (const id of tutte) {
+    const m = G.mossa(id), giusto = [4.5, 7, 16.5, 28][m.c] * (1 + 0.11 * (m.n - 1)) * (m.k === "leg" ? 1.1 : 1);
+    A.ok(Math.abs(v(id) - giusto) <= Math.max(2, giusto * 0.12), `${id} costa ${m.c}, vale ${v(id)}, dovrebbe ${giusto}: ${G.testo(m)}`);
+    A.ok(v(id, 1) > v(id) * 1.15, "potenziata poco: " + id);
+  }
+  /* più gocce, più valore: la stessa carta da 1 a 7 non scende mai */
+  for (const id of tutte.filter(x => !x.startsWith("leg"))) {
+    let prima = 0;
+    for (let n = 1; n <= 7; n++) { G.gocce(() => n); const m = G.mossa(id), ora = v(id) / [4.5, 7, 16.5, 28][m.c]; A.ok(ora >= prima - 0.16, id + " a " + n + " gocce: " + ora + " dopo " + prima); prima = ora; }
+  }
+  G.gocce(id => gocce[id.split("|")[1]] || 1);
 });

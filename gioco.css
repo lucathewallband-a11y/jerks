@@ -226,6 +226,7 @@ body.giocando {
   width: 14cqw;
   height: 14cqw;
 }
+.gx-ef b.st { font-size: 14cqw; }
 .gx-ef em {
   font-size: 12cqw;
   font-style: normal;
@@ -1022,4 +1023,9 @@ body.giocando {
 #gio :is([data-comincia], [data-prendi], [data-avanti]:only-child, [data-riprendi], [data-ancora]) {
   background: var(--verde);
   color: #04150c;
+}
+/* telefoni stretti (360): la vita viene prima del piano, che si legge sulla mappa */
+.gx-vi svg { flex: none; }
+@media (max-width: 380px) {
+  .gx-pn { display: none; }
 }

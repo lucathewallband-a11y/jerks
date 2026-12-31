@@ -6689,30 +6689,27 @@
     );
   };
   /* nel gioco non entra chi è escluso (MAI, VIA) o ritirato, nemmeno con una carta già vinta: quella resta nell'album (Luca, 31 dic 2026) */
+  let gioL = [];
   const gioNo = id => id.split("|").slice(1).some(a => a && FUORI.test(a));
   const gioFus = () => [...new Map([...fusTutte(), ...fusMie()].map(c => [fusK(c.a, c.b), c])).values()].filter(c => !ritirato(c.a) && !ritirato(c.b));
   let gioT = new Map(); // i titoli delle Fusioni
   window.DRPGIO = {
     esc,
-    /* tutte le carte che possono uscire nel gioco */
+    /* LE 151 CARTE DEL GIOCO (Luca, 31 dic 2026: "massimo 150 carte giochiamo... i 151 artisti più forti dell'anno"): stanno in giococarte.json, una per artista, "materiale|nome". Si cambiano a mano lì e basta. Chi è fuori da DRP salta da solo; le altre carte restano nell'album */
     carte: async () => {
-      await Promise.all([datiP, czP]);
-      const F = gioFus();
-      gioT = new Map(F.map(c => [`fus|${c.a}|${c.b}`, c.t]));
-      window.DRPGR.gocce(id => {
-        const [k, a, b] = id.split("|");
-        return k === "fus" ? Math.ceil(((GOCC[a] || 1) + (GOCC[b] || 1)) / 2) : GOCC[a] || 1;
-      });
-      return [
-        ...postiK().map(([a, , k]) => k + "|" + a),
-        ...cuPosti().map(([a]) => "cur|" + a),
-        ...gioT.keys(),
-        ...Object.keys(LEG[2027]).map(a => "leg|" + a)
-      ].filter(id => !id.includes("undefined") && !gioNo(id));
+      const [L] = await Promise.all([dati("giococarte"), datiP, czP]);
+      window.DRPGR.gocce(id => GOCC[id.split("|")[1]] || 1);
+      const ci = new Set([...postiK().map(([a, , k]) => k + "|" + a), ...cuPosti().map(([a]) => "cur|" + a), ...Object.keys(LEG[2027]).map(a => "leg|" + a)]);
+      gioL = L.filter(id => ci.has(id) && !gioNo(id));
+      return gioL;
     },
-    /* quelle che hai già nel tuo album */
-    mie: () => [...mieOro().map(c => kC(c) + "|" + c.a), ...cuVinte().map(c => "cur|" + c.a), ...(zero ? gioFus() : fusMie()).map(c => `fus|${c.a}|${c.b}`)].filter(id => !gioNo(id)),
-    fuori: gioNo,
+    /* gli artisti del gioco che hai già nel tuo album, con la carta che hanno qui */
+    mie: () => {
+      const ho = new Set([...mieOro(), ...cuVinte()].map(c => c.a));
+      return gioL.filter(id => ho.has(id.split("|")[1]));
+    },
+    /* non è tra le 151, o è uscito da DRP: nelle partite già aperte se ne mette una simile */
+    fuori: id => !gioL.includes(id),
     faccia: id => {
       const [k, a, b] = id.split("|");
       return k === "leg" ? legMini(a, 2027, false) : k === "fus" ? fusH(a, b, gioT.get(id) || "") : cartaH(k, a, { g: 1 });
