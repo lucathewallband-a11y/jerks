@@ -8,9 +8,9 @@ on:
         description: "Cosa vuoi fare"
         type: choice
         required: true
-        options: ["Togli un video", "Segui un artista", "Escludi un artista"]
+        options: ["Togli un video", "Segui un artista", "Escludi un artista", "Artista che chiede di uscire"]
       nome:
-        description: "Nome dell'artista (per seguire o escludere)"
+        description: "Nome dell'artista. Se chiede di uscire, anche più nomi divisi da una virgola: Juli, JVLI"
         type: string
       link:
         description: "Link del video da togliere, o del canale YouTube da seguire (youtube.com/channel/UC...)"

@@ -771,7 +771,7 @@ void main(){
             ora = +a === y;
           return (
             `<h2 class="uvh">${pt ? "Leggendarie Platinum" : "Leggendarie"} ${a}</h2><p class="uvz">${pt ? "Tutte e sette. Non scadono mai." : ora ? "Una in ogni guscio. Tutte e sette diventano Platinum." : "Le tue, per sempre."}</p><div class="uvl${pt ? " pt" : ""}">` +
-            (ora ? U.ID.map(k => (L.includes(U.carta(k)) ? U.carta(k) : "")) : L).map(c => (c ? `<button type="button" data-le="${c}" data-an="${a}" aria-label="Leggendaria di ${c}">${mini(c, +a)}</button>` : `<i class="uvm no">${GO}</i>`)).join("") +
+            (ora ? U.ID.map(k => (L.includes(U.carta(k)) ? U.carta(k) : "")) : L).map(c => (c ? `<button type="button" data-le="${c}" data-an="${a}" aria-label="Leggendaria: ${window.DRPLEGG ? window.DRPLEGG.nome(c) : c}">${mini(c, +a)}</button>` : `<i class="uvm no">${GO}</i>`)).join("") +
             "</div>"
           );
         })

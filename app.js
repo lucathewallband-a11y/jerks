@@ -215,7 +215,20 @@
         .replace(/[^a-z0-9]+/g, " ")
         .trim()
     ),
+    /* CHI HA CHIESTO DI USCIRE (Luca, 31 dic 2026: "lasciamolo senza volto e basta", "carta ritirata"). Sparisce da tutta l'app come gli esclusi. La carta di chi l'ha già vinta resta, perché le carte non scadono mai, ma senza volto, nome e numeri: "Carta ritirata". I nomi li mette il comando "Artista che chiede di uscire" (aggiorna/ritira.py), che toglie anche foto e sagome: mai a mano. Conta solo il nome intero: "ANNA" non tocca "Anna Carol" */
+    TOLTI = new Set(""
+        .split("|")
+        .filter(Boolean)
+    ),
+    ritirato = a => TOLTI.size > 0 && TOLTI.has(nomeP(a)),
+    tolto = (a, t = "") =>
+      TOLTI.size > 0 &&
+      (ritirato(a) ||
+        (a + "," + ((/\b(?:feat|ft|con)\b\.?(.*)$/i.exec(t) || [])[1] || ""))
+          .split(/\s*(?:,|&|\/|\+|[()[\]]|\bfeat\b\.?|\bft\b\.?|\bcon\b|\bx\b|\se\s)\s*/i)
+          .some(ritirato)),
     maiPiu = (a, t = "") =>
+      tolto(a, t) ||
       (a + "," + ((/\b(?:feat|ft)\b\.?(.*)$/i.exec(t) || [])[1] || ""))
         .split(/\s*(?:,|&|\/|\bfeat\b\.?|\bft\b\.?|\bcon\b|\bx\b)\s*/i)
         .some(n => MAI.has(nomeP(n)));
@@ -223,7 +236,7 @@
     test: s => VIA.test(s) || maiPiu(s),
     frase: s => {
       const t = " " + nomeP(s).replace(/emma nolde|mina vagante/g, "") + " ";
-      return VIA.test(s) || [...MAI].some(n => t.includes(" " + n + " "));
+      return VIA.test(s) || ritirato(s) || [...MAI].some(n => t.includes(" " + n + " "));
     }
   };
   // Lo stesso, ma per DROP PUNK (#punk): genere "Pop-Punk", solo video veri. Nei dati "drop":true = in tutti e due i DROP, "drop":"punk" = solo in DROP PUNK.
@@ -5442,7 +5455,11 @@
     if (zero || cuVinte().length) for (const p of ["fondo", "cornice", "seme", "meta"]) new Image().src = `oro/d/fus-${p}.webp?2`;
   };
   addEventListener("load", () => setTimeout(() => (navigator.connection || {}).saveData || (window.requestIdleCallback || setTimeout)(precarte), 5000));
+  const RITI = "Carta ritirata",
+    nomeC = a => (ritirato(a) ? RITI : a);
   const cartaH = (k, a, x = {}) => {
+    if (ritirato(a)) [a, x] = [RITI, { i: x.i }];
+    else if (x.p && tolto("", x.p)) x = { ...x, p: "" };
     const n = a.length,
       z = n < 8 ? 15.5 : (n > 14 ? 124 : n > 9 ? 120 : 117) / n;
     return `<div class="dc k-${k}${x.co ? " co" : ""}${x.sg ? " sg" : ""}" style="--z:${z.toFixed(1)}cqw;--s:${n > 10 ? 78 : 92}%;--d:${-(x.i || 0) * 1.3}s"><img class="f" alt="" fetchpriority="high" loading="lazy" src="oro/d/${k}-fondo.webp?2">${cartaF(a, x.co || x.sg)}<img class="d" alt="" fetchpriority="high" loading="lazy" src="oro/d/${k}-cornice.webp?2"><div class="h"></div><div class="n">${esc(a)}</div>${x.q ? `<div class="q">${x.q.map(([b, i]) => `<span><b>${b}</b><i>${i}</i></span>`).join("")}</div>` : ""}${x.p ? `<div class="p">${x.p}</div>` : ""}<div class="v">${KN[k]}</div><div class="l"></div></div>`;
@@ -5450,6 +5467,9 @@
   /* CARTE FUSIONE (Luca, 30 dic 2026: "le classi che si pongono insieme e creano un'altra razza", "bianco, grigio bianco"). I colori delle due carte spariscono: ne nasce una bianca, di perla, coi due in bianco e nero e il filo d'argento che li salda. Vale per ogni coppia: nessuna immagine da rifare */
   const FZ = { Juli: "82% 0" }, // foto intera con la persona piccola: da dove si ingrandisce
     fusH = (a, b, t, i = 0, co) => {
+      /* basta che esca uno dei due: la carta era di tutti e due insieme */
+      if (ritirato(a) || ritirato(b))
+        return `<div class="dc k-fus rit" style="--z:12.4cqw;--s:78%;--d:${-i * 1.3}s"><img class="f" alt="" loading="lazy" src="oro/d/fus-fondo.webp?2">${cartaF(RITI)}<img class="d" alt="" loading="lazy" src="oro/d/fus-cornice.webp?2"><div class="h"></div><div class="n">${RITI}</div><div class="v">FUSIONE</div><div class="l"></div></div>`;
     const z = n => (n.length < 8 ? 13 : Math.min(13, (n.length > 14 ? 124 : 114) / n.length)).toFixed(1),
       m = (x, c) => {
         const A = CA[x] || [];
@@ -5468,7 +5488,7 @@
   const sigH = (a, t) => cartaH(kDi(a), a, { sg: 1, p: t });
   const chiH = a => cartaH(kDi(a), a, { co: 1 });
   const btnH = (c, i) =>
-    `<button type="button" data-oro="${i}" data-oa="${esc(c.a)}" aria-label="Gold Drop: ${esc(c.a)}">${oroH(c, i)}</button>`;
+    `<button type="button" data-oro="${i}" data-oa="${esc(c.a)}" aria-label="Gold Drop: ${esc(nomeC(c.a))}">${oroH(c, i)}</button>`;
   /* una scheda alla volta (31 dic 2026): tutte insieme erano 10.000 pezzi e 1.900 immagini, troppo per un telefono. Le altre si disegnano quando le tocchi */
   let gdFatte = null;
   const gdDisegna = t => {
@@ -5641,7 +5661,7 @@
     if (zero && !vere) cuPosti().forEach(([a, v]) => o.has(a) || o.set(a, { a, id: v[0], s: "", cu: 1 }));
     return [...o.values()];
   };
-  const cuBtn = (c, i) => `<button type="button" data-cuo="${i}" data-oa="c:${esc(c.a)}" aria-label="Curiosity: ${esc(c.a)}">${cuH(c)}</button>`;
+  const cuBtn = (c, i) => `<button type="button" data-cuo="${i}" data-oa="c:${esc(c.a)}" aria-label="Curiosity: ${esc(nomeC(c.a))}">${cuH(c)}</button>`;
   /* la fila nel Diary: solo le carte che hai o che aspettano venerdì. Quelle che mancano stanno nell'album */
   const cuAlbum = max => {
     const L = cuVinte(),
@@ -5662,7 +5682,7 @@
     fusNomi = v => {
       const L = v[10] === "Curiosity" ? [...nomiC(v)] : nomiV(v),
         t = v[1].match(v[10] === "Curiosity" ? /\bcon ([^«»"]+)$/ : /\bfeat\. (.+)$/);
-      return [...new Set([...L, ...(t ? nomiS(t[1]) : [])])].filter(a => CA[a]);
+      return [...new Set([...L, ...(t ? nomiS(t[1]) : [])])].filter(a => CA[a] && !ritirato(a));
     },
     fusTit = v => (v[10] === "Curiosity" ? v[1].replace(/,? con [^«»"]+$/, "") : v[1].replace(/,? feat\. .+$/, "")).replace(/[«»"|]/g, "").trim(),
     fusVid = i => byId(i) || TUTTI.get(i) || CUT.get(i),
@@ -5746,7 +5766,7 @@
         .join("") +
       fusM
         .slice(0, max || 999)
-        .map((c, i) => `<button type="button" data-fuv="${i}" aria-label="Fusione: ${esc(c.a)} e ${esc(c.b)}">${fusH(c.a, c.b, c.t, i)}</button>`)
+        .map((c, i) => `<button type="button" data-fuv="${i}" aria-label="Fusione: ${ritirato(c.a) || ritirato(c.b) ? RITI : esc(c.a) + " e " + esc(c.b)}">${fusH(c.a, c.b, c.t, i)}</button>`)
         .join("") +
       fusL
         .map((c, i) => [c, i])
@@ -6150,6 +6170,7 @@
   const legMini = (a, n, pl) => {
     const d = (LEG[n] || {})[a];
     if (!d) return "";
+    if (ritirato(a)) return `<div class="lgm rit" role="img" aria-label="${RITI}">${GOC}<b>${RITI}</b><small>LEGGENDARIA</small></div>`;
     const k = 0.9725,
       u = 46.75,
       [x, y, z] = d.posto,
@@ -6165,7 +6186,7 @@
       new Promise((si, no) => {
         window.DRPLEGP = {
           v: LEGV,
-          D7: Object.assign({}, ...Object.values(LEG).map(o => Object.fromEntries(Object.entries(o).map(([a, d]) => [a, { ...d, taglio: [0, 0, 1, 1] }])))),
+          D7: Object.assign({}, ...Object.values(LEG).map(o => Object.fromEntries(Object.entries(o).filter(([a]) => !ritirato(a)).map(([a, d]) => [a, { ...d, taglio: [0, 0, 1, 1] }])))),
           foto: d => legFoto(d, 2048),
           piu: d => `https://yt3.googleusercontent.com/${d.piu.yt}=w2048-rj`,
           mini: (a, pl) => legMini(a, Object.keys(LEG).find(n => LEG[n][a]), pl)
@@ -6189,6 +6210,7 @@
   window.DRPLEGG = {
     anni: () => Object.keys(LEG).map(Number),
     artisti: n => Object.keys(LEG[n] || {}),
+    nome: nomeC,
     platinum: legTutte,
     /* la carta ferma, larga quanto il suo contenitore: diventa Platinum da sola */ mini: (a, n, pl = legTutte(n)) => legMini(a, n, pl),
     /* con r (il rettangolo del guscio) la carta arriva con la sua scena; senza, si apre e basta. Alla settima si trasforma, una volta sola */
@@ -6224,7 +6246,7 @@
     $("orl").innerHTML = (zero ? L.map(legUna(1)).join("") : "") + L.map(legUna(0)).join("");
   };
   const legUna = b => ([a, n]) =>
-      `<button type="button" data-leg="${esc(a)}" data-an="${n}"${b ? " data-bi" : ""} aria-label="Apri ${esc(a)}">${b ? DRPLEGG.mini(a, n, false) : DRPLEGG.mini(a, n)}</button>`;
+      `<button type="button" data-leg="${esc(a)}" data-an="${n}"${b ? " data-bi" : ""} aria-label="${ritirato(a) ? RITI : "Apri " + esc(a)}">${b ? DRPLEGG.mini(a, n, false) : DRPLEGG.mini(a, n)}</button>`;
   const drawLeg = () => {
     const L = legLista();
     /* Luca le ha tutte e due: le bianche e sotto le Platinum */
@@ -6543,7 +6565,7 @@
     cuMostra: u => {
       const A = [...new Set(Object.values(CUV).flatMap(g => (g.u[u] || []).map(artCu)))].filter(Boolean);
       pubC = A.map(a => ({ a, cu: 1 }));
-      $("pogu").innerHTML = pubC.map((c, i) => `<button type="button" data-cup="${i}" aria-label="Curiosity: ${esc(c.a)}">${cuH(c)}</button>`).join("");
+      $("pogu").innerHTML = pubC.map((c, i) => `<button type="button" data-cup="${i}" aria-label="Curiosity: ${esc(nomeC(c.a))}">${cuH(c)}</button>`).join("");
       $("pog4").hidden = !pubC.length;
     },
     voti: () => datiP.then(() => GDV),
@@ -6582,6 +6604,7 @@
     scelta: ha => {
       precarte();
       return mieOro()
+        .filter(c => !ritirato(c.a))
         .map(
           (c, i) =>
             `<button type="button" data-dona="${esc(c.id)}" data-a="${esc(c.a)}"${ha.has(c.a) ? ' disabled aria-label="' + esc(c.a) + ', ce l\'ha già"' : ' aria-label="' + esc(c.a) + '"'}>${oroH({ ...c, d: 0 }, i)}</button>`
@@ -6607,7 +6630,7 @@
       ALBUM.forEach(([z, , id, w]) => {
         const f = a => tipo(a) === z;
         const h = pubO
-          .map((c, i) => (f(c.a) ? `<button type="button" data-orp="${i}" aria-label="Gold Drop: ${esc(c.a)}">${oroH(c, i)}</button>` : ""))
+          .map((c, i) => (f(c.a) ? `<button type="button" data-orp="${i}" aria-label="Gold Drop: ${esc(nomeC(c.a))}">${oroH(c, i)}</button>` : ""))
           .join("");
         $(id).innerHTML = h;
         $(w).hidden = !h;
@@ -6737,9 +6760,9 @@
       { M, L, S } = albFonti(ctQ === "cu");
     if (leg) {
       const mie = legMie()[2027] || [];
-      ctL = Object.keys(LEG[2027]).map(a => ({ a, leg: 1, c: mie.includes(a) }));
+      ctL = Object.keys(LEG[2027]).filter(a => !ritirato(a)).map(a => ({ a, leg: 1, c: mie.includes(a) }));
     } else if (ctQ === "fu") {
-      const T = [...fusTutte().map(f => [f, zero]), ...fusMie().map(f => [fusOrd(f), true])].sort((x, y) => (y[0].l || 0) - (x[0].l || 0)).slice(0, CTN);
+      const T = [...fusTutte().map(f => [f, zero]), ...fusMie().filter(f => !ritirato(f.a) && !ritirato(f.b)).map(f => [fusOrd(f), true])].sort((x, y) => (y[0].l || 0) - (x[0].l || 0)).slice(0, CTN);
       if (!T.length) return;
       ctL = T.map(([f, c]) => ({ a: f.a, b: f.b, f, c }));
       if (zero || T.some(([f, c]) => !c && f.d && !f.no.length)) fusJs();
@@ -6846,7 +6869,7 @@
     oroP.then(k => {
       CRE.vinti = vintiDa(GDV);
       CUW = vintiDa(CUV, 1);
-      CA = k;
+      CA = TOLTI.size ? Object.fromEntries(Object.entries(k).filter(([a]) => !ritirato(a))) : k;
       drawAp();
       datiSi();
       if ($("mdp").classList.contains("on")) drawMiei();
