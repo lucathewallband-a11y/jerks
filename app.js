@@ -5872,7 +5872,7 @@
       p = pl ? "-p" : "",
       rgb = c => "rgb(" + c.map(v => Math.round(v * 255)).join() + ")",
       img = q => `<img alt="" loading="lazy" decoding="async" src="oro/leg/${d.f}-${q}${p}.webp">`;
-    return `<div class="lgm" style="--g1:${rgb(d.colori[0])};--g3:${rgb(d.colori[2])}" role="img" aria-label="${pl ? "Platinum" : "Leggendaria"}: ${esc(a)}">${img("dietro")}<div class="lgf"><div style="left:${(((x - z) * k + 1.0695) * u - 6.05).toFixed(2)}cqw;top:${((1.583 - (y + z - 0.053) * k) * u - 9.02).toFixed(2)}cqw;width:${(2 * z * k * u).toFixed(2)}cqw;height:${(2 * z * k * u).toFixed(2)}cqw"><img alt="" loading="lazy" referrerpolicy="no-referrer" style="--m:url(oro/leg/${d.f}-sagoma.webp)" src="${legFoto(d, 640)}"></div></div>${img("davanti")}</div>`;
+    return `<div class="lgm${pl ? " lgp" : ""}" style="${pl ? `--g1:${rgb(d.colori[0])};--g3:${rgb(d.colori[2])}` : "--g1:#fff6e0;--g3:#e3b04b"}" role="img" aria-label="${pl ? "Platinum" : "Leggendaria"}: ${esc(a)}">${img("dietro")}<div class="lgf"><div style="left:${(((x - z) * k + 1.0695) * u - 6.05).toFixed(2)}cqw;top:${((1.583 - (y + z - 0.053) * k) * u - 9.02).toFixed(2)}cqw;width:${(2 * z * k * u).toFixed(2)}cqw;height:${(2 * z * k * u).toFixed(2)}cqw"><img alt="" loading="lazy" referrerpolicy="no-referrer" style="--m:url(oro/leg/${d.f}-sagoma.webp)" src="${legFoto(d, 640)}"></div></div>${img("davanti")}</div>`;
   };
   let legP = null;
   const legJs = () =>
@@ -5906,8 +5906,8 @@
     platinum: legTutte,
     /* la carta ferma, larga quanto il suo contenitore: diventa Platinum da sola */ mini: (a, n, pl = legTutte(n)) => legMini(a, n, pl),
     /* con r (il rettangolo del guscio) la carta arriva con la sua scena; senza, si apre e basta. Alla settima si trasforma, una volta sola */
-    esce: (a, n, r) => {
-      const t = legTutte(n),
+    esce: (a, n, r, bianca) => {
+      const t = legTutte(n) && !bianca,
         nuova = !!r && t && !zero && !legVisto("pl:" + n);
       return legJs()
         .then(v => v.apri(a, { platino: t && !nuova, arrivo: !!r, trasforma: nuova, r, prove: zero }))
@@ -5927,13 +5927,16 @@
           .filter(a => A.includes(a))
           .map(a => [a, n])
       );
-    $("gdl").innerHTML = L.map(([a, n]) => `<button type="button" data-leg="${esc(a)}" data-an="${n}" aria-label="Apri ${esc(a)}">${DRPLEGG.mini(a, n)}</button>`).join("");
+    const una = b => ([a, n]) =>
+      `<button type="button" data-leg="${esc(a)}" data-an="${n}"${b ? " data-bi" : ""} aria-label="Apri ${esc(a)}">${b ? DRPLEGG.mini(a, n, false) : DRPLEGG.mini(a, n)}</button>`;
+    /* Luca le ha tutte e due: le bianche e sotto le Platinum */
+    $("gdl").innerHTML = (zero ? L.map(una(1)).join("") + '<h2 class="gdt">Platinum</h2>' : "") + L.map(una(0)).join("");
     $("gdlb").hidden = !L.length;
     if (!L.length && $("gdp2").dataset.t === "le") gdTab("oro");
   };
   $("gdl").addEventListener("click", e => {
     const b = e.target.closest("[data-leg]");
-    if (b) DRPLEGG.esce(b.dataset.leg, +b.dataset.an);
+    if (b) DRPLEGG.esce(b.dataset.leg, +b.dataset.an, null, "bi" in b.dataset);
   });
   addEventListener("drp-uova", () => $("gdp2").classList.contains("on") && drawLeg());
   $("oro").addEventListener("click", e => {
