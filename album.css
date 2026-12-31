@@ -969,9 +969,15 @@
   position: relative;
   margin-inline: calc(var(--lato) * -1);
 }
-.cadp.via .cadw {
+/* lontana dallo schermo: ferma. Spenta del tutto (.spe) solo se nessun volto usa la maschera, sennò Safari al ritorno la perde e lascia un buco (31 dic 2026) */
+.cadp.spe .cadw {
   content-visibility: hidden;
   contain-intrinsic-size: auto 392px;
+}
+.cadp.via .cadw *,
+.cadp.via .cadw *::before,
+.cadp.via .cadw *::after {
+  animation: none;
 }
 /* la luce della carta che sta in mezzo, del suo materiale */
 .cadw::before {

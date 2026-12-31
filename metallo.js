@@ -36,7 +36,8 @@
   const m = D.querySelector("main.wrap"),
     s = new IntersectionObserver(E =>
         E.forEach(e => {
-          const via = !e.isIntersecting;
+          /* mai le carte ritagliate con la maschera (le Leggendarie già tagliate, .tg, sì): Safari, quando le riaccende, perde la sagoma che ritaglia il volto e lascia un buco (iPhone di Luca, 31 dic 2026) */
+          const via = !e.isIntersecting && !e.target.querySelector(".dc, .lgf img:not(.tg)");
           if (e.target.classList.contains("lont") === via) return;
           e.target.classList.toggle("lont", via);
           dispatchEvent(new CustomEvent("drp-lont", { detail: [e.target, via] })); // la vernice (liquido.js) guarda solo le vicine
