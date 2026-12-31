@@ -978,3 +978,28 @@ svg.gc-s {
     animation: none !important;
   }
 }
+/* l'entrata: il liquido verde allaga lo schermo e si apre sul DROP */
+#dgsc {
+  position: fixed;
+  inset: 0;
+  z-index: 9500;
+  overflow: hidden;
+  touch-action: none;
+  cursor: pointer;
+  background: #04100a;
+  animation: dgent 0.28s both;
+}
+#dgsc.via {
+  background: none;
+}
+#dgsc canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+@keyframes dgent {
+  from {
+    opacity: 0;
+  }
+}

@@ -421,6 +421,7 @@
       }
       start();
       regDraw();
+      pdDraw();
       if (location.hash.length > 1 && location.hash !== "#home") buildZap();
       else
         setTimeout(() => {
@@ -2446,6 +2447,55 @@
     };
     if ($("rgp").classList.contains("on")) rgFai();
   };
+  /* Produttori (produttori.json): [{nome, chi, video: [id], foto: id, pos}]. Chi ha fatto la musica, non i video. Ordine (Luca, 31 dic 2026): chi ha più pezzi visibili su DRP adesso; a pari pezzi, chi ha quello con più mi piace. Almeno tre pezzi, cinque in Home e massimo cinquanta nella pagina; un pezzo scaduto smette di contare da solo. Crediti solo scritti: testi ufficiali dei video, Wikipedia e stampa. Il file lo fa /mnt/project-files/jerks/produttori/fai.py. */
+  let PD = [],
+    pdAt = -1,
+    pdFai = null;
+  const pdCard = (g, i, t) =>
+    `<${t} class="rf" style="--fc:${SHK[i % 5]};--w:${Math.max(...g.nome.split(" ").map(x => x.length))}"${t === "a" ? ` href="#produttori" data-pd="${i}"` : ""}><img loading="lazy" alt="" style="object-position:${+g.pos || 50}% 50%" src="https://i.ytimg.com/vi/${esc(g.foto)}/maxresdefault.jpg" data-fb="https://i.ytimg.com/vi/${esc(g.foto)}/hqdefault.jpg"><i>${i + 1}</i><span><b>${esc(g.nome)}</b><small>produce ${esc([...new Set(g.v.flatMap(v => v[2].split(/, | & /)))].filter(n => n.toLowerCase() !== g.nome.toLowerCase()).join(", "))}</small></span></${t}>`;
+  const pdDraw = () => {
+    const usate = new Set(),
+      L = PD.map(g => ({
+        ...g,
+        v: (g.video || [])
+          .map(id => V.find(v => v[0] === id))
+          /* qui conta la musica: valgono anche i pezzi senza riprese (v[17]) */ .filter(Boolean)
+          .sort(piu)
+      }))
+        .filter(g => g.v.length > 2)
+        .sort((a, b) => b.v.length - a.v.length || regMi(b) - regMi(a) || a.nome.localeCompare(b.nome))
+        .slice(0, 50)
+        /* chi lavora in coppia ha gli stessi pezzi: ognuno prende la prima copertina ancora libera */
+        .map(g => {
+          const f = (g.v.some(v => v[0] === g.foto) && g.v.find(v => v[0] === g.foto)) || g.v.find(v => !v[17] && !usate.has(v[0])) || g.v.find(v => !usate.has(v[0])) || g.v[0];
+          usate.add(f[0]);
+          return { ...g, foto: f[0], pos: f[0] === g.foto ? g.pos : 50 };
+        });
+    $("prod").hidden = !L.length;
+    if (!L.length) return;
+    $("prod").innerHTML =
+      `<div class="rowh"><h2>Top 5 produttori</h2><a class="seeall" href="#produttori">Vedi tutto ›</a></div><div class="mor">${L.slice(0, 5)
+        .map((g, i) => pdCard(g, i, "a"))
+        .join("")}</div>`;
+    pdFai = () => {
+      pdFai = null;
+      $("pdrows").innerHTML = L.map(
+        (g, i) =>
+          `<section class="rgs"><h2>${esc(g.nome)}</h2><p>${esc(g.chi || "")}</p><div class="mor">${pdCard(g, i, "div")}${g.v
+            .slice(0, FILA)
+            .map(
+              v =>
+                `<a class="mc" href="${yt(v[0])}" data-id="${v[0]}"><div class="im">${thumb(v[0])}<span class="du">${v[4]}</span></div><h3>${esc(v[1])}</h3><div class="m">${esc(v[2])}</div>${cont(v)}</a>`
+            )
+            .join("")}</div></section>`
+      ).join("");
+    };
+    if ($("pdp").classList.contains("on")) pdFai();
+  };
+  $("prod").addEventListener("click", e => {
+    const a = e.target.closest("[data-pd]");
+    pdAt = a ? +a.dataset.pd : -1;
+  });
   $("reg").addEventListener("click", e => {
     const a = e.target.closest("[data-rg]");
     rgAt = a ? +a.dataset.rg : -1;
@@ -4297,6 +4347,12 @@
       if (V.length) regDraw();
     })
     .catch(() => {});
+  dati("produttori")
+    .then(L => {
+      PD = Array.isArray(L) ? L : [];
+      if (V.length) pdDraw();
+    })
+    .catch(() => {});
   $("feed").addEventListener("click", e => {
     if (!EMBED) {
       const sl = e.target.closest(".sl");
@@ -4513,6 +4569,18 @@
       }
     }
     {
+      const pd = h === "#produttori",
+        w = $("pdp").classList.contains("on");
+      $("pdp").classList.toggle("on", pd);
+      if (pd && !w) {
+        if (pdFai) pdFai();
+        const s = $("pdrows").children[pdAt];
+        $("pdp").scrollTop = 0;
+        if (s && pdAt > 0) s.scrollIntoView();
+        pdAt = -1;
+      }
+    }
+    {
       const m = /^#magazine(?:\/([\w-]+))?$/.exec(h),
         c = $("mgp");
       c.classList.toggle("on", !!m);
@@ -4559,6 +4627,7 @@
         h.startsWith("#concerti") ||
         h.startsWith("#vostri") ||
         h === "#registi" ||
+        h === "#produttori" ||
         h === "#under25" ||
         h === "#top50" ||
         h === "#droppati" ||
@@ -4580,6 +4649,7 @@
         h.startsWith("#concerti") ||
         h.startsWith("#vostri") ||
         h === "#registi" ||
+        h === "#produttori" ||
         h === "#under25" ||
         h === "#top50" ||
         h === "#droppati" ||
@@ -8641,6 +8711,25 @@
       document.head.appendChild(l);
     };
     setTimeout(G, 900);
+  }
+  /* Il giro del DROP, un tasto alla volta (giro.js). DRPGIRO() da capo, DRPGIRO("droppa") o DRPGIRO("carte") da lì; da qualunque pagina porta su #drop */
+  {
+    let carico = null;
+    window.DRPGIRO = passo => {
+      carico ||= new Promise((si, no) => {
+        const l = document.createElement("link"),
+          s = document.createElement("script");
+        l.rel = "stylesheet";
+        l.href = con("giro.css");
+        s.src = con("giro.js");
+        l.onload = () => document.body.appendChild(s);
+        s.onload = si;
+        l.onerror = s.onerror = () => ((carico = null), no());
+        document.head.appendChild(l);
+      });
+      if (location.hash !== "#drop" || !$("zap").classList.contains("on")) enterDrop("#drop");
+      return carico.then(() => window.DRPGIRO.apri(passo), () => {});
+    };
   }
   /* Le cinque domande a chi si è appena iscritto (benvenuto.js). Mai sopra a un video: se ne sta guardando uno si aspetta che esca. "Rifacciamo le domande" all'assistente le riapre. */
   {
