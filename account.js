@@ -488,9 +488,19 @@ if (!FB) {
     prof.m = $("mood").textContent.slice(0, 80);
     saveSoon();
   });
+  let mood0 = "";
+  $("mood").addEventListener("focus", () => (mood0 = $("mood").textContent));
   $("mood").addEventListener("blur", async () => {
     const t = $("mood").textContent;
-    if (!prof || t === (prof.m || "") || !(szFermo() || window.PULITO.guarda(t))) return;
+    if (!prof) return;
+    if (t === (prof.m || "") || !(szFermo() || window.PULITO.guarda(t))) {
+      /* nome e cognome: torna la frase di prima */ const no = t !== mood0 && !szFermo() && (await szNomi(t));
+      if (!no || !prof || $("mood").textContent !== t) return;
+      prof.m = $("mood").textContent = mood0;
+      localStorage.setItem("jerks-mood", mood0);
+      saveSoon();
+      return void szFoglio(0, no);
+    }
     $("mood").textContent = prof.m || "";
     localStorage.setItem("jerks-mood", prof.m || "");
     const no = await schizzo([t]);
@@ -812,12 +822,14 @@ if (!FB) {
     },
     togli: id => arV(deleteDoc(doc(db, "commenti", id))),
     segnala: id => arV(addDoc(collection(db, "reports"), { u: "k:" + id, by: me.uid, t: serverTimestamp() })).then(segnalata),
-    schizzo: t => schizzo([t]),
+    schizzo: t => schizzo([t], false, t),
     /* La casellina di Skizzo (Luca, 31 dic 2026): legge un testo PRIMA che parta, con la stessa lista e la stessa AI di quando parte davvero. Non banna mai e non conta come ban.
        Torna {no: 0 va bene, 1 non partirebbe, 2 sarebbe un ban, -1 adesso non si sa, -2 per oggi basta, frase} */ prova: async t => {
       const x = t.trim().slice(0, 1500),
         g = window.PULITO.guarda(x);
       if (g) return { no: g, frase: (g === 2 && SZPER[window.PULITO.perche(x)]) || window.PULITO.no(x) };
+      const n = await szNomi(x);
+      if (n) return { no: 1, frase: n };
       if ((x.match(/\p{L}/gu) || []).length < 4) return { no: 0 };
       if (!szVisti.has(x)) {
         /* 20 letture al giorno a testa: quelle gratis dell'AI servono anche ai commenti di tutti */ const [g0, n0] = (localStorage.getItem("jerks-szp") || "").split(":"),
@@ -1332,7 +1344,7 @@ if (!FB) {
       sgM("");
       return;
     }
-    /* qui niente autoban: è il nome di un artista, non una frase */ const no = szFermo() || (window.PULITO.guarda(a) && window.PULITO.no(a));
+    /* qui niente autoban: è il nome di un artista, non una frase */ const no = szFermo() || (window.PULITO.guarda(a, 0) && window.PULITO.no(a, 0));
     if (no) return void sgM(no);
     sgO = true;
     $("sgb").disabled = true;
@@ -1524,7 +1536,7 @@ if (!FB) {
         prM("");
         return;
       }
-      const no = szFermo() || (window.PULITO.guarda(o.a + " | " + o.b) && window.PULITO.no(o.a + " | " + o.b));
+      const no = szFermo() || (window.PULITO.guarda(o.a + " | " + o.b, 0) && window.PULITO.no(o.a + " | " + o.b, 0));
       if (no) return void prM(no);
       prO = true;
       $("prs").disabled = true;
@@ -1816,7 +1828,7 @@ if (!FB) {
     metti: async d => {
       const u = me && me.uid;
       if (!u) return "Entra col tuo account.";
-      const no = await schizzo([d.a, d.r, d.c, d.l]);
+      const no = await schizzo([d.a, d.r, d.c, d.l], false, d.r, d.a);
       if (no) return no;
       const id = u + "_" + d.g + "_" + d.s,
         c = voM && voM.get(id),
@@ -2354,7 +2366,16 @@ if (!FB) {
     }
     return szVisti.get(x) ? "Skizzo dice che così offendi qualcuno. Dillo in un altro modo." : "";
   };
-  /* testi = quello che sta per partire. Torna "" se va bene, sennò la frase da mostrare */ async function schizzo(testi, nome) {
+  /* Nome e cognome di persone private (nomi.js, si scarica la prima volta che serve). Ferma senza ban. noti = artista di cui si parla, che va sempre bene. Se entro 2 secondi e mezzo non si sa, il testo parte */ const szNomi = async (x, noti) => {
+    try {
+      return (await Promise.race([window.zapPersone(x, noti), new Promise(r => setTimeout(r, 2500))]))
+        ? window.PULITO.NOMI
+        : "";
+    } catch (e) {
+      return "";
+    }
+  };
+  /* testi = quello che sta per partire, persone = la parte dove cercare nome e cognome. Torna "" se va bene, sennò la frase da mostrare */ async function schizzo(testi, nome, persone, noti) {
     const fermo = szFermo();
     if (!me || fermo) return fermo;
     const x = testi.filter(Boolean).map(String),
@@ -2362,7 +2383,7 @@ if (!FB) {
       g = window.PULITO.guarda(x0, nome),
       perche = window.PULITO.perche(x0, nome),
       no = window.PULITO.no(x0, nome);
-    if (!g) return nome ? "" : szAI(x.join("\n"));
+    if (!g) return nome ? "" : (persone && (await szNomi(persone, noti))) || szAI(x.join("\n"));
     if (g < 2 || szO) return no;
     if (window.zapFuria) window.zapFuria();
     /* chi fa DRP lo può provare senza conseguenze */ if (me.uid === FOND) {

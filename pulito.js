@@ -1,6 +1,6 @@
 // Skizzo, il guardiano (Luca, 30 dic 2026: "deve bannare tutte le cose che non vanno bene sull'applicazione").
 // Qui c'è solo la testa di Skizzo: le frasi vietate, divise per motivo, e i trucchi per scriverle di nascosto. La faccia sta in schizzo.js, i ban in account.js.
-//   guarda(testo, nome) torna 2 = vietato e senza dubbi: non parte e scatta l'autoban; 1 = non parte e basta; 0 = a posto. nome = true se è un nickname.
+//   guarda(testo, nome) torna 2 = vietato e senza dubbi: non parte e scatta l'autoban; 1 = non parte e basta; 0 = a posto. nome = true se è un nickname, 0 se è il titolo di un pezzo o il nome di un artista ("Stupido" lì non insulta nessuno).
 //   perche(testo, nome) torna il motivo: bestemmie, fascismo, razzismo, omofobia, minacce, abusi, offese, contatti, spam.
 // Un account eliminato non torna indietro: una frase nuova si mette in FORTI solo se non ha un uso innocente (scherzi, testi di canzoni, "ti ammazzo di baci").
 // Chi parla del proprio dolore ("voglio morire") non va MAI fermato. Dopo ogni modifica: node --test prove/pulito.test.js
@@ -318,7 +318,110 @@
   // Chi racconta quello che gli hanno scritto non è chi l'ha scritto: si ferma la frase, mai la persona
   const CITA =
     /(?:^|[^a-z])(?:(?:mi|ci|gli|le) (?:ha|hanno|dice|dicono|scrive|scrivono|urla|urlano|diceva|dicevano|chiama|chiamano|chiamavano)|chi (?:dice|scrive|urla)|non si (?:dice|scrive)|smettetela di (?:dire|scrivere))(?![a-z])/;
+  /* Insulti gratuiti (Luca, 31 dic 2026: "tipo brutto coglione, insulti gratuiti leviamoli pure"): non partono, ma nessun ban.
+     FORTE si ferma sempre, tranne quando chi scrive parla di sé, lo racconta o lo dice di una cosa ("che testo idiota"). MEDIO solo quando è rivolto a qualcuno: "sei scemo", non "mi fa scemo". */
+  const COSE =
+      "(?:test[oi]|canzon[ei]|pezz[oi]|bran[oi]|video|videoclip|ritornell[oi]|domand[ae]|ide[ae]|fras[ei]|titol[oi]|rim[ae]|battut[ae]|film|cos[ae]|beat|bas[ei]|ballett[oi]|scen[ae]|gest[oi]|modo|modi|scherz[oi]|disc[oi]|album|musica|stori[ae]|strof[ae]|parol[ae]|mix|melodia|suon[oi]|tormentone|tormentoni|intro|outro|ritmo|copertina|barr[ae]|giornata|giorno)",
+    FORTE =
+      "(?:coglion(?:e|a|azzo|cello)|co[ij]one|stronz(?:o|a|etto|etta|one)?|strunz(?:o)?|deficiente|imbecil+e|cretin[oa]|idiota|pezzente|mentecatt[oa]|decerebrat[oa]|cerebroles[oa]|subumano|rincoglionit[oa]|rimbambit[oa]|sfigat[oa]|ebete|demente|leccaculo|merdaccia|merdina|mignotta|baldracca|bagascia|facci[ae] (?:di|da) (?:merda|culo|cazzo)|test[ae] di (?:minchia|merda)|omm e merd(?:a)?|mort[oi] di fame|figli[oa]? di (?:mignotta|zoccola|cagna))",
+    TANTI = "(?:coglioni|stronz[ie]|deficienti|imbecil+i|cretin[ie]|idiot[ie]|pezzenti|decerebrati|rincoglioniti|sfigat[ie]|dementi)",
+    MEDIO =
+      "(?:scem[oiae]|stupid[oiae]|buffon[ei]|pagliacc(?:io|i|ia)|fallit[oiae]|ignorant[ei]|bastard[oiae]|infam[ei]|cornut[oiae]|ces+[oi]|schifos[oiae]|verm[ei]|maial[ei]|porc[oa]|capr[ae]|asin[oi]|ladr[oi]|poveracc(?:io|i)|ciccion[ei]|cicciona|nullita|cazzon[ei]|minchion[ei]|pirla|babbe[oi]|cafon[ei]|parassit[ai]|zoccol[ae]|puttan[ae]|troi[ae]|cagn[ae]|vacc[ah]e?|rompicoglioni|spastic[oa]|" +
+      TANTI +
+      ")",
+    PIENO =
+      "(?: (?:un|uno|una|dei|degli|delle|proprio|solo|soltanto|davvero|veramente|cosi|troppo|sempre|solamente|il|lo|la|i|gli|le|gran|un po|tanto|piu|solito|solita|vero|vera|tutti|tutte|solo degli|stato|stata))*",
+    SPINTA =
+      "(?:brut+[oiae]|but+[oa]|gran|grandissim[oiae]|solit[oiae]|pover[oiae]|ver[oiae]|razza di|pezz[oi] di|specie di|manica di|branco di|banda di|massa di|sporc[oiae]|lurid[oiae]|emerit[oa])",
+    r = p => new RegExp(p, "g"),
+    /* MEDIO, da solo o rivolto a qualcuno */ VERSO = [
+      SPINTA + " " + MEDIO,
+      "(?:sei|siete|sembri|sembrate|eri|sarai|fai|fate)" +
+        PIENO +
+        " (?:" +
+        MEDIO +
+        "|incapac[ei]|inutil[ei]|patetic[oaih]+e?|ridicol[oiae]|(?:un )?esser[ei] inutil[ei]|brutt[oa](?! (?:forte|da))|test[ae] di cavolo)",
+      "(?:e|era|sembra|rimane|resta|diventato|diventata)(?: (?:solo|proprio|davvero|veramente|sempre))*(?: (?:un|uno|una|il solito|la solita|un gran|un vero|una vera))+ (?!ces|ladr|porc)" +
+        MEDIO,
+      "(?:sono|siete|erano)(?: (?:solo|proprio))*(?: (?:dei|degli|delle|tutti|tutte|solo|proprio))+(?: (?:dei|degli|delle))? " + MEDIO,
+      "(?:zitt[oa]|vergognati|vattene|levati|sparisci|ascolta|tu|voi|quello|quella|quel|sto|sta) (?!ces|porc|sporc|schifos|ignorant|infam)" +
+        MEDIO +
+        "(?! per(?: |$))",
+      MEDIO + " (?:di merda|del cazzo|che sei|che siete|che non sei altro)",
+      "(?:va|vai|vatti|andate|andatevene|andare) (?:a )?(?:fare in culo|farti fottere|far[tv]i fottere|fanculo|cagare|cacare|affanculo)",
+      "(?:vaffanculo|fanculo|fottiti|vaffa) (?:a )?(?:te|tu|voi|tutti voi|lui|lei|loro)",
+      "fottit(?:i|evi)",
+      "(?:fai|fate) (?:proprio |davvero |solo )?(?:vomitare|pena)",
+      "(?:fai|fate) (?:proprio |davvero |veramente |solo )?schifo(?! (?:a cantare|per quanto))"
+    ].map(p => r("(?:^| )" + p + "(?= |$)")),
+    SOLO = new RegExp(
+      "^(?:(?:che|ma|ma che|oh|ao|aho|we|bro|quanto) )?(?!porc|ces|schifos|ignorant|infam)" +
+        MEDIO +
+        "(?: (?:lui|lei|tu|loro|voi|davvero|vero|totale))?$"
+    ),
+    DURO = r("(?:^| )" + FORTE + "(?= |$)"),
+    /* quello che viene prima e salva la frase */ SALVA = new RegExp(
+      "(?:^| )(?:(?:sono|sembro|sembravo|ero|sento|sentivo|sentita|sentito|saro|fossi|sarei|stat[oa])(?: (?:un|uno|una|proprio|solo|davvero|cosi|troppo|sempre|stat[oa]|il|la|lo|piu|tanto|po|gran|vero|vera|povero|povera|brutto|grandissimo|come))*|come (?:un|uno|una|il|la|lo)|da|(?:di|con|per|a|da) (?:un|uno|una)|non (?:sei|e|era|siete|sono|fare|fate)(?: (?:un|uno|una|il|lo|la|dei|degli|cosi|mica|piu|proprio))*|" +
+        COSE +
+        "|io(?: (?:il|la|lo|un|uno|una|proprio))*|ex(?: \\S+){0,4}|(?:dat[oa]|dare|dai|danno|dava|davano) (?:del|della|dello|dell|dei))$"
+    ),
+    DOPO = new RegExp("^ (?:che sono(?: |$)|io(?: |$)|che non sono altro|" + COSE + "(?: |$))"),
+    MIO =
+      /(?:^|[^a-z])(?:mi sento|mi sono sentit[oa]|mi sentivo|insultat[oaie]|mi (?:ha|hanno) (?:detto|dato|chiamat[oa]|trattat[oa])|bullizzat[oa])(?![a-z])/,
+    /* scritti male: una lettera in più, in meno, sbagliata o scambiata */ GIUSTE = [
+      "coglione",
+      "deficiente",
+      "imbecile",
+      "stronzo",
+      "stronza",
+      "cretino",
+      "cretina"
+    ],
+    BUONE = /^(?:strozo|stroza|stronze|stronzi|stronzio|creatin[ao]|cretin[ie]|coglioni|deficienti|imbecili|cogliono|stronz)$/,
+    quasi = (a, b) => {
+      if (a === b || Math.abs(a.length - b.length) > 1) return a === b;
+      let i = 0;
+      while (a[i] === b[i]) i++;
+      const x = a.slice(i),
+        y = b.slice(i);
+      return (
+        x.slice(1) === y.slice(1) || x.slice(1) === y || x === y.slice(1) || (x[0] === y[1] && x[1] === y[0] && x.slice(2) === y.slice(2))
+      );
+    },
+    raddrizza = w => {
+      if (w.length < 6 || w.length > 14) return w;
+      const c = w.replace(/(.)\1+/g, "$1");
+      return BUONE.test(c) ? w : GIUSTE.find(g => quasi(c, g)) || w;
+    };
+  const insulto = t => {
+    /* un pezzo di frase alla volta: quello che sta prima della virgola non salva quello che viene dopo */ if (CITA.test(t) || MIO.test(t))
+      return false;
+    return t
+      .replace(/['’`]/g, " ")
+      .split(/[^a-z*\s_-]+/)
+      .some(z => {
+        const p = z
+          .replace(/[^a-z*]+/g, " ")
+          .trim()
+          .split(" ")
+          .map(raddrizza)
+          .join(" ")
+          .replace(/([a-z])\1{2,}/g, "$1");
+        if (!p) return false;
+        if (SOLO.test(p) && p !== "che coglioni") return true;
+        const vale = m => {
+          const i = m.index + (m[0][0] === " " ? 1 : 0);
+          return (
+            !SALVA.test(p.slice(0, i).trim()) &&
+            !/(?:^| )(?:non|mio ex|mia ex|se)$/.test(p.slice(0, i).trim()) &&
+            !DOPO.test(p.slice(m.index + m[0].length))
+          );
+        };
+        return [...p.matchAll(DURO)].some(vale) || VERSO.some(R => [...p.matchAll(R)].some(vale));
+      });
+  };
   const NO = {
+    nomi: "Niente nome e cognome di persone private. Togli il cognome e parte. Se è un artista, scrivi il nome d'arte.",
     contatti: "Niente numeri, email o dati privati. Su DRP li leggono tutti.",
     spam: "Niente link, pubblicità o ripetizioni.",
     minacce: "Le minacce qui non passano, nemmeno per scherzo.",
@@ -341,6 +444,7 @@
     for (const [k, R] of DENTRO) if (R.test(Z) || (!CITA.test(t.toLowerCase()) && M.some(x => R.test(x)))) return [2, k];
     if (REG[0][2].test(Z)) return [2, "bestemmie"];
     if (r[0]) return r;
+    if (!nome && nome !== 0 && M.some(insulto)) return [1, "offese"];
     const z = segni(t, nome);
     return z ? [1, z] : r;
   };
@@ -348,7 +452,7 @@
   const vedi = (s, nome) => {
     if (s == null || s === "") return [0, ""];
     s = String(s).slice(0, 2000);
-    const k = (nome ? "n" : "t") + s;
+    const k = (nome ? "n" : nome === 0 ? "0" : "t") + s;
     let r = VISTE.get(k);
     if (!r) {
       if (VISTE.size > 3000) VISTE.clear();
@@ -357,6 +461,7 @@
     return r;
   };
   const PULITO = {
+    NOMI: NO.nomi,
     guarda: (s, nome) => vedi(s, nome)[0],
     perche: (s, nome) => vedi(s, nome)[1],
     /* la frase da mostrare quando non parte */ no: (s, nome) => NO[vedi(s, nome)[1]] || NO[""]
