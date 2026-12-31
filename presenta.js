@@ -14,31 +14,33 @@
     BIANCO = 2;
   /* inizio di ogni scena, in secondi */
   const SCENE = [0, 9.4, 17, 28.2, 35.6, 44.6, 53.2],
-    DURA = 58.6;
+    DURA = 59.6;
   /* [da, a, altezza, stile, testo] ; stile: "" normale, g grande, m medio, x urlo, n scritta nera. *verde* _giallo_ | a capo */
   const FRASI = [
     [1.75, 2.85, -0.24, "m", "Drop the music"],
-    [3.3, 6.1, 0.6, "g", "Solo musica|italiana.|*Solo nuova.*"],
-    [6.4, 9.1, 0.62, "", "Un pezzo dura un anno.|Poi lascia il posto."],
-    [10.3, 12.3, 0.55, "g", "Io sono|*Droppino.*"],
-    [12.5, 14.4, 0.55, "", "La musica qui dentro|la conosco tutta."],
-    [14.6, 16.7, 0.55, "", "Non sai cosa ascoltare?|*Chiedi a me.*"],
-    [17.9, 19.9, 0.8, "m", "Questo è il *DROP.*"],
-    [20.1, 22.2, 0.8, "", "Un video,|poi un altro."],
-    [22.4, 24.5, 0.8, "m", "Ti gasa? *Droppalo.*"],
-    [24.9, 27.8, 0.8, "", "Finisce nel tuo Diary:|la tua settimana di musica."],
-    [28.9, 31.4, 0.72, "", "Punta su chi|sta per esplodere."],
-    [31.7, 35.1, 0.72, "", "Ci hai preso?|_La sua carta è tua._"],
-    [36.6, 38.4, 0.55, "g", "_Droppina._"],
-    [38.6, 40.4, 0.55, "g", "So tutto|_di tutti._"],
-    [40.6, 42.2, 0.55, "m", "Soldi. Dissing.|Amicizie."],
-    [42.4, 44.2, 0.55, "m", "_DROP CURIOSITY._|Casa mia."],
-    [45.25, 46.6, 0.62, "", "Poi è arrivato lui."],
+    [3.3, 5.5, 0.6, "g", "La musica|italiana.|*Adesso.*"],
+    [5.8, 7.5, 0.62, "m", "Ogni pezzo|ha un anno di vita."],
+    [7.8, 9.1, 0.62, "m", "Poi tocca|*al prossimo.*"],
+    [10.3, 12.4, 0.55, "", "C'è un pezzo|che ti cambia la giornata."],
+    [12.7, 14.3, 0.55, "g", "*Io so*|*qual è.*"],
+    [14.6, 16.7, 0.55, "g", "*Droppino.*|Piacere."],
+    [17.9, 19.9, 0.8, "m", "Tu non cerchi.|*Trovi.*"],
+    [20.1, 22.2, 0.8, "m", "Non è lui?|Avanti un altro."],
+    [22.4, 24.5, 0.8, "m", "È lui?|*Droppalo.*"],
+    [24.9, 27.8, 0.8, "m", "Una settimana di drop|*dice chi sei.*"],
+    [28.9, 31.4, 0.72, "m", "Tra un mese|lo cantano tutti."],
+    [31.7, 33.2, 0.72, "g", "_Tu c'eri_|_prima._"],
+    [33.4, 35.1, 0.72, "m", "E hai la carta|_che lo dimostra._"],
+    [36.6, 38.5, 0.55, "m", "Una canzone|dura tre minuti."],
+    [38.7, 40.4, 0.55, "g", "_La storia_|_dietro, no._"],
+    [40.6, 42.2, 0.55, "m", "Un'amicizia. Una lite.|Una carbonara."],
+    [42.4, 44.2, 0.55, "g", "_Droppina._|So tutto."],
+    [45.25, 46.6, 0.62, "", "Poi una goccia|ha incontrato l'altra."],
     [46.95, 48.5, 0.6, "g", "Skizzo."],
-    [48.8, 50.6, 0.66, "m", "Nostro figlio.|Piccolo e birbante."],
-    [50.8, 52.6, 0.66, "m", "Se sbagli,|*ti metto a posto io.*"],
-    [54, 56, 0.62, "m", "Noi ti diamo una mano."],
-    [56.2, 999, 0.62, "g", "La musica|*la scegli tu.*"]
+    [48.8, 50.6, 0.66, "m", "Una regola sola:|*rispetto.*"],
+    [50.8, 52.6, 0.66, "m", "Te la scordi?|*Ti rimetto a posto io.*"],
+    [54, 56.3, 0.62, "m", "Manca solo|una cosa."],
+    [57, 999, 0.6, "x", "*Tu.*"]
   ];
   const FS = `#version 300 es
 precision highp float;
@@ -708,8 +710,8 @@ void main(){
         pozza = [-alto + 0.075 * lin(s, 0.1, 0.5), VERDE];
         scoppio(s - 0.6, 0, -alto + 0.1, 9, 2, 0.045, VERDE, 12);
         chi("lui", 0, y, 0.84, {
-          o: s > 0.9 && s < 2.2 ? "felice" : t > 14.7 && t < 15.9 ? "tondi" : t > 15.9 ? "occhiolino" : "",
-          r: 0.035 * Math.sin(t * 1.9) + (t > 14.7 && t < 15.9 ? 0.09 : 0),
+          o: s > 0.9 && s < 2.2 ? "felice" : t > 12.7 && t < 14.3 ? "occhiolino" : t > 14.6 ? "felice" : "",
+          r: 0.035 * Math.sin(t * 1.9) + (t > 12.7 && t < 14.3 ? 0.07 : 0),
           k: parla + 0.1 * Math.exp(-(((s - 0.95) / 0.12) ** 2)),
           sx: Math.sin(t * 0.9) * 0.8
         });
@@ -1025,11 +1027,11 @@ void main(){
           y = i => giu + (molla((s - 0.35 - i * 0.16) * 0.95) - 1) * 1.2 + 0.035 * Math.abs(Math.sin(t * 3.4 + i * 1.05)),
           l = Math.min(0.29, largo * 0.29);
         pozza = [-alto + 0.27 * dol(lin(s, 0.1, 0.8)), VERDE];
-        chi("lui", -l, y(0), 0.56, { o: t > 56 ? "felice" : "", r: -0.05 + 0.03 * Math.sin(t * 1.9), sx: 0.7 });
-        chi("lei", l, y(1), 0.56, { o: t > 56.6 ? "occhiolino" : "", r: 0.05 + 0.04 * Math.sin(t * 2.6), sx: -0.7 });
+        chi("lui", -l, y(0), 0.56, { o: t > 57 ? "felice" : "", r: -0.05 + 0.03 * Math.sin(t * 1.9), sx: 0.7 });
+        chi("lei", l, y(1), 0.56, { o: t > 57 ? "felice" : "", r: 0.05 + 0.04 * Math.sin(t * 2.6), sx: -0.7 });
         skizzo(-0.03, Math.min(giu + 0.05, y(2)) + 0.03 + 0.02 * Math.abs(Math.sin(t * 6)), 0.47, {
           r: 0.05 * Math.sin(t * 5),
-          o: t > 56 && t < 57.4 ? "felice" : "",
+          o: t > 57 && t < 58.6 ? "felice" : "",
           sx: Math.sin(t * 2.2)
         });
         for (const i of [0, 1, 2]) scoppio(s - 0.5 - i * 0.16, (i - 1) * l, giu, 6, 1.4, 0.034, [VERDE, BIANCO, GIALLO][i], 71 + i);
@@ -1102,9 +1104,9 @@ void main(){
       barre.forEach((b, k) => b.style.setProperty("--p", lin(t, SCENE[k], SCENE[k + 1] || DURA).toFixed(3)));
       const k = F.findIndex(f => f.su);
       if (k >= 0 && k !== detta) voce.textContent = F[(detta = k)].testo;
-      const pronto = t > 56.9;
+      const pronto = t > 57.9;
       if ((bottone.style.visibility === "visible") !== pronto) bottone.style.visibility = pronto ? "visible" : "hidden";
-      if (pronto && !calmo) bottone.style.transform = `translateY(${((1 - molla((t - 56.9) * 1.4)) * 90).toFixed(1)}px)`;
+      if (pronto && !calmo) bottone.style.transform = `translateY(${((1 - molla((t - 57.9) * 1.4)) * 90).toFixed(1)}px)`;
     };
 
     /* ---------- misure ---------- */
