@@ -6229,6 +6229,7 @@
     drawCu();
     drawLegD();
     drawAlbC();
+    drawCat(false);
     ALBUM.forEach(([z, id]) => {
       const f = a => tipo(a) === z;
       const l = L.map((c, i) => [c, i]).filter(x => f(x[0].a)),
@@ -6530,6 +6531,181 @@
       ).join("") + (L.length < 2 ? `<a class="gtr lib" href="#gold"><i>2</i><strong>Questo posto è libero</strong><small>Prendilo ›</small></a>` : "")
     );
   };
+  /* COLLEZIONALE TUTTE, in alto in Home (Luca, 31 dic 2026: "una sezione dove vedere tutte le carte dalla home, con collezionare tutte", "fai vedere tutte le varie categorie", "mettile su proprio in risalto... le carte leggendarie che usciranno a mezzanotte"; prima: "le carte nuove, le carte più importanti", "un bel catalogo che ti fa venire voglia di cercarle, trovarle tutte"). Qui si vedono accese anche quelle che non hai: la voglia nasce dalla carta vera, il buco sta nell'album.
+     Importanti = il loro pezzo con più mi piace, senza somme (regole di YouTube). Nuove = chi è entrato in DRP da meno tempo: il suo primo pezzo è il più recente.
+     Leggero apposta: dieci carte, disegnate solo quando ci arrivi, e si muove solo quella in mezzo */
+  const CTN = 10;
+  /* [tasto, nome]: le Leggendarie davanti finché sono una novità */
+  const CTCAT = [
+    ["leg", "Leggendarie"],
+    ["top", "Più importanti"],
+    ["nuove", "Nuove"],
+    ["oro", "Gold"],
+    ["trap", "Trap"],
+    ["punk", "Punk"],
+    ["lava", "Lava"],
+    ["cu", "Curiosity"]
+  ];
+  /* Le Leggendarie escono coi segreti (DRPUOVA, stessa mezzanotte e stesso orologio): se i segreti non sono pubblicati qui non si promette nessuna ora. Mai dire dove sono */
+  const LEGG = +new Date(2027, 0, 1),
+    legOra = () => uoOra(),
+    legStato = () => (!window.DRPUOVA ? "poi" : legOra() < LEGG ? "conto" : "fuori"),
+    legManca = () => {
+      const s = Math.max(0, Math.ceil((LEGG - legOra()) / 1000)),
+        z = n => String(n).padStart(2, "0");
+      return `${z(Math.floor(s / 3600))}:${z(Math.floor(s / 60) % 60)}:${z(s % 60)}`;
+    };
+  /* Date.now e non legOra: qui uoOra non è ancora pronta */
+  let ctQ = Date.now() < LEGG + 14 * 864e5 ? "leg" : "top",
+    ctSt = "",
+    ctL = [],
+    ctI = -1,
+    ctVicino = false,
+    ctAn = 0;
+  const ctPosti = () => {
+    const P = posti();
+    if (ctQ === "top") return P.slice(0, CTN);
+    if (ctQ === "cu") {
+      const o = new Map(P.map((p, i) => [p[0], i]));
+      return cuPosti()
+        .sort((a, b) => (o.get(a[0]) ?? 1e6) - (o.get(b[0]) ?? 1e6))
+        .slice(0, CTN);
+    }
+    const m = (CAPITOLI.find(c => c[0] === ctQ) || [])[2];
+    if (m) return P.filter(p => kDi(p[0]) === m).slice(0, CTN);
+    const primoG = new Map();
+    DV.forEach(v => {
+      const a = primo(v),
+        g = primoG.get(a);
+      if (v[15] && (!g || v[15] < g)) primoG.set(a, v[15]);
+    });
+    return P.sort((a, b) => ((primoG.get(a[0]) || "") < (primoG.get(b[0]) || "") ? 1 : -1)).slice(0, CTN);
+  };
+  const ctMezzo = () => {
+    ctAn = 0;
+    const r = $("cadr");
+    if (!r) return;
+    const m = r.scrollLeft + r.clientWidth / 2,
+      K = [...r.children],
+      l = K[0] ? K[0].offsetWidth : 1;
+    let q = 0,
+      d0 = 1e9;
+    /* prima si misura tutto, poi si scrive: mai misure e stili alternati mentre scorre */
+    const D = K.map(e => (e.offsetLeft + l / 2 - m) / l);
+    D.forEach((d, i) => {
+      if (Math.abs(d) < d0) [d0, q] = [Math.abs(d), i];
+      const x = Math.max(-2, Math.min(2, d)),
+        u = Math.min(1, Math.abs(x));
+      K[i].style.transform = `rotateY(${(-x * 24).toFixed(1)}deg) scale(${(1 - u * 0.16).toFixed(3)})`;
+      K[i].style.zIndex = 9 - Math.round(Math.abs(x) * 3);
+      K[i].style.setProperty("--bu2", (u * 0.55).toFixed(2));
+    });
+    if (q !== ctI) {
+      ctI = q;
+      K.forEach((e, i) => e.classList.toggle("su", i === q));
+      ctDice();
+    }
+  };
+  const ctDice = () => {
+    const x = ctL[ctI];
+    if (!x) return;
+    $("cadp").dataset.k = x.leg ? "leg" : ctQ === "cu" ? "cur" : kDi(x.a);
+    if (x.leg) {
+      const st = legStato();
+      $("cadd").innerHTML = `<b>${esc(x.a)}</b><span>${x.c ? "Ce l'hai" : st === "fuori" ? "Sta dentro a un segreto di DRP" : "Leggendaria 2027"}</span>${x.c || st === "fuori" ? `<button type="button" class="btn" data-ctv="${ctI}">${x.c ? "Guardala" : "Vai a cercarla"}</button>` : ""}`;
+      return;
+    }
+    $("cadd").innerHTML = `<b>${esc(x.a)}</b><span>${x.c ? "Ce l'hai" : x.s ? "Venerdì si scopre" : "Ti manca"}</span><button type="button" class="btn" data-ctv="${ctI}">${x.c ? "Guardala" : x.s ? "Com'è messa" : "Vai a prenderla"}</button>`;
+  };
+  const drawCat = (daCapo = true) => {
+    if (!ctVicino || !CA || !DV.length) return;
+    /* le clip Curiosity arrivano dopo */
+    if (ctQ === "cu" && !CZ.length) return void czP.then(() => ctQ === "cu" && drawCat());
+    const leg = ctQ === "leg",
+      { M, L, S } = albFonti(ctQ === "cu");
+    if (leg) {
+      const mie = legMie()[2027] || [];
+      ctL = Object.keys(LEG[2027]).map(a => ({ a, leg: 1, c: mie.includes(a) }));
+    } else {
+      const T = ctPosti();
+      if (!T.length) return;
+      ctL = T.map(([a, v]) => ({ a, v, c: M.has(a) ? L[M.get(a)] : null, s: S.has(a) }));
+    }
+    /* la prima sta in mezzo e le altre si aprono a ventaglio ai due lati: seconda a destra, terza a sinistra... */
+    ctL = ctL.reduce((o, x, i) => (i % 2 ? [...o, x] : [x, ...o]), []);
+    if (!$("cadr")) {
+      $("cadp").innerHTML = `<div class="rowh"><h2>Collezionale tutte</h2><a class="seeall" href="#gold">L'album ›</a></div><div class="cadq" role="group" aria-label="Tipo di carta">${CTCAT.map(c => `<button type="button" data-q="${c[0]}">${c[1]}</button>`).join("")}</div><div class="cadl" id="cadl"></div><div class="cadw"><div class="cadr" id="cadr"></div></div><div class="cadd" id="cadd" aria-live="polite"></div>`;
+      $("cadr").addEventListener("scroll", () => (ctAn = ctAn || requestAnimationFrame(ctMezzo)), { passive: true });
+    }
+    $("cadp")
+      .querySelectorAll("[data-q]")
+      .forEach(b => b.setAttribute("aria-pressed", b.dataset.q === ctQ));
+    $("cadl").hidden = !leg;
+    ctSt = legStato();
+    if (leg)
+      $("cadl").innerHTML = { poi: "<b>In arrivo</b>", conto: `<b>Escono a mezzanotte</b><time role="timer">${legManca()}</time>`, fuori: "<b>Sono uscite</b><small>Sette carte, sette segreti. Solo nel 2027.</small>" }[ctSt];
+    const x = $("cadr").scrollLeft;
+    $("cadr").innerHTML = ctL
+      .map((x, i) => `<button type="button" data-ct="${i}" aria-label="${esc(x.a)}: ${x.c ? "ce l'hai" : "ti manca"}">${x.leg ? DRPLEGG.mini(x.a, 2027, false) : ctQ === "cu" ? cuH(x.c || { a: x.a, id: x.v[0] }, 0) : oroH(x.c || daV(x.v, ""), 0)}</button>`)
+      .join("");
+    const p = $("cadr").children[Math.floor((ctL.length - 1) / 2)];
+    $("cadr").scrollLeft = daCapo ? p.offsetLeft + p.offsetWidth / 2 - $("cadr").clientWidth / 2 : x;
+    ctI = -1;
+    ctMezzo();
+  };
+  /* le chiama albFonti: si aggiorna quando cambiano le carte, ma solo se la sezione è già stata vista */
+  const ctVai = x => {
+    if (!x) return;
+    if (x.leg) {
+      if (x.c) DRPLEGG.esce(x.a, 2027, null, zero);
+      else if (legStato() === "fuori") location.hash = "#segreti";
+      return;
+    }
+    if (x.c) return oroApri([x.c], 0);
+    const t = ctQ === "cu" ? "cu" : (CAPITOLI.find(c => c[2] === kDi(x.a)) || ["oro"])[0];
+    albJs().then(A => A.manca(t, x.a), () => {});
+  };
+  $("cadp").addEventListener("click", e => {
+    const q = e.target.closest("[data-q]"),
+      c = e.target.closest("[data-ct]"),
+      v = e.target.closest("[data-ctv]");
+    if (e.target.closest(".seeall")) gdTab(CAPITOLI.some(c => c[0] === ctQ) ? ctQ : "oro");
+    else if (q) {
+      if (q.dataset.q === ctQ) return;
+      ctQ = q.dataset.q;
+      drawCat();
+      q.scrollIntoView({ behavior: "smooth", block: "nearest", inline: "center" });
+    } else if (v) ctVai(ctL[+v.dataset.ctv]);
+    else if (c) {
+      /* di lato la porta in mezzo, in mezzo la apre */
+      if (+c.dataset.ct === ctI) ctVai(ctL[ctI]);
+      else $("cadr").scrollTo({ left: c.offsetLeft + c.offsetWidth / 2 - $("cadr").clientWidth / 2, behavior: "smooth" });
+    }
+  });
+  /* il conto alla rovescia cammina solo se lo vedi. A mezzanotte la fila cambia da sola */
+  setInterval(() => {
+    if (!ctVicino || document.hidden || ctQ !== "leg" || !$("cadr")) return;
+    if (legStato() !== ctSt) return drawCat(false);
+    const t = $("cadl").querySelector("time");
+    if (t && $("cadp").classList.contains("vivo")) t.textContent = legManca();
+  }, 1000);
+  addEventListener("drp-uova", () => ctVicino && ctQ === "leg" && drawCat(false));
+  addEventListener("resize", () => ctVicino && (ctAn = ctAn || requestAnimationFrame(ctMezzo)));
+  datiP.then(() => {
+    $("cadp").hidden = false;
+    const o = new IntersectionObserver(
+      E => {
+        if (!E.some(e => e.isIntersecting)) return;
+        o.disconnect();
+        ctVicino = true;
+        drawCat();
+        /* fuori dallo schermo sta tutto fermo */
+        new IntersectionObserver(E => $("cadp").classList.toggle("vivo", E[E.length - 1].isIntersecting)).observe($("cadp"));
+      },
+      { rootMargin: "500px 0px" }
+    );
+    o.observe($("cadp"));
+  });
   window.zapOro.accendi = () => {
     if (zero) return;
     zero = true;
