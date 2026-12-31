@@ -919,6 +919,11 @@
     [/top ?(5|cinque) regist|regist[ai]|videomaker/, () => vai("#registi"), "Hai visto i loro video. Adesso sai chi sono."],
     [/produttor[ei]|producer|beatmaker|chi fa i beat/, () => vai("#produttori"), "La voce la conosci. Adesso sai chi c'è dietro."],
     [/artisti piu droppati|piu droppat|in crescita|esploden/, () => vai("#droppati"), "Eccoli, i più amati."],
+    [
+      /\bs[ck](h)?izzo\b|(va bene|posso (scriver|pubblicar)\w*|controlla\w*) .*\bcomment/,
+      () => casa("szk", e => e && e.click()),
+      "Incollalo lì. Se sorride, è buono."
+    ],
     [/(invi|scriv|mand)\w* .*articol|(mio|tuo) articolo/, () => vai("#magazine/invia"), "365 caratteri, un video e la tua firma."],
     [/(vostri|nostri) concert|recension\w* .*concert|concert\w* .*recension|chi (va|c ?e|c ?era) .*concert/, () => vai("#vostri"), "Com'è andata, detto da chi c'era."],
     [/curiosit|gossip|aneddot|pettegolezz/, () => X.enterDrop("#curiosity"), "Gli artisti quando non cantano."],

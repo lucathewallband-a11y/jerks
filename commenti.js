@@ -426,6 +426,11 @@ window.DRPC = (() => {
       .chi(d.u)
       .then(p => (s.textContent = d.u === C().io() ? "Rispondi al tuo commento" : "Rispondi a " + ((p && p.n) || "questo commento")));
   };
+  const pulisci = t =>
+    t
+      .replace(/[^\S\n]+/g, " ")
+      .replace(/\s*\n\s*\n\s*/g, "\n")
+      .trim();
   const modulo = box => {
     const k = box.dataset.k,
       f = el("form", "cmf"),
@@ -435,6 +440,8 @@ window.DRPC = (() => {
       a = el("textarea"),
       b = el("button", "btn", "Invia"),
       m = el("p", "cmm"),
+      /* prima di mandarlo può farlo leggere a Skizzo: il parere esce qui sotto, niente finestre sopra al video */ z = el("button", "cmz"),
+      zp = el("div"),
       alta = () => {
         a.style.height = "";
         a.style.height = Math.min(a.scrollHeight + 2, 132) + "px";
@@ -452,7 +459,23 @@ window.DRPC = (() => {
     a.placeholder = "Di' la tua…";
     a.setAttribute("aria-label", "Scrivi un commento");
     a.value = (BZ[k] && BZ[k].x) || "";
+    const faccina = el("img");
+    faccina.src = "skizzo/intero.webp?v=1";
+    faccina.alt = "";
+    z.type = "button";
+    z.append(faccina, "Va bene? Chiedi a Skizzo");
+    z.hidden = !a.value.trim();
+    z.addEventListener("mousedown", e => e.preventDefault());
+    z.addEventListener("click", async () => {
+      const t = pulisci(a.value);
+      if (!t || a.readOnly) return;
+      m.textContent = "";
+      await window.zapFuria();
+      if (window.zapParere) window.zapParere(zp, t, "Tocca Invia.");
+    });
     a.addEventListener("input", () => {
+      zp.replaceChildren();
+      z.hidden = !a.value.trim();
       (BZ[k] || (BZ[k] = {})).x = a.value;
       bozza();
       m.textContent = a.value.length > MAX - 40 ? MAX - a.value.length + " caratteri" : "";
@@ -465,10 +488,7 @@ window.DRPC = (() => {
     m.setAttribute("role", "status");
     f.addEventListener("submit", async e => {
       e.preventDefault();
-      const t = a.value
-        .replace(/[^\S\n]+/g, " ")
-        .replace(/\s*\n\s*\n\s*/g, "\n")
-        .trim();
+      const t = pulisci(a.value);
       if (!t || b.disabled) return;
       if (LINK.test(t)) return void (m.textContent = "Niente link nei commenti.");
       b.disabled = true;
@@ -502,6 +522,8 @@ window.DRPC = (() => {
       delete BZ[k];
       bozza();
       a.value = "";
+      z.hidden = true;
+      zp.replaceChildren();
       b.disabled = true;
       alta();
       if (!CA[k]) CA[k] = { L: [], q: 0, R: [] };
@@ -530,7 +552,7 @@ window.DRPC = (() => {
       }
     });
     r.append(a, b);
-    f.append(R, r, m);
+    f.append(R, r, z, zp, m);
     return f;
   };
   // ---- Dal vivo (30 dic 2026): finché i commenti sono sullo schermo quelli nuovi, i tolti e i cuori arrivano da soli ----
@@ -1004,7 +1026,7 @@ window.DRPC = (() => {
         r.append(t);
         return r;
       }),
-      ...(A.length ? [el("h4", "", "Fermati dall'AI, senza ban")] : []),
+      ...(A.length ? [el("h4", "", "Fermati dall'AI, senza ban. Anche quelli solo provati con Skizzo")] : []),
       ...A.map(z => {
         const r = el("div", "cat"),
           t = el("div", "cab"),
@@ -1047,6 +1069,9 @@ window.DRPC = (() => {
   };
 
   return {
+    pulisci,
+    persona,
+    due,
     metti,
     foglio,
     conti,

@@ -8789,6 +8789,8 @@
       () => void (szQui = null)
     );
   };
+  /* la casellina: gli fai leggere un testo prima di pubblicarlo */ window.zapSkizzo = t => window.zapFuria().then(() => window.zapCasella && window.zapCasella(t));
+  $("szk").addEventListener("click", () => window.zapSkizzo());
   let dpQui = null;
   const dpina = () =>
     (dpQui =
