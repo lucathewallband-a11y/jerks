@@ -50,6 +50,17 @@ def esclusi():
     return controlla
 
 
+def citati(*file):
+    """Gli id che l'app usa in altre sezioni: quei video non si tolgono da soli. Di registi e produttori conta solo la foto: un video sparito dal loro elenco non si vede e basta."""
+    o = ""
+    for f in file:
+        if f in ("registi.json", "produttori.json"):
+            o += " ".join(g["foto"] for g in leggi(f)) if os.path.exists(os.path.join(REPO, f)) else ""
+        else:
+            o += testo(f)
+    return o
+
+
 def scrivi_contenuti(D):
     scrivi("contenuti.json", "[\n" + ",\n".join(json.dumps(x, ensure_ascii=False) for x in D) + "\n]\n")
 

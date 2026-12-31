@@ -4,9 +4,9 @@
 #   Escludi un artista  nell'elenco MAI: sparisce da tutta l'app, duetti compresi
 import json, os, re, sys
 
-from comune import CODICE, alza_versione, attacca, esclusi, esito, leggi, norm, scrivi, scrivi_contenuti, testo
+from comune import CODICE, alza_versione, attacca, citati, esclusi, esito, leggi, norm, scrivi, scrivi_contenuti, testo
 
-ALTROVE = ("registi.json", "oro.json", "indietano.json", "under25.json", "magazine.json")
+ALTROVE = ("registi.json", "produttori.json", "oro.json", "indietano.json", "under25.json", "magazine.json")
 
 
 def togli(link):
@@ -17,7 +17,7 @@ def togli(link):
     via = [x for x in D if x["link"][-11:] == i]
     if not via:
         sys.exit("::error::Questo video non è su DRP")
-    dove = [f for f in ALTROVE if i in testo(f)]
+    dove = [f for f in ALTROVE if i in citati(f)]
     if dove:
         sys.exit(f"::error::Questo video è usato anche in {', '.join(dove)}: prima va cambiato lì")
     scrivi_contenuti([x for x in D if x["link"][-11:] != i])

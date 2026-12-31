@@ -43,6 +43,9 @@ jobs:
       - name: Video accettati da Proponiti a DRP
         if: always()
         run: aggiorna/salva.sh "Proposte accettate" "/tmp/py/bin/python -B aggiorna/proposti.py" "/tmp/py/bin/python -B aggiorna/link.py"
+      - name: Talenti, i pezzi nuovi di registi e produttori in Top
+        if: always()   # cerca una volta al giorno, dopo le 9:05
+        run: aggiorna/salva.sh "Giro dei talenti" "/tmp/py/bin/python -B aggiorna/talenti.py" "/tmp/py/bin/python -B aggiorna/link.py"
       - name: Bande nere delle copertine
         if: always()
         run: aggiorna/salva.sh "Copertine senza bande nere" "/tmp/py/bin/python -B aggiorna/nere.py"
