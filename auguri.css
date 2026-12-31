@@ -169,18 +169,12 @@
 /* sta tra le due colature lunghe */
 .ngt > span {
   display: block;
-  margin-top: -2.2%;
+  margin-top: 1%;
   position: relative;
   z-index: 1;
   font-size: clamp(18px, 4.9vw, 26px);
   font-weight: 750;
   line-height: 1.2;
-}
-@media (max-width: 999px) {
-  /* sul telefono queste cadrebbero sulla riga sotto */
-  .ngt i.m {
-    display: none;
-  }
 }
 @media (min-width: 581px) {
   .ngs {
@@ -236,10 +230,10 @@
   .ngt b .ng-n {
     z-index: 0;
     width: 94%;
-    margin-top: -13%;
+    margin-top: -3.5%;
   }
   .ngt > span {
-    margin-top: -2%;
+    margin-top: 6px;
     font-size: 30px;
   }
   .b0 { --x: 12%; --y: 34%; --d: 400px; }
