@@ -466,7 +466,7 @@ void main(){
   let gira = 0,
     prima = 0,
     lenti = 0;
-  const zitto = () => !gl || D.hidden || D.body.classList.contains("zapping") || D.querySelector("#modal.on,#modal.open,dialog#modal[open]") || D.querySelector(".tonda,#in");
+  const zitto = () => !gl || D.hidden || D.body.classList.contains("zapping") || D.querySelector("#modal.on,#modal.open,dialog#modal[open]") || D.querySelector(".tonda,#in,#leg");
   /* cambiare misura svuota la tela: si ridisegna subito, sennò lampeggia */
   const rifai = () => L.forEach(b => b.pronto && (b.pronto = misura(b)) && b.si && disegna(b, performance.now() / 1e3));
   const giro = ora => {
