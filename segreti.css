@@ -550,3 +550,266 @@ html.uvk body {
     visibility: hidden;
   }
 }
+/* ---------- la scelta della Platinum ---------- */
+.uvpl {
+  width: min(58vw, 250px);
+  margin: 16px auto 0;
+}
+.uvpl button {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  filter: drop-shadow(0 0 34px #b9c8ff55);
+}
+.uvsc {
+  margin: 16px auto 4px;
+}
+#uvq {
+  --h: 0;
+  position: fixed;
+  inset: 0;
+  z-index: 94;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  overflow: hidden;
+  padding: calc(66px + env(safe-area-inset-top)) 14px calc(20px + env(safe-area-inset-bottom));
+  text-align: center;
+  background: radial-gradient(90% 60% at 50% 46%, #2b2620, #0b0a0c 70%);
+  animation: pin 0.4s;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+#uvq.via {
+  opacity: 0;
+  transition: opacity 0.4s;
+  pointer-events: none;
+}
+#uvq canvas {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+#uvq .uvqx {
+  position: absolute;
+  top: calc(14px + env(safe-area-inset-top));
+  right: 14px;
+}
+#uvq h2 {
+  margin: 0;
+  font-size: clamp(30px, 9.4vw, 56px);
+  font-weight: 900;
+  font-stretch: 62%;
+  line-height: 0.92;
+  text-transform: uppercase;
+}
+.uvqs {
+  min-height: 2.8em;
+  margin: 10px 10px 0;
+  color: #cfc8bd;
+  font-size: 15px;
+  line-height: 1.4;
+  text-wrap: balance;
+}
+.uvqc {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  align-content: center;
+  justify-content: center;
+  gap: 10px 14px;
+  --w: min(25vw, (100dvh - 270px) / 4.7, 132px);
+  max-width: calc(3 * var(--w) + 30px);
+}
+.uvqc button {
+  flex: none;
+  width: var(--w);
+  padding: 0;
+  border: 0;
+  background: none;
+  transition:
+    opacity 0.4s,
+    scale 0.4s;
+}
+/* due, tre, due: come i gusci */
+.uvqc button:nth-child(1),
+.uvqc button:nth-child(6) {
+  margin-left: calc(var(--w) / 2);
+}
+.uvqc button:nth-child(2),
+.uvqc button:nth-child(7) {
+  margin-right: calc(var(--w) / 2);
+}
+.una .uvqc {
+  visibility: hidden;
+}
+/* le altre sei, in fila sotto: danno la loro luce e si spengono */
+.uvqr {
+  position: absolute;
+  z-index: 2;
+  left: 0;
+  right: 0;
+  bottom: calc(140px + env(safe-area-inset-bottom));
+  display: flex;
+  justify-content: center;
+  gap: 9px;
+  opacity: calc(1 - 0.85 * var(--h));
+  animation: pin 0.5s;
+}
+.uvqr span {
+  width: min(12vw, 60px);
+  scale: calc(1 - 0.14 * var(--h));
+}
+.uvqg {
+  position: absolute;
+  left: 50%;
+  --g: min(62vw, (100dvh - 404px - env(safe-area-inset-top) - env(safe-area-inset-bottom)) / 1.48, 320px);
+  top: calc(50% - 26px);
+  z-index: 3;
+  width: var(--g);
+  margin: calc(var(--g) * -0.74) 0 0 calc(var(--g) * -0.5);
+  touch-action: none;
+  scale: calc(1 + 0.1 * var(--h));
+}
+.uvqg[hidden],
+.uvqr[hidden],
+.uvqb[hidden] {
+  display: none;
+}
+/* la luce che cresce dietro: oro all'inizio, bianca alla fine */
+.uvqg::before {
+  content: "";
+  position: absolute;
+  inset: -55%;
+  z-index: -1;
+  background: radial-gradient(closest-side, #fff, #ffd98a66 38%, transparent);
+  opacity: calc(0.12 + 0.88 * var(--h));
+  scale: calc(0.7 + 0.5 * var(--h));
+}
+.uvql {
+  position: absolute;
+  left: -7px;
+  top: -7px;
+  z-index: 2;
+  width: 14px;
+  height: 14px;
+}
+.uvql::before {
+  content: "";
+  display: block;
+  width: 100%;
+  height: 100%;
+  rotate: 45deg;
+  border-radius: 0 50% 50% 50%;
+  background: radial-gradient(circle at 60% 60%, #fff, #ffd36b 60%, #d89422);
+  box-shadow: 0 0 14px #ffcf6a;
+}
+.uvqb {
+  position: absolute;
+  z-index: 3;
+  left: 0;
+  right: 0;
+  bottom: calc(20px + env(safe-area-inset-bottom));
+}
+.uvqt {
+  position: relative;
+  display: block;
+  width: min(74vw, 320px);
+  height: 58px;
+  margin: 0 auto;
+  overflow: hidden;
+  border: 0;
+  border-radius: 29px;
+  color: #17130c;
+  background: linear-gradient(#fff8e6, #e9c574);
+  font: inherit;
+  font-size: 18px;
+  font-weight: 800;
+  touch-action: none;
+}
+.uvqt i {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(100deg, #8d98ab, #fff 40%, #a9b5c8 60%, #fff 80%, #8d98ab);
+  clip-path: inset(0 calc(100% - 100% * var(--h)) 0 0);
+}
+.uvqt span {
+  position: relative;
+  pointer-events: none;
+}
+.uvqn {
+  margin-top: 6px;
+  padding: 12px 22px;
+  border: 0;
+  background: none;
+  color: #cfc8bd;
+  font: inherit;
+  font-size: 15px;
+}
+.fatta .uvqb,
+.fatta .uvqr,
+.fatta .uvqx,
+.fatta h2,
+.fatta .uvqs {
+  opacity: 0;
+  transition: opacity 0.3s;
+}
+html.uvqa #leg {
+  opacity: 0;
+}
+/* telefoni bassi: le altre sei lasciano il posto alla tua */
+@media (max-height: 640px) and (orientation: portrait) {
+  #uvq {
+    padding-top: calc(48px + env(safe-area-inset-top));
+  }
+  .uvqr {
+    display: none;
+  }
+  .uvqg {
+    --g: min(62vw, (100dvh - 300px - env(safe-area-inset-top) - env(safe-area-inset-bottom)) / 1.48);
+    top: calc(50% + 18px);
+  }
+}
+/* schermi larghi: le sette in fila */
+@media (orientation: landscape), (min-width: 900px) {
+  .uvqc {
+    --w: min(11vw, (100dvh - 220px) / 1.6, 150px);
+    max-width: 1200px;
+  }
+  .uvqc button {
+    margin: 0 !important;
+  }
+  .uvqg {
+    --g: min((100dvh - 470px) / 1.48, 320px);
+    top: calc(50% - 2px);
+  }
+}
+/* telefono girato: la carta a sinistra, il resto a destra */
+@media (max-height: 560px) and (orientation: landscape) {
+  #uvq {
+    padding-top: 22px;
+  }
+  #uvq h2 {
+    font-size: 34px;
+  }
+  .uvqr {
+    display: none;
+  }
+  .uvqg {
+    --g: calc((100dvh - 60px) / 1.6);
+    left: 27%;
+    top: 50%;
+  }
+  #uvq.una {
+    padding: 70px 14px 0 46%;
+  }
+  .una .uvqb {
+    left: 46%;
+  }
+}
