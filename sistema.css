@@ -72,10 +72,37 @@
 /* mi piace e visualizzazioni: una riga, coi simboli */
 .num {
   display: flex;
+  flex-wrap: wrap; /* se non c'è posto le visualizzazioni spariscono intere, mai tagliate a metà */
   gap: 12px;
+  height: 1.4em;
   white-space: nowrap;
   overflow: hidden;
   font-variant-numeric: tabular-nums;
+}
+@media (max-width: 379px) {
+  .num {
+    gap: 7px;
+    font-size: 12px;
+  }
+  .nu {
+    gap: 3px;
+  }
+}
+/* nel DROP coi video larghi c'è posto: il titolo lungo va a capo invece di finire coi puntini */
+@media (max-aspect-ratio: 3/4) and (min-height: 540px) {
+  #zap.lar .sl .info h3 {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+    white-space: normal;
+    text-wrap: balance;
+  }
+}
+@media (max-width: 379px) {
+  #zap .sl .info h3 {
+    font-size: 19px;
+    font-stretch: 100%;
+  }
 }
 .nu {
   position: relative; /* tiene dentro la scritta per chi usa la voce, sennò allarga la pagina */
@@ -1065,6 +1092,12 @@ body {
 /* contest: sui telefoni più stretti non deve allargare la pagina */
 #ctp {
   overflow-x: clip;
+}
+#ctbox {
+  padding-top: 14px;
+}
+#uvp p {
+  text-wrap: balance;
 }
 
 /* ---------- il taglio cinema (Luca, 30 dic: "non vedo differenze sostanziali") ----------
