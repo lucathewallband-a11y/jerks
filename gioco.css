@@ -997,8 +997,8 @@ body.giocando {
 .gx-pa2 li { display: grid; grid-template-columns: 26px 1fr; gap: 11px; align-items: start; font-size: 14px; line-height: 1.35; color: #c4c9d1; text-align: left; }
 .gx-pa2 li > svg, .gx-pa2 li > img { width: 26px; height: 26px; object-fit: contain; }
 .gx-pa2 b { color: #fff; }
-#gio:is([data-s="titolo"], [data-s="fine"]) .gx-ai { margin-left: auto; }
-#gio:is([data-s="titolo"], [data-s="fine"]) .gx-ai + .gx-vo { margin-left: 0; }
+#gio:is([data-s="titolo"], [data-s="fine"], [data-s="vera"], [data-s="strappo"]) .gx-ai { margin-left: auto; }
+#gio:is([data-s="titolo"], [data-s="fine"], [data-s="vera"], [data-s="strappo"]) .gx-ai + .gx-vo { margin-left: 0; }
 .gx-ai { font-size: 17px !important; font-weight: 850; }
 .gx-fo.come .gx-pa2 li { font-size: 15.500px; }
 .gx-fo .gx-bt { position: sticky; bottom: 14px; z-index: 5; }
@@ -1057,7 +1057,11 @@ body.giocando {
 }
 
 /* il tasto che manda avanti è verde, come "Gioca" */
-#gio :is([data-comincia], [data-prendi], [data-avanti]:only-child, [data-riprendi], [data-ancora]) {
+#gio :is([data-comincia], [data-prendi], [data-avanti]:only-child, [data-riprendi], [data-ancora]:not(.k)),
+#gio [data-scegli],
+#gio [data-verasi],
+#gio [data-entra],
+#gio [data-album] {
   background: var(--verde);
   color: #04150c;
 }
@@ -1087,3 +1091,37 @@ body.giocando {
   background: linear-gradient(200deg, rgba(var(--lu), 0.26), transparent 36%), linear-gradient(transparent 40%, rgba(0, 0, 0, 0.45) 64%);
 }
 #gio[data-s="fine"] .gx-bt { position: sticky; bottom: calc(env(safe-area-inset-bottom) + 12px); z-index: 6; }
+
+/* LA CARTA VERA (chi batte il Silenzio la sceglie, poi la strappa al nero) */
+.gx-h3 { font-size: clamp(24px, 7vw, 34px) !important; }
+.gx-ve2 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; width: 100%; max-width: 640px; padding: 8px 4px 90px; }
+.gx-ve2 button { display: block; padding: 0; border: 0; border-radius: 12px; background: none; color: inherit; transition: transform 0.2s, filter 0.2s; }
+.gx-ve2 button:disabled { filter: grayscale(1) brightness(0.4); }
+.gx-ve2 .sel { transform: translateY(-5px) scale(1.06); z-index: 2; filter: drop-shadow(0 0 14px var(--t)); }
+#gio[data-s="vera"] .gx-bt { position: sticky; bottom: calc(env(safe-area-inset-bottom) + 12px); z-index: 6; }
+.gx-pre { flex: none; min-height: 52px; font-size: 17px; }
+.gx-str { position: relative; flex: none; display: grid; grid-template-columns: 100%; place-items: center; width: 100%; height: min(135vw, 66vh, 560px); }
+.gx-str > * { grid-area: 1/1; }
+.gx-str::before, .gx-rag { pointer-events: none; }
+.gx-str::before { content: ""; position: absolute; left: 50%; top: 50%; width: min(120vw, 640px); aspect-ratio: 1; translate: -50% -50%; background: radial-gradient(circle, color-mix(in srgb, var(--t) 34%, #2a3038) 0, #0000 62%); opacity: 0.75; animation: gxluce 0.8s both; }
+.gx-cov { position: relative; z-index: 2; padding: 0; border: 0; background: none; color: inherit; width: min(62vw, 38vh, 330px); animation: gxtrema 1.6s ease-in-out infinite; touch-action: manipulation; }
+.gx-ca3 { display: block; }
+.gx-cov canvas { position: absolute; inset: -36px; width: calc(100% + 72px); height: calc(100% + 72px); max-width: none; }
+.gx-rag { position: absolute; left: 50%; top: 50%; margin: calc(min(150vw, 820px) / -2) 0 0 calc(min(150vw, 820px) / -2); width: min(150vw, 820px); aspect-ratio: 1; border-radius: 50%; opacity: 0; background: conic-gradient(var(--t) 0 3%, #0000 9% 14%, var(--t) 20%, #0000 27% 33%, var(--t) 38%, #0000 45% 52%, var(--t) 57%, #0000 64% 70%, var(--t) 76%, #0000 83% 90%, var(--t)); -webkit-mask: radial-gradient(#000 12%, #0000 66%); mask: radial-gradient(#000 12%, #0000 66%); }
+.gx-ami { position: relative; z-index: 3; align-self: end; justify-self: start; margin: 0 0 0 3%; width: min(34vw, 170px); opacity: 0; }
+.gx-ami .gx-fi { display: block; width: 100%; height: auto; aspect-ratio: 460/552; }
+.gx-str.lib .gx-cov { animation: gxgirata 1.1s cubic-bezier(0.2, 0.8, 0.25, 1) both; pointer-events: none; }
+.gx-str.lib .gx-rag { opacity: 0.62; animation: gxluce 0.5s both, gxgira 30s linear infinite; }
+.gx-str.lib .gx-ami { opacity: 1; animation: gxsale 0.75s 0.35s cubic-bezier(0.2, 1.5, 0.4, 1) both; }
+#gio:has(.gx-str:not(.lib))::before { filter: brightness(0.35) saturate(0.2); }
+#gio[data-s="strappo"] .gx-sc { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; overflow-x: clip; }
+#gio[data-s="strappo"] .gx-bt { min-height: 60px; }
+#gio[data-s="strappo"] .gx-bt[hidden] { display: flex; visibility: hidden; }
+@keyframes gxtrema { 0%, 100% { transform: none; } 50% { transform: scale(1.035) rotate(0.8deg); } }
+@keyframes gxgirata { from { transform: perspective(900px) scale(0.7) rotateY(-720deg); } 60% { transform: perspective(900px) scale(1.16) rotateY(0); } to { transform: perspective(900px) scale(1.08); } }
+@media (prefers-reduced-motion: reduce) { .gx-cov, .gx-str.lib * { animation: none !important; } }
+.gx-str ~ .gx-bt .btn:not(.k), #gio[data-s="vera"] .gx-bt .btn, .gx-pre { min-width: 190px; }
+#gio[data-s="vera"] .gx-bt [disabled] { visibility: hidden; opacity: 1; }
+.gx-vin:has([data-scegli]) { min-height: 100%; justify-content: center; }
+.gx-vin:has([data-scegli]) .gx-ult { width: min(88vw, 440px); height: min(44vh, 400px); }
+@media (min-width: 700px) { .gx-ami { margin-left: calc(50% - 310px); } }

@@ -448,7 +448,7 @@ if (!FB) {
           o: unisci(r.o, l.o).slice(-400),
           k: window.zapMem.unisciK(kc, l.k),
           ci: (l.ci.t || 0) > (ci.t || 0) ? l.ci : ci,
-          gi: (l.gi.t || 0) > (gi.t || 0) ? l.gi : gi,
+          gi: window.zapMem.unisciG(gi, l.gi),
           uo: window.zapMem.unisciU(uo, l.uo)
         };
       if (noto) Object.assign(m, mio ? { g: { ...r.g, ...l.g }, c: l.c, p: l.p } : { g: r.g, c: r.c, p: rp });
@@ -472,7 +472,7 @@ if (!FB) {
       }
       window.zapMem.set(m);
       localStorage.setItem("jerks-mu", u.uid);
-      if (!noto || m.ci !== ci || m.gi !== gi || JSON.stringify(m.k) !== JSON.stringify(window.zapMem.unisciK(kc)) || JSON.stringify(m.uo) !== JSON.stringify(window.zapMem.unisciU(uo))) localStorage.setItem("jerks-md", "1");
+      if (!noto || m.ci !== ci || JSON.stringify(m.gi) !== JSON.stringify(gi) || JSON.stringify(m.k) !== JSON.stringify(window.zapMem.unisciK(kc)) || JSON.stringify(m.uo) !== JSON.stringify(window.zapMem.unisciU(uo))) localStorage.setItem("jerks-md", "1");
       memV = new Set(r.v.length >= 4000 ? m.v : r.v);
       memC = s.exists();
       memOk = u.uid;

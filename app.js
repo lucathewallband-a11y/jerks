@@ -5748,6 +5748,14 @@
   };
   /* Carte donate da Luca (29 dic 2026): stanno in Firestore "doni", si vedono uguali alle altre: che sono un regalo dello staff non si scrive da nessuna parte (Luca, 31 dic 2026: "non devi specificarlo che sono state donate da me"). In Gold Top contano come quelle vinte (Luca, 30 dic 2026). */
   let DONI = [];
+  /* le carte prese al Silenzio (Luca, 31 dic 2026: "quando batti il boss vinci una carta gold, a tua scelta tra le carte che ho utilizzato per vincere la partita"): GI.c = [[vittoria, materiale, artista]] */
+  const gioVinte = () =>
+    (GI.c || [])
+      .map(([, k, a]) => {
+        const v = ((k === "cur" ? cuPosti() : postiK().filter(x => x[2] === k)).find(x => x[0] === a) || [])[1];
+        return v && (k === "cur" ? { a, id: v[0], s: "", cu: 1 } : { ...daV(v, ""), a, k, d: 1 });
+      })
+      .filter(Boolean);
   const daDono = x => {
     const [i, k] = idK(x.i),
       v = byId(i) || (posti().find(p => p[0] === x.a) || [])[1];
@@ -5765,6 +5773,7 @@
         });
     });
     DONI.forEach(metti);
+    gioVinte().forEach(c => c.cu || metti(c));
     carteT().forEach(([a, k, [id, t, mi, w, x, s, , d]]) => metti({ a, k, id, t, mi, w, s, ...(d ? { d: 1 } : { x }) }));
     if (zero && !vere) postiK().forEach(([, v, k]) => metti({ ...daV(v, ""), k }));
     return [...o.values()].sort((a, b) => (a.s < b.s ? 1 : a.s > b.s ? -1 : 0));
@@ -6145,6 +6154,7 @@
       );
     });
     Object.entries(T).reverse().forEach(([a, [id, , , , , s]]) => o.set(a, { a, id, s, cu: 1 }));
+    gioVinte().forEach(c => c.cu && !o.has(c.a) && o.set(c.a, c));
     if (zero && !vere) cuPosti().forEach(([a, v]) => o.has(a) || o.set(a, { a, id: v[0], s: "", cu: 1 }));
     return [...o.values()];
   };
@@ -6603,7 +6613,7 @@
   };
   /* DROP THE SILENCE, IL GIOCO DI CARTE (Luca, 31 dic 2026: "crea un videogioco... le carte che abbiamo, i personaggi che abbiamo", "mettimelo esattamente sotto buon 2027"). Qui la porta in Home, le carte e il salvataggio; le regole stanno in giocoregole.js, la scena in gioco.js, scaricati solo quando si apre.
      Per ora lo vedono Luca e chi ha il link: per aprirlo a tutti basta GIOTUTTI = true.
-     "jerks-gi" = {p partita in corso, v vinte, g giocate, m piano più alto, t quando}. Nell'account viaggia dentro "memoria", alla voce "gi" di p: vale la più recente */
+     "jerks-gi" = {p partita in corso, v vinte, g giocate, m piano più alto, t quando, r carte ancora da scegliere [[vittoria, "materiale|artista"...]], c carte prese [[vittoria, materiale, artista]], rv vittorie già premiate}. Nell'account viaggia dentro "memoria", alla voce "gi" di p: vale la più recente, ma le carte si sommano (giUnisci) */
   const GIOTUTTI = false;
   /* L'INVITO: chi apre il link del gioco (silence/, porta a #silence) lo gioca anche senza account, e da lì in poi trova la porta nella sua Home. Agli altri non compare niente */
   let gioInv = localStorage.getItem("jerks-gip") === "1";
@@ -6625,6 +6635,21 @@
   try {
     GI = JSON.parse(localStorage.getItem("jerks-gi") || "{}") || {};
   } catch (_) {}
+  /* una carta per vittoria: chi l'ha già scelta da un altro telefono ha finito */
+  const giUnisci = (a, b) => {
+    const n = (b.t || 0) >= (a.t || 0) ? b : a,
+      per = (k, via) => {
+        const m = new Map();
+        [a, b].forEach(x => (Array.isArray(x[k]) ? x[k] : []).forEach(y => Array.isArray(y) && !m.has(y[0]) && !(via && via.has(y[0])) && m.set(y[0], y)));
+        return m;
+      },
+      c = per("c"),
+      r = per("r", c),
+      o = { ...n };
+    c.size ? (o.c = [...c.values()].slice(-400)) : delete o.c;
+    r.size ? (o.r = [...r.values()].slice(-6)) : delete o.r;
+    return o;
+  };
   const giMetti = o => {
       GI = o && typeof o === "object" && o.t ? o : {};
       GI.t ? localStorage.setItem("jerks-gi", JSON.stringify(GI)) : localStorage.removeItem("jerks-gi");
@@ -6725,13 +6750,57 @@
     },
     leggi: () => JSON.parse(JSON.stringify(GI)),
     salva: s => {
-      giMetti(s);
+      giMetti(giUnisci(GI, s));
       memo();
+    },
+    /* LA CARTA DI CHI BATTE IL SILENZIO: Gold se di quell'artista c'è (i neomelodici no), sennò la sua nel suo colore. Le Leggendarie restano dei segreti: di quei sette si prende la Gold. gia = ce l'ha già */
+    premi: ids => {
+      const ho = new Set([...mieOro(1).map(oroK), ...cuVinte(1).map(c => c.a + "|cur")]),
+        T = kTutte(),
+        cu = new Set(cuPosti().map(x => x[0]));
+      return [...new Set(ids)]
+        .filter(id => !gioNo(id))
+        .map(id => {
+          const [m, a] = id.split("|"),
+            L = T.has(a) ? Object.keys(T.get(a)) : [],
+            k = L.includes("gold") ? "gold" : L.includes(m) ? m : L.length ? kRaro(a) : cu.has(a) ? "cur" : "";
+          return { a, k, gia: ho.has(a + "|" + k) };
+        })
+        .filter((c, i, L) => c.k && L.findIndex(x => x.a === c.a) === i);
+    },
+    /* scelta: è scritta subito, prima della festa. Poi "tieni" la mette al sicuro tra le altre */
+    prendi: (w, c) => {
+      giMetti(giUnisci(GI, { ...GI, t: Date.now(), c: [...(GI.c || []), [w, c.k, c.a]] }));
+      localStorage.setItem("jerks-orov", JSON.stringify([...new Set([...oroVis(), c.k === "cur" ? oroK({ a: c.a, cu: 1 }) : c.a + "|" + c.k])].slice(-400)));
+      memo();
+      tieniOra();
+    },
+    ospite: () => window.zapOspite === true,
+    /* le finestre dell'accesso stanno sotto al gioco: si entra dalla Home */
+    entra: () => {
+      location.hash = "#home";
+      $("gin").click();
+    },
+    /* dal gioco la carta vola al suo posto nell'album */
+    album: (c, ret) => {
+      const x = (c.k === "cur" ? cuVinte() : mieOro()).find(x => x.a === c.a && (x.cu || kC(x) === c.k)),
+        t = c.k === "cur" ? "cu" : (CAPITOLI.find(x => x[2] === c.k) || ["oro"])[0];
+      if (!x) return void (location.hash = "#gold");
+      if (albEs) albPiu.add(x.cu ? x.a : oroK(x));
+      gdTab(t);
+      albJs().then(
+        A => {
+          A.arriva(x, ret);
+          location.hash = "#gold";
+        },
+        () => (location.hash = "#gold")
+      );
     }
   };
   window.zapMem = {
     unisciK: kcUnisci,
     unisciU: uoUnisci,
+    unisciG: giUnisci,
     get: () => {
       let p = {};
       try {
