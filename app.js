@@ -959,7 +959,12 @@
   const start = () => {
     $("spc").href = CONTATTO;
     $("topad").innerHTML = adTop();
-    if (window.auguri) auguri.monta($("topad"));
+    /* toccare un artista apre il DROP con solo la sua roba (Luca, 31 dic 2026) */
+    if (window.auguri)
+      auguri.monta($("topad"), (a, x, y) => {
+        const vai = () => soloDrop(a);
+        window.DRPT ? window.DRPT.parti(document.querySelector(".dropgo"), vai, doveVideo, [x, y]) : vai();
+      });
     aura("haura", (document.querySelector("#topad .dma[data-id]") || { dataset: {} }).dataset.id);
     top50();
     {
@@ -1744,10 +1749,24 @@
     builtMode = "#drop";
   /* DROP PUNK e DROP LAVA: "Tutto" = Short e video con "drop"; con un tasto acceso solo quel tipo, documentari e interviste compresi */ let pkT =
     "";
+  /* DROP di un artista solo: tutto quello che c'è di suo, videoclip davanti e interviste in fondo. null = il DROP di sempre */ let soloA = null,
+    soloVia = false;
+  const soloDrop = a => {
+      soloA = a;
+      soloVia = true;
+      builtMode = "";
+      enterDrop("#drop");
+    },
+    soloPosto = i => {
+      const v = DZ[i];
+      return v[16] && !v[17] ? 0 : v[5] === "talk" || v[5] === "story" ? 3 : v[5] === "mv" && v[17] ? 2 : 1;
+    };
   const inPk = v => (pkMode === "Trap" ? trap(v) && v[16] !== "indietano" : pkMode === "Indietano" ? lava(v) : punk(v) && v[16] !== "indietano"),
     inDrop = v =>
       pkMode === "Curiosity"
         ? !!v[21]
+        : soloA
+        ? !v[20] && nomiV(v).includes(soloA)
         : v[20] && pkMode !== "Indietano"
         ? false
         : !pkMode
@@ -1759,10 +1778,10 @@
               : v[5] !== "short" && tipoV(v) === pkT && (pkT !== "Video ufficiali" || !!v[16]);
   const via = new Set();
   /* i pezzi scelti da Drop vanno davanti, poi DRP continua da solo */ let coda = null;
-  const suona = ids => {
+  const suona = (ids, h) => {
     coda = ids;
     builtMode = "";
-    enterDrop(ids.every(id => byId(id)[10] === "Pop-Punk") ? "#punk" : "#drop");
+    enterDrop(h || (ids.every(id => byId(id)[10] === "Pop-Punk") ? "#punk" : "#drop"));
   };
   /* mai lo stesso artista a meno di tre posti, se si può; per il resto l'ordine resta quello */
   const sparsi = (a, nome, chi = []) => {
@@ -1806,12 +1825,17 @@
       if (m.length) return sh(m);
     }
     const T = DV.map((_, i) => i).filter(
-        i => inDrop(DV[i]) && !via.has(DV[i][0]) && (pkMode || (zsrc === "tt") === DV[i][0].startsWith("tt:"))
+        i => inDrop(DV[i]) && !via.has(DV[i][0]) && (pkMode || soloA || (zsrc === "tt") === DV[i][0].startsWith("tt:"))
       ),
       S = T.filter(i => !bad.includes(DV[i][0]));
     /* quello appena passato non torna subito, se c'è altro da far uscire */
     const M = S.length ? S : T,
-      U = new Set(order.slice(-Math.min(60, M.length >> 1)));
+      U = new Set(order.slice(-(soloA ? Math.max(0, M.length - 3) : Math.min(60, M.length >> 1))));
+    if (soloA)
+      return mix(
+        M.filter(i => !U.has(i)),
+        !order.length
+      ).sort((a, b) => soloPosto(a) - soloPosto(b));
     return spingi(
       mix(
         M.filter(i => !U.has(i)),
@@ -1890,7 +1914,7 @@
   };
   const drawSrc = () => {
     document.querySelectorAll("#zsrc button").forEach(b => b.classList.toggle("on", b.dataset.src === zsrc));
-    $("zsrc").hidden = myMode || pkMode || !V.some(v => v[0].startsWith("tt:"));
+    $("zsrc").hidden = myMode || pkMode || soloA || !V.some(v => v[0].startsWith("tt:"));
   };
   $("zsrc").addEventListener("click", e => {
     const b = e.target.closest("[data-src]");
@@ -1916,6 +1940,11 @@
           })
         : [];
     pkT = ora;
+    if (soloA) {
+      $("ztip").hidden = false;
+      $("ztip").innerHTML = `<button type="button" class="on" aria-pressed="true">Solo ${esc(soloA)}</button><button type="button" data-tutti aria-pressed="false">Tutti</button>`;
+      return;
+    }
     $("ztip").hidden = L.length < 2;
     $("ztip").innerHTML =
       L.length < 2
@@ -1930,6 +1959,11 @@
   $("ztip").addEventListener("click", e => {
     const b = e.target.closest("[data-t]");
     e.stopPropagation();
+    if (e.target.closest("[data-tutti]")) {
+      soloA = null;
+      builtMode = "";
+      return enterDrop("#drop");
+    }
     if (!b || b.dataset.t === pkT) return;
     const x = $("ztip").scrollLeft;
     pkT = b.dataset.t;
@@ -2427,7 +2461,7 @@
     /* DROP PUNK: i pezzi che infila lei subito dopo questo; codaS li tiene fermi finché non sono passati. Torna quanti ne ha messi */
     infila: ids => {
       if (cur < 0) return 0;
-      const m = ids.map(id => DV.findIndex(v => v[0] === id)).filter(i => i >= 0 && !via.has(DV[i][0]) && !bad.includes(DV[i][0]));
+      const m = ids.map(id => DV.findIndex(v => v[0] === id)).filter(i => i >= 0 && !via.has(DV[i][0]) && !bad.includes(DV[i][0]) && (!soloA || inDrop(DV[i]))); // nel DROP di un artista solo entra soltanto lui
       if (!m.length) return 0;
       m.forEach(i => codaS.add(DV[i][0]));
       rifai([...m, ...batch().filter(i => !m.includes(i))]);
@@ -4920,6 +4954,11 @@
       builtMode = "";
     }
     czVia = false;
+    if (soloA && !soloVia && (h !== "#drop" || !$("zap").classList.contains("on"))) {
+      soloA = null;
+      builtMode = "";
+    }
+    soloVia = false;
     if (on && V.length && builtMode !== h && (h !== "#curiosity" || CZ.length)) {
       builtMode = h;
       pkT = "";
@@ -5204,7 +5243,7 @@
     const s = drSett() + ":";
     return (Array.isArray(L) ? L : []).filter(x => typeof x === "string" && x.startsWith(s));
   };
-  const drVid = L => [...new Set(L.map(x => String(x).slice(11)))].map(byId).filter(Boolean).sort(piu),
+  const drVid = L => [...new Set(L.map(x => idK(String(x).slice(11))[0]))].map(byId).filter(Boolean).sort(piu),
     drCarte = L =>
       drVid(drOra(L))
         .map(v => cardF(v))
@@ -5267,7 +5306,7 @@
   const drSalva = (a, forza) => {
     {
       const s = drSett();
-      a = a.filter(x => !GK[x[10]] || x.slice(0, 10) !== s || !gdA(x) || a.includes(s + ":" + x.slice(11)));
+      a = a.filter(x => !GK[x[10]] || x.slice(0, 10) !== s || !gdA(x) || a.includes(s + ":" + idK(x.slice(11))[0]));
       dr.forEach(x => {
         if (GK[x[10]] && x.startsWith(s) && !gdA(x) && forza !== 1 && !a.includes(x)) a = [x, ...a];
       });
@@ -5393,7 +5432,7 @@
     if (visione) visione.salvato = su;
     localStorage.setItem("jerks-drd", "1");
     const H = new Set(cuVinte(1).map(c => c.a));
-    drSalva(su ? [k, ...dr] : dr.filter(x => x !== k));
+    drSalva(su ? [k, ...drDove(v)] : dr.filter(x => x !== k));
     /* la carta base è sua da subito, e resta anche se poi toglie il drop */ if (su) tieni();
     window.zapDrPush && window.zapDrPush();
     window.zapDrNuovo && window.zapDrNuovo(v[0], su);
@@ -5405,13 +5444,13 @@
       drAnima((zero && v[21] ? nomiC(v).map(a => ({ a, id: v[0], cu: 1 })) : cuVinte(1).filter(c => !H.has(c.a))).filter(c => !ritirato(c.a)));
       if (zero && !v[21])
         setTimeout(() => {
-          if ($("zap").classList.contains("on")) oroApri([daV(v, drSett())], 0, true);
+          if ($("zap").classList.contains("on")) oroApri([{ ...daV(v, drSett()), k: kDrop(v[0]) || kRaro(primo(v)) }], 0, true);
         }, 1750);
     }
   });
   /* GOLD DROP (Luca, 25 dic 2026): chi droppa fa il talent scout. Dal "drop della settimana", nel Diary, punta su un artista (al massimo GDMAX a settimana, si cambia idea fino al venerdì).
    A settimana chiusa vince chi ha convinto più gente: l'artista su cui hanno puntato almeno 3 persone e almeno il doppio della settimana prima (al massimo 10, punk e indietano 3 a testa, lì bastano in 2).
-   Contano solo le puntate degli utenti (gold/{settimana_utente}), mai i numeri di YouTube: le sue regole vietano di ricavarne altri. Il conto lo fa il telefono di chi è entrato, uguale per tutti, e resta in "jerks-gdv" = {settimana:{n:{artista:puntate}, w:[vincitori], u:{utente:[id vincenti]}}}.
+   Contano solo le puntate degli utenti (gold/{settimana_utente}), mai i numeri di YouTube: le sue regole vietano di ricavarne altri. Il conto lo fa il telefono di chi è entrato, uguale per tutti, e resta in "jerks-gdv2" = {settimana:{n:{artista:puntate}, w:[vincitori], u:{utente:[id vincenti]}}}.
    La puntata sta nella stessa lista dei drop, con "*" al posto di ":" ("AAAA-MM-GG*id"): così segue l'account con le regole Firestore già scritte per "dr".
    oro.json = {artista:[video, fotogramma, n. sagoma, x, y, larghezza, luce, sagoma x0,y0,x1,y1, testa tagliata, contrasto] oppure [video] = copertina intera}: la foto resta su YouTube, nel repo c'è solo la sagoma (oro/NNN.webp). */
   const GDMAX = 3;
@@ -5422,10 +5461,36 @@
   const primo = v => (v[10] === "Curiosity" ? nomiC(v)[0] : (v[10] === "Indietano" && delGiro(v)[0]) || nomiV(v)[0]);
   const GOC =
     '<svg viewBox="4 1 16 22" aria-hidden="true"><path d="M12 1.8c3.6 4.6 7.4 8.6 7.4 13a7.4 7.4 0 0 1-14.8 0c0-4.4 3.8-8.4 7.4-13z"/></svg>';
+  /* UNA CARTA PER OGNI SEZIONE (Luca, 31 dic 2026: "se un cantante sta in più sezioni, ci sono varie carte... la drop lava di Geolier, la gold di Geolier e la trap di Geolier. Sono tre carte diverse"). La carta è artista + materiale (c.a, c.k), chiave oroK = "Geolier|lava". Il materiale lo decide il DROP da cui hai droppato.
+     Il DROP di ogni pezzo sta in una riga sola di dr, "9999-12-31%{id: materiale}"; nelle puntate (dr "*", gold.v) e nei doni (doni.i) è in coda all'id: "XXXXXXXXXXX__lava". Senza coda = fatto prima di questa regola: vale la versione più rara dell'artista (kRaro); per le carte donate, quella di casa (kDi) */
+  const KK = ["lava", "punk", "trap", "gold"], // dalla più rara
+    idK = i => {
+      const m = /^(.+)__(gold|trap|punk|lava)$/.exec(i);
+      return m ? [m[1], m[2]] : [i, ""];
+    },
+    /* i neomelodici hanno solo la carta azzurra, da qualunque DROP (Luca, 31 dic 2026: "io i neomelodici non li voglio gold") */ neoA = a => NPL.neo.has(nomeP(a)),
+    kC = c => (neoA(c.a) ? "lava" : c.k || kDi(c.a)),
+    kTipo = c => ({ punk: "pk", lava: "az" })[kC(c)] || "",
+    kRaro = a => KK.find(k => kDisp(a).includes(k)),
+    /* da quale DROP hai droppato questo pezzo: "" = non si sa */ kDrop = i => {
+      const k = CTEN("%")[i],
+        v = byId(i);
+      return k && v && kDisp(primo(v)).includes(k) ? k : "";
+    },
+    /* la riga coi DROP, con dentro quello aperto adesso */ drDove = v => {
+      const k = { "Pop-Punk": "punk", Indietano: "lava", Trap: "trap" }[pkMode] || (pkMode || myMode ? "" : "gold"),
+        o = { ...CTEN("%") },
+        H = new Set(dr.filter(x => x[10] === ":").map(x => x.slice(11)));
+      Object.keys(o).forEach(i => H.has(i) || delete o[i]);
+      delete o[v[0]];
+      if (k && !v[21]) o[v[0]] = k;
+      return [...(Object.keys(o).length ? [TENS + "%" + JSON.stringify(o)] : []), ...dr.filter(x => x[10] !== "%")];
+    };
   const GDV0 = "2026-12-25",
     GDREG = { "": [3, 10], pk: [2, 3], az: [2, 3] },
-    artDi = i => {
-      const v = byId(i) || TUTTI.get(i);
+    artDi = r => {
+      const i = idK(r)[0],
+        v = byId(i) || TUTTI.get(i);
       return v ? primo(v) : null;
     },
     setPiu = (s, n) => {
@@ -5476,7 +5541,7 @@
     );
   let GDV = {};
   try {
-    GDV = JSON.parse(localStorage.getItem("jerks-gdv") || "{}") || {};
+    GDV = JSON.parse(localStorage.getItem("jerks-gdv2") || "{}") || {};
   } catch (_) {}
   const punti = s => {
     const a = [],
@@ -5484,13 +5549,14 @@
     dr.filter(x => x[10] === "*" && x.startsWith(s))
       .reverse()
       .forEach(x => {
-        const i = x.slice(11),
+        const r = x.slice(11),
+          [i, k] = idK(r),
           w = CRE.vinti[s],
           v = byId(i),
           n = w && w[i] ? w[i][0] : v ? primo(v) : null;
         if (n && !a.includes(n) && a.length < GDMAX) {
           a.push(n);
-          L.push({ a: n, id: i, s });
+          L.push({ a: n, id: i, i: r, s, k: k || kRaro(n) });
         }
       });
     return L;
@@ -5563,9 +5629,50 @@
       PKA.n = DV.length;
     }
     /* un artista senza più video tiene il colore che aveva la sua carta */
-    return PKA.get(a) ?? ((CTEN("!")[a] || [])[6] || "");
+    if (neoA(a)) return "az";
+    if (PKA.has(a)) return PKA.get(a);
+    const T = CTEN("!"),
+      c = T[a] || (Object.entries(T).find(([x]) => x.startsWith(a + "|")) || [])[1];
+    return (c && c[6]) || "";
   };
-  /* LE CARTE NON SCADONO MAI (Luca, 31 dic 2026: "è l'unica cosa che non scade mai su drop, la tua collezione di carte"). Appena vinta, una carta si scrive intera nell'account, dentro a dr: una riga sola con "!" per le Gold (anche Punk, Lava, Trap e i doni) e una con "?" per le carte base. Così resta anche se il pezzo esce dall'app, se l'artista non ha più video o se cambiano le regole. {artista: [id, titolo, mi piace, views, quanti ci credono, settimana, tipo, dono]}. La data finta la tiene sempre in cima all'elenco */
+  /* le versioni di ogni artista: quella di casa, più una per ogni DROP dove può uscire un pezzo suo. Conta il primo nome: chi è ospite di un napoletano non diventa Lava. {artista: {materiale: il pezzo migliore di quel DROP}} */
+  let KDA = null;
+  const kSale = (v, a, k) => {
+      const sh = v[5] === "short";
+      if (k === "lava") return lava(v) && (NPL.a.has(nomeP(a)) || neoA(a) || v[10] === "Indietano" || IND.giro.some(g => g.nome === a));
+      if (v[20]) return false;
+      if (k === "gold") return sh || v[16] === true;
+      if (v[16] === "indietano" || !(sh || v[16])) return false;
+      return k === "trap" ? TRP.a.has(nomeP(a)) && trap(v) : punk(v) && (v[10] === "Pop-Punk" || emoT(v));
+    },
+    kTutte = () => {
+      if (KDA && KDA.n === DV.length) return KDA.o;
+      const o = new Map();
+      const T = DV.filter(v => (inAlbum(v) || (v[19] && neoA(primo(v)) && (v[5] === "short" || (v[16] && v[5] !== "talk" && v[5] !== "story")))) && !NODROP.test(v[2])).sort(oroOrd);
+      T.forEach(v => {
+          const a = primo(v);
+          if (!o.has(a)) o.set(a, { [kCasa(a)]: v });
+        });
+      T.forEach(v => {
+          const a = primo(v),
+            c = o.get(a);
+          KK.forEach(k => (!c[k] || !kSale(c[k], a, k)) && kSale(v, a, k) && (c[k] = v));
+        });
+      /* ogni posto dell'album si deve poter riempire */
+      o.forEach((c, a) => {
+        const k = kCasa(a);
+        if (!kSale(c[k], a, k) && Object.keys(c).length > 1) delete c[k];
+      });
+      KDA = { n: DV.length, o };
+      return o;
+    },
+    kDisp = a => Object.keys(kTutte().get(a) || { [kDi(a)]: 1 }),
+    /* un posto per ogni versione: [artista, pezzo, materiale] */
+    postiK = () =>
+      [...kTutte()]
+        .flatMap(([a, c]) => Object.entries(c).map(([k, v]) => [a, v, k]))
+        .sort((x, y) => piu(x[1], y[1]));
+  /* LE CARTE NON SCADONO MAI (Luca, 31 dic 2026: "è l'unica cosa che non scade mai su drop, la tua collezione di carte"). Appena vinta, una carta si scrive intera nell'account, dentro a dr: una riga sola con "!" per le Gold (anche Punk, Lava, Trap e i doni; chiave "artista|materiale", le più vecchie solo "artista": la leggono carteT e basta) e una con "?" per le carte base. Così resta anche se il pezzo esce dall'app, se l'artista non ha più video o se cambiano le regole. {artista: [id, titolo, mi piace, views, quanti ci credono, settimana, tipo, dono]}. La data finta la tiene sempre in cima all'elenco */
   const TENS = "9999-12-31";
   let ctC = {};
   const CTEN = k => {
@@ -5582,15 +5689,25 @@
     }
     return ctC[k].o;
   };
+  /* [artista, materiale, dati] di ogni carta messa al sicuro */
+  const carteT = () =>
+    Object.entries(CTEN("!")).map(([x, c]) => {
+      const i = x.lastIndexOf("|"),
+        k = i > 0 && KK.includes(x.slice(i + 1)) ? x.slice(i + 1) : "";
+      return k ? [x.slice(0, i), k, c] : [x, kTutte().has(x) ? kDi(x) : { pk: "punk", az: "lava" }[c[6]] || (TRP.a.has(nomeP(x)) ? "trap" : "gold"), c];
+    });
   const tieni = () => {
-    const via = [];
+    const via = [],
+      ho = new Set(carteT().map(([a, k]) => oroK({ a, k })));
     [
       /* le carte prese con uno scambio stanno solo nel registro: se le ricede non devono tornare */
-      ["!", mieOro(1).filter(c => !c.sc).map(c => [c.a, [c.id, c.t || "", c.mi || 0, c.w || 0, c.x || 0, c.s || "", tipo(c.a), c.d ? 1 : 0]])],
+      ["!", mieOro(1)
+          .filter(c => !c.sc)
+          .map(c => [oroK(c), [c.id, c.t || "", c.mi || 0, c.w || 0, c.x || 0, c.s || "", tipo(c.a), c.d ? 1 : 0]])],
       ["?", cuVinte(1).reverse().map(c => [c.a, [c.id, "", 0, 0, 0, c.s || "", "", 0]])]
     ].forEach(([k, L]) => {
       const o = CTEN(k),
-        n = L.filter(([a]) => !o[a]);
+        n = L.filter(([a]) => (k === "!" ? !ho.has(a) : !o[a]));
       if (n.length || dr.filter(x => x[10] === k).length > 1) via.push([k, JSON.stringify({ ...o, ...Object.fromEntries(n) })]);
     });
     if (via.length) drSalva([...via.map(([k, j]) => TENS + k + j), ...dr.filter(x => !via.some(v => v[0] === x[10]))], 1);
@@ -5611,40 +5728,40 @@
     ];
   const inAlbum = v =>
     !v[19] && v[5] !== "talk" && v[5] !== "story" && (!!v[16] || v[5] === "short" || CUORE.test(primo(v)) || CUOREPK.test(primo(v)));
+  const oroOrd = (a, b) => !!b[16] - !!a[16] || (a[5] === "short") - (b[5] === "short") || piu(a, b);
   const posti = () => {
     const o = new Map();
     /* Un posto per chiunque possa uscire in un DROP, Short e DROP LAVA compresi (neomelodici no), e sempre per i riferimenti di Luca, anche quando di loro nell'anno ci sono solo live: così mancava Olly (Luca, 30 dic 2026) */
     /* sulla carta va un pezzo scelto per i DROP, se c'è */
     DV.filter(v => inAlbum(v) && !NODROP.test(v[2]))
-      .sort((a, b) => !!b[16] - !!a[16] || (a[5] === "short") - (b[5] === "short") || piu(a, b))
+      .sort(oroOrd)
       .forEach(v => {
         const a = primo(v);
         if (!o.has(a)) o.set(a, v);
       });
     return [...o].sort((a, b) => piu(a[1], b[1]));
   };
-  /* Carte donate da Luca (29 dic 2026): stanno in Firestore "doni", nell'album si vedono come le altre con scritto "dono di Luca". In Gold Top contano come quelle vinte (Luca, 30 dic 2026). */
+  /* Carte donate da Luca (29 dic 2026): stanno in Firestore "doni", si vedono uguali alle altre: che sono un regalo dello staff non si scrive da nessuna parte (Luca, 31 dic 2026: "non devi specificarlo che sono state donate da me"). In Gold Top contano come quelle vinte (Luca, 30 dic 2026). */
   let DONI = [];
   const daDono = x => {
-    const v = byId(x.i) || (posti().find(p => p[0] === x.a) || [])[1];
-    return { ...(v ? daV(v, "") : { id: x.i, t: "", mi: 0, w: 0, s: "" }), a: x.a, d: 1 };
+    const [i, k] = idK(x.i),
+      v = byId(i) || (posti().find(p => p[0] === x.a) || [])[1];
+    return { ...(v ? daV(v, "") : { id: i, t: "", mi: 0, w: 0, s: "" }), a: x.a, k: k || kDi(x.a), d: 1 };
   };
   const mieOro = vere => {
-    const o = new Map();
+    const o = new Map(),
+      metti = c => o.has(oroK(c)) || o.set(oroK(c), c);
     setts().forEach(s => {
       const w = CRE.vinti && CRE.vinti[s];
       if (w)
         punti(s).forEach(p => {
           const q = w[p.id];
-          if (q && !o.has(q[0])) o.set(q[0], { a: q[0], x: q[1], t: q[2], mi: q[3], w: q[4], id: p.id, s });
+          if (q) metti({ a: q[0], k: p.k, x: q[1], t: q[2], mi: q[3], w: q[4], id: p.id, s });
         });
     });
-    DONI.forEach(c => o.has(c.a) || o.set(c.a, c));
-    Object.entries(CTEN("!")).forEach(([a, [id, t, mi, w, x, s, , d]]) => o.has(a) || o.set(a, { a, id, t, mi, w, s, ...(d ? { d: 1 } : { x }) }));
-    if (zero && !vere)
-      posti().forEach(([a, v]) => {
-        if (!o.has(a)) o.set(a, daV(v, ""));
-      });
+    DONI.forEach(metti);
+    carteT().forEach(([a, k, [id, t, mi, w, x, s, , d]]) => metti({ a, k, id, t, mi, w, s, ...(d ? { d: 1 } : { x }) }));
+    if (zero && !vere) postiK().forEach(([, v, k]) => metti({ ...daV(v, ""), k }));
     return regola(
       [...o.values()].sort((a, b) => (a.s < b.s ? 1 : a.s > b.s ? -1 : 0)),
       zero ? null : REG
@@ -5656,16 +5773,15 @@
   try {
     REG = JSON.parse(localStorage.getItem("jerks-ct") || "null");
   } catch (_) {}
-  const scK = c => c.a + "|" + (c.k || kDi(c.a)),
-    scCarta = (k, i) => {
+  const scCarta = (k, i) => {
       const [a, m] = k.split("|");
-      return { ...daDono({ a, i }), a, k: m, d: 0, sc: 1 };
+      return { ...daDono({ a, i: i + "__" + m }), a, k: m, d: 0, sc: 1 };
     },
     regola = (L, R) => {
       if (!R || !R.c) return L;
       const h = R.h || {},
-        mie = L.filter(c => R.c[scK(c)] || !h[scK(c)]),
-        ho = new Set(mie.map(scK));
+        mie = L.filter(c => R.c[oroK(c)] || !h[oroK(c)]),
+        ho = new Set(mie.map(oroK));
       return [
         ...Object.keys(R.c)
           .filter(k => !ho.has(k))
@@ -5674,11 +5790,11 @@
       ];
     };
   const sigil = () => {
-    const h = new Set(mieOro().map(c => c.a));
+    const h = new Set(mieOro().map(oroK));
     return setts()
       .filter(s => !(CRE.vinti && CRE.vinti[s]))
       .flatMap(s => punti(s)) // non flatMap(punti): il secondo argomento sarebbe il numero di riga, e le puntate non si vedevano mai
-      .filter(p => !h.has(p.a));
+      .filter(p => !h.has(oroK(p)));
   };
   // La faccia: il pezzo di foto giusto, scontornato con la sagoma e portato alla luce delle altre. k = altezza del ritaglio in centesimi di larghezza (cqw): il viso ne occupa un terzo, sempre nello stesso punto.
   // Da dove viene la foto: solo l'immagine del canale YouTube ufficiale dell'artista (fonti.json dice quale), o, se lì c'è solo un logo, la copertina ufficiale di un video suo dove c'è solo lui. oro.json: [immagine, lato in pixel, riquadro x,y,lato] = immagine intera (band, loghi, disegni); [] = nessuna fonte certa, resta la goccia; con gli altri numeri = volto scontornato.
@@ -5718,9 +5834,14 @@
   const dataC = s => +s.slice(8) + " " + MESI[+s.slice(5, 7) - 1].slice(0, 3) + " " + s.slice(0, 4);
   /* LE CARTE (Luca, 30 dic 2026: "sempre a forma di carta", "massimo una gocciolina al centro sopra", "non esageriamo con le forme"). Un rettangolo con gli angoli morbidi, uguale per tutte; il tipo lo dice il materiale: oro fuso, vernice rosa colata, acqua, cromo, lacca gialla. Bocciate: scudo stile FIFA, felpa, goccia. Immagini in oro/d/, fatte da jerks/oro/famiglia/carta/.
      k = tipo, a = artista, x = {i posto, g gocce, v scritta accanto al tipo, p riga sotto, co coperta, sg aspetta venerdì} */
-  /* ogni DROP di genere ha la sua carta (Luca, 30 dic 2026: "la versione per drop punk, la versione per trap drop..."). La Trap è solo un vestito: nell'album e in Gold Top vale come la Gold */
+  /* ogni DROP di genere ha la sua carta (Luca, 30 dic 2026: "la versione per drop punk, la versione per trap drop..."). kDi = la carta di casa di un artista; le altre versioni in kTutte */
   const KN = { gold: "GOLD", punk: "PUNK", lava: "LAVA", trap: "TRAP", cur: "CARTA BASE" },
-    kDi = a => ({ pk: "punk", az: "lava" })[tipo(a)] || (TRP.a.has(nomeP(a)) ? "trap" : "gold");
+    kCasa = a => ({ pk: "punk", az: "lava" })[tipo(a)] || (TRP.a.has(nomeP(a)) ? "trap" : "gold"),
+    /* se nel DROP di casa non esce mai (chi sta solo in Drop Lava), la sua carta è quella del DROP dove esce davvero */ kDi = a => {
+      const k = kCasa(a),
+        c = kTutte().get(a);
+      return !c || c[k] ? k : KK.find(k => c[k]);
+    };
   const cartaF = (a, vuota) => {
     const A = CA[a];
     if (A && A.length > 3 && EMBED) {
@@ -5830,11 +5951,11 @@
     /* la Fusione vale quanto i suoi due artisti insieme: la media, arrotondata in su */
     gocceF = (a, b) => gocceN(Math.ceil(((GOCC[a] || 1) + (GOCC[b] || 1)) / 2));
   const oroH = (c, i = 0) =>
-    cartaH(kDi(c.a), c.a, { i, g: 1, v: c.sc ? "DA UNO SCAMBIO" : c.d ? "DONO DI LUCA" : c.x ? c.x + " CI CREDONO" : "", p: esc(c.t) });
-  const sigH = (a, t) => cartaH(kDi(a), a, { sg: 1, p: t });
+    cartaH(kC(c), c.a, { i, g: 1, v: c.sc ? "DA UNO SCAMBIO" : c.x ? c.x + " CI CREDONO" : "", p: esc(c.t) });
+  const sigH = (c, t) => cartaH(kC(c), c.a, { sg: 1, p: t });
   const chiH = a => cartaH(kDi(a), a, { co: 1 });
   const btnH = (c, i) =>
-    `<button type="button" data-oro="${i}" data-oa="${esc(c.a)}" aria-label="Gold Drop: ${esc(nomeC(c.a))}">${oroH(c, i)}</button>`;
+    `<button type="button" data-oro="${i}" data-oa="${esc(oroK(c))}" aria-label="Carta ${KN[kC(c)]}: ${esc(nomeC(c.a))}">${oroH(c, i)}</button>`;
   /* una scheda alla volta (31 dic 2026): tutte insieme erano 10.000 pezzi e 1.900 immagini, troppo per un telefono. Le altre si disegnano quando le tocchi */
   let gdFatte = null;
   const gdDisegna = t => {
@@ -5854,7 +5975,7 @@
   };
   /* L'ALBUM (Luca, 31 dic 2026: "stile Pokémon TCG", "deve essere bello l'idea di collezionare", "deve avere le carte che mancano"). Qui si dice solo che carte ci sono e quali mancano; le pagine da sfogliare le fa album.js.
      Il posto di ogni artista è fisso: lo dà album.json, dove i nomi nuovi si aggiungono in fondo (aggiorna/comune.py). Se l'ordine seguisse i mi piace, le carte cambierebbero pagina ogni giorno.
-     CAPITOLI = [tasto, nome, materiale]. La Trap ha un capitolo suo, in Gold Top vale sempre come la Gold */
+     CAPITOLI = [tasto, nome, materiale]. Un artista sta in tutti i capitoli dei DROP dove esce; i posti delle versioni in più sono in fondo ad album.json ("Geolier|lava"), così nessuna carta già al suo posto si è spostata */
   const CAPITOLI = [
     ["cu", "Carte base", "cur"],
     ["oro", "Gold", "gold"],
@@ -5868,11 +5989,19 @@
     albPiu = new Set();
   const alnP = dati("album").then(
     L => {
-      ALN = new Map(L.map((n, i) => [nomeP(n), i]));
+      ALN = new Map(
+        L.map((n, i) => {
+          const [a, k] = n.split("|");
+          return [nomeP(a) + (k ? "|" + k : ""), i];
+        })
+      );
     },
     () => {}
   );
-  const albPosto = a => ALN.get(nomeP(a)) ?? 1e6,
+  const albPosto = x => {
+      const [a, k] = x.split("|");
+      return ALN.get(nomeP(a) + "|" + k) ?? ALN.get(nomeP(a)) ?? 1e6;
+    },
     albOrd = (a, b) => albPosto(a) - albPosto(b) || (a < b ? -1 : 1),
     albHa = (a, i) => !albEs || albPiu.has(a) || (i < 9 ? i !== 4 : [...a].reduce((n, c) => (n * 31 + c.charCodeAt(0)) % 997, 7) % 3 === 0);
   /* gli stessi conti servono a più capitoli di fila: si fanno una volta per giro */
@@ -5884,9 +6013,9 @@
     const L = cu ? cuVinte() : mieOro();
     return (albF[k] = {
       L,
-      M: new Map(L.map((c, i) => [c.a, i])),
-      P: new Map(cu ? cuPosti() : posti()),
-      S: new Set(cu ? [] : sigil().map(p => p.a))
+      M: new Map(L.map((c, i) => [cu ? c.a : oroK(c), i])),
+      P: new Map(cu ? cuPosti() : postiK().map(([a, v, k]) => [a + "|" + k, v])),
+      S: new Set(cu ? [] : sigil().map(oroK))
     });
   };
   /* i posti di un capitolo: {a, h carta vinta (html del tasto), s già puntata, v il pezzo da cui prenderla} */
@@ -5901,12 +6030,12 @@
       k = (CAPITOLI.find(c => c[0] === t) || [])[2],
       { L, M, P, S } = albFonti(cu);
     return [...new Set([...M.keys(), ...S, ...P.keys()])]
-      .filter(a => a && (cu || kDi(a) === k))
+      .filter(x => x && (cu || x.endsWith("|" + k)))
       .sort(albOrd)
-      .map((a, i) => {
-        const j = M.get(a),
-          ha = j !== undefined && albHa(a, i);
-        return { a, c: ha ? L[j] : null, h: ha ? (cu ? cuBtn(L[j], j) : btnH(L[j], j)) : "", s: S.has(a), v: P.get(a) };
+      .map((x, i) => {
+        const j = M.get(x),
+          ha = j !== undefined && albHa(x, i);
+        return { a: x.split("|")[0], c: ha ? L[j] : null, h: ha ? (cu ? cuBtn(L[j], j) : btnH(L[j], j)) : "", s: S.has(x), v: P.get(x) };
       });
   };
   let albP = null;
@@ -5927,20 +6056,18 @@
             capo: () => zero,
             esempio: () => albEs,
             /* Luca prova l'arrivo di una carta che nell'esempio manca */
-            vinci: (a, cu) => {
-              const c = (cu ? cuVinte() : mieOro()).find(c => c.a === a);
+            vinci: (a, k) => {
+              const c = (k === "cur" ? cuVinte() : mieOro()).find(c => c.a === a && (c.cu || kC(c) === k));
               if (c) oroApri([c], 0, true);
             },
             /* apre il DROP su quell'artista: droppare resta un gesto che si fa lì */
-            prendi: (a, cu) => {
-              const C = cu ? CZ.filter(v => nomiC(v).includes(a)).map(v => v[0]) : [];
+            prendi: (a, k) => {
+              const C = k === "cur" ? CZ.filter(v => nomiC(v).includes(a)).map(v => v[0]) : [];
               if (C.length) return czSuona(C);
-              suona(
-                DV.filter(v => inAlbum(v) && primo(v) === a && !NODROP.test(v[2]))
-                  .sort((a, b) => !!b[16] - !!a[16] || piu(a, b))
-                  .slice(0, 3)
-                  .map(v => v[0])
-              );
+              /* si apre il DROP giusto: è quello che decide la carta */
+              const T = DV.filter(v => (inAlbum(v) || v[19]) && primo(v) === a && !NODROP.test(v[2])).sort((a, b) => !!b[16] - !!a[16] || piu(a, b)),
+                Q = T.filter(v => kSale(v, a, k));
+              suona((Q.length ? Q : T).slice(0, 3).map(v => v[0]), Q.length ? { gold: "#drop", trap: "#trap", punk: "#punk", lava: "#indietano" }[k] : "");
             }
           };
           const s = document.createElement("script");
@@ -5984,7 +6111,7 @@
     const L = [...pubO, ...pubC],
       n = {};
     L.forEach(c => {
-      const k = c.cu ? "cur" : kDi(c.a);
+      const k = c.cu ? "cur" : kC(c);
       n[k] = (n[k] || 0) + 1;
     });
     const k = Object.keys(n).sort((a, b) => n[b] - n[a])[0];
@@ -6283,7 +6410,7 @@
     const a = e.target.closest(".seeall");
     if (a) gdTab(a.dataset.t || "oro");
   });
-  const oroK = c => (c.cu ? "c:" : "") + c.a;
+  const oroK = c => (c.cu ? "c:" + c.a : c.a + "|" + kC(c));
   let oroL = [],
     oroI = 0;
   const oroVia = () => {
@@ -6296,9 +6423,9 @@
     /* la carta appena aperta va a mettersi nel suo posto, nell'album */
     if (ret && oroL[oroI] && /^#(gold|diary)/.test(location.hash)) {
       const c = oroL[oroI],
-        t = c.cu ? "cu" : (CAPITOLI.find(x => x[2] === kDi(c.a)) || ["oro"])[0];
+        t = c.cu ? "cu" : (CAPITOLI.find(x => x[2] === kC(c)) || ["oro"])[0];
       o.dataset.ap = "";
-      if (albEs) albPiu.add(c.a);
+      if (albEs) albPiu.add(c.cu ? c.a : oroK(c));
       gdTab(t);
       albJs().then(A => {
         A.arriva(c, ret);
@@ -6455,7 +6582,7 @@
     oroI = i;
     const c = L[i],
       o = $("oro"),
-      tipoC = c.cu ? "cur" : kDi(c.a),
+      tipoC = c.cu ? "cur" : kC(c),
       /* Luca, 30 dic 2026: quando si vince, loro due coprono la carta col liquido del SUO colore ("sempre coerente a livello cromatico"): cinque film in oro/top/film/, uno per tipo, scelti con la stessa regola che disegna la carta. Dove il liquido cola c'è un buco e sotto si vede la carta vera. PROVA: per ora solo nell'account di Luca (zero), che può rivederlo dal tasto; per tutti resta il dorso che gira finché non dice di sì. */
       film = ap && zero && !matchMedia("(prefers-reduced-motion:reduce)").matches;
     o.className = c.cu ? "cu" : "";
@@ -6548,7 +6675,7 @@
     /* è lei la Platinum di quell'anno? */ legPl = (a, n) => (zero ? legTutte(n) : !!window.DRPUOVA && !!DRPUOVA.platinum && DRPUOVA.platinum(n) === a),
     legFoto = (d, n) => `https://yt3.googleusercontent.com/${d.yt}=s${n}-c-k-c0x00ffffff-no-rj`;
   /* cambia quando si rifanno le immagini: senza, il telefono mostra ancora quelle vecchie che ha in memoria */
-  const LEGV = 7;
+  const LEGV = 8;
   const legMini = (a, n, pl) => {
     const d = (LEG[n] || {})[a];
     if (!d) return "";
@@ -6712,7 +6839,8 @@
   const oroNuove = () => {
     if (!$("tu").classList.contains("on") || !$("oro").hidden) return;
     const v = oroVis(),
-      L = mieOro().filter(c => !v.includes(oroK(c)));
+      /* le carte viste prima delle versioni erano segnate col solo nome */
+      L = mieOro().filter(c => !v.includes(oroK(c)) && !(v.includes(c.a) && kC(c) === kDi(c.a)));
     if (L.length && !zero) oroApri(L, 0, true);
   };
   const drawOro = () => {
@@ -6729,15 +6857,14 @@
     drawAlbC();
     drawCat(false);
     ALBUM.forEach(([z, id]) => {
-      const f = a => tipo(a) === z;
-      const l = L.map((c, i) => [c, i]).filter(x => f(x[0].a)),
-        s = S.filter(p => f(p.a));
+      const l = L.map((c, i) => [c, i]).filter(x => kTipo(x[0]) === z),
+        s = S.filter(p => kTipo(p) === z);
       $(id).innerHTML =
         l
           .slice(0, 12)
           .map(x => btnH(...x))
           .join("") +
-        s.map(p => `<div>${sigH(p.a, "si apre venerdì")}</div>`).join("");
+        s.map(p => `<div>${sigH(p, "si apre venerdì")}</div>`).join("");
       /* fila vuota: niente titolo. I posti da riempire sono nell'album */
       $(id).hidden = !$(id).children.length;
       $(id).previousElementSibling.style.display = $(id).hidden ? "none" : "";
@@ -6761,10 +6888,12 @@
     });
   }, 5000);
   /* il tasto della puntata sotto a un drop: k "*" Gold Drop */ const gdBtn = (v, k, P) => {
-    const on = P.some(p => p.id === v[0]),
+    const q = P.find(p => p.id === v[0]),
+      on = !!q,
+      kk = q ? q.k : kDrop(v[0]) || kRaro(primo(v)),
       no = !on && (P.some(p => p.a === primo(v)) || P.length >= GDMAX),
-      m = on ? gdA(drSett() + k + v[0]) : 0;
-    return `<button type="button" class="gdb${on ? " on" : ""}${on && !m ? " fix" : ""}" data-gd="${v[0]}" data-gk="${k}" aria-pressed="${on}"${no || (on && !m) ? " disabled" : ""}>${on && !m ? LUC : GOC}${on ? `Ci credo${m ? `<small>${m} min</small>` : ""}` : GK[k]}</button>`;
+      m = on ? gdA(drSett() + k + q.i) : 0;
+    return `<button type="button" class="gdb${on ? " on" : ""}${on && !m ? " fix" : ""}" data-gd="${on ? q.i : v[0]}" data-gk="${k}" aria-pressed="${on}"${no || (on && !m) ? " disabled" : ""}>${on && !m ? LUC : GOC}${on ? `Ci credo${m ? `<small>${m} min</small>` : ""}` : GK[k]}<em class="k-${kk}">${KN[kk]}</em></button>`;
   };
   /* le clip droppate in DROP CURIOSITY, da rivedere: la carta base l'hanno già data */ const drawCc = () => {
     const L = drClip(dr.filter(x => x[10] === ":")).slice(0, 40);
@@ -6791,8 +6920,10 @@
       e.preventDefault();
       const id = g.dataset.gd,
         z = g.dataset.gk,
-        k = drSett() + z + id,
-        su = !dr.includes(k);
+        /* il DROP da cui l'hai droppato va in coda all'id: decide quale carta vinci */
+        su = !dr.includes(drSett() + z + id),
+        kk = su && kDrop(id),
+        k = drSett() + z + id + (kk ? "__" + kk : "");
       if (su ? punti(drSett()).length >= GDMAX : !gdA(k)) {
         drawDr();
         return;
@@ -6925,7 +7056,7 @@
       drSalva([...v.map(i => s + k + i), ...dr.filter(x => !(x[10] === k && x.startsWith(s)))], 1);
     },
     sett: drSett,
-    ids: () => punti(drSett()).map(p => p.id),
+    ids: () => punti(drSett()).map(p => p.i),
     /* le carte base di un altro utente: la riga la scrive lui nel suo profilo (zapDr.pub), quindi passano solo artisti che hanno davvero un posto */
     cuMostra: L => {
       let o = {};
@@ -6949,7 +7080,7 @@
     chiuse,
     chiudi: (s, D) => {
       GDV[s] = verdetto(D, (GDV[setPiu(s, -7)] || {}).n || {});
-      localStorage.setItem("jerks-gdv", JSON.stringify(GDV));
+      localStorage.setItem("jerks-gdv2", JSON.stringify(GDV));
       CRE.vinti = vintiDa(GDV);
       tieni();
       if ($("gdp2").classList.contains("on")) drawGold();
@@ -6960,11 +7091,18 @@
     },
     vinti: () => datiP.then(() => CRE.vinti || {}),
     dono: daDono,
+    /* chiave di una carta: "Geolier|lava" */ chiave: oroK,
+    /* la carta vinta con una puntata di una settimana chiusa (id con o senza coda), o null */
+    carta: (s, r) => {
+      const [id, k] = idK(r),
+        q = (CRE.vinti[s] || {})[id];
+      return q ? { a: q[0], k: k || kRaro(q[0]), x: q[1], t: q[2], mi: q[3], w: q[4], id, s } : null;
+    },
     /* le mie carte ricevute: se sono nuove si aprono da sole nel Diary, come quelle vinte */
     doni: L => {
-      const k = L.map(x => x.a).join();
-      if (k === DONI.map(c => c.a).join()) return;
-      DONI = L.map(daDono);
+      const D = L.map(daDono);
+      if (D.map(oroK).join() === DONI.map(oroK).join()) return;
+      DONI = D;
       tieni();
       if ($("gdp2").classList.contains("on")) drawGold();
       if ($("tu").classList.contains("on")) {
@@ -6984,7 +7122,7 @@
         .filter(c => !ritirato(c.a))
         .map(
           (c, i) =>
-            `<button type="button" data-dona="${esc(c.id)}" data-a="${esc(c.a)}"${ha.has(c.a) ? ' disabled aria-label="' + esc(c.a) + ', ce l\'ha già"' : ' aria-label="' + esc(c.a) + '"'}>${oroH({ ...c, d: 0 }, i)}</button>`
+            `<button type="button" data-dona="${esc(c.id)}__${kC(c)}" data-a="${esc(c.a)}" data-n="${esc(c.a)} ${KN[kC(c)]}"${ha.has(oroK(c)) ? ' disabled aria-label="' + esc(c.a) + " " + KN[kC(c)] + ', ce l\'ha già"' : ' aria-label="' + esc(c.a) + " " + KN[kC(c)] + '"'}>${oroH({ ...c, d: 0 }, i)}</button>`
         )
         .join("");
     },
@@ -7013,7 +7151,6 @@
         oroNuove();
       }
     },
-    scK,
     /* le carte di un registro pronte per il tavolo (scambi.js), con le gocce di oggi */
     scCarte: (r, G) =>
       Object.keys((r && r.c) || {})
@@ -7043,15 +7180,14 @@
     },
     mostra: (V, D, R) => {
       let L = [...(V || [])];
-      (D || []).forEach(x => L.some(c => c.a === x.a) || L.push(daDono(x)));
+      (D || []).map(daDono).forEach(x => L.some(c => oroK(c) === oroK(x)) || L.push(x));
       L = regola(L, R);
       pubO = L;
       $("pogw").hidden = !pubO.length;
       drawAlbP();
       ALBUM.forEach(([z, , id, w]) => {
-        const f = a => tipo(a) === z;
         const h = pubO
-          .map((c, i) => (f(c.a) ? `<button type="button" data-orp="${i}" aria-label="Gold Drop: ${esc(nomeC(c.a))}">${oroH(c, i)}</button>` : ""))
+          .map((c, i) => (kTipo(c) === z ? `<button type="button" data-orp="${i}" aria-label="Gold Drop: ${esc(nomeC(c.a))}">${oroH(c, i)}</button>` : ""))
           .join("");
         $(id).innerHTML = h;
         $(w).hidden = !h;
@@ -7059,9 +7195,10 @@
     }
   };
   window.zapOro.tutte = () => posti().map(([a, v]) => daV(v, ""));
-  window.zapOro.di = i => {
-    const v = byId(i);
-    return v ? daV(v, "") : null;
+  window.zapOro.di = r => {
+    const [i, k] = idK(r),
+      v = byId(i);
+    return v ? { ...daV(v, ""), k: k || kRaro(primo(v)) } : null;
   };
   /* Gold Top (Luca, 29 dic 2026: "gold top perfetto", la vecchia classifica coi tondini "fa schifo"): il primo in grande con le sue carte vere, gli altri in elenco. L = [{n: nickname, c: carte, mio}] */
   window.zapOro.top = L => {
@@ -7120,7 +7257,7 @@
         .slice(0, CTN);
     }
     const m = (CAPITOLI.find(c => c[0] === ctQ) || [])[2];
-    if (m) return P.filter(p => kDi(p[0]) === m).slice(0, CTN);
+    if (m) return postiK().filter(p => p[2] === m).slice(0, CTN);
     const primoG = new Map();
     DV.forEach(v => {
       const a = primo(v),
@@ -7157,7 +7294,7 @@
   const ctDice = () => {
     const x = ctL[ctI];
     if (!x) return;
-    $("cadp").dataset.k = x.leg ? "leg" : x.b ? "fus" : ctQ === "cu" ? "cur" : kDi(x.a);
+    $("cadp").dataset.k = x.leg ? "leg" : x.b ? "fus" : ctQ === "cu" ? "cur" : x.k;
     if (x.leg) {
       const st = legStato();
       $("cadd").innerHTML = `<b>${esc(x.a)}</b><span>${x.c ? "Ce l'hai" : st === "fuori" ? "Sta dentro a un segreto di DRP" : "Leggendaria 2027"}</span>${x.c || st === "fuori" ? `<button type="button" class="btn" data-ctv="${ctI}">${x.c ? "Guardala" : "Vai a cercarla"}</button>` : ""}`;
@@ -7190,7 +7327,10 @@
     } else {
       const T = ctPosti();
       if (!T.length) return;
-      ctL = T.map(([a, v]) => ({ a, v, c: M.has(a) ? L[M.get(a)] : null, s: S.has(a) }));
+      ctL = T.map(([a, v, k = kDi(a)]) => {
+        const x = ctQ === "cu" ? a : a + "|" + k;
+        return { a, v, k, c: M.has(x) ? L[M.get(x)] : null, s: S.has(x) };
+      });
     }
     /* la prima sta in mezzo e le altre si aprono a ventaglio ai due lati: seconda a destra, terza a sinistra... */
     ctL = ctL.reduce((o, x, i) => (i % 2 ? [...o, x] : [x, ...o]), []);
@@ -7207,7 +7347,7 @@
       $("cadl").innerHTML = { poi: "<b>In arrivo</b>", conto: `<b>Escono a mezzanotte</b><time role="timer">${legManca()}</time>`, fuori: "<b>Sono uscite</b><small>Sette carte, sette segreti. Solo nel 2027.</small>" }[ctSt];
     const x = $("cadr").scrollLeft;
     $("cadr").innerHTML = ctL
-      .map((x, i) => `<button type="button" data-ct="${i}" aria-label="${esc(x.b ? x.a + " e " + x.b : x.a)}: ${x.c ? "ce l'hai" : "ti manca"}">${x.leg ? DRPLEGG.mini(x.a, 2027, false).replace(/sizes="[^"]*"/g, 'sizes="(min-width:431px) 250px, 58vw"') : x.b ? fusH(x.a, x.b, x.f.t) : ctQ === "cu" ? cuH(x.c || { a: x.a, id: x.v[0] }, 0) : oroH(x.c || daV(x.v, ""), 0)}</button>`)
+      .map((x, i) => `<button type="button" data-ct="${i}" aria-label="${esc(x.b ? x.a + " e " + x.b : x.a)}: ${x.c ? "ce l'hai" : "ti manca"}">${x.leg ? DRPLEGG.mini(x.a, 2027, false).replace(/sizes="[^"]*"/g, 'sizes="(min-width:431px) 250px, 58vw"') : x.b ? fusH(x.a, x.b, x.f.t) : ctQ === "cu" ? cuH(x.c || { a: x.a, id: x.v[0] }, 0) : oroH(x.c || { ...daV(x.v, ""), k: x.k }, 0)}</button>`)
       .join("");
     const p = $("cadr").children[Math.floor((ctL.length - 1) / 2)];
     $("cadr").scrollLeft = daCapo ? p.offsetLeft + p.offsetWidth / 2 - $("cadr").clientWidth / 2 : x;
@@ -7233,7 +7373,7 @@
       return;
     }
     if (x.c) return oroApri([x.c], 0);
-    const t = ctQ === "cu" ? "cu" : (CAPITOLI.find(c => c[2] === kDi(x.a)) || ["oro"])[0];
+    const t = ctQ === "cu" ? "cu" : (CAPITOLI.find(c => c[2] === x.k) || ["oro"])[0];
     albJs().then(A => A.manca(t, x.a), () => {});
   };
   $("cadp").addEventListener("click", e => {
@@ -7590,7 +7730,8 @@
       [".avb, .me > .av", "verde", 1],
       ["#kra > .krd.tik", "verde", 1],
       [".krg .krd.tik, .rl, #dral .c > .th, #favs .c > .th", "cromo"],
-      [".dni, #drl .c > .th, #pdrl .c > .th, .album .fi", "verde"],
+      [".dni, #drl .c > .th, #pdrl .c > .th", "verde"],
+      [".album .fi", "verde", 1],
       ["#drc .c > .th", "giallo"]
     ],
     lqMetti = () => {
@@ -7947,7 +8088,7 @@
         return "1";
       }
     };
-    if (L("jerks-us") || L("jerks-inv") || new Set([...fav, ...dr.map(x => x.slice(11))]).size < 3) return;
+    if (L("jerks-us") || L("jerks-inv") || new Set([...fav, ...dr.filter(x => x[10] === ":").map(x => x.slice(11))]).size < 3) return;
     const prova = () => {
       if (window.zapOspite === false) return;
       const a = document.activeElement,

@@ -711,8 +711,9 @@
   margin-block: -8px -14px;
   overflow-y: hidden;
 }
+/* sotto ai cerchi la vernice cola: il nome sta più giù delle gocce */
 .dv .album:not(.cat) .fig b {
-  margin-top: 14px;
+  margin-top: 30px;
 }
 .dv .slot {
   background: var(--acciaio);

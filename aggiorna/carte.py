@@ -17,19 +17,19 @@ try {
   const { D, doni } = await (await fetch("/lavoro")).json(), o = {};
   const G = await window.zapOro.voti();
   for (const [s, r] of D) window.zapOro.chiudi(s, r);
-  const W = await window.zapOro.vinti();
-  for (const [s] of D) for (const [u, I] of Object.entries(G[s].u)) for (const i of I) if (W[s][i]) {
-    const c = window.zapOro.dono({ a: W[s][i][0], i });
-    ((o[s] ||= {})[u] ||= {})[window.zapOro.scK(c)] ??= i.slice(0, 11);
+  await window.zapOro.vinti();
+  for (const [s] of D) for (const [u, I] of Object.entries(G[s].u)) for (const i of I) {
+    const c = window.zapOro.carta(s, i);
+    if (c) ((o[s] ||= {})[u] ||= {})[window.zapOro.chiave(c)] ??= c.id;
   }
-  await fetch("/esito", { method: "POST", body: JSON.stringify({ o, d: doni.map(x => window.zapOro.scK(window.zapOro.dono(x))) }) });
+  await fetch("/esito", { method: "POST", body: JSON.stringify({ o, d: doni.map(x => window.zapOro.chiave(window.zapOro.dono(x))) }) });
 } catch (e) { await fetch("/esito", { method: "POST", body: JSON.stringify({ e: String(e) }) }) }
 </script>"""
 
 
 def app(D, doni):
     """D = [(settimana, puntate)] in ordine, doni = [{a, i}] -> ({settimana: {utente: {carta: video}}}, [carta di ogni dono]), col codice dell'app: solo lei
-    sa chi vince e di che materiale è una carta ("artista|materiale", scK in app.js). None se Chrome non risponde."""
+    sa chi vince e di che materiale è una carta ("artista|materiale", oroK in app.js). None se Chrome non risponde."""
     esito, fatto = {}, threading.Event()
     pagina = open(os.path.join(REPO, "index.html"), encoding="utf-8").read()
     taglio = pagina.index('<script type="module" src="account.js')

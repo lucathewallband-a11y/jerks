@@ -6607,29 +6607,47 @@ nav.tab a[href="#diary"] {
 }
 /* DA 1 A 7 GOCCE (Luca, 31 dic 2026: "deve essere abbastanza visivamente che ti deve colpire", "guarda quante gocce c'ha sta carta"). Vere gocce lucide del colore della carta; più ne hai, più sono grandi e accese. Una striscia sola per tipo, sette righe: sulla pagina resta un pezzo solo */
 .dc {
-  --gi: url(oro/d/gocce-gold.webp?1);
+  --gi: url(oro/d/gocce-gold.webp?2);
+  --gn: url(oro/d/num-gold.webp?1);
 }
 .k-punk {
-  --gi: url(oro/d/gocce-punk.webp?1);
+  --gi: url(oro/d/gocce-punk.webp?2);
+  --gn: url(oro/d/num-punk.webp?1);
 }
 .k-lava {
-  --gi: url(oro/d/gocce-lava.webp?1);
+  --gi: url(oro/d/gocce-lava.webp?2);
+  --gn: url(oro/d/num-lava.webp?1);
 }
 .k-trap {
-  --gi: url(oro/d/gocce-trap.webp?1);
+  --gi: url(oro/d/gocce-trap.webp?2);
+  --gn: url(oro/d/num-trap.webp?1);
 }
 .k-cur {
-  --gi: url(oro/d/gocce-cur.webp?1);
+  --gi: url(oro/d/gocce-cur.webp?2);
+  --gn: url(oro/d/num-cur.webp?1);
 }
 .k-fus {
-  --gi: url(oro/d/gocce-fus.webp?1);
+  --gi: url(oro/d/gocce-fus.webp?2);
+  --gn: url(oro/d/num-fus.webp?1);
 }
 .dc .gcc7 {
   left: 7.5cqw;
   width: 85cqw;
   top: 107.5cqw;
   height: 24.65cqw;
+}
+/* sotto le gocce, davanti il numero (Luca, 31 dic 2026: "metti un numero fatto bene, centrale, col numero di gocce, quello ti fa capire quanto è potente la carta") */
+.dc .gcc7::before,
+.dc .gcc7::after {
+  content: "";
+  position: absolute;
+  inset: 0;
   background: var(--gi) 0 calc((var(--g) - 1) / 6 * 100%) / 100% 700% no-repeat;
+}
+.dc .gcc7::after {
+  left: 35%;
+  right: 35%;
+  background-image: var(--gn);
 }
 .dc:has(.gcc7) .n {
   top: 94.4cqw;
@@ -6659,9 +6677,18 @@ nav.tab a[href="#diary"] {
   font-size: 4.1cqw;
   -webkit-line-clamp: 1;
 }
-/* quando apri la carta le gocce si contano da sole, una dopo l'altra */
-.ofc .gcc7 {
+/* quando apri la carta le gocce si contano da sole, una dopo l'altra, e alla fine batte il numero */
+.ofc .gcc7::before {
   animation: gcc calc(var(--g) * 0.11s + 0.2s) 0.35s steps(var(--g)) backwards;
+}
+.ofc .gcc7::after {
+  animation: gcn 0.5s calc(var(--g) * 0.11s + 0.45s) cubic-bezier(0.2, 1.5, 0.4, 1) backwards;
+}
+@keyframes gcn {
+  from {
+    opacity: 0;
+    transform: scale(2.4);
+  }
 }
 @keyframes gcc {
   from {
@@ -7083,6 +7110,7 @@ nav.tab a[href="#diary"] {
   fill: currentColor;
 }
 .gdb.on {
+  gap: 5px;
   background: linear-gradient(177deg, #fff0b5, #f0bb44 55%, #d4952a);
   border-color: #f3c04a;
   color: #221500;
@@ -7092,6 +7120,28 @@ nav.tab a[href="#diary"] {
   font-weight: 700;
   opacity: 0.72;
   font-variant-numeric: tabular-nums;
+}
+/* quale carta puoi vincere: lo decide il DROP da cui l'hai droppato */
+.gdb {
+  white-space: nowrap;
+}
+.gdb em {
+  padding: 2px 8px 1px;
+  border-radius: 99px;
+  background: #f3c04a;
+  color: #17120a;
+  font-size: 11px;
+  font-style: normal;
+  font-weight: 850;
+}
+.gdb em.k-lava {
+  background: #35b6f7;
+}
+.gdb em.k-punk {
+  background: #ff6cad;
+}
+.gdb em.k-trap {
+  background: linear-gradient(120deg, #fff, #aeb4c0 60%, #dfe3ea);
 }
 .gdb:disabled {
   opacity: 0.38;

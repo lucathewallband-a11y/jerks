@@ -373,17 +373,17 @@
         ? `Su ${esc(p.a)} hai già puntato. Se siete almeno ${n} a crederci, la carta viene qui.`
         : cu
           ? `Droppa ${p.v && p.v[10] !== "Curiosity" ? "un suo pezzo" : "una sua clip in DROP CURIOSITY"}: la carta è subito tua.`
-          : `Droppa un suo pezzo, poi nel Diary tocca Gold Drop. Se venerdì siete almeno ${n} a crederci, è tua.`
+          : `Droppa un suo pezzo ${{ trap: "in TRAP DROP", punk: "in DROP PUNK", lava: "in DROP LAVA" }[K[2]] || "nel DROP"}, poi nel Diary tocca Gold Drop. Se venerdì siete almeno ${n} a crederci, è tua.`
     }</p>${p.v && !p.s ? '<button type="button" class="btn vai">Vai a prenderla</button>' : ""}<button type="button" class="btn k achi">Chiudi</button>${D.capo() && D.esempio() ? '<button type="button" class="apro">Prova: fai finta di vincerla</button>' : ""}</div></div>`;
     X.hidden = false;
     X.querySelector(".btn").focus({ preventScroll: true });
     X.onclick = e => {
       if (e.target.closest(".vai")) {
         chiudi();
-        D.prendi(p.a, cu);
+        D.prendi(p.a, K[2]);
       } else if (e.target.closest(".apro")) {
         chiudi();
-        D.vinci(p.a, cu);
+        D.vinci(p.a, K[2]);
       } else if (e.target.closest(".achi") || !e.target.closest(".afo")) chiudi();
     };
   };
