@@ -94,34 +94,65 @@ void main(){
   c.rgb=fine(c.rgb)*step(.001,c.a);
   o=vec4(min(c.rgb,vec3(c.a)),c.a);
 }`;
-  /* contorno: un cordone di vernice attorno alle immagini (Luca: "dargli un minimo di contorno in linea con le animazioni"). Z: larghezza, altezza, angolo, spessore. In mezzo è vuoto, l'immagine non la tocca */
+  /* contorno: una cornice di vernice colata attorno alle immagini (Luca: "in linea con le animazioni", poi "un po' più bello, tutte le parti").
+     Z: larghezza, altezza, angolo, spessore. G: tinta del metallo (bianca = cromo, oro per Gold Top) e quanta strada fa una goccia che si stacca. In mezzo è vuoto, l'immagine non la tocca.
+     Si raccoglie negli angoli e sotto, scende da sopra in due fili corti; ogni goccia ha il collo sottile e la pancia piena */
   const CONT =
     B0.BASE +
-    `uniform vec2 M;uniform vec4 Z,J[6];uniform vec2 S;
+    `uniform vec2 M;uniform vec4 Z,G,J[8];uniform vec2 S;
+float goc(vec2 p,vec2 a,float l,float r,float k){ // colatura: radice larga, collo, pancia
+  float t=smoothstep(r*.4,r*2.6,l),h=clamp((p.y-a.y)/max(l,.01),0.,1.);
+  float d=length(p-a-vec2(0,l*h))-r*mix(1.25,mix(1.,.5,t),smoothstep(0.,.55,h));
+  vec2 u=p-a-vec2(0,l);u.y*=u.y<0.?.72:1.04;
+  return sm(d,length(u)-r*mix(.8,1.02,t),r*.9);
+}
+float giu(float x){float k=max(Z.z-min(x,Z.x-x),0.);return Z.y-Z.z+sqrt(max(Z.z*Z.z-k*k,0.));} // il bordo di sotto, curvo negli angoli e nei cerchi
 float corpo(vec2 p){
   vec2 c=Z.xy*.5,u=p-c;float E=Z.w;
-  float w=(no(p*.026+vec2(T*.35,-T*.22))-.35)*E*.95+S.x*E*.25*sin(p.x*.03+T*2.);
-  float d=max(rq(u,c+1.2,Z.z+1.2),-rq(u+vec2(0,E*.12),c-E-w,max(Z.z-E*.35,2.)));
-  if(p.y>Z.y-E*3.)for(int i=0;i<6;i++){vec4 j=J[i];if(j.z<.1)continue;
-    d=sm(d,cap(p,vec2(j.x,Z.y-E*.6),E*.6+j.y,j.z*1.15,j.z*(.72+.36*smoothstep(2.,10.,j.y))),E*1.5);
-    if(j.w>0.)d=sm(d,length((p-vec2(j.x,Z.y+j.y+j.w))*vec2(1.,.82))-j.z*.72*smoothstep(12.,4.,j.w),4.);}
+  float h,ro=step(min(c.x,c.y)-1.,Z.z);
+  if(ro>.5)h=length(u)-c.x+E+(no(p*.05+vec2(T*.3,-T*.2))-.4)*E*.6+E*.55*smoothstep(.2,1.,u.y/c.y); // tondo: buco tondo, più pieno sotto
+  else{
+    float w=(no(p*.021+vec2(T*.22,-T*.16))-.42)*E*.75+S.x*E*.25*sin(p.x*.03+T*2.);
+    vec2 g=smoothstep(c-E*6.,c-E,abs(u));w+=g.x*g.y*E*.7+E*.32*smoothstep(c.y-E*3.,c.y,u.y); // angoli e fondo più pieni
+    h=rq(u,c-E-w,max(Z.z-E*.2,3.));}
+  float d=max(rq(u,c+1.4,Z.z+1.4),-h);
+  float k=E*mix(1.9,1.15,ro);
+  if(p.y>Z.y-E*4.-Z.z*.6)for(int i=0;i<6;i++){vec4 j=J[i];if(j.z<.1||abs(p.x-j.x)>j.z*1.3+k)continue;float B=giu(j.x);
+    d=sm(d,goc(p,vec2(j.x,B-E*.12),E*.1+j.y,j.z,k),k);
+    if(j.w>0.){vec2 v=p-vec2(j.x,B+j.y+j.w);v.y*=v.y<0.?.62:1.;d=sm(d,length(v)-j.z*.82*smoothstep(G.w,G.w*.45,j.w),4.);}}
+  if(p.y<E*8.)for(int i=6;i<8;i++){vec4 j=J[i];if(j.z<.1||abs(p.x-j.x)>j.z*1.3+k)continue;d=sm(d,goc(p,vec2(j.x,E*.75),E*.4+j.y,j.z,k),k);}
   return d;
 }
 float alto(vec2 p,float d){
-  float f=clamp((.8-d)/(Z.w*.72),0.,1.);
-  return Z.w*1.05*sqrt(max(f*(2.-f),0.))+no(p*.03+vec2(T*.25,-T*.3))*Z.w*.9+no(p*.011+vec2(-T*.14,T*.2+S.x*.4))*Z.w*1.3;
+  float f=clamp((.8-d)/(Z.w*.8),0.,1.);
+  return Z.w*1.12*sqrt(max(f*(2.-f),0.))+no(p*.017+vec2(T*.16,-T*.2+S.x*.4))*Z.w*1.25;
 }
 void main(){
   vec2 p=vec2(gl_FragCoord.x,H-gl_FragCoord.y)/q-M;
   vec2 v=min(p,Z.xy-p);
-  if(min(v.x,v.y)>Z.w*2.6+Z.z*.3){o=vec4(0);return;}
+  if(min(v.x,v.y)>Z.w*2.1+Z.z*.3&&(p.y>Z.w*5.5||min(abs(p.x-J[6].x),abs(p.x-J[7].x))>Z.w*2.5)){o=vec4(0);return;}
   float d=corpo(p),px=.75/q;
-  if(d>9.){o=vec4(0);return;}
-  vec4 c=vec4(0,0,0,.5*exp(-max(d,0.)*.42)*smoothstep(9.,5.,d)*(p.y>Z.y?.6:1.));
+  if(d>12.){o=vec4(0);return;}
+  // ombra morbida sull'immagine, più carica in alto: la cornice sta sopra
+  vec4 c=vec4(0,0,0,.6*exp(-max(d,0.)*(p.y<Z.y*.5?.27:.42))*smoothstep(12.,6.,d)*(p.y>Z.y?.55:1.)*smoothstep(-M.x,0.,min(p.x,Z.x-p.x)));
   if(d<px){
-    vec2 e=vec2(.9,0);float a0=alto(p,d);
-    vec3 n=normalize(vec3(-(alto(p+e,corpo(p+e))-a0),-(alto(p+e.yx,corpo(p+e.yx))-a0),.9*1.25));
-    c=mix(c,vec4(vernice(n,1.,1.),1),smoothstep(px,-px,d));
+    vec2 e=vec2(.8,0);float a0=alto(p,d);
+    vec3 n=normalize(vec3(-(alto(p+e,corpo(p+e))-a0),-(alto(p+e.yx,corpo(p+e.yx))-a0),.8*1.2));
+    vec3 l=vernice(n,1.,1.);
+    vec3 t=mix(C,G.rgb,X);
+    // vernice caramellata: sotto al lucido c'è metallo del suo colore, col suo orizzonte
+    vec3 rr=reflect(vec3(0,0,-1),n);float y=-rr.y+.12*rr.x;
+    float me=mix(.34,1.12,smoothstep(-.42,.06,y));me=mix(me,.62,smoothstep(.10,.52,y));me=mix(me,1.25,smoothstep(.62,.95,y));me=mix(me,.2,smoothstep(-.45,-.7,y)*.7);me=mix(me,.75,smoothstep(-.78,-.95,y));
+    l=mix(l,(C*.92+C*C*.22+.03)*me+studio(rr)*.75*smoothstep(.2,.5,n.z),.68*(1.-X));
+    l*=mix(vec3(1),G.rgb,X);
+    l=mix(l,l*l*.8+t*.10,.45*smoothstep(-.1,.75,n.y)*(1.-X)); // sotto si scurisce e resta carica
+    l+=t*.55*pow(clamp(n.y*.86+.12,0.,1.),5.);                     // luce di rimbalzo dal basso
+    // filo di luce continuo in alto, e un riflesso lungo che fa il giro
+    vec3 f=normalize(vec3(-.34+.16*sin(T*.4),-.62,.7));
+    float s=smoothstep(.93,.995,dot(n,f));
+    float g=fract((p.x*.8+p.y)/620.-T*.085);g=exp(-pow((g-.5)*9.,2.));
+    l+=mix(vec3(1),t+.35,.18)*(s*.62+g*.5*smoothstep(.72,.98,dot(n,f)));
+    c=mix(c,vec4(l,1),smoothstep(px,-px,d));
   }
   c.rgb=fine(c.rgb)*step(.001,c.a);
   o=vec4(min(c.rgb,vec3(c.a)),c.a);
@@ -166,7 +197,7 @@ void main(){
     gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
     [pF, uF] = programma(FONDO, ["T", "H", "q", "C", "R", "S", "U"]);
     [pC, uC] = programma(CARTA, ["T", "H", "q", "C", "X", "M", "Z", "G", "K", "J", "S", "N", "NN"]);
-    [pB, uB] = programma(CONT, ["T", "H", "q", "C", "X", "M", "Z", "J", "S"]);
+    [pB, uB] = programma(CONT, ["T", "H", "q", "C", "X", "M", "Z", "G", "J", "S"]);
     nulla = tramaF(new Float32Array([50]), 1, 1);
     return true;
   };
@@ -373,8 +404,8 @@ void main(){
   /* il contorno sta in una tela sua, sopra al bordo dell'immagine; `giu` = quanto può colare sotto */
   const misuraC = (b, r) => {
     const st = getComputedStyle(b.p),
-      E = r.width > 300 ? 5.5 : r.width > 200 ? 4.2 : 3.4,
-      giu = b.grande ? 30 : 11,
+      E = b.e0 || (r.width > 300 ? 7 : r.width > 200 ? 5.6 : 4.5),
+      giu = b.volo ? b.volo + 8 : b.grande ? 36 : 17,
       m = (b.m = [3, 3, giu]);
     b.s = 1;
     b.w = b.p.offsetWidth;
@@ -386,16 +417,24 @@ void main(){
     b.tela.height = Math.round((b.h + m[1] + m[2]) * b.q);
     let x = b.p.offsetLeft,
       y = b.p.offsetTop;
-    if (b.perno) {
+    if (b.dentro) {
+      x = -b.p.clientLeft;
+      y = -b.p.clientTop;
+    } else if (b.perno) {
       const o = b.perno.getBoundingClientRect();
       x = r.left - o.left;
       y = r.top - o.top;
     }
     Object.assign(b.tela.style, { left: x - m[0] + "px", top: y - m[1] + "px", width: b.w + m[0] * 2 + "px", height: b.h + m[1] + m[2] + "px" });
     const R = caso(b.i * 71 + 3),
-      n = b.w > 300 ? 6 : 4,
-      z = b.grande ? 1 : 0.42;
-    b.j = Array.from({ length: n }, (_, i) => ({ x: b.w * ((i + 0.5 + (R() - 0.5) * 0.7) / n), y: 0, l: [15, 5, 10, 3, 18, 7][(i * 5 + b.i) % 6] * z, r: (b.grande ? [4.6, 3.2, 4, 2.8, 5, 3.4] : [2.6, 2, 2.4, 1.8, 2.8, 2])[(i + b.i) % 6], p: 7 + R() * 7, f: R() * 9, cade: b.grande && (i + b.i) % 3 === 0 }));
+      n = b.w > 260 ? 6 : 5,
+      z = b.grande ? 1 : 0.5;
+    /* lontane dagli angoli, mai alla stessa distanza */
+    b.j = Array.from({ length: n }, (_, i) => ({ x: Math.max(b.ang * 0.8, Math.min(b.w - b.ang * 0.8, b.w * ((i + 0.5 + (R() - 0.5) * 0.8) / n))), y: 0, l: [17, 5, 11, 3, 21, 8][(i * 5 + b.i) % 6] * z, r: (b.grande ? [4.8, 3.4, 4.2, 3, 5.2, 3.6] : [3.2, 2.5, 2.9, 2.2, 3.4, 2.6])[(i + b.i) % 6], p: 7 + R() * 7, f: R() * 9, cade: b.grande && (i + b.i) % 3 === 0 }));
+    /* foto tonde ("Chi droppa di più"): tre fili, e da tutti cadono gocce, a turno */
+    if (b.tondo) b.j = [0.27, 0.49, 0.71].map((f, i) => ({ x: b.w * (f + (R() - 0.5) * 0.06), y: 0, l: [9, 16, 6][(i + b.i) % 3], r: [2.5, 3.1, 2.3][(i + b.i) % 3], p: 3 + R() * 2.2, f: R() * 9, cade: true }));
+    while (b.j.length < 6) b.j.push({ x: 0, l: 0, r: 0, p: 9, f: 0 });
+    for (const k of b.tondo ? [] : [0.36, 0.66]) b.j.push({ x: b.w * (k + (R() - 0.5) * 0.16), l: E * (0.5 + R() * 1.3), r: E * 0.42, p: 11 + R() * 7, f: R() * 9 });
     return true;
   };
   const misura = b => {
@@ -439,16 +478,17 @@ void main(){
     gl.uniform1f(u.X, b.cromo ? 1 : 0);
     gl.uniform2f(u.M, b.m[0], b.m[1]);
     b.tipo === 4 ? gl.uniform4f(u.Z, b.w, b.h, b.ang, b.e) : gl.uniform4f(u.Z, b.w, b.h, 20, b.tipo);
-    const J = new Float32Array(b.tipo === 4 ? 24 : 16);
+    const J = new Float32Array(b.tipo === 4 ? 32 : 16);
     (b.j || []).forEach((j, i) => {
       const c = ((t + j.f) % j.p) / j.p,
         su = c < 0.75 ? 0.3 + 0.7 * (c / 0.75) ** 1.6 : 0.3 + 0.7 * Math.exp(-(c - 0.75) * 13),
-        ca = (c - 0.75) / 0.09;
-      J.set([j.x, j.l * su, j.r, b.tipo && b.tipo < 4 ? j.y : j.cade && ca > 0 && ca < 1 ? 1 + 11 * ca * ca : 0], i * 4);
+        ca = (c - 0.75) / (b.volo ? 0.13 : 0.09);
+      J.set([j.x, j.l * su, j.r, b.tipo && b.tipo < 4 ? j.y : j.cade && ca > 0 && ca < 1 ? 1 + ((b.volo || 16) - 1) * ca * ca : 0], i * 4);
     });
     gl.uniform4fv(u.J, J);
     gl.uniform2f(u.S, scossa.y, scossa.y * 0.4);
     if (b.tipo === 4) {
+      gl.uniform4f(u.G, ...(b.oro ? [1.12, 0.8, 0.34] : [1, 1, 1]), b.volo || 16);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
       return copia(b.x, W, A);
     }
@@ -481,7 +521,7 @@ void main(){
         lenti = 0;
         nitido *= 0.8;
         rifai();
-      }
+      } else if (lenti > 45 && dt > 90 && ora > 15e3) return quieto();
     } else if (lenti) lenti--;
     prima = ora;
     const vel = Math.max(-60, Math.min(60, scrollY - sy));
@@ -492,9 +532,25 @@ void main(){
     fondo(t);
     L.forEach(b => b.si && b.pronto && (b.tipo < 4 || (b.i + pg) % 2) && disegna(b, t)); // i contorni a turno, sono tanti
   };
+  /* nitidezza già al minimo e ancora meno di undici fotogrammi al secondo: su quel telefono la vernice resta, ma ferma, così l'app scorre */
+  let stanco = false;
+  const quieto = () => {
+    stanco = true;
+    cancelAnimationFrame(gira);
+    gira = 0;
+    let f = 0;
+    addEventListener("scroll", () => (clearTimeout(f), (f = setTimeout(avanti, 200))), { passive: true });
+    avanti();
+  };
   const avanti = () => {
     if (!gl) return;
-    if (fermo.matches) {
+    if (stanco) {
+      /* le carte si disegnano da sole quando arrivano in vista; il fondo quando ti fermi */
+      if (zitto()) return;
+      pg = 0;
+      col = scelto().slice();
+      fondo(3);
+    } else if (fermo.matches) {
       pg = 0;
       col = scelto().slice();
       fondo(3);
@@ -555,29 +611,61 @@ void main(){
       ["#feat,#merch,#sette,#u25,#sug,#pro", V],
       ["#cup", [1, 0.72, 0.05]]
     ],
+    NOMI = { verde: V, rosa: ROSA, blu: [0.1, 0.62, 0.97], giallo: [1, 0.72, 0.05], oro: CROMO, cromo: CROMO },
     tinta = e => {
       for (const [q, c] of TINTE) if (e.closest(q)) return c;
       return CROMO;
     };
   const contorni = () => {
     D.querySelectorAll("main :is(.mc,.t1,.c):not(.fin) > :is(.im,.th), main .t1:not(.fin) > .b > .im, .mvp :is(.mc,.t1,.c):not(.fin) > :is(.im,.th), .mvp .t1:not(.fin) > .b > .im").forEach(a => {
-      if (L.has(a)) return;
+      if (L.has(a) || a.dataset.lq) return;
       const c = tinta(a),
         g = !!a.closest(".nvt");
       nuovo(a, a, 4, "", t => (a.parentElement.classList.add("lqp"), a.after(t)), c, { cromo: c === CROMO, grande: g, c });
     });
-    D.querySelectorAll("#ctk,.ad2 .dma,#sgk,#pro .prk,main .mvhero.bill").forEach(a => {
+    /* Curiosity: gialla come la sua parte (non nelle risposte dell'assistente) */
+    D.querySelectorAll(".cuc:not(.fin) > .cui").forEach(a => {
+      if (!L.has(a) && !a.closest("#dpl")) nuovo(a, a, 4, "", t => (a.parentElement.classList.add("lqp"), a.after(t)), NOMI.giallo, { c: NOMI.giallo });
+    });
+    /* chi lo vuole altrove: data-lq="verde|rosa|blu|giallo|oro|cromo" sull'elemento, data-lqg="1" per le gocce lunghe (30 px liberi sotto) */
+    D.querySelectorAll("[data-lq]").forEach(a => {
       if (L.has(a)) return;
-      const c = tinta(a),
+      const n = a.dataset.lq,
+        c = NOMI[n] || V;
+      nuovo(a, a, 4, "", t => (a.parentElement.classList.add("lqp"), a.after(t)), c, { c, cromo: c === CROMO, oro: n === "oro", grande: !!a.dataset.lqg });
+    });
+    /* chi droppa di più: il primo d'oro, gli altri verdi; le gocce cadono dietro al nome */
+    D.querySelectorAll("#zrail .zav").forEach((a, i) => {
+      if (!L.has(a)) nuovo(a, a, 4, "", t => (a.parentElement.classList.add("lqp"), a.after(t)), i ? V : CROMO, { c: i ? V : CROMO, cromo: !i, oro: !i, tondo: 1, volo: 58, e0: 5 });
+    });
+    /* più droppati e registi: il colore della carta */
+    D.querySelectorAll(".adr > .ai").forEach(a => {
+      const c = hex(getComputedStyle(a.parentElement).getPropertyValue("--c")) || V;
+      if (!L.has(a)) nuovo(a, a, 4, "", t => (a.parentElement.classList.add("lqp"), a.after(t)), c, { c });
+    });
+    D.querySelectorAll(".rf").forEach(a => {
+      const c = hex(getComputedStyle(a).getPropertyValue("--fc")) || V;
+      if (!L.has(a)) nuovo(a, a, 4, "", t => (a.classList.add("lqr"), a.append(t)), c, { c, dentro: 1, e0: 7 });
+    });
+    D.querySelectorAll("#ctk,.ad2 .dma,#sgk,#pro .prk,main .mvhero.bill,.gt1,#vos .vov,#vobox .vov").forEach(a => {
+      if (L.has(a) && !a.matches(".vov")) return;
+      if (a.matches(".vov") && a.nextElementSibling && a.nextElementSibling.matches(".lqo")) return;
+      const oro = a.matches(".gt1"),
+        c = oro ? CROMO : a.matches(".vov") ? V : tinta(a),
         perno = D.createElement("div");
       perno.className = "lqo";
-      nuovo(a, a, 4, "", t => (perno.append(t), a.after(perno)), c, { cromo: c === CROMO, grande: !a.matches(".dma"), perno, c }); // sotto al banner c'è una scritta
+      const piu = { cromo: c === CROMO, grande: !a.matches(".dma"), perno, c, oro }; // sotto al banner c'è una scritta
+      if (a.matches(".vov")) {
+        /* il pannello è già vernice (chiave: lui); il contorno guarda il suo perno */
+        nuovo(perno, a, 4, "", t => (perno.append(t), a.after(perno)), c, piu);
+      } else nuovo(a, a, 4, "", t => (perno.append(t), a.after(perno)), c, piu);
     });
     /* shop: dove manca la foto il riquadro è una vasca del suo colore */
     D.querySelectorAll("main .shop .im > b, .mvp .shop .im > b").forEach(a => {
       const m = a.parentElement;
       if (m.querySelector("img,.lq")) return;
       const tela = D.createElement("canvas"); // guarda la tela, non la scritta in fondo: sennò si accende tardi
+      tela.style.cssText = "inset:0;width:100%;height:100%"; // grande zero non si accorgerebbe di essere in vista
       nuovo(tela, m, 2, "--", t => m.prepend(t), hex(m.style.background) || hex(getComputedStyle(m).backgroundColor), { tela, vasca: 1 });
     });
     D.querySelectorAll(".t1 > .n").forEach((a, i) => {
@@ -628,7 +716,7 @@ void main(){
     L.forEach(b => {
       b.tela.remove();
       if (b.perno) b.perno.remove();
-      [b.a, b.p].forEach(x => x.classList.remove("lqs", "lqn", "lq3", "lqv"));
+      [b.a, b.p].forEach(x => x.classList.remove("lqs", "lqn", "lq3", "lqv", "lqr"));
     });
     D.querySelectorAll(".lqp").forEach(x => x.classList.remove("lqp"));
     L.clear();
@@ -652,5 +740,5 @@ void main(){
     cerca();
     avanti();
   });
-  window.DRPQ = { L: () => L, nitido: v => (v && ((nitido = v), rifai()), nitido) };
+  window.DRPQ = { quieto, L: () => L, nitido: v => (v && ((nitido = v), rifai()), nitido) };
 })();
