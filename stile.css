@@ -9620,13 +9620,6 @@ button.prp::after {
   animation: none;
   transform: scale(0.88);
 }
-.cur .seeall {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  min-height: 44px;
-  padding: 0 14px;
-}
 @media (min-width: 600px) {
   .dropcu {
     min-height: 190px;
