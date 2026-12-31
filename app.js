@@ -8962,6 +8962,11 @@
   const uoApri = () => (uoAperto() ? (uoRiga(), uova().then(S => S.pagina(), () => {})) : location.replace("#home")),
     uoScena = (k, da) => uoAperto() && uova().then(S => S.scena(k, da), () => {}),
     /* c'è ancora da trovare, e adesso si può */ uoDa = k => uoAperto() && !uoHa(k);
+  /* misuratore di velocità per un telefono vero: si apre solo dal link con #misura */ if (location.hash === "#misura") {
+    const s = document.createElement("script");
+    s.src = con("misura.js");
+    document.body.append(s);
+  }
   window.DRPUOVA = {
     ID: UOID,
     ha: uoHa,

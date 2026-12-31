@@ -505,8 +505,16 @@ void main(){
   /* ---------- giro ---------- */
   let gira = 0,
     prima = 0,
-    lenti = 0;
-  const zitto = () => !gl || D.hidden || D.body.classList.contains("zapping") || D.querySelector("#modal.on,#modal.open,dialog#modal[open]") || D.querySelector(".tonda,#in,#leg");
+    lenti = 0,
+    scorre = 0,
+    turno = 0;
+  const QUANTE = 2,
+    prova = {}; // la usa il misuratore (misura.js): {sempre: 1} = si muove anche mentre scorri, {ferma: 1} = mai
+  addEventListener("scroll", () => (scorre = performance.now() + 160), { passive: true, capture: true });
+  const modale = D.getElementById("modal"),
+    onde = D.getElementsByClassName("tonda");
+  /* a ogni giro: solo ricerche immediate, mai scorrere tutta la pagina */
+  const zitto = () => !gl || D.hidden || D.body.classList.contains("zapping") || (modale && (modale.classList.contains("on") || modale.classList.contains("open"))) || onde.length || D.getElementById("in") || D.getElementById("leg");
   /* cambiare misura svuota la tela: si ridisegna subito, sennò lampeggia */
   const rifai = () => L.forEach(b => b.pronto && (b.pronto = misura(b)) && b.si && disegna(b, performance.now() / 1e3));
   const giro = ora => {
@@ -515,7 +523,9 @@ void main(){
     gira = requestAnimationFrame(giro);
     const dt = ora - prima;
     if (dt < 30) return;
-    if (zitto()) return (prima = ora);
+    if (zitto() || prova.ferma) return (prima = ora);
+    /* mentre scorri la vernice sta ferma: il telefono pensa solo a scorrere. Quando ti fermi riprende, con lo sciabordio */
+    if (scorre > ora && !prova.sempre) return (prima = ora);
     if (dt < 400 && dt > 58) {
       if (++lenti > 14 && nitido > 0.5) {
         lenti = 0;
@@ -524,13 +534,22 @@ void main(){
       } else if (lenti > 45 && dt > 90 && ora > 15e3) return quieto();
     } else if (lenti) lenti--;
     prima = ora;
-    const vel = Math.max(-60, Math.min(60, scrollY - sy));
+    const vel = Math.max(-40, Math.min(40, scrollY - sy));
     sy = scrollY;
     scossa.v = (scossa.v + vel * 0.006 - scossa.y * 0.2) * 0.86;
     scossa.y = Math.max(-1, Math.min(1, scossa.y + scossa.v));
     const t = ora / 1e3;
     fondo(t);
-    L.forEach(b => b.si && b.pronto && (b.tipo < 4 || (b.i + pg) % 2) && disegna(b, t)); // i contorni a turno, sono tanti
+    /* al massimo QUANTE tele per giro, a turno: su iPhone ogni copia dalla scheda grafica costa */
+    const vive = [];
+    L.forEach(b => b.si && b.pronto && vive.push(b));
+    for (let k = QUANTE, n = vive.length; k && n--; ) {
+      const b = vive[turno++ % vive.length],
+        r = b.p.getBoundingClientRect();
+      if (r.bottom < 0 || r.top > innerHeight || r.right < 0 || r.left > innerWidth) continue; // pronta, ma non ancora in vista
+      disegna(b, t);
+      k--;
+    }
   };
   /* nitidezza già al minimo e ancora meno di undici fotogrammi al secondo: su quel telefono la vernice resta, ma ferma, così l'app scorre */
   let stanco = false;
@@ -557,39 +576,78 @@ void main(){
       L.forEach(b => b.si && b.pronto && disegna(b, 3));
     } else if (!gira) gira = requestAnimationFrame(giro);
   };
+  /* fuori schermo lascia la memoria: le copertine sono centinaia */
+  const lascia = b => {
+    b.si = false;
+    if (b.tipo !== 4 || !b.pronto) return;
+    b.pronto = false;
+    b.tela.width = b.tela.height = 0;
+  };
+  /* le prime pennellate una alla volta, un pezzo per fotogramma: arrivandoci tutte insieme lo scorrimento si inceppava */
+  const attesa = [];
+  let filaG = 0;
+  const prime = () => {
+    filaG = 0;
+    let b;
+    while ((b = attesa.shift()) && (!b.si || b.pronto || !gl || !b.a.isConnected));
+    if (!b) return;
+    if ((b.pronto = misura(b))) {
+      disegna(b, performance.now() / 1e3);
+      b.p.classList.add("lqs");
+      b.a.classList.add("lqs");
+      if (b.vasca) b.p.classList.add("lqv");
+      if (b.n) b.a.classList.add("lqn");
+      if (b.tipo === 3 && !b.num) b.a.classList.add("lq3");
+    }
+    if (attesa.length) filaG = requestAnimationFrame(prime);
+    else avanti();
+  };
   const occhio = new IntersectionObserver(
     E => {
+      const nuovi = [];
       E.forEach(e => {
         const b = L.get(e.target);
         if (!b || !gl) return;
         b.si = e.isIntersecting;
-        if (!b.si && b.tipo === 4 && b.pronto) {
-          // fuori schermo lascia la memoria: le copertine sono centinaia
-          b.pronto = false;
-          b.tela.width = b.tela.height = 0;
-        }
-        if (b.si && !b.pronto && (b.pronto = misura(b))) {
-          disegna(b, performance.now() / 1e3);
-          b.p.classList.add("lqs");
-          b.a.classList.add("lqs");
-          if (b.vasca) b.p.classList.add("lqv");
-          if (b.n) b.a.classList.add("lqn");
-          if (b.tipo === 3 && !b.num) b.a.classList.add("lq3");
-        }
+        if (!b.si) lascia(b);
+        if (b.si && !b.pronto && !b.mai) nuovi.push(b);
       });
+      /* prima si legge, poi si scrive, poi si misura: mai alternati, sennò ogni pezzo fa rifare i conti a tutta la pagina */
+      nuovi.forEach(b => b.nasce && b.serve && (b.mai = !b.serve()));
+      const veri = nuovi.filter(b => !b.mai);
+      veri.forEach(b => typeof b.c === "function" && (b.c = b.c()));
+      veri.forEach(b => b.nasce && b.nasce());
+      attesa.push(...veri);
+      if (!filaG) filaG = requestAnimationFrame(prime);
       avanti();
     },
-    { rootMargin: "60px 60px" }
+    { rootMargin: "320px 80px" }
   );
+  /* La tela nasce quando il pezzo si avvicina, non prima: le copertine sono centinaia, e crearle e misurarle tutte insieme bloccava il telefono per secondi. `c` può essere una funzione: anche il colore si legge allora */
+  /* sezioni lontane e pagine chiuse non si sorvegliano: seguirne centinaia mentre si scorre costa a ogni fotogramma */
+  const spenta = a => !!a.closest(".lont, .mvp:not(.on)"),
+    guarda = dove =>
+      L.forEach((b, a) => {
+        if (!dove.contains(a)) return;
+        if (!spenta(a)) return occhio.observe(a);
+        occhio.unobserve(a);
+        lascia(b);
+      });
+  addEventListener("drp-lont", e => guarda(e.detail[0]));
   const nuovo = (a, p, tipo, v, dove, fisso, piu) => {
-    const tela = (piu && piu.tela) || D.createElement("canvas"),
-      b = { a, p, tipo, var: v, fisso, tela, x: tela.getContext("2d"), i: conta++, toc: -9, tx: 0, ty: 0, ...piu };
-    tela.width = tela.height = 0; // di suo una tela è 300x150: prima di essere misurata allargherebbe la pagina
-    tela.className = "lq";
-    tela.setAttribute("aria-hidden", "true");
-    dove(tela);
+    const b = { a, p, tipo, var: v, fisso, tela: null, x: null, i: conta++, toc: -9, tx: 0, ty: 0, ...piu };
+    b.nasce = () => {
+      b.nasce = null;
+      const tela = (b.tela = b.tela || D.createElement("canvas"));
+      b.x = tela.getContext("2d");
+      tela.width = tela.height = 0; // di suo una tela è 300x150: prima di essere misurata allargherebbe la pagina
+      tela.className = "lq";
+      tela.setAttribute("aria-hidden", "true");
+      dove(tela);
+    };
+    if (piu && (piu.vasca || piu.gia)) b.nasce(); // qui si guarda la tela o il suo perno: devono esserci
     L.set(a, b);
-    occhio.observe(a);
+    if (!spenta(a)) occhio.observe(a);
     a.addEventListener(
       "pointerdown",
       e => {
@@ -640,11 +698,11 @@ void main(){
     });
     /* più droppati e registi: il colore della carta */
     D.querySelectorAll(".adr > .ai").forEach(a => {
-      const c = hex(getComputedStyle(a.parentElement).getPropertyValue("--c")) || V;
+      const c = () => hex(getComputedStyle(a.parentElement).getPropertyValue("--c")) || V;
       if (!L.has(a)) nuovo(a, a, 4, "", t => (a.parentElement.classList.add("lqp"), a.after(t)), c, { c });
     });
     D.querySelectorAll(".rf").forEach(a => {
-      const c = hex(getComputedStyle(a).getPropertyValue("--fc")) || V;
+      const c = () => hex(getComputedStyle(a).getPropertyValue("--fc")) || V;
       if (!L.has(a)) nuovo(a, a, 4, "", t => (a.classList.add("lqr"), a.append(t)), c, { c, dentro: 1, e0: 7 });
     });
     D.querySelectorAll("#ctk,.ad2 .dma,#sgk,#pro .prk,main .mvhero.bill,.gt1,#vos .vov,#vobox .vov").forEach(a => {
@@ -657,7 +715,7 @@ void main(){
       const piu = { cromo: c === CROMO, grande: !a.matches(".dma"), perno, c, oro }; // sotto al banner c'è una scritta
       if (a.matches(".vov")) {
         /* il pannello è già vernice (chiave: lui); il contorno guarda il suo perno */
-        nuovo(perno, a, 4, "", t => (perno.append(t), a.after(perno)), c, piu);
+        nuovo(perno, a, 4, "", t => (perno.append(t), a.after(perno)), c, { ...piu, gia: 1 });
       } else nuovo(a, a, 4, "", t => (perno.append(t), a.after(perno)), c, piu);
     });
     /* shop: dove manca la foto il riquadro è una vasca del suo colore */
@@ -666,18 +724,18 @@ void main(){
       if (m.querySelector("img,.lq")) return;
       const tela = D.createElement("canvas"); // guarda la tela, non la scritta in fondo: sennò si accende tardi
       tela.style.cssText = "inset:0;width:100%;height:100%"; // grande zero non si accorgerebbe di essere in vista
-      nuovo(tela, m, 2, "--", t => m.prepend(t), hex(m.style.background) || hex(getComputedStyle(m).backgroundColor), { tela, vasca: 1 });
+      nuovo(tela, m, 2, "--", t => m.prepend(t), hex(m.style.background) || hex(m.style.backgroundColor) || ACC, { tela, vasca: 1 });
     });
     D.querySelectorAll(".t1 > .n").forEach((a, i) => {
-      if (L.has(a) || parseFloat(getComputedStyle(a).fontSize) < 80) return; // piccoli (pagina Top 50) si impastano: restano di cromo
+      if (L.has(a)) return;
       const uno = a.textContent.trim() === "1";
-      nuovo(a, a, 3, "", t => (a.parentElement.classList.add("lqp"), a.after(t)), uno ? V : CROMO, { num: a, cromo: !uno });
+      nuovo(a, a, 3, "", t => (a.parentElement.classList.add("lqp"), a.after(t)), uno ? V : CROMO, { num: a, cromo: !uno, serve: () => parseFloat(getComputedStyle(a).fontSize) >= 80 }); // piccoli (pagina Top 50) si impastano: restano di cromo
     });
   };
   const cerca = () => {
     if (!gl) return;
     L.forEach((b, a) => {
-      if (a.isConnected && b.tela.isConnected) return;
+      if (a.isConnected && (!b.tela || b.tela.isConnected)) return;
       occhio.unobserve(a);
       if (b.n) gl.deleteTexture(b.n);
       L.delete(a);
@@ -695,7 +753,11 @@ void main(){
   let att = 0;
   const poi = () => (clearTimeout(att), (att = setTimeout(cerca, 120)));
   new MutationObserver(M => M.some(m => [...m.addedNodes].some(n => n.nodeType === 1 && !n.classList.contains("lq") && !n.classList.contains("lqo"))) && poi()).observe(D.body, { childList: true, subtree: true });
-  const pagine = new MutationObserver(() => (casa(), avanti()));
+  const pagine = new MutationObserver(M => {
+    new Set(M.map(m => m.target)).forEach(guarda);
+    casa();
+    avanti();
+  });
   D.querySelectorAll(".mvp").forEach(p => pagine.observe(p, { attributes: true, attributeFilter: ["class"] }));
   let largo = innerWidth;
   addEventListener("resize", () => {
@@ -714,7 +776,7 @@ void main(){
     fl.remove();
     occhio.disconnect();
     L.forEach(b => {
-      b.tela.remove();
+      if (b.tela) b.tela.remove();
       if (b.perno) b.perno.remove();
       [b.a, b.p].forEach(x => x.classList.remove("lqs", "lqn", "lq3", "lqv", "lqr"));
     });
@@ -739,6 +801,16 @@ void main(){
     casa();
     cerca();
     avanti();
+    /* la prima volta che si usa una vernice la scheda grafica la prepara, e si ferma tutto per un attimo: meglio subito, che a metà di uno scorrimento */
+    setTimeout(() => {
+      for (const p of [pC, pB]) {
+        if (!gl) return;
+        spazio(2, 2);
+        gl.useProgram(p);
+        gl.drawArrays(gl.TRIANGLES, 0, 3);
+        D.createElement("canvas").getContext("2d").drawImage(sup, 0, 0, 1, 1, 0, 0, 1, 1);
+      }
+    }, 300);
   });
-  window.DRPQ = { quieto, L: () => L, nitido: v => (v && ((nitido = v), rifai()), nitido) };
+  window.DRPQ = { prova, quieto, L: () => L, nitido: v => (v && ((nitido = v), rifai()), nitido) };
 })();
