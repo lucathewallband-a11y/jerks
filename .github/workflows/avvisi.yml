@@ -6,6 +6,7 @@ on:
     - cron: "7 12 * * *"    # in Italia 13:07, d'estate 14:07: le uscite della notte
     - cron: "37 17 * * *"   # in Italia 18:37, d'estate 19:37: i videoclip del pomeriggio
     - cron: "2-57/5 7-20 * * *"   # richieste di seguirsi: ogni 5 minuti è il minimo, ma GitHub ne salta molti
+    - cron: "11,26,41,56 1-3 * * 5"   # venerdì notte: chiude la settimana di Gold Drop e Curiosity (aggiorna/chiuse.py)
   workflow_dispatch:
     inputs:
       prova:
@@ -41,5 +42,8 @@ jobs:
       - run: python3 -m venv /tmp/py && /tmp/py/bin/pip install -q --only-binary=cryptography,cffi cryptography==50.0.1
       - run: /tmp/py/bin/python -B aggiorna/avvisi.py ${{ inputs.nomi && '--nomi' || inputs.prova && '--prova' || (inputs.segui || github.event.schedule == '2-57/5 7-20 * * *') && '--segui' || '' }}
       - name: Schizzo, dati degli account eliminati da 7 giorni
-        if: ${{ !cancelled() && github.event_name == 'schedule' && github.event.schedule != '2-57/5 7-20 * * *' }}
+        if: ${{ !cancelled() && github.event_name == 'schedule' && github.event.schedule != '2-57/5 7-20 * * *' && github.event.schedule != '11,26,41,56 1-3 * * 5' }}
         run: /tmp/py/bin/python -B aggiorna/schizzo.py
+      - name: Settimane chiuse di Gold Drop e Curiosity
+        if: ${{ !cancelled() && github.event_name == 'schedule' }}
+        run: /tmp/py/bin/python -B aggiorna/chiuse.py

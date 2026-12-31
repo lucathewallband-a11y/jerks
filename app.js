@@ -6560,7 +6560,8 @@
     ["cu", "Curiosity"]
   ];
   /* Le Leggendarie escono coi segreti (DRPUOVA, stessa mezzanotte e stesso orologio): se i segreti non sono pubblicati qui non si promette nessuna ora. Mai dire dove sono */
-  const LEGG = +new Date(2027, 0, 1),
+  const LEGG = Date.UTC(2026, 11, 31, 23), // mezzanotte in Italia
+   
     legOra = () => uoOra(),
     legStato = () => (!window.DRPUOVA ? "poi" : legOra() < LEGG ? "conto" : "fuori"),
     legManca = () => {
@@ -6632,6 +6633,7 @@
   };
   const drawCat = (daCapo = true) => {
     if (!ctVicino || !CA || !DV.length) return;
+    $("cadp").classList.remove("via"); // si misura: devono esserci
     /* le clip Curiosity arrivano dopo */
     if (ctQ === "cu" && !CZ.length) return void czP.then(() => ctQ === "cu" && drawCat());
     const leg = ctQ === "leg",
@@ -6714,6 +6716,8 @@
         drawCat();
         /* fuori dallo schermo sta tutto fermo */
         new IntersectionObserver(E => $("cadp").classList.toggle("vivo", E[E.length - 1].isIntersecting)).observe($("cadp"));
+        /* lontana, le carte non si disegnano proprio: sette carte in 3D pesavano su tutto lo scorrimento della Home */
+        new IntersectionObserver(E => $("cadp").classList.toggle("via", !E[E.length - 1].isIntersecting), { rootMargin: "400px 0px" }).observe($("cadp"));
       },
       { rootMargin: "500px 0px" }
     );
@@ -8690,8 +8694,9 @@
      "jerks-uo" = {s: {segreto: quando}, l: {anno: [segreti trovati]}}. Nell'account viaggia dentro "memoria", alla voce "uo" di p. Vale chi è stato trovato quest'anno: il 1° gennaio si richiudono da soli, l resta: sono le carte vinte. ---------- */
   const UOID = ["cade", "buio", "theo", "scontro", "calma", "salta", "fiamme"],
     uoOra = () => Date.now() + scarto,
-    /* la prima edizione è il 2027 */ uoAnno = t => Math.max(2027, new Date(t || uoOra()).getFullYear()),
-    /* Luca, 31 dic 2026: le Leggendarie "si possono sbloccare per un anno", poi "finito il 2027 non si possono più sbloccare". Prima del 1° gennaio 2027 è tutto chiuso e nascosto, tranne che per lui, che li prova. A fine anno uoAnno passa al 2028 e in quei gusci le carte del 2027 non ci sono più */ uoAperto = () => zero || new Date(uoOra()).getFullYear() >= 2027,
+    /* l'anno in Italia, per tutti nello stesso istante anche col telefono su un altro fuso (a Capodanno qui è sempre un'ora avanti a Greenwich) */ annoIt = t => new Date(t + 36e5).getUTCFullYear(),
+    /* la prima edizione è il 2027 */ uoAnno = t => Math.max(2027, annoIt(t || uoOra())),
+    /* Luca, 31 dic 2026: le Leggendarie "si possono sbloccare per un anno", poi "finito il 2027 non si possono più sbloccare". Prima del 1° gennaio 2027 è tutto chiuso e nascosto, tranne che per lui, che li prova. A fine anno uoAnno passa al 2028 e in quei gusci le carte del 2027 non ci sono più */ uoAperto = () => zero || annoIt(uoOra()) >= 2027,
     /* quale carta c'è in ogni guscio, anno per anno. Le sette del 2027 le ha scelte Luca. Un anno senza riga = segreti senza carte */ UOCARTE = {
       2027: { cade: "Olly", buio: "18K", theo: "Macello", scontro: "Juli", calma: "ANNA", salta: "22simba", fiamme: "Ultimo" }
     };
@@ -8773,7 +8778,7 @@
   addEventListener("hashchange", uoRiga);
   document.addEventListener("visibilitychange", uoRiga);
   /* app aperta a mezzanotte di Capodanno */ {
-    const m = new Date(new Date(uoOra()).getFullYear() + 1, 0, 1) - uoOra();
+    const m = Date.UTC(annoIt(uoOra()) + 1, 0, 1) - 36e5 - uoOra();
     if (m < 864e5) setTimeout(() => uoMetti(UO), m + 1500);
   }
   /* I nostri quattro stanno sparsi nell'app, ognuno dove c'entra col suo artista (Luca, 31 dic 2026: "magari devi risolvere qualche testo, qualcosa di musica italiana, però più di quello"). Già trovati non si mettono più in mezzo: si rifanno dalla pagina */
