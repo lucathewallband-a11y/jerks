@@ -3,7 +3,8 @@
   margin: calc(var(--testa) * -1) calc((100vw - var(--barra) - 100%) / -2) 26px;
 }
 .ngy {
-  --h: clamp(430px, 116vw, 560px);
+  --h: clamp(486px, 116vw + 56px, 690px);
+  --tasti: calc(72px + min(20vw - 6px, 124px)); /* appena sopra alla scritta */
   position: relative;
   height: var(--h);
   overflow: hidden;
@@ -46,7 +47,7 @@
 .ngs {
   position: absolute;
   left: 50%;
-  bottom: 40px;
+  bottom: calc(var(--tasti) - 46px);
   width: clamp(400px, 100%, 580px);
   aspect-ratio: 1440/1180;
   translate: -50% 0;
@@ -73,48 +74,93 @@
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
 }
-.ngs i {
-  inset: auto;
-  width: 34px;
-  height: 34px;
-  margin: -17px;
+/* i tre tasti: stessa scatola della scena, sopra alla sfumatura della scritta */
+.ngp {
+  position: absolute;
+  z-index: 2;
+  left: 0;
+  right: 0;
+  bottom: var(--tasti);
+  display: grid;
+  grid-template-columns: 1fr 1fr 1.16fr;
+  gap: 8px;
+  max-width: 580px;
+  margin: 0 auto;
+  padding: 0 16px;
   pointer-events: none;
-  transition: transform 0.25s ease-out;
 }
-.ngs svg {
-  display: block;
-  width: 100%;
-  height: 100%;
-  fill: #21e27c;
+.dropar {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  height: 46px;
+  min-width: 0;
+  padding: 0 10px 0 4px;
+  border: 0;
+  border-radius: 23px;
+  color: #07090a;
+  background: linear-gradient(#5df0a2, #21e27c 45%, #14a558);
+  cursor: pointer;
+  pointer-events: auto;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform 0.18s ease-out;
 }
-.ngs path + path {
-  fill: #06120c;
+.dropar.vivo {
+  background: none;
 }
-/* chi si tocca viene avanti, gli altri due si spengono. I tre tasti e le tre gocce sono nello stesso ordine delle tele */
-.ngs:has(button:active) canvas,
-.ngs:has(button:focus-visible) canvas {
+.dropar:active {
+  transform: scale(0.94);
+}
+.dropar .orb {
+  flex: none;
+  width: 24px;
+  height: 32px;
+  background: url(tasti/drop.webp?v=1) center / contain no-repeat;
+}
+.dropar b {
+  font-size: clamp(16px, 4.5vw, 20px);
+  font-weight: 900;
+  font-stretch: 88%;
+  letter-spacing: -0.02em;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.28);
+}
+/* chi si tocca viene avanti, gli altri due si spengono. Le zone sono nello stesso ordine delle tele, i tasti lo dicono con data-z */
+.ngy:has([data-a]:active) canvas,
+.ngy:has([data-a]:focus-visible) canvas {
   filter: brightness(0.42);
 }
-.ngs:has(button:nth-of-type(1):is(:active, :focus-visible)) canvas:nth-of-type(1),
-.ngs:has(button:nth-of-type(2):is(:active, :focus-visible)) canvas:nth-of-type(2),
-.ngs:has(button:nth-of-type(3):is(:active, :focus-visible)) canvas:nth-of-type(3) {
+.ngy:has(.ngs button:nth-of-type(1):active) canvas:nth-of-type(1),
+.ngy:has([data-z="0"]:active) canvas:nth-of-type(1),
+.ngy:has(.ngs button:nth-of-type(1):focus-visible) canvas:nth-of-type(1),
+.ngy:has([data-z="0"]:focus-visible) canvas:nth-of-type(1),
+.ngy:has(.ngs button:nth-of-type(2):active) canvas:nth-of-type(2),
+.ngy:has([data-z="1"]:active) canvas:nth-of-type(2),
+.ngy:has(.ngs button:nth-of-type(2):focus-visible) canvas:nth-of-type(2),
+.ngy:has([data-z="1"]:focus-visible) canvas:nth-of-type(2),
+.ngy:has(.ngs button:nth-of-type(3):active) canvas:nth-of-type(3),
+.ngy:has([data-z="2"]:active) canvas:nth-of-type(3),
+.ngy:has(.ngs button:nth-of-type(3):focus-visible) canvas:nth-of-type(3),
+.ngy:has([data-z="2"]:focus-visible) canvas:nth-of-type(3) {
   filter: none;
   transform: scale(1.04);
 }
 @media (hover: hover) {
-  .ngs:has(button:hover) canvas {
+  .ngy:has([data-a]:hover) canvas {
     filter: brightness(0.42);
   }
-  .ngs:has(button:nth-of-type(1):hover) canvas:nth-of-type(1),
-  .ngs:has(button:nth-of-type(2):hover) canvas:nth-of-type(2),
-  .ngs:has(button:nth-of-type(3):hover) canvas:nth-of-type(3) {
+  .ngy:has(.ngs button:nth-of-type(1):hover) canvas:nth-of-type(1),
+  .ngy:has([data-z="0"]:hover) canvas:nth-of-type(1),
+  .ngy:has(.ngs button:nth-of-type(2):hover) canvas:nth-of-type(2),
+  .ngy:has([data-z="1"]:hover) canvas:nth-of-type(2),
+  .ngy:has(.ngs button:nth-of-type(3):hover) canvas:nth-of-type(3),
+  .ngy:has([data-z="2"]:hover) canvas:nth-of-type(3) {
     filter: none;
     transform: scale(1.04);
   }
-  .ngs:has(button:nth-of-type(1):hover) i:nth-of-type(1),
-  .ngs:has(button:nth-of-type(2):hover) i:nth-of-type(2),
-  .ngs:has(button:nth-of-type(3):hover) i:nth-of-type(3) {
-    transform: scale(1.35);
+  .dropar:hover {
+    transform: scale(1.06);
   }
 }
 .ngt {
@@ -185,14 +231,18 @@
 }
 @media (max-height: 500px) {
   .ngy {
-    --h: 470px;
+    --h: 520px;
   }
   .ngs {
     width: 420px;
-    bottom: 124px;
+    bottom: 174px;
   }
   .ngt {
     padding-bottom: 76px;
+  }
+  .ngp {
+    bottom: 176px;
+    max-width: 440px;
   }
   .ngt b {
     width: 400px;
@@ -209,6 +259,30 @@
     width: auto;
     height: calc(100% - 40px);
     translate: none;
+  }
+  .ngp {
+    /* la scatola della scena: alta quanto lei, larga in proporzione */
+    --w: calc((var(--h) - 40px) * 1440 / 1180);
+    left: auto;
+    right: 3%;
+    bottom: 11%;
+    width: var(--w);
+    max-width: none;
+    margin: 0;
+    padding: 0 5% 0 7%;
+    gap: 18px;
+  }
+  .dropar {
+    height: 58px;
+    border-radius: 29px;
+    gap: 8px;
+  }
+  .dropar .orb {
+    width: 31px;
+    height: 41px;
+  }
+  .dropar b {
+    font-size: 25px;
   }
   .ngt {
     inset: auto auto 0 0;
