@@ -92,7 +92,7 @@ if (!FB) {
     pend = 0,
     ft = 0,
     bt = 0,
-    sz = null /* Schizzo: l'ultima volta che ha fermato chi è entrato */,
+    sz = null /* Skizzo: l'ultima volta che ha fermato chi è entrato */,
     szO = false,
     pick = null;
   const push = a => {
@@ -813,7 +813,7 @@ if (!FB) {
     togli: id => arV(deleteDoc(doc(db, "commenti", id))),
     segnala: id => arV(addDoc(collection(db, "reports"), { u: "k:" + id, by: me.uid, t: serverTimestamp() })).then(segnalata),
     schizzo: t => schizzo([t]),
-    /* solo per l'account di DRP: chi ha fermato Schizzo, [{id, n 1 = fermo 24 ore, 2 = eliminato, x cosa ha scritto, t}], e come rimetterlo dentro */ fermati: async () => {
+    /* solo per l'account di DRP: chi ha fermato Skizzo, [{id, n 1 = fermo 24 ore, 2 = eliminato, x cosa ha scritto, t}], e come rimetterlo dentro */ fermati: async () => {
       try {
         return (await getDocs(query(collection(db, "schizzo"), orderBy("t", "desc"), limit(50)))).docs
           .map(d => ({ id: d.id, ...d.data() }))
@@ -824,6 +824,8 @@ if (!FB) {
       }
     },
     riammetti: id => arV(deleteDoc(szR(id))),
+    /* solo per l'account di DRP: i testi fermati dall'AI negli ultimi 30 giorni, [{id, u, x, m motivo, t}] */ fermiAI: async () => ((await avChiedi("fermi")) || {}).L || [],
+    viaAI: id => avDi("fermi", { via: id }),
     /* solo per l'account di DRP: i commenti segnalati, [{id, n quante volte, R le segnalazioni, d il commento}] */ segnalati: async () => {
       try {
         const m = new Map();
@@ -2264,14 +2266,14 @@ if (!FB) {
     geT = setTimeout(geDraw, 350);
   });
   if (location.hash.startsWith("#u-")) uLink();
-  // Schizzo, il guardiano (Luca, 30 dic 2026): chi scrive una frase vietata (pulito.js, livello 2) non la vede partire e per 24 ore non può scrivere.
+  // Skizzo, il guardiano (Luca, 30 dic 2026): chi scrive una frase vietata (pulito.js, livello 2) non la vede partire e per 24 ore non può scrivere.
   // Se ci ricasca entro 48 ore dalla prima volta l'account viene eliminato. "schizzo/{utente}" = {n 1 o 2, t quando, x cosa ha scritto}: lo legge lui e chi fa DRP,
   // e le regole Firestore non lasciano scrivere chi è fermo. Il resto dei dati lo toglie aggiorna/schizzo.py dopo 7 giorni: fino ad allora Luca può rimediare a uno sbaglio.
   // Se le regole non ci sono ancora il testo si ferma lo stesso, ma nessun autoban.
   const SZORE = 864e5;
   const szQuando = t =>
       new Date(t).toLocaleString("it-IT", { weekday: "long", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" }),
-    szFrase = () => "Schizzo ti ha fermato. Torni a scrivere " + szQuando(szFino(sz)) + ".";
+    szFrase = () => "Skizzo ti ha fermato. Torni a scrivere " + szQuando(szFino(sz)) + ".";
   function szR(u) {
     return doc(db, "schizzo", u);
   }
@@ -2290,10 +2292,10 @@ if (!FB) {
     abusi: "Questa roba non passa da nessuna parte.",
     offese: "Umiliare una persona su DRP non passa."
   };
-  /* k: 0 = solo una frase, 1 = fermo per 24 ore, 2 = account eliminato. perche = il motivo (pulito.js). Per 1 e 2 arriva Schizzo infuriato (schizzo.js); si aspetta al massimo un secondo, sennò resta il foglio semplice */ async function szFoglio(k, t, perche) {
+  /* k: 0 = solo una frase, 1 = fermo per 24 ore, 2 = account eliminato. perche = il motivo (pulito.js). Per 1 e 2 arriva Skizzo infuriato (schizzo.js); si aspetta al massimo un secondo, sennò resta il foglio semplice */ async function szFoglio(k, t, perche) {
     if (k) await Promise.race([window.zapFuria && window.zapFuria(), new Promise(r => setTimeout(r, 1000))]);
     const f = szFino(sz) || cmOra() + SZORE;
-    $("szt").textContent = ["Così no", "Schizzo ti ha fermato", "Account eliminato"][k];
+    $("szt").textContent = ["Così no", "Skizzo ti ha fermato", "Account eliminato"][k];
     $("szp").textContent = [
       t,
       `${SZPER[perche] || "Questa frase su DRP non passa."} Per 24 ore guardi e basta: torni a scrivere ${szQuando(f)}. Se ci ricaschi entro ${szQuando(f + SZORE)}, il tuo account viene eliminato.`,
@@ -2314,6 +2316,18 @@ if (!FB) {
         () => {}
       );
   }
+  /* Quello che la lista lascia passare lo legge un'AI (POST /schizzo in subito/subito.js). Ferma, ma non banna mai. Si aspetta al massimo 2 secondi e mezzo: se tace o non c'è, il testo parte */ const szVisti =
+    new Map();
+  const szAI = async x => {
+    x = x.trim().slice(0, 1500);
+    if (!avW || !me || (x.match(/\p{L}/gu) || []).length < 4) return "";
+    if (!szVisti.has(x)) {
+      const r = await Promise.race([avChiedi("schizzo", { x }), new Promise(r => setTimeout(r, 2500))]);
+      if (!r) return "";
+      szVisti.set(x, r.no);
+    }
+    return szVisti.get(x) ? "Skizzo dice che così offendi qualcuno. Dillo in un altro modo." : "";
+  };
   /* testi = quello che sta per partire. Torna "" se va bene, sennò la frase da mostrare */ async function schizzo(testi, nome) {
     const fermo = szFermo();
     if (!me || fermo) return fermo;
@@ -2322,7 +2336,7 @@ if (!FB) {
       g = window.PULITO.guarda(x0, nome),
       perche = window.PULITO.perche(x0, nome),
       no = window.PULITO.no(x0, nome);
-    if (!g) return "";
+    if (!g) return nome ? "" : szAI(x.join("\n"));
     if (g < 2 || szO) return no;
     if (window.zapFuria) window.zapFuria();
     /* chi fa DRP lo può provare senza conseguenze */ if (me.uid === FOND) {
@@ -2491,8 +2505,8 @@ if (!FB) {
     );
   };
   // Servizio immediato (subito/subito.js): "nuova" = ho appena chiesto o accettato, avvisa l'altro; "risposta" = ho risposto a un commento; "io" = rileggi i miei avvisi. Se non risponde ci pensa GitHub più tardi.
-  const avDi = async (via, c) => {
-    if (!avW || !me) return false;
+  const avChiedi = async (via, c) => {
+    if (!avW || !me) return null;
     try {
       const r = await fetch(avW + "/" + via, {
         method: "POST",
@@ -2500,11 +2514,12 @@ if (!FB) {
         headers: { Authorization: "Bearer " + (await me.getIdToken()), "Content-Type": "application/json" },
         body: JSON.stringify(c || {})
       });
-      return r.ok;
+      return r.ok ? await r.json() : null;
     } catch (_) {
-      return false;
+      return null;
     }
   };
+  const avDi = async (via, c) => !!(await avChiedi(via, c));
   const avIo = async () => {
     if (!avW || !me) return;
     const s = [
@@ -2740,7 +2755,7 @@ if (!FB) {
         const ps = await getDoc(doc(db, "profiles", u.uid));
         if (ps.exists()) {
           prof = ps.data();
-          /* scritti prima di Schizzo */ if (prof.m && window.PULITO.guarda(prof.m)) {
+          /* scritti prima di Skizzo */ if (prof.m && window.PULITO.guarda(prof.m)) {
             prof.m = "";
             saveSoon();
           }

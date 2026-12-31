@@ -69,7 +69,7 @@ Sono il nostro back-end: lavori a orario su GitHub Actions, gratis, senza chiavi
 
 GitHub può ritardare o saltare un giro: il successivo recupera. Se un giro fallisce diventa rosso nella scheda Actions.
 
-`subito/` è un piccolo servizio su Cloudflare Workers che manda subito gli avvisi dei drop degli amici, delle richieste di seguirsi e delle risposte ai commenti. Di notte, dall'1 alle 9, li tiene in fila e li manda dopo; la fila la svuota un timer ogni 5 minuti. Non ha chiavi per Firestore: usa il gettone di chi chiama, quindi vede solo quello che le regole permettono a lui. Non si aggiorna da solo: se `subito.js` cambia va ripubblicato. Se non risponde ci pensa `avvisi.yml`.
+`subito/` è un piccolo servizio su Cloudflare Workers. Fa leggere a un'AI gratuita (Workers AI) i testi che la lista di Skizzo lascia passare (`POST /schizzo`): può fermarli, mai bannare, e se tace il testo parte. E manda subito gli avvisi dei drop degli amici, delle richieste di seguirsi e delle risposte ai commenti. Di notte, dall'1 alle 9, li tiene in fila e li manda dopo; la fila la svuota un timer ogni 5 minuti. Non ha chiavi per Firestore: usa il gettone di chi chiama, quindi vede solo quello che le regole permettono a lui. Non si aggiorna da solo: se `subito.js` cambia va ripubblicato. Se non risponde ci pensa `avvisi.yml`.
 
 ## Gestire DRP dal telefono
 
@@ -114,13 +114,13 @@ I pesi sono tutti in cima a [`gusti.js`](gusti.js), in `PESI`. L'ispirazione è 
 | `benvenuto.js`, `benvenuto.css` | Le cinque domande a chi si è appena iscritto. Si caricano solo in quel momento |
 | `giro.js`, `giro.css` | Il giro guidato del DROP (`window.DRPGIRO(passo)` in app.js): un tasto alla volta, una goccia e una frase corta, mai sopra al video. Mentre è aperto `body` ha la classe `dgiro` |
 | `affinita.js` | Quanto si somigliano i gusti di due utenti, da 0 a 100: artisti preferiti, generi, drop della settimana. Solo calcoli, pesi in cima. La lista "Chi ti somiglia" la legge `account.js` |
-| `pulito.js` | Schizzo, il guardiano: le frasi vietate divise per motivo, e i trucchi per scriverle di nascosto (numeri, spazi, altri alfabeti, al contrario). Livello 2 = autoban, 1 = non parte e basta. Una frase va al livello 2 solo se non ha usi innocenti. Gli autoban li scrive `account.js`, li fanno valere le regole Firestore (`libero`) |
+| `pulito.js` | Skizzo, il guardiano: le frasi vietate divise per motivo, e i trucchi per scriverle di nascosto (numeri, spazi, altri alfabeti, al contrario). Livello 2 = autoban, 1 = non parte e basta. Una frase va al livello 2 solo se non ha usi innocenti. Gli autoban li scrive `account.js`, li fanno valere le regole Firestore (`libero`) |
 | `prove/` | Prove automatiche: `node --test prove/*.test.js` |
 | `account.js` | Tutto quello che parla con Firebase: accesso, preferiti, profili, amici, avvisi |
 | `commenti.js` | I commenti: sotto ai video, nel DROP, in Curiosity, nel Magazine, sulle recensioni, e l'attività nel Diary. I dati li prende da `account.js` (`zapCm`). Nel DROP il foglio sta sotto al video, mai sopra: lo vieta YouTube |
 | `intro.js`, `intro.css` | L'animazione di apertura |
 | `ciao.js`, `ciao.css` | La sigla di chiusura: "Chiudi app", le due goccine appese in Home tra Punk e Lava |
-| `schizzo.js` | La faccia di Schizzo infuriato, a tutto schermo. La carica `app.js` (`zapFuria`) solo alla prima frase da ban; senza, resta il foglio semplice |
+| `schizzo.js` | La faccia di Skizzo infuriato, a tutto schermo. La carica `app.js` (`zapFuria`) solo alla prima frase da ban; senza, resta il foglio semplice |
 | `goccia.js`, `goccia.css`, `sapere.js` | Droppino, l'assistente. In `sapere.js` ci sono le domande che conosce e le risposte. Niente intelligenza artificiale: riconosce le parole |
 | `album.js`, `album.css`, `album.json` | Il mio album (`#gold`): capitoli, pagine da nove tasche che si girano, posti vuoti di chi manca, la carta vinta che va al suo posto. Quali carte ci sono lo dice `app.js` (`albPosti`, `DRPALBD`). `album.json` dà a ogni artista un posto fisso: i nomi nuovi li aggiunge in fondo `aggiorna/comune.py`, mai riordinarlo. In `album.css` anche "Collezionale tutte" in Home (`#cadp`, `drawCat` in `app.js`): dieci carte per categoria, Leggendarie col conto alla rovescia legato ai segreti |
 | `nastro.js`, `nastro.css` | DROP CURIOSITY chiuso per 15 minuti dopo tre KEEP CALM! in 5 minuti: il nastro sul tasto in Home, la pagina con lei che spiega e il conto. Il conto sta in app.js (`DRPNAS`, `jerks-kc`) |
@@ -147,7 +147,7 @@ I pesi sono tutti in cima a [`gusti.js`](gusti.js), in `PESI`. L'ispirazione è 
 | `talenti.py`, `crediti.py` | Talent scout: ogni mattina dopo le 9:05 cerca su tutto YouTube i pezzi nuovi girati o prodotti da chi sta in `registi.json` e `produttori.json` (al massimo 30 ricerche al giorno, tutti i nomi in tre o quattro giorni). Entra da solo solo chi ha il credito scritto e un videoclip italiano sul canale suo o della sua etichetta; chi è entrato, grazie a chi, e i casi in dubbio stanno in `talenti.json`. Aggiunge anche i crediti nuovi ai due elenchi. Prova: `--prova` |
 | `youtube.py`, `titoli.py`, `comune.py` | Feed di YouTube, lettura dei titoli, pezzi condivisi |
 | `ufficiale.py` | YouTube Data API con un permesso temporaneo di Google, senza chiavi. Il permesso vale solo per `aggiorna.yml` su `main`: **non rinominare il file**. Fa anche da riserva quando YouTube non dà i feed ai computer di GitHub. Se manca si usano solo i feed |
-| `schizzo.py` | Cancella i dati degli account eliminati da Schizzo, 7 giorni dopo |
+| `schizzo.py` | Cancella i dati degli account eliminati da Skizzo, 7 giorni dopo |
 | `concerti.py`, `link.py`, `tour.py`, `avvisi.py`, `amano.py` | Uno per lavoro |
 | `proposti.py` | "Proponiti a DRP": mette nell'app i video accettati da Luca e scrive in `proposti.json` com'è andata |
 | `controllo.py` | L'allarme: lancio rosso, una o due volte al giorno, se la musica è ferma da un giorno o il giro totale da due |
