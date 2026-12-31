@@ -121,6 +121,87 @@
   z-index: 0;
 }
 .liquido .nvt .mor {
-  padding-bottom: 32px;
-  margin-bottom: -32px;
+  padding-bottom: 38px;
+  margin-bottom: -38px;
+}
+
+/* posto per le gocce sotto a ogni immagine: fisso, così quando arriva la vernice non si sposta niente */
+:is(.mc, .c, .t1 > .b) > :is(.im, .th) {
+  margin-bottom: 7px;
+}
+.cuc > .cui {
+  margin-bottom: 15px;
+}
+#dpl .cuc > .cui {
+  margin-bottom: 8px;
+}
+.cuc.lqp > .cui > i {
+  right: 13px;
+  bottom: 13px;
+}
+.nvt .mc > .im {
+  margin-bottom: 0;
+}
+/* file coi nomi dentro alla carta: le gocce scendono sotto */
+:is(.mor, .t10r):has(> :is(.adr, .rf)) {
+  padding-bottom: 24px;
+  margin-bottom: -24px;
+}
+.gt1 {
+  margin-bottom: 18px;
+}
+/* registi: la cornice bianca diventa di vernice */
+.rf.lqr {
+  overflow: visible;
+  border-color: transparent;
+}
+.rf.lqr > img {
+  border-radius: 10px;
+}
+.rf.lqr > i {
+  border-top-left-radius: 10px;
+}
+.rf.lqr > span {
+  border-radius: 0 0 10px 10px;
+}
+/* il bordo di sopra sporge di un filo: senza questo posto la fila lo taglia dritto */
+:is(.mor, .t10r, .rail) {
+  padding-top: 4px;
+  margin-top: -4px;
+}
+/* chi droppa di più */
+#zrail {
+  padding-bottom: 14px;
+}
+#zrail .zu {
+  flex-basis: 92px;
+}
+#zrail .zav {
+  width: 80px;
+  height: 80px;
+  margin-bottom: 24px;
+  font-size: 28px;
+}
+.liquido #zrail .mine .zav {
+  box-shadow: none;
+}
+#zrail .zu.lqp > :is(.zn, .zs) {
+  position: relative;
+  z-index: 1;
+}
+#zrail .rk {
+  z-index: 1;
+}
+#zrail .lqp > .lq {
+  z-index: 0;
+}
+.liquido #zrail .zu:first-child .rk {
+  background: #f0bb44;
+}
+/* su iPhone una fetta del contorno usciva sopra alla barra in basso (foto di Luca, 31 dic): la barra ha il suo strato e le file restano nel loro */
+.liquido .dock {
+  transform: translateZ(0);
+}
+.liquido main :is(.rail, .mor, .t10r) {
+  isolation: isolate;
 }

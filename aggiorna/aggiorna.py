@@ -22,6 +22,7 @@ import ufficiale
 
 GIORNI = 8   # più dei 7 della fila "Usciti questa settimana": chi arriva tardi ci entra lo stesso
 GIRO_TOTALE = "15:14"
+ORA_SILENTI = "09:05"   # le 100 ricerche al giorno di YouTube tornano alle 9: più tardi le ha spesso finite chi cerca a mano
 RISERVA = 4   # ore: ogni lettura di riserva costa quasi 900 unità delle 10.000 al giorno
 
 
@@ -349,7 +350,7 @@ def main():
             print("NO ", i, e["nome"], "|", e["titolo"], "->", no)
 
     oggi, cercati = adesso.date().isoformat(), False
-    if ufficiale.attivo() and M.get("silenti", "") < oggi and f"{adesso:%H:%M}" >= GIRO_TOTALE:
+    if ufficiale.attivo() and M.get("silenti", "") < oggi and f"{adesso:%H:%M}" >= ORA_SILENTI:
         try:
             pronti, dubbi = cerca_silenti(silenti, canali, {**noti, **{attacca(n): n for n in silenti}}, vietato, dal)
             visti = gia | salta | {x["id"] for x, _ in da_vedere}
