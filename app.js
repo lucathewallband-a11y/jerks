@@ -5678,7 +5678,10 @@
           document.body.append(s);
         })
       ]).then(() => window.DRPALB));
-  /* chiuso, in cima alle carte del Diary: la copertina del capitolo più avanti, e la pagina a cui manca meno */
+  /* l'album chiuso con le carte che spuntano: k materiale della copertina, U carte. Nel Diary e nel profilo degli altri */
+  const albLibro = (k, U) =>
+    `<span class="alib" aria-hidden="true"><span class="aven">${U.map(c => `<span>${c.b ? fusH(c.a, c.b, c.t) : c.cu ? cuH(c) : oroH(c)}</span>`).join("")}</span><span class="acop"><img alt="" src="oro/d/${k}-fondo.webp?2"><b>DRP</b>${GOC}</span></span>`;
+  /* nel Diary sta in alto, subito sotto al nome (Luca, 31 dic 2026: "una delle cose più importanti... è la cosa che ti distingue"): la copertina del capitolo più avanti, e la pagina a cui manca meno */
   const drawAlbC = () => {
     const es = albEs;
     albEs = false; // la copertina dice sempre la verità, anche se Luca sta guardando l'esempio
@@ -5698,7 +5701,21 @@
     const o = q || V;
     $("albc").dataset.t = o.c[0];
     $("albc").className = "k-" + o.c[2];
-    $("albc").innerHTML = `<span class="alib" aria-hidden="true"><span class="aven">${U.map(p => `<span>${p.c.b ? fusH(p.c.a, p.c.b, p.c.t) : p.c.cu ? cuH(p.c) : oroH(p.c)}</span>`).join("")}</span><span class="acop"><img alt="" src="oro/d/${o.c[2]}-fondo.webp?2"><b>DRP</b>${GOC}</span></span><span class="atx"><strong>Il mio album</strong><small>${q ? `${q.c[1]}, pagina ${q.m[1]}: ${q.m[0] > 1 ? "ne mancano " + q.m[0] : "ne manca una"}.` : V.H.length ? "Ogni carta ha il suo posto." : "È tutto da riempire. Comincia da una carta."}</small><span class="btn">Sfoglia</span></span>`;
+    $("albc").innerHTML = `${albLibro(o.c[2], U.map(p => p.c))}<span class="atx"><strong>Il mio album</strong><small>${q ? `${q.c[1]}, pagina ${q.m[1]}: ${q.m[0] > 1 ? "ne mancano " + q.m[0] : "ne manca una"}.` : V.H.length ? "Ogni carta ha il suo posto." : "È tutto da riempire. Comincia da una carta."}</small><span class="btn">Sfoglia</span></span>`;
+  };
+  /* l'album degli altri: la copertina, e sotto le loro carte */
+  const drawAlbP = () => {
+    const L = [...pubO, ...pubC],
+      n = {};
+    L.forEach(c => {
+      const k = c.cu ? "cur" : kDi(c.a);
+      n[k] = (n[k] || 0) + 1;
+    });
+    const k = Object.keys(n).sort((a, b) => n[b] - n[a])[0];
+    $("palb").hidden = !k;
+    if (!k) return;
+    $("palb").className = "k-" + k;
+    $("palb").innerHTML = `${albLibro(k, L.slice(0, 3))}<span class="atx"><strong>Il suo album</strong><small>Le carte che ha trovato finora.</small></span>`;
   };
   $("albc").addEventListener("click", () => gdTab($("albc").dataset.t || "oro"));
   $("alpr").addEventListener("click", () => {
@@ -6648,6 +6665,7 @@
       pubC = A.map(a => ({ a, cu: 1 }));
       $("pogu").innerHTML = pubC.map((c, i) => `<button type="button" data-cup="${i}" aria-label="Curiosity: ${esc(nomeC(c.a))}">${cuH(c)}</button>`).join("");
       $("pog4").hidden = !pubC.length;
+      drawAlbP();
     },
     voti: () => datiP.then(() => GDV),
     chiuse,
@@ -6708,6 +6726,7 @@
       (D || []).forEach(x => L.some(c => c.a === x.a) || L.push(daDono(x)));
       pubO = L;
       $("pogw").hidden = !pubO.length;
+      drawAlbP();
       ALBUM.forEach(([z, , id, w]) => {
         const f = a => tipo(a) === z;
         const h = pubO

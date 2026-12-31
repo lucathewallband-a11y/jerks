@@ -765,6 +765,9 @@ void main(){
     avanti();
   });
   D.querySelectorAll(".mvp").forEach(p => pagine.observe(p, { attributes: true, attributeFilter: ["class"] }));
+  /* quando entri nell'account la testata del Diary si sposta: sui telefoni lenti, con la vernice ferma, il contorno della foto restava al posto di prima */
+  const acc = D.getElementById("acc");
+  if (acc) new MutationObserver(() => (rifai(), avanti())).observe(acc, { attributes: true, attributeFilter: ["hidden"] });
   let largo = innerWidth;
   addEventListener("resize", () => {
     if (innerWidth === largo) return;
