@@ -201,10 +201,11 @@ body.giocando {
 /* sotto alla carta, quello che fa: vernice scura col filo del suo colore */
 .gx-ef {
   display: flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 5cqw;
-  min-height: 34cqw;
+  gap: 2cqw;
+  min-height: 52cqw;
   margin: -13cqw 3.2cqw 0;
   padding: 12cqw 2cqw 3cqw;
   border-radius: 0 0 9cqw 9cqw;
@@ -212,36 +213,33 @@ body.giocando {
   box-shadow: inset 0 0 0 1.3cqw var(--t), 0 5cqw 9cqw -4cqw #000;
 }
 .gx-ef span {
-  position: relative;
-  display: inline-flex;
+  display: grid;
+  grid-template-columns: 14cqw auto 1fr;
   align-items: center;
-  gap: 1.500cqw;
-  font-size: 18cqw;
+  gap: 2cqw;
+  font-size: 17cqw;
   font-weight: 850;
   line-height: 1;
   letter-spacing: -0.03em;
 }
-.gx-ef span:nth-last-child(n + 3),
-.gx-ef span:nth-last-child(n + 3) ~ span {
-  font-size: 14cqw;
-}
-.gx-ef span:has(u) {
-  margin-bottom: 7cqw;
-}
 .gx-ef svg {
-  width: 1.02em;
-  height: 1.02em;
+  width: 14cqw;
+  height: 14cqw;
+}
+.gx-ef em {
+  font-size: 12cqw;
+  font-style: normal;
+  font-weight: 750;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
 }
 .gx-ef u {
-  position: absolute;
-  top: 100%;
-  left: 50%;
-  font-size: 7.500cqw;
-  font-weight: 750;
-  letter-spacing: 0;
+  display: block;
+  font-size: 9.500cqw;
+  font-weight: 700;
+  letter-spacing: -0.01em;
   text-decoration: none;
-  line-height: 1;
-  translate: -50% 0.5cqw;
+  line-height: 1.05;
   color: #c9ced6;
 }
 .gx-ef i {
@@ -692,18 +690,8 @@ body.giocando {
   cursor: grab;
 }
 .gx-mn .gx-ef {
-  justify-content: flex-start;
-  gap: 2cqw;
-  padding-left: 4.5cqw;
-}
-.gx-mn .gx-ef span:nth-last-child(n + 2),
-.gx-mn .gx-ef span:nth-last-child(n + 2) ~ span {
-  gap: 0.4cqw;
-  font-size: 13.8cqw;
-}
-.gx-mn .gx-ef span:nth-last-child(n + 3),
-.gx-mn .gx-ef span:nth-last-child(n + 3) ~ span {
-  font-size: 12cqw;
+  align-items: flex-start;
+  padding-left: 5cqw;
 }
 .gx-mn .gx-c.no { filter: brightness(0.5) saturate(0.7); }
 .gx-mn .gx-c.sel {
@@ -963,6 +951,27 @@ body.giocando {
 .gx-op b { grid-column: 2; font-size: 17px; font-weight: 850; }
 .gx-op span { grid-column: 2; font-size: 14px; color: #c4c9d1; }
 .gx-op button:not(:has(svg)) > * { grid-column: 1/3; }
+/* cosa fa la carta, a parole, e le parole nostre spiegate */
+.gx-co { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.gx-tx { margin: 0; padding: 0; border: 0; background: none; color: #eef1f5; font-family: inherit; font-size: 13.500px; font-weight: 650; line-height: 1.3; text-align: center; text-wrap: balance; }
+.gx-co:has(.sel) .gx-tx { color: #5cf09f; }
+.gx-pa2 { display: grid; gap: 11px; width: min(100%, 420px); margin: 0; padding: 0; list-style: none; }
+.gx-pa2 li { display: grid; grid-template-columns: 26px 1fr; gap: 11px; align-items: start; font-size: 14px; line-height: 1.35; color: #c4c9d1; text-align: left; }
+.gx-pa2 li > svg, .gx-pa2 li > img { width: 26px; height: 26px; object-fit: contain; }
+.gx-pa2 b { color: #fff; }
+.gx-ai { font-size: 17px !important; font-weight: 850; }
+.gx-fo.come .gx-pa2 li { font-size: 15.500px; }
+.gx-fo .gx-bt { position: sticky; bottom: 14px; z-index: 5; }
+@media (max-width: 430px) {
+  /* coi gadget in fila non c'è posto per tutto: i suoni si spengono dal "?" */
+  .gx-top:has(.gx-gd button) .gx-vo:not(.gx-ai) { display: none; }
+  .gx-tre.q4 { grid-template-columns: repeat(2, minmax(0, 128px)); justify-content: center; gap: 18px; }
+}
+.gx-sal { display: grid; gap: 22px; width: min(100%, 420px); }
+.gx-sal > div { display: grid; grid-template-columns: 116px 1fr; gap: 18px; align-items: center; }
+.gx-sal p { display: grid; gap: 8px; margin: 0; text-align: left; font-size: 15px; line-height: 1.35; }
+.gx-sal s { color: #8f96a1; }
+.gx-sal b { font-size: 18px; color: #fff; }
 .gx-fo {
   position: absolute;
   inset: 0;

@@ -67,6 +67,15 @@ const partita = (chi, seme, porta) => {
       if (P.mazzo.length < 17) P.mazzo.push([s, 0]);
     } else if (t === "g") G.metti(P, G.gadget(P));
     else if (t === "r") P.vita < P.max * 0.6 ? (P.vita = Math.min(P.max, P.vita + Math.round(P.max * 0.35))) : (P.mazzo.find(c => !c[1]) || [])[1] === 0 && (P.mazzo.find(c => !c[1])[1] = 1);
+    else if (t === "?") {
+      /* gli incontri di gioco.js, scelti a caso */
+      const alza = q => P.mazzo.filter(c => !c[1] && c[0] !== G.SIL).slice(0, q).forEach(c => (c[1] = 1)),
+        prendi = (q, min, al = -1) => { const s = G.offri(P, P, tutte, q, false, min).sort((a, b) => G.mossa(b).n - G.mossa(a).n)[0]; A.ok(s); al < 0 ? P.mazzo.push([s, 0]) : P.mazzo.splice(al, 1, [s, 0]); },
+        costa = q => (P.vita = Math.max(1, P.vita - q)),
+        S = [() => (alza(2), costa(7)), () => ((P.max += 3), (P.vita = Math.min(P.max, P.vita + 10))), () => (prendi(1, 3), P.mazzo.push([G.SIL, 0])), () => prendi(3, 0), () => (costa(12), G.metti(P, G.gadget(P))), () => ((P.max += 5), (P.vita += 5)), () => alza(1), () => prendi(3, 2, P.mazzo.findIndex(c => !c[1])), () => (costa(8), prendi(1, 3))],
+        sani = S.filter((_, i) => P.vita > 25 || ![0, 4, 8].includes(i));
+      G.uno(P, sani)();
+    }
     P.f++;
   }
 };

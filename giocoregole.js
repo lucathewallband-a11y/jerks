@@ -146,44 +146,59 @@
     memo.set(ch, r);
     return r;
   };
+  /* A PAROLE, per chi apre il gioco la prima volta (Luca, 31 dic 2026, giocando: "cosa significa sempre uno?") */
+  const turni = n => (n > 1 ? `per ${n} turni` : "per un turno");
   const TESTO = {
-    d: (n, t) => (t ? `Colpisci ${n} per ${t} volte` : `Colpisci ${n}`),
-    da: n => `Colpisci tutti ${n}`,
+    d: (n, t) => (t ? `Fai ${n} danni per ${t} volte` : `Fai ${n} danni`),
+    da: n => `Fai ${n} danni a tutti`,
     s: n => `Scudo ${n}`,
     h: n => `Hype +${n}`,
     k: n => `Colata ${n}`,
     ka: n => `Colata ${n} a tutti`,
-    w: n => `Stonato ${n}`,
-    wa: n => `Stonato ${n} a tutti`,
-    v: n => `Scoperto ${n}`,
-    va: n => `Scoperto ${n} a tutti`,
-    p: n => (n > 1 ? `Pesca ${n} carte` : "Pesca una carta"),
-    b: n => (n > 1 ? `${n} battiti in più` : "Un battito in più"),
+    w: n => `Nemico Stonato ${turni(n)}`,
+    wa: n => `Tutti Stonati ${turni(n)}`,
+    v: n => `Nemico Scoperto ${turni(n)}`,
+    va: n => `Tutti Scoperti ${turni(n)}`,
+    p: n => (n > 1 ? `Peschi ${n} carte` : "Peschi una carta"),
+    b: n => (n > 1 ? `Hai ${n} battiti in più` : "Hai un battito in più"),
     x: n => `Ti costa ${n} di vita`,
     r: n => `Recuperi ${n} di vita`,
     Ph: n => `Hype +${n} a ogni turno`,
     Ps: n => `Scudo ${n} a ogni turno`,
-    Pp: () => "Una carta in più a ogni turno",
-    Pb: () => "Un battito in più a ogni turno"
+    Pp: () => "Peschi una carta in più a ogni turno",
+    Pb: () => "Hai un battito in più a ogni turno"
   };
-  const testo = m => (m.k === "sil" ? "Non si gioca. Occupa la mano e basta." : m.e.map(([o, n, t]) => TESTO[o](n, t)).join(". ") + "." + (m.u ? " Una volta a battaglia." : ""));
+  const testo = m => (m.k === "sil" ? "Non si gioca. Occupa la mano e basta." : m.e.map(([o, n, t]) => TESTO[o](n, t)).join(". ") + "." + (m.e.some(x => x[0][0] === "P") ? " Dura tutta la battaglia." : m.u ? " Una volta a battaglia." : ""));
+  /* le parole nostre: [nome, cosa vuol dire] */
+  const PAROLE = {
+    d: ["Colpo", "Toglie vita al nemico. ×2 vuol dire due volte."],
+    s: ["Scudo", "Para i danni al posto tuo. Dura fino al tuo prossimo turno."],
+    h: ["Hype", "Ogni tuo colpo fa più danni: +1 per ogni punto, per tutta la battaglia."],
+    k: ["Colata", "Vernice addosso: Colata 5 toglie 5 di vita al prossimo turno, poi 4, poi 3, fino a zero."],
+    w: ["Stonato", "Chi è Stonato colpisce più piano: un quarto di danni in meno."],
+    v: ["Scoperto", "Chi è Scoperto si fa più male: metà danni in più."],
+    p: ["Carte", "Carte che peschi in più."],
+    b: ["Battiti", "Servono per giocare le carte. Ne hai 3 nuovi a ogni turno."]
+  };
+  /* i termini che servono per capire una mossa */
+  const termini = m => [...new Set(m.e.map(([o]) => (o[0] === "P" ? o[1] : o[0])))].filter(k => "shkwvb".includes(k));
 
   /* ---------- chi gioca ---------- */
   const CHI = {
-    droppino: { n: "Droppino", vita: 74, k: ["gold", "trap"], d: "Entra già carico: ogni battaglia parte con 1 Hype." },
+    droppino: { n: "Droppino", vita: 74, k: ["gold", "trap"], d: "Entra già carico: ogni battaglia parte con 1 Hype, quindi ogni colpo fa 1 danno in più." },
     droppina: { n: "Droppina", vita: 68, k: ["cur", "gold"], d: "Sa tutto di tutti: la prima Carta base di ogni turno è gratis." },
-    skizzo: { n: "Skizzo", vita: 70, k: ["lava", "punk"], d: "Sporca tutti: i nemici partono Stonati e con 2 di Colata." }
+    skizzo: { n: "Skizzo", vita: 70, k: ["lava", "punk"], d: "Sporca tutti: i nemici partono Stonati, cioè colpiscono più piano, e con Colata 2, che gli toglie vita a ogni turno." }
   };
   const GADGET = {
-    microfono: { n: "Microfono", d: "Ogni battaglia parte con 1 Hype in più.", i: "goccia/microfono.webp" },
+    microfono: { n: "Microfono", d: "Ogni battaglia parte con 1 Hype in più: ogni colpo fa 1 danno in più.", i: "goccia/microfono.webp" },
     cappello: { n: "Cappello", d: "Al primo turno peschi 2 carte in più.", i: "merch/m/cappello-3.webp" },
-    felpa: { n: "Felpa", d: "10 di vita in più, per sempre.", i: "merch/m/felpa-fronte-3.webp" },
-    adesivo: { n: "Adesivo", d: "Chi ti colpisce si prende 2.", i: "merch/m/adesivo-goccia-drp.webp" },
+    felpa: { n: "Felpa", d: "10 di vita in più, per tutta la salita.", i: "merch/m/felpa-fronte-3.webp" },
+    adesivo: { n: "Adesivo", d: "Chi ti colpisce perde 2 di vita.", i: "merch/m/adesivo-goccia-drp.webp" },
     calzini: { n: "Calzini", d: "Al primo turno hai un battito in più.", i: "merch/m/calzini-3.webp" },
-    maglietta: { n: "Maglietta", d: "Ogni battaglia parte con Scudo 7.", i: "merch/m/maglietta-fronte-3.webp" },
+    maglietta: { n: "Maglietta", d: "Ogni battaglia parte con Scudo 7: i primi 7 danni li para lui.", i: "merch/m/maglietta-fronte-3.webp" },
     peluche: { n: "Peluche", d: "Dopo ogni battaglia recuperi 5 di vita.", i: "merch/m/peluche.webp" },
     borsa: { n: "Borsa", d: "Scegli tra 4 carte invece di 3.", i: "merch/m/borsa-goccia.webp" },
-    sporta: { n: "Sporta", d: "Ogni battaglia parte con Colata 3 su tutti.", i: "merch/m/sporta.webp" }
+    sporta: { n: "Sporta", d: "Ogni battaglia parte con Colata 3 su tutti i nemici: perdono vita a ogni turno.", i: "merch/m/sporta.webp" }
   };
 
   /* ---------- i nemici ----------
@@ -549,7 +564,7 @@
     if (g === "felpa") (P.max += 10), (P.vita += 10);
   };
   window.DRPGR = {
-    MOSSE, CHI, GADGET, NEMICI, PIANI, SIL, caso, tra, uno, mesci, mossa, testo, nuova, aperti, chiC, lotta, gioca, passa, piano, colpo, costo, vivi, vinta, offri, gadget, metti, fascia,
+    MOSSE, CHI, GADGET, NEMICI, PIANI, SIL, caso, tra, uno, mesci, mossa, testo, PAROLE, termini, nuova, aperti, chiC, lotta, gioca, passa, piano, colpo, costo, vivi, vinta, offri, gadget, metti, fascia,
     gocce: f => {
       GOCCE = f;
       memo.clear();
