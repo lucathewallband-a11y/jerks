@@ -158,22 +158,6 @@ void main(){
   o=vec4(min(c.rgb,vec3(c.a)),c.a);
 }`;
   let gl, sup, pF, uF, pC, uC, pB, uB, nulla;
-  const programma = (fs, nomi) => {
-    const pr = gl.createProgram();
-    for (const [k, s] of [
-      [gl.VERTEX_SHADER, B0.VS],
-      [gl.FRAGMENT_SHADER, fs]
-    ]) {
-      const z = gl.createShader(k);
-      gl.shaderSource(z, s);
-      gl.compileShader(z);
-      gl.attachShader(pr, z);
-    }
-    gl.bindAttribLocation(pr, 0, "a");
-    gl.linkProgram(pr);
-    if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) throw Error(gl.getAttachedShaders(pr).map(z => gl.getShaderInfoLog(z)).join() || "programma");
-    return [pr, Object.fromEntries(nomi.map(n => [n, gl.getUniformLocation(pr, n)]))];
-  };
   const tramaF = (d, w, h) => {
     const t = gl.createTexture();
     gl.bindTexture(gl.TEXTURE_2D, t);
@@ -188,6 +172,7 @@ void main(){
       gl.texParameteri(gl.TEXTURE_2D, k, v);
     return t;
   };
+  const H = D.documentElement;
   const prepara = () => {
     gl = sup.getContext("webgl2", { alpha: true, antialias: false, premultipliedAlpha: true });
     if (!gl) return false;
@@ -195,9 +180,25 @@ void main(){
     gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
     gl.enableVertexAttribArray(0);
     gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
-    [pF, uF] = programma(FONDO, ["T", "H", "q", "C", "R", "S", "U"]);
-    [pC, uC] = programma(CARTA, ["T", "H", "q", "C", "X", "M", "Z", "G", "K", "J", "S", "N", "NN"]);
-    [pB, uB] = programma(CONT, ["T", "H", "q", "C", "X", "M", "Z", "G", "J", "S"]);
+    pF = pC = pB = null;
+    const g = gl,
+      fai = (fs, nomi, poi) => B0.programma(g, fs, nomi).then(x => gl === g && poi(x), e => console.warn("liquido", e));
+    /* una alla volta: prima il fondo, poi i contorni, poi le carte */
+    fai(FONDO, ["T", "H", "q", "C", "R", "S", "U"], x => {
+      [pF, uF] = x;
+      H.classList.add("liquido");
+      casa();
+      avanti();
+    });
+    fai(CONT, ["T", "H", "q", "C", "X", "M", "Z", "G", "J", "S"], x => {
+      [pB, uB] = x;
+      prime();
+    });
+    fai(CARTA, ["T", "H", "q", "C", "X", "M", "Z", "G", "K", "J", "S", "N", "NN"], x => {
+      [pC, uC] = x;
+      window.DRPQ && (DRPQ.pronta = performance.now());
+      prime();
+    });
     nulla = tramaF(new Float32Array([50]), 1, 1);
     return true;
   };
@@ -208,8 +209,6 @@ void main(){
     console.warn("liquido", e);
     return;
   }
-  const H = D.documentElement;
-  H.classList.add("liquido");
   const hex = s => {
       const m = /#([0-9a-f]{6})/i.exec(s || "");
       if (m) return [0, 2, 4].map(i => parseInt(m[1].substr(i, 2), 16) / 255);
@@ -246,7 +245,7 @@ void main(){
   /* pagina: colore. Le altre restano acciaio */
   const PAG = { dpp: "#1fd476", cop: "#6f8fd0", vop: "#1fd476", ctp: "#e0327c", rgp: "#c98324", cup: "#e0a020", srp: "#1fd476" };
   const casa = () => {
-    if (!gl) return;
+    if (!gl || !pF) return;
     const p = [...D.querySelectorAll(".mvp.on")].pop() || null;
     if (p === pagina && fl.isConnected) return;
     const dove = p || lastre();
@@ -262,6 +261,7 @@ void main(){
     return (i && hex(i.style.getPropertyValue("--m"))) || ACC;
   };
   const fondo = t => {
+    if (!pF) return;
     if (!fl.isConnected) casa();
     if (++pg % 2 === 0 && pg > 2) return; // quindici volte al secondo: è lento e grande
     const w = innerWidth,
@@ -589,7 +589,13 @@ void main(){
   const prime = () => {
     filaG = 0;
     let b;
-    while ((b = attesa.shift()) && (!b.si || b.pronto || !gl || !b.a.isConnected));
+    const aspettano = [];
+    while ((b = attesa.shift())) {
+      if (!gl || !b.si || b.pronto || !b.a.isConnected) continue;
+      if (b.tipo === 4 ? pB : pC) break;
+      aspettano.push(b); // la sua vernice non è ancora pronta
+    }
+    attesa.push(...aspettano);
     if (!b) return;
     if ((b.pronto = misura(b))) {
       disegna(b, performance.now() / 1e3);
@@ -790,8 +796,6 @@ void main(){
       gl = null;
       return console.warn("liquido", e);
     }
-    H.classList.add("liquido");
-    casa();
     cerca();
     avanti();
   });
@@ -801,16 +805,6 @@ void main(){
     casa();
     cerca();
     avanti();
-    /* la prima volta che si usa una vernice la scheda grafica la prepara, e si ferma tutto per un attimo: meglio subito, che a metà di uno scorrimento */
-    setTimeout(() => {
-      for (const p of [pC, pB]) {
-        if (!gl) return;
-        spazio(2, 2);
-        gl.useProgram(p);
-        gl.drawArrays(gl.TRIANGLES, 0, 3);
-        D.createElement("canvas").getContext("2d").drawImage(sup, 0, 0, 1, 1, 0, 0, 1, 1);
-      }
-    }, 300);
   });
   window.DRPQ = { prova, quieto, L: () => L, nitido: v => (v && ((nitido = v), rifai()), nitido) };
 })();

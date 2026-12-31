@@ -123,6 +123,22 @@
     },
     true
   );
+  /* Le cose pesanti che servono dopo (il player di YouTube, le cornici delle carte) aspettano: finita la sigla, e quando nessuno tocca o scorre da più di un secondo. Una alla volta. Comunque entro 12 secondi */
+  let mosso = 0;
+  const calme = [];
+  ["touchstart", "touchmove", "pointerdown", "wheel", "scroll"].forEach(k => addEventListener(k, () => (mosso = performance.now()), { passive: true, capture: true }));
+  const quiete = f => {
+    calme.push([f, performance.now() + 12000]);
+    if (calme.length === 1) setTimeout(provaQ, 1200);
+  };
+  const provaQ = () => {
+    const [f, max] = calme[0],
+      ora = performance.now();
+    if (ora < max && (document.getElementById("in") || ora - mosso < 1200)) return setTimeout(provaQ, 300);
+    calme.shift();
+    f();
+    if (calme.length) setTimeout(provaQ, 2500);
+  };
   /* Aggiornamento da soli. Se arriva ancora la pagina vecchia si riprova, sempre più di rado: mai in tondo, mai fermi alla vecchia */
   /* di quanto sbaglia l'orologio del telefono rispetto al sito: serve ai segreti, che valgono solo nel loro anno */ let scarto = 0;
   const quale = () =>
@@ -442,8 +458,9 @@
         }, 120);
       route();
       aggiorna(true);
+      window.DRPDATI = performance.now(); // la Home è piena: da qui parte l'account, e lo legge misura.js
       dispatchEvent(new Event("jerks-dati"));
-      if (EMBED) (window.requestIdleCallback || (f => setTimeout(f, 900)))(() => loadApi(), { timeout: 2500 });
+      if (EMBED) quiete(loadApi);
     })
     .catch(e => {
       console.warn("jerks dati", e);
@@ -707,7 +724,7 @@
         sub = x => [x.prezzo, x.stato].filter(Boolean).join(" · "),
         gruppi = f => [...new Set(L.map(x => x.gruppo || ""))].map(g => f(g, L.filter(x => (x.gruppo || "") === g))).join("");
       $("merch").innerHTML =
-        `<div class="rowh"><h2>Merch</h2><a class="seeall" href="#merch">Vedi tutto ›</a></div>${gruppi((g, N) => `${g ? `<h3 class="megh">${esc(g)}</h3>` : ""}<div class="mor">${N.map(x => `<a class="mc" href="#merch"><div class="im" style="background:${c(x)}"><img loading="lazy" alt="" src="${esc(x.img[0])}"></div><h3>${esc(x.nome)}</h3><div class="m">${esc(sub(x))}</div></a>`).join("")}</div>`)}`;
+        `<div class="rowh"><h2>Merch</h2><a class="seeall" href="#merch">Vedi tutto ›</a></div>${gruppi((g, N) => `${g ? `<h3 class="megh">${esc(g)}</h3>` : ""}<div class="mor">${N.map(x => `<a class="mc" href="#merch"><div class="im" style="background:${c(x)}"><img loading="lazy" alt="" sizes="(min-width:700px) 230px, 45vw" srcset="${esc(x.img[0]).replace("merch/", "merch/m/")} 480w, ${esc(x.img[0])} 1000w" src="${esc(x.img[0])}"></div><h3>${esc(x.nome)}</h3><div class="m">${esc(sub(x))}</div></a>`).join("")}</div>`)}`;
       $("merch").hidden = false;
       const capo = x =>
         `<section class="mei" style="background:${c(x)}"><div class="mef">${x.img.map((u, i) => `<img loading="lazy" alt="${i ? "" : esc(x.nome)}" src="${esc(u)}">`).join("")}</div><div class="met"><h2>${esc(x.nome)}</h2>${x.prezzo ? `<b>${esc(x.prezzo)}</b>` : ""}${/^https:/.test(x.link || "") ? `<a href="${esc(x.link)}" target="_blank" rel="noopener">Da coppare ↗</a>` : `<span>${esc(x.stato || "")}</span>`}</div></section>`;
@@ -1232,8 +1249,9 @@
       if (!r) return;
       const G = girati(base(k)).filter(v => !v[18] && !v[19]),
         L = nuoviIn(k, G.sort(piu));
+      const gia = r.children.length;
       r.innerHTML = L.length ? L.map(card).join("") + fin("#s-" + k, "c", "th") : '<p class="mvno">Niente qui. Prova un altro filtro.</p>';
-      r.scrollLeft = 0;
+      if (gia) r.scrollLeft = 0; // la prima volta è già a zero, e toccarlo fa rifare i conti a tutta la pagina
     };
     const heroImg = id =>
       id.includes(":")
@@ -2434,11 +2452,13 @@
   /* la pagina dei registi si scrive quando la apri */ const regMi = g => Math.max(0, ...g.v.map(v => MI[v[0]] || 0));
   const regCard = (g, i, t) =>
     `<${t} class="rf" style="--fc:${SHK[i % 5]}"${t === "a" ? ` href="#registi" data-rg="${i}"` : ""}><img loading="lazy" alt="" style="object-position:${+g.pos || 50}% 50%" src="https://i.ytimg.com/vi/${esc(g.foto)}/maxresdefault.jpg" data-fb="https://i.ytimg.com/vi/${esc(g.foto)}/hqdefault.jpg"><i>${i + 1}</i><span><b>${esc(g.nome)}</b><small>gira per ${esc([...new Set(g.v.flatMap(v => v[2].split(/, | & /)))].join(", "))}</small></span></${t}>`;
+  const perId = () => new Map(V.map(v => [v[0], v]));
   const regDraw = () => {
+    const di = perId();
     const L = RG.map(g => ({
       ...g,
       v: (g.video || [])
-        .map(id => V.find(v => v[0] === id))
+        .map(id => di.get(id))
         .filter(v => v && !v[17])
         .sort(piu)
     }))
@@ -2468,10 +2488,11 @@
     `<${t} class="rf" style="--fc:${SHK[i % 5]};--w:${Math.max(...g.nome.split(" ").map(x => x.length))}"${t === "a" ? ` href="#produttori" data-pd="${i}"` : ""}><img loading="lazy" alt="" style="object-position:${+g.pos || 50}% 50%" src="https://i.ytimg.com/vi/${esc(g.foto)}/maxresdefault.jpg" data-fb="https://i.ytimg.com/vi/${esc(g.foto)}/hqdefault.jpg"><i>${i + 1}</i><span><b>${esc(g.nome)}</b><small>produce ${esc([...new Set(g.v.flatMap(v => v[2].split(/, | & /)))].filter(n => n.toLowerCase() !== g.nome.toLowerCase()).join(", "))}</small></span></${t}>`;
   const pdDraw = () => {
     const usate = new Set(),
+      di = perId(),
       L = PD.map(g => ({
         ...g,
         v: (g.video || [])
-          .map(id => V.find(v => v[0] === id))
+          .map(id => di.get(id))
           /* qui conta la musica: valgono anche i pezzi senza riprese (v[17]) */ .filter(Boolean)
           .sort(piu)
       }))
@@ -2531,13 +2552,16 @@
     mgN = r => `<span class="mgf mgn">${esc(r.artista)}</span>`,
     mgP = r => (r.da ? `<p><b>${mgG(r)}</b> ${esc(r.conta)}</p>` : r.opera ? `<p>${esc(r.opera)}</p>` : "");
   /* I nomi stanno su una riga: si stringono solo se non ci stanno (Luca: "più figa non significa più grande") */
-  const mgFit = b =>
-    b.querySelectorAll(".mgf").forEach(e => {
-      e.style.fontSize = "";
+  /* prima si scrive tutto, poi si misura tutto, poi si scrive: alternati, ogni nome fa rifare i conti a tutta la pagina */
+  const mgFit = b => {
+    const L = [...b.querySelectorAll(".mgf")];
+    L.forEach(e => (e.style.fontSize = ""));
+    L.map(e => {
       const w = e.parentElement.clientWidth - 2 * (e.closest(".mgg") ? e.offsetLeft : 0),
         m = e.offsetWidth;
-      if (w > 0 && m > w) e.style.fontSize = ((parseFloat(getComputedStyle(e).fontSize) * w) / m) * 0.985 + "px";
-    });
+      return w > 0 && m > w ? ((parseFloat(getComputedStyle(e).fontSize) * w) / m) * 0.985 + "px" : "";
+    }).forEach((z, i) => z && (L[i].style.fontSize = z));
+  };
   const mgC = r =>
       `<a class="mgc" style="${mgS(r)}" href="#magazine/${esc(r.id)}">${mgI(r)}<div class="mgb">${mgN(r)}<h3>${esc(r.titolo)}</h3>${mgP(r)}</div></a>`,
     mgL = r =>
@@ -5454,7 +5478,7 @@
     for (const k in KN) for (const p of ["cornice", "fondo"]) new Image().src = `oro/d/${k}-${p}.webp?2`;
     if (zero || cuVinte().length) for (const p of ["fondo", "cornice"]) new Image().src = `oro/d/fus-${p}.webp?2`;
   };
-  addEventListener("load", () => setTimeout(() => (navigator.connection || {}).saveData || (window.requestIdleCallback || setTimeout)(precarte), 5000));
+  addEventListener("load", () => setTimeout(() => (navigator.connection || {}).saveData || quiete(precarte), 5000));
   const RITI = "Carta ritirata",
     nomeC = a => (ritirato(a) ? RITI : a);
   const cartaH = (k, a, x = {}) => {
@@ -6232,7 +6256,8 @@
       [x, y, z] = d.posto,
       p = pl ? "-p" : "",
       rgb = c => "rgb(" + c.map(v => Math.round(v * 255)).join() + ")",
-      img = q => `<img alt="" loading="lazy" decoding="async" src="oro/leg/${d.f}-${q}${p}.webp?${LEGV}">`;
+      /* due misure: il telefono prende quella che serve al suo schermo */
+      img = q => `<img alt="" loading="lazy" decoding="async" sizes="(min-width:431px) 300px, 75vw" srcset="oro/leg/m/${d.f}-${q}${p}.webp?${LEGV} 520w, oro/leg/${d.f}-${q}${p}.webp?${LEGV} 900w" src="oro/leg/${d.f}-${q}${p}.webp?${LEGV}">`;
     return `<div class="lgm${pl ? " lgp" : ""}" style="${pl ? `--g1:${rgb(d.colori[0])};--g3:${rgb(d.colori[2])}` : "--g1:#fff6e0;--g3:#e3b04b"}" role="img" aria-label="${pl ? "Platinum" : "Leggendaria"}: ${esc(a)}">${img("dietro")}<div class="lgf"><div style="left:${(((x - z) * k + 1.0695) * u - 6.05).toFixed(2)}cqw;top:${((1.583 - (y + z - 0.053) * k) * u - 9.02).toFixed(2)}cqw;width:${(2 * z * k * u).toFixed(2)}cqw;height:${(2 * z * k * u).toFixed(2)}cqw"><img alt="" loading="lazy" referrerpolicy="no-referrer" style="--m:url(oro/leg/${d.f}-sagoma.webp?${LEGV})" src="${legFoto(d, d.posto[2] > 1.5 ? 1000 : 720)}"></div></div>${img("davanti")}</div>`;
   };
   let legP = null;
@@ -6842,7 +6867,7 @@
       $("cadl").innerHTML = { poi: "<b>In arrivo</b>", conto: `<b>Escono a mezzanotte</b><time role="timer">${legManca()}</time>`, fuori: "<b>Sono uscite</b><small>Sette carte, sette segreti. Solo nel 2027.</small>" }[ctSt];
     const x = $("cadr").scrollLeft;
     $("cadr").innerHTML = ctL
-      .map((x, i) => `<button type="button" data-ct="${i}" aria-label="${esc(x.b ? x.a + " e " + x.b : x.a)}: ${x.c ? "ce l'hai" : "ti manca"}">${x.leg ? DRPLEGG.mini(x.a, 2027, false) : x.b ? fusH(x.a, x.b, x.f.t) : ctQ === "cu" ? cuH(x.c || { a: x.a, id: x.v[0] }, 0) : oroH(x.c || daV(x.v, ""), 0)}</button>`)
+      .map((x, i) => `<button type="button" data-ct="${i}" aria-label="${esc(x.b ? x.a + " e " + x.b : x.a)}: ${x.c ? "ce l'hai" : "ti manca"}">${x.leg ? DRPLEGG.mini(x.a, 2027, false).replace(/sizes="[^"]*"/g, 'sizes="(min-width:431px) 250px, 58vw"') : x.b ? fusH(x.a, x.b, x.f.t) : ctQ === "cu" ? cuH(x.c || { a: x.a, id: x.v[0] }, 0) : oroH(x.c || daV(x.v, ""), 0)}</button>`)
       .join("");
     const p = $("cadr").children[Math.floor((ctL.length - 1) / 2)];
     $("cadr").scrollLeft = daCapo ? p.offsetLeft + p.offsetWidth / 2 - $("cadr").clientWidth / 2 : x;
@@ -7915,29 +7940,7 @@
     $("mscreen").prepend(f);
     for (let m = 200; m < 9000; m += m < 4000 ? 200 : 500) mpDopo(ping, m);
   };
-  // Riscaldamento: il player di YouTube pesa, e scaricarlo dopo il tocco è quasi tutta l'attesa. Appena la Home è pronta lo si
-  // apre una volta di nascosto, fermo e senza video in partenza: i suoi file restano nel telefono e il primo tocco li trova già lì.
-  let mpCaldo = false;
-  const mpScalda = () => {
-    const c = navigator.connection;
-    if (mpCaldo || !EMBED || mp.f || (c && c.saveData)) return;
-    const v = V.find(x => !x[0].includes(":"));
-    if (!v) return;
-    mpCaldo = true;
-    const f = document.createElement("iframe");
-    f.id = "mscalda";
-    f.tabIndex = -1;
-    f.setAttribute("aria-hidden", "true");
-    f.referrerPolicy = "strict-origin-when-cross-origin";
-    f.style.cssText = "position:fixed;left:0;top:0;width:200px;height:200px;border:0;opacity:0;pointer-events:none;z-index:-1";
-    f.src = ytCasa() + "/embed/" + v[0] + "?playsinline=1&mute=1&rel=0&enablejsapi=1&origin=" + encodeURIComponent(location.origin);
-    const via = () => f.remove();
-    f.addEventListener("load", () => setTimeout(via, 2500));
-    setTimeout(via, 20000);
-    document.body.appendChild(f);
-  };
-  ["touchstart", "pointerdown"].forEach(k => addEventListener(k, mpScalda, { once: true, passive: true }));
-  setTimeout(mpScalda, 1200);
+  /* Il player di YouTube si scarica da solo appena il telefono ha un momento libero (quiete e loadApi): fino al 31 dic 2026 qui se ne apriva un secondo, di nascosto, proprio al primo tocco, e la Home si inceppava mentre iniziavi a scorrere. I file sono gli stessi, il tocco li trova già lì */
   const mpLoad = (id, st) => {
     if (!id.includes(":")) {
       mpVai(id, st);

@@ -13,10 +13,15 @@ if (!FB) {
   });
 } else {
   const FV = "https://www.gstatic.com/firebasejs/13.5.1/firebase-";
-  const { initializeApp } = await import(FV + "app.js");
-  const { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, onAuthStateChanged, signOut } = await import(
-    FV + "auth.js"
-  );
+  /* prima la Home, poi l'account: con poca rete Firebase le rubava la banda proprio all'apertura. I tre pezzi insieme, non uno dopo l'altro */
+  await new Promise(ok => {
+    if (window.DRPDATI) return ok();
+    addEventListener("jerks-dati", ok, { once: true });
+    setTimeout(ok, 6000);
+  });
+  const [mApp, mAuth, mFs] = await Promise.all(["app.js", "auth.js", "firestore.js"].map(f => import(FV + f)));
+  const { initializeApp } = mApp;
+  const { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, onAuthStateChanged, signOut } = mAuth;
   const {
     getFirestore,
     doc,
@@ -44,7 +49,7 @@ if (!FB) {
     writeBatch,
     startAt,
     endAt
-  } = await import(FV + "firestore.js");
+  } = mFs;
   const app = initializeApp(FB);
   const auth = getAuth(app),
     db = getFirestore(app),

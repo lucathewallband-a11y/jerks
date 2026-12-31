@@ -190,23 +190,44 @@ void main(){
     droppk: { c: [1, 0.25, 0.56], im: "tasti/punk.webp?v=1" },
     dropin: { c: [0.1, 0.62, 0.97], im: "tasti/lava.webp?v=1" }
   };
-  let gl, sup, pT, pO, uT, uO, vuota;
-  const programma = (fs, nomi) => {
-    const pr = gl.createProgram();
-    for (const [k, s] of [
-      [gl.VERTEX_SHADER, VS],
-      [gl.FRAGMENT_SHADER, fs]
-    ]) {
-      const z = gl.createShader(k);
-      gl.shaderSource(z, s);
-      gl.compileShader(z);
-      gl.attachShader(pr, z);
-    }
-    gl.bindAttribLocation(pr, 0, "a");
-    gl.linkProgram(pr);
-    if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) throw Error(gl.getAttachedShaders(pr).map(z => gl.getShaderInfoLog(z)).join() || "programma");
-    return [pr, Object.fromEntries(nomi.map(n => [n, gl.getUniformLocation(pr, n)]))];
-  };
+  let prontoT, gl, sup, pT, pO, uT, uO, vuota;
+  /* Preparare una vernice costa caro alla scheda grafica (secondi, su un telefono non nuovo) e intanto si fermava tutta la pagina. Ora si prepara una vernice alla volta, si aspetta che abbia finito senza bloccare niente, le si fa disegnare un punto, e solo allora si usa. Fino a quel momento restano i disegni del foglio di stile. Vale anche per liquido.js */
+  let coda = Promise.resolve();
+  const dormi = ms => new Promise(z => setTimeout(z, ms));
+  const programma = (g, fs, nomi) =>
+    (coda = coda
+      .catch(() => {})
+      .then(async () => {
+        const vivo = () => {
+          if (g.isContextLost()) throw Error("scheda grafica persa");
+        };
+        vivo();
+        const par = g.getExtension("KHR_parallel_shader_compile"),
+          pr = g.createProgram();
+        for (const [k, s] of [
+          [g.VERTEX_SHADER, VS],
+          [g.FRAGMENT_SHADER, fs]
+        ]) {
+          const z = g.createShader(k);
+          g.shaderSource(z, s);
+          g.compileShader(z);
+          g.attachShader(pr, z);
+        }
+        g.bindAttribLocation(pr, 0, "a");
+        g.linkProgram(pr);
+        g.flush();
+        for (let i = 0; par && i < 200 && !g.getProgramParameter(pr, par.COMPLETION_STATUS_KHR); i++) await dormi(40), vivo();
+        if (!g.getProgramParameter(pr, g.LINK_STATUS)) throw Error((g.getAttachedShaders(pr) || []).map(z => g.getShaderInfoLog(z)).join() || "programma");
+        g.useProgram(pr);
+        g.viewport(0, 0, 1, 1);
+        g.drawArrays(g.TRIANGLES, 0, 3);
+        const f = g.fenceSync(g.SYNC_GPU_COMMANDS_COMPLETE, 0);
+        g.flush();
+        for (let i = 0; f && i < 150 && g.getSyncParameter(f, g.SYNC_STATUS) !== g.SIGNALED; i++) await dormi(40), vivo();
+        g.deleteSync(f);
+        await dormi(60);
+        return [pr, Object.fromEntries(nomi.map(n => [n, g.getUniformLocation(pr, n)]))];
+      }));
   const trama = s => {
     const t = gl.createTexture();
     gl.bindTexture(gl.TEXTURE_2D, t);
@@ -227,7 +248,9 @@ void main(){
     gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
     gl.enableVertexAttribArray(0);
     gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
-    [pT, uT] = programma(TASTO, ["T", "H", "q", "C", "X", "M", "Z", "G", "J", "K", "S", "V", "E", "N", "I", "O"]);
+    pT = null;
+    prontoT = programma(gl, TASTO, ["T", "H", "q", "C", "X", "M", "Z", "G", "J", "K", "S", "V", "E", "N", "I", "O"]).then(x => ([pT, uT] = x));
+    prontoT.catch(() => {});
     const v = D.createElement("canvas");
     v.width = v.height = 1;
     vuota = trama(v);
@@ -418,6 +441,7 @@ void main(){
     (b.io ||= (async () => {
       const k = TIPI[b.k],
         i = await img(k.im);
+      await prontoT;
       if (!gl || !misura(b)) return;
       if (k.chi) {
         const c = D.createElement("canvas"),
@@ -479,11 +503,7 @@ void main(){
     addEventListener("hashchange", () => setTimeout(avanti, 60));
     /* lo scoppio si prepara con calma, quando il telefono non ha altro da fare */
     (window.requestIdleCallback || (f => setTimeout(f, 1500)))(() => {
-      try {
-        if (gl) [pO, uO] = programma(ONDA, ["T", "H", "q", "C", "X", "R", "P", "A", "F", "Y", "B"]);
-      } catch (e) {
-        console.warn("onda", e);
-      }
+      if (gl) programma(gl, ONDA, ["T", "H", "q", "C", "X", "R", "P", "A", "F", "Y", "B"]).then(x => gl && ([pO, uO] = x), e => console.warn("onda", e));
     });
   };
   /* ---------- lo scoppio ---------- */
@@ -561,5 +581,5 @@ void main(){
     f();
   };
   nasci();
-  return { parti, L: () => L, VS, BASE }; // VS e BASE: la stessa vernice la usa liquido.js
+  return { parti, L: () => L, VS, BASE, programma }; // VS e BASE: la stessa vernice la usa liquido.js
 })();

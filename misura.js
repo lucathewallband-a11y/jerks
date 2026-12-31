@@ -6,9 +6,10 @@
     P = D.createElement("div"),
     stile = D.createElement("style");
   let buchi = [];
+  const nato = performance.now();
   P.setAttribute("role", "status");
   P.style.cssText = "position:fixed;z-index:9999;left:12px;right:12px;bottom:calc(96px + env(safe-area-inset-bottom));padding:14px 16px;border-radius:16px;background:#0b0c0e;color:#fff;font:700 17px/1.35 system-ui;box-shadow:0 0 0 2px #1fdd75";
-  P.textContent = "Misuro la velocità. Non toccare lo schermo per 45 secondi.";
+  P.textContent = "Misuro la velocità. Non toccare lo schermo per mezzo minuto.";
   D.body.append(P);
   D.head.append(stile);
   /* quanto resta bloccato il telefono */
@@ -33,6 +34,7 @@
       requestAnimationFrame(g);
     });
   const dice = F => {
+    if (!F.length) return "schermo bloccato per tutto il tempo";
     const m = F.reduce((a, b) => a + b, 0) / F.length,
       s = [...F].sort((a, b) => a - b);
     return `${Math.round(1000 / m)} al secondo, scatto più lungo ${Math.round(s[s.length - 1])}, lenti ${Math.round((F.filter(x => x > 34).length / F.length) * 100)}%`;
@@ -47,28 +49,22 @@
       R = [],
       Q = (window.DRPQ && DRPQ.prova) || {};
     while (D.querySelector("#in,.tonda") && performance.now() - T0 < 15000) await dormi(200);
-    await dormi(6000);
+    const intro = performance.now();
+    await dormi(8000);
     const nav = performance.getEntriesByType("navigation")[0] || {},
+      s = x => (x ? (x / 1000).toFixed(1) + "s" : "non ancora"),
       peso = performance.getEntriesByType("resource").reduce((a, r) => a + (r.transferSize || 0), nav.transferSize || 0);
     R.push("Versione " + VER + ", iOS " + ((/OS (\d+[_\d]*)/.exec(navigator.userAgent) || [])[1] || "?").replace(/_/g, ".") + (navigator.standalone ? ", icona" : ", browser") + ", " + innerWidth + "x" + innerHeight + "@" + devicePixelRatio);
-    R.push(`Apertura: pagina ${Math.round(nav.domContentLoadedEventEnd || 0)}, tutto ${Math.round(nav.loadEventEnd || 0)}, scaricati ${(peso / 1e6).toFixed(1)} MB, pezzi ${D.querySelectorAll("*").length}`);
-    R.push("Blocchi: " + (buchi.length ? buchi.sort((a, b) => b[1] - a[1]).slice(0, 5).map(b => `${b[1]} a ${b[0]}s`).join(", ") : "nessuno"));
+    R.push(`Apertura: pagina ${s(nav.domContentLoadedEventEnd)}, Home piena ${s(window.DRPDATI)}, intro finita ${s(intro)}, vernici ${s(window.DRPQ && DRPQ.pronta)}, tutto ${s(nav.loadEventEnd)}, scaricati ${(peso / 1e6).toFixed(1)} MB, pezzi ${D.querySelectorAll("*").length}`);
+    R.push(`Blocchi (da ${s(nato)}): ` + (buchi.length ? buchi.sort((a, b) => b[1] - a[1]).slice(0, 6).map(b => `${b[1]} a ${b[0]}s`).join(", ") : "nessuno"));
     scrollTo(0, 0);
     await dormi(800);
     R.push("Fermo in alto: " + dice(await giri(2500, 0)));
-    R.push("A. Scorre com'è: " + (await corsa()));
-    Q.sempre = 1;
-    R.push("B. Vernice sempre in moto: " + (await corsa()));
-    Q.sempre = 0;
+    R.push("Primo scorrimento: " + (await corsa()));
+    R.push("Secondo: " + (await corsa()));
     Q.ferma = 1;
     stile.textContent = "canvas{display:none!important}";
-    R.push("C. Senza vernice: " + (await corsa()));
-    stile.textContent = "*,*::before,*::after{filter:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;box-shadow:none!important;mix-blend-mode:normal!important}";
-    R.push("D. Senza ombre e filtri: " + (await corsa()));
-    stile.textContent = "*,*::before,*::after{animation:none!important;transition:none!important}";
-    R.push("E. Senza animazioni: " + (await corsa()));
-    stile.textContent = "main img{visibility:hidden!important}";
-    R.push("F. Senza foto: " + (await corsa()));
+    R.push("Senza vernice: " + (await corsa()));
     stile.textContent = "";
     Q.ferma = 0;
     clearInterval(spia);
