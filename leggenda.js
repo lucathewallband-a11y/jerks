@@ -109,7 +109,7 @@ float pi=smoothstep(pie.x,pie.y,P.y);c*=1.-.8*pi*pq;float al2=a*w*al*na*(1.-smoo
         try { x.letterSpacing = "9px"; } catch (e) {} x.font = "800 46px Archivo"; x.fillText(riga, W / 2 + 4, 498 + dy);
         try { x.letterSpacing = "1px"; } catch (e) {} x.font = "650 40px Archivo"; x.textAlign = "left"; x.fillText(D.num, 96, 498 + dy); };
       const fai = riga => { x.globalCompositeOperation = "source-over"; x.fillStyle = "#000"; x.fillRect(0, 0, W, H); x.globalCompositeOperation = "lighter"; x.shadowColor = "#0f0"; x.shadowBlur = 16; x.shadowOffsetY = 6; scr("#0f0", 0, riga); scr("#0f0", 0, riga); x.shadowColor = "transparent"; scr("#f00", 0, riga); return tex(c, 1); };
-      X.no = fai("LEGGENDARIA"); X.np = fai("PLATINUM"); }
+      X.no = fai("LEGGENDARIA"); X.np = fai("PLATINUM" + (D.anno ? " " + D.anno : "")); }
     const b = g.createBuffer(); g.bindBuffer(g.ARRAY_BUFFER, b); g.bufferData(g.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), g.STATIC_DRAW); g.enableVertexAttribArray(0); g.vertexAttribPointer(0, 2, g.FLOAT, false, 0, 0);
     g.enable(g.BLEND); g.blendFunc(g.ONE, g.ONE_MINUS_SRC_ALPHA);
     let com = {};
@@ -252,7 +252,7 @@ float pi=smoothstep(pie.x,pie.y,P.y);c*=1.-.8*pi*pq;float al2=a*w*al*na*(1.-smoo
       if (!giu) { const f = 0.5 * Math.sin(t * 0.9), g = 0.5 * Math.cos(t * 0.7), k = Math.min(1, (t - fermo) / 1.5); tx = 0.16 * f * k * (rid.matches ? 0 : 1); ty = 0.09 * g * k * (rid.matches ? 0 : 1); }
       const my = giri * Math.PI + tx; vx += ((my - ry) * 90 - vx * 13) * dt; vy += ((ty - rx) * 90 - vy * 13) * dt; ry += vx * dt; rx += vy * dt;
       premuto += ((giu && giu.m < 9 && !fase && !(giri % 2) ? 1 : 0) - premuto) * Math.min(1, dt * 7); const S = M.base(t); S.pla = pla; S.cz *= 1 - 0.10 * premuto; S.bt = Math.max(S.bt, premuto * 0.9); S.rx = rx; S.ry = Math.atan2(Math.sin(ry), Math.cos(ry));
-      if (fase) { const f = fase; if (q >= DUR[f]) { fase = ""; if (f === "platino") pla = S.pla = 1; if (f === "arrivo" && o.trasforma) setTimeout(() => vivo && !fase && parte("platino"), 900); if (f === "arrivo") fermo = t; } else { const kx = S.rx, ky = S.ry; M[f](q, S); if (f !== "dentro") { S.rx += kx * 0.5; S.ry += ky * 0.5; } } }
+      if (fase) { const f = fase; if (q >= DUR[f]) { fase = ""; if (f === "platino") pla = S.pla = 1; if (f === "arrivo") fermo = t; } else { const kx = S.rx, ky = S.ry; M[f](q, S); if (f !== "dentro") { S.rx += kx * 0.5; S.ry += ky * 0.5; } } }
       M.disegna(S); B.classList.toggle("lgfa", !!fase);
     };
     tela.addEventListener("pointerdown", e => { if (giu) return; giu = { id: e.pointerId, x: e.clientX, y: e.clientY, g: giri, t: performance.now(), m: 0, lx: e.clientX, lt: performance.now(), v: 0 }; clearTimeout(tieni); /* come su Pokémon TCG Pocket (Luca, 31 dic 2026): tieni premuta la carta e si entra nella scena */ tieni = setTimeout(() => { if (vivo && M && giu && giu.m < 9 && !fase && !(giri % 2)) { giu.f = 1; tx = ty = 0; B.classList.add("lgsa"); parte("dentro"); } }, 420); try { tela.setPointerCapture(e.pointerId); } catch (_) {} });
@@ -265,9 +265,9 @@ float pi=smoothstep(pie.x,pie.y,P.y);c*=1.-.8*pi*pq;float al2=a*w*al*na*(1.-smoo
     if (o.prove) { const L = crea("div", "lgpr"); [["Arrivo", () => { pla = 0; parte("arrivo"); }], ["Normale", () => { fase = ""; pla = 0; }], ["Diventa Platinum", () => { pla = 0; parte("platino"); }]].forEach(([n, f]) => { const b = crea("button"); b.type = "button"; b.textContent = n; b.addEventListener("click", f); L.append(b); }); B.append(L); }
     /* senza scheda grafica, o se la foto non arriva, resta la carta ferma, grande */
     /* mentre la scena si carica si vede già la carta: con poca rete lo schermo non resta mai nero */ const attesa = crea("div", "lgfe"); if (!o.arrivo && !o.trasforma) { attesa.innerHTML = P.mini(a, o.platino); B.prepend(attesa); }
-    const ferma = () => { if (!vivo) return; attesa.remove(); tela.remove(); const f = crea("div", "lgfe"); f.innerHTML = P.mini(a, o.platino); B.prepend(f); };
+    const ferma = () => { if (!vivo) return; if (o.pronta) o.pronta(); attesa.remove(); tela.remove(); const f = crea("div", "lgfe"); f.innerHTML = P.mini(a, o.platino); B.prepend(f); };
     tela.addEventListener("webglcontextlost", e => { e.preventDefault(); if (vivo) { cancelAnimationFrame(raf); M = null; ferma(); } });
-    window.LEGGENDA(tela, { ...d, quieto: rid.matches, base: CASA, foto: P.foto(d), piu: d.piu && { ...d.piu, foto: P.piu(d) }, v: P.v, maschera: CASA + d.f + "-sagoma.webp?" + P.v, logo: "goccia/forma-logo.png" }).then(m => { if (!vivo) return; M = m; mis(); B.classList.add("lgok"); setTimeout(() => attesa.remove(), 350); if (o.arrivo && !rid.matches) { pla = 0; parte("arrivo"); } else if (o.trasforma) { pla = 0; parte("platino"); } else if (o.entra) parte("dentro"); if (rid.matches && o.trasforma) pla = 1; vis(); }, ferma);
+    window.LEGGENDA(tela, { ...d, quieto: rid.matches, base: CASA, foto: P.foto(d), piu: d.piu && { ...d.piu, foto: P.piu(d) }, v: P.v, maschera: CASA + d.f + "-sagoma.webp?" + P.v, logo: "goccia/forma-logo.png" }).then(m => { if (!vivo) return; M = m; mis(); B.classList.add("lgok"); setTimeout(() => attesa.remove(), 350); if (o.arrivo && !rid.matches) { pla = 0; parte("arrivo"); } else if (o.trasforma) { pla = 0; if (o.pronta) o.pronta(); parte("platino"); } else if (o.entra) parte("dentro"); if (rid.matches && o.trasforma) pla = 1; vis(); }, ferma);
   });
   window.DRPLEGV = { apri };
 })();

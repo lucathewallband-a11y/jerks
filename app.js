@@ -6497,7 +6497,8 @@
       return [];
     }
   };
-  /* LE LEGGENDARIE (Luca, 31 dic 2026: "sette carte per sette segreti", "si devono muovere come le dinamiche di Pokémon TCGP", "se le hai tutte diventano leggendarie platinum"). Sette all'anno, una per ogni segreto: quali hai lo dice DRPUOVA.leggendarie() = {anno: [artisti]}. Con tutte e sette dello stesso anno diventano Platinum. Non scadono mai.
+  /* LE LEGGENDARIE (Luca, 31 dic 2026: "sette carte per sette segreti", "si devono muovere come le dinamiche di Pokémon TCGP", una sola Platinum all'anno). Sette all'anno, una per ogni segreto: quali hai lo dice DRPUOVA.leggendarie() = {anno: [artisti]}. Non scadono mai.
+     PLATINUM (Luca, 31 dic 2026, sera): "se completi tutte le 7 carte leggendarie, puoi scegliere solo una carta all'anno da platinare", "l'artista che ti è piaciuto di più". La scelta è una e per sempre, la dice DRPUOVA.platinum(anno); le altre sei restano bianche. Luca le vede tutte Platinum.
      Qui c'è la carta ferma (mini) e la porta; la carta in 3D, l'arrivo e la trasformazione stanno in leggenda.js, che si scarica solo quando serve. yt = la foto, che resta su YouTube; in oro/leg/ ci sono solo sagome e vernice. posto = centro e mezzo lato della foto, con la carta larga 2 */
   /* lato = quanto è grande davvero la foto ufficiale; piu = la stessa foto più grande, dalla copertina del canale (h = quanta ne prende dall'alto) */
   const LEG = {
@@ -6514,9 +6515,10 @@
   /* finché la sezione dei segreti non c'è, le ha solo Luca, già tutte ("perché sono il capo") */
   const legMie = () => (window.DRPUOVA && DRPUOVA.leggendarie ? DRPUOVA.leggendarie() || {} : zero ? { 2027: Object.keys(LEG[2027]) } : {}),
     legTutte = n => !!LEG[n] && Object.keys(LEG[n]).every(a => (legMie()[n] || []).includes(a)),
+    /* è lei la Platinum di quell'anno? */ legPl = (a, n) => (zero ? legTutte(n) : !!window.DRPUOVA && !!DRPUOVA.platinum && DRPUOVA.platinum(n) === a),
     legFoto = (d, n) => `https://yt3.googleusercontent.com/${d.yt}=s${n}-c-k-c0x00ffffff-no-rj`;
   /* cambia quando si rifanno le immagini: senza, il telefono mostra ancora quelle vecchie che ha in memoria */
-  const LEGV = 6;
+  const LEGV = 7;
   const legMini = (a, n, pl) => {
     const d = (LEG[n] || {})[a];
     if (!d) return "";
@@ -6537,7 +6539,7 @@
       new Promise((si, no) => {
         window.DRPLEGP = {
           v: LEGV,
-          D7: Object.assign({}, ...Object.values(LEG).map(o => Object.fromEntries(Object.entries(o).filter(([a]) => !ritirato(a)).map(([a, d]) => [a, { ...d, taglio: [0, 0, 1, 1] }])))),
+          D7: Object.assign({}, ...Object.entries(LEG).map(([anno, o]) => Object.fromEntries(Object.entries(o).filter(([a]) => !ritirato(a)).map(([a, d]) => [a, { ...d, anno, taglio: [0, 0, 1, 1] }])))),
           foto: d => legFoto(d, 2048),
           piu: d => `https://yt3.googleusercontent.com/${d.piu.yt}=w2048-rj`,
           mini: (a, pl) => legMini(a, Object.keys(LEG).find(n => LEG[n][a]), pl)
@@ -6552,35 +6554,27 @@
         };
         document.body.append(s);
       }));
-  const legVisto = k => {
-    if (oroVis().includes(k)) return true;
-    localStorage.setItem("jerks-orov", JSON.stringify([...oroVis(), k].slice(-400)));
-    memo();
-    return false;
-  };
   window.DRPLEGG = {
     anni: () => Object.keys(LEG).map(Number),
     artisti: n => Object.keys(LEG[n] || {}),
     nome: nomeC,
-    platinum: legTutte,
-    /* la carta ferma, larga quanto il suo contenitore: diventa Platinum da sola */ mini: (a, n, pl = legTutte(n)) => legMini(a, n, pl),
-    /* con r (il rettangolo del guscio) la carta arriva con la sua scena; senza, si apre e basta. Alla settima si trasforma, una volta sola */
-    esce: (a, n, r, bianca) => {
-      const t = legTutte(n) && !bianca,
-        nuova = !!r && t && !zero && !legVisto("pl:" + n);
-      return legJs()
-        .then(v => v.apri(a, { platino: t && !nuova, arrivo: !!r, trasforma: nuova, r, prove: zero }))
-        .catch(() => {});
-    },
+    platinum: legPl,
+    /* la carta ferma, larga quanto il suo contenitore: Platinum solo se è quella scelta */ mini: (a, n, pl = legPl(a, n)) => legMini(a, n, pl),
+    /* con r (il rettangolo del guscio) la carta arriva bianca con la sua scena; senza, si apre e basta */
+    esce: (a, n, r, bianca) =>
+      legJs()
+        .then(v => v.apri(a, { platino: legPl(a, n) && !bianca && !r, arrivo: !!r, r, prove: zero && !r }))
+        .catch(() => {}),
     /* tenuta premuta nell'album: si apre ed entra subito nella scena */
     entra: (a, n, bianca) =>
       legJs()
-        .then(v => v.apri(a, { platino: legTutte(n) && !bianca, entra: true, prove: zero }))
+        .then(v => v.apri(a, { platino: legPl(a, n) && !bianca, entra: true, prove: zero }))
         .catch(() => {}),
-    platino: n =>
+    /* il momento della scelta: da bianca a Platinum. pronta = si parte, o si resta con la carta ferma */ platino: (a, pronta) =>
       legJs()
-        .then(v => v.apri((legMie()[n] || Object.keys(LEG[n]))[0], { trasforma: true, prove: zero }))
-        .catch(() => {})
+        .then(v => v.apri(a, { platino: true, trasforma: true, pronta }))
+        .catch(pronta),
+    prepara: () => legJs().catch(() => {})
   };
   const legLista = () =>
     Object.entries(legMie())
@@ -6589,6 +6583,7 @@
       .flatMap(([n, A]) =>
         Object.keys(LEG[n])
           .filter(a => A.includes(a))
+          /* la Platinum davanti alle altre */ .sort((a, b) => (zero ? 0 : legPl(b, n) - legPl(a, n)))
           .map(a => [a, n])
       );
   /* la fila nel Diary, sopra alle altre: a Luca le bianche e poi le Platinum */
@@ -6601,7 +6596,7 @@
   const drawLeg = () => {
     const L = legLista();
     /* Luca le ha tutte e due: le bianche e sotto le Platinum */
-    $("gdl").innerHTML = (zero ? L.map(legUna(1)).join("") + '<h2 class="gdt">Platinum</h2>' : "") + L.map(legUna(0)).join("");
+    $("gdl").innerHTML = (zero ? L.map(legUna(1)).join("") + '<h2 class="gdt">Platinum</h2>' : "") + L.map(legUna(0)).join("") + (window.DRPUOVA && DRPUOVA.sceglie() ? '<a class="gdt plv" href="#segreti">Scegli la tua Platinum ›</a>' : "");
     drawLegD(L);
   };
   /* il tasto c'è solo per chi ne ha almeno una */
@@ -9204,7 +9199,7 @@
   }
   /* ---------- I sette segreti (Luca, 31 dic 2026: "fai una sezione degli easter eggs che si resettano il primo gennaio di ogni anno"; "sette carte per sette segreti": ognuno ha dentro la sua Leggendaria).
      Qui il conto e gli inneschi; pagina, scene e guscio che si apre stanno in segreti.js, caricato solo quando serve. "theo", "calma" e "salta" li segnala droppina.js con l'evento "drp-uovo": nella pagina restano muti, non si spiega perché succedono.
-     "jerks-uo" = {s: {segreto: quando}, l: {anno: [segreti trovati]}}. Nell'account viaggia dentro "memoria", alla voce "uo" di p. Vale chi è stato trovato quest'anno: il 1° gennaio si richiudono da soli, l resta: sono le carte vinte. ---------- */
+     "jerks-uo" = {s: {segreto: quando}, l: {anno: [segreti trovati]}, p: {anno: [segreto della carta platinata, quando]}}. Nell'account viaggia dentro "memoria", alla voce "uo" di p. Vale chi è stato trovato quest'anno: il 1° gennaio si richiudono da soli, l resta: sono le carte vinte. ---------- */
   const UOID = ["cade", "buio", "theo", "scontro", "calma", "salta", "fiamme"],
     uoOra = () => Date.now() + scarto,
     /* l'anno in Italia, per tutti nello stesso istante anche col telefono su un altro fuso (a Capodanno qui è sempre un'ora avanti a Greenwich) */ annoIt = t => new Date(t + 36e5).getUTCFullYear(),
@@ -9214,7 +9209,7 @@
       2027: { cade: "Olly", buio: "18K", theo: "Macello", scontro: "Juli", calma: "ANNA", salta: "22simba", fiamme: "Ultimo" }
     };
   function uoUnisci(a, b) {
-    const U = { s: {}, l: {} };
+    const U = { s: {}, l: {}, p: {} };
     for (const o of [a, b]) {
       if (!o || typeof o !== "object") continue;
       for (const k of UOID) {
@@ -9224,6 +9219,7 @@
       }
       const vinte = Object.entries(o.l || {}).concat(UOID.filter(k => +(o.s || {})[k]).map(k => [uoAnno(o.s[k]), [k]]));
       for (const [y, L] of vinte) if (/^20\d\d$/.test(y) && Array.isArray(L)) U.l[y] = UOID.filter(k => L.includes(k) || (U.l[y] || []).includes(k));
+      /* una Platinum all'anno e non si cambia: tra due telefoni vale la prima scelta */ for (const [y, x] of Object.entries(o.p || {})) if (/^20\d\d$/.test(y) && Array.isArray(x) && UOID.includes(x[0]) && +x[1] > 0 && (!U.p[y] || +x[1] < U.p[y][1])) U.p[y] = [x[0], +x[1]];
     }
     return U;
   }
@@ -9282,6 +9278,16 @@
       if (zero) for (const y in UOCARTE) if (+y <= uoAnno()) V[y] = UOID.map(k => UOCARTE[y][k]);
       return V;
     },
+    /* la carta platinata di quell'anno, o "" */ platinum: y => (UO.p[y] ? (UOCARTE[y] || {})[UO.p[y][0]] || "" : ""),
+    /* l'anno in cui le ha tutte e sette e deve ancora scegliere, o 0. Vale anche dopo Capodanno: la carta resta di quell'anno */ sceglie: () => +Object.keys(UO.l).find(y => UOCARTE[y] && UO.l[y].length === UOID.length && !UO.p[y]) || 0,
+    platina: (a, y) => {
+      const k = UOID.find(k => (UOCARTE[y] || {})[k] === a);
+      if (!k || window.DRPUOVA.sceglie() !== +y) return false;
+      uoMetti(uoUnisci({ ...UO, p: { ...UO.p, [y]: [k, uoOra()] } }));
+      memo();
+      return true;
+    },
+    /* Luca può rifare la scena della scelta quando vuole, senza salvare niente */ prova: () => zero,
     trova: k => {
       if (!UOID.includes(k) || !uoDa(k)) return false;
       uoMetti(uoUnisci({ ...UO, s: { ...UO.s, [k]: uoOra() } }));
