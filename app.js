@@ -6521,7 +6521,7 @@
     /* è lei la Platinum di quell'anno? */ legPl = (a, n) => (zero ? legTutte(n) : !!window.DRPUOVA && !!DRPUOVA.platinum && DRPUOVA.platinum(n) === a),
     legFoto = (d, n) => `https://yt3.googleusercontent.com/${d.yt}=s${n}-c-k-c0x00ffffff-no-rj`;
   /* cambia quando si rifanno le immagini: senza, il telefono mostra ancora quelle vecchie che ha in memoria */
-  const LEGV = 7;
+  const LEGV = 8;
   const legMini = (a, n, pl) => {
     const d = (LEG[n] || {})[a];
     if (!d) return "";

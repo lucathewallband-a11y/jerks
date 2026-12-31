@@ -307,6 +307,10 @@
 .atas .dc :is(.p, .h, .l) {
   display: none;
 }
+/* nella tasca il numero è più grande: si legge senza aprire la carta */
+.atas .dc .gcc7::after {
+  transform: scale(1.32);
+}
 .atas .dc:not(.k-fus):not(:has(.gcc7)) .n {
   top: 104cqw;
 }
