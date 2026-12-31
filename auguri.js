@@ -75,14 +75,14 @@
     t.classList.add("si");
   };
 
-  /* la scritta è vernice che cola (Luca: "facciamo colare qualcosa"). L'immagine è fissa, si muovono solo le gocce che si staccano dalle punte: [x, y] in percentuale */
+  /* la scritta è vernice che cola, ma poco, col contorno nero dentro alle lettere (Luca: "facciamo colare qualcosa", poi "un po' meno"). L'immagine è fissa, si muovono solo le gocce che si staccano dalle punte: [x, y] in percentuale */
   const parola = (f, l, h, P) =>
-    `<span class="ng-${f === "buon" ? "b" : "n"}" style="--l:${l};--a:${l}/${h}"><img src="anno/${f}.webp?v=1" alt="" width="${l}" height="${h}">${P.map(([x, y], i) => `<i${(f === "buon" ? x > 30 : x < 80) ? ' class="m"' : ""} style="left:${x}%;top:${y}%;--t:${-(i * 1.7 + (f === "buon" ? 0 : 0.9))}s"></i>`).join("")}</span>`;
+    `<span class="ng-${f === "buon" ? "b" : "n"}" style="--l:${l};--a:${l}/${h}"><img src="anno/${f}.webp?v=2" alt="" width="${l}" height="${h}">${P.map(([x, y], i) => `<i style="left:${x}%;top:${y}%;--t:${-(i * 1.7 + (f === "buon" ? 0 : 0.9))}s"></i>`).join("")}</span>`;
 
   window.auguri = {
     ora: via => Date.now() < FINE && !CHI.some(a => via(a.n)),
     html: () =>
-      `<div class="ngy" role="group" aria-label="Buon 2027 a tutti quanti da DRP"><div class="ngb" aria-hidden="true">${["verde", "oro", "bianco", "oro", "verde"].map((c, i) => `<i class="b${i}"><img src="anno/${c}.webp?v=1" alt="" decoding="async"></i>`).join("")}</div><div class="ngs">${CHI.map(() => '<canvas aria-hidden="true"></canvas>').join("")}${CHI.map(a => `<button type="button" data-a="${a.n}" aria-label="Apri il DROP di ${a.n}" style="clip-path:polygon(${ZONE[a.n][0]})"></button>`).join("")}${CHI.map(a => `<i aria-hidden="true" style="left:${ZONE[a.n][1][0]}%;top:${ZONE[a.n][1][1]}%">${GOCCIA}</i>`).join("")}</div><div class="ngt" aria-hidden="true"><b>${parola("buon", 1419, 604, [[7.7, 92.7], [39.7, 83.1], [78.1, 81.8]])}${parola("2027", 1163, 627, [[19.0, 80.7], [56.7, 78.5], [83.5, 92.8]])}</b><span>A tutti quanti, da DRP</span></div></div>`,
+      `<div class="ngy" role="group" aria-label="Buon 2027 a tutti quanti da DRP"><div class="ngb" aria-hidden="true">${["verde", "oro", "bianco", "oro", "verde"].map((c, i) => `<i class="b${i}"><img src="anno/${c}.webp?v=1" alt="" decoding="async"></i>`).join("")}</div><div class="ngs">${CHI.map(() => '<canvas aria-hidden="true"></canvas>').join("")}${CHI.map(a => `<button type="button" data-a="${a.n}" aria-label="Apri il DROP di ${a.n}" style="clip-path:polygon(${ZONE[a.n][0]})"></button>`).join("")}${CHI.map(a => `<i aria-hidden="true" style="left:${ZONE[a.n][1][0]}%;top:${ZONE[a.n][1][1]}%">${GOCCIA}</i>`).join("")}</div><div class="ngt" aria-hidden="true"><b>${parola("buon", 1419, 521, [[7.7, 92.9]])}${parola("2027", 1163, 532, [[83.5, 92.9]])}</b><span>A tutti quanti, da DRP</span></div></div>`,
     monta: (q, apri) => {
       const n = q.querySelector(".ngy");
       if (!n) return;
