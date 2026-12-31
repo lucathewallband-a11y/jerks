@@ -36,7 +36,7 @@
     [45.1, 46.3, 0.5, "", "Poi c'è lui."],
     [46.75, 48.5, 0.66, "x", "Skizzo!"],
     [48.8, 50.6, 0.66, "m", "Nostro figlio.|Un birbantello."],
-    [50.8, 52.9, 0.66, "m", "Se sbagli,|*ti metto a posto io.*"],
+    [50.8, 52.6, 0.66, "m", "Se sbagli,|*ti metto a posto io.*"],
     [54, 56, 0.62, "m", "Noi ti diamo una mano."],
     [56.2, 999, 0.62, "g", "La musica|*la scegli tu.*"]
   ];
@@ -118,21 +118,7 @@ void main(){
     noia: "M-23-3Q-10-5 0-5L17-6Q25-6 23 1Q18 11 5 12Q-10 13-18 9Q-24 5-23-3z",
     tondi: "M-19-2Q-19-20 0-20Q19-20 19-2Q19 17 0 17Q-19 17-19-2z"
   };
-  /* i denti di Skizzo, come nella sua figura */
-  const denti = (x0, x1, y, h, n, su, arco) => {
-      const w = (x1 - x0) / n,
-        Y = x => y + arco * (1 - ((x - (x0 + x1) / 2) / ((x1 - x0) / 2)) ** 2);
-      let d = `M${x0} ${Y(x0)}`;
-      for (let i = 0; i < n; i++) {
-        const a = x0 + w * (i + 0.5),
-          b = x0 + w * (i + 1);
-        d += `L${a} ${Y(a) + (su ? h : -h) * (i % 3 === 1 ? 0.66 : 1)}L${b} ${Y(b)}`;
-      }
-      return su ? d + "Z" : d + `Q${(x0 + x1) / 2} ${y + 2 * arco + 9} ${x0} ${y}Z`;
-    },
-    DENTI_SU = denti(36, 164, 124, 20, 11, true, 9),
-    DENTI_GIU = denti(46, 154, 157, 17, 9, false, 15);
-  const IMG = { lui: "goccia/felpa-verde.webp?v=96", lei: "goccia/droppina.webp?v=1", sk: "goccia/skizzo.webp?v=1" };
+  const IMG = { lui: "goccia/felpa-verde.webp?v=96", lei: "goccia/droppina.webp?v=1", sk: "goccia/skizzo.webp?v=2" };
 
   let via = null;
   window.DRPPV = dopo => {
@@ -557,41 +543,42 @@ void main(){
       const l = w * S,
         h = l * 1.2;
       x.drawImage(i, -l / 2, -h, l, h);
-      x.translate(-l / 2 + l * 0.255, -h + h * 0.39);
-      x.scale((l * 0.49) / 200, (l * 0.49) / 200);
-      x.translate(100, 100);
-      x.rotate(-0.052);
-      x.translate(-100, -100);
+      x.translate(-l / 2 + l * 0.268, -h + h * 0.32);
+      x.scale((l * 0.46) / 200, (l * 0.46) / 200);
       x.fillStyle = "#fff";
-      x.shadowColor = "rgba(255,255,255,.75)";
-      x.shadowBlur = 0.022 * l * dpr;
-      x.fill(path("M28 60L92 78Q93 112 62 113Q28 110 28 60Z"));
-      x.fill(path("M174 58L112 80Q113 104 138 104Q167 102 174 58Z"));
-      x.fill(path(DENTI_SU));
-      const giu = (e.b == null ? 1 : e.b) * 15 - 13;
+      x.shadowColor = "rgba(255,255,255,.6)";
+      x.shadowBlur = 0.018 * l * dpr;
+      x.fill(path("M32 78Q58 72 88 90Q92 124 62 126Q32 124 32 78Z"));
+      x.fill(path("M112 84Q118 58 142 58Q170 62 168 94Q164 124 140 124Q112 120 112 84Z"));
+      /* la bocca si apre e si chiude tenendo fermo il labbro di sopra */
       x.save();
-      x.translate(0, giu);
-      x.fill(path(DENTI_GIU));
+      x.translate(106, 148);
+      x.rotate(-0.04 * Math.sin(t * 5));
+      x.scale(1, 0.7 + 0.42 * (e.b == null ? 0.7 : e.b));
+      x.translate(-106, -148);
+      x.fill(path("M62 146Q104 164 150 134Q158 131 156 141Q144 176 106 176Q74 174 58 151Q56 144 62 146Z"));
       x.shadowColor = "transparent";
+      x.strokeStyle = x.fillStyle = "#0a0b0c";
+      x.lineWidth = 2.6;
+      x.stroke(path("M78 152L80 169M96 155.500L96.500 175M132 146L136 164"));
+      x.fill(path("M96 155.500Q106 156 115 153.500L116.500 174.500Q106 176 96.500 175Z"));
       x.fillStyle = "#21e27c";
-      x.fill(path("M72 168Q80 143 101 151Q123 143 131 166Q102 178 72 168Z"));
-      x.fillStyle = "#fff";
-      x.fill(path(DENTI_GIU));
+      x.fill(path("M99 175Q105 164 115.500 172L116 174.500Q107 176 99 175Z"));
       x.restore();
       x.shadowColor = "transparent";
-      x.fillStyle = "#050607";
-      for (const [cx, cy, r] of [
-        [66, 91, 7],
-        [135, 89, 4]
+      const sx = (e.sx || 0) * 9 - 5,
+        sy = (e.sy || 0) * 5;
+      for (const [cx, cy, q_, c] of [
+        [70, 104, 11.5, "#050607"],
+        [148, 97, 13, "#050607"],
+        [74, 99.5, 3.6, "#fff"],
+        [153, 92, 4.2, "#fff"]
       ]) {
+        x.fillStyle = c;
         x.beginPath();
-        x.arc(cx + (e.sx || 0) * 8, cy + (e.sy || 0) * 4, r, 0, TAU);
+        x.arc(cx + sx, cy + sy, q_, 0, TAU);
         x.fill();
       }
-      x.strokeStyle = "#21e27c";
-      x.lineWidth = 2.2;
-      x.lineCap = "round";
-      x.stroke(path("M36 76l9 6M38 92l9-3M83 101l-8-4"));
       x.restore();
     };
 
@@ -972,7 +959,7 @@ void main(){
               i + 3
             );
           }
-          pozza = [-alto + 0.085 * lin(e, 0, 0.12), BIANCO];
+          pozza = [-alto + (0.085 - 0.05 * lin(t, 48.5, 49)) * lin(e, 0, 0.12), BIANCO];
           /* è piccolo: piomba giù, rimbalza da una parte all'altra; poi arrivano mamma e papà, e lui si mette davanti */
           const casa = dol(lin(t, 48.5, 49)),
             tocca = dol(lin(t, 50.7, 50.95)),
@@ -997,9 +984,9 @@ void main(){
             }
           }
           skizzo(
-            0.2 * Math.sin(e * 2.8) * (1 - casa) * lin(e, 0.2, 0.5) + 0.008 * Math.sin(t * 43) * pazzo,
-            -alto - 0.08 + 0.13 * salto * lin(e, 0.2, 0.4),
-            (0.52 - 0.04 * casa + 0.14 * tocca) * z,
+            -0.05 + 0.1 * Math.sin(e * 2.8) * (1 - casa) * lin(e, 0.2, 0.5) + 0.008 * Math.sin(t * 43) * pazzo,
+            -alto - 0.08 + 0.05 * casa + 0.13 * salto * lin(e, 0.2, 0.4),
+            (0.7 - 0.1 * casa + 0.2 * tocca) * z,
             {
               r: 0.06 * Math.sin(t * 3.1) + 0.09 * Math.sin(t * 37) * pazzo,
               k: 0.09 * Math.exp(-((Math.sin(e * 5.6) / 0.25) ** 2)) * (1 - casa) + 0.02 * Math.sin(t * 11),
@@ -1007,6 +994,21 @@ void main(){
               sx: Math.sign(Math.sin(t * 2.7)) * 0.8 * (1 - tocca)
             }
           );
+          /* la fionda: la goccia verde vola verso di te, e il mare verde arriva da lì */
+          const tiro = lin(t, 52.15, 52.62);
+          if (tiro > 0) {
+            const d = tiro ** 2.4,
+              r_ = 0.03 + 0.62 * d;
+            goccia(mix(0.205, 0, tiro), mix(-alto + 0.17, 0.05, fuori(tiro)), r_, VERDE);
+            if (tiro > 0.75)
+              for (let i = 0; i < 9; i++)
+                goccia(
+                  Math.cos(i * 0.7 + 0.3) * r_ * (1.05 + 0.3 * sorte(i)),
+                  0.05 + Math.sin(i * 0.7 + 0.3) * r_ * (1.05 + 0.3 * sorte(i + 4)),
+                  0.09 * sorte(i + 2) + 0.03,
+                  VERDE
+                );
+          }
           scoppio(e * 1.5, 0, -0.1, 12, 3.6, 0.045, BIANCO, 61);
         }
         x.restore();
@@ -1022,7 +1024,7 @@ void main(){
         pozza = [-alto + 0.27 * dol(lin(s, 0.1, 0.8)), VERDE];
         chi("lui", -l, y(0), 0.56, { o: t > 56 ? "felice" : "", r: -0.05 + 0.03 * Math.sin(t * 1.9), sx: 0.7 });
         chi("lei", l, y(1), 0.56, { o: t > 56.6 ? "occhiolino" : "", r: 0.05 + 0.04 * Math.sin(t * 2.6), sx: -0.7 });
-        skizzo(0, Math.min(giu + 0.05, y(2)) - 0.03 + 0.02 * Math.abs(Math.sin(t * 6)), 0.42, {
+        skizzo(-0.03, Math.min(giu + 0.05, y(2)) + 0.03 + 0.02 * Math.abs(Math.sin(t * 6)), 0.47, {
           r: 0.05 * Math.sin(t * 5),
           b: 0.5 + 0.5 * Math.sin(t * 6),
           sx: Math.sin(t * 2.2)
