@@ -1406,7 +1406,7 @@ body {
   letter-spacing: -1px;
   padding: 0;
 }
-/* i due tasti sono gemelli: "DRP, Drop the music" e "DRP, the facts" (Luca, 31 dic 2026: niente "Curiosity" sul tasto) */
+/* il verde: DRP su una riga sola. Il giallo: solo "Drop the facts" (Luca, 31 dic 2026) */
 .due {
   --n: clamp(24px, 7.1vw, 46px);
 }
@@ -1420,17 +1420,19 @@ body {
   margin: 0;
   padding: 0 16px 0 22px;
 }
-.due .dropgo b,
-.due .dropcu b {
+.due .dropgo b {
   font-size: calc(var(--n) * 2.3);
   line-height: 0.852;
   letter-spacing: -2px;
   margin-left: -4px;
 }
-.due .dropcu small {
-  margin-top: 14px;
-  font-size: clamp(20px, 5.6vw, 28px);
-  letter-spacing: -0.5px;
+/* il giallo dice solo "Drop the facts", su due righe */
+.due .dropcu b {
+  font-size: calc(var(--n) * 1.28);
+  line-height: 1;
+  letter-spacing: -1px;
+  margin-left: 0;
+  white-space: nowrap;
 }
 /* due vicini */
 .ud2 {
