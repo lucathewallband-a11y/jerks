@@ -1,44 +1,44 @@
 /* Il mio album (Luca, 31 dic 2026): il raccoglitore delle carte, nella pagina #gold e chiuso in cima alle carte del Diary. Le pagine le fa album.js */
 #alb,
-#albc {
+:is(#albc, #palb) {
   --lk: 255, 196, 96;
 }
-:is(#alb, #albc, .apag, .acop, .alx, .gcs).k-gold,
+:is(#alb, #albc, #palb, .apag, .acop, .alx, .gcs).k-gold,
 #alb[data-k="gold"] {
   --lk: 255, 196, 96;
   --l1: #fff0b5;
   --l2: #e0a63a;
   --l3: #7c500f;
 }
-:is(#alb, #albc, .apag, .acop, .alx, .gcs).k-trap,
+:is(#alb, #albc, #palb, .apag, .acop, .alx, .gcs).k-trap,
 #alb[data-k="trap"] {
   --lk: 214, 226, 240;
   --l1: #ffffff;
   --l2: #aab2bd;
   --l3: #4b515a;
 }
-:is(#alb, #albc, .apag, .acop, .alx, .gcs).k-punk,
+:is(#alb, #albc, #palb, .apag, .acop, .alx, .gcs).k-punk,
 #alb[data-k="punk"] {
   --lk: 255, 92, 170;
   --l1: #ffd3e8;
   --l2: #ff3f9c;
   --l3: #7d0f45;
 }
-:is(#alb, #albc, .apag, .acop, .alx, .gcs).k-lava,
+:is(#alb, #albc, #palb, .apag, .acop, .alx, .gcs).k-lava,
 #alb[data-k="lava"] {
   --lk: 110, 205, 255;
   --l1: #dcf3ff;
   --l2: #3aa9f5;
   --l3: #0d4478;
 }
-:is(#alb, #albc, .apag, .acop, .alx, .gcs).k-cur,
+:is(#alb, #albc, #palb, .apag, .acop, .alx, .gcs).k-cur,
 #alb[data-k="cur"] {
   --lk: 255, 200, 40;
   --l1: #fff6b8;
   --l2: #ffc814;
   --l3: #8a4a00;
 }
-:is(#alb, #albc, .apag, .acop, .alx, .gcs).k-fus,
+:is(#alb, #albc, #palb, .apag, .acop, .alx, .gcs).k-fus,
 #alb[data-k="fus"] {
   --lk: 232, 236, 243;
   --l1: #ffffff;
@@ -748,24 +748,24 @@
 }
 
 /* ---- chiuso, nel Diary ---- */
-#albc {
+:is(#albc, #palb) {
   position: relative;
   display: flex;
   align-items: center;
   gap: 20px;
-  margin: 6px 0 26px;
+  margin: 14px 0 34px;
   padding: 78px 0 10px;
   color: #fff;
   text-decoration: none;
 }
-#albc .alib {
+:is(#albc, #palb) .alib {
   position: relative;
   flex: 0 0 min(42%, 190px);
   aspect-ratio: 100/134;
   --w: min(38vw, 180px);
   perspective: 900px;
 }
-#albc .acop {
+:is(#albc, #palb) .acop {
   transform: rotateY(-14deg);
   transform-origin: 0 50%;
   box-shadow:
@@ -774,7 +774,7 @@
     7px 6px 0 #33363c,
     0 22px 36px rgba(0, 0, 0, 0.65);
 }
-#albc .acop b {
+:is(#albc, #palb) .acop b {
   position: absolute;
   left: 17%;
   bottom: 9%;
@@ -784,7 +784,7 @@
   font-stretch: 70%;
   line-height: 1;
 }
-#albc .acop svg {
+:is(#albc, #palb) .acop svg {
   position: absolute;
   left: 34%;
   top: 22%;
@@ -795,10 +795,17 @@
   stroke-width: 0.6;
 }
 /* le ultime carte spuntano da sopra */
-#albc:not(:has(.aven > span)) {
+/* il posto c'è già prima che arrivino le carte: il resto del Diary non salta */
+#albc:empty {
+  min-height: 250px;
+}
+#palb[hidden] {
+  display: none;
+}
+:is(#albc, #palb):not(:has(.aven > span)) {
   padding-top: 20px;
 }
-#albc .aven > span {
+:is(#albc, #palb) .aven > span {
   position: absolute;
   left: 24%;
   top: -38%;
@@ -806,40 +813,60 @@
   transform-origin: 50% 100%;
   rotate: calc((var(--j, 0) - 1) * 12deg);
 }
-#albc .aven > :nth-child(2) {
+:is(#albc, #palb) .aven > :nth-child(2) {
   --j: 1;
 }
-#albc .aven > :nth-child(3) {
+:is(#albc, #palb) .aven > :nth-child(3) {
   --j: 2;
 }
-#albc .aven .dc :is(.h, .l) {
+:is(#albc, #palb) .aven .dc :is(.h, .l) {
   display: none;
 }
-#albc .atx {
+:is(#albc, #palb) .atx {
   flex: 1;
   min-width: 0;
 }
-#albc strong {
+:is(#albc, #palb) strong {
   display: block;
-  font-size: 26px;
+  font-size: clamp(28px, 8.6vw, 44px);
   font-weight: 850;
-  line-height: 1.02;
+  line-height: 1;
 }
-#albc small {
+:is(#albc, #palb) small {
   display: block;
   margin: 8px 0 14px;
   color: #dcdfe5;
   font-size: 16px;
   line-height: 1.35;
 }
+/* sul computer c'è posto accanto al nome: l'album sta lì, grande, sopra la foto di fondo */
+@media (min-width: 1100px) {
+  #tu .pg,
+  #pub .pg {
+    position: relative;
+  }
+  :is(#albc, #palb) {
+    position: absolute;
+    z-index: 1;
+    top: 236px;
+    left: min(56%, 700px);
+    right: 16px;
+    margin: 0;
+    padding-bottom: 0;
+  }
+  :is(#albc, #palb) .alib {
+    flex-basis: 220px;
+    --w: 210px;
+  }
+}
 #albc:active .acop {
   transform: rotateY(-26deg);
 }
-#albc .acop {
+:is(#albc, #palb) .acop {
   transition: transform 0.3s var(--ease);
 }
 @media (prefers-reduced-motion: reduce) {
-  :is(#alb, #albc) *,
+  :is(#alb, #albc, #palb) *,
   .alx {
     animation: none !important;
     transition: none !important;
