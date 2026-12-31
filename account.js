@@ -1327,6 +1327,7 @@ if (!FB) {
     sgO = false;
     $("sgb").disabled = false;
   };
+  $("gdin").addEventListener("click", () => $("gin").click());
   $("sgg").addEventListener("click", () => $("gin").click());
   const sgEntra = u => {
     $("sge").hidden = true;
@@ -2683,10 +2684,12 @@ if (!FB) {
     clearTimeout(mt);
     mt = 0;
     clearTimeout(dt);
-    $("drw").hidden = !u;
+    /* anche chi non è entrato ritrova qui quello che droppa (sta sul suo telefono); le puntate restano per chi ha l'account */ $("drw").hidden = false;
+    $("drw").classList.toggle("osp", !u);
     window.zapDiary(u);
     const L = $("login");
     $("acc").hidden = !!u;
+    $("gdin").hidden = !!u;
     $("gout").hidden = !u;
     $("pedit").hidden = !u;
     $("avb").disabled = true;

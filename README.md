@@ -104,7 +104,7 @@ I pesi sono tutti in cima a [`gusti.js`](gusti.js), in `PESI`. L'ispirazione è 
 | `sistema.css` | Il sistema grafico comune: misure, titoli, schede, tasti, finestra del video, barra laterale sul computer. Si carica dopo `stile.css` |
 | `tasti.js` | I tasti DROP di vernice viva e lo scoppio che apre il DROP. Senza webgl2 restano quelli disegnati in sistema.css |
 | `metallo.css`, `metallo.js` | La grafica di metallo (sfumature, cromo, fondo che cambia colore scorrendo). Per tutti: vale con la classe `metallo` su `<html>`. Si carica dopo `sistema.css` |
-| `liquido.js`, `liquido.css` | La vernice dell'intro su fondo, carte di Drop Magazine, numeri dei più droppati e pannelli. Si carica dopo `tasti.js`, da cui prende la vernice. Disegna anche il contorno delle immagini (colore per sezione in `TINTE`) e i numeri della Top 50 |
+| `liquido.js`, `liquido.css` | La vernice dell'intro su fondo, carte di Drop Magazine, numeri dei più droppati e pannelli. Si carica dopo `tasti.js`, da cui prende la vernice. Disegna anche il contorno delle immagini (colore per sezione in `TINTE`, oro per Gold Top; altrove si chiede con `data-lq="verde"` sull'elemento, `data-lqg="1"` per le gocce lunghe) e i numeri della Top 50 |
 | `tasti/` | Le gocce lucide dei tasti DROP, una per colore. Stile comune in fondo a `sistema.css` |
 | `grana.png` | Grana finissima sopra alle luci sfumate (sistema.css), evita le righe nelle sfumature scure |
 | `nere.json` | Quanto ingrandire le copertine con le bande nere (lo fa `aggiorna/nere.py`) |
@@ -128,7 +128,7 @@ I pesi sono tutti in cima a [`gusti.js`](gusti.js), in `PESI`. L'ispirazione è 
 | `mipiace.json` | Mi piace e visualizzazioni: danno l'ordine alle file |
 | `catalogo.json` | I due file sopra messi per colonne: è quello che scarica l'app e pesa quasi la metà. Lo rifà `versione.py`, mai a mano |
 | `contest.json` | Contest e giveaway (pagina `#contest`). `[]` = nessuno attivo. Senza `inizio` il contest è "In arrivo" e nessuno può partecipare: per dare il via si scrive la data (`"inizio": "AAAA-MM-GG"`) e basta, poi dura 20 giorni e si chiude da solo. Campi scritti in `app.js`, sopra a `ctNotte`. Il testo intero delle regole sta in `regolamento.html` |
-| `curiosity.json` | DROP CURIOSITY e pagina `#curiosity-tutte`: clip sugli artisti, non sui brani, fino a 4 anni fa. Restano fuori da DROP normale, classifiche, gusti e ricerca. Le nuove le aggiunge `aggiorna/curiosity.py`; si può correggere a mano |
+| `curiosity.json` | DROP CURIOSITY, la parte Curiosity in Home e le pagine `#curiosity-tutte` e `#cu-...` (Shorts, Long, live su Twitch, argomento, artista, genere): clip sugli artisti, non sui brani, fino a 4 anni fa. Restano fuori da DROP normale, classifiche, gusti e ricerca. Le nuove le aggiunge `aggiorna/curiosity.py`; si può correggere a mano |
 | `concerti.json`, `v/` | Generati dai workflow, non modificarli a mano |
 | `privacy.html`, `regolamento.html`, `404.html` | Privacy, regolamento dei contest, pagina per i link sbagliati |
 | `oro/`, `merch/`, `goccia/`, `contest/`, `sfondi/`, `font/` | Immagini e caratteri. In `oro/` le foto delle carte, elencate in `oro.json` |
@@ -138,6 +138,7 @@ I pesi sono tutti in cima a [`gusti.js`](gusti.js), in `PESI`. L'ispirazione è 
 | Script | Cosa |
 | --- | --- |
 | `aggiorna.py` | Il giro della musica. Prova senza scrivere: `python3 -B aggiorna/aggiorna.py --prova` |
+| `argomenti.py` | Argomento e genere di ogni clip di Curiosity, dalle parole del titolo. Una riga corretta a mano si blocca con `"fisso": 1` |
 | `curiosity.py` | Clip nuove per Curiosity dai canali di podcast, radio e streamer, e via quelle sparite o con più di 4 anni. Prova: `--prova` |
 | `talenti.py`, `crediti.py` | Talent scout: ogni mattina dopo le 9:05 cerca su tutto YouTube i pezzi nuovi girati o prodotti da chi sta in `registi.json` e `produttori.json` (al massimo 40 ricerche). Entra da solo solo chi ha il credito scritto e un videoclip italiano sul canale suo o della sua etichetta; chi è entrato, grazie a chi, e i casi in dubbio stanno in `talenti.json`. Aggiunge anche i crediti nuovi ai due elenchi. Prova: `--prova` |
 | `youtube.py`, `titoli.py`, `comune.py` | Feed di YouTube, lettura dei titoli, pezzi condivisi |

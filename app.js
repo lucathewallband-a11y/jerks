@@ -1596,7 +1596,7 @@
       }
     }
     if (pkMode === "Curiosity") {
-      const T = CZ.map((_, j) => DV.length + j).filter(i => !via.has(DZ[i][0])),
+      const T = CZ.map((_, j) => DV.length + j).filter(i => !via.has(DZ[i][0]) && (czF ? czF.has(DZ[i][0]) : !(CU[i - DV.length].sec > 900))),
         S = T.filter(i => !bad.includes(DZ[i][0])),
         M = S.length ? S : T,
         U = new Set(order.slice(-Math.min(400, Math.floor(M.length * 0.7)))),
@@ -3923,13 +3923,15 @@
     })
     .catch(() => {});
   /* Curiosity (Luca, 29 dic 2026): clip brevi sugli artisti ma non sui brani: aneddoti, soldi, live su Twitch. UNICO posto con contenuti fino a 4 anni fa, non 365 giorni.
-     curiosity.json = [{id, artista, titolo, canale, data, v: 1 = ha la copertina verticale, largo: 1 = video orizzontale}], i nuovi in testa: li aggiunge aggiorna/curiosity.py.
+     curiosity.json = [{id, artista, titolo, canale, data, v: 1 = ha la copertina verticale, largo: 1 = video orizzontale, sec = durata, arg = argomenti e gen = genere (aggiorna/argomenti.py), testa: 1 = apre la sua fila}], i nuovi in testa: li aggiunge aggiorna/curiosity.py.
      Nella finestra niente va sopra al player: è una regola di YouTube. */
   let CU = [],
     cuK = -1,
+    cuL = null,
     cuDa = null;
-  const cuCard = (x, i) =>
-      `<button type="button" class="cuc" data-cu="${i}"><span class="cui"><img loading="lazy" alt=""${x.v ? "" : ' class="z"'} src="https://i.ytimg.com/vi/${x.id}/${x.v ? "oardefault" : "hq2"}.jpg"></span><b>${esc(x.artista)}</b><small>${esc(x.titolo)}</small></button>`,
+  const cuDur = n => (n >= 3600 ? Math.floor(n / 3600) + ":" + String(Math.floor((n % 3600) / 60)).padStart(2, "0") : Math.floor(n / 60)) + ":" + String(n % 60).padStart(2, "0"),
+    /* l = 1: scheda orizzontale, per le file di soli video lunghi */ cuCard = (x, i, l) =>
+      `<button type="button" class="cuc${l ? " cuw" : ""}" data-cu="${i}"><span class="cui"><img loading="lazy" alt=""${l ? nitida(x.id) + ` src="https://i.ytimg.com/vi/${x.id}/mqdefault.jpg"` : `${x.v ? "" : ' class="z"'} src="https://i.ytimg.com/vi/${x.id}/${x.v ? "oardefault" : "hq2"}.jpg"`}>${x.sec ? `<i>${cuDur(x.sec)}</i>` : ""}</span><b>${esc(x.artista)}</b><small>${esc(x.titolo)}</small></button>`,
     cuVia = () => {
       if (cuK < 0) return;
       cuK = -1;
@@ -3938,18 +3940,23 @@
       document.body.classList.remove("cuon");
       if (cuDa && cuDa.isConnected) cuDa.focus({ preventScroll: true });
     },
-    cuApri = i => {
+    /* cuL = le clip della fila da cui si è partiti: avanti e indietro restano lì */ cuPasso = n => {
+      const i = cuL ? cuL[cuL.indexOf(cuK) + n] : cuK + n;
+      if (CU[i]) cuApri(i, cuL);
+    },
+    cuApri = (i, L) => {
       const x = CU[i];
       if (!x) return cuVia();
       cuK = i;
+      cuL = L && L.includes(i) ? L : null;
       $("cuvn").textContent = x.artista;
       $("cuvt").textContent = `${x.titolo} · ${x.canale}, ${x.data.slice(0, 4)}`;
       $("cuvy").href = "https://www.youtube.com/watch?v=" + x.id;
       $("cuvc").dataset.cmk = "v:" + x.id;
       $("cuvc").querySelector("b").textContent = "";
       window.DRPC && window.DRPC.conti($("cuv"));
-      $("cuvi").disabled = !i;
-      $("cuvo").disabled = i === CU.length - 1;
+      $("cuvi").disabled = i === (cuL ? cuL[0] : 0);
+      $("cuvo").disabled = i === (cuL ? cuL[cuL.length - 1] : CU.length - 1);
       $("cuvf").classList.toggle("largo", !!x.largo);
       $("cuvf").innerHTML =
         `<iframe title="${esc(x.artista + ", " + x.titolo)}" allow="autoplay; encrypted-media; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin" src="https://www.youtube.com/embed/${x.id}?autoplay=1&playsinline=1&rel=0"></iframe>`;
@@ -3960,23 +3967,177 @@
     const b = e.target.closest("[data-cu]");
     if (!b) return;
     cuDa = b;
-    cuApri(+b.dataset.cu);
+    const f = b.closest("[data-cul]");
+    cuApri(+b.dataset.cu, f && cuDi(f.dataset.cul));
     $("cuvx").focus({ preventScroll: true });
   });
+  /* certe copertine verticali YouTube le toglie: al loro posto manda un quadratino grigio di 120 pixel. Allora si usa un fotogramma */
+  ["load", "error"].forEach(t =>
+    document.addEventListener(
+      t,
+      e => {
+        const m = e.target;
+        if (m.tagName !== "IMG" || !/oardefault/.test(m.src) || (t === "load" && m.naturalWidth > 120)) return;
+        m.src = m.src.replace("oardefault", "hq2");
+        if (m.closest(".cui")) m.className = "z";
+      },
+      true
+    )
+  );
   $("cuvx").addEventListener("click", cuVia);
-  $("cuvi").addEventListener("click", () => cuApri(cuK - 1));
-  $("cuvo").addEventListener("click", () => cuApri(cuK + 1));
+  $("cuvi").addEventListener("click", () => cuPasso(-1));
+  $("cuvo").addEventListener("click", () => cuPasso(1));
   addEventListener("hashchange", cuVia);
+  /* LA PARTE CURIOSITY (Luca, 31 dic 2026: "in stile netflixiano, diviso per long, shorts, long play, shorts play", le live dal Rosso, "per argomento, artista, genere musicale").
+     #curiosity-tutte = le file, #cu-SIGLA = una fila intera: shorts, long, un argomento, g-GENERE, a-ARTISTA. "Play" le fa partire una dopo l'altra nel DROP dei fatti. */
+  const CUARG = {
+      live: "Live Twitch",
+      dissing: "Dissing",
+      amore: "Amori e flirt",
+      soldi: "Soldi",
+      ridere: "Da ridere",
+      inizi: "Prima del successo",
+      amici: "Amicizie",
+      backstage: "Backstage",
+      giochi: "Quiz e sfide",
+      sanremo: "Sanremo",
+      famiglia: "Famiglia",
+      stile: "Stile",
+      sport: "Sport",
+      tv: "Tv e cinema",
+      libera: "A ruota libera"
+    },
+    CUGEN = { rap: "Rap", pop: "Pop", indie: "Indie", cantautori: "Cantautori", "pop-punk": "Punk", dance: "Dance" },
+    cuTit = k =>
+      k === "shorts" ? "Shorts" : k === "long" ? "Long" : k === "artisti" ? "Artisti" : k.startsWith("g-") ? CUGEN[k.slice(2)] : k.startsWith("a-") ? k.slice(2) : CUARG[k],
+    /* i posti in CU di una fila, dalla più recente; davanti chi ha "testa" */ cuDi = ricorda(k => {
+      const f =
+        k === "shorts"
+          ? x => !x.largo
+          : k === "long"
+            ? x => x.largo
+            : k.startsWith("g-")
+              ? x => (x.gen || "").toLowerCase() === k.slice(2)
+              : k.startsWith("a-")
+                ? x => x.artista === k.slice(2)
+                : x => (x.arg || []).includes(k);
+      const L = CU.map((x, i) => i)
+        .filter(i => f(CU[i]))
+        .sort((a, b) => (k === "live" ? (CU[b].testa || 0) - (CU[a].testa || 0) : 0) || CU[b].data.localeCompare(CU[a].data));
+      return k.startsWith("a-") ? L : sparsi(L, i => CU[i].artista);
+    }),
+    cuHref = k => "#cu-" + encodeURIComponent(k),
+    cuFila = (k, T = "h2") => {
+      const L = cuDi(k),
+        l = k === "long" || k === "live",
+        M = l ? L.filter(i => CU[i].largo) : L;
+      return L.length < 4
+        ? ""
+        : `<section class="cur1"><div class="rowh"><${T}>${esc(cuTit(k))}</${T}><a class="seeall" href="${cuHref(k)}">Vedi tutto ›</a></div><div class="mor" data-cul="${esc(k)}">${M.slice(0, FILA)
+            .map(i => cuCard(CU[i], i, l))
+            .join("")}${fin(cuHref(k), "cuc" + (l ? " cuw" : ""), "cui")}</div></section>`;
+    },
+    cuPlay = (k, t, c = "") =>
+      `<button type="button" class="hp${c}" data-cuplay="${esc(k)}"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M7 4.5l13 7.5-13 7.5z" fill="currentColor"/></svg>${t}</button>`,
+    cuArt = ricorda(() => {
+      const n = new Map();
+      CU.forEach(x => n.set(x.artista, (n.get(x.artista) || 0) + 1));
+      return [...n].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).map(x => x[0]);
+    }),
+    cuTondo = a => {
+      const x = CU[cuDi("a-" + a).find(i => CU[i].v)] || CU[cuDi("a-" + a)[0]];
+      return `<a class="cua" href="${cuHref("a-" + a)}"><span>${(CA[a] && CA[a].length && fotoI(CA[a], 320)) || `<img loading="lazy" alt="" src="https://i.ytimg.com/vi/${x.id}/${x.v ? "oardefault" : "hq2"}.jpg">`}</span><b>${esc(a)}</b></a>`;
+    },
+    cuSpicchi = k =>
+      `<nav class="cus" aria-label="Sezioni di Curiosity">${[["", "Tutto"], ["shorts"], ["long"], ["live"], ["artisti"], ...Object.keys(CUARG).slice(1).map(x => [x]), ...Object.keys(CUGEN).map(x => ["g-" + x])]
+        .filter(([x]) => !x || x === "artisti" || cuDi(x).length > 3)
+        .map(([x, t]) => `<a href="${x ? cuHref(x) : "#curiosity-tutte"}"${x === k ? ' class="on" aria-current="page"' : ""}>${t || esc(cuTit(x))}</a>`)
+        .join("")}</nav>`;
   /* la pagina si disegna solo quando si apre: in Home non pesa */
+  let cuOra = null,
+    cuFoto = true;
   const cuPag = () => {
-    if (location.hash === "#curiosity-tutte" && !$("cug").firstChild) $("cug").innerHTML = CU.map(cuCard).join("");
+    const h = location.hash,
+      tutte = h === "#curiosity-tutte";
+    if (!CU.length || (!tutte && !h.startsWith("#cu-"))) return;
+    let k = "";
+    try {
+      k = tutte ? "" : decodeURIComponent(h.slice(4));
+    } catch (_) {}
+    if (k && k !== "artisti" && !(cuTit(k) && cuDi(k).length)) return void (location.hash = "#curiosity-tutte");
+    if (cuOra === k) return;
+    cuOra = k;
+    /* le foto degli artisti arrivano dopo le clip */ if (!CA.ANNA && cuFoto) {
+      cuFoto = false;
+      oroP.then(() => {
+        cuOra = null;
+        cuPag();
+      });
+    }
+    $("cut").textContent = k ? cuTit(k) : "Curiosity";
+    $("cuback").href = k ? "#curiosity-tutte" : "#home";
+    $("cuback").textContent = k ? "← Curiosity" : "← Home";
+    let H = "";
+    if (!k) {
+      const i = cuDi("live").find(i => CU[i].largo),
+        x = CU[i];
+      H =
+        (x
+          ? `<div class="cuhero" data-cul="live"><button type="button" class="cuhi" data-cu="${i}" aria-label="${esc(x.artista + ", " + x.titolo)}"><img alt="" src="https://i.ytimg.com/vi/${x.id}/maxresdefault.jpg"></button><div class="cuht"><b>${esc(x.artista)}</b><p>${esc(x.titolo)}</p><div class="cupl">${cuPlay("shorts", "Shorts Play")}${cuPlay("long", "Long Play", " hs")}</div></div></div>`
+          : "") +
+        cuSpicchi("") +
+        ["live", "shorts", "long"].map(x => cuFila(x)).join("") +
+        `<section class="cur1"><div class="rowh"><h2>Artisti</h2><a class="seeall" href="#cu-artisti">Vedi tutto ›</a></div><div class="mor">${cuArt().slice(0, 14).map(cuTondo).join("")}</div></section>` +
+        Object.keys(CUARG).slice(1).map(x => cuFila(x)).join("") +
+        Object.keys(CUGEN).map(x => cuFila("g-" + x)).join("");
+    } else if (k === "artisti") H = cuSpicchi(k) + `<div class="cuag">${cuArt().map(cuTondo).join("")}</div>`;
+    else {
+      const L = cuDi(k),
+        S = L.filter(i => !CU[i].largo),
+        W = L.filter(i => CU[i].largo),
+        due = S.length && W.length,
+        blocco = (M, t, l) =>
+          M.length
+            ? `${due ? `<div class="rowh cug2"><h2>${t}</h2></div>` : ""}<div class="cug${l ? " cuw" : ""}" data-cul="${esc(k)}">${M.map(i => cuCard(CU[i], i, l)).join("")}</div>`
+            : "",
+        pri = k === "live" || k === "long";
+      H =
+        cuSpicchi(k) +
+        `<div class="cupl">${due ? cuPlay(k + "|s", "Shorts Play") + cuPlay(k + "|l", "Long Play", " hs") : cuPlay(k, S.length ? "Shorts Play" : "Long Play")}</div>` +
+        (pri ? blocco(W, "Long", 1) + blocco(S, "Shorts") : blocco(S, "Shorts") + blocco(W, "Long", 1));
+    }
+    $("cug").innerHTML = H;
+    $("cup").scrollTop = 0;
+    const on = $("cug").querySelector(".cus .on");
+    if (on) on.parentNode.scrollLeft = on.offsetLeft - 60;
+  };
+  /* Play: il DROP dei fatti, ma solo con quella fila. czF = le clip ammesse, null = tutte */
+  let czF = null,
+    czVia = false;
+  document.addEventListener("click", e => {
+    const b = e.target.closest("[data-cuplay]");
+    if (!b) return;
+    const [k, t] = b.dataset.cuplay.split("|");
+    czF = new Set(
+      cuDi(k)
+        .filter(i => !t || !!CU[i].largo === (t === "l"))
+        .map(i => CU[i].id)
+    );
+    czVia = true;
+    builtMode = "";
+    enterDrop("#curiosity");
+  });
+  const cuCasa = () => {
+    $("cuho").innerHTML =
+      capo("Curiosity", "#curiosity-tutte") + cuSpicchi(null) + ["live", "shorts", "long"].map(x => cuFila(x, "h3")).join("");
+    $("cuho").hidden = CU.length < 40;
   };
   addEventListener("hashchange", cuPag);
   addEventListener("keydown", e => {
     if (cuK < 0) return;
     if (e.key === "Escape") cuVia();
-    else if (e.key === "ArrowLeft" && cuK) cuApri(cuK - 1);
-    else if (e.key === "ArrowRight" && cuK < CU.length - 1) cuApri(cuK + 1);
+    else if (e.key === "ArrowLeft") cuPasso(-1);
+    else if (e.key === "ArrowRight") cuPasso(1);
   });
   const cuRiga = x => {
     const v = [x.id, x.titolo, x.artista, x.data.slice(0, 7), 0, x.largo ? "mv" : "short", "", "", 0, "", "Curiosity", 0];
@@ -3996,6 +4157,7 @@
         x => x.artista
       );
       cuPag();
+      cuCasa();
       $("cur").hidden = CU.length < 4;
       CZ = CU.map(cuRiga);
       DZ = DV.concat(CZ);
@@ -4308,7 +4470,7 @@
     }
     ["top50:t5p", "under25:u3p", "droppati:dpp", "mieidrop:mdp", "curiosity-tutte:cup"].forEach(x => {
       const [a, i] = x.split(":"),
-        o = h === "#" + a;
+        o = h === "#" + a || (i === "cup" && h.startsWith("#cu-"));
       if (o && a === "mieidrop") drawMiei();
       if (o && !$(i).classList.contains("on")) $(i).scrollTop = 0;
       $(i).classList.toggle("on", o);
@@ -4375,6 +4537,7 @@
         h === "#sponsor" ||
         h === "#contest" ||
         h === "#curiosity-tutte" ||
+        h.startsWith("#cu-") ||
         h === "#negozio" ||
         h.startsWith("#magazine") ||
         h.startsWith("#concerti") ||
@@ -4395,6 +4558,7 @@
         h === "#sponsor" ||
         h === "#contest" ||
         h === "#curiosity-tutte" ||
+        h.startsWith("#cu-") ||
         h.startsWith("#magazine") ||
         h.startsWith("#concerti") ||
         h.startsWith("#vostri") ||
@@ -4418,6 +4582,12 @@
       myMode = h === "#myzap";
       pkMode = h === "#punk" ? "Pop-Punk" : h === "#indietano" ? "Indietano" : h === "#trap" ? "Trap" : h === "#curiosity" && "Curiosity";
     }
+    /* si rientra da un'altra porta: via la fila scelta con Play */
+    if (h === "#curiosity" && czF && !czVia && !$("zap").classList.contains("on")) {
+      czF = null;
+      builtMode = "";
+    }
+    czVia = false;
     if (on && V.length && builtMode !== h && (h !== "#curiosity" || CZ.length)) {
       builtMode = h;
       pkT = "";
@@ -4788,6 +4958,47 @@
     ora: drOra, carte: drCarte };
   let drT = 0,
     drAt = 0;
+  /* "Droppata!" si raccoglie in una goccia che cade sul Diary in basso e schizza: si vede dove vanno a finire i drop, senza scriverlo (Luca, 31 dic 2026: "tutto un po' più intuitivo") */
+  const drCade = o => {
+    if (matchMedia("(prefers-reduced-motion:reduce)").matches) return;
+    setTimeout(() => {
+      const ic = document.querySelector('nav.tab a[href="#diary"] svg'),
+        w = o.querySelector("b"),
+        a = w.getBoundingClientRect(),
+        b = ic && ic.getBoundingClientRect(),
+        col = getComputedStyle(o).getPropertyValue("--y").trim() || "#21e27c",
+        arriva = () => {
+          const l = ic.closest("a");
+          spruzza(ic, col);
+          l.style.color = col;
+          setTimeout(() => (l.style.color = ""), 1100);
+        };
+      if (!o.isConnected || !b || !b.width || !a.width) return;
+      /* sul computer la barra è di lato: niente volo, che passerebbe sopra al video, solo lo schizzo */ if (b.top < a.bottom) return arriva();
+      const x = document.createElement("div"),
+        X = a.left + a.width / 2,
+        Y = a.top + a.height / 2,
+        t = { duration: 620, fill: "both" };
+      x.className = "drc";
+      x.setAttribute("aria-hidden", "true");
+      x.style.cssText = `left:${X - 20}px;top:${Y - 26}px;color:${col}`;
+      x.innerHTML = '<svg viewBox="4 1 16 22"><path d="M12 1.8c3.6 4.6 7.4 8.6 7.4 13a7.4 7.4 0 0 1-14.8 0c0-4.4 3.8-8.4 7.4-13z" fill="currentColor"/></svg>';
+      document.body.append(x);
+      w.animate([{ scale: 1, opacity: 1 }, { scale: 0.12, opacity: 0 }], { duration: 230, easing: "ease-in", fill: "forwards" });
+      /* di lato piano, in giù sempre più veloce */ x.animate([{ translate: "0 0" }, { translate: "0 0", offset: 0.35 }, { translate: `${b.left + b.width / 2 - X}px 0` }], t);
+      x.firstChild.animate(
+        [
+          { transform: "scale(0)" },
+          { transform: "scale(1.15,.9)", offset: 0.35, easing: "cubic-bezier(.5,0,.9,.6)" },
+          { transform: `translateY(${b.top + b.height / 2 - Y}px) scale(.42)` }
+        ],
+        t
+      ).onfinish = () => {
+        x.remove();
+        arriva();
+      };
+    }, 950);
+  };
   const drAnima = () => {
     const q = $("zdr").getBoundingClientRect(),
       x = q.left + q.width / 2,
@@ -4800,6 +5011,7 @@
     o.innerHTML =
       '<i></i><div><svg viewBox="4 1 16 22"><path d="M12 1.8c3.6 4.6 7.4 8.6 7.4 13a7.4 7.4 0 0 1-14.8 0c0-4.4 3.8-8.4 7.4-13z" fill="currentColor"/><path d="M8 14.800a4 4 0 0 0 3.200 3.900" fill="none" stroke="#0a0a0b" stroke-opacity=".5" stroke-width="1.500" stroke-linecap="round"/></svg><b>DROPPA<em>TA!</em></b></div>';
     $("zap").appendChild(o);
+    drCade(o);
     clearTimeout(drT);
     drT = setTimeout(() => {
       o.remove();
@@ -4955,6 +5167,21 @@
     } else drawOro();
   };
   ["sq2", "hq"].forEach(i => $(i).addEventListener("input", e => zeroProva(e.target.value)));
+  /* il link di Luca (31 dic 2026: "dal link non si vede niente"): un link aperto da un'altra app finisce in un browser dove non è entrato, e lì le carte erano tutte nere. Il suo porta una chiave (qui c'è solo l'impronta), accende la collezione completa e apre le Leggendarie */
+  const zeroLink = async () => {
+    const m = /^#capo-([\w]{24})$/.exec(location.hash);
+    if (!m || !window.crypto || !crypto.subtle) return;
+    const h = [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(m[1])))].map(b => b.toString(16).padStart(2, "0")).join("");
+    if (h !== "42f5d1022105dd1296cd51d72a455f3e066a4670b29704703082376b715778a8") return;
+    zero = true;
+    localStorage.setItem("jerks-zero", "1");
+    gdTab("le");
+    location.replace("#gold");
+    drawOro();
+    drawGold();
+  };
+  addEventListener("hashchange", zeroLink);
+  setTimeout(zeroLink);
   window.zapZeroVia = () => {
     zero = false;
     localStorage.removeItem("jerks-zero");
@@ -5154,7 +5381,23 @@
   const chiH = a => cartaH(kDi(a), a, { co: 1 });
   const btnH = (c, i) =>
     `<button type="button" data-oro="${i}" data-oa="${esc(c.a)}" aria-label="Gold Drop: ${esc(c.a)}">${oroH(c, i)}</button>`;
+  /* una scheda alla volta (31 dic 2026): tutte insieme erano 10.000 pezzi e 1.900 immagini, troppo per un telefono. Le altre si disegnano quando le tocchi */
+  let gdFatte = null;
+  const gdDisegna = t => {
+    gdFatte.add(t);
+    if (t === "oro") gdOro();
+    else if (t === "cu") $("gdu").innerHTML = cuAlbum();
+    else if (t === "fu") $("gdf").innerHTML = fusAlbum();
+    else drawLeg();
+  };
   const drawGold = () => {
+    const t = $("gdp2").dataset.t;
+    gdFatte = new Set();
+    Object.entries({ gdg: "oro", gdk: "oro", gdz: "oro", gdu: "cu", gdf: "fu", gdl: "le" }).forEach(([i, k]) => k !== t && ($(i).innerHTML = ""));
+    legTasto();
+    gdDisegna($("gdp2").dataset.t);
+  };
+  const gdOro = () => {
     const L = mieOro(),
       M = new Map(L.map((c, i) => [c.a, i])),
       S = new Set(sigil().map(p => p.a)),
@@ -5165,9 +5408,6 @@
     ALBUM.forEach(x => {
       $(x[4]).innerHTML = g(T.filter(a => tipo(a) === x[0]));
     });
-    $("gdu").innerHTML = cuAlbum();
-    $("gdf").innerHTML = fusAlbum();
-    drawLeg();
   };
 /* CARTE CURIOSITY (Luca, 29 dic 2026): gialle come Droppina, solo da collezione. c = {a artista, id clip o pezzo droppato} */
   /* sotto al nome c'è il fatto: il titolo della clip che hai droppato. Se manca, il suo pezzo più amato */
@@ -5309,7 +5549,7 @@
     document.body.classList.toggle("fusi", zero);
     if (zero) fusJs();
     $("orf").innerHTML = fusAlbum(12);
-    if ($("gdp2").classList.contains("on")) $("gdf").innerHTML = fusAlbum();
+    if ($("gdp2").classList.contains("on") && gdFatte && gdFatte.has("fu")) $("gdf").innerHTML = fusAlbum();
   };
   /* la scena: le due Curiosity si scontrano, i materiali si incastrano, il metallo cola in mezzo e li salda. nuova = 0 mostra solo la carta */
   let fusT = 0,
@@ -5405,7 +5645,7 @@
   const drawCu = () => {
     drawFus();
     $("oru").innerHTML = cuAlbum(12);
-    if ($("gdp2").classList.contains("on")) $("gdu").innerHTML = cuAlbum();
+    if ($("gdp2").classList.contains("on") && gdFatte && gdFatte.has("cu")) $("gdu").innerHTML = cuAlbum();
   };
   /* nella pagina delle carte: Gold o Curiosity */
   const gdTab = t => {
@@ -5413,6 +5653,10 @@
     $("gdtab")
       .querySelectorAll("button")
       .forEach(b => b.setAttribute("aria-pressed", b.dataset.t === t));
+    if ($("gdp2").classList.contains("on") && gdFatte && !gdFatte.has(t)) {
+      drawGold();
+      $("gdp2").scrollTop = 0;
+    }
   };
   $("gdtab").addEventListener("click", e => {
     const b = e.target.closest("button");
@@ -5660,7 +5904,7 @@
       p = pl ? "-p" : "",
       rgb = c => "rgb(" + c.map(v => Math.round(v * 255)).join() + ")",
       img = q => `<img alt="" loading="lazy" decoding="async" src="oro/leg/${d.f}-${q}${p}.webp">`;
-    return `<div class="lgm" style="--g1:${rgb(d.colori[0])};--g3:${rgb(d.colori[2])}" role="img" aria-label="${pl ? "Platinum" : "Leggendaria"}: ${esc(a)}">${img("dietro")}<div class="lgf"><div style="left:${(((x - z) * k + 1.0695) * u - 6.05).toFixed(2)}cqw;top:${((1.583 - (y + z - 0.053) * k) * u - 9.02).toFixed(2)}cqw;width:${(2 * z * k * u).toFixed(2)}cqw;height:${(2 * z * k * u).toFixed(2)}cqw"><img alt="" loading="lazy" referrerpolicy="no-referrer" style="--m:url(oro/leg/${d.f}-sagoma.webp)" src="${legFoto(d, 640)}"></div></div>${img("davanti")}</div>`;
+    return `<div class="lgm${pl ? " lgp" : ""}" style="${pl ? `--g1:${rgb(d.colori[0])};--g3:${rgb(d.colori[2])}` : "--g1:#fff6e0;--g3:#e3b04b"}" role="img" aria-label="${pl ? "Platinum" : "Leggendaria"}: ${esc(a)}">${img("dietro")}<div class="lgf"><div style="left:${(((x - z) * k + 1.0695) * u - 6.05).toFixed(2)}cqw;top:${((1.583 - (y + z - 0.053) * k) * u - 9.02).toFixed(2)}cqw;width:${(2 * z * k * u).toFixed(2)}cqw;height:${(2 * z * k * u).toFixed(2)}cqw"><img alt="" loading="lazy" referrerpolicy="no-referrer" style="--m:url(oro/leg/${d.f}-sagoma.webp)" src="${legFoto(d, 640)}"></div></div>${img("davanti")}</div>`;
   };
   let legP = null;
   const legJs = () =>
@@ -5694,8 +5938,8 @@
     platinum: legTutte,
     /* la carta ferma, larga quanto il suo contenitore: diventa Platinum da sola */ mini: (a, n, pl = legTutte(n)) => legMini(a, n, pl),
     /* con r (il rettangolo del guscio) la carta arriva con la sua scena; senza, si apre e basta. Alla settima si trasforma, una volta sola */
-    esce: (a, n, r) => {
-      const t = legTutte(n),
+    esce: (a, n, r, bianca) => {
+      const t = legTutte(n) && !bianca,
         nuova = !!r && t && !zero && !legVisto("pl:" + n);
       return legJs()
         .then(v => v.apri(a, { platino: t && !nuova, arrivo: !!r, trasforma: nuova, r, prove: zero }))
@@ -5706,8 +5950,8 @@
         .then(v => v.apri((legMie()[n] || Object.keys(LEG[n]))[0], { trasforma: true, prove: zero }))
         .catch(() => {})
   };
-  const drawLeg = () => {
-    const L = Object.entries(legMie())
+  const legLista = () =>
+    Object.entries(legMie())
       .filter(([n]) => LEG[n])
       .sort((a, b) => b[0] - a[0])
       .flatMap(([n, A]) =>
@@ -5715,15 +5959,30 @@
           .filter(a => A.includes(a))
           .map(a => [a, n])
       );
-    $("gdl").innerHTML = L.map(([a, n]) => `<button type="button" data-leg="${esc(a)}" data-an="${n}" aria-label="Apri ${esc(a)}">${DRPLEGG.mini(a, n)}</button>`).join("");
-    $("gdlb").hidden = !L.length;
-    if (!L.length && $("gdp2").dataset.t === "le") gdTab("oro");
+  /* la fila nel Diary, sopra alle altre: a Luca le bianche e poi le Platinum */
+  const drawLegD = (L = legLista()) => {
+    $("orlw").hidden = !L.length;
+    $("orl").innerHTML = (zero ? L.map(legUna(1)).join("") : "") + L.map(legUna(0)).join("");
   };
-  $("gdl").addEventListener("click", e => {
+  const legUna = b => ([a, n]) =>
+      `<button type="button" data-leg="${esc(a)}" data-an="${n}"${b ? " data-bi" : ""} aria-label="Apri ${esc(a)}">${b ? DRPLEGG.mini(a, n, false) : DRPLEGG.mini(a, n)}</button>`;
+  const drawLeg = () => {
+    const L = legLista();
+    /* Luca le ha tutte e due: le bianche e sotto le Platinum */
+    $("gdl").innerHTML = (zero ? L.map(legUna(1)).join("") + '<h2 class="gdt">Platinum</h2>' : "") + L.map(legUna(0)).join("");
+    drawLegD(L);
+  };
+  /* il tasto c'è solo per chi ne ha almeno una */
+  const legTasto = () => {
+    const n = legLista().length;
+    $("gdlb").hidden = !n;
+    if (!n && $("gdp2").dataset.t === "le") gdTab("oro");
+  };
+  for (const i of ["gdl", "orl"]) $(i).addEventListener("click", e => {
     const b = e.target.closest("[data-leg]");
-    if (b) DRPLEGG.esce(b.dataset.leg, +b.dataset.an);
+    if (b) DRPLEGG.esce(b.dataset.leg, +b.dataset.an, null, "bi" in b.dataset);
   });
-  addEventListener("drp-uova", () => $("gdp2").classList.contains("on") && drawLeg());
+  addEventListener("drp-uova", () => ($("gdp2").classList.contains("on") ? drawGold() : drawLegD()));
   $("oro").addEventListener("click", e => {
     e.stopPropagation();
     /* mentre si apre un tocco non la chiude, va dritto alla carta */ if (!$("oro").classList.contains("fuo") && $("oro").dataset.ap) return zero ? oroSalta() : undefined;
@@ -5782,6 +6041,7 @@
     $("gdp").innerHTML += "<i></i>" + Array.from({ length: GDMAX }, (_, i) => GOC.replace("<svg", `<svg class="cu${i < GDMAX - PC ? " on" : ""}"`)).join("");
     $("gdp").setAttribute("aria-label", `${GDMAX - P.length} Gold Drop e ${GDMAX - PC} Curiosity da usare`);
     drawCu();
+    drawLegD();
     const G = new Set([...L.map(c => c.a), ...S.map(p => p.a)]),
       C = posti()
         .map(x => x[0])
@@ -6260,6 +6520,7 @@
       );
     };
   window.zapFondo = (q, p) => dvFondo(q, [p.song, ...(p.dr || []).map(x => x.slice(11)), ...dvDi(p.al)].filter(Boolean));
+  const dvGoc = q => `<i class="gc" aria-hidden="true" style="--p:${q ? Math.round(Math.max(0.12, Math.min(1, q)) * 100) : -6}%"></i>`;
   const dvLivello = () => {
     const n = dvPezzi().length,
       i = DVL.findLastIndex(x => n >= x[0]),
@@ -6269,8 +6530,8 @@
     $("dsd").textContent = n;
     $("dsdl").textContent = n === 1 ? "droppato" : "droppati";
     $("dsg").textContent = mieOro().length;
-    /* la riga sotto al nome si riempie fino al livello dopo */ $("tu").style.setProperty("--lv", (p ? Math.max(3, Math.round(((n - da) / (p[0] - da)) * 100)) : 100) + "%");
     $("dlv").innerHTML =
+      /* la goccia si riempie fino al livello dopo */ dvGoc(p ? (n - da) / (p[0] - da) : 1) +
       `<b>${DVL[i][1]}</b><span>${p ? `${p[0] - n === 1 ? "Un drop" : p[0] - n + " drop"} e sei ${p[1]}` : "Più su non si va"}</span>` +
       (s.n > 1 && s.qui ? `<span>${s.n} settimane di fila</span>` : "");
     dvFondo($("dhp"), [localStorage.getItem("jerks-song"), ...dvPezzi().reverse(), ...fav, ...dvDi(alb)], true);
@@ -6336,7 +6597,7 @@
     if (ra)
       N.push([0.5, riga("#diary/concerti", '<b class="dns">★</b>', "Com'è andato " + ra.a + "?", "Due righe e le stelle, resta nei tuoi ricordi.")]);
     const g = GDMAX - punti(drSett()).length;
-    if (drOra(dr).length && g > 0 && !$("drw").hidden)
+    if (drOra(dr).length && g > 0 && window.zapOspite === false)
       N.push([5, riga("#diary/drop", GOC, g === 1 ? "Hai ancora un Gold Drop" : `Hai ancora ${g} Gold Drop`, "Punta su un pezzo della tua settimana. Vale fino a giovedì.")]);
     $("dnl").innerHTML =
       N.sort((a, b) => a[0] - b[0])
@@ -6359,7 +6620,7 @@
     $("dgu").innerHTML =
       L.length < 5
         ? '<p class="empty">Droppa o salva cinque pezzi, poi ti diciamo che tipo sei.</p>'
-        : `<div class="dgs">${G.map(([g, n]) => `<div style="--q:${(n / G[0][1]).toFixed(2)}"><span>${esc(g)}</span><b>${Math.round((n / tot) * 100)}%</b></div>`).join("")}</div>` +
+        : `<div class="dgs">${G.map(([g, n]) => `<div style="--q:${(n / G[0][1]).toFixed(2)}"><span>${esc(g)}</span><b>${Math.round((n / tot) * 100)}%</b><i aria-hidden="true"><u></u></i></div>`).join("")}</div>` +
           (A.length > 1 && A[0][1] > 1 ? `<p class="dga">Alla fine torni sempre da <b>${A.map(x => esc(x[0])).join(", ").replace(/, ([^,]+)$/, "</b> e <b>$1")}</b>.</p>` : "");
   };
   const dvTrag = () => {
@@ -6380,16 +6641,35 @@
     $("dtn").textContent = k + "/" + T.length;
     $("dtr").innerHTML = T.map(
       ([t, x, y]) =>
-        `<li${x >= y ? ' class="si"' : ""}><b>${t}</b>${x >= y ? "" : ` <small>${x}/${y}</small>`}</li>`
+        `<li${x >= y ? ' class="si"' : ""}>${dvGoc(x / y)}<b>${t}</b>${x >= y ? "" : ` <small>${x}/${y}</small>`}</li>`
     ).join("");
   };
+  /* la vernice attorno alle foto del Diary, mio e degli altri: che cosa e di che colore. La disegna liquido.js; le liste le scrivono in tanti (qui, account.js, commenti.js), quindi si guarda la pagina */
+  const LQ = [
+      [".avb, .me > .av", "verde", 1],
+      ["#kra > .krd.tik", "verde", 1],
+      [".krg .krd.tik, .rl, #dral .c > .th, #favs .c > .th", "cromo"],
+      [".dni, #drl .c > .th, #pdrl .c > .th, .album .fi", "verde"],
+      ["#drc .c > .th", "giallo"]
+    ],
+    lqMetti = () => {
+      for (const q of [$("tu"), $("pub")])
+        for (const [s, c, g] of LQ)
+          q.querySelectorAll(s).forEach(e => {
+            if (e.dataset.lq) return;
+            if (g) e.dataset.lqg = 1;
+            e.dataset.lq = c;
+          });
+    };
+  for (const q of ["tu", "pub"]) new MutationObserver(lqMetti).observe($(q), { childList: true, subtree: true });
+  lqMetti();
   const drawDv = () => {
     if (!cardF || !$("tu").classList.contains("on")) return;
     dvLivello();
     dvNov();
     dvSuono();
     dvTrag();
-    $("dsh").hidden = $("drw").hidden;
+    $("dsh").hidden = window.zapOspite !== false;
     window.zapSimili && window.zapSimili();
   };
   let dvU = false;
@@ -7838,8 +8118,8 @@
         dpQui = null;
       }));
   const dpDove = () => {
-    document.body.classList.toggle("cupag", location.hash === "#curiosity-tutte");
-    if (location.hash.startsWith("#curiosity") || location.hash === "#punk") dpina();
+    document.body.classList.toggle("cupag", location.hash === "#curiosity-tutte" || location.hash.startsWith("#cu-"));
+    if (/^#cu(riosity|-)/.test(location.hash) || location.hash === "#punk") dpina();
   };
   addEventListener("hashchange", dpDove);
   setTimeout(dpDove);
