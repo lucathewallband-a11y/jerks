@@ -8702,6 +8702,25 @@
     };
     setTimeout(G, 900);
   }
+  /* Il giro del DROP, un tasto alla volta (giro.js). DRPGIRO() da capo, DRPGIRO("droppa") o DRPGIRO("carte") da lì; da qualunque pagina porta su #drop */
+  {
+    let carico = null;
+    window.DRPGIRO = passo => {
+      carico ||= new Promise((si, no) => {
+        const l = document.createElement("link"),
+          s = document.createElement("script");
+        l.rel = "stylesheet";
+        l.href = con("giro.css");
+        s.src = con("giro.js");
+        l.onload = () => document.body.appendChild(s);
+        s.onload = si;
+        l.onerror = s.onerror = () => ((carico = null), no());
+        document.head.appendChild(l);
+      });
+      if (location.hash !== "#drop" || !$("zap").classList.contains("on")) enterDrop("#drop");
+      return carico.then(() => window.DRPGIRO.apri(passo), () => {});
+    };
+  }
   /* Le cinque domande a chi si è appena iscritto (benvenuto.js). Mai sopra a un video: se ne sta guardando uno si aspetta che esca. "Rifacciamo le domande" all'assistente le riapre. */
   {
     let parte = 0;
