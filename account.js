@@ -14,12 +14,29 @@ if (!FB) {
 } else {
   const FV = "https://www.gstatic.com/firebasejs/13.5.1/firebase-";
   /* prima la Home, poi l'account: con poca rete Firebase le rubava la banda proprio all'apertura. I tre pezzi insieme, non uno dopo l'altro */
+  /* chi tocca "Entra" o apre il Diary prima ancora che l'account ci sia: si parte subito, e il tasto dice che sta arrivando (la finestra di Google su iPhone si apre solo col tocco, quindi non la si può aprire dopo da sola) */
+  const gin = document.getElementById("gin"),
+    ginT = gin.textContent;
+  let presto = null;
+  const attimo = () => {
+    gin.textContent = "Un attimo…";
+    presto && presto();
+  };
+  gin.addEventListener("click", attimo);
   await new Promise(ok => {
-    if (window.DRPDATI) return ok();
+    presto = ok;
+    if (window.DRPDATI || location.hash === "#diary") return ok();
+    addEventListener("hashchange", () => location.hash === "#diary" && ok());
     addEventListener("jerks-dati", ok, { once: true });
     setTimeout(ok, 6000);
   });
-  const [mApp, mAuth, mFs] = await Promise.all(["app.js", "auth.js", "firestore.js"].map(f => import(FV + f)));
+  const [mApp, mAuth, mFs] = await Promise.all(["app.js", "auth.js", "firestore.js"].map(f => import(FV + f))).catch(e => {
+    /* senza rete il tasto non resta su "Un attimo…" */
+    gin.textContent = ginT;
+    gin.addEventListener("click", () => location.reload(), { once: true });
+    gin.removeEventListener("click", attimo);
+    throw e;
+  });
   const { initializeApp } = mApp;
   const { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, onAuthStateChanged, signOut } = mAuth;
   const {
@@ -2421,6 +2438,8 @@ if (!FB) {
   $("pasi").addEventListener("click", () => paVia(true));
   $("pano").addEventListener("click", () => paVia(false));
   getRedirectResult(auth).catch(() => {});
+  gin.removeEventListener("click", attimo);
+  if (gin.textContent !== ginT) gin.textContent = ginT;
   $("gin").addEventListener("click", async () => {
     try {
       await signInWithPopup(auth, G);
