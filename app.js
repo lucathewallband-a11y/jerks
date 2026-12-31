@@ -8944,6 +8944,22 @@
       () => void (szQui = null)
     );
   };
+  /* nome e cognome di persone private in un testo (nomi.js): torna il nome, o "" */ let nmQui = null;
+  window.zapPersone = (t, noti) => {
+    nmQui =
+      nmQui ||
+      new Promise((si, no) => {
+        const s = document.createElement("script");
+        s.src = con("nomi.js");
+        s.onload = si;
+        s.onerror = no;
+        document.body.appendChild(s);
+      });
+    return nmQui.then(
+      () => window.zapNomi(t, noti),
+      () => ((nmQui = null), "")
+    );
+  };
   /* la casellina: gli fai leggere un testo prima di pubblicarlo */ window.zapSkizzo = t => window.zapFuria().then(() => window.zapCasella && window.zapCasella(t));
   $("szk").addEventListener("click", () => window.zapSkizzo());
   let dpQui = null;
