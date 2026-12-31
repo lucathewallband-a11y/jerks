@@ -201,6 +201,27 @@ service cloud.firestore {
         && request.resource.data.i is string && request.resource.data.i.matches('((tt|dm):)?[A-Za-z0-9_-]{5,25}')
         && id == request.resource.data.u + '_' + request.resource.data.i
         && request.resource.data.a is string && request.resource.data.a.size() >= 1 && request.resource.data.a.size() <= 60;
+      // la carta scelta col biglietto di Capodanno: nasce solo insieme al biglietto usato, e solo di un artista che ha un posto nell'album
+      function regalo(d) {
+        return mio(d.u) && d.keys().hasOnly(['u', 'a', 'i', 't']) && d.keys().hasAll(['u', 'a', 'i', 't']) && d.t == request.time
+          && id == d.u + '_' + d.i
+          && get(/databases/$(database)/documents/regali/$(d.u)).data.i == ''
+          && getAfter(/databases/$(database)/documents/regali/$(d.u)).data.i == d.i
+          && d.a in get(/databases/$(database)/documents/pubblico/regalo).data.n;
+      }
+      allow create: if regalo(request.resource.data);
+    }
+
+    // La carta in regalo per il 2027 (Luca, 31 dic 2026): "regali/{utente}" è un biglietto. Lo prepara GitHub (aggiorna/regalo.py) solo per chi si è
+    // iscritto prima di mezzanotte, con i vuoto; il proprietario lo usa una volta sola, fino al 6 gennaio, insieme alla carta che nasce in "doni".
+    match /regali/{uid} {
+      allow get: if mio(uid);
+      allow update: if mio(uid) && resource.data.i == ''
+        && request.time >= timestamp.value(1798758000000) && request.time < timestamp.value(1799276400000)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['i', 't']) && request.resource.data.t == request.time
+        && request.resource.data.i is string && request.resource.data.i.matches('((tt|dm):)?[A-Za-z0-9_-]{5,25}')
+        && !exists(/databases/$(database)/documents/doni/$(uid + '_' + request.resource.data.i))
+        && existsAfter(/databases/$(database)/documents/doni/$(uid + '_' + request.resource.data.i));
     }
 
     // Cassetta dei suggerimenti: chi è entrato propone un artista, al massimo tre al giorno (il giorno e il numero stanno
