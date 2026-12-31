@@ -5,6 +5,23 @@ App web (si installa dalla schermata Home), online su https://lucathewallband-a1
 
 HTML, CSS e JavaScript senza framework e senza build: quello che c'è su `main` è quello che va online, con GitHub Pages. Non c'è un server nostro da tenere acceso.
 
+```
+telefono (sw.js tiene la copia) ── GitHub Pages: pagina, codice, .json
+   ├── Firebase: accesso con Google e Firestore, difeso da firestore.rules
+   ├── Cloudflare Worker drp-subito: avvisi in tempo reale
+   └── YouTube: solo il player ufficiale
+GitHub Actions (aggiorna/) ── legge YouTube, scrive i .json su main, manda gli altri avvisi
+```
+
+## Cosa va online da solo e cosa no
+
+| Pezzo | Come va online |
+| --- | --- |
+| App e dati | Da soli, appena il commit arriva su `main` |
+| `firestore.rules` | **A mano**, dalla console di Firebase, sempre il file intero di `main` |
+| `subito/subito.js` | **A mano**, da Cloudflare |
+| `prove/` | Non le lancia nessun workflow: vanno fatte a mano prima di unire |
+
 ## Dove stanno i dati degli utenti
 
 Su **Firebase** (progetto `jerks-app`), mai su GitHub. Accesso con Google, dati su Firestore.
@@ -32,6 +49,9 @@ Su **Firebase** (progetto `jerks-app`), mai su GitHub. Accesso con Google, dati 
 | `proposte`, `reports` | Cassetta dei suggerimenti, segnalazioni |
 | `candidati` | "Proponiti a DRP": video mandati dagli artisti, in attesa, accettati o no |
 | `accettati` | I video accettati, senza dati di chi li ha mandati. Pubblica: la legge `proposti.py` |
+| `articoli` | Articoli mandati a Drop Magazine e racconti dei contest: in attesa finché l'account di DRP non li mette online |
+| `doni` | Carte regalate dall'account di DRP |
+| `schizzo/{uid}` | Chi è stato fermato dal guardiano: 1 = fermo 24 ore, 2 = account eliminato. Lo leggono il proprietario e l'account di DRP |
 | `stato`, `pubblico` | Servizio: chiave degli avvisi (segreta) e chiave pubblica |
 
 Chi può leggere e scrivere cosa lo decide [`firestore.rules`](firestore.rules). Il file nel repo è una copia: dopo una modifica va pubblicato dalla console di Firebase. La configurazione Firebase che si legge nella pagina è pubblica per natura, non è una chiave.
@@ -43,13 +63,13 @@ Sono il nostro back-end: lavori a orario su GitHub Actions, gratis, senza chiavi
 | Workflow | Quando | Cosa fa |
 | --- | --- | --- |
 | [`aggiorna.yml`](.github/workflows/aggiorna.yml) | Due volte l'ora | Musica nuova dai feed ufficiali, link da condividere, concerti. Il primo lancio dalle 15:14 fa anche il giro totale (a mano: **Run workflow** con la spunta): mi piace di tutti i brani, durate, video spariti |
-| [`avvisi.yml`](.github/workflows/avvisi.yml) | Due volte al giorno; ogni 5 minuti per le richieste di seguirsi e le risposte ai commenti | Notifiche push. Entra in Firestore con un permesso temporaneo di Google (Workload Identity Federation). **Non rinominare il file:** il permesso vale solo per lui |
+| [`avvisi.yml`](.github/workflows/avvisi.yml) | Due volte al giorno; ogni 5 minuti per le richieste di seguirsi e le risposte ai commenti | Notifiche push. Entra in Firestore con un permesso temporaneo di Google (Workload Identity Federation). Nei due giri grandi cancella anche i dati degli account eliminati da 7 giorni (`schizzo.py`). **Non rinominare il file:** il permesso vale solo per lui |
 | [`tour.yml`](.github/workflows/tour.yml) | Una volta al giorno | Segna in `tour.json` quali pagine di concerti sono cambiate |
 | [`amano.yml`](.github/workflows/amano.yml) | Quando serve | I comandi per chi gestisce DRP |
 
 GitHub può ritardare o saltare un giro: il successivo recupera. Se un giro fallisce diventa rosso nella scheda Actions.
 
-`subito/` è un piccolo servizio su Cloudflare Workers che manda subito gli avvisi delle richieste e delle risposte ai commenti. Non si aggiorna da solo: se `subito.js` cambia va ripubblicato. Se non risponde ci pensa `avvisi.yml`.
+`subito/` è un piccolo servizio su Cloudflare Workers che manda subito gli avvisi dei drop degli amici, delle richieste di seguirsi e delle risposte ai commenti. Di notte, dall'1 alle 9, li tiene in fila e li manda dopo; la fila la svuota un timer ogni 5 minuti. Non ha chiavi per Firestore: usa il gettone di chi chiama, quindi vede solo quello che le regole permettono a lui. Non si aggiorna da solo: se `subito.js` cambia va ripubblicato. Se non risponde ci pensa `avvisi.yml`.
 
 ## Gestire DRP dal telefono
 
@@ -99,7 +119,7 @@ I pesi sono tutti in cima a [`gusti.js`](gusti.js), in `PESI`. L'ispirazione è 
 | `intro.js`, `intro.css` | L'animazione di apertura |
 | `ciao.js`, `ciao.css` | La sigla di chiusura: "Chiudi app", le due goccine appese in Home tra Punk e Lava |
 | `schizzo.js` | La faccia di Schizzo infuriato, a tutto schermo. La carica `app.js` (`zapFuria`) solo alla prima frase da ban; senza, resta il foglio semplice |
-| `goccia.js`, `goccia.css` | Droppino, l'assistente |
+| `goccia.js`, `goccia.css`, `sapere.js` | Droppino, l'assistente. In `sapere.js` ci sono le domande che conosce e le risposte. Niente intelligenza artificiale: riconosce le parole |
 | `droppina.js`, `droppina.css` | Droppina, l'assistente di DROP CURIOSITY. Risponde solo con le clip di `curiosity.json`: non afferma niente di suo sugli artisti. Dalla Home entra con la scena di liquido (`goccia-liquido.js`, `TUFFO`) che si apre su DROP CURIOSITY, poi le sue gocce spiegano audio, scorri e Droppa |
 | `inviato.js` | La conferma dipinta di ogni invio (commento, recensione, carta donata...). La chiama `account.js` con `inviato("...")` solo dopo il sì di Firestore. Mai sopra a un player |
 | `inchiostro.js` | Le animazioni di Drop Magazine: l'entrata con la goccia e quelle di Ultimo, Olly e 22simba |
@@ -110,6 +130,8 @@ I pesi sono tutti in cima a [`gusti.js`](gusti.js), in `PESI`. L'ispirazione è 
 | `contest.json` | Contest e giveaway (pagina `#contest`). `[]` = nessuno attivo. Senza `inizio` il contest è "In arrivo" e nessuno può partecipare: per dare il via si scrive la data (`"inizio": "AAAA-MM-GG"`) e basta, poi dura 20 giorni e si chiude da solo. Campi scritti in `app.js`, sopra a `ctNotte`. Il testo intero delle regole sta in `regolamento.html` |
 | `curiosity.json` | DROP CURIOSITY e pagina `#curiosity-tutte`: clip sugli artisti, non sui brani, fino a 4 anni fa. Restano fuori da DROP normale, classifiche, gusti e ricerca. Le nuove le aggiunge `aggiorna/curiosity.py`; si può correggere a mano |
 | `concerti.json`, `v/` | Generati dai workflow, non modificarli a mano |
+| `privacy.html`, `regolamento.html`, `404.html` | Privacy, regolamento dei contest, pagina per i link sbagliati |
+| `oro/`, `merch/`, `goccia/`, `contest/`, `sfondi/`, `font/` | Immagini e caratteri. In `oro/` le foto delle carte, elencate in `oro.json` |
 | altri `.json` | Sezioni curate a mano: registi, magazine, Under 25, trap, shop... |
 | `aggiorna/` | Gli script dei workflow |
 
