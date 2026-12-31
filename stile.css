@@ -10390,6 +10390,33 @@ body:not(.fusi) :is(#orfw, #gdfw, #gdtab [data-t="fu"]) {
   -webkit-mask: var(--m) 0 0/100% 100%;
   mask: var(--m) 0 0/100% 100%;
 }
+#gdin {
+  display: block;
+  margin: 16px auto 4px;
+}
+#gdin[hidden],
+.fusi #gdin {
+  display: none;
+}
+#gdl > * {
+  content-visibility: visible;
+}
+/* nel Diary: la luce attorno alla carta non va tagliata */
+#orl {
+  gap: 16px;
+  padding-block: 16px 22px;
+}
+#orl > * {
+  content-visibility: visible;
+  cursor: pointer;
+}
+.hand.leh {
+  background: linear-gradient(177deg, #fff 25%, #f6dfa6 60%, #dca744);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  width: fit-content;
+}
 #gdl .gdt {
   grid-column: 1/-1;
 }
@@ -10405,6 +10432,17 @@ body:not(.fusi) :is(#orfw, #gdfw, #gdtab [data-t="fu"]) {
 }
 .gdtab button {
   flex: none;
+}
+@media (max-width: 460px) {
+  /* le quattro schede stanno tutte nello schermo */
+  #gdtab {
+    gap: 6px;
+  }
+  #gdtab button {
+    flex: 1 0 auto;
+    padding-inline: 8px;
+    font-size: 14px;
+  }
 }
 html.lgsu,
 html.lgsu body {

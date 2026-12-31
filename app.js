@@ -5167,6 +5167,21 @@
     } else drawOro();
   };
   ["sq2", "hq"].forEach(i => $(i).addEventListener("input", e => zeroProva(e.target.value)));
+  /* il link di Luca (31 dic 2026: "dal link non si vede niente"): un link aperto da un'altra app finisce in un browser dove non è entrato, e lì le carte erano tutte nere. Il suo porta una chiave (qui c'è solo l'impronta), accende la collezione completa e apre le Leggendarie */
+  const zeroLink = async () => {
+    const m = /^#capo-([\w]{24})$/.exec(location.hash);
+    if (!m || !window.crypto || !crypto.subtle) return;
+    const h = [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(m[1])))].map(b => b.toString(16).padStart(2, "0")).join("");
+    if (h !== "42f5d1022105dd1296cd51d72a455f3e066a4670b29704703082376b715778a8") return;
+    zero = true;
+    localStorage.setItem("jerks-zero", "1");
+    gdTab("le");
+    location.replace("#gold");
+    drawOro();
+    drawGold();
+  };
+  addEventListener("hashchange", zeroLink);
+  setTimeout(zeroLink);
   window.zapZeroVia = () => {
     zero = false;
     localStorage.removeItem("jerks-zero");
@@ -5366,7 +5381,23 @@
   const chiH = a => cartaH(kDi(a), a, { co: 1 });
   const btnH = (c, i) =>
     `<button type="button" data-oro="${i}" data-oa="${esc(c.a)}" aria-label="Gold Drop: ${esc(c.a)}">${oroH(c, i)}</button>`;
+  /* una scheda alla volta (31 dic 2026): tutte insieme erano 10.000 pezzi e 1.900 immagini, troppo per un telefono. Le altre si disegnano quando le tocchi */
+  let gdFatte = null;
+  const gdDisegna = t => {
+    gdFatte.add(t);
+    if (t === "oro") gdOro();
+    else if (t === "cu") $("gdu").innerHTML = cuAlbum();
+    else if (t === "fu") $("gdf").innerHTML = fusAlbum();
+    else drawLeg();
+  };
   const drawGold = () => {
+    const t = $("gdp2").dataset.t;
+    gdFatte = new Set();
+    Object.entries({ gdg: "oro", gdk: "oro", gdz: "oro", gdu: "cu", gdf: "fu", gdl: "le" }).forEach(([i, k]) => k !== t && ($(i).innerHTML = ""));
+    legTasto();
+    gdDisegna($("gdp2").dataset.t);
+  };
+  const gdOro = () => {
     const L = mieOro(),
       M = new Map(L.map((c, i) => [c.a, i])),
       S = new Set(sigil().map(p => p.a)),
@@ -5377,9 +5408,6 @@
     ALBUM.forEach(x => {
       $(x[4]).innerHTML = g(T.filter(a => tipo(a) === x[0]));
     });
-    $("gdu").innerHTML = cuAlbum();
-    $("gdf").innerHTML = fusAlbum();
-    drawLeg();
   };
 /* CARTE CURIOSITY (Luca, 29 dic 2026): gialle come Droppina, solo da collezione. c = {a artista, id clip o pezzo droppato} */
   /* sotto al nome c'è il fatto: il titolo della clip che hai droppato. Se manca, il suo pezzo più amato */
@@ -5521,7 +5549,7 @@
     document.body.classList.toggle("fusi", zero);
     if (zero) fusJs();
     $("orf").innerHTML = fusAlbum(12);
-    if ($("gdp2").classList.contains("on")) $("gdf").innerHTML = fusAlbum();
+    if ($("gdp2").classList.contains("on") && gdFatte && gdFatte.has("fu")) $("gdf").innerHTML = fusAlbum();
   };
   /* la scena: le due Curiosity si scontrano, i materiali si incastrano, il metallo cola in mezzo e li salda. nuova = 0 mostra solo la carta */
   let fusT = 0,
@@ -5617,7 +5645,7 @@
   const drawCu = () => {
     drawFus();
     $("oru").innerHTML = cuAlbum(12);
-    if ($("gdp2").classList.contains("on")) $("gdu").innerHTML = cuAlbum();
+    if ($("gdp2").classList.contains("on") && gdFatte && gdFatte.has("cu")) $("gdu").innerHTML = cuAlbum();
   };
   /* nella pagina delle carte: Gold o Curiosity */
   const gdTab = t => {
@@ -5625,6 +5653,10 @@
     $("gdtab")
       .querySelectorAll("button")
       .forEach(b => b.setAttribute("aria-pressed", b.dataset.t === t));
+    if ($("gdp2").classList.contains("on") && gdFatte && !gdFatte.has(t)) {
+      drawGold();
+      $("gdp2").scrollTop = 0;
+    }
   };
   $("gdtab").addEventListener("click", e => {
     const b = e.target.closest("button");
@@ -5918,8 +5950,8 @@
         .then(v => v.apri((legMie()[n] || Object.keys(LEG[n]))[0], { trasforma: true, prove: zero }))
         .catch(() => {})
   };
-  const drawLeg = () => {
-    const L = Object.entries(legMie())
+  const legLista = () =>
+    Object.entries(legMie())
       .filter(([n]) => LEG[n])
       .sort((a, b) => b[0] - a[0])
       .flatMap(([n, A]) =>
@@ -5927,18 +5959,30 @@
           .filter(a => A.includes(a))
           .map(a => [a, n])
       );
-    const una = b => ([a, n]) =>
-      `<button type="button" data-leg="${esc(a)}" data-an="${n}"${b ? " data-bi" : ""} aria-label="Apri ${esc(a)}">${b ? DRPLEGG.mini(a, n, false) : DRPLEGG.mini(a, n)}</button>`;
-    /* Luca le ha tutte e due: le bianche e sotto le Platinum */
-    $("gdl").innerHTML = (zero ? L.map(una(1)).join("") + '<h2 class="gdt">Platinum</h2>' : "") + L.map(una(0)).join("");
-    $("gdlb").hidden = !L.length;
-    if (!L.length && $("gdp2").dataset.t === "le") gdTab("oro");
+  /* la fila nel Diary, sopra alle altre: a Luca le bianche e poi le Platinum */
+  const drawLegD = (L = legLista()) => {
+    $("orlw").hidden = !L.length;
+    $("orl").innerHTML = (zero ? L.map(legUna(1)).join("") : "") + L.map(legUna(0)).join("");
   };
-  $("gdl").addEventListener("click", e => {
+  const legUna = b => ([a, n]) =>
+      `<button type="button" data-leg="${esc(a)}" data-an="${n}"${b ? " data-bi" : ""} aria-label="Apri ${esc(a)}">${b ? DRPLEGG.mini(a, n, false) : DRPLEGG.mini(a, n)}</button>`;
+  const drawLeg = () => {
+    const L = legLista();
+    /* Luca le ha tutte e due: le bianche e sotto le Platinum */
+    $("gdl").innerHTML = (zero ? L.map(legUna(1)).join("") + '<h2 class="gdt">Platinum</h2>' : "") + L.map(legUna(0)).join("");
+    drawLegD(L);
+  };
+  /* il tasto c'è solo per chi ne ha almeno una */
+  const legTasto = () => {
+    const n = legLista().length;
+    $("gdlb").hidden = !n;
+    if (!n && $("gdp2").dataset.t === "le") gdTab("oro");
+  };
+  for (const i of ["gdl", "orl"]) $(i).addEventListener("click", e => {
     const b = e.target.closest("[data-leg]");
     if (b) DRPLEGG.esce(b.dataset.leg, +b.dataset.an, null, "bi" in b.dataset);
   });
-  addEventListener("drp-uova", () => $("gdp2").classList.contains("on") && drawLeg());
+  addEventListener("drp-uova", () => ($("gdp2").classList.contains("on") ? drawGold() : drawLegD()));
   $("oro").addEventListener("click", e => {
     e.stopPropagation();
     /* mentre si apre un tocco non la chiude, va dritto alla carta */ if (!$("oro").classList.contains("fuo") && $("oro").dataset.ap) return zero ? oroSalta() : undefined;
@@ -5997,6 +6041,7 @@
     $("gdp").innerHTML += "<i></i>" + Array.from({ length: GDMAX }, (_, i) => GOC.replace("<svg", `<svg class="cu${i < GDMAX - PC ? " on" : ""}"`)).join("");
     $("gdp").setAttribute("aria-label", `${GDMAX - P.length} Gold Drop e ${GDMAX - PC} Curiosity da usare`);
     drawCu();
+    drawLegD();
     const G = new Set([...L.map(c => c.a), ...S.map(p => p.a)]),
       C = posti()
         .map(x => x[0])
