@@ -1406,7 +1406,7 @@ body {
   letter-spacing: -1px;
   padding: 0;
 }
-/* DRP è una riga sola: alta come le due di DROP CURIOSITY */
+/* i due tasti sono gemelli: "DRP, Drop the music" e "DRP, the facts" (Luca, 31 dic 2026: niente "Curiosity" sul tasto) */
 .due {
   --n: clamp(24px, 7.1vw, 46px);
 }
@@ -1420,16 +1420,17 @@ body {
   margin: 0;
   padding: 0 16px 0 22px;
 }
+.due .dropgo b,
 .due .dropcu b {
-  width: min-content;
-  white-space: normal; /* sempre su due righe */
-  font-size: var(--n);
-}
-.due .dropgo b {
   font-size: calc(var(--n) * 2.3);
-  line-height: 0.852; /* 2.3 x 0.852 = 2 righe x 0.98 */
+  line-height: 0.852;
   letter-spacing: -2px;
   margin-left: -4px;
+}
+.due .dropcu small {
+  margin-top: 14px;
+  font-size: clamp(20px, 5.6vw, 28px);
+  letter-spacing: -0.5px;
 }
 /* due vicini */
 .ud2 {
@@ -1443,17 +1444,8 @@ body {
 .ud2 > a b {
   font-size: clamp(25px, 7.6vw, 52px);
 }
-/* "Vedi tutto" sta dentro al tasto giallo, sulla riga di "Drop the facts" */
 .cur {
   position: relative;
-}
-.cur .seeall {
-  position: absolute;
-  right: 12px;
-  bottom: 4px;
-  z-index: 1;
-  margin: 0;
-  color: rgba(255, 255, 255, 0.82);
 }
 /* lei è disegnata un po' più stretta di lui: così occupano lo stesso spazio */
 .masc .ina .gn-f {
@@ -1540,10 +1532,6 @@ body {
   .ud2 > a {
     --g: 104px;
     min-height: 300px;
-  }
-  .cur .seeall {
-    right: 26px;
-    bottom: 12px;
   }
 }
 /* sul computer affiancati, larghi uguali */
@@ -1643,9 +1631,6 @@ body {
   gap: 12px;
   padding-left: 18px;
 }
-.due .dropcu.vivo b {
-  font-size: calc(var(--n) * 0.96);
-}
 .dropgo.vivo {
   z-index: 1;
 }
@@ -1701,10 +1686,6 @@ body {
     gap: 1.6vw;
     padding-left: 28px;
   }
-}
-.cur:has(.vivo) .seeall {
-  color: #07090a;
-  font-weight: 750;
 }
 .tonda {
   position: fixed;
