@@ -197,12 +197,21 @@ if (!FB) {
     scO = false,
     scR = false; /* da rifare appena finisce */
   /* Curiosity: come sotto, sulla raccolta curio. A parte, così se qui va male le Gold non se ne accorgono */
+  /* Le puntate di tutti in una settimana chiusa. GitHub le mette in una riga sola (aggiorna/chiuse.py): una lettura invece di una per utente. Finché non c'è, se sono poche si leggono qui; se sono tante si aspetta, al massimo un giorno: null = riprova alla prossima apertura */
+  const tutteDi = async (c, s) => {
+    const r = await getDoc(doc(db, c, "chiusa_" + s));
+    if (r.exists()) return r.data().r || [];
+    const q = query(collection(db, c), where("w", "==", s));
+    if (Date.now() - Date.parse(s) < 8.1 * 864e5 && (await getCountFromServer(q)).data().count > 40) return null;
+    return (await getDocs(q)).docs.map(d => d.data());
+  };
   const scoutCu = async () => {
     try {
       const C = await window.zapOro.cuVoti();
       for (const s of window.zapOro.chiuse()) {
         if (C[s]) continue;
-        const D = (await getDocs(query(collection(db, "curio"), where("w", "==", s)))).docs.map(d => d.data());
+        const D = await tutteDi("curio", s);
+        if (!D) break;
         window.zapOro.cuChiudi(
           s,
           D.filter(x => Array.isArray(x.v) && typeof x.u === "string")
@@ -224,10 +233,12 @@ if (!FB) {
       const G = await window.zapOro.voti();
       for (const s of window.zapOro.chiuse()) {
         if (G[s]) continue;
-        const D = (await getDocs(query(collection(db, "gold"), where("w", "==", s)))).docs
-          .map(d => d.data())
-          .filter(x => Array.isArray(x.v) && typeof x.u === "string");
-        window.zapOro.chiudi(s, D);
+        const D = await tutteDi("gold", s);
+        if (!D) break;
+        window.zapOro.chiudi(
+          s,
+          D.filter(x => Array.isArray(x.v) && typeof x.u === "string")
+        );
       }
       localStorage.removeItem("jerks-gdc");
       const W = await window.zapOro.vinti(),

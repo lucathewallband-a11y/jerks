@@ -942,6 +942,10 @@ body:not(.fusi) #gdtab [data-t="fu"] {
   position: relative;
   margin-inline: calc(var(--lato) * -1);
 }
+.cadp.via .cadw {
+  content-visibility: hidden;
+  contain-intrinsic-size: auto 392px;
+}
 /* la luce della carta che sta in mezzo, del suo materiale */
 .cadw::before {
   content: "";
