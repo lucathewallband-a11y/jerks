@@ -3472,7 +3472,7 @@ nav.tab a.on .gr {
     transform: translateY(18px) scale(0.95);
   }
 }
-#drp svg {
+#drp > div > svg {
   width: min(26vw, 22vh);
   height: min(26vw, 22vh);
   color: var(--y);
@@ -3501,7 +3501,37 @@ nav.tab a.on .gr {
     transform: translateX(-0.15em);
   }
 }
+/* la carta base appena presa: sale al posto della goccia, un colpo di luce, poi cade nel Diary (drCade) */
+#drp.cb {
+  animation-duration: 2.6s;
+}
+#drp.cb > div {
+  gap: min(4vw, 2.4vh);
+}
+.cbs {
+  display: flex;
+  gap: 3vw;
+}
+.cbs span {
+  width: min(44vw, 30vh);
+  animation: cbs 0.62s 0.3s cubic-bezier(0.2, 1.35, 0.4, 1) both;
+}
+.cbs span + span {
+  animation-delay: 0.42s;
+}
+@keyframes cbs {
+  0% {
+    opacity: 0;
+    transform: translateY(26vh) rotate(-16deg) scale(0.4);
+  }
+  40% {
+    opacity: 1;
+  }
+}
 @media (prefers-reduced-motion: reduce) {
+  .cbs span {
+    animation: none;
+  }
   #drp {
     background: rgba(9, 52, 33, 0.92);
     animation: drq 1.4s linear both !important;
@@ -7794,11 +7824,60 @@ nav.tab a[href="#diary"] {
   gap: 8px;
   padding-bottom: calc(var(--navh) + 26px + var(--sab));
 }
-#zap #drp svg {
+#zap #drp > div > svg {
   display: none;
 }
 #zap #drp b {
   font-size: min(11vw, 60px);
+}
+/* la carta base sta nello spazio sotto al video, mai sopra: accanto alla scritta, o grande quando il video è largo e sotto c'è posto */
+#zap #drp.cb > div {
+  flex-direction: row;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 14px;
+  padding-bottom: calc(var(--navh) + 8px + var(--sab));
+}
+#zap #drp.cb b {
+  font-size: min(9.4vw, 60px);
+  margin-bottom: 34px;
+}
+#zap #drp .cbs span {
+  width: 80px;
+}
+@media (max-aspect-ratio: 3/4) {
+  #zap.lar #drp.cb > div {
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-end;
+  }
+  /* lì sotto ci sono i tasti: basta la carta, "Droppata" lo dice già il tasto */
+  #zap.lar #drp.cb b {
+    display: none;
+  }
+  #zap.lar #drp.cb > div {
+    padding-bottom: calc(var(--navh) + 5vh + var(--sab));
+    padding-right: 72px;
+  }
+  #zap.lar #drp .cbs span {
+    width: min(40vw, 19vh);
+  }
+}
+/* telefono girato: a sinistra del video, dopo i tasti */
+@media (max-height: 520px) and (min-aspect-ratio: 1/1) {
+  #zap #drp.cb > div {
+    justify-content: flex-start;
+    padding: 0 0 calc(var(--navh) + 10px) calc(100px + env(safe-area-inset-left));
+  }
+  #zap #drp.cb b {
+    display: none;
+  }
+  #zap #drp .cbs span {
+    width: 74px;
+  }
+  #zap #drp .cbs span + span {
+    display: none;
+  }
 }
 @media (min-aspect-ratio: 3/4) {
   #zap {
@@ -9797,12 +9876,6 @@ b.von {
   background-clip: text;
   color: transparent;
 }
-.gdp svg.cu.on {
-  fill: #ff9d14;
-}
-.gdp i {
-  width: 5px;
-}
 .gdh {
   flex-wrap: wrap;
   row-gap: 8px;
@@ -9817,14 +9890,6 @@ b.von {
 }
 .gdd .gdb {
   margin: 0;
-}
-.gdb.cu {
-  border-color: #ee8a0c;
-  color: #ffb547;
-}
-.gdb.cu.on {
-  background: linear-gradient(177deg, #ffd65c, #ffb81f 50%, #ee8a0c);
-  color: #2a1500;
 }
 .gdtab {
   display: flex;

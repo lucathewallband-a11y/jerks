@@ -142,7 +142,7 @@ if (!FB) {
         a = window.zapDr.get();
       try {
         await setDoc(doc(db, "users", u), { fav: window.zapFav.get().slice(0, 1000), dr: a, updated: serverTimestamp() }, { merge: true });
-        await setDoc(doc(db, "profiles", u), { dr: window.zapDr.ora(a).slice(0, 100) }, { merge: true });
+        await setDoc(doc(db, "profiles", u), { dr: window.zapDr.pub(a) }, { merge: true });
         drSal = false;
         if (document.hidden || !drNT) drVia();
         if (JSON.stringify(window.zapDr.get()) === JSON.stringify(a)) localStorage.removeItem("jerks-drd");
@@ -164,10 +164,9 @@ if (!FB) {
     clearTimeout(ot);
     ot = setTimeout(() => {
       puntate("gold", "*", "jerks-gdk");
-      puntate("curio", "+", "jerks-cuk");
     }, 700);
   };
-  /* c = raccolta (gold, oppure curio per le carte Curiosity: stesse regole), z = segno dentro a dr, m = ultima già salvata */
+  /* c = raccolta, z = segno dentro a dr, m = ultima già salvata. Fino al 31 dic 2026 anche "curio": oggi le carte base si prendono droppando */
   const puntate = async (c, z, m) => {
     if (!me || !drOk) return;
     const u = me.uid,
@@ -218,7 +217,6 @@ if (!FB) {
   let oroU = new Map(),
     scO = false,
     scR = false; /* da rifare appena finisce */
-  /* Curiosity: come sotto, sulla raccolta curio. A parte, così se qui va male le Gold non se ne accorgono */
   /* Le puntate di tutti in una settimana chiusa. GitHub le mette in una riga sola (aggiorna/chiuse.py): una lettura invece di una per utente. Finché non c'è, se sono poche si leggono qui; se sono tante si aspetta, al massimo un giorno: null = riprova alla prossima apertura */
   const tutteDi = async (c, s) => {
     const r = await getDoc(doc(db, c, "chiusa_" + s));
@@ -227,22 +225,6 @@ if (!FB) {
     if (Date.now() - Date.parse(s) < 8.1 * 864e5 && (await getCountFromServer(q)).data().count > 40) return null;
     return (await getDocs(q)).docs.map(d => d.data());
   };
-  const scoutCu = async () => {
-    try {
-      const C = await window.zapOro.cuVoti();
-      for (const s of window.zapOro.chiuse()) {
-        if (C[s]) continue;
-        const D = await tutteDi("curio", s);
-        if (!D) break;
-        window.zapOro.cuChiudi(
-          s,
-          D.filter(x => Array.isArray(x.v) && typeof x.u === "string")
-        );
-      }
-    } catch (e) {
-      console.warn("jerks curio", e);
-    }
-  };
   const scout = async () => {
     if (!me) return;
     if (scO) {
@@ -250,7 +232,6 @@ if (!FB) {
       return;
     }
     scO = true;
-    scoutCu();
     try {
       const G = await window.zapOro.voti();
       for (const s of window.zapOro.chiuse()) {
@@ -926,7 +907,7 @@ if (!FB) {
     $("pdrl").innerHTML = window.zapDr ? window.zapDr.carte(p.dr) : "";
     doPub = [];
     window.zapOro.mostra(oroU.get(id));
-    window.zapOro.cuMostra(id);
+    window.zapOro.cuMostra(p.dr);
     getDocs(query(collection(db, "doni"), where("u", "==", id)))
       .then(s => {
         if (pick !== id) return;
@@ -1727,7 +1708,7 @@ if (!FB) {
     attivo: async u => {
       try {
         const [G, p] = await Promise.all([getDocs(query(collection(db, "gold"), where("u", "==", u))), avOf(u)]);
-        return { g: G.docs.reduce((n, d) => n + d.data().v.length, 0), d: ((p && p.dr) || []).length };
+        return { g: G.docs.reduce((n, d) => n + d.data().v.length, 0), d: ((p && p.dr) || []).filter(x => String(x)[10] === ":").length };
       } catch (_) {
         return null;
       }

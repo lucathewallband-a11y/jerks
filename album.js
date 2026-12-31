@@ -372,7 +372,7 @@
       p.s
         ? `Su ${esc(p.a)} hai già puntato. Se siete almeno ${n} a crederci, la carta viene qui.`
         : cu
-          ? `Droppa una sua clip, poi nel Diary tocca Curiosity. Se venerdì siete almeno ${n}, è tua.`
+          ? `Droppa ${p.v && p.v[10] !== "Curiosity" ? "un suo pezzo" : "una sua clip in DROP CURIOSITY"}: la carta è subito tua.`
           : `Droppa un suo pezzo, poi nel Diary tocca Gold Drop. Se venerdì siete almeno ${n} a crederci, è tua.`
     }</p>${p.v && !p.s ? '<button type="button" class="btn vai">Vai a prenderla</button>' : ""}<button type="button" class="btn k achi">Chiudi</button>${D.capo() && D.esempio() ? '<button type="button" class="apro">Prova: fai finta di vincerla</button>' : ""}</div></div>`;
     X.hidden = false;

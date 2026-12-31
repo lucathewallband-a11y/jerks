@@ -23,7 +23,7 @@
     ["scorri", () => $("dropb"), "Non ti prende? Scorri in su. Ne arriva un altro.", null, () => window.zapCurId() !== D0, () => $("feed").scrollBy({ top: $("feed").clientHeight, behavior: "smooth" })],
     ["droppa", () => $("zdr"), "Ti gasa? Droppalo. Vuol dire: questo è mio.", null, droppato],
     ["diary", diary, () => (droppato() ? "Visto dov'è caduto? Nel tuo Diary. I tuoi drop stanno lì." : "Quello che droppi cade qui, nel tuo Diary.")],
-    ["carte", diary, "Da lì punti sull'artista. Se in tanti ci credono come te, vinci la sua carta."],
+    ["carte", diary, "Da lì punti sull'artista, e se in tanti ci credono vinci la sua Gold. Le carte base sono più facili: droppi in DROP CURIOSITY e sono tue."],
     ["cuore", () => $("zfav"), "Il cuore è per te: lo salvi e lo ritrovi. Il drop è per tutti.", si("zfav")],
     ["commenti", () => $("zcom"), "Qui dici la tua. Può anche non piacerti, basta dirlo bene.", si("zcom")],
     ["condividi", () => $("zshare"), "E questo lo mandi a chi lo deve sentire.", si("zshare")],

@@ -543,7 +543,7 @@
   const uovo = nome => dispatchEvent(new CustomEvent("drp-uovo", { detail: nome }));
   /* muta = solo la macchia, senza scritta e senza lei, e sotto si passa alla clip dopo */
   /* foto = la tempesta: le copertine si appiccicano sul giallo una sopra l'altra, e lei in mezzo che gode */
-  const keep = (muta, foto, no) => {
+  const keep = (muta, foto, no, chiude) => {
     const o = document.createElement("div"),
       c = document.createElement("canvas"),
       g = c.getContext("2d"),
@@ -589,6 +589,7 @@
       cancelAnimationFrame(raf);
       removeEventListener("hashchange", via);
       o.remove();
+      /* era il terzo in cinque minuti: niente clip, si chiude (nastro.js) */ if (chiude) window.DRPNAS.route();
       C.fine(poi);
     };
     addEventListener("hashchange", via);
@@ -676,7 +677,7 @@
     if (giri.length >= VELOCE[0] && n - ultimoKeep > RIPOSO && !occupato()) {
       giri = [];
       ultimoKeep = n;
-      keep();
+      keep(false, null, false, window.DRPNAS.segna());
       uovo("calma");
       return true;
     }

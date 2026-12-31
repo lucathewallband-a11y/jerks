@@ -313,9 +313,6 @@
 .dv .gdb.on {
   background: linear-gradient(174deg, #fff3c4, #f3c04a 38%, #b97a1b 54%, #f0bb44 66%, #ffe39a);
 }
-.dv .gdb.cu.on {
-  background: linear-gradient(174deg, #ffe9a0, #ffb81f 38%, #c06a06 54%, #ffae1c 66%, #ffd978);
-}
 
 /* ---------- biglietto di un concerto, uguale in "I vostri concerti" ---------- */
 .krd.tik {
