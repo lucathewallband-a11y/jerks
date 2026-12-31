@@ -1,0 +1,558 @@
+/* DROP THE SILENCE, il gioco di carte di DRP (Luca, 31 dic 2026: "Slay the Spire... le carte che abbiamo, i personaggi che abbiamo, adattali alla reference").
+   Qui ci sono solo le regole: carte, nemici, mappa, battaglia. Niente pagina, così si provano da sole con node (prove/gioco.test.js). La scena sta in gioco.js.
+   Una carta è una stringa: "trap|Geolier", "fus|Olly|Juli", "leg|ANNA". Cosa fa lo decidono il materiale e il nome, quanto è forte le gocce (1-7, 8 le Leggendarie): un artista fa sempre la stessa mossa.
+   I nemici sono i tasti del player presi dal Silenzio, mai persone. Nessun soldo, nessuna puntata. */
+(() => {
+  "use strict";
+  /* ---------- il caso, ripetibile: s = stato, sta nella partita salvata ---------- */
+  const caso = R => {
+      let t = (R.s = (R.s + 0x6d2b79f5) | 0);
+      t = Math.imul(t ^ (t >>> 15), t | 1);
+      t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    },
+    tra = (R, a, b) => a + Math.floor(caso(R) * (b - a + 1)),
+    uno = (R, L) => L[Math.floor(caso(R) * L.length)],
+    mesci = (R, L) => {
+      for (let i = L.length - 1; i > 0; i--) {
+        const j = Math.floor(caso(R) * (i + 1));
+        [L[i], L[j]] = [L[j], L[i]];
+      }
+      return L;
+    },
+    impronta = s => {
+      let h = 2166136261;
+      for (const c of s) h = Math.imul(h ^ c.codePointAt(0), 16777619);
+      h ^= h >>> 13;
+      return Math.imul(h, 0x5bd1e995) >>> 0;
+    };
+
+  /* ---------- le carte ----------
+     una mossa = {c costo, e [[cosa, quanto, volte]], u una volta sola, f forza fissa}
+     d colpo · da colpo a tutti · s scudo · h Hype · k Colata · ka Colata a tutti · w Stonato · wa a tutti · v Scoperto · va a tutti · p pesca · b battiti · x ti costa vita · r recuperi vita
+     e gli effetti che restano: Ph Hype a ogni turno · Ps scudo a ogni turno · Pp una carta in più · Pb un battito in più */
+  const MOSSE = {
+    gold: [
+      { c: 1, e: [["d", 7]] },
+      { c: 1, e: [["s", 6]] },
+      { c: 1, e: [["d", 5], ["s", 4]] },
+      { c: 2, e: [["d", 14]] },
+      { c: 1, e: [["d", 5], ["p", 1]] },
+      { c: 2, e: [["d", 9], ["v", 2]] }
+    ],
+    trap: [
+      { c: 1, e: [["d", 3, 2]] },
+      { c: 1, e: [["d", 4], ["h", 1]] },
+      { c: 1, e: [["s", 6]] },
+      { c: 2, e: [["d", 4, 3]] },
+      { c: 1, e: [["d", 6], ["w", 1]] },
+      { c: 1, e: [["h", 2]], u: 1 }
+    ],
+    punk: [
+      { c: 1, e: [["da", 5]] },
+      { c: 1, e: [["d", 11], ["x", 2]] },
+      { c: 1, e: [["s", 6]] },
+      { c: 2, e: [["da", 10]] },
+      { c: 0, e: [["d", 5], ["x", 1]] },
+      { c: 1, e: [["da", 3], ["va", 1]] }
+    ],
+    lava: [
+      { c: 1, e: [["k", 5]] },
+      { c: 1, e: [["s", 6]] },
+      { c: 1, e: [["s", 5], ["k", 2]] },
+      { c: 1, e: [["d", 5], ["k", 3]] },
+      { c: 2, e: [["ka", 5]] },
+      { c: 2, e: [["s", 13]] }
+    ],
+    cur: [
+      { c: 1, e: [["s", 6]] },
+      { c: 1, e: [["d", 6]] },
+      { c: 1, e: [["s", 4], ["p", 1]] },
+      { c: 1, e: [["w", 2], ["p", 1]] },
+      { c: 1, e: [["v", 2], ["p", 1]] },
+      { c: 0, e: [["b", 1], ["p", 1]], u: 1 }
+    ]
+  };
+  /* da 5 gocce in su: le mosse da campioni */
+  const GRANDI = {
+    gold: [
+      { c: 2, e: [["d", 11], ["h", 2]] },
+      { c: 3, e: [["d", 22], ["p", 1]] },
+      { c: 1, e: [["d", 6], ["s", 6]] }
+    ],
+    trap: [
+      { c: 2, e: [["Ph", 1]], u: 1, f: 1 },
+      { c: 1, e: [["d", 2, 5]] },
+      { c: 2, e: [["d", 5, 3], ["h", 1]] }
+    ],
+    punk: [
+      { c: 2, e: [["da", 14], ["x", 2]] },
+      { c: 0, e: [["b", 2], ["x", 3]], u: 1 },
+      { c: 1, e: [["da", 6], ["va", 1]] }
+    ],
+    lava: [
+      { c: 2, e: [["Ps", 4]], u: 1 },
+      { c: 2, e: [["k", 10]] },
+      { c: 1, e: [["ka", 4], ["s", 4]] }
+    ],
+    cur: [
+      { c: 2, e: [["Pp", 1]], u: 1, f: 1 },
+      { c: 1, e: [["p", 3]], f: 1 },
+      { c: 1, e: [["wa", 2], ["va", 2]] }
+    ]
+  };
+  const FUSIONI = [
+      { c: 2, e: [["d", 11], ["s", 9]] },
+      { c: 1, e: [["h", 1], ["p", 2]] },
+      { c: 2, e: [["da", 8], ["ka", 3]] },
+      { c: 1, e: [["d", 6], ["k", 4]] },
+      { c: 2, e: [["s", 12], ["h", 1]] },
+      { c: 2, e: [["d", 5, 2], ["v", 2]] }
+    ],
+    LEGGENDE = {
+      Olly: { c: 3, e: [["da", 24], ["va", 1]] },
+      "22simba": { c: 2, e: [["h", 3], ["p", 2]] },
+      Macello: { c: 3, e: [["d", 8, 4]] },
+      "18K": { c: 3, e: [["Pb", 1]], u: 1 },
+      Ultimo: { c: 2, e: [["s", 20], ["r", 6]], u: 1 },
+      ANNA: { c: 1, e: [["wa", 2], ["va", 2], ["p", 2]] },
+      Juli: { c: 3, e: [["Pp", 1], ["Ph", 1]], u: 1 }
+    };
+  const SIL = "sil|Silenzio",
+    CRESCE = new Set(["d", "da", "s", "k", "ka", "r", "Ps"]);
+  let GOCCE = () => 1; // quante gocce ha una carta: lo dice app.js
+  const memo = new Map();
+  /* cosa fa una carta; su = potenziata */
+  const mossa = (id, su = 0) => {
+    const ch = id + "/" + su;
+    if (memo.has(ch)) return memo.get(ch);
+    const [k, a] = id.split("|"),
+      n = k === "leg" ? 8 : k === "sil" ? 0 : Math.max(1, Math.min(7, GOCCE(id) || 1)),
+      h = impronta(id);
+    let m;
+    if (k === "sil") m = { c: -1, e: [] };
+    else if (k === "leg") m = LEGGENDE[a] || LEGGENDE.Olly;
+    else if (k === "fus") m = FUSIONI[h % FUSIONI.length];
+    else m = n > 4 && h % 5 < 3 ? GRANDI[k][h % 3] : MOSSE[k][h % 6];
+    const forza = k === "leg" ? 1 : 1 + 0.11 * (n - 1);
+    const e = m.e.map(([o, q, t]) => {
+      let x = CRESCE.has(o) ? Math.round(q * (t ? 1 + (forza - 1) * 0.6 : forza)) : q;
+      if (su) x = CRESCE.has(o) ? Math.max(x + 1, Math.round(x * 1.4)) : o === "x" ? Math.max(1, x - 2) : o === "b" || o[0] === "P" ? x : x + (m.e.length === 1 || o === "h" || (o === "p" && !m.c) ? 1 : 0);
+      return t ? [o, x, t] : [o, x];
+    });
+    /* chi ha solo un effetto che resta, potenziato costa meno */
+    const c = su && m.c > 0 && m.e.every(x => x[0][0] === "P" || !CRESCE.has(x[0])) ? m.c - 1 : m.c;
+    const r = { id, k, n, c, e, u: m.u || 0, su, mira: e.some(x => ["d", "k", "w", "v"].includes(x[0])), att: e.some(x => x[0][0] === "d") };
+    memo.set(ch, r);
+    return r;
+  };
+  const TESTO = {
+    d: (n, t) => (t ? `Colpisci ${n} per ${t} volte` : `Colpisci ${n}`),
+    da: n => `Colpisci tutti ${n}`,
+    s: n => `Scudo ${n}`,
+    h: n => `Hype +${n}`,
+    k: n => `Colata ${n}`,
+    ka: n => `Colata ${n} a tutti`,
+    w: n => `Stonato ${n}`,
+    wa: n => `Stonato ${n} a tutti`,
+    v: n => `Scoperto ${n}`,
+    va: n => `Scoperto ${n} a tutti`,
+    p: n => (n > 1 ? `Pesca ${n} carte` : "Pesca una carta"),
+    b: n => (n > 1 ? `${n} battiti in più` : "Un battito in più"),
+    x: n => `Ti costa ${n} di vita`,
+    r: n => `Recuperi ${n} di vita`,
+    Ph: n => `Hype +${n} a ogni turno`,
+    Ps: n => `Scudo ${n} a ogni turno`,
+    Pp: () => "Una carta in più a ogni turno",
+    Pb: () => "Un battito in più a ogni turno"
+  };
+  const testo = m => (m.k === "sil" ? "Non si gioca. Occupa la mano e basta." : m.e.map(([o, n, t]) => TESTO[o](n, t)).join(". ") + "." + (m.u ? " Una volta a battaglia." : ""));
+
+  /* ---------- chi gioca ---------- */
+  const CHI = {
+    droppino: { n: "Droppino", vita: 74, k: ["gold", "trap"], d: "Entra già carico: ogni battaglia parte con 1 Hype." },
+    droppina: { n: "Droppina", vita: 68, k: ["cur", "gold"], d: "Sa tutto di tutti: la prima Carta base di ogni turno è gratis." },
+    skizzo: { n: "Skizzo", vita: 70, k: ["lava", "punk"], d: "Sporca tutti: i nemici partono Stonati e con 2 di Colata." }
+  };
+  const GADGET = {
+    microfono: { n: "Microfono", d: "Ogni battaglia parte con 1 Hype in più.", i: "goccia/microfono.webp" },
+    cappello: { n: "Cappello", d: "Al primo turno peschi 2 carte in più.", i: "merch/m/cappello-3.webp" },
+    felpa: { n: "Felpa", d: "10 di vita in più, per sempre.", i: "merch/m/felpa-fronte-3.webp" },
+    adesivo: { n: "Adesivo", d: "Chi ti colpisce si prende 2.", i: "merch/m/adesivo-goccia-drp.webp" },
+    calzini: { n: "Calzini", d: "Al primo turno hai un battito in più.", i: "merch/m/calzini-3.webp" },
+    maglietta: { n: "Maglietta", d: "Ogni battaglia parte con Scudo 7.", i: "merch/m/maglietta-fronte-3.webp" },
+    peluche: { n: "Peluche", d: "Dopo ogni battaglia recuperi 5 di vita.", i: "merch/m/peluche.webp" },
+    borsa: { n: "Borsa", d: "Scegli tra 4 carte invece di 3.", i: "merch/m/borsa-goccia.webp" },
+    sporta: { n: "Sporta", d: "Ogni battaglia parte con Colata 3 su tutti.", i: "merch/m/sporta.webp" }
+  };
+
+  /* ---------- i nemici ----------
+     g = giro di mosse: a [quanto, volte] attacco · s scudo · h Hype suo · w Stonato a te · v Scoperto a te · q carte in meno al prossimo turno · b battiti in meno · z carte Silenzio nel mazzo · c carica (non fa niente) */
+  const NEMICI = {
+    ronzio: { n: "Ronzio", vita: [13, 17], g: [{ a: [5] }, { w: 1, s: 4 }, { a: [6] }], col: "#17b48e" },
+    skip: { n: "Skip", vita: [26, 31], g: [{ a: [7] }, { a: [4, 2] }, { q: 1, s: 5 }], col: "#f2401c" },
+    muto: { n: "Muto", vita: [30, 35], g: [{ a: [8] }, { b: 1, s: 6 }, { a: [6], s: 6 }], col: "#2f5fd0" },
+    buffering: { n: "Buffering", vita: [34, 39], g: [{ c: 1, s: 6 }, { c: 1, h: 1 }, { a: [18] }], col: "#1ca9e0" },
+    fischio: { n: "Fischio", vita: [24, 29], sp: 2, g: [{ a: [3, 3] }, { h: 1, s: 4 }, { a: [3, 3] }], col: "#cfd915" },
+    tacche: { n: "Zero Tacche", vita: [38, 43], g: [{ a: [5] }, { a: [8] }, { a: [11] }, { a: [14] }], col: "#7a3cf0" },
+    pausa: { n: "Pausa", vita: [40, 46], g: [{ v: 2, s: 8 }, { a: [12] }, { a: [7], s: 7 }], col: "#e81c86" },
+    tormentone: { n: "Tormentone", vita: [74, 80], cresce: 2, g: [{ a: [7] }, { a: [3, 3] }, { a: [5], s: 9 }], col: "#ff2a6a", duro: 1 },
+    playback: { n: "Playback", vita: [78, 84], g: [{ copia: 1 }, { s: 12, h: 1 }, { copia: 1 }, { a: [5, 2] }], col: "#c9d2de", duro: 1 },
+    silenzio: { n: "Il Silenzio", vita: [175, 175], g: [{ z: 2, s: 10 }, { a: [13] }, { a: [5, 3] }, { h: 2, s: 14 }, { a: [22] }], col: "#e9edf2", boss: 1 }
+  };
+  const INCONTRI = [
+    [["skip"], ["ronzio", "ronzio"], ["muto"], ["fischio"]],
+    [["ronzio", "skip"], ["buffering"], ["tacche"], ["ronzio", "ronzio", "ronzio"], ["muto", "ronzio"]],
+    [["pausa"], ["fischio", "skip"], ["tacche", "ronzio"], ["buffering", "ronzio"], ["muto", "fischio"]]
+  ];
+
+  /* ---------- la mappa: dieci piani e in cima il Silenzio ----------
+     righe[r][c] = {t tipo, x posto 0-1, v [colonne dove porta]}. b battaglia · e tosta · ? incontro · r backstage · g gadget */
+  const PIANI = 10,
+    COL = 4;
+  const mappa = R => {
+    const M = Array.from({ length: PIANI }, () => Array(COL).fill(null)),
+      passi = [];
+    for (let w = 0; w < 5; w++) {
+      let c = w < 3 ? [0, 3, tra(R, 1, 2)][w] : tra(R, 0, COL - 1);
+      for (let r = 0; r < PIANI; r++) {
+        M[r][c] = M[r][c] || { v: [] };
+        if (r === PIANI - 1) break;
+        let n = Math.max(0, Math.min(COL - 1, c + tra(R, -1, 1)));
+        /* le strade non si incrociano */
+        if (n !== c && passi.some(([q, a, b]) => q === r && ((a > c && b < n) || (a < c && b > n) || (a === n && b === c)))) n = c;
+        passi.push([r, c, n]);
+        if (!M[r][c].v.includes(n)) M[r][c].v.push(n);
+        c = n;
+      }
+    }
+    M.forEach((L, r) =>
+      L.forEach((q, c) => {
+        if (!q) return;
+        q.v.sort();
+        q.x = +((c + 0.5) / COL + (caso(R) - 0.5) * 0.09).toFixed(3);
+        const z = caso(R);
+        q.t = r === 0 ? "b" : r === 4 ? "g" : r === PIANI - 1 ? "r" : r < 2 ? (z < 0.62 ? "b" : "?") : z < 0.4 ? "b" : z < 0.64 ? "?" : z < 0.86 && r > 2 ? "e" : r > 4 && r < PIANI - 2 ? "r" : "b";
+      })
+    );
+    /* almeno una battaglia tosta a scelta, dal quinto piano in su */
+    if (!M.flat().some(q => q && q.t === "e")) M[6].filter(Boolean)[0].t = "e";
+    return M;
+  };
+
+  /* ---------- la partita ---------- */
+  const rarita = (R, piano, tosta) => {
+    const z = caso(R) + piano * 0.012 + (tosta ? 0.22 : 0);
+    return z > 0.9 ? 3 : z > 0.58 ? 2 : 1;
+  };
+  const fascia = id => {
+    const n = mossa(id).n;
+    return n > 4 ? 3 : n > 2 || id.startsWith("fus") ? 2 : 1;
+  };
+  /* tre carte tra cui scegliere: più spesso quelle del tuo personaggio, mai due volte lo stesso artista */
+  const offri = (R, P, tutte, quante, tosta, min = 0) => {
+    const ho = new Set(P.mazzo.map(c => c[0])),
+      fuori = [],
+      visti = new Set(),
+      K = CHI[P.chi].k;
+    for (let g = 0; fuori.length < quante && g < 300; g++) {
+      const leg = tosta && caso(R) < 0.07,
+        f = Math.max(min, rarita(R, P.f, tosta)),
+        mio = caso(R) < 0.62,
+        L = tutte.filter(id => {
+          const k = id.split("|")[0];
+          if (ho.has(id) || visti.has(id.split("|")[1])) return false;
+          return leg ? k === "leg" : k !== "leg" && fascia(id) === f && (g > 60 || !mio || K.includes(k));
+        });
+      if (!L.length) continue;
+      const id = uno(R, L);
+      visti.add(id.split("|")[1]);
+      fuori.push(id);
+    }
+    return fuori;
+  };
+  const partenza = (R, chi, tutte) => {
+    const K = CHI[chi].k,
+      base = tutte.filter(id => K.includes(id.split("|")[0]) && mossa(id).n < 3 && mossa(id).c === 1),
+      altre = tutte.filter(id => ["gold", "trap", "punk", "lava", "cur"].includes(id.split("|")[0]) && mossa(id).n < 4 && mossa(id).c === 1),
+      visti = new Set(),
+      prendi = (L, q, f) =>
+        mesci(R, L.filter(id => !visti.has(id.split("|")[1]) && f(mossa(id))))
+          .slice(0, q)
+          .map(id => (visti.add(id.split("|")[1]), id)),
+      serie = (q, f) => {
+        const a = prendi(base, q, f);
+        return a.length < q ? a.concat(prendi(altre, q - a.length, f)) : a;
+      },
+      ops = m => m.e.map(x => x[0]);
+    return [
+      ...serie(4, m => m.att && !ops(m).includes("x")),
+      ...serie(4, m => ops(m)[0] === "s"),
+      ...serie(2, m => m.e.length > 1 || (!m.att && ops(m)[0] !== "s"))
+    ].map(id => [id, 0]);
+  };
+  const nuova = (chi, tutte, seme, porta) => {
+    const R = { s: seme | 0 },
+      P = { v: 1, chi, s: 0, vita: CHI[chi].vita, max: CHI[chi].vita, mazzo: [], gad: [], qui: null, f: 0, fase: "mappa", ko: 0, gio: {} };
+    P.mappa = mappa(R);
+    P.mazzo = partenza(R, chi, tutte);
+    if (porta) P.mazzo.push([porta, 0]);
+    P.s = R.s;
+    return P;
+  };
+  const aperti = P => (P.qui ? (P.qui[0] === PIANI - 1 ? "boss" : P.mappa[P.qui[0]][P.qui[1]].v.map(c => [P.qui[0] + 1, c])) : P.mappa[0].map((q, c) => q && [0, c]).filter(Boolean));
+  const chiC = (P, tipo) => {
+    if (tipo === "boss") return ["silenzio"];
+    if (tipo === "e") return [uno(P, ["tormentone", "playback"])];
+    return uno(P, INCONTRI[P.f < 3 ? 0 : P.f < 6 ? 1 : 2]);
+  };
+
+  /* ---------- la battaglia ----------
+     B = {io, ne[], mano, mazzo, scarti, via, turno, batt}. Ogni gesto restituisce quello che è successo, in ordine: la scena lo anima. */
+  const lotta = (P, chi) => {
+    const G = new Set(P.gad),
+      q = 1 + P.f * 0.028;
+    let u = 0;
+    const B = {
+      R: P,
+      io: { vita: P.vita, max: P.max, s: 0, h: 0, w: 0, v: 0, sp: G.has("adesivo") ? 2 : 0, Ph: 0, Ps: 0, Pp: 0, Pb: 0 },
+      ne: chi.map((t, i) => {
+        const N = NEMICI[t],
+          v = Math.round(tra(P, ...N.vita) * (N.boss ? 1 : q) * (chi.length > 2 ? 0.85 : 1));
+        return { i, t, vita: v, max: v, s: 0, h: 0, w: 0, v: 0, k: 0, sp: N.sp || 0, g: N.boss || N.duro ? 0 : tra(P, 0, chi.length > 1 ? N.g.length - 1 : 0), q: N.boss ? 1 : q };
+      }),
+      mazzo: mesci(P, P.mazzo.map(([id, su]) => ({ u: ++u, id, su }))),
+      mano: [],
+      scarti: [],
+      via: [],
+      turno: 0,
+      batt: 0,
+      menoQ: 0,
+      menoB: 0,
+      forte: 0,
+      gratis: 0,
+      fine: 0
+    };
+    B.u = () => ++u;
+    B.io.h = (P.chi === "droppino" ? 1 : 0) + (G.has("microfono") ? 1 : 0);
+    B.ne.forEach(n => {
+      if (P.chi === "skizzo") (n.w = 1), (n.k += 2);
+      if (G.has("sporta")) n.k += 3;
+    });
+    const L = inizio(B, []);
+    if (G.has("maglietta")) B.io.s += 7;
+    return [B, L];
+  };
+  const vivi = B => B.ne.filter(n => n.vita > 0);
+  const pesca = (B, n, L) => {
+    for (let i = 0; i < n; i++) {
+      if (B.mano.length >= 9) return;
+      if (!B.mazzo.length) {
+        if (!B.scarti.length) return;
+        B.mazzo = mesci(B.R, B.scarti);
+        B.scarti = [];
+        L.push({ t: "mesci" });
+      }
+      const c = B.mazzo.pop();
+      B.mano.push(c);
+      L.push({ t: "pesca", c });
+    }
+  };
+  const inizio = (B, L) => {
+    const G = B.R.gad,
+      io = B.io;
+    B.turno++;
+    if (B.turno > 1) io.s = 0;
+    io.s += io.Ps;
+    io.h += io.Ph;
+    B.batt = Math.max(1, 3 + io.Pb - B.menoB + (B.turno === 1 && G.includes("calzini") ? 1 : 0));
+    B.gratis = B.R.chi === "droppina" ? 1 : 0;
+    L.push({ t: "turno", n: B.turno });
+    pesca(B, Math.max(2, 5 + io.Pp - B.menoQ + (B.turno === 1 && G.includes("cappello") ? 2 : 0)), L);
+    B.menoB = B.menoQ = 0;
+    B.forteP = B.forte;
+    B.forte = 0;
+    return L;
+  };
+  const costo = (B, c) => {
+    const m = mossa(c.id, c.su);
+    return m.c < 0 ? 99 : B.gratis && m.k === "cur" ? 0 : m.c;
+  };
+  /* quanto fa davvero un colpo, contando Hype, Stonato e Scoperto */
+  const colpo = (n, da, a) => Math.max(0, Math.floor((n + da.h) * (da.w ? 0.75 : 1) * (a && a.v ? 1.5 : 1)));
+  const togli = (chi, n) => {
+    const s = Math.min(chi.s, n);
+    chi.s -= s;
+    const v = Math.min(chi.vita, n - s);
+    chi.vita -= v;
+    return [v, s];
+  };
+  const finita = (B, L) => {
+    if (B.fine) return true;
+    if (B.io.vita <= 0) B.fine = -1;
+    else if (!vivi(B).length) B.fine = 1;
+    if (B.fine) L.push({ t: "fine", x: B.fine });
+    return !!B.fine;
+  };
+  const giu = (B, n, L) => {
+    if (n.vita <= 0 && !n.giu) {
+      n.giu = 1;
+      L.push({ t: "giu", a: n.i });
+    } else if (NEMICI[n.t].boss && !n.meta && n.vita > 0 && n.vita <= n.max / 2) {
+      /* a metà il Silenzio cambia passo */
+      n.meta = 1;
+      n.h += 2;
+      n.k = n.w = n.v = 0;
+      n.s += 15;
+      n.g = 4;
+      L.push({ t: "meta", a: n.i });
+    }
+  };
+  const gioca = (B, uid, a) => {
+    const i = B.mano.findIndex(c => c.u === uid),
+      c = B.mano[i];
+    if (B.fine || !c || costo(B, c) > B.batt) return null;
+    const m = mossa(c.id, c.su),
+      io = B.io,
+      L = [];
+    let n = B.ne[a];
+    if (m.mira && (!n || n.vita <= 0)) n = vivi(B)[0];
+    B.batt -= costo(B, c);
+    if (m.k === "cur") B.gratis = 0;
+    B.mano.splice(i, 1);
+    L.push({ t: "gioca", c, a: m.mira ? n.i : -1 });
+    const nome = c.id;
+    B.R.gio[nome] = (B.R.gio[nome] || 0) + 1;
+    const colpisci = (n, q) => {
+      const x = colpo(q, io, n),
+        [v, s] = togli(n, x);
+      B.forte = Math.max(B.forte, x);
+      L.push({ t: "colpo", a: n.i, n: v, s });
+      if (n.sp) {
+        const [v2, s2] = togli(io, n.sp);
+        L.push({ t: "colpo", a: -1, n: v2, s: s2, sp: 1 });
+      }
+      giu(B, n, L);
+    };
+    for (const [o, q, t] of m.e) {
+      const T = o.length > 1 && o[1] === "a" ? vivi(B) : [n];
+      const st = o[0] === "P" ? o : o[0];
+      if (st === "d") for (let g = 0; g < (t || 1); g++) T.forEach(n => n && n.vita > 0 && colpisci(n, q));
+      else if (st === "k" || st === "w" || st === "v")
+        T.forEach(n => {
+          if (!n || n.vita <= 0) return;
+          n[st] += q;
+          L.push({ t: "stato", a: n.i, k: st, n: q });
+        });
+      else if (st === "s") (io.s += q), L.push({ t: "stato", a: -1, k: "s", n: q });
+      else if (st === "h") (io.h += q), L.push({ t: "stato", a: -1, k: "h", n: q });
+      else if (st === "p") pesca(B, q, L);
+      else if (st === "b") (B.batt += q), L.push({ t: "stato", a: -1, k: "b", n: q });
+      else if (st === "x") (io.vita = Math.max(1, io.vita - q)), L.push({ t: "colpo", a: -1, n: q, s: 0, sp: 1 });
+      else if (st === "r") {
+        const v = Math.min(q, io.max - io.vita);
+        io.vita += v;
+        L.push({ t: "stato", a: -1, k: "r", n: v });
+      } else {
+        io[st] += q;
+        /* vale già da questo turno */
+        if (st === "Ps") io.s += q;
+        if (st === "Ph") io.h += q;
+        if (st === "Pb") B.batt += q;
+        L.push({ t: "stato", a: -1, k: st, n: q });
+      }
+    }
+    (m.u ? B.via : B.scarti).push(c);
+    finita(B, L);
+    return L;
+  };
+  /* la mossa che un nemico sta per fare, coi numeri veri: è quella che si vede sopra la testa */
+  const piano = (B, n) => {
+    const N = NEMICI[n.t],
+      g = N.g[n.g % N.g.length],
+      o = { ...g };
+    if (g.copia) o.a = [Math.max(7, Math.min(20, B.forteV || 0))];
+    if (o.a) o.a = [colpo(g.copia ? o.a[0] : Math.round(o.a[0] * n.q), n, B.io), o.a[1] || 1];
+    if (o.s) o.s = Math.round(o.s * n.q);
+    return o;
+  };
+  const passa = B => {
+    const L = [],
+      io = B.io;
+    if (B.fine) return L;
+    L.push({ t: "scarta" });
+    B.scarti.push(...B.mano);
+    B.mano = [];
+    /* Playback rifà il tuo colpo più forte di questo turno: lo si vede cambiare mentre giochi */
+    for (const n of B.ne) {
+      if (n.vita <= 0) continue;
+      n.s = 0;
+      if (n.k) {
+        const q = Math.min(n.vita, n.k);
+        n.vita -= q;
+        n.k--;
+        L.push({ t: "cola", a: n.i, n: q });
+        giu(B, n, L);
+        if (n.vita <= 0) continue;
+      }
+      B.forteV = B.forte;
+      const o = piano(B, n);
+      L.push({ t: "mossa", a: n.i, o });
+      if (o.a)
+        for (let g = 0; g < o.a[1] && io.vita > 0 && n.vita > 0; g++) {
+          const [v, s] = togli(io, o.a[0]);
+          L.push({ t: "colpo", a: -1, da: n.i, n: v, s });
+          if (io.sp) {
+            const [v2, s2] = togli(n, io.sp);
+            L.push({ t: "colpo", a: n.i, n: v2, s: s2, sp: 1 });
+            giu(B, n, L);
+          }
+        }
+      if (o.s) (n.s += o.s), L.push({ t: "stato", a: n.i, k: "s", n: o.s });
+      if (o.h) (n.h += o.h), L.push({ t: "stato", a: n.i, k: "h", n: o.h });
+      if (o.w) (io.w += o.w + (io.w ? 0 : 1)), L.push({ t: "stato", a: -1, k: "w", n: o.w });
+      if (o.v) (io.v += o.v + (io.v ? 0 : 1)), L.push({ t: "stato", a: -1, k: "v", n: o.v });
+      if (o.q) (B.menoQ += o.q), L.push({ t: "stato", a: -1, k: "q", n: o.q });
+      if (o.b) (B.menoB += o.b), L.push({ t: "stato", a: -1, k: "bm", n: o.b });
+      if (o.z) {
+        for (let g = 0; g < o.z; g++) B.scarti.push({ u: B.u(), id: SIL, su: 0 });
+        L.push({ t: "stato", a: -1, k: "z", n: o.z });
+      }
+      n.g++;
+      if (NEMICI[n.t].cresce) (n.h += NEMICI[n.t].cresce), L.push({ t: "stato", a: n.i, k: "h", n: NEMICI[n.t].cresce });
+      if (n.w) n.w--;
+      if (n.v) n.v--;
+      if (finita(B, L)) return L;
+    }
+    if (finita(B, L)) return L;
+    if (io.w) io.w--;
+    if (io.v) io.v--;
+    B.forteV = 0;
+    inizio(B, L);
+    return L;
+  };
+  /* finita bene: vita, conto delle battaglie, carte da scegliere */
+  const vinta = (P, B, tipo, tutte) => {
+    P.vita = Math.min(P.max, B.io.vita + (P.gad.includes("peluche") ? 5 : 0));
+    P.ko++;
+    const O = { carte: offri(P, P, tutte, P.gad.includes("borsa") ? 4 : 3, tipo === "e") };
+    if (tipo === "e") O.gad = gadget(P);
+    return O;
+  };
+  const gadget = P => {
+    const L = Object.keys(GADGET).filter(g => !P.gad.includes(g));
+    return L.length ? uno(P, L) : null;
+  };
+  const metti = (P, g) => {
+    if (!g || P.gad.includes(g)) return;
+    P.gad.push(g);
+    if (g === "felpa") (P.max += 10), (P.vita += 10);
+  };
+  window.DRPGR = {
+    MOSSE, CHI, GADGET, NEMICI, PIANI, SIL, caso, tra, uno, mesci, mossa, testo, nuova, aperti, chiC, lotta, gioca, passa, piano, colpo, costo, vivi, vinta, offri, gadget, metti, fascia,
+    gocce: f => {
+      GOCCE = f;
+      memo.clear();
+    }
+  };
+})();

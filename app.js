@@ -965,6 +965,7 @@
         const vai = () => soloDrop(a);
         window.DRPT ? window.DRPT.parti(document.querySelector(".dropgo"), vai, doveVideo, [x, y]) : vai();
       });
+    gioPorta();
     aura("haura", (document.querySelector("#topad .dma[data-id]") || { dataset: {} }).dataset.id);
     top50();
     {
@@ -4770,6 +4771,7 @@
         h = "#diary";
       }
     }
+    gioRotta(h === "#gioco");
     const tu = h === "#diary";
     if (tu && !$("tu").classList.contains("on")) dvApri();
     $("tu").classList.toggle("on", tu);
@@ -4908,6 +4910,7 @@
         h === "#droppati" ||
         h === "#merch" ||
         ferma ||
+        h === "#gioco" ||
         h === "#segreti" ||
         h === "#gold" ||
         h === "#mieidrop"
@@ -6593,6 +6596,100 @@
     localStorage.setItem("jerks-orov", JSON.stringify([...new Set([...oroVis(), ...L.slice(0, i + 1).map(oroK)])].slice(-400)));
     memo();
   };
+  /* DROP THE SILENCE, IL GIOCO DI CARTE (Luca, 31 dic 2026: "crea un videogioco... le carte che abbiamo, i personaggi che abbiamo", "mettimelo esattamente sotto buon 2027"). Qui la porta in Home, le carte e il salvataggio; le regole stanno in giocoregole.js, la scena in gioco.js, scaricati solo quando si apre.
+     Per ora lo vede solo Luca: per aprirlo a tutti basta GIOTUTTI = true.
+     "jerks-gi" = {p partita in corso, v vinte, g giocate, m piano più alto, t quando}. Nell'account viaggia dentro "memoria", alla voce "gi" di p: vale la più recente */
+  const GIOTUTTI = false;
+  let GI = {};
+  try {
+    GI = JSON.parse(localStorage.getItem("jerks-gi") || "{}") || {};
+  } catch (_) {}
+  const giMetti = o => {
+      GI = o && typeof o === "object" && o.t ? o : {};
+      GI.t ? localStorage.setItem("jerks-gi", JSON.stringify(GI)) : localStorage.removeItem("jerks-gi");
+    },
+    gioPorta = () => {
+      const g = $("giob");
+      g.hidden = !(GIOTUTTI || zero);
+      if (g.hidden || g.firstChild) return;
+      const o = (a, s, x) => `<span class="gb-${x}"><img src="${a}" alt="" loading="lazy">${s}</span>`,
+        occhi = (d, x) => `<svg viewBox="0 0 460 552"><g transform="translate(${x} 280) scale(-1 1)"><path d="${d}"/></g><g transform="translate(273 280)"><path d="${d}"/></g></svg>`;
+      g.innerHTML = `<span class="gb-f" aria-hidden="true"><img class="gb-s" src="gioco/silenzio.webp?v=1" alt="" loading="lazy">${o("goccia/felpa-verde.webp?v=96", occhi("M-23-11Q-16-14-4-14L15-15Q25-15 24-6Q22 6 14 11Q-2 18-15 12Q-25 5-23-11z", 186), "u")}${o("skizzo/intero.webp?v=1", "", "k")}${o("goccia/droppina.webp?v=1", occhi("M-24-1C-21-13-9-19 4-18C16-17 24-12 33-9C28-4 26 0 24 4C19 13 10 17 0 17C-14 17-24 10-24-1z", 187), "a")}</span><span class="gb-t"><small>Drop the</small><b>silence</b></span><span class="gb-g">Gioca</span>`;
+    };
+  let gioP = null,
+    gioOn = false;
+  const gioRotta = on => {
+    if (on === gioOn) return;
+    gioOn = on;
+    document.body.classList.toggle("giocando", on);
+    if (!on) return void (window.DRPGV && window.DRPGV.chiudi());
+    if (!GIOTUTTI && !zero) return void setTimeout(() => location.replace("#home"));
+    gioP =
+      gioP ||
+      new Promise((si, no) => {
+        const c = document.createElement("link"),
+          js = (f, poi) => {
+            const s = document.createElement("script");
+            s.src = f;
+            s.onload = poi;
+            s.onerror = () => (s.remove(), no(Error(f)));
+            document.body.append(s);
+          };
+        c.rel = "stylesheet";
+        c.href = con("gioco.css");
+        c.onerror = () => no(Error("gioco.css"));
+        c.onload = () => js(con("giocoregole.js"), () => js(con("gioco.js"), () => si(window.DRPGV)));
+        document.head.append(c);
+      });
+    gioP.then(
+      v => gioOn && v.apri(),
+      () => {
+        gioP = null;
+        if (gioOn) location.replace("#home");
+      }
+    );
+  };
+  const gioFus = () => [...new Map([...fusTutte(), ...fusMie()].map(c => [fusK(c.a, c.b), c])).values()].filter(c => !ritirato(c.a) && !ritirato(c.b));
+  let gioT = new Map(); // i titoli delle Fusioni
+  window.DRPGIO = {
+    esc,
+    /* tutte le carte che possono uscire nel gioco */
+    carte: async () => {
+      await Promise.all([datiP, czP]);
+      const F = gioFus();
+      gioT = new Map(F.map(c => [`fus|${c.a}|${c.b}`, c.t]));
+      window.DRPGR.gocce(id => {
+        const [k, a, b] = id.split("|");
+        return k === "fus" ? Math.ceil(((GOCC[a] || 1) + (GOCC[b] || 1)) / 2) : GOCC[a] || 1;
+      });
+      return [
+        ...postiK().map(([a, , k]) => k + "|" + a),
+        ...cuPosti().map(([a]) => "cur|" + a),
+        ...gioT.keys(),
+        ...Object.keys(LEG[2027]).map(a => "leg|" + a)
+      ].filter(id => !id.includes("undefined") && !ritirato(id.split("|")[1]));
+    },
+    /* quelle che hai già nel tuo album */
+    mie: () => [...mieOro().map(c => kC(c) + "|" + c.a), ...cuVinte().map(c => "cur|" + c.a), ...(zero ? gioFus() : fusMie()).map(c => `fus|${c.a}|${c.b}`)].filter(id => !ritirato(id.split("|")[1])),
+    faccia: id => {
+      const [k, a, b] = id.split("|");
+      return k === "leg" ? legMini(a, 2027, false) : k === "fus" ? fusH(a, b, gioT.get(id) || "") : cartaH(k, a, { g: 1 });
+    },
+    nome: id => {
+      const [k, a, b] = id.split("|");
+      return k === "sil" ? "Silenzio" : ritirato(a) || (b && ritirato(b)) ? RITI : b ? a + " e " + b : a;
+    },
+    /* dal gioco alla musica: il DROP con solo la sua roba */
+    ascolta: id => {
+      const a = id.split("|")[1];
+      DV.some(v => primo(v) === a) ? soloDrop(a) : (location.hash = "#drop");
+    },
+    leggi: () => JSON.parse(JSON.stringify(GI)),
+    salva: s => {
+      giMetti(s);
+      memo();
+    }
+  };
   window.zapMem = {
     unisciK: kcUnisci,
     unisciU: uoUnisci,
@@ -6601,7 +6698,7 @@
       try {
         p = JSON.parse(localStorage.getItem("jerks-gc") || "{}") || {};
       } catch (_) {}
-      return { g: { ...taste }, c: cw, p, o: oroVis(), v: window.zapSeenTutti(), k: KC, ci: CI, uo: UO };
+      return { g: { ...taste }, c: cw, p, o: oroVis(), v: window.zapSeenTutti(), k: KC, ci: CI, uo: UO, gi: GI };
     },
     set: m => {
       taste = m.g;
@@ -6611,6 +6708,7 @@
       localStorage.setItem("jerks-orov", JSON.stringify(m.o));
       kcMetti(kcUnisci(m.k));
       ciMetti(m.ci);
+      giMetti(m.gi);
       uoMetti(uoUnisci(m.uo));
       if (cw) localStorage.setItem(CWK, JSON.stringify(cw));
       else localStorage.removeItem(CWK);
@@ -7430,6 +7528,7 @@
     if (zero) return;
     zero = true;
     localStorage.setItem("jerks-zero", "1");
+    gioPorta();
     drawOro();
   };
   const oroP = Promise.all([dati("oro"), dati("gocce")]).then(([o, g]) => {
