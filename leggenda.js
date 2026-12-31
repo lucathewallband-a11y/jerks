@@ -53,8 +53,8 @@ void main(){vec2 n1_=vec2(0.);float D_=0.,fm=0.;vec2 k=vec2(u.x,-u.y)*.5+.5;floa
 if(cor>.5){vec2 h=P.xy*374.,q=abs(h)-vec2(312.,500.);float D=62.-length(max(q,0.))-min(max(q.x,q.y),0.);vec2 n=q.x>0.&&q.y>0.?normalize(q)*sign(h):q.x>q.y?vec2(sign(h.x),0.):vec2(0.,sign(h.y));
 n1_=n;D_=D;float m=smoothstep(46.,54.,length((P.xy-vec2(0.,1.46))*374.*vec2(1.,.72)));fm=m;a.a=mix(a.a,smoothstep(-1.,1.,D)*smoothstep(37.,35.,D),m);}
 float fi=a.z*2.5-.5+(cor>.5?0.:.05*sin(k.y*7.-T*.6));vec3 c=vec3(0.);if(cor>.5&&fm>.5){for(int i=0;i<5;i++)c+=lac(n1_*filo(D_+(float(i)-2.)*sq*.45)+P.yx*vec2(.05,.03),fi,.17,0.)*.2;}else c=lac(g,fi,cor>.5?.17:.17+.3*e2.x,1.-cor);if(cor<.5)c*=1.-.7*plq()*smoothstep(-1.0,-1.17,P.y);if(cor>.5)c+=plq()*olio(fi*2.2+ph+.15)*e2.x*(.25+.35*sin(T*1.4)*.4);float al2=al*w*smoothstep(.35,.65,a.a);gl_FragColor=vec4(fine(c*mix(cor>.5?b.x:mix(1.,b.x,.38),b.x,plq())*lu)*al2,al2);}`;
-  const UOMO = `uniform sampler2D f,m;uniform sampler2D b;uniform vec4 fr;uniform vec2 pie;uniform float bu,na,rm,fas,sv,sal,en;void main(){float w=buco();vec2 k=vec2(u.x,-u.y)*.5+.5;float a=texture2D(m,k).a;vec2 v=vis();vec2 d=vec2(.012,.008)*rm;
-float r1=a*(1.-texture2D(m,k+vec2(d.x*(1.+v.x*1.6),-d.y)).a),r2=a*(1.-texture2D(m,k+vec2(-d.x*(1.-v.x*1.6),-d.y)).a);vec3 c=texture2D(f,fr.xy+k*fr.zw).rgb;c=(c-.5)*1.1+.5;float g=dot(c,vec3(.3,.59,.11));c=mix(vec3(g),c,.95);
+  const UOMO = `uniform sampler2D f,m;uniform sampler2D b;uniform vec4 fr;uniform vec2 pie;uniform float bu,na,rm,fas,sv,sal,en,px,ni;void main(){float w=buco();vec2 k=vec2(u.x,-u.y)*.5+.5;float a=clamp((texture2D(m,k).a-.5)*1.35+.5,0.,1.);vec2 v=vis();vec2 d=vec2(.012,.008)*rm;
+float r1=a*(1.-texture2D(m,k+vec2(d.x*(1.+v.x*1.6),-d.y)).a),r2=a*(1.-texture2D(m,k+vec2(-d.x*(1.-v.x*1.6),-d.y)).a);vec2 kf=fr.xy+k*fr.zw;vec3 c=texture2D(f,kf).rgb;/* il contrasto fine che l'ingrandimento ha ammorbidito: si rinforza quello che c'è, non si inventa niente */c+=clamp((c-.25*(texture2D(f,kf+vec2(px,0.)).rgb+texture2D(f,kf-vec2(px,0.)).rgb+texture2D(f,kf+vec2(0.,px)).rgb+texture2D(f,kf-vec2(0.,px)).rgb))*ni,-.16,.16);c=(c-.5)*1.1+.5;float g=dot(c,vec3(.3,.59,.11));c=mix(vec3(g),c,.95);
 float pq=plq();vec3 lA=mix(vec3(1.,.93,.80),mix(c1,vec3(1.),.12),pq),lB=mix(vec3(1.,.80,.46),mix(c3,vec3(1.),.12),pq);lB*=1.+.5*bt*(1.-pq);r1*=mix(.16+.9*nt,1.,pq);r2*=mix(.16+.7*nt,1.,pq);lA=mix(lA,vec3(1.,.70,.32),nt*(1.-pq));lB=mix(lB,vec3(1.,.62,.22),nt*(1.-pq));float so=smoothstep(.62,.95,k.x),ss2=smoothstep(.38,.05,k.x);c=mix(c,c*(.6+lA*.9),so*.6);c=mix(c,c*(.6+lB*.9),ss2*.55);c*=mix(1.,.0,bu);c+=(lA*r1*.85+lB*r2*.8)*(1.+bu*.5);
 vec2 sf=texture2D(b,k).rg;float av=(1.-smoothstep(.42,.98,sf.x+.12*v.x*(k.x-.5)))*(1.-bu*.8);vec3 lm=mix(vec3(1.,.955,.875)+vec3(.0,-.04,-.12)*bt,mix(c1,vec3(.85,.88,1.),.6),pq);float av2=av*mix(.62,.35,pq)*(1.-.85*nt);c*=1.-.22*nt;c=mix(c,lm,av2);
 /* il fascio di luce che gli passa sopra quando il mondo si spegne */if(fas>-5.){float z=exp(-pow((P.y-fas)/.36,2.));c*=mix(vec3(1.),vec3(.13,.095,.075)+z*vec3(1.3,1.16,.95),clamp(en,0.,1.));}
@@ -89,9 +89,12 @@ float pi=smoothstep(pie.x,pie.y,P.y);c*=1.-.8*pi*pq;float al2=a*w*al*na*(1.-smoo
     };
     const Q = { mare: pr(MARE(MONDI[D.f] || MONDI.olly)), oro7: pr(DAVANTI(MONDI[D.f] || MONDI.olly)), orlo: pr(ORLO), pelle: pr(PELLE), uomo: pr(UOMO), ombra: pr(OMBRA), goccia: pr(GOCCIA), nome: pr(NOME), dietro: pr(DIETRO), lampo: pr(LAMPO), fondo: pr(FONDO), alone: pr(ALONE) };
     const tex = (i, mip) => { const t = g.createTexture(); g.bindTexture(g.TEXTURE_2D, t); g.pixelStorei(g.UNPACK_PREMULTIPLY_ALPHA_WEBGL, 0); g.texImage2D(g.TEXTURE_2D, 0, g.RGBA, g.RGBA, g.UNSIGNED_BYTE, i); for (const [a, b] of [[g.TEXTURE_WRAP_S, g.CLAMP_TO_EDGE], [g.TEXTURE_WRAP_T, g.CLAMP_TO_EDGE], [g.TEXTURE_MIN_FILTER, g.LINEAR], [g.TEXTURE_MAG_FILTER, g.LINEAR]]) g.texParameteri(g.TEXTURE_2D, a, b); if (w2 && mip) { g.generateMipmap(g.TEXTURE_2D); g.texParameteri(g.TEXTURE_2D, g.TEXTURE_MIN_FILTER, g.LINEAR_MIPMAP_LINEAR); } return t; };
-    const [li, co, lu, fo, ma, lo] = await Promise.all([...["liquido", "cornice", "luce"].map(n => D.base + n + ".webp" + (D.v ? "?" + D.v : "")), D.foto, D.maschera, D.logo].map(carica));
+    const [li, co, lu, fo, ma, lo] = await Promise.all([...["liquido", "cornice", "luce"].map(n => D.base + n + ".webp" + (D.v ? "?" + D.v : "")), D.foto, D.maschera, D.logo].map(u => carica(u)));
+    /* la stessa foto, quattro volte più grande, dove il canale ce l'ha solo tagliata (la copertina): si posa sopra all'altra */
+    const piu = D.piu && (await carica(D.piu.foto).catch(() => 0));
+    let fot = fo; if (piu) { const n = 2048, c = document.createElement("canvas"); c.width = c.height = n; const x = c.getContext("2d"); x.imageSmoothingQuality = "high"; const h = Math.round(n * D.piu.h), k = document.createElement("canvas"); k.width = n; k.height = h; const y = k.getContext("2d"); y.imageSmoothingQuality = "high"; y.drawImage(piu, 0, 0, n, h); y.globalCompositeOperation = "destination-in"; const s = y.createLinearGradient(0, h - 90, 0, h); s.addColorStop(0, "#000"); s.addColorStop(1, "#0000"); y.fillStyle = s; y.fillRect(0, 0, n, h); x.drawImage(fo, 0, 0, n, n); x.drawImage(k, 0, 0); fot = c; }
     await document.fonts.load("850 100px Archivo", D.nome).catch(() => 0);
-    const X = { li: tex(li, 1), co: tex(co, 1), lu: tex(lu), fo: tex(fo, 1), ma: tex(ma), lo: tex(lo) };
+    const X = { li: tex(li, 1), co: tex(co, 1), lu: tex(lu), fo: tex(fot, 1), ma: tex(ma, 1), lo: tex(lo) };
     { /* la sagoma sfocata, una volta sola: serve al liquido che gli sta attorno e alla luce sui bordi */
       const n = 176, c = document.createElement("canvas"); c.width = c.height = n; const x = c.getContext("2d", { willReadFrequently: true }); x.drawImage(ma, 0, 0, n, n); const d = x.getImageData(0, 0, n, n);
       const sfoca = (o, s) => { const r = Math.ceil(s * 2.6), w = Array.from({ length: 2 * r + 1 }, (_, i) => Math.exp(-((i - r) ** 2) / (2 * s * s))), t = w.reduce((a, b) => a + b); for (const [dx, dy] of [[1, 0], [0, 1]]) { const q = new Float32Array(n * n); for (let y = 0; y < n; y++) for (let i = 0; i < n; i++) { let v = 0; for (let k = -r; k <= r; k++) { const a = i + k * dx, b = y + k * dy; if (a >= 0 && b >= 0 && a < n && b < n) v += o[b * n + a] * w[k + r]; else v += (b >= n ? o[(n - 1) * n + Math.min(n - 1, Math.max(0, a))] : 0) * w[k + r]; } q[y * n + i] = v / t; } o = q; } return o; };
@@ -144,7 +147,7 @@ float pi=smoothstep(pie.x,pie.y,P.y);c*=1.-.8*pi*pq;float al2=a*w*al*na*(1.-smoo
         const [px, py, mx, my] = D.posto;
         K.push([-0.405, () => dis("orlo", { b: X.sf, su: S.su, c: [px, py, -0.405], s: [mx * 1.0, my * 1.0], al: S.uomo * (1 - S.not), lu: 1 })]);
         K.push([-0.46, () => dis("ombra", { c: [px, py - 0.1, -0.46], s: [mx * 1.5, my * 1.35], al: 0.55 * S.uomo })]);
-        K.push([-0.34, () => dis("uomo", { f: X.fo, m: X.ma, b: X.sf, fas: S.fas, en: S.not, sv: S.sv || 0, sal: S.sal, fr: D.taglio, c: [px, py, -0.34], s: [mx, my], pie: [-0.45 + 0.9 * S.su, -1 + 0.9 * S.su], bu: S.buio, rm: 1.2 / mx, na: S.uomo, lu: 1 })]);
+        K.push([-0.34, () => dis("uomo", { px: 1 / (D.lato || 1200), ni: D.lato < 1500 ? 0.75 : 0.35, f: X.fo, m: X.ma, b: X.sf, fas: S.fas, en: S.not, sv: S.sv || 0, sal: S.sal, fr: D.taglio, c: [px, py, -0.34], s: [mx, my], pie: [-0.45 + 0.9 * S.su, -1 + 0.9 * S.su], bu: S.buio, rm: 1.2 / mx, na: S.uomo, lu: 1 })]);
       }
       if (S.fg > 0.01) { const zf = D.f === "macello" ? -0.32 : 0.30; K.push([zf, () => dis("oro7", { ga: 0, c: [0, 0.2, zf], s: [2.6, 2.6], en: S.en, ur: S.ur, ve: 0.3, ym: D.f === "ultimo" ? 0.12 : D.f === "olly" ? -0.1 : 9, al: S.fg })]); }
       if (S.su < 0.98) K.push([0.03, () => dis("pelle", { t: X.li, cor: 0, su: -S.su, c: [0, 0.053, 0.03], s: [1.0695 * (1 + 1.1 * (S.ap || 0)), 1.583], lu: 1 })]);
@@ -211,6 +214,8 @@ float pi=smoothstep(pie.x,pie.y,P.y);c*=1.-.8*pi*pq;float al2=a*w*al*na*(1.-smoo
   const P = window.DRPLEGP, D7 = P.D7, CASA = "oro/leg/", rid = matchMedia("(prefers-reduced-motion: reduce)");
   const crea = (t, c) => { const e = document.createElement(t); if (c) e.className = c; return e; };
   let ap = null;
+  /* NITIDEZZA (Luca, 31 dic 2026: "alza tantissimo la qualità della definizione"). Si parte dai pixel veri dello schermo e si scende solo se il telefono salta davvero dei passi, mai sotto 1,6. Prima ci si fermava a 2 e bastava il risparmio energetico, che porta tutto a 30 passi al secondo, per finire a 0,8. La carta ferma e la scena hanno ognuna la sua, e restano buone per la volta dopo */
+  const NIT = { carta: 0, scena: 0 }, TOP = () => Math.min(devicePixelRatio || 1, 3), GIU = () => Math.min(devicePixelRatio || 1, 1.6);
   /* o = {platino, arrivo, trasforma, r rettangolo di partenza, prove} */
   const apri = (a, o) => new Promise(fine => {
     if (ap) ap();
@@ -220,7 +225,9 @@ float pi=smoothstep(pie.x,pie.y,P.y);c*=1.-.8*pi*pq;float al2=a*w*al*na*(1.-smoo
     ch.type = "button"; ch.textContent = "Chiudi"; const inv = crea("p", "lgin"); inv.textContent = "Tieni premuto"; B.append(tela, ch, inv);
     if (o.r) { const x = o.r.left + o.r.width / 2, y = o.r.top + o.r.height / 2; B.style.setProperty("--lx", x + "px"); B.style.setProperty("--ly", y + "px"); B.classList.add("lgda"); }
     document.body.append(B); document.documentElement.classList.add("lgsu"); ch.focus({ preventScroll: true });
-    let M = null, vivo = true, raf = 0, fase = "", t0 = 0, q = 0, ul = 0, t = 0, pla = o.platino ? 1 : 0, nit = Math.min(devicePixelRatio || 1, 2), lento = 0, conta = 0;
+    /* ogni quanto lo schermo si ridisegna da solo, misurato prima di disegnare qualcosa: 8, 16 o 33 millesimi */
+    let passo = 16.7, dove = "carta", nit = NIT.carta || TOP(); { const L = []; let p = 0; const m = n => { if (p) L.push(n - p); p = n; if (L.length < 14 && !M && vivo) requestAnimationFrame(m); else if (L.length > 3) passo = Math.max(8, L.sort((a, b) => a - b)[L.length >> 2]); }; requestAnimationFrame(m); }
+    let M = null, vivo = true, raf = 0, fase = "", t0 = 0, q = 0, ul = 0, t = 0, pla = o.platino ? 1 : 0, lento = 0, conta = 0;
     /* il dito: dove vuole andare la carta (tx,ty), dov'è (rx,ry), velocità */
     let tieni = 0, premuto = 0, rx = 0, ry = 0, vx = 0, vy = 0, tx = 0, ty = 0, giri = 0, giu = null, fermo = 0;
     const via = () => { if (!vivo) return; vivo = false; ap = null; cancelAnimationFrame(raf); removeEventListener("resize", mis); document.removeEventListener("keydown", tasto, true); document.removeEventListener("visibilitychange", vis); B.classList.add("lgvia"); document.documentElement.classList.remove("lgsu");
@@ -235,7 +242,8 @@ float pi=smoothstep(pie.x,pie.y,P.y);c*=1.-.8*pi*pq;float al2=a*w*al*na*(1.-smoo
       if (!vivo) return; if (document.hidden) return; raf = requestAnimationFrame(giro);
       const dt = ul ? Math.min(0.05, (n - ul) / 1000) : 0.016;
       /* se il telefono fatica si abbassa la nitidezza, mai la fluidità */
-      if (ul) { lento += n - ul; if (++conta === 24) { if (lento / 24 > 21 && nit > 0.8) { nit = Math.max(0.8, nit * 0.82); mis(); } lento = conta = 0; } }
+      if (ul) { lento += n - ul; if (++conta === 24) { if (lento / 24 > Math.max(21, passo * 1.25) && nit > GIU()) { NIT[dove] = nit = Math.max(GIU(), nit * 0.84); mis(); } lento = conta = 0; } }
+      { const d = fase ? "scena" : "carta"; if (d !== dove) { dove = d; lento = conta = 0; const v = NIT[d] || TOP(); if (v !== nit) { nit = v; mis(); } } }
       ul = n; t += dt; if (fase) q += dt;
       if (!giu) { const f = 0.5 * Math.sin(t * 0.9), g = 0.5 * Math.cos(t * 0.7), k = Math.min(1, (t - fermo) / 1.5); tx = 0.16 * f * k * (rid.matches ? 0 : 1); ty = 0.09 * g * k * (rid.matches ? 0 : 1); }
       const my = giri * Math.PI + tx; vx += ((my - ry) * 90 - vx * 13) * dt; vy += ((ty - rx) * 90 - vy * 13) * dt; ry += vx * dt; rx += vy * dt;
@@ -255,7 +263,7 @@ float pi=smoothstep(pie.x,pie.y,P.y);c*=1.-.8*pi*pq;float al2=a*w*al*na*(1.-smoo
     /* mentre la scena si carica si vede già la carta: con poca rete lo schermo non resta mai nero */ const attesa = crea("div", "lgfe"); if (!o.arrivo && !o.trasforma) { attesa.innerHTML = P.mini(a, o.platino); B.prepend(attesa); }
     const ferma = () => { if (!vivo) return; attesa.remove(); tela.remove(); const f = crea("div", "lgfe"); f.innerHTML = P.mini(a, o.platino); B.prepend(f); };
     tela.addEventListener("webglcontextlost", e => { e.preventDefault(); if (vivo) { cancelAnimationFrame(raf); M = null; ferma(); } });
-    window.LEGGENDA(tela, { ...d, quieto: rid.matches, base: CASA, foto: P.foto(d), v: P.v, maschera: CASA + d.f + "-sagoma.webp?" + P.v, logo: "goccia/forma-logo.png" }).then(m => { if (!vivo) return; M = m; mis(); B.classList.add("lgok"); setTimeout(() => attesa.remove(), 350); if (o.arrivo && !rid.matches) { pla = 0; parte("arrivo"); } else if (o.trasforma) { pla = 0; parte("platino"); } else if (o.entra) parte("dentro"); if (rid.matches && o.trasforma) pla = 1; vis(); }, ferma);
+    window.LEGGENDA(tela, { ...d, quieto: rid.matches, base: CASA, foto: P.foto(d), piu: d.piu && { ...d.piu, foto: P.piu(d) }, v: P.v, maschera: CASA + d.f + "-sagoma.webp?" + P.v, logo: "goccia/forma-logo.png" }).then(m => { if (!vivo) return; M = m; mis(); B.classList.add("lgok"); setTimeout(() => attesa.remove(), 350); if (o.arrivo && !rid.matches) { pla = 0; parte("arrivo"); } else if (o.trasforma) { pla = 0; parte("platino"); } else if (o.entra) parte("dentro"); if (rid.matches && o.trasforma) pla = 1; vis(); }, ferma);
   });
   window.DRPLEGV = { apri };
 })();
