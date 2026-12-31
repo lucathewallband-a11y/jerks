@@ -4771,6 +4771,11 @@
         h = "#diary";
       }
     }
+    if (h === "#silence") {
+      gioInvita();
+      history.replaceState(null, "", "#gioco");
+      h = "#gioco";
+    }
     gioRotta(h === "#gioco");
     const tu = h === "#diary";
     if (tu && !$("tu").classList.contains("on")) dvApri();
@@ -6597,9 +6602,17 @@
     memo();
   };
   /* DROP THE SILENCE, IL GIOCO DI CARTE (Luca, 31 dic 2026: "crea un videogioco... le carte che abbiamo, i personaggi che abbiamo", "mettimelo esattamente sotto buon 2027"). Qui la porta in Home, le carte e il salvataggio; le regole stanno in giocoregole.js, la scena in gioco.js, scaricati solo quando si apre.
-     Per ora lo vede solo Luca: per aprirlo a tutti basta GIOTUTTI = true.
+     Per ora lo vedono Luca e chi ha il link: per aprirlo a tutti basta GIOTUTTI = true.
      "jerks-gi" = {p partita in corso, v vinte, g giocate, m piano più alto, t quando}. Nell'account viaggia dentro "memoria", alla voce "gi" di p: vale la più recente */
   const GIOTUTTI = false;
+  /* L'INVITO: chi apre il link del gioco (silence/, porta a #silence) lo gioca anche senza account, e da lì in poi trova la porta nella sua Home. Agli altri non compare niente */
+  let gioInv = localStorage.getItem("jerks-gip") === "1";
+  const gioPuo = () => GIOTUTTI || zero || gioInv,
+    gioInvita = () => {
+      gioInv = true;
+      localStorage.setItem("jerks-gip", "1");
+      gioPorta();
+    };
   let GI = {};
   try {
     GI = JSON.parse(localStorage.getItem("jerks-gi") || "{}") || {};
@@ -6610,7 +6623,7 @@
     },
     gioPorta = () => {
       const g = $("giob");
-      g.hidden = !(GIOTUTTI || zero);
+      g.hidden = !gioPuo();
       if (g.hidden || g.firstChild) return;
       /* la scena è disegnata in due strati (porta e titolo) dallo stesso punto di vista: scorrendo il titolo si stacca dal fondo. Sul telefono arrivano i ritagli stretti (-m) */
       const f = (n, x) => `<picture><source media="(max-width:699px)" srcset="gioco/${n}-m.webp?v=1"><img class="gb-${x}" src="gioco/${n}.webp?v=1" alt="" loading="lazy"></picture>`;
@@ -6641,7 +6654,7 @@
     gioOn = on;
     document.body.classList.toggle("giocando", on);
     if (!on) return void (window.DRPGV && window.DRPGV.chiudi());
-    if (!GIOTUTTI && !zero) return void setTimeout(() => location.replace("#home"));
+    if (!gioPuo()) return void setTimeout(() => location.replace("#home"));
     gioP =
       gioP ||
       new Promise((si, no) => {

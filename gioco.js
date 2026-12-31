@@ -17,7 +17,7 @@
     TOP = q(".gx-top"),
     SC = q(".gx-sc"),
     FO = q(".gx-fo");
-  let S = D.leggi(), // {p partita in corso, v vinte, g giocate, m piano più alto, t quando}
+  let S = D.leggi(), // {p partita in corso, v vinte, g giocate, m piano più alto, zi suoni spenti, tu prima battaglia già spiegata, t quando}
     tutte = [],
     B = null, // la battaglia
     sel = 0,
@@ -404,8 +404,8 @@ void main(){
       fai: (n, ...a) => {
         try {
           apri() && fai[n](...a);
-        } catch (e) {
-          console.warn("gioco", e);
+        } catch (_) {
+          /* un telefono senza audio gioca lo stesso */
         }
       }
     };
@@ -530,7 +530,7 @@ void main(){
               : ""
           ).join("")
         )
-        .join("")}${p.qui ? `<span class="gx-io" style="left:${x(p.mappa[p.qui[0]][p.qui[1]].x)}%;top:${y(p.qui[0])}px">${figura(p.chi)}</span>` : ""}</div><div class="gx-le"><span class="n-b">${NODO.b}Nemici</span><span class="n-e">${NODO.e}Tosti</span><span class="n-q">${NODO["?"]}Incontro</span><span class="n-r">${NODO.r}Backstage</span><span class="n-g">${NODO.g}Gadget</span></div>`
+        .join("")}${p.qui ? `<span class="gx-io" style="left:${x(p.mappa[p.qui[0]][p.qui[1]].x)}%;top:${y(p.qui[0])}px">${figura(p.chi)}</span>` : ""}</div>${p.qui ? "" : '<p class="gx-gu">Scegli da dove salire. Il Silenzio è in cima.</p>'}<div class="gx-le"><span class="n-b">${NODO.b}Nemici</span><span class="n-e">${NODO.e}Tosti</span><span class="n-q">${NODO["?"]}Incontro</span><span class="n-r">${NODO.r}Backstage</span><span class="n-g">${NODO.g}Gadget</span></div>`
     );
     SC.scrollTop = Math.max(0, y(p.qui ? p.qui[0] + 1 : 0) - SC.clientHeight * 0.55);
   };
@@ -586,7 +586,8 @@ void main(){
     V[-1].s = B.io.s;
     allinea();
     mano(true);
-    if (!S.g && !S.v && p.f < 2) dici("Tocca una carta, poi il nemico. Oppure trascinala su di lui. Sopra la sua testa c'è cosa sta per farti.");
+    if (S.g || S.v || p.f > 1) S.tu = 1;
+    if (!S.tu) guida();
     else dici(tipo === "boss" ? "Shhh." : tipo === "e" ? "Questo è tosto. Chi lo batte si porta via un gadget." : "");
   };
   let V = {}, // quello che si vede: insegue il conto vero mentre la scena lo racconta
@@ -733,16 +734,32 @@ void main(){
     });
     bat();
   };
+  /* la prima battaglia si spiega da sola: un passo alla volta, e solo quando serve */
+  const guida = () => {
+    if (S.tu || !B || B.fine) return dici("");
+    const n = G.vivi(B)[0],
+      o = n && G.piano(B, n),
+      usate = B.scarti.length + B.via.length > 0;
+    if (B.turno > 1) {
+      dici(usate && B.batt < 3 ? "" : "Ogni turno hai tre battiti e carte nuove. Lo scudo invece dura un turno solo.");
+      if (B.batt < 3) {
+        S.tu = 1;
+        dici("");
+      }
+    } else if (!B.mano.some(c => G.costo(B, c) <= B.batt)) dici("Battiti finiti. Tocca <b>Fine turno</b>: ora tocca a lui.");
+    else if (usate) dici(o && o.a ? `Quello sopra la sua testa è il prossimo colpo: <b>${o.a[0] * o.a[1]}</b>. Lo scudo lo para.` : "Sopra la sua testa c'è cosa sta per farti. Toccalo per leggerla.");
+    else dici("La goccia sulla carta dice quanti battiti costa. Ne hai tre. <b>Tocca una carta.</b>");
+  };
   const scegli = u => {
     sel = u;
     mira(-1);
     const c = B.mano.find(c => c.u === u);
     document.querySelectorAll(".gx-mn .gx-c").forEach(e => e.classList.toggle("sel", +e.dataset.u === u));
     q(".gx-ar").classList.toggle("mira", !!c && G.mossa(c.id, c.su).mira && G.costo(B, c) <= B.batt);
-    if (!c) return dici("");
+    if (!c) return guida();
     const m = G.mossa(c.id, c.su),
       no = G.costo(B, c) > B.batt;
-    dici(`<b>${esc(D.nome(c.id))}.</b> ${G.testo(vera(m))}${m.k === "sil" ? "" : no ? " <em>Non hai abbastanza battiti.</em>" : ""}`);
+    dici(`<b>${esc(D.nome(c.id))}.</b> ${G.testo(vera(m))}${m.k === "sil" ? "" : no ? " <em>Non hai abbastanza battiti.</em>" : S.tu ? "" : m.mira && G.vivi(B).length > 1 ? " <em>Ora tocca chi vuoi colpire.</em>" : m.mira ? " <em>Ora tocca il nemico.</em>" : " <em>Toccala ancora per usarla.</em>"}`);
     if (!no) anteprima(m);
   };
   /* quanto toglieresti, già scritto sulla barra prima di giocare */
@@ -775,7 +792,7 @@ void main(){
     sel = 0;
     q(".gx-ar").classList.remove("mira");
     mira(-1);
-    dici("");
+    guida();
     e.dataset.u = 0;
     muovi(e, [{ opacity: 1 }, { opacity: 0, filter: "brightness(2.4)", scale: 0.5 }], { duration: 170, fill: "forwards" });
     setTimeout(() => e.remove(), 170);
@@ -789,7 +806,7 @@ void main(){
     const b = B;
     coda = coda
       .then(() => b === B && anima(L, da, col))
-      .catch(e => console.warn("gioco", e))
+      .catch(() => {}) // se un'animazione salta, allinea() rimette in pari la scena
       .then(() => {
         inCoda--;
         if (b === B && !inCoda && aperto) allinea();
@@ -871,6 +888,7 @@ void main(){
       } else if (x.t === "turno" && x.n > 1) {
         B.nota = -1;
         SU.fai("pesca", B.mano.length);
+        guida();
         mano();
         allinea();
       } else if (x.t === "fine") {
@@ -1221,6 +1239,8 @@ void main(){
     const p = P();
     ({ lotta: () => combatti(p.tipo), premio, backstage, incontro, fine: finale })[p.fase] ? { lotta: () => combatti(p.tipo), premio, backstage, incontro, fine: finale }[p.fase]() : mappa();
   };
+  /* le immagini della prima battaglia arrivano mentre si sceglie con chi salire */
+  const scalda = () => ["scena-palco" + (innerWidth >= innerHeight ? "-l" : ""), ...Object.keys(G.NEMICI)].forEach(n => (new Image().src = `gioco/${n}.webp?v=${n.startsWith("scena") ? 1 : 2}`));
   window.DRPGV = {
     apri: async () => {
       aperto = true;
@@ -1235,6 +1255,7 @@ void main(){
       /* una partita di un'altra versione delle regole non si riprende */
       if (S.p && S.p.v !== 1) S.p = null;
       titolo();
+      scalda();
     },
     chiudi: () => {
       aperto = false;
@@ -1244,8 +1265,7 @@ void main(){
       B0.hidden = true;
       SC.innerHTML = "";
     },
-    /* per le prove */
-    stato: () => ({ S, B }),
-    SU
   };
+  /* le prove girano sul computer di chi sviluppa: online questo non c'è */
+  if (location.hostname === "localhost") Object.assign(window.DRPGV, { stato: () => ({ S, B }), SU });
 })();
