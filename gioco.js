@@ -31,30 +31,10 @@
     dormi = ms => new Promise(f => setTimeout(f, piano.matches ? Math.min(ms, 60) : ms));
 
   /* ---------- segni ---------- */
-  const I = {
-    d: '<path d="M12 1.500l2.300 5.700 5.700-2.600-2.500 5.700 5.500 2.200-5.700 2 2.200 5.800-5.500-2.700L12 23l-2.200-5.500-5.600 2.700 2.200-5.700L1 12.300l5.400-2-2.300-5.700 5.700 2.600z"/>',
-    s: '<path d="M12 1.800l8.600 3v6.600c0 5.400-3.500 9.100-8.600 10.900-5.100-1.800-8.600-5.500-8.600-10.900V4.800z"/>',
-    h: '<path d="M13.200 1.500c.6 4.200 6.300 6.300 6.300 12.700A7.500 7.500 0 0 1 12 21.900a7.500 7.500 0 0 1-7.500-7.600c0-3.300 1.900-5.300 3.200-7.200.4 1.900 1 2.900 2.200 3.600.1-3.600 1-6.900 3.300-9.200z"/>',
-    k: '<path d="M12 1.500c3.900 4.900 7.700 9 7.700 13.500a7.700 7.700 0 0 1-15.400 0C4.300 10.500 8.100 6.400 12 1.500z"/>',
-    w: '<path d="M9 3.500l11-2v5l-8.600 1.600V17a4 4 0 1 1-2.400-3.700zM16.500 12l2 2 2-2 1.700 1.700-2 2 2 2-1.700 1.700-2-2-2 2-1.700-1.700 2-2-2-2z"/>',
-    v: '<path fill-rule="evenodd" d="M12 2a10 10 0 1 1 0 20 10 10 0 0 1 0-20zm0 3a7 7 0 1 0 0 14 7 7 0 0 0 0-14zm0 3.200a3.800 3.800 0 1 1 0 7.600 3.800 3.800 0 0 1 0-7.600z"/>',
-    p: '<path d="M8 2.500h10A1.500 1.500 0 0 1 19.500 4v13A1.500 1.500 0 0 1 18 18.500H8A1.500 1.500 0 0 1 6.500 17V4A1.500 1.500 0 0 1 8 2.500zM4.800 6v14.200H16v1.900H4.300A1.400 1.400 0 0 1 2.900 20.700V6z"/>',
-    b: '<path d="M1.500 10.500h4.700L9 3.300l5.200 14.300 2.600-7.100h5.700v3h-3.600l-4.700 9.200L9 9.700l-1 3.800H1.500z"/>',
-    r: '<path d="M12 21S2.300 15 2.300 8.500A5.300 5.300 0 0 1 12 5.600a5.300 5.300 0 0 1 9.700 2.900C21.700 15 12 21 12 21z"/>',
-    q: '<path d="M8 2.500h10A1.500 1.500 0 0 1 19.500 4v13A1.500 1.500 0 0 1 18 18.500H8A1.500 1.500 0 0 1 6.500 17V4A1.500 1.500 0 0 1 8 2.500zm1.500 6.700v2.600h7V9.200z" fill-rule="evenodd"/>',
-    z: '<path fill-rule="evenodd" d="M12 1.500c3.900 4.900 7.700 9 7.700 13.500a7.700 7.700 0 0 1-15.400 0C4.300 10.500 8.100 6.400 12 1.500zM7.600 13.700l3 1.500-3 .9zm8.800 0l-3 1.500 3 .9z"/>',
-    c: '<path d="M4 9.500h2.600v5H4zM8.600 6h2.600v12H8.600zM13.200 3h2.600v18h-2.600zM17.800 8h2.600v8h-2.600z"/>',
-    copia: '<path d="M7 2h13.500v13.500H17V5.500H7zM3.500 6.500H15V22H3.500z"/>',
-    ti: '<path d="M7 4.500l13 7.500-13 7.500z"/>'
-  };
-  I.x = I.r;
-  I.sp = I.d;
-  I.bm = I.b;
-  I.Ph = I.h;
-  I.Ps = I.s;
-  I.Pp = I.p;
-  I.Pb = I.b;
-  const ico = (k, c = "") => `<svg class="i-${k} ${c}" viewBox="0 0 24 24" aria-hidden="true">${I[k]}</svg>`,
+  /* piccoli oggetti di vernice in 3D (gioco/segni/, rifatti da segni.py): colpo, scudo, Hype, Colata... Sfondo di un svg vuoto, così ogni misura del foglio di stile resta quella */
+  const SEGNO = { x: "r", sp: "d", bm: "b", Ph: "h", Ps: "s", Pp: "p", Pb: "b" },
+    segno = (n, c = "") => `<svg class="${c}" viewBox="0 0 24 24" aria-hidden="true" style="background:url(gioco/segni/${n}.webp?v=1) 50%/contain no-repeat"></svg>`;
+  const ico = (k, c = "") => segno(SEGNO[k] || k, `i-${k} ${c}`),
     GOC = "M12 1.500c3.900 4.900 7.700 9 7.700 13.500a7.700 7.700 0 0 1-15.400 0C4.300 10.500 8.100 6.400 12 1.500z";
   const TINTA = { gold: "#f5b23a", trap: "#d5dde6", punk: "#ff3f9d", lava: "#38b8ff", cur: "#ffd023", fus: "#ffffff", leg: "#ffe9b0", sil: "#050607" };
   const OCCHI = "M-23-11Q-16-14-4-14L15-15Q25-15 24-6Q22 6 14 11Q-2 18-15 12Q-25 5-23-11z",
@@ -82,27 +62,114 @@
   const cartaH = (id, su = 0, x = {}) => {
     const m = G.mossa(id, su),
       c = x.c ?? m.c;
-    return `<${x.tag || "button type=button"} class="gx-c c-${m.k}${su ? " pot" : ""}${x.cl ? " " + x.cl : ""}" ${x.at || ""} aria-label="${esc(D.nome(id))}, costa ${Math.max(0, c)}. ${esc(G.testo(vera(m)))}"><span class="gx-fa">${m.k === "sil" ? '<span class="gx-sil"><img src="gioco/silenzio.webp?v=1" alt=""><b>SILENZIO</b></span>' : D.faccia(id)}</span><span class="gx-ef">${effetti(m)}</span>${m.c >= 0 ? `<span class="gx-co${c < m.c ? " meno" : ""}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${GOC}"/></svg><b>${c}</b></span>` : ""}${su ? '<span class="gx-pi" aria-hidden="true">+</span>' : ""}</${(x.tag || "button").split(" ")[0]}>`;
+    return `<${x.tag || "button type=button"} class="gx-c c-${m.k}${su ? " pot" : ""}${x.cl ? " " + x.cl : ""}" ${x.at || ""} aria-label="${esc(D.nome(id))}, costa ${Math.max(0, c)}. ${esc(G.testo(vera(m)))}"><span class="gx-fa">${m.k === "sil" ? '<span class="gx-sil"><img src="gioco/silenzio.webp?v=2" alt=""><b>SILENZIO</b></span>' : D.faccia(id)}</span><span class="gx-ef">${effetti(m)}</span>${m.c >= 0 ? `<span class="gx-co${c < m.c ? " meno" : ""}">${segno("batt")}<b>${c}</b></span>` : ""}${su ? '<span class="gx-pi" aria-hidden="true">+</span>' : ""}</${(x.tag || "button").split(" ")[0]}>`;
   };
 
   /* ---------- la vernice che vola ---------- */
+  /* Ogni goccia è una macchia sfumata su una tela piccola e nascosta (CA); la scheda grafica la taglia sul bordo, ne ricava il rilievo e la luce: dove due gocce si toccano si fondono, come vernice vera.
+     Senza webgl restano le gocce disegnate a mano (palla). */
   const VE = q(".gx-ve"),
-    X = VE.getContext("2d");
-  let gocce = [],
+    CA = document.createElement("canvas"),
+    gl = VE.getContext("webgl", { premultipliedAlpha: true, antialias: false, alpha: true }),
+    RID = 0.8; // quanto è piccola la tela nascosta
+  let X = (gl ? CA : VE).getContext("2d"),
+    pr = null,
+    gocce = [],
     gira = 0,
     prima = 0,
     dpr = 1;
+  const prepara = () => {
+    if (!gl || pr) return;
+    const sh = (t, c) => {
+      const h = gl.createShader(t);
+      gl.shaderSource(h, c);
+      gl.compileShader(h);
+      return h;
+    };
+    pr = gl.createProgram();
+    gl.attachShader(pr, sh(gl.VERTEX_SHADER, "attribute vec2 a;varying vec2 v;void main(){v=a*.5+.5;gl_Position=vec4(a,0,1);}"));
+    gl.attachShader(
+      pr,
+      sh(
+        gl.FRAGMENT_SHADER,
+        `precision highp float;varying vec2 v;uniform sampler2D t;uniform vec2 p;
+float A(vec2 u){return texture2D(t,u).a;}
+void main(){
+  vec4 c=texture2D(t,v);
+  if(c.a<.30){gl_FragColor=vec4(0);return;}
+  float x=A(v+vec2(p.x,0.))-A(v-vec2(p.x,0.)),y=A(v+vec2(0.,p.y))-A(v-vec2(0.,p.y));
+  float h=clamp((c.a-.40)/.55,0.,1.);
+  vec3 n=normalize(vec3(-x*2.6,-y*2.6,.16+h*.95)),b=c.rgb/c.a;
+  float su=n.y,sc=step(dot(b,vec3(1.)),.2);
+  vec3 l=mix(b*b*.55,b*1.06+.03,smoothstep(-.75,.45,su+n.z*.35));
+  l+=b*.4*pow(1.-n.z,2.);
+  vec3 r=reflect(vec3(0.,0.,-1.),n);
+  float f=smoothstep(.0,.14,r.x+.75)*smoothstep(.0,.14,.02-r.x)*smoothstep(.22,.40,r.y)*smoothstep(.98,.80,r.y);
+  f+=.6*smoothstep(.45,.6,r.x)*smoothstep(.95,.75,r.x)*smoothstep(.6,.2,abs(r.y));
+  l+=f*vec3(1.);
+  l+=sc*pow(1.-n.z,2.5)*mix(vec3(1.,.2,.6),vec3(.2,1.,.55),step(n.x,0.))*.9;
+  float a=smoothstep(.36,.48,c.a);
+  gl_FragColor=vec4(l*a,a);
+}`
+      )
+    );
+    gl.linkProgram(pr);
+    gl.useProgram(pr);
+    gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+    gl.enableVertexAttribArray(0);
+    gl.bindAttribLocation(pr, 0, "a");
+    gl.vertexAttribPointer(gl.getAttribLocation(pr, "a"), 2, gl.FLOAT, false, 0, 0);
+    gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
+    for (const [k, x] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, x);
+    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
+    gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
+  };
   const misura = () => {
     dpr = Math.min(2, devicePixelRatio || 1);
     VE.width = innerWidth * dpr;
     VE.height = innerHeight * dpr;
+    if (!gl) return;
+    CA.width = innerWidth * RID;
+    CA.height = innerHeight * RID;
+    prepara();
+    gl.viewport(0, 0, VE.width, VE.height);
+    gl.uniform2f(gl.getUniformLocation(pr, "p"), 1.6 / CA.width, 1.6 / CA.height);
   };
   addEventListener("resize", () => aperto && misura());
+  /* la macchia sfumata, una per colore */
+  const MAC = {};
+  const macchia = c => {
+    if (MAC[c]) return MAC[c];
+    const m = document.createElement("canvas"),
+      x = m.getContext("2d"),
+      g = x.createRadialGradient(32, 32, 0, 32, 32, 32);
+    m.width = m.height = 64;
+    for (const [k, a] of [[0, 1], [0.3, 0.93], [0.55, 0.6], [0.8, 0.2], [1, 0]]) g.addColorStop(k, c + Math.round(a * 255).toString(16).padStart(2, "0"));
+    x.fillStyle = g;
+    x.fillRect(0, 0, 64, 64);
+    return (MAC[c] = m);
+  };
+  const pulisci = () => {
+    const k = gl ? RID : dpr;
+    X.setTransform(1, 0, 0, 1, 0, 0);
+    X.clearRect(0, 0, X.canvas.width, X.canvas.height);
+    X.setTransform(k, 0, 0, k, 0, 0);
+  };
+  const luce = () => {
+    if (!gl) return;
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, CA);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+  };
   const palla = (x, y, r, col, a = 0, st = 1) => {
     X.save();
     X.translate(x, y);
     X.rotate(a);
     X.scale(st, 1 / st);
+    if (gl) {
+      X.drawImage(macchia(col), -r * 1.75, -r * 1.75, r * 3.5, r * 3.5);
+      return X.restore();
+    }
     X.fillStyle = col;
     X.beginPath();
     X.arc(0, 0, r, 0, 7);
@@ -123,9 +190,18 @@
   const disegna = t => {
     const dt = Math.min(0.034, (t - prima) / 1000 || 0.016);
     prima = t;
-    X.setTransform(dpr, 0, 0, dpr, 0, 0);
-    X.clearRect(0, 0, innerWidth, innerHeight);
+    pulisci();
     gocce = gocce.filter(g => {
+      if (g.sta) {
+        /* rimasta attaccata: scivola giù piano e si assottiglia */
+        g.l -= dt;
+        g.y += g.vy * dt;
+        g.vy += 60 * dt;
+        const k = Math.min(1, g.l * 2.2);
+        palla(g.x, g.y, g.r * k, g.c);
+        palla(g.x, g.y - g.r * 0.9 - (g.y - g.y0) * 0.45, g.r * 0.62 * k, g.c);
+        return g.l > 0;
+      }
       if (g.t0) {
         /* la carta diventata vernice: una palla che vola e lascia la scia */
         const u = Math.min(1, (t - g.t0) / g.ms),
@@ -154,9 +230,11 @@
     });
     if (gocce.length && aperto) requestAnimationFrame(disegna);
     else {
+      gocce = [];
       gira = 0;
-      X.clearRect(0, 0, innerWidth, innerHeight);
+      pulisci();
     }
+    luce();
   };
   const parti = () => {
     if (gira) return;
@@ -175,15 +253,26 @@
         v = (120 + Math.random() * 380) * f;
       gocce.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 170 * f, r: (2.5 + Math.random() ** 2 * 11) * (0.7 + f * 0.3), l: 0.45 + Math.random() * 0.5, c });
     }
+    for (let i = 0; i < n / 4; i++) {
+      const Y = y + (Math.random() - 0.6) * 74 * f;
+      gocce.push({ sta: 1, x: x + (Math.random() - 0.5) * 92 * f, y: Y, y0: Y, vy: 10 + Math.random() * 40, r: (4 + Math.random() * 7) * f, l: 0.7 + Math.random() * 0.8, c });
+    }
     parti();
   };
   const lancia = (da, a, c, ms = 230) => {
     if (piano.matches) return Promise.resolve();
-    gocce.push({ t0: performance.now(), ms, x: da[0], y: da[1], X: a[0], Y: a[1], su: 40, r: 17, c, scia: [] });
+    gocce.push({ t0: performance.now(), ms, x: da[0], y: da[1], X: a[0], Y: a[1], su: 54, r: 21, c, scia: [] });
     parti();
     return new Promise(f => setTimeout(f, ms));
   };
   const muovi = (e, k, o) => e && !piano.matches && e.animate(k, { duration: 300, easing: "cubic-bezier(.2,.8,.3,1)", ...o });
+  const accende = (c, k = 0.5) => {
+    const e = q(".gx-la");
+    if (!e || piano.matches) return;
+    e.style.setProperty("--l", c === "#050607" ? "#ff2447" : c);
+    muovi(e, [{ opacity: k }, { opacity: 0 }], { duration: 420, easing: "ease-out" });
+  };
+  const forte = () => muovi(q(".gx-ar"), [{ transform: "none" }, { transform: "scale(1.06) translateX(-2%)", offset: 0.16 }, { transform: "scale(1.05) translateX(-2%)", offset: 0.4 }, { transform: "none" }], { duration: 460 });
   const numero = (e, t, cl) => {
     if (!e) return;
     const n = document.createElement("b"),
@@ -199,11 +288,16 @@
   /* ---------- in alto ---------- */
   const alto = () => {
     const p = P();
-    TOP.innerHTML = `<a class="hbtn" href="#home">← Home</a>${
+    scrivi(TOP, `<a class="hbtn" href="#home">← Home</a>${
       p && p.fase !== "fine" && B0.dataset.s !== "titolo"
-        ? `<span class="gx-vi" aria-label="Vita ${p.vita} su ${p.max}">${ico("r")}<b>${B ? Math.max(0, B.io.vita) : p.vita}</b></span><span class="gx-pn">Piano ${p.qui && p.fase !== "mappa" ? (p.boss ? "finale" : p.qui[0] + 1) : Math.min(G.PIANI, p.f) || "terra"}</span><span class="gx-gd">${p.gad.map(g => `<button type="button" data-gad="${g}" aria-label="${esc(G.GADGET[g].n + ": " + G.GADGET[g].d)}"><img src="${G.GADGET[g].i}" alt=""></button>`).join("")}</span><button type="button" class="hbtn gx-mz" data-mazzo aria-label="Il tuo mazzo, ${p.mazzo.length} carte">${ico("p")}${p.mazzo.length}</button>`
+        ? `<span class="gx-vi" >${ico("r")}<b></b></span><span class="gx-pn">Piano ${p.qui && p.fase !== "mappa" ? (p.boss ? "finale" : p.qui[0] + 1) : Math.min(G.PIANI, p.f) || "terra"}</span><span class="gx-gd">${p.gad.map(g => `<button type="button" data-gad="${g}" aria-label="${esc(G.GADGET[g].n + ": " + G.GADGET[g].d)}"><img src="${G.GADGET[g].i}" alt=""></button>`).join("")}</span><button type="button" class="hbtn gx-mz" data-mazzo aria-label="Il tuo mazzo, ${p.mazzo.length} carte">${ico("p")}${p.mazzo.length}</button>`
         : ""
-    }`;
+    }`);
+    const v = q(".gx-vi b", TOP);
+    if (v) {
+      v.textContent = B ? Math.max(0, B.io.vita) : p.vita;
+      v.parentNode.setAttribute("aria-label", `Vita ${v.textContent} su ${p.max}`);
+    }
   };
   const scena = (s, h) => {
     B0.dataset.s = s;
@@ -258,7 +352,7 @@
     if (!mie.length) mie = D.mie().filter(id => !id.startsWith("leg")).sort(() => Math.random() - 0.5).slice(0, 3);
     scena(
       "titolo",
-      `<div class="gx-ti"><img class="gx-bo" src="gioco/silenzio.webp?v=1" alt=""><h1><small>Drop the</small>silence</h1><p>Il Silenzio si è preso i tasti del player. Sali dieci piani con le carte dei tuoi artisti e fallo cadere.</p>${
+      `<div class="gx-ti"><h1 class="gx-sg"><img src="gioco/porta-m.webp?v=1" alt=""><img class="gx-sc2" src="gioco/titolo-m.webp?v=1" alt="Drop the silence"></h1><p>Il Silenzio si è preso i tasti del player. Sali dieci piani con le carte dei tuoi artisti e fallo cadere.</p>${
         vivo
           ? `<div class="gx-rip">${figura(p.chi)}<button type="button" class="btn" data-riprendi>Riprendi dal piano ${Math.max(1, Math.min(G.PIANI, p.f + (p.fase === "mappa" ? 1 : 0)))}</button><button type="button" class="btn k" data-abbandona>Ricomincia da capo</button></div>`
           : `<h2>Con chi sali?</h2><div class="gx-chi">${Object.entries(G.CHI)
@@ -271,13 +365,7 @@
   };
 
   /* ---------- la mappa ---------- */
-  const NODO = {
-    b: `<svg viewBox="0 0 24 24"><path d="${GOC}"/><path class="oc" d="M7.200 12.800l3.700 1.900c-.6 1.700-3.400 1.700-3.700-1.900zm9.600 0l-3.700 1.900c.6 1.700 3.400 1.700 3.700-1.900z"/></svg>`,
-    e: `<svg viewBox="0 0 24 24"><path d="M12 3.500l3-3 .8 5 5.200-1.500-2.200 5c.6 1.300.9 2.700.9 4.100a7.700 7.700 0 0 1-15.400 0c0-1.400.3-2.800.9-4.100L3 4l5.200 1.500.8-5z"/><path class="oc" d="M7 11.500l4.100 2.300c-.7 1.900-3.900 1.700-4.100-2.300zm10 0l-4.100 2.300c.7 1.900 3.900 1.700 4.100-2.300z"/></svg>`,
-    "?": '<b>?</b>',
-    r: '<svg viewBox="0 0 24 24"><path d="M5 5h14a2 2 0 0 1 2 2v3.200a2.800 2.800 0 0 0-3 2.800v1.500H6V13a2.800 2.800 0 0 0-3-2.800V7a2 2 0 0 1 2-2zM1.500 13a1.700 1.700 0 0 1 3.400 0v2.800h14.200V13a1.700 1.700 0 0 1 3.400 0v5.200h-2V20h-2v-1.800h-13V20h-2v-1.800h-2z"/></svg>',
-    g: '<svg viewBox="0 0 24 24"><path d="M9 3h6a2 2 0 0 1 2 2v2h3a2 2 0 0 1 2 2v3.500h-7V11H9v1.500H2V9a2 2 0 0 1 2-2h3V5a2 2 0 0 1 2-2zm.5 2.500V7h5V5.500zM2 14.500h7V16h6v-1.500h7V19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2z"/></svg>'
-  };
+  const NODO = Object.fromEntries(Object.entries({ b: "n-b", e: "n-e", "?": "n-q", r: "n-r", g: "n-g" }).map(([k, f]) => [k, segno(f)]));
   const NOMI = { b: "Battaglia", e: "Battaglia tosta, con un gadget in palio", "?": "Incontro", r: "Backstage", g: "Gadget" };
   const mappa = () => {
     const p = P();
@@ -307,7 +395,7 @@
     );
     scena(
       "mappa",
-      `<div class="gx-ma ch-${p.chi}" style="height:${alt}px"><svg viewBox="0 0 100 ${alt}" preserveAspectRatio="none" aria-hidden="true">${L}</svg><button type="button" class="gx-nb${boss ? " ok" : ""}" data-n="boss" ${boss ? "" : "disabled"} style="top:${y(G.PIANI) - 44}px" aria-label="Il Silenzio"><img src="gioco/silenzio.webp?v=1" alt=""></button>${p.mappa
+      `<div class="gx-ma ch-${p.chi}" style="height:${alt}px"><i class="gx-to" aria-hidden="true"></i><svg viewBox="0 0 100 ${alt}" preserveAspectRatio="none" aria-hidden="true"><g class="so">${L}</g><g class="tu">${L}</g><g class="lu">${L}</g></svg><button type="button" class="gx-nb${boss ? " ok" : ""}" data-n="boss" ${boss ? "" : "disabled"} style="top:${y(G.PIANI) - 44}px" aria-label="Il Silenzio"><img src="gioco/silenzio.webp?v=2" alt=""></button>${p.mappa
         .map((R, r) =>
           R.map((n, c) =>
             n
@@ -362,8 +450,8 @@
     const uno = B.ne.length;
     scena(
       "lotta",
-      `<div class="gx-ar${tipo === "boss" ? " vetta" : ""}"><div class="gx-ga ch-${p.chi}" data-a="-1">${figura(p.chi)}<div class="gx-pz"></div></div><div class="gx-ne q${uno}">${B.ne
-        .map(n => `<div class="gx-nm m-${n.t}" data-a="${n.i}" role="button" tabindex="0" style="--c:${G.NEMICI[n.t].col}"><div class="gx-in"></div><div class="gx-cr"><img src="gioco/${n.t}.webp?v=1" alt="" draggable="false"></div><div class="gx-pz"></div></div>`)
+      `<i class="gx-la" aria-hidden="true"></i><div class="gx-ar${tipo === "boss" ? " vetta" : p.f > 5 ? " loggia" : ""}"><div class="gx-ga ch-${p.chi}" data-a="-1">${figura(p.chi)}<div class="gx-pz"></div></div><div class="gx-ne q${uno}">${B.ne
+        .map(n => `<div class="gx-nm m-${n.t}" data-a="${n.i}" role="button" tabindex="0" style="--c:${G.NEMICI[n.t].col}"><div class="gx-in"></div><div class="gx-cr"><img src="gioco/${n.t}.webp?v=2" alt="" draggable="false"></div><div class="gx-pz"></div></div>`)
         .join("")}</div></div><p class="gx-di" role="status"></p><div class="gx-cm"><div class="gx-ba" role="img"><svg viewBox="0 0 24 24" aria-hidden="true"><defs><clipPath id="gxg"><path d="${GOC}"/></clipPath></defs><path class="fo" d="${GOC}"/><g clip-path="url(#gxg)"><path class="li" d="M-24 0q3-1.200 6 0t6 0 6 0 6 0 6 0 6 0 6 0 6 0V26H-24z"/></g><path class="bo" d="${GOC}"/></svg><b></b></div><div class="gx-pi2"><span data-pila="mazzo">${ico("p")}<b></b></span><span data-pila="scarti">${ico("p")}<b></b></span></div><button type="button" class="btn gx-pa" data-passa>Fine turno</button></div><div class="gx-mn"></div>`
     );
     V = { "-1": { vita: B.io.vita, s: 0 } };
@@ -398,29 +486,35 @@
     b.classList.toggle("sc", v.s > 0);
     q("u", b).style.width = w + "%";
     q("i", b).style.width = w - p + "%";
-    q("s", b).innerHTML = v.s > 0 ? ico("s") + "<em>" + v.s + "</em>" : "";
+    const sc = q("s", b);
+    scrivi(sc, v.s > 0 ? ico("s") + "<em></em>" : "");
+    if (v.s > 0) q("em", sc).textContent = v.s;
     q("b", b).textContent = v.vita + "/" + x.max;
   };
   const stati = a => {
     const e = el(a);
     if (!e) return;
     const x = a < 0 ? B.io : B.ne[a];
-    q(".gx-st", e).innerHTML = ["h", "k", "w", "v", "sp", "Ph", "Ps", "Pp", "Pb"]
+    scrivi(q(".gx-st", e), ["h", "k", "w", "v", "sp", "Ph", "Ps", "Pp", "Pb"]
       .filter(k => x[k] > 0)
       .map(k => `<span class="i-${k}">${ico(k)}${x[k]}${k[0] === "P" ? "<u>↻</u>" : ""}</span>`)
-      .join("");
+      .join(""));
   };
   const DICE = { q: "Al prossimo turno peschi una carta in meno", b: "Al prossimo turno hai un battito in meno", z: "Ti infila carte Silenzio nel mazzo", w: "Ti rende Stonato: colpisci un quarto in meno", v: "Ti lascia Scoperto: subisci metà danni in più", h: "Prende Hype: colpirà più forte", s: "Si mette lo scudo", c: "Sta caricando. Il colpo grosso arriva dopo" };
+  /* si riscrive solo se cambia: Safari ricarica le immagini a ogni riscrittura e i segni sfarfallano */
+  const scrivi = (e, h) => e._h !== h && ((e._h = h), (e.innerHTML = h));
   const intento = n => {
     const e = el(n.i);
     if (!e) return;
     B.forteV = B.forte;
     const o = G.piano(B, n);
-    q(".gx-in", e).innerHTML =
+    scrivi(
+      q(".gx-in", e),
       n.vita <= 0
         ? ""
         : (o.a ? `<span class="i-d${o.a[0] * o.a[1] >= 15 ? " gr" : ""}">${ico(o.copia ? "copia" : "d")}<b>${o.a[0]}${o.a[1] > 1 ? "×" + o.a[1] : ""}</b></span>` : "") +
-          ["s", "h", "w", "v", "q", "b", "z", "c"].filter(k => o[k]).map(k => `<span class="i-${k}">${ico(k)}${k === "s" ? "<b>" + o.s + "</b>" : ""}</span>`).join("");
+          ["s", "h", "w", "v", "q", "b", "z", "c"].filter(k => o[k]).map(k => `<span class="i-${k}">${ico(k)}${k === "s" ? "<b>" + o.s + "</b>" : ""}</span>`).join("")
+    );
   };
   const spiega = n => {
     B.forteV = B.forte;
@@ -586,16 +680,19 @@
           if (da && !x.sp) await lancia(da, centro(c, 0.45), col, volo && volo.f ? 130 : 210);
           if (volo) volo.f = 1;
           schizza(centro(c, 0.45), col || "#ff3f9d", x.n > 14 ? 34 : 18, x.n > 14 ? 1.35 : 1);
+          accende(col || "#ff3f9d", x.n > 11 ? 0.75 : 0.4);
+          if (x.n > 11) forte();
           muovi(c, [{ transform: "none", filter: "brightness(2.2)" }, { transform: `translateX(${8 + Math.min(18, x.n)}px) scale(1.07,.92)`, filter: "brightness(1.3)", offset: 0.3 }, { transform: "none", filter: "none" }], { duration: 300 });
         } else {
           if (!x.sp) schizza(centro(c, 0.45), x.n ? "#050607" : "#9fd8ff", 16);
           muovi(c, [{ transform: "none", filter: "brightness(1.9)" }, { transform: "translateX(-14px) rotate(-3deg)", offset: 0.3 }, { transform: "none", filter: "none" }], { duration: 300 });
+          if (x.n) accende("#050607", 0.5);
           if (x.n > 8) muovi(SC, [{ transform: "none" }, { transform: "translate(-7px,4px)" }, { transform: "translate(6px,-3px)" }, { transform: "none" }], { duration: 240 });
           if (x.n && navigator.vibrate) navigator.vibrate(25);
         }
         V[x.a].vita = Math.max(0, V[x.a].vita - x.n);
         V[x.a].s = Math.max(0, V[x.a].s - x.s);
-        numero(c, x.n ? "-" + x.n : "Parato", x.n ? (x.a < 0 ? "ma" : "da") : "pa");
+        numero(c, x.n ? "-" + x.n : "Parato", (x.n ? (x.a < 0 ? "ma" : "da") : "pa") + (x.n > 11 ? " gro" : ""));
         barra(x.a);
         await dormi(x.sp ? 90 : 130);
       } else if (x.t === "cola") {
@@ -629,7 +726,7 @@
       } else if (x.t === "giu") {
         schizza(centro(c, 0.5), G.NEMICI[B.ne[x.a].t].col, 46, 1.5);
         e.classList.add("giu");
-        q(".gx-in", e).innerHTML = "";
+        scrivi(q(".gx-in", e), "");
         navigator.vibrate && navigator.vibrate([15, 30, 30]);
         await dormi(260);
       } else if (x.t === "meta") {
@@ -794,7 +891,7 @@
         .map(([id]) => id);
     scena(
       "fine",
-      `<div class="gx-pr ${p.ok ? "gx-vin" : "gx-per"}"><img class="gx-bo" src="gioco/silenzio.webp?v=1" alt=""><h1>${p.ok ? "<small>Il Silenzio</small>è caduto" : "<small>Ti hanno</small>zittito"}</h1><p class="gx-de">${p.ok ? "Adesso si sente tutto." : "Sei arrivato " + (p.boss ? "fino a lui. La prossima cade." : "al piano " + p.f + ". Il Silenzio non impara, tu sì.")}</p>${top.length ? `<h2>Chi ti ha portato fin qui</h2><div class="gx-tre q${top.length}">${top.map(id => `<div>${cartaH(id, 0, { tag: "div" })}<button type="button" class="btn k" data-ascolta="${esc(id)}">Ascolta</button></div>`).join("")}</div>` : ""}<div class="gx-bt"><button type="button" class="btn" data-ancora>${p.ok ? "Rifallo" : "Riprova"}</button></div></div>`
+      `<div class="gx-pr ${p.ok ? "gx-vin" : "gx-per"}"><img class="gx-bo" src="gioco/silenzio.webp?v=2" alt=""><h1>${p.ok ? "<small>Il Silenzio</small>è caduto" : "<small>Ti hanno</small>zittito"}</h1><p class="gx-de">${p.ok ? "Adesso si sente tutto." : "Sei arrivato " + (p.boss ? "fino a lui. La prossima cade." : "al piano " + p.f + ". Il Silenzio non impara, tu sì.")}</p>${top.length ? `<h2>Chi ti ha portato fin qui</h2><div class="gx-tre q${top.length}">${top.map(id => `<div>${cartaH(id, 0, { tag: "div" })}<button type="button" class="btn k" data-ascolta="${esc(id)}">Ascolta</button></div>`).join("")}</div>` : ""}<div class="gx-bt"><button type="button" class="btn" data-ancora>${p.ok ? "Rifallo" : "Riprova"}</button></div></div>`
     );
     if (p.ok) ["#21e27c", "#ffd023", "#ff3f9d", "#38b8ff"].forEach((c, i) => setTimeout(() => aperto && schizza([innerWidth * (0.2 + i * 0.2), innerHeight * 0.3], c, 40, 1.8), i * 160));
   };
