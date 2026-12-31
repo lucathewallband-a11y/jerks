@@ -2292,7 +2292,7 @@ if (!FB) {
     abusi: "Questa roba non passa da nessuna parte.",
     offese: "Umiliare una persona su DRP non passa."
   };
-  /* k: 0 = solo una frase, 1 = fermo per 24 ore, 2 = account eliminato. perche = il motivo (pulito.js). Per 1 e 2 arriva Skizzo infuriato (schizzo.js); si aspetta al massimo un secondo, sennò resta il foglio semplice */ async function szFoglio(k, t, perche) {
+  /* k: 0 = solo una frase, 1 = fermo per 24 ore, 2 = account eliminato. perche = il motivo (pulito.js). Per 1 e 2 arriva la scena di Skizzo (schizzo.js); si aspetta al massimo un secondo, sennò resta il foglio semplice */ async function szFoglio(k, t, perche) {
     if (k) await Promise.race([window.zapFuria && window.zapFuria(), new Promise(r => setTimeout(r, 1000))]);
     const f = szFino(sz) || cmOra() + SZORE;
     $("szt").textContent = ["Così no", "Skizzo ti ha fermato", "Account eliminato"][k];

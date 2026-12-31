@@ -5817,24 +5817,12 @@ nav.tab a[href="#diary"] {
   width: 100%;
   height: auto;
 }
-.szf .mac {
-  fill: #f6f6f7;
-}
-.szf .oc {
-  fill: #0a0a0b;
-}
-.szf .bo {
-  fill: none;
-  stroke: #0a0a0b;
-  stroke-width: 6;
-  stroke-linecap: round;
-}
 #schizzo .sbox {
   text-align: center;
   padding-top: 22px;
 }
 #schizzo .szf {
-  width: min(210px, 56vw);
+  width: min(190px, 50vw);
   margin: 0 auto 10px;
   animation: szs 0.42s cubic-bezier(0.2, 1.7, 0.4, 1) both;
 }
