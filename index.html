@@ -21,6 +21,7 @@ const VER="509",IMP={"banner.json":"37517e5f","catalogo.json":"200a0ded","concer
 <link rel="stylesheet" href="sistema.css?v=4ee56b4a">
 <link rel="stylesheet" href="metallo.css?v=cd57a086">
 <link rel="stylesheet" href="diary.css?v=f56ebff6">
+<link rel="stylesheet" href="album.css?v=0">
 </head>
 <body>
 <script src="intro.js?v=69e67679"></script>
@@ -121,8 +122,9 @@ const VER="509",IMP={"banner.json":"37517e5f","catalogo.json":"200a0ded","concer
  <div id="favs"></div>
  </div>
  <div class="dp" id="dp-carte">
+ <a id="albc" href="#gold"></a>
  <div id="orlw" hidden><div class="ogh"><h3 class="hand leh">Leggendarie</h3><a class="seeall" href="#gold" data-t="le">Vedi tutto ›</a></div><div class="ogr" id="orl"></div></div>
- <div id="orw"><div class="ogh"><h3 class="hand go">Gold Drop</h3><a class="seeall" href="#gold">Vedi tutto ›</a></div><div class="ogr" id="ogr"></div><h3 class="hand pkh">Punk</h3><div class="ogr" id="ogk"></div><h3 class="hand azh">Lava Music</h3><div class="ogr" id="ogz"></div></div>
+ <div id="orw"><div class="ogh"><h3 class="hand go">Gold Drop</h3><a class="seeall" href="#gold">Vedi tutto ›</a></div><div class="ogr" id="ogr"></div><div class="ogh"><h3 class="hand pkh">Punk</h3><a class="seeall" href="#gold" data-t="punk">Vedi tutto ›</a></div><div class="ogr" id="ogk"></div><div class="ogh"><h3 class="hand azh">Lava Music</h3><a class="seeall" href="#gold" data-t="lava">Vedi tutto ›</a></div><div class="ogr" id="ogz"></div></div>
  <div id="oruw"><div class="ogh"><h3 class="hand cuo">Curiosity</h3><a class="seeall" href="#gold" data-t="cu">Vedi tutto ›</a></div><div class="ogr" id="oru"></div></div>
  <div id="orfw"><div class="ogh"><h3 class="hand fuh">Fusioni</h3><a class="seeall" href="#gold" data-t="fu">Vedi tutto ›</a></div><p class="fud">Due artisti nello stesso video, una carta sola. Ti servono le loro Curiosity.</p><div class="ogr" id="orf"></div></div>
  </div>
@@ -209,7 +211,7 @@ const VER="509",IMP={"banner.json":"37517e5f","catalogo.json":"200a0ded","concer
 <div id="u3p" class="mvp" aria-label="Under 25"><div class="mvtop"><a href="#home" class="hbtn">← Home</a><h1>Under 25</h1></div><div class="mvgrid" id="u3grid"></div></div>
 <div id="mdp" class="mvp" aria-label="Archivio drop"><div class="mvtop"><a href="#diary" class="hbtn">← Diary</a><h1>Archivio drop</h1></div><div class="mvgrid" id="mdgrid"></div></div>
 <div id="dpp" class="mvp" aria-label="Artisti più droppati"><div class="mvtop"><a href="#home" class="hbtn">← Home</a><h1 class="lu">Artisti più droppati</h1></div><div class="mvgrid" id="dpa" style="--c:#21e27c"></div><h2 id="dpt">Punk più droppati</h2><div class="mvgrid" id="dpk" style="--c:#ff4f9a"></div><h2 id="dpu" hidden>Lava Music più droppati</h2><div class="mvgrid" id="dpz" style="--c:#35b6f7"></div></div>
-<div id="gdp2" data-t="oro" class="mvp" aria-label="Le mie carte"><div class="mvtop"><a href="#diary" class="hbtn">← Diary</a><h1>Le mie carte</h1></div><div class="gdtab" id="gdtab" role="group" aria-label="Tipo di carta"><button type="button" data-t="oro" aria-pressed="true">Gold</button><button type="button" data-t="cu" aria-pressed="false">Curiosity</button><button type="button" data-t="fu" aria-pressed="false">Fusioni</button><button type="button" id="gdlb" data-t="le" aria-pressed="false" hidden>Leggendarie</button></div><button type="button" class="btn" id="gdin" hidden>Entra per vedere le tue carte</button><div class="gdg" id="gdl"></div><div class="gdg" id="gdu"></div><div id="gdfw"><p class="fud">Ogni artista è una goccia, con la sua materia. Quando due si toccano il colore se ne va e nasce un'altra razza: bianca.</p><div class="gdg" id="gdf"></div></div><div class="gdg" id="gdg"></div><h2 class="gdt">Punk</h2><div class="gdg" id="gdk"></div><h2 class="gdt azh">Lava Music</h2><div class="gdg" id="gdz"></div></div>
+<div id="gdp2" data-t="oro" class="mvp" aria-label="Il mio album"><div class="mvtop"><a href="#diary" class="hbtn">← Diary</a><h1>Il mio album</h1><button type="button" class="alpr" id="alpr" hidden></button></div><div class="gdtab" id="gdtab" role="group" aria-label="Capitoli dell'album"><button type="button" data-t="oro" aria-pressed="true">Gold</button><button type="button" data-t="trap" aria-pressed="false">Trap</button><button type="button" data-t="punk" aria-pressed="false">Punk</button><button type="button" data-t="lava" aria-pressed="false">Lava</button><button type="button" data-t="cu" aria-pressed="false">Curiosity</button><button type="button" data-t="fu" aria-pressed="false">Fusioni</button><button type="button" id="gdlb" data-t="le" aria-pressed="false" hidden>Leggendarie</button></div><button type="button" class="btn" id="gdin" hidden>Entra per vedere le tue carte</button><div id="alb"></div><div class="gdg" id="gdl"></div></div>
 <div id="cop" class="mvp" aria-label="Concerti in programmazione"><div class="mvtop"><a href="#home" class="hbtn" id="coback">← Home</a><h1 id="cotit">Concerti</h1></div><div id="cobox"></div></div>
 <div id="vop" class="mvp" aria-label="I vostri concerti"><div class="mvtop"><a href="#home" class="hbtn" id="voback">← Home</a><h1 id="votit">I vostri concerti</h1></div><div id="vobox"></div></div>
 <div id="cup" class="mvp" aria-label="Curiosity"><div class="mvtop"><a href="#home" class="hbtn" id="cuback">← Home</a><h1 id="cut">Curiosity</h1></div><div id="cug"></div></div>
