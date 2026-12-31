@@ -141,6 +141,7 @@ I pesi sono tutti in cima a [`gusti.js`](gusti.js), in `PESI`. L'ispirazione è 
 | `aggiorna.py` | Il giro della musica. Prova senza scrivere: `python3 -B aggiorna/aggiorna.py --prova` |
 | `argomenti.py` | Argomento e genere di ogni clip di Curiosity, dalle parole del titolo. Una riga corretta a mano si blocca con `"fisso": 1` |
 | `curiosity.py` | Clip nuove per Curiosity dai canali di podcast, radio e streamer, e via quelle sparite o con più di 4 anni. Prova: `--prova` |
+| `talenti.py`, `crediti.py` | Talent scout: ogni mattina dopo le 9:05 cerca su tutto YouTube i pezzi nuovi girati o prodotti da chi sta in `registi.json` e `produttori.json` (al massimo 30 ricerche al giorno, tutti i nomi in tre o quattro giorni). Entra da solo solo chi ha il credito scritto e un videoclip italiano sul canale suo o della sua etichetta; chi è entrato, grazie a chi, e i casi in dubbio stanno in `talenti.json`. Aggiunge anche i crediti nuovi ai due elenchi. Prova: `--prova` |
 | `youtube.py`, `titoli.py`, `comune.py` | Feed di YouTube, lettura dei titoli, pezzi condivisi |
 | `ufficiale.py` | YouTube Data API con un permesso temporaneo di Google, senza chiavi. Il permesso vale solo per `aggiorna.yml` su `main`: **non rinominare il file**. Fa anche da riserva quando YouTube non dà i feed ai computer di GitHub. Se manca si usano solo i feed |
 | `schizzo.py` | Cancella i dati degli account eliminati da Schizzo, 7 giorni dopo |
