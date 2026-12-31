@@ -95,10 +95,7 @@
 .metallo .udg > h2 small {
   -webkit-text-fill-color: var(--mut);
 }
-.metallo .topad .dma b,
-.metallo .ctp h2 {
-  filter: drop-shadow(0 6px 18px rgba(0, 0, 0, 0.5));
-}
+/* niente filter: drop-shadow su questi titoli: col motore di Safari compare un quadrato nero sul logo */
 .metallo #pkz .rowh h3 {
   background-image: linear-gradient(177deg, #ffe3ef 16%, #ff9cc5 38%, #f0629b 58%, #ffb5d3 74%, #f76ba1 96%);
 }
