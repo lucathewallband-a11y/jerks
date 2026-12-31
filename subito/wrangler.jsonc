@@ -7,5 +7,6 @@
   "preview_urls": false,
   "triggers": { "crons": ["*/5 * * * *"] }, // giro(): quello rimasto in fila
   "observability": { "enabled": false }, // niente registro: passano codici utente
+  "ai": { "binding": "AI" }, // l'AI dietro a Skizzo: 10.000 neuroni al giorno gratis, poi si ferma da sola e resta la lista
   "kv_namespaces": [{ "binding": "KV", "id": "5a087e6bfad847e6875451434e895ca7" }]
 }

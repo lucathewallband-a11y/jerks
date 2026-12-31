@@ -16,7 +16,7 @@ window.DRPC = (() => {
     C = () => window.zapCm,
     dentro = () => window.zapOspite === false && !!C(),
     fresco = q => Date.now() - q < 12e4,
-    // bestemmie, fascismo e odio li ferma Schizzo (pulito.js) prima che partano; quelli già scritti non si vedono
+    // bestemmie, fascismo e odio li ferma Skizzo (pulito.js) prima che partano; quelli già scritti non si vedono
     vero = d => !(C() && C().bloccato(d.u)) && !window.PULITO.guarda(d.x),
     kn = n => (n > 299 ? "300+" : n ? String(n) : "");
   const el = (tag, cls, testo) => {
@@ -989,10 +989,10 @@ window.DRPC = (() => {
       B = $("cms");
     /* già tolti: la segnalazione si chiude da sola */ S.filter(s => !s.d).forEach(s => C().chiudi(s.R));
     const V = S.filter(s => s.d);
-    const Z = await C().fermati();
-    B.hidden = !V.length && !Z.length;
+    const [Z, A] = await Promise.all([C().fermati(), C().fermiAI()]);
+    B.hidden = !V.length && !Z.length && !A.length;
     B.replaceChildren(
-      ...(Z.length ? [el("h4", "", "Fermati da Schizzo, li vedi solo tu")] : []),
+      ...(Z.length ? [el("h4", "", "Fermati da Skizzo, li vedi solo tu")] : []),
       ...Z.map(z => {
         const r = el("div", "cat"),
           t = el("div", "cab"),
@@ -1002,6 +1002,21 @@ window.DRPC = (() => {
         g.append(due(el("button", "sos", "Riammetti"), "Sicuro?", async () => (await C().riammetti(z.id)) && (r.remove(), true)));
         t.append(h, el("q", "", z.x), g);
         r.append(t);
+        return r;
+      }),
+      ...(A.length ? [el("h4", "", "Fermati dall'AI, senza ban")] : []),
+      ...A.map(z => {
+        const r = el("div", "cat"),
+          t = el("div", "cab"),
+          h = el("span", "cah"),
+          g = el("div", "cag"),
+          [a, n] = persona(z),
+          ok = el("button", "sos", "Visto");
+        h.append(n, el("time", "", new Date(z.t).toLocaleString("it-IT")));
+        ok.addEventListener("click", async () => (await C().viaAI(z.id)) && r.remove());
+        g.append(ok);
+        t.append(h, el("q", "", z.x), g);
+        r.append(a, t);
         return r;
       }),
       ...(V.length ? [el("h4", "", "Segnalati, li vedi solo tu")] : []),

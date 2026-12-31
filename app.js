@@ -8681,7 +8681,7 @@
       () => (invQui = null)
     );
   };
-  /* Schizzo infuriato (schizzo.js): si scarica alla prima frase da ban. Senza argomenti lo scarica e basta. Se non arriva resta il foglio semplice */ let szQui = null;
+  /* Skizzo infuriato (schizzo.js): si scarica alla prima frase da ban. Senza argomenti lo scarica e basta. Se non arriva resta il foglio semplice */ let szQui = null;
   window.zapFuria = (k, perche) => {
     szQui =
       szQui ||

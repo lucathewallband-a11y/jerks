@@ -1,4 +1,4 @@
-// La faccia di Schizzo quando ti becca (Luca, 30 dic 2026: "deve essere un pazzo fottuto"). Si scarica solo alla prima frase da ban: la chiama app.js con zapFuria(k, motivo).
+// La faccia di Skizzo quando ti becca (Luca, 30 dic 2026: "deve essere un pazzo fottuto"). Si scarica solo alla prima frase da ban: la chiama app.js con zapFuria(k, motivo).
 //   k 1 = fermo per 24 ore: buio, due occhi, ti arriva addosso, lo schermo trema e si riempie di vernice. Ti segue con gli occhi, e se lo tocchi urla.
 //   k 2 = account eliminato: si mangia lo schermo.
 // Si veste sul foglio #schizzo che c'è già in index.html: i testi li mette account.js. Urla, ma non insulta mai chi legge. Solo transform e opacity, niente lampi; con "riduci movimento" sta fermo.
@@ -243,7 +243,7 @@
     S.classList.remove("fur", "fuori");
     aperto = 0;
   };
-  /* il video che suona sotto si ferma: Schizzo copre tutto, e sopra a un player acceso non ci va niente */ const zitti = () =>
+  /* il video che suona sotto si ferma: Skizzo copre tutto, e sopra a un player acceso non ci va niente */ const zitti = () =>
     document.querySelectorAll('iframe[src*="youtube"]').forEach(f => {
       try {
         f.contentWindow.postMessage('{"event":"command","func":"pauseVideo","args":""}', "*");
@@ -279,7 +279,7 @@
     F = document.createElement("button");
     F.type = "button";
     F.className = "fu-f";
-    F.setAttribute("aria-label", "Schizzo, il guardiano di DRP");
+    F.setAttribute("aria-label", "Skizzo, il guardiano di DRP");
     F.innerHTML = FACCIA;
     F.addEventListener("click", tocca);
     M = document.createElement("div");
