@@ -118,7 +118,7 @@ void main(){
     noia: "M-23-3Q-10-5 0-5L17-6Q25-6 23 1Q18 11 5 12Q-10 13-18 9Q-24 5-23-3z",
     tondi: "M-19-2Q-19-20 0-20Q19-20 19-2Q19 17 0 17Q-19 17-19-2z"
   };
-  const IMG = { lui: "goccia/felpa-verde.webp?v=96", lei: "goccia/droppina.webp?v=1", sk: "goccia/skizzo.webp?v=3" };
+  const IMG = { lui: "goccia/felpa-verde.webp?v=96", lei: "goccia/droppina.webp?v=1", sk: "goccia/skizzo.webp?v=4" };
 
   let via = null;
   window.DRPPV = dopo => {
@@ -545,17 +545,9 @@ void main(){
       x.drawImage(i, -l / 2, -h, l, h);
       x.translate(-l / 2 + l * 0.275, -h + h * 0.303);
       x.scale((l * 0.45) / 200, (l * 0.45) / 200);
-      /* le guance */
-      for (const gx of [32, 168]) {
-        const g = x.createRadialGradient(gx, 130, 0, gx, 130, 20);
-        g.addColorStop(0, "rgba(255,125,142,.8)");
-        g.addColorStop(1, "rgba(255,125,142,0)");
-        x.fillStyle = g;
-        x.fillRect(gx - 20, 110, 40, 40);
-      }
-      /* gli occhioni: ogni tanto li chiude, e ride quando e.o = "felice" */
+      /* gli occhioni verdi (Luca; niente guance rosse): ogni tanto li chiude, e ride quando e.o = "felice" */
       const batte = Math.abs(((t * 1000) % 2900) - 1500) < 70 ? 0.1 : 1,
-        sx = (e.sx || 0) * 5,
+        sx = (e.sx || 0) * 3.5,
         sy = (e.sy || 0) * 4,
         ovale = (cx, cy, rx, ry, c) => {
           x.fillStyle = c;
@@ -580,7 +572,12 @@ void main(){
         x.scale(1, batte);
         ovale(0, 0, 25, 29, "#fff");
         x.shadowBlur = 0;
-        ovale(2 + sx, 1 + sy, 19, 23, "#0b0c0d");
+        const ir = x.createRadialGradient(2 + sx, 12 + sy, 0, 2 + sx, 12 + sy, 34);
+        ir.addColorStop(0, "#7dffa0");
+        ir.addColorStop(0.45, "#1fc65a");
+        ir.addColorStop(1, "#06602a");
+        ovale(2 + sx, 1 + sy, 20.5, 24.5, ir);
+        ovale(2 + sx * 1.3, 1 + sy * 1.3, 11.5, 14.5, "#07100a");
         ovale(9 + sx, -9 + sy, 7.4, 7.4, "#fff");
         ovale(-5 + sx, 12 + sy, 3.6, 3.6, "#fff");
         x.restore();
