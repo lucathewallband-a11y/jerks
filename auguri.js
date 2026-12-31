@@ -22,6 +22,14 @@
     });
   const tenace = (u, n = 0) => prendi(u).catch(e => (n > 3 ? Promise.reject(e) : new Promise(k => setTimeout(k, 900 * 2 ** n)).then(() => tenace(u, n + 1))));
 
+  /* le tre zone da toccare, in percentuale della scena, dal più lontano al più vicino; g = dove sta la goccia col play */
+  const ZONE = {
+    Olly: ["30% 60%, 30% 34%, 41% 28%, 43% 6%, 60% 6%, 61% 28%, 74% 34%, 74% 60%", [51.5, 45.5]],
+    ANNA: ["0 100%, 0 72%, 5% 66%, 6% 42%, 14% 32%, 28% 31%, 38% 38%, 46% 54%, 46% 72%, 50% 100%", [10.5, 62]],
+    "22simba": ["46% 100%, 47% 58%, 60% 54%, 60% 42%, 63% 32%, 78% 31%, 84% 40%, 84% 60%, 97% 74%, 100% 100%", [88.5, 66]]
+  };
+  const GOCCIA = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 .8c3.900 4.900 7.900 9.200 7.900 13.900a7.900 7.900 0 0 1-15.800 0C4.100 10 8.100 5.700 12 .8z"/><path d="M9.800 11.200v7l5.600-3.500z"/></svg>';
+
   /* un artista nella luce della scena: ritaglio, toni, bordo verde e oro */
   const uno = (a, foto, sag, k) => {
     const c = document.createElement("canvas"),
@@ -50,11 +58,13 @@
 
   const scena = async t => {
     const F = await Promise.all(CHI.flatMap(a => [tenace(yt(a.yt)), tenace("anno/" + a.f + ".webp?v=1")])),
-      k = Math.min(1, Math.max(0.6, (t.clientWidth * Math.min(3, devicePixelRatio || 1)) / L)),
-      x = t.getContext("2d");
-    t.width = L * k;
-    t.height = H * k;
+      k = Math.min(1, Math.max(0.6, (t.clientWidth * Math.min(3, devicePixelRatio || 1)) / L));
+    /* una tela a testa, così si accende solo chi si tocca */
     CHI.forEach((a, i) => {
+      const q = t.children[i],
+        x = q.getContext("2d");
+      q.width = L * k;
+      q.height = H * k;
       const p = uno(a, F[i * 2], F[i * 2 + 1], k);
       /* l'ombra di chi sta davanti su chi sta dietro: è quella che li mette insieme */
       x.shadowColor = i ? "rgba(3,8,7,.8)" : "transparent";
@@ -72,11 +82,19 @@
   window.auguri = {
     ora: via => Date.now() < FINE && !CHI.some(a => via(a.n)),
     html: () =>
-      `<div class="ngy" role="img" aria-label="Buon 2027 a tutti quanti da DRP"><div class="ngb" aria-hidden="true">${["verde", "oro", "bianco", "oro", "verde"].map((c, i) => `<i class="b${i}"><img src="anno/${c}.webp?v=1" alt="" decoding="async"></i>`).join("")}</div><canvas class="ngs" aria-hidden="true"></canvas><div class="ngt" aria-hidden="true"><b>${parola("buon", 1419, 604, [[7.7, 92.7], [39.7, 83.1], [78.1, 81.8]])}${parola("2027", 1163, 627, [[19.0, 80.7], [56.7, 78.5], [83.5, 92.8]])}</b><span>A tutti quanti, da DRP</span></div></div>`,
-    monta: q => {
+      `<div class="ngy" role="group" aria-label="Buon 2027 a tutti quanti da DRP"><div class="ngb" aria-hidden="true">${["verde", "oro", "bianco", "oro", "verde"].map((c, i) => `<i class="b${i}"><img src="anno/${c}.webp?v=1" alt="" decoding="async"></i>`).join("")}</div><div class="ngs">${CHI.map(() => '<canvas aria-hidden="true"></canvas>').join("")}${CHI.map(a => `<button type="button" data-a="${a.n}" aria-label="Apri il DROP di ${a.n}" style="clip-path:polygon(${ZONE[a.n][0]})"></button>`).join("")}${CHI.map(a => `<i aria-hidden="true" style="left:${ZONE[a.n][1][0]}%;top:${ZONE[a.n][1][1]}%">${GOCCIA}</i>`).join("")}</div><div class="ngt" aria-hidden="true"><b>${parola("buon", 1419, 604, [[7.7, 92.7], [39.7, 83.1], [78.1, 81.8]])}${parola("2027", 1163, 627, [[19.0, 80.7], [56.7, 78.5], [83.5, 92.8]])}</b><span>A tutti quanti, da DRP</span></div></div>`,
+    monta: (q, apri) => {
       const n = q.querySelector(".ngy");
       if (!n) return;
-      scena(n.querySelector("canvas")).catch(e => console.warn("auguri", e));
+      n.addEventListener("click", e => {
+        const b = e.target.closest("[data-a]");
+        if (!b) return;
+        const r = b.getBoundingClientRect(),
+          [x, y] = ZONE[b.dataset.a][1];
+        /* da tastiera non c'è un punto: si parte dalla goccia */
+        e.detail ? apri(b.dataset.a, e.clientX, e.clientY) : apri(b.dataset.a, r.left + (r.width * x) / 100, r.top + (r.height * y) / 100);
+      });
+      scena(n.querySelector(".ngs")).catch(e => console.warn("auguri", e));
       /* i botti si fermano quando il banner non si vede */
       if ("IntersectionObserver" in window) new IntersectionObserver(v => n.classList.toggle("fuori", !v[v.length - 1].isIntersecting)).observe(n);
     }

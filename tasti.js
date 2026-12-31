@@ -509,7 +509,7 @@ void main(){
   /* ---------- lo scoppio ---------- */
   const CAMBIA = 400, // quando sotto cambia pagina
     FINE = 1050;
-  const parti = (a, vai, video) => {
+  /* da = [x, y]: scoppia da lì e non dal tasto */ const parti = (a, vai, video, da) => {
     const b = L.find(b => b.a === a);
     if (!gl || !pO || !b || !b.chi || fermo.matches || corsa) return vai();
     corsa = 1;
@@ -531,8 +531,8 @@ void main(){
       q = s * Math.min(1.25, devicePixelRatio || 1) * Math.min(1, Math.sqrt(620000 / (innerWidth * innerHeight))) * nitido,
       r = a.getBoundingClientRect(),
       R = caso(Math.floor(performance.now()) + 1),
-      px = b.toc > performance.now() / 1e3 - 1 ? r.left + b.tx : r.left + r.width / 2,
-      py = b.toc > performance.now() / 1e3 - 1 ? r.top + b.ty : r.top + r.height / 2,
+      px = da ? da[0] : b.toc > performance.now() / 1e3 - 1 ? r.left + b.tx : r.left + r.width / 2,
+      py = da ? da[1] : b.toc > performance.now() / 1e3 - 1 ? r.top + b.ty : r.top + r.height / 2,
       Sp = Array.from({ length: 14 }, (_, i) => {
         const g = (i / 14) * 6.283 + R() * 0.4;
         return [Math.cos(g), Math.sin(g), 0.55 + R() * 0.75, 9 + R() * 22];

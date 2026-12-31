@@ -56,8 +56,70 @@
 .ngs.si {
   opacity: 1;
 }
+.ngs > * {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.ngs canvas {
+  transform-origin: 50% 70%;
+  transition: transform 0.25s ease-out;
+}
+.ngs button {
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.ngs i {
+  inset: auto;
+  width: 34px;
+  height: 34px;
+  margin: -17px;
+  pointer-events: none;
+  transition: transform 0.25s ease-out;
+}
+.ngs svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  fill: #21e27c;
+}
+.ngs path + path {
+  fill: #06120c;
+}
+/* chi si tocca viene avanti, gli altri due si spengono. I tre tasti e le tre gocce sono nello stesso ordine delle tele */
+.ngs:has(button:active) canvas,
+.ngs:has(button:focus-visible) canvas {
+  filter: brightness(0.42);
+}
+.ngs:has(button:nth-of-type(1):is(:active, :focus-visible)) canvas:nth-of-type(1),
+.ngs:has(button:nth-of-type(2):is(:active, :focus-visible)) canvas:nth-of-type(2),
+.ngs:has(button:nth-of-type(3):is(:active, :focus-visible)) canvas:nth-of-type(3) {
+  filter: none;
+  transform: scale(1.04);
+}
+@media (hover: hover) {
+  .ngs:has(button:hover) canvas {
+    filter: brightness(0.42);
+  }
+  .ngs:has(button:nth-of-type(1):hover) canvas:nth-of-type(1),
+  .ngs:has(button:nth-of-type(2):hover) canvas:nth-of-type(2),
+  .ngs:has(button:nth-of-type(3):hover) canvas:nth-of-type(3) {
+    filter: none;
+    transform: scale(1.04);
+  }
+  .ngs:has(button:nth-of-type(1):hover) i:nth-of-type(1),
+  .ngs:has(button:nth-of-type(2):hover) i:nth-of-type(2),
+  .ngs:has(button:nth-of-type(3):hover) i:nth-of-type(3) {
+    transform: scale(1.35);
+  }
+}
 .ngt {
   position: absolute;
+  pointer-events: none; /* sotto ci sono i tre artisti da toccare */
   inset: auto 0 0;
   padding: 90px 14px 30px;
   text-align: center;
