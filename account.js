@@ -54,7 +54,13 @@ if (!FB) {
   /* quello che è già stato scritto e non deve stare su DRP non si vede: nickname e stato di un profilo */ const puP = p => {
     const n = p.n && window.PULITO.guarda(p.n, true),
       m = p.m && window.PULITO.guarda(p.m);
-    return n || m ? { ...p, n: n ? "Drop" : p.n, m: m ? "" : p.m } : p;
+    /* gli elenchi li scrive il telefono dell'altro: se dentro c'è roba che non è testo si toglie, sennò il suo Diary non si apre */ const righe = L =>
+      Array.isArray(L) ? L.filter(x => typeof x === "string") : [];
+    const o = { ...p, n: n ? "Drop" : p.n, m: m ? "" : p.m };
+    if (p.dr) o.dr = righe(p.dr);
+    if (p.al) o.al = righe(p.al);
+    if (p.ap) o.ap = Object.fromEntries(Object.entries(p.ap).map(([k, L]) => [k, righe(L)]));
+    return o;
   };
   let me = null,
     tm = 0,
@@ -127,6 +133,7 @@ if (!FB) {
   window.zapDrPush = () => {
     pushDr();
     pushOro();
+    boDraw();
   };
   // Puntate della settimana in corso, visibili a chi è entrato. A parte: se le regole non ci sono ancora, il resto si salva lo stesso e si riprova alla prossima apertura.
   let ot = 0;
@@ -248,21 +255,19 @@ if (!FB) {
       oroU = O;
       const forza = c => c.reduce((n, x) => n + (+x.x || 0), 0),
         L = [...oroU].sort((a, b) => b[1].length - a[1].length || forza(b[1]) - forza(a[1])).slice(0, 20),
-        leggi = (...k) =>
-          getDoc(doc(db, ...k))
-            .then(x => (x.exists() ? puP(x.data()) : null))
-            .catch(() => null),
-        P = await Promise.all(L.map(([u]) => Promise.all([leggi("profiles", u), leggi("board", "all", "z", u)])));
+        X = [];
+      /* i primi dieci che hanno ancora un profilo: gli altri si leggono solo se ne manca qualcuno */
+      for (let i = 0; i < L.length && X.length < 10; ) {
+        const Q = L.slice(i, (i += 10 - X.length));
+        X.push(...(await Promise.all(Q.map(async ([u, c]) => ({ u, c, p: await avOf(u) })))).filter(x => x.p));
+      }
       if (!me) return;
-      const R = $("scr"),
-        X = L.map(([u, c], i) => ({ u, c, p: P[i][0], ws: (P[i][1] && P[i][1].ws) || 0 }))
-          .filter(x => x.p)
-          .slice(0, 10);
+      const R = $("scr");
       R.innerHTML = window.zapOro.top(X.map(x => ({ n: x.p.n || "Drop", c: x.c, mio: x.u === me.uid })));
       R.querySelectorAll("button").forEach((b, i) => {
-        const { u, p, ws } = X[i];
+        const { u, p } = X[i];
         face(b.querySelector(".gta"), p.a, p.n);
-        b.addEventListener("click", () => openPub(u, p, ws));
+        b.addEventListener("click", () => soApri(u, p));
       });
       $("scout").hidden = false;
     } catch (e) {
@@ -533,36 +538,55 @@ if (!FB) {
     b.addEventListener("click", apri || (() => openPub(id, p, ws)));
     return b;
   };
-  /* "Chi droppa di più": brani droppati questa settimana, tra gli ultimi 40 passati di qui. Mai i video visti: YouTube vieta di premiare chi guarda. */ const board =
-    async () => {
+  // "Chi droppa di più": brani droppati questa settimana, tra gli ultimi 40 passati di qui. Mai i video visti: YouTube vieta di premiare chi guarda.
+  // Costa fino a 80 letture e il piano gratuito ne dà 50.000 al giorno a tutta l'app: si legge solo quando la fila sta per vedersi (o serve a
+  // "Trova gente") e non più di una volta ogni dieci minuti. I propri drop invece si vedono subito, perché si contano da qui.
+  let boL = [],
+    boT = 0,
+    boC = null;
+  const boDraw = () => {
+    if (!me) return;
+    const w = window.zapOro.sett() + ":",
+      quanti = dr => new Set((Array.isArray(dr) ? dr : []).filter(d => String(d).startsWith(w))).size,
+      L = boL
+        .map(x => (x.id === me.uid && prof ? { ...x, p: prof, k: quanti(window.zapDr.ora(window.zapDr.get())) } : { ...x, k: quanti(x.p.dr) }))
+        .filter(x => x.k)
+        .sort((a, b) => b.k - a.k)
+        .slice(0, 20);
+    $("zrail").replaceChildren(...L.map((x, i) => riga(x.id, x.p, i + 1, x.k + (x.k === 1 ? " droppato" : " droppati"), x.ws)));
+    $("zappers").hidden = !L.length;
+  };
+  const board = () => {
+    if (!me) return;
+    if (boC) return boC;
+    if (Date.now() - boT < 6e5) return boDraw();
+    const u = me;
+    return (boC = (async () => {
       try {
         const q = await getDocs(query(collection(db, "board", "all", "z"), orderBy("t", "desc"), limit(40)));
-        let L = q.docs.map(d => ({ id: d.id, ws: d.data().ws }));
-        const P = await Promise.all(
-          L.map(x =>
-            getDoc(doc(db, "profiles", x.id))
-              .then(s => (s.exists() ? puP(s.data()) : {}))
-              .catch(() => ({}))
-          )
-        );
-        soG = L.map((x, i) => [x.id, P[i]]).filter(x => x[1].n);
-        const w = zapOro.sett() + ":";
-        L = L.map((x, i) => ({
-          ...x,
-          p: P[i],
-          k: new Set((Array.isArray(P[i].dr) ? P[i].dr : []).filter(d => String(d).startsWith(w))).size
-        }))
-          .filter(x => x.k)
-          .sort((a, b) => b.k - a.k)
-          .slice(0, 20);
-        const R = $("zrail");
-        R.innerHTML = "";
-        L.forEach((x, i) => R.appendChild(riga(x.id, x.p, i + 1, x.k + (x.k === 1 ? " droppato" : " droppati"), x.ws)));
-        $("zappers").hidden = !L.length;
+        if (boT) q.docs.forEach(d => delete avc[d.id]);
+        const L = await Promise.all(q.docs.map(async d => ({ id: d.id, ws: d.data().ws, p: (await avOf(d.id)) || {} })));
+        if (me !== u) return;
+        boL = L;
+        boT = Date.now();
+        soG = L.map(x => [x.id, x.p]).filter(x => x[1].n);
+        boDraw();
       } catch (e) {
         console.warn("jerks board", e);
+      } finally {
+        boC = null;
       }
-    };
+    })());
+  };
+  /* la fila sta in fondo alla Home: ci si pensa due schermi prima */ let boV = false;
+  new IntersectionObserver(
+    E => {
+      boV = E[E.length - 1].isIntersecting;
+      if (boV) board();
+    },
+    { rootMargin: "1600px 0px" }
+  ).observe(document.querySelector("footer"));
+  const boSu = () => boV && !document.hidden && board();
   const pad = n => String(n || 0);
   const avc = {};
   const avOf = async u => {
@@ -1097,7 +1121,7 @@ if (!FB) {
     voNick(prof.n);
     paint();
     setDoc(bref(), { n: prof.n, ws, t: serverTimestamp() }).catch(() => {});
-    board();
+    boDraw();
   };
   $("nsave").addEventListener("click", async () => {
     const n = nomeP($("nick").value).slice(0, 20).trim(),
@@ -1126,7 +1150,7 @@ if (!FB) {
           voNick(n);
           paint();
           setDoc(bref(), { n, ws, t: serverTimestamp() }).catch(() => {});
-          board();
+          boDraw();
         }
       }
     } catch (e) {
@@ -2191,7 +2215,10 @@ if (!FB) {
     }
     const q = $("geq").value.trim().replace(/\s+/g, " ");
     let P;
-    if (q.length < 2) P = soG;
+    if (q.length < 2) {
+      await board();
+      P = soG;
+    }
     else
       try {
         P = await geCerca(q);
@@ -2666,6 +2693,8 @@ if (!FB) {
     if (!u) $("fpick").hidden = true;
     $("cust").hidden = !u;
     clearInterval(bt);
+    boL = [];
+    boT = 0;
     // "jerks-us" = ultimo account sincronizzato qui, "jerks-dirty" = cuori cambiati e non ancora arrivati al server.
     if (u) {
       const us = localStorage.getItem("jerks-us"),
@@ -2755,8 +2784,8 @@ if (!FB) {
         const bs = await getDoc(bref());
         if (bs.exists()) ws = bs.data().ws || 0;
         else await setDoc(bref(), { n: prof.n, ws: 0, t: serverTimestamp() });
-        board();
-        bt = setInterval(board, 60000);
+        boSu();
+        bt = setInterval(boSu, 60000);
       } catch (e) {
         console.warn("jerks prof", e);
       }

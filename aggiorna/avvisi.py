@@ -524,11 +524,12 @@ def main():
     altri = {"profiles/" + o for L in segue.values() for o in L} - set(profili)
     profili.update(db.molti(sorted(altri), ["n", "dr"]))
     prima, ora, droppati = stato.get("ami", {}), {}, {}
+    da_poco = (oggi - datetime.timedelta(days=15)).isoformat()   # le settimane vecchie non cambiano più: tenerle riempirebbe "stato/avvisi", che regge 1 MB
     for o in {o for L in segue.values() for o in L}:
         p = profili.get("profiles/" + o)
         if not p:
             continue
-        ora[o] = list(dict.fromkeys(s for s in p.get("dr") or [] if isinstance(s, str) and re.fullmatch(r"\d{4}-\d\d-\d\d:.{1,40}", s)))[:100]
+        ora[o] = list(dict.fromkeys(s for s in p.get("dr") or [] if isinstance(s, str) and re.fullmatch(r"\d{4}-\d\d-\d\d:.{1,40}", s) and s[:10] >= da_poco))[:100]
         if o in prima:   # la prima volta si prende solo nota
             droppati[o] = [di[s[11:]] for s in ora[o] if s not in prima[o] and s[11:] in di]
     # Gli amici sanno subito dal servizio immediato (/drop): qui restano solo quelli che lui non ha raggiunto.
