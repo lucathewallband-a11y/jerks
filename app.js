@@ -2439,12 +2439,12 @@
     };
     if ($("rgp").classList.contains("on")) rgFai();
   };
-  /* Produttori (produttori.json): [{nome, chi, video: [id], foto: id, pos}]. Chi ha fatto la musica, non i video. Stesse regole dei registi: almeno tre pezzi visibili in DRP, ordine dal pezzo con più mi piace (niente somme), massimo cinquanta, e un pezzo scaduto smette di contare da solo. A pari pezzo passa chi ne ha di più. Crediti solo scritti: testi ufficiali dei video, Wikipedia e stampa. Il file lo fa /mnt/project-files/jerks/produttori/fai.py. */
+  /* Produttori (produttori.json): [{nome, chi, video: [id], foto: id, pos}]. Chi ha fatto la musica, non i video. Ordine (Luca, 31 dic 2026): chi ha più pezzi visibili su DRP adesso; a pari pezzi, chi ha quello con più mi piace. Almeno tre pezzi, cinque in Home e massimo cinquanta nella pagina; un pezzo scaduto smette di contare da solo. Crediti solo scritti: testi ufficiali dei video, Wikipedia e stampa. Il file lo fa /mnt/project-files/jerks/produttori/fai.py. */
   let PD = [],
     pdAt = -1,
     pdFai = null;
   const pdCard = (g, i, t) =>
-    `<${t} class="rf" style="--fc:${SHK[i % 5]};--w:${Math.max(...g.nome.split(" ").map(x => x.length))}"${t === "a" ? ` href="#produttori" data-pd="${i}"` : ""}><img loading="lazy" alt="" style="object-position:${+g.pos || 50}% 50%" src="https://i.ytimg.com/vi/${esc(g.foto)}/maxresdefault.jpg" data-fb="https://i.ytimg.com/vi/${esc(g.foto)}/hqdefault.jpg"><i>${i + 1}</i><span><b>${esc(g.nome)}</b><small>produce ${esc([...new Set(g.v.flatMap(v => v[2].split(/, | & /)))].join(", "))}</small></span></${t}>`;
+    `<${t} class="rf" style="--fc:${SHK[i % 5]};--w:${Math.max(...g.nome.split(" ").map(x => x.length))}"${t === "a" ? ` href="#produttori" data-pd="${i}"` : ""}><img loading="lazy" alt="" style="object-position:${+g.pos || 50}% 50%" src="https://i.ytimg.com/vi/${esc(g.foto)}/maxresdefault.jpg" data-fb="https://i.ytimg.com/vi/${esc(g.foto)}/hqdefault.jpg"><i>${i + 1}</i><span><b>${esc(g.nome)}</b><small>produce ${esc([...new Set(g.v.flatMap(v => v[2].split(/, | & /)))].filter(n => n.toLowerCase() !== g.nome.toLowerCase()).join(", "))}</small></span></${t}>`;
   const pdDraw = () => {
     const usate = new Set(),
       L = PD.map(g => ({
@@ -2455,7 +2455,7 @@
           .sort(piu)
       }))
         .filter(g => g.v.length > 2)
-        .sort((a, b) => regMi(b) - regMi(a) || b.v.length - a.v.length || a.nome.localeCompare(b.nome))
+        .sort((a, b) => b.v.length - a.v.length || regMi(b) - regMi(a) || a.nome.localeCompare(b.nome))
         .slice(0, 50)
         /* chi lavora in coppia ha gli stessi pezzi: ognuno prende la prima copertina ancora libera */
         .map(g => {
@@ -2466,7 +2466,7 @@
     $("prod").hidden = !L.length;
     if (!L.length) return;
     $("prod").innerHTML =
-      `<div class="rowh"><h2>Top 50 produttori</h2><a class="seeall" href="#produttori">Vedi tutto ›</a></div><div class="mor">${L.slice(0, FILA)
+      `<div class="rowh"><h2>Top 5 produttori</h2><a class="seeall" href="#produttori">Vedi tutto ›</a></div><div class="mor">${L.slice(0, 5)
         .map((g, i) => pdCard(g, i, "a"))
         .join("")}</div>`;
     pdFai = () => {
