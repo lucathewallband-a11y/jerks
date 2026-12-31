@@ -55,6 +55,9 @@ jobs:
       - name: Concerti
         if: always()   # uno sbaglio nella musica non deve fermare i concerti, e viceversa
         run: aggiorna/salva.sh "Concerti aggiornati" "python3 -B aggiorna/concerti.py"
+      - name: Gocce sotto le carte
+        if: always()   # una volta al giorno, coi dischi FIMI
+        run: aggiorna/salva.sh "Dischi FIMI riletti" "python3 -B aggiorna/gocce.py"
       - name: Va tutto?
         if: always()
         run: python3 -B aggiorna/controllo.py

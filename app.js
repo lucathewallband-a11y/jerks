@@ -5453,9 +5453,8 @@
     return ritaglio(a, k, top, 50 + su + k * 0.95 * (0.5 - (0.5 * 0.65 + ((x0 + x1) / 2) * 0.35)), lazy);
   };
   const dataC = s => +s.slice(8) + " " + MESI[+s.slice(5, 7) - 1].slice(0, 3) + " " + s.slice(0, 4);
-  const oroN = n => (n ? fmtV(n).replace(" mila", "K").replace(" mln", "M") : "–");
   /* LE CARTE (Luca, 30 dic 2026: "sempre a forma di carta", "massimo una gocciolina al centro sopra", "non esageriamo con le forme"). Un rettangolo con gli angoli morbidi, uguale per tutte; il tipo lo dice il materiale: oro fuso, vernice rosa colata, acqua, cromo, lacca gialla. Bocciate: scudo stile FIFA, felpa, goccia. Immagini in oro/d/, fatte da jerks/oro/famiglia/carta/.
-     k = tipo, a = artista, x = {i posto, q numeri, p riga sotto, co coperta, sg aspetta venerdì} */
+     k = tipo, a = artista, x = {i posto, g gocce, v scritta accanto al tipo, p riga sotto, co coperta, sg aspetta venerdì} */
   /* ogni DROP di genere ha la sua carta (Luca, 30 dic 2026: "la versione per drop punk, la versione per trap drop..."). La Trap è solo un vestito: nell'album e in Gold Top vale come la Gold */
   const KN = { gold: "GOLD", punk: "PUNK", lava: "LAVA", trap: "TRAP", cur: "CURIOSITY" },
     kDi = a => ({ pk: "punk", az: "lava" })[tipo(a)] || (TRP.a.has(nomeP(a)) ? "trap" : "gold");
@@ -5488,7 +5487,7 @@
     else if (x.p && tolto("", x.p)) x = { ...x, p: "" };
     const n = a.length,
       z = n < 8 ? 15.5 : (n > 14 ? 124 : n > 9 ? 120 : 117) / n;
-    return `<div class="dc k-${k}${x.co ? " co" : ""}${x.sg ? " sg" : ""}" style="--z:${z.toFixed(1)}cqw;--s:${n > 10 ? 78 : 92}%;--d:${-(x.i || 0) * 1.3}s"><img class="f" alt="" fetchpriority="high" loading="lazy" src="oro/d/${k}-fondo.webp?2">${cartaF(a, x.co || x.sg)}<img class="d" alt="" fetchpriority="high" loading="lazy" src="oro/d/${k}-cornice.webp?2"><div class="h"></div><div class="n">${esc(a)}</div>${x.q ? `<div class="q">${x.q.map(([b, i]) => `<span><b>${b}</b><i>${i}</i></span>`).join("")}</div>` : ""}${x.p ? `<div class="p">${x.p}</div>` : ""}<div class="v">${KN[k]}</div><div class="l"></div></div>`;
+    return `<div class="dc k-${k}${x.co ? " co" : ""}${x.sg ? " sg" : ""}" style="--z:${z.toFixed(1)}cqw;--s:${n > 10 ? 78 : 92}%;--d:${-(x.i || 0) * 1.3}s"><img class="f" alt="" fetchpriority="high" loading="lazy" src="oro/d/${k}-fondo.webp?2">${cartaF(a, x.co || x.sg)}<img class="d" alt="" fetchpriority="high" loading="lazy" src="oro/d/${k}-cornice.webp?2"><div class="h"></div><div class="n">${esc(a)}</div>${x.g && a !== RITI ? gocceH(a) : ""}${x.p ? `<div class="p">${x.p}</div>` : ""}<div class="v">${KN[k]}${x.v ? " · " + x.v : ""}</div><div class="l"></div></div>`;
   };
   /* CARTE FUSIONE (Luca, 30 dic 2026: "le classi che si pongono insieme e creano un'altra razza", "bianco, grigio bianco"). I colori delle due carte spariscono: ne nasce una bianca, di perla, coi due in bianco e nero e il filo d'argento che li salda. Vale per ogni coppia: nessuna immagine da rifare */
   /* I DUE INSIEME DAVVERO (Luca, 31 dic 2026: "una foto dove stanno tutte e due insieme"). Fotogrammi e copertine di YouTube, dai canali ufficiali, solo quando il video dichiara loro due e si vedono loro due: chi è chi lo dice il video, mai la faccia. Niente immagini salvate qui.
@@ -5552,12 +5551,11 @@
     const F = !co && EMBED && insDi(a, b);
     return `<div class="dc k-fus${co ? " co" : ""}${F ? " ci" : ""}" style="--d:${-i * 1.3}s"><img class="f" alt="" loading="lazy" src="oro/d/fus-fondo.webp?2">${m(a, "ma")}${m(b, "mb")}${F ? insH(F) : ""}<img class="d" alt="" loading="lazy" src="oro/d/fus-cornice.webp?2"><div class="h"></div>${n(a, "na")}${n(b, "nb")}<div class="p">${esc(t)}</div><div class="v">FUSIONE</div><div class="l"></div></div>`;
   };
-  const numC = c => [
-    [oroN(c.mi), "mi piace"],
-    [oroN(c.w), "views"]
-  ];
+  /* LE GOCCE (Luca, 31 dic 2026: "è brutto vedere il numero così buttato, pare una gara"): da 1 a 7, quanto è forte l'artista nell'anno. Le conta aggiorna/gocce.py coi dischi FIMI, mai coi numeri di YouTube (le sue regole lo vietano) */
+  let GOCC = {};
+  const gocceH = a => `<div class="gcc7" role="img" aria-label="${GOCC[a] || 1} gocce su 7" style="--g:${GOCC[a] || 1}"></div>`;
   const oroH = (c, i = 0) =>
-    cartaH(kDi(c.a), c.a, { i, q: [...numC(c), ...(c.d ? [["Dono", "di Luca"]] : c.x ? [[c.x, "ci credono"]] : [])], p: esc(c.t) });
+    cartaH(kDi(c.a), c.a, { i, g: 1, v: c.d ? "DONO DI LUCA" : c.x ? c.x + " CI CREDONO" : "", p: esc(c.t) });
   const sigH = (a, t) => cartaH(kDi(a), a, { sg: 1, p: t });
   const chiH = a => cartaH(kDi(a), a, { co: 1 });
   const btnH = (c, i) =>
@@ -5713,7 +5711,7 @@
   const cuH = (c, i) => {
     const v = DV.filter(v => primo(v) === c.a).sort(piu)[0],
       f = CUT.get(c.id);
-    return cartaH("cur", c.a, { i, q: v && numC(daV(v, "")), p: esc(f ? f[1] : v ? v[1] : "") });
+    return cartaH("cur", c.a, { i, g: 1, p: esc(f ? f[1] : v ? v[1] : "") });
   };
   const cuCop = (a, t) => cartaH("cur", a, t ? { sg: 1, p: t } : { co: 1 });
   /* i posti dell'album Curiosity: chi ha almeno una clip, chi ne ha di più per primo. Prima erano quelli delle Gold, e Arisa non c'era */
@@ -6947,7 +6945,10 @@
     localStorage.setItem("jerks-zero", "1");
     drawOro();
   };
-  const oroP = dati("oro").catch(() => ({}));
+  const oroP = Promise.all([dati("oro"), dati("gocce")]).then(([o, g]) => {
+    GOCC = g || {};
+    return o || {};
+  });
   addEventListener("jerks-dati", () =>
     oroP.then(k => {
       CRE.vinti = vintiDa(GDV);
