@@ -6605,19 +6605,71 @@ nav.tab a[href="#diary"] {
   -webkit-text-fill-color: transparent;
   filter: drop-shadow(0 0.5cqw 0 rgba(0, 0, 0, 0.75));
 }
-/* da 1 a 7 gocce: un pezzo solo, la goccia si ripete. Niente immagini e niente che si muove */
+/* DA 1 A 7 GOCCE (Luca, 31 dic 2026: "deve essere abbastanza visivamente che ti deve colpire", "guarda quante gocce c'ha sta carta"). Vere gocce lucide del colore della carta; più ne hai, più sono grandi e accese. Una striscia sola per tipo, sette righe: sulla pagina resta un pezzo solo */
+.dc {
+  --gi: url(oro/d/gocce-gold.webp?1);
+}
+.k-punk {
+  --gi: url(oro/d/gocce-punk.webp?1);
+}
+.k-lava {
+  --gi: url(oro/d/gocce-lava.webp?1);
+}
+.k-trap {
+  --gi: url(oro/d/gocce-trap.webp?1);
+}
+.k-cur {
+  --gi: url(oro/d/gocce-cur.webp?1);
+}
+.k-fus {
+  --gi: url(oro/d/gocce-fus.webp?1);
+}
 .dc .gcc7 {
-  --c: 8.6cqw;
-  left: calc(50cqw - var(--g) * var(--c) / 2);
-  width: calc(var(--g) * var(--c));
-  top: 113.6cqw;
-  height: 11.4cqw;
-  background:
-    radial-gradient(circle at 36% 62%, rgba(255, 255, 255, 0.95) 0 6%, rgba(255, 255, 255, 0) 17%) 0 0 / var(--c) 100%,
-    linear-gradient(var(--n1) 22%, var(--n2) 94%);
-  -webkit-mask: var(--go) 0 0 / var(--c) 100%;
-  mask: var(--go) 0 0 / var(--c) 100%;
-  --go: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='3 1 18 22' preserveAspectRatio='none'%3E%3Cpath d='M12 1.8c3.6 4.6 7.4 8.6 7.4 13a7.4 7.4 0 0 1-14.8 0c0-4.4 3.8-8.4 7.4-13z'/%3E%3C/svg%3E");
+  left: 7.5cqw;
+  width: 85cqw;
+  top: 107.5cqw;
+  height: 24.65cqw;
+  background: var(--gi) 0 calc((var(--g) - 1) / 6 * 100%) / 100% 700% no-repeat;
+}
+.dc:has(.gcc7) .n {
+  top: 94.4cqw;
+}
+.dc .gcc7 ~ .p {
+  top: 130.6cqw;
+  font-size: 4.1cqw;
+}
+.dc .gcc7 ~ .v {
+  top: 137.2cqw;
+}
+/* le Fusioni hanno due nomi: tutto un filo più su */
+.dc.k-fus:has(.gcc7) .na {
+  top: 91.5cqw;
+}
+.dc.k-fus:has(.gcc7) .nb {
+  top: 102.4cqw;
+}
+.dc.k-fus .gcc7 {
+  left: 13cqw;
+  width: 74cqw;
+  height: 21.46cqw;
+  top: 110.9cqw;
+}
+.dc.k-fus .gcc7 ~ .p {
+  top: 130.6cqw;
+  font-size: 4.1cqw;
+  -webkit-line-clamp: 1;
+}
+/* quando apri la carta le gocce si contano da sole, una dopo l'altra */
+.ofc .gcc7 {
+  animation: gcc calc(var(--g) * 0.11s + 0.2s) 0.35s steps(var(--g)) backwards;
+}
+@keyframes gcc {
+  from {
+    clip-path: inset(0 calc(50% + var(--g) * 7%) 0 0);
+  }
+  to {
+    clip-path: inset(0 calc(50% - var(--g) * 7%) 0 0);
+  }
 }
 .dc .p {
   left: 9cqw;

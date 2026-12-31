@@ -5791,11 +5791,14 @@
         return `<div class="n ${c}" style="--z:${z.toFixed(1)}cqw;--s:${st}%">${esc(x)}</div>`;
       };
     const F = !co && EMBED && insDi(a, b);
-    return `<div class="dc k-fus${co ? " co" : ""}${F ? " ci" : ""}" style="--d:${-i * 1.3}s"><img class="f" alt="" loading="lazy" src="oro/d/fus-fondo.webp?2">${m(a, "ma")}${m(b, "mb")}${F ? insH(F) : ""}<img class="d" alt="" loading="lazy" src="oro/d/fus-cornice.webp?2"><div class="h"></div>${n(a, "na")}${n(b, "nb")}<div class="p">${esc(t)}</div><div class="v">FUSIONE</div><div class="l"></div></div>`;
+    return `<div class="dc k-fus${co ? " co" : ""}${F ? " ci" : ""}" style="--d:${-i * 1.3}s"><img class="f" alt="" loading="lazy" src="oro/d/fus-fondo.webp?2">${m(a, "ma")}${m(b, "mb")}${F ? insH(F) : ""}<img class="d" alt="" loading="lazy" src="oro/d/fus-cornice.webp?2"><div class="h"></div>${n(a, "na")}${n(b, "nb")}${co ? "" : gocceF(a, b)}<div class="p">${esc(t)}</div><div class="v">FUSIONE</div><div class="l"></div></div>`;
   };
   /* LE GOCCE (Luca, 31 dic 2026: "è brutto vedere il numero così buttato, pare una gara"): da 1 a 7, quanto è forte l'artista nell'anno. Le conta aggiorna/gocce.py coi dischi FIMI, mai coi numeri di YouTube (le sue regole lo vietano) */
   let GOCC = {};
-  const gocceH = a => `<div class="gcc7" role="img" aria-label="${GOCC[a] || 1} gocce su 7" style="--g:${GOCC[a] || 1}"></div>`;
+  const gocceN = n => `<div class="gcc7" role="img" aria-label="${n} ${n > 1 ? "gocce" : "goccia"} su 7" style="--g:${n}"></div>`,
+    gocceH = a => gocceN(GOCC[a] || 1),
+    /* la Fusione vale quanto i suoi due artisti insieme: la media, arrotondata in su */
+    gocceF = (a, b) => gocceN(Math.ceil(((GOCC[a] || 1) + (GOCC[b] || 1)) / 2));
   const oroH = (c, i = 0) =>
     cartaH(kDi(c.a), c.a, { i, g: 1, v: c.d ? "DONO DI LUCA" : c.x ? c.x + " CI CREDONO" : "", p: esc(c.t) });
   const sigH = (a, t) => cartaH(kDi(a), a, { sg: 1, p: t });
@@ -6513,7 +6516,7 @@
     legTutte = n => !!LEG[n] && Object.keys(LEG[n]).every(a => (legMie()[n] || []).includes(a)),
     legFoto = (d, n) => `https://yt3.googleusercontent.com/${d.yt}=s${n}-c-k-c0x00ffffff-no-rj`;
   /* cambia quando si rifanno le immagini: senza, il telefono mostra ancora quelle vecchie che ha in memoria */
-  const LEGV = 5;
+  const LEGV = 6;
   const legMini = (a, n, pl) => {
     const d = (LEG[n] || {})[a];
     if (!d) return "";
