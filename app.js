@@ -2604,15 +2604,15 @@
   };
   // Entrare in DROP e' un tocco: iPhone e Android permettono l'audio solo dentro un tocco, quindi si parte subito da li'.
   let sndAt = 0;
-  /* DROP CURIOSITY CHIUSO (Luca, 31 dic 2026): tre KEEP CALM! in cinque minuti e per un quarto d'ora non si entra. "jerks-kc" = {t: [quando], f: fino a}: resta anche se chiudi l'app. Il nastro e lei che spiega stanno in nastro.js, caricato solo quando serve */
+  /* DROP CURIOSITY CHIUSO (Luca, 31 dic 2026): tre KEEP CALM! in cinque minuti e per un quarto d'ora non si entra. "jerks-kn" = {t: [quando], f: fino a}: resta anche se chiudi l'app. Il nastro e lei che spiega stanno in nastro.js, caricato solo quando serve */
   const NASG = [3, 5 * 6e4, 15 * 6e4];
   let nasK = { t: [], f: 0 },
     nasP = null;
   try {
-    const x = JSON.parse(localStorage.getItem("jerks-kc") || "{}") || {};
+    const x = JSON.parse(localStorage.getItem("jerks-kn") || "{}") || {};
     nasK = { t: Array.isArray(x.t) ? x.t.filter(Number.isFinite) : [], f: +x.f || 0 };
   } catch (_) {}
-  const nasSalva = () => localStorage.setItem("jerks-kc", JSON.stringify(nasK)),
+  const nasSalva = () => localStorage.setItem("jerks-kn", JSON.stringify(nasK)),
     /* se qualcuno sposta l'orologio del telefono non resta chiuso per sempre */ nasManca = () => {
       const m = nasK.f - Date.now();
       return m > 0 && m <= NASG[2] ? m : 0;
