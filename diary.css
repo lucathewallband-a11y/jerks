@@ -883,7 +883,8 @@
   min-height: 52px;
 }
 .dv .cat .cmav {
-  border-radius: 12px;
+  border-radius: 50%;
+  clip-path: none;
 }
 
 @media (min-width: 900px) {
@@ -929,4 +930,11 @@
   .dv .hand {
     font-size: 22px;
   }
+}
+/* "Nuovo" sulle attività: una targhetta tonda, dritta */
+.cat em {
+  rotate: none;
+  transform: none;
+  clip-path: none;
+  border-radius: 99px;
 }
