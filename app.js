@@ -5439,7 +5439,7 @@
     if (preso) return;
     preso = 1;
     for (const k in KN) for (const p of ["cornice", "fondo"]) new Image().src = `oro/d/${k}-${p}.webp?2`;
-    if (zero) for (const p of ["fondo", "cornice", "seme", "meta"]) new Image().src = `oro/d/fus-${p}.webp?2`;
+    if (zero || cuVinte().length) for (const p of ["fondo", "cornice", "seme", "meta"]) new Image().src = `oro/d/fus-${p}.webp?2`;
   };
   addEventListener("load", () => setTimeout(() => (navigator.connection || {}).saveData || (window.requestIdleCallback || setTimeout)(precarte), 5000));
   const cartaH = (k, a, x = {}) => {
@@ -5551,7 +5551,7 @@
         alnP,
         new Promise((si, no) => {
           window.DRPALBD = {
-            capitoli: () => CAPITOLI.filter(c => c[0] !== "fu" || zero),
+            capitoli: () => CAPITOLI,
             posti: albPosti,
             sagoma: a => cartaF(a, true),
             coperta: (k, a) => cartaH(k, a, { co: 1 }),
@@ -5718,11 +5718,17 @@
   };
   let fusL = [],
     fusM = [];
+  const fusManca = c => (c.no.length > 1 ? "Ti servono le loro Curiosity" : c.no.length ? `Ti manca la Curiosity di ${c.no[0]}` : "Droppa " + c.t);
   const fusAlbum = max => {
-    /* IN PROVA solo nell'account di Luca (zero), finché non dice di sì per tutti. Lui le ha già tutte (Luca, 31 dic 2026: "tutte le carte fusione le devo avere io all'interno del mio roster") e a ogni tocco rivede la scena */
-    if (!zero) return "";
-    fusM = [...fusTutte(), ...fusMie()];
-    fusL = [];
+    /* Luca le ha già tutte (31 dic 2026: "tutte le carte fusione le devo avere io all'interno del mio roster") e a ogni tocco rivede la scena. Con "Vedi da utente" ne ha solo qualcuna, d'esempio */
+    fusM = fusMie();
+    fusL = fusTutte();
+    if (zero) {
+      const T = [...fusL, ...fusM],
+        ho = (c, i) => !albEs || (i < 6 && i !== 1 && i !== 4);
+      fusM = T.filter(ho);
+      fusL = T.filter((c, i) => !ho(c, i)).map((c, i) => ({ ...c, d: false, no: i % 2 ? [c.b] : [] }));
+    }
     return (
       fusL
         .map((c, i) =>
@@ -5736,13 +5742,14 @@
         .map((c, i) => `<button type="button" data-fuv="${i}" aria-label="Fusione: ${esc(c.a)} e ${esc(c.b)}">${fusH(c.a, c.b, c.t, i)}</button>`)
         .join("") +
       fusL
-        .filter(c => !c.d || c.no.length)
+        .map((c, i) => [c, i])
+        .filter(([c]) => !c.d || c.no.length)
         .slice(0, max ? Math.max(0, 8 - fusM.length) : 999)
-        .map(c => {
-          const h = fusH(c.a, c.b, c.no.length > 1 ? "Servono le due Curiosity" : c.no.length ? "Ti manca " + c.no[0] : "Droppa " + c.t, 0, 1);
-          /* manca solo il drop: un tocco apre il pezzo */
-          return c.no.length || !byId(c.id) ? `<div>${h}</div>` : `<button type="button" data-id="${c.id}" aria-label="Apri ${esc(c.t)}">${h}</button>`;
-        })
+        /* un tocco: se manca solo il drop apre il pezzo, sennò la carta in grande dice cosa manca */
+        .map(
+          ([c, i]) =>
+            `<button type="button" ${c.no.length || !byId(c.id) ? `data-fum="${i}"` : `data-id="${c.id}"`} aria-label="${esc(c.a)} e ${esc(c.b)}: ${esc(fusManca(c))}">${fusH(c.a, c.b, fusManca(c), 0, 1)}</button>`
+        )
         .join("")
     );
   };
@@ -5750,8 +5757,9 @@
   const albRifa = t => $("gdp2").classList.contains("on") && $("gdp2").dataset.t === t && window.DRPALB && DRPALB.rifa();
   const drawFus = () => {
     document.body.classList.toggle("fusi", zero);
-    if (zero) fusJs();
     $("orf").innerHTML = fusAlbum(12);
+    /* la scena si scarica solo se c'è qualcosa da vedere */
+    if (zero || fusL.some(c => c.d && !c.no.length)) fusJs();
     albRifa("fu");
   };
   /* la scena: le due Curiosity si scontrano, i materiali si incastrano, il metallo cola in mezzo e li salda. nuova = 0 mostra solo la carta */
@@ -5786,7 +5794,7 @@
       const va = nuova && !fermo;
       o.className = va ? "va" : "qui";
       /* si sciolgono le due Curiosity che hai: dentro c'è il colore della classe di ognuno */
-      o.innerHTML = `<div class="al"></div>${va ? `<div class="cu a">${cartaH("cur", c.a)}</div><div class="cu b">${cartaH("cur", c.b)}</div>` : ""}<div class="ca">${fusH(c.a, c.b, c.t)}</div>${va ? "<canvas></canvas>" : ""}<button type="button" class="btn">Chiudi</button>`;
+      o.innerHTML = `<div class="al"></div>${va ? `<div class="cu a">${cartaH("cur", c.a)}</div><div class="cu b">${cartaH("cur", c.b)}</div>` : ""}<div class="ca">${fusH(c.a, c.b, c.co ? fusManca(c) : c.t, 0, c.co)}</div>${va ? "<canvas></canvas>" : ""}<button type="button" class="btn">Chiudi</button>`;
       fotoG(o);
       o.hidden = false;
       o.querySelector(".btn").focus({ preventScroll: true });
@@ -5817,7 +5825,8 @@
   addEventListener("hashchange", () => fusVia());
   document.addEventListener("click", e => {
     const f = e.target.closest("[data-fus]"),
-      v = e.target.closest("[data-fuv]");
+      v = e.target.closest("[data-fuv]"),
+      m = e.target.closest("[data-fum]");
     if (f) {
       const c = fusL[+f.dataset.fus];
       if (!c || !c.d || c.no.length) return;
@@ -5827,6 +5836,7 @@
       window.zapDrPush && window.zapDrPush();
       fusApri(c, 1);
     } else if (v) fusApri(fusM[+v.dataset.fuv], zero);
+    else if (m) fusApri({ ...fusL[+m.dataset.fum], co: 1 }, 0);
     else if (e.target.closest("#fus") && (fusG || !e.target.closest("#fus .ca"))) {
       if (fusG) {
         fusG.via();
