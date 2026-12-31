@@ -6449,7 +6449,7 @@
     legTutte = n => !!LEG[n] && Object.keys(LEG[n]).every(a => (legMie()[n] || []).includes(a)),
     legFoto = (d, n) => `https://yt3.googleusercontent.com/${d.yt}=s${n}-c-k-c0x00ffffff-no-rj`;
   /* cambia quando si rifanno le immagini: senza, il telefono mostra ancora quelle vecchie che ha in memoria */
-  const LEGV = 4;
+  const LEGV = 5;
   const legMini = (a, n, pl) => {
     const d = (LEG[n] || {})[a];
     if (!d) return "";
