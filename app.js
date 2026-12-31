@@ -356,7 +356,7 @@
   const VIA = /sal da vinci|gigi d.?alessio|brancale|bambole di pezza|santa ?marea|\brob\b|\blevante\b|margherita vicario|la ni[ñn]a\b/i;
   /* Mai più, duetti compresi (Luca, 27 dic 2026). Nome esatto: "Emma" esce, "Emma Nolde" resta. Lo leggono anche gli script in aggiorna/ */
   const MAI = new Set(
-      "achille lauro|aiello|alborosie|alessandra amoroso|alessio bernabei|annalisa|baby k|bella espo|biagio antonacci|clementino|cosmo|cristiano malgioglio|delia|dj gruff|dolcenera|elettra lamborghini|emma|emma marrone|enzo avitabile|ermal meta|fabri fibra|francesco gabbani|fred de palma|fred depalma|gabbani|francesco renga|renga|gianna nannini|gio evan|giordana angi|giorgia|giusy ferreri|ivana spagna|spagna|ivan granatino|j ax|laura pausini|le vibrazioni|leo gassmann|ligabue|luciano ligabue|lina simons|low low|lowlow|lucariello|luk3|malika ayane|mannarino|marco masini|masini|maria antonietta|michele bravi|mina|mina mazzini|myss keta|miss keta|noemi|nu genea|orietta berti|ornella vanoni|paola iezzi|paola turci|patrizio esposito|patty pravo|planet funk|raf|rocco hunt|rose villain|subsonica|the kolors|the zen circus|zen circus|tiromancino|tiziano ferro|tommaso paradiso|tropico".split(
+      "achille lauro|aiello|alborosie|alessandra amoroso|alessio bernabei|annalisa|baby k|bella espo|biagio antonacci|clementino|cosmo|cristiano malgioglio|delia|dj gruff|dolcenera|elettra lamborghini|emma|emma marrone|enzo avitabile|ermal meta|fabri fibra|francesco gabbani|fred de palma|fred depalma|gabbani|francesco renga|renga|gianna nannini|gio evan|giordana angi|giorgia|giusy ferreri|ivana spagna|spagna|ivan granatino|j ax|laura pausini|le vibrazioni|leo gassmann|ligabue|luciano ligabue|lina simons|low low|lowlow|lucariello|luk3|malika ayane|mannarino|marco masini|masini|maria antonietta|michele bravi|mina|mina mazzini|myss keta|miss keta|noemi|nu genea|orietta berti|ornella vanoni|paola iezzi|paola turci|patrizio|patrizio esposito|patty pravo|planet funk|raf|rocco hunt|rose villain|subsonica|the kolors|the zen circus|zen circus|tiromancino|tiziano ferro|tommaso paradiso|tropico".split(
         "|"
       )
     ),
@@ -6688,6 +6688,8 @@
       }
     );
   };
+  /* nel gioco non entra chi è escluso (MAI, VIA) o ritirato, nemmeno con una carta già vinta: quella resta nell'album (Luca, 31 dic 2026) */
+  const gioNo = id => id.split("|").slice(1).some(a => a && FUORI.test(a));
   const gioFus = () => [...new Map([...fusTutte(), ...fusMie()].map(c => [fusK(c.a, c.b), c])).values()].filter(c => !ritirato(c.a) && !ritirato(c.b));
   let gioT = new Map(); // i titoli delle Fusioni
   window.DRPGIO = {
@@ -6706,10 +6708,11 @@
         ...cuPosti().map(([a]) => "cur|" + a),
         ...gioT.keys(),
         ...Object.keys(LEG[2027]).map(a => "leg|" + a)
-      ].filter(id => !id.includes("undefined") && !ritirato(id.split("|")[1]));
+      ].filter(id => !id.includes("undefined") && !gioNo(id));
     },
     /* quelle che hai già nel tuo album */
-    mie: () => [...mieOro().map(c => kC(c) + "|" + c.a), ...cuVinte().map(c => "cur|" + c.a), ...(zero ? gioFus() : fusMie()).map(c => `fus|${c.a}|${c.b}`)].filter(id => !ritirato(id.split("|")[1])),
+    mie: () => [...mieOro().map(c => kC(c) + "|" + c.a), ...cuVinte().map(c => "cur|" + c.a), ...(zero ? gioFus() : fusMie()).map(c => `fus|${c.a}|${c.b}`)].filter(id => !gioNo(id)),
+    fuori: gioNo,
     faccia: id => {
       const [k, a, b] = id.split("|");
       return k === "leg" ? legMini(a, 2027, false) : k === "fus" ? fusH(a, b, gioT.get(id) || "") : cartaH(k, a, { g: 1 });
