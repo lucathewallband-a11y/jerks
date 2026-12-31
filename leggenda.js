@@ -73,7 +73,9 @@ float pi=smoothstep(pie.x,pie.y,P.y);c*=1.-.8*pi*pq;float al2=a*w*al*na*(1.-smoo
   const per = (a, b) => { const o = new Float32Array(16); for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) for (let k = 0; k < 4; k++) o[j * 4 + i] += a[k * 4 + i] * b[j * 4 + k]; return o; };
   const ss = (a, b, x) => ((x = Math.min(1, Math.max(0, (x - a) / (b - a)))), x * x * (3 - 2 * x));
   const mix = (a, b, t) => a + (b - a) * t;
-  const carica = (u, k) => new Promise((o, n) => { const i = new Image(); i.crossOrigin = "anonymous"; i.referrerPolicy = "no-referrer"; i.onload = () => o(i); i.onerror = () => n(Error("immagine " + u)); i.src = u; });
+  /* tre tentativi, dal secondo la foto è più piccola: con poca rete la scena parte lo stesso */
+  const carica = async u => { for (const [k, ms] of [[0, 0], [1, 700], [2, 2500]]) { try { if (ms) await new Promise(o => setTimeout(o, ms)); return await una(!k ? u : /=s2048/.test(u) ? u.replace("=s2048", "=s" + (1201 - k)) : /=[sw]\d/.test(u) ? u : u + (u.includes("?") ? "&" : "?") + "r=" + k); } catch (e) { if (k === 2) throw e; } } };
+  const una = u => new Promise((o, n) => { const i = new Image(); i.crossOrigin = "anonymous"; i.referrerPolicy = "no-referrer"; i.onload = () => o(i); i.onerror = () => n(Error("immagine " + u)); i.src = u; });
 
   /* dati: {base, foto, maschera, taglio:[x,y,w] nel quadrato della foto, posto:[cx,cy,mx,my] in unità carta, nome, num} */
   window.LEGGENDA = async (tela, D) => {
