@@ -32,4 +32,19 @@
     const e = k === "due" ? D.querySelector(".due") : D.getElementById(k);
     e && o.observe(e);
   }
+  /* Le sezioni lontane si spengono (Luca, 31 dic 2026: "non devono esserci rallentamenti"): il posto resta identico, ma il telefono non disegna, non anima e non tiene in memoria quello che non vedi. Tornano prima di arrivarci */
+  const m = D.querySelector("main.wrap"),
+    s = new IntersectionObserver(E =>
+        E.forEach(e => {
+          const via = !e.isIntersecting;
+          if (e.target.classList.contains("lont") === via) return;
+          e.target.classList.toggle("lont", via);
+          dispatchEvent(new CustomEvent("drp-lont", { detail: [e.target, via] })); // la vernice (liquido.js) guarda solo le vicine
+        }), { rootMargin: "1100px 0px" });
+  if (m) {
+    const nuove = L => L.forEach(e => e.nodeType === 1 && s.observe(e));
+    nuove([...m.children].flatMap(e => (e.id === "rows" ? [...e.children] : [e])));
+    const nate = new MutationObserver(M => M.forEach(x => nuove(x.addedNodes)));
+    [m, D.getElementById("rows")].forEach(e => e && nate.observe(e, { childList: true }));
+  }
 })();

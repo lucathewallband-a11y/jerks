@@ -310,3 +310,10 @@
   -webkit-background-clip: text;
   background-clip: text;
 }
+
+/* sezione lontana dallo schermo: spenta, col suo posto (metallo.js) */
+.lont,
+.lont * {
+  visibility: hidden !important;
+  animation-play-state: paused !important;
+}

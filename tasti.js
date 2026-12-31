@@ -283,7 +283,8 @@ void main(){
   };
   let nitido = 1,
     lenti = 0,
-    prima = 0;
+    prima = 0,
+    scorre = 0;
   const dito = { x: 0, y: 0, v: 0 },
     scossa = { y: 0, v: 0 };
   let sy = scrollY;
@@ -375,6 +376,7 @@ void main(){
     gira = requestAnimationFrame(giro);
     const dt = ora - prima;
     if (dt < 30) return;
+    if (scorre > ora) return (prima = ora); // mentre scorri sta fermo, come il resto della vernice (liquido.js)
     if (dt < 400 && dt > 58) {
       if (++lenti > 14 && nitido > 0.55) {
         lenti = 0;
@@ -472,6 +474,7 @@ void main(){
       avanti();
     }).observe(D.querySelector(".due"));
     addEventListener("pointermove", e => ((dito.x = e.clientX), (dito.y = e.clientY), (dito.v = performance.now() / 1e3)), { passive: true });
+    addEventListener("scroll", () => (scorre = performance.now() + 160), { passive: true });
     ["visibilitychange", "scroll"].forEach(k => D.addEventListener(k, avanti, { passive: true }));
     addEventListener("hashchange", () => setTimeout(avanti, 60));
     /* lo scoppio si prepara con calma, quando il telefono non ha altro da fare */
