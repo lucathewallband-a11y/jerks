@@ -3,9 +3,9 @@
 # La lancia GitHub (.github/workflows/aggiorna.yml): lavora solo il primo giro dopo le ORA. Prova senza scrivere: python3 -B aggiorna/talenti.py --prova
 # ENTRA DA SOLO solo se: il credito è scritto nella descrizione, il canale è di chi canta o della sua etichetta, c'è un videoclip girato, è roba italiana,
 #   niente esclusi, niente AI, niente Short. Tutto il resto finisce nell'elenco "da guardare" in cima alla pagina del lancio e in talenti.json.
-# talenti.json: data = ultimo giro; gruppo = da chi ripartire se le ricerche finiscono a metà; trovati = chi è entrato e grazie a chi; dubbi = da guardare.
+# talenti.json: data = ultimo giro; prossimo = da chi ripartire domani; trovati = chi è entrato e grazie a chi; dubbi = da guardare.
 # Nello stesso giro rilegge i crediti dei pezzi già su DRP e li aggiunge ai "video" dei due elenchi, che così restano aggiornati.
-import collections, concurrent.futures, datetime, json, re, sys
+import collections, concurrent.futures, datetime, itertools, json, re, sys, unicodedata
 
 from aggiorna import giudica
 from comune import ROMA, alza_versione, attacca, citati, esclusi, esito, leggi, riepilogo, scrivi, scrivi_contenuti
@@ -16,8 +16,7 @@ import ufficiale
 
 ORA = "09:05"      # le 100 ricerche al giorno di YouTube tornano alle 9
 GIORNI = 8         # come aggiorna.py
-RICERCHE = 40      # al massimo in un giorno: le altre servono ai silenti (Drop News) e a chi cerca a mano
-INSIEME = 4        # nomi per ricerca
+RICERCHE = 30      # al massimo in un giorno, una a nome (più nomi insieme YouTube non trova niente, provato il 31 dic 2026): tutti in tre o quattro giorni. Le altre servono ai silenti (Drop News) e a chi cerca a mano
 MEMORIA = 60       # giorni che restano scritti in talenti.json
 ELENCHI = {"registi.json": (GIRATO, "regia"), "produttori.json": (PRODOTTO, "prod.")}
 # Le sezioni di nicchia le decide Luca: un artista nuovo parte dal genere più largo
@@ -65,7 +64,7 @@ def giudizio(i, t, cr, E, noti, generi, vietato, etichette=()):
         return None, "première o diretta non ancora finita"
     if not 75 <= t["sec"] <= 1200:
         return None, "durata " + t["durata"]
-    if chiacchiere(t["titolo"]):
+    if chiacchiere(unicodedata.normalize("NFKC", t["titolo"])):
         return None, "non è un brano"
     di_chi = re.sub(r"\s*(- Topic|VEVO|\bofficial\b.*|\bufficiale\b.*|\bchannel|\bmusic)\s*$", "", t["nome"], flags=re.I).strip()
     di_chi = noti.get(attacca(di_chi), di_chi)
@@ -79,7 +78,7 @@ def giudizio(i, t, cr, E, noti, generi, vietato, etichette=()):
         di_chi = primo
     elif attacca(di_chi) in top and not generi.get(attacca(di_chi)):
         return None, "a mano: sta sul canale di " + di_chi
-    if UFFICIALE.search(titolo) and not re.search(r"[-–—|“”\"«»]", titolo) and not OSPITI.search(titolo):   # "BRANO (Official Video)" sul proprio canale
+    if (UFFICIALE.search(titolo) or re.search(r"\(prod", titolo, re.I)) and not re.search(r"[-–—|“”\"«»]", titolo) and not OSPITI.search(titolo):   # "BRANO (Official Video)" sul proprio canale
         titolo = f"{di_chi} - {titolo}"
     genere = generi.get(attacca(di_chi)) or next((g for n, _, _ in cr if (g := generi.get(("top", n)))), "")
     p, no = giudica(dict(id=i, titolo=titolo, nome=t["nome"], canale=t["canale"], desc=t["desc"], quando=t["quando"], corto=t["sec"] < 75), [dict(nome=di_chi, genere=genere)], noti, vietato)
@@ -138,20 +137,18 @@ def main():
                 conta["top", g["nome"]][LARGO.get(C[i]["genere"], C[i]["genere"])] += 1
     generi = {k: c.most_common(1)[0][0] for k, c in conta.items()}
 
-    # 1. Le ricerche, a gruppi di nomi. Se finiscono a metà, domani si riparte da lì.
-    gruppi = []
-    for f, L in E.items():
-        nomi = [g["nome"] for g in L if g["nome"] not in COMUNI]
-        gruppi += [(f, nomi[k:k + INSIEME]) for k in range(0, len(nomi), INSIEME)]
-    da = S["gruppo"] % len(gruppi)
-    giro = (gruppi[da:] + gruppi[:da])[:RICERCHE]
-    if prova and "--gruppi" in sys.argv:
-        giro = giro[:int(sys.argv[sys.argv.index("--gruppi") + 1])]
+    # 1. Le ricerche, una a nome, un regista e un produttore a turno. Domani si riparte da dove si è arrivati.
+    file = [[(f, g["nome"]) for g in L if g["nome"] not in COMUNI] for f, L in E.items()]
+    fila = [x for giro in itertools.zip_longest(*file) for x in giro if x]
+    da = next((k for k, (_, n) in enumerate(fila) if n == S["prossimo"]), 0)   # il nome, non il posto: gli elenchi cambiano
+    giro = (fila[da:] + fila[:da])[:RICERCHE]
+    if prova and "--ricerche" in sys.argv:
+        giro = giro[:int(sys.argv[sys.argv.index("--ricerche") + 1])]
     dal, visti, fatte = adesso - datetime.timedelta(days=GIORNI), {}, 0
-    for f, nomi in giro:
-        q = "|".join(f'"{n}"' for n in nomi) if f == "registi.json" else "|".join(f'"prod {n}"' for n in nomi)
+    for f, n in giro:
+        q, categoria = (f"{n} official video", "10") if f == "registi.json" else (f"prod {n}", "")
         try:
-            trovati = ufficiale.cerca(q, dal, ordine="relevance", categoria="")
+            trovati = ufficiale.cerca(q, dal, ordine="relevance", categoria=categoria)
         except ufficiale.SenzaDati as e:
             print("::warning::Ricerche dei talenti finite prima:", e)
             break
@@ -217,7 +214,7 @@ def main():
     if prova:
         return print("PROVA: niente scritto")
     limite = (adesso.date() - datetime.timedelta(days=MEMORIA)).isoformat()
-    S = dict(data=oggi, gruppo=(da + fatte) % len(gruppi),
+    S = dict(data=oggi, prossimo=fila[(da + fatte) % len(fila)][1],
              trovati=[x for x in S["trovati"] if x["giorno"] >= limite] + [dict(giorno=oggi, link=p["link"], artista=p["artista"], titolo=p["titolo"], grazie=chi) for p, _, chi in entrati],
              dubbi=[x for x in S["dubbi"] if x["giorno"] >= limite] + [x for x in dubbi if x["link"] not in noto])
     scrivi("aggiorna/talenti.json", json.dumps(S, ensure_ascii=False, indent=1) + "\n")
