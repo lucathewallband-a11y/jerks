@@ -6395,40 +6395,60 @@ nav.tab a[href="#diary"] {
   opacity: 0.85;
   filter: drop-shadow(0 0.4cqw 0 rgba(0, 0, 0, 0.7));
 }
-/* la maschera della metà destra vale solo per la persona */
+/* I DUE NELLA STESSA IMMAGINE (Luca, 31 dic 2026). Se c'è una foto vera insieme (INS in app.js) si vede solo quella: i ritratti sotto restano spenti e non si scaricano */
+.dc .ins {
+  left: 4.5cqw;
+  top: 9cqw;
+  width: 91cqw;
+  height: 83cqw;
+  overflow: hidden;
+}
+.dc .ins img {
+  position: absolute;
+  max-width: none;
+  object-fit: cover;
+  filter: grayscale(1) contrast(1.04) brightness(var(--lz, 1.06));
+}
+.dc.ci .m {
+  display: none;
+}
+/* se no i due ritratti spalla a spalla nella stessa luce di perla, uniti in basso dalla vernice bianca della carta: si deve vedere che è grafica, non una foto di un incontro */
 .dc .m {
   inset: 0;
 }
 .dc .m > * {
   position: absolute;
 }
-.dc .mb {
-  -webkit-mask: url(oro/d/fus-meta.webp?2) 0 0/100% 100%;
-  mask: url(oro/d/fus-meta.webp?2) 0 0/100% 100%;
-}
 .dc .m .t > * {
-  transform: translateX(var(--fx)) scale(0.88);
+  transform: translateX(var(--fx)) scale(0.9);
   transform-origin: 50% var(--fy);
 }
 .dc .ma {
-  --fx: -21cqw;
+  --fx: -19cqw;
 }
 .dc .mb {
-  --fx: 22cqw;
+  --fx: 19cqw;
 }
 .dc .m .r2 > div {
-  width: 56cqw;
+  width: 58cqw;
 }
 .dc .fz .r2 img {
   transform: scale(2);
   transform-origin: var(--fz);
 }
+/* chi ha solo la foto intera: il bordo verso l'altro sfuma nella perla */
+.dc .m.ff:not(.co *) {
+  -webkit-mask: linear-gradient(var(--vs), #000 42%, transparent 62%);
+  mask: linear-gradient(var(--vs), #000 42%, transparent 62%);
+}
 .dc .ma.ff {
-  -webkit-mask: url(oro/d/fus-metas.webp?2) 0 0/100% 100%;
-  mask: url(oro/d/fus-metas.webp?2) 0 0/100% 100%;
+  --vs: 90deg;
+}
+.dc .mb.ff {
+  --vs: 270deg;
 }
 .dc .mb .r2 > div {
-  left: 41cqw;
+  left: 39cqw;
 }
 .dc.k-fus .na,
 .dc.k-fus .nb {
