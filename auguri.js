@@ -65,10 +65,14 @@
     t.classList.add("si");
   };
 
+  /* la scritta è vernice che cola (Luca: "facciamo colare qualcosa"). L'immagine è fissa, si muovono solo le gocce che si staccano dalle punte: [x, y] in percentuale */
+  const parola = (f, l, h, P) =>
+    `<span class="ng-${f === "buon" ? "b" : "n"}" style="--l:${l};--a:${l}/${h}"><img src="anno/${f}.webp?v=1" alt="" width="${l}" height="${h}">${P.map(([x, y], i) => `<i${(f === "buon" ? x > 30 : x < 80) ? ' class="m"' : ""} style="left:${x}%;top:${y}%;--t:${-(i * 1.7 + (f === "buon" ? 0 : 0.9))}s"></i>`).join("")}</span>`;
+
   window.auguri = {
     ora: via => Date.now() < FINE && !CHI.some(a => via(a.n)),
     html: () =>
-      `<div class="ngy" role="img" aria-label="Buon 2027 a tutti quanti da DRP"><div class="ngb" aria-hidden="true">${["verde", "oro", "bianco", "oro", "verde"].map((c, i) => `<i class="b${i}"><img src="anno/${c}.webp?v=1" alt="" decoding="async"></i>`).join("")}</div><canvas class="ngs" aria-hidden="true"></canvas><div class="ngt" aria-hidden="true"><b>Buon <em>2027</em></b><span>A tutti quanti, da DRP</span></div></div>`,
+      `<div class="ngy" role="img" aria-label="Buon 2027 a tutti quanti da DRP"><div class="ngb" aria-hidden="true">${["verde", "oro", "bianco", "oro", "verde"].map((c, i) => `<i class="b${i}"><img src="anno/${c}.webp?v=1" alt="" decoding="async"></i>`).join("")}</div><canvas class="ngs" aria-hidden="true"></canvas><div class="ngt" aria-hidden="true"><b>${parola("buon", 1419, 604, [[7.7, 92.7], [39.7, 83.1], [78.1, 81.8]])}${parola("2027", 1163, 627, [[19.0, 80.7], [56.7, 78.5], [83.5, 92.8]])}</b><span>A tutti quanti, da DRP</span></div></div>`,
     monta: q => {
       const n = q.querySelector(".ngy");
       if (!n) return;
