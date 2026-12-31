@@ -5699,7 +5699,7 @@
       });
     return [...o].sort((a, b) => piu(a[1], b[1]));
   };
-  /* Carte donate da Luca (29 dic 2026): stanno in Firestore "doni", nell'album si vedono come le altre con scritto "dono di Luca". In Gold Top contano come quelle vinte (Luca, 30 dic 2026). */
+  /* Carte donate da Luca (29 dic 2026): stanno in Firestore "doni", si vedono uguali alle altre: che sono un regalo dello staff non si scrive da nessuna parte (Luca, 31 dic 2026: "non devi specificarlo che sono state donate da me"). In Gold Top contano come quelle vinte (Luca, 30 dic 2026). */
   let DONI = [];
   const daDono = x => {
     const [i, k] = idK(x.i),
@@ -5884,7 +5884,7 @@
     /* la Fusione vale quanto i suoi due artisti insieme: la media, arrotondata in su */
     gocceF = (a, b) => gocceN(Math.ceil(((GOCC[a] || 1) + (GOCC[b] || 1)) / 2));
   const oroH = (c, i = 0) =>
-    cartaH(kC(c), c.a, { i, g: 1, v: c.d ? "DONO DI LUCA" : c.x ? c.x + " CI CREDONO" : "", p: esc(c.t) });
+    cartaH(kC(c), c.a, { i, g: 1, v: c.x ? c.x + " CI CREDONO" : "", p: esc(c.t) });
   const sigH = (c, t) => cartaH(kC(c), c.a, { sg: 1, p: t });
   const chiH = a => cartaH(kDi(a), a, { co: 1 });
   const btnH = (c, i) =>
@@ -7620,7 +7620,8 @@
       [".avb, .me > .av", "verde", 1],
       ["#kra > .krd.tik", "verde", 1],
       [".krg .krd.tik, .rl, #dral .c > .th, #favs .c > .th", "cromo"],
-      [".dni, #drl .c > .th, #pdrl .c > .th, .album .fi", "verde"],
+      [".dni, #drl .c > .th, #pdrl .c > .th", "verde"],
+      [".album .fi", "verde", 1],
       ["#drc .c > .th", "giallo"]
     ],
     lqMetti = () => {
