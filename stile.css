@@ -6286,9 +6286,9 @@ nav.tab a[href="#diary"] {
   --lu: 255, 196, 96;
   --n1: #fff4cf;
   --n2: #d99b35;
-  --sg: url(oro/d/sagoma.webp);
-  --bu: url(oro/d/busto.webp);
-  --bo: url(oro/d/bordo.webp);
+  --sg: url(oro/d/sagoma.webp?2);
+  --bu: url(oro/d/busto.webp?2);
+  --bo: url(oro/d/bordo.webp?2);
   position: relative;
   display: block;
   width: 100%;
@@ -6346,6 +6346,16 @@ nav.tab a[href="#diary"] {
 .k-fus .m .r2 img {
   filter: grayscale(1) contrast(1.02);
 }
+/* la patina da stampa sulla carta aperta (fotoG in app.js) */
+.dc :is(.r, .r2) img.pt {
+  mix-blend-mode: lighten;
+  opacity: 0.42;
+  filter: blur(0.75cqw) contrast(1.03) saturate(0.95);
+  animation: none;
+}
+.k-fus .m :is(.r, .r2) img.pt {
+  filter: grayscale(1) blur(0.75cqw);
+}
 .dc.k-fus .t::before {
   background: radial-gradient(48% 52% at 52% 60%, rgba(60, 68, 84, 0.5), rgba(60, 68, 84, 0.2) 55%, transparent);
   transform: none;
@@ -6374,8 +6384,8 @@ nav.tab a[href="#diary"] {
   position: absolute;
 }
 .dc .mb {
-  -webkit-mask: url(oro/d/fus-meta.webp) 0 0/100% 100%;
-  mask: url(oro/d/fus-meta.webp) 0 0/100% 100%;
+  -webkit-mask: url(oro/d/fus-meta.webp?2) 0 0/100% 100%;
+  mask: url(oro/d/fus-meta.webp?2) 0 0/100% 100%;
 }
 .dc .m .t > * {
   transform: translateX(var(--fx)) scale(0.88);
@@ -6395,8 +6405,8 @@ nav.tab a[href="#diary"] {
   transform-origin: var(--fz);
 }
 .dc .ma.ff {
-  -webkit-mask: url(oro/d/fus-metas.webp) 0 0/100% 100%;
-  mask: url(oro/d/fus-metas.webp) 0 0/100% 100%;
+  -webkit-mask: url(oro/d/fus-metas.webp?2) 0 0/100% 100%;
+  mask: url(oro/d/fus-metas.webp?2) 0 0/100% 100%;
 }
 .dc .mb .r2 > div {
   left: 41cqw;
@@ -6676,8 +6686,8 @@ nav.tab a[href="#diary"] {
   position: absolute;
   inset: -12.5%;
   background: conic-gradient(from 20deg, #a184ff, #5cc6ff, #bfeaff, #ffe3a0, #ffb36b, #ff93c6, #a184ff);
-  -webkit-mask: url(oro/d/alone.webp) 0 0/100% 100%;
-  mask: url(oro/d/alone.webp) 0 0/100% 100%;
+  -webkit-mask: url(oro/d/alone.webp?2) 0 0/100% 100%;
+  mask: url(oro/d/alone.webp?2) 0 0/100% 100%;
   animation: oal 5s ease-in-out infinite alternate;
 }
 @keyframes oal {
@@ -10433,6 +10443,8 @@ body:not(.fusi) :is(#orfw, #gdfw, #gdtab [data-t="fu"]) {
   width: 100%;
   height: 100%;
   display: block;
+  /* gli stessi toni della scena in 3D */
+  filter: contrast(0.97) saturate(0.93) sepia(0.05);
   -webkit-mask: var(--m) 0 0/100% 100%;
   mask: var(--m) 0 0/100% 100%;
 }
