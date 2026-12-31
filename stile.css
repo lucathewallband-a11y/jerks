@@ -7083,6 +7083,7 @@ nav.tab a[href="#diary"] {
   fill: currentColor;
 }
 .gdb.on {
+  gap: 5px;
   background: linear-gradient(177deg, #fff0b5, #f0bb44 55%, #d4952a);
   border-color: #f3c04a;
   color: #221500;
@@ -7092,6 +7093,28 @@ nav.tab a[href="#diary"] {
   font-weight: 700;
   opacity: 0.72;
   font-variant-numeric: tabular-nums;
+}
+/* quale carta puoi vincere: lo decide il DROP da cui l'hai droppato */
+.gdb {
+  white-space: nowrap;
+}
+.gdb em {
+  padding: 2px 8px 1px;
+  border-radius: 99px;
+  background: #f3c04a;
+  color: #17120a;
+  font-size: 11px;
+  font-style: normal;
+  font-weight: 850;
+}
+.gdb em.k-lava {
+  background: #35b6f7;
+}
+.gdb em.k-punk {
+  background: #ff6cad;
+}
+.gdb em.k-trap {
+  background: linear-gradient(120deg, #fff, #aeb4c0 60%, #dfe3ea);
 }
 .gdb:disabled {
   opacity: 0.38;

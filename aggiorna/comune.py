@@ -140,7 +140,8 @@ def catalogo():
 
 def album():
     """Il posto fisso di ogni artista nell'album delle carte (album.json). I nomi nuovi si aggiungono in fondo e nessuno si sposta mai:
-    così la carta che manca a pagina 3 domani è ancora a pagina 3. Mai riordinarlo né togliere nomi."""
+    così la carta che manca a pagina 3 domani è ancora a pagina 3. Mai riordinarlo né togliere nomi.
+    "Geolier|lava" = il posto di una versione in più (un artista ha una carta per ogni DROP dove esce): le ha messe in fondo la v590."""
     L = leggi("album.json")
     c_e = {attacca(n) for n in L}
     for x in leggi("contenuti.json") + leggi("curiosity.json"):
