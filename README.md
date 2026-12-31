@@ -128,7 +128,7 @@ I pesi sono tutti in cima a [`gusti.js`](gusti.js), in `PESI`. L'ispirazione è 
 | `mipiace.json` | Mi piace e visualizzazioni: danno l'ordine alle file |
 | `catalogo.json` | I due file sopra messi per colonne: è quello che scarica l'app e pesa quasi la metà. Lo rifà `versione.py`, mai a mano |
 | `contest.json` | Contest e giveaway (pagina `#contest`). `[]` = nessuno attivo. Senza `inizio` il contest è "In arrivo" e nessuno può partecipare: per dare il via si scrive la data (`"inizio": "AAAA-MM-GG"`) e basta, poi dura 20 giorni e si chiude da solo. Campi scritti in `app.js`, sopra a `ctNotte`. Il testo intero delle regole sta in `regolamento.html` |
-| `curiosity.json` | DROP CURIOSITY e pagina `#curiosity-tutte`: clip sugli artisti, non sui brani, fino a 4 anni fa. Restano fuori da DROP normale, classifiche, gusti e ricerca. Le nuove le aggiunge `aggiorna/curiosity.py`; si può correggere a mano |
+| `curiosity.json` | DROP CURIOSITY, la parte Curiosity in Home e le pagine `#curiosity-tutte` e `#cu-...` (Shorts, Long, live su Twitch, argomento, artista, genere): clip sugli artisti, non sui brani, fino a 4 anni fa. Restano fuori da DROP normale, classifiche, gusti e ricerca. Le nuove le aggiunge `aggiorna/curiosity.py`; si può correggere a mano |
 | `concerti.json`, `v/` | Generati dai workflow, non modificarli a mano |
 | `privacy.html`, `regolamento.html`, `404.html` | Privacy, regolamento dei contest, pagina per i link sbagliati |
 | `oro/`, `merch/`, `goccia/`, `contest/`, `sfondi/`, `font/` | Immagini e caratteri. In `oro/` le foto delle carte, elencate in `oro.json` |
@@ -138,6 +138,7 @@ I pesi sono tutti in cima a [`gusti.js`](gusti.js), in `PESI`. L'ispirazione è 
 | Script | Cosa |
 | --- | --- |
 | `aggiorna.py` | Il giro della musica. Prova senza scrivere: `python3 -B aggiorna/aggiorna.py --prova` |
+| `argomenti.py` | Argomento e genere di ogni clip di Curiosity, dalle parole del titolo. Una riga corretta a mano si blocca con `"fisso": 1` |
 | `curiosity.py` | Clip nuove per Curiosity dai canali di podcast, radio e streamer, e via quelle sparite o con più di 4 anni. Prova: `--prova` |
 | `youtube.py`, `titoli.py`, `comune.py` | Feed di YouTube, lettura dei titoli, pezzi condivisi |
 | `ufficiale.py` | YouTube Data API con un permesso temporaneo di Google, senza chiavi. Il permesso vale solo per `aggiorna.yml` su `main`: **non rinominare il file**. Fa anche da riserva quando YouTube non dà i feed ai computer di GitHub. Se manca si usano solo i feed |
