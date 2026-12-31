@@ -45,8 +45,9 @@ body.giocando {
   gap: 10px;
   padding: calc(env(safe-area-inset-top) + 8px) 12px 8px;
 }
+#gio[data-s="titolo"] .gx-top { position: absolute; }
 #gio[data-s="lotta"] .gx-top {
-  background: linear-gradient(rgba(8, 10, 12, 0.86), rgba(8, 10, 12, 0.55) 78%, transparent);
+  background: linear-gradient(rgba(8, 10, 12, 0.8), rgba(8, 10, 12, 0.35) 78%, transparent);
 }
 .gx-top .hbtn {
   flex: none;
@@ -119,23 +120,37 @@ body.giocando {
   overflow: hidden;
   touch-action: none;
 }
-/* il palco sta dietro anche alla testata */
-#gio[data-s="lotta"]::before,
-#gio:not([data-s="lotta"], [data-s="mappa"])::before {
+/* il palco (gioco/palco|loggia|vetta, palco.py) sta dietro a tutto, carte comprese: l'acqua nera arriva fino in fondo */
+#gio::before {
   content: "";
   position: absolute;
-  inset: 0 0 auto;
-  height: 66%;
-  background: url(gioco/palco.webp?v=1) 50% 100% / max(100%, 58vh) 128% no-repeat;
-  -webkit-mask-image: linear-gradient(#000 86%, transparent);
-  mask-image: linear-gradient(#000 86%, transparent);
+  inset: 0;
+  background:
+    linear-gradient(transparent 50%, rgba(6, 7, 9, 0.74) 70%),
+    radial-gradient(90% 34% at 50% 42%, rgba(8, 10, 14, 0.5), rgba(8, 10, 14, 0.12)),
+    var(--sf, url(gioco/scena-palco.webp?v=1)) 50% 100% / auto 110% no-repeat;
 }
-#gio:not([data-s="lotta"], [data-s="mappa"])::before {
-  opacity: 0.55;
-}
+#gio:has(.loggia)::before { --sf: url(gioco/scena-loggia.webp?v=1); }
 #gio:has(.vetta)::before,
-#gio:has(.gx-per)::before {
-  background-image: url(gioco/vetta.webp?v=1);
+#gio:has(.gx-per)::before { --sf: url(gioco/scena-vetta.webp?v=1); }
+@media (min-aspect-ratio: 1/1) {
+  #gio::before { --sf: url(gioco/scena-palco-l.webp?v=1); background-position: 0 0, 0 0, 50% 30%; background-size: auto, auto, cover; }
+  #gio:has(.loggia)::before { --sf: url(gioco/scena-loggia-l.webp?v=1); }
+  #gio:has(.vetta)::before,
+  #gio:has(.gx-per)::before { --sf: url(gioco/scena-vetta-l.webp?v=1); }
+}
+#gio:not([data-s="lotta"])::before { opacity: 0.42; }
+#gio[data-s="mappa"]::before,
+#gio[data-s="titolo"]::before { display: none; }
+/* il colpo accende il palco del colore della carta */
+.gx-la {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  background: radial-gradient(72% 44% at 62% 44%, var(--l, #fff), transparent);
+  mix-blend-mode: screen;
+  opacity: 0;
+  pointer-events: none;
 }
 
 /* ---------- la carta ---------- */
@@ -177,7 +192,7 @@ body.giocando {
   margin: -13cqw 3.2cqw 0;
   padding: 12cqw 2cqw 3cqw;
   border-radius: 0 0 9cqw 9cqw;
-  background: linear-gradient(#0b0c0e, #1c1f24);
+  background: linear-gradient(#0b0c0e 30%, #23272e 70%, #121418);
   box-shadow: inset 0 0 0 1.3cqw var(--t), 0 5cqw 9cqw -4cqw #000;
 }
 .gx-ef span {
@@ -198,8 +213,8 @@ body.giocando {
   margin-bottom: 7cqw;
 }
 .gx-ef svg {
-  width: 0.86em;
-  height: 0.86em;
+  width: 1.02em;
+  height: 1.02em;
 }
 .gx-ef u {
   position: absolute;
@@ -259,7 +274,7 @@ body.giocando {
   color: #03160c;
 }
 .gx-co.meno svg {
-  fill: #fff;
+  filter: saturate(0) brightness(1.5);
 }
 .gx-pi {
   position: absolute;
@@ -313,7 +328,7 @@ body.giocando {
 .gx-ga {
   position: relative;
   flex: none;
-  width: min(33%, 210px);
+  width: min(37%, 250px);
   text-align: center;
 }
 .gx-fi {
@@ -347,18 +362,33 @@ body.giocando {
 @keyframes gxre {
   50% { transform: scale(1.018, 0.982); }
 }
-/* esce da una pozza del suo colore */
+/* stanno nell'acqua nera: si specchiano, e attorno si allargano gli anelli */
+.gx-fi img,
+.gx-cr img {
+  -webkit-box-reflect: below -7px linear-gradient(transparent 48%, rgba(0, 0, 0, 0.42));
+}
 .gx-ga::before,
-.gx-nm::before {
+.gx-ga::after,
+.gx-nm::before,
+.gx-nm::after {
   content: "";
   position: absolute;
-  left: 2%;
-  right: 2%;
+  left: 4%;
+  right: 4%;
   bottom: 40px;
-  height: 22px;
+  height: 24px;
   border-radius: 50%;
-  background: radial-gradient(60% 40% at 38% 26%, rgba(255, 255, 255, 0.75), transparent 60%), var(--c, #18c76c);
-  box-shadow: inset 0 -5px 8px rgba(0, 0, 0, 0.45), 0 8px 18px rgba(0, 0, 0, 0.6);
+  border: 2px solid var(--c, #18c76c);
+  box-shadow: inset 0 0 10px -2px var(--c), 0 0 12px -3px var(--c);
+  opacity: 0;
+  animation: gxan 3.6s ease-out infinite;
+}
+.gx-ga::after,
+.gx-nm::after { animation-delay: 1.8s; }
+@keyframes gxan {
+  0% { transform: scale(0.72); opacity: 0; }
+  18% { opacity: 0.8; }
+  100% { transform: scale(1.3, 1.5); opacity: 0; }
 }
 .ch-droppino { --c: #18c76c; }
 .ch-droppina { --c: #f4b41c; }
@@ -383,13 +413,11 @@ body.giocando {
   cursor: pointer;
 }
 .q2 .gx-nm { width: 47%; }
-.q3 .gx-nm { width: 32%; }
+.q3 .gx-nm { width: 34%; }
+.gx-ar:has(.q3) .gx-ga { width: min(29%, 220px); }
+.gx-ar:has(.q3) .gx-ne { gap: 0; }
 .q2 .m-ronzio, .q3 .m-ronzio { margin-bottom: 0; }
 .m-silenzio { width: 88%; max-width: 430px; }
-.gx-nm::before {
-  opacity: 0.85;
-  height: 18px;
-}
 .gx-cr {
   position: relative;
   display: flex;
@@ -403,13 +431,13 @@ body.giocando {
   position: absolute;
   inset: -16% -18% -4%;
   background: radial-gradient(50% 50% at 50% 52%, color-mix(in srgb, var(--c) 78%, #fff), color-mix(in srgb, var(--c) 40%, transparent) 48%, transparent);
-  opacity: 0.5;
+  opacity: 0.34;
 }
 .gx-cr img {
   position: relative;
   display: block;
   max-width: 100%;
-  max-height: min(34vh, 330px);
+  max-height: min(37vh, 380px);
   transform-origin: 50% 100%;
   animation: gxvi 2.7s ease-in-out infinite;
 }
@@ -438,7 +466,7 @@ body.giocando {
 }
 .gx-bv {
   position: relative;
-  height: 17px;
+  height: 18px;
   margin: 0 4px;
   border-radius: 9px;
   background: #1c1f25;
@@ -451,15 +479,24 @@ body.giocando {
   border-radius: 9px;
   transition: width 0.28s;
 }
+/* il lucido sopra alla barra */
+.gx-bv::after {
+  content: "";
+  position: absolute;
+  inset: 2px 5px 55%;
+  border-radius: 9px;
+  background: linear-gradient(rgba(255, 255, 255, 0.55), rgba(255, 255, 255, 0.08));
+}
 .gx-bv u { background: #ffe3a0; }
 .gx-bv i { background: linear-gradient(#ff8b8b, #ee2b45 45%, #b90f2c); }
 .gx-ga .gx-bv i { background: linear-gradient(#7af5b2, #1fd077 45%, #0f9a52); }
 .gx-bv b {
   position: absolute;
   inset: 0;
-  font-size: 12px;
+  z-index: 1;
+  font-size: 13px;
   font-weight: 850;
-  line-height: 17px;
+  line-height: 18px;
   font-variant-numeric: tabular-nums;
   text-shadow: 0 1px 2px #000, 0 0 3px #000;
 }
@@ -473,11 +510,8 @@ body.giocando {
 }
 .gx-bv s svg {
   display: block;
-  width: 31px;
-  height: 31px;
-  fill: #2f8fe0;
-  stroke: #dff1ff;
-  stroke-width: 1.500;
+  width: 34px;
+  height: 34px;
 }
 .gx-bv em {
   position: absolute;
@@ -505,7 +539,7 @@ body.giocando {
   text-shadow: 0 1px 3px #000;
 }
 .gx-st u { text-decoration: none; font-size: 10px; }
-.gx-st svg { width: 15px; height: 15px; }
+.gx-st svg { width: 19px; height: 19px; }
 /* cosa sta per fare */
 .gx-in {
   display: flex;
@@ -523,10 +557,10 @@ body.giocando {
   gap: 3px;
   filter: drop-shadow(0 2px 3px #000);
 }
-.gx-in svg { width: 24px; height: 24px; stroke: #0a0b0d; stroke-width: 0.8; }
-.gx-in b { font-size: 21px; font-weight: 900; font-variant-numeric: tabular-nums; }
-.gx-in .gr b { font-size: 26px; color: #ff9a8f; }
-.gx-in .gr svg { width: 30px; height: 30px; }
+.gx-in svg { width: 31px; height: 31px; }
+.gx-in b { font-size: 25px; text-shadow: 0 2px 0 #000; font-weight: 900; font-variant-numeric: tabular-nums; }
+.gx-in .gr b { font-size: 33px; color: #ff9a8f; }
+.gx-in .gr svg { width: 40px; height: 40px; }
 .q3 .gx-in b { font-size: 18px; }
 .q3 .gx-in svg { width: 20px; height: 20px; }
 .gx-ar.mira .gx-cr { filter: drop-shadow(0 0 9px rgba(255, 255, 255, 0.75)); }
@@ -534,12 +568,11 @@ body.giocando {
 .gx-nm.giu { pointer-events: none; }
 .gx-nm.giu .gx-cr { opacity: 0; transform: scale(1.35, 0.05); transition: 0.34s cubic-bezier(0.5, 0, 0.9, 0.4); }
 .gx-nm.giu .gx-pz { opacity: 0; transition: opacity 0.3s; }
-.gx-nm.giu::before { scale: 1.25 1.1; transition: scale 0.5s 0.2s; }
 .gx-nu {
   position: absolute;
   z-index: 50;
   translate: -50% -50%;
-  font-size: 34px;
+  font-size: 40px;
   font-weight: 900;
   letter-spacing: -0.03em;
   white-space: nowrap;
@@ -547,6 +580,7 @@ body.giocando {
   text-shadow: 0 2px 0 #000, 0 0 8px rgba(0, 0, 0, 0.8);
   animation: gxnu 0.9s cubic-bezier(0.2, 0.9, 0.3, 1) both;
 }
+.gx-nu.gro { font-size: 58px; }
 .gx-nu.ma { color: #ff6a6a; }
 .gx-nu.pa { font-size: 20px; color: #a9dcff; }
 .gx-nu.co { color: #62cbff; }
@@ -599,6 +633,17 @@ body.giocando {
 .gx-ba { position: relative; width: 58px; height: 58px; }
 .gx-ba svg { width: 100%; height: 100%; overflow: visible; filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.6)); }
 .gx-ba .fo { fill: #15191d; }
+.gx-ba::after {
+  content: "";
+  position: absolute;
+  left: 33%;
+  top: 42%;
+  width: 11%;
+  height: 30%;
+  border-radius: 50%;
+  rotate: 14deg;
+  background: rgba(255, 255, 255, 0.75);
+}
 .gx-ba .li { fill: #14d277; transform: translateY(calc(23px - var(--l, 1) * 20px)); transition: transform 0.4s cubic-bezier(0.3, 1.4, 0.5, 1); }
 .gx-ba .bo { fill: none; stroke: #e9fff4; stroke-width: 1.300; }
 .gx-ba b { position: absolute; inset: 0; font-size: 25px; font-weight: 900; line-height: 70px; text-align: center; text-shadow: 0 1px 3px rgba(0, 0, 0, 0.7); }
@@ -630,8 +675,17 @@ body.giocando {
 }
 .gx-mn .gx-ef {
   justify-content: flex-start;
-  gap: 4cqw;
-  padding-left: 8cqw;
+  gap: 2cqw;
+  padding-left: 4.5cqw;
+}
+.gx-mn .gx-ef span:nth-last-child(n + 2),
+.gx-mn .gx-ef span:nth-last-child(n + 2) ~ span {
+  gap: 0.4cqw;
+  font-size: 13.8cqw;
+}
+.gx-mn .gx-ef span:nth-last-child(n + 3),
+.gx-mn .gx-ef span:nth-last-child(n + 3) ~ span {
+  font-size: 12cqw;
 }
 .gx-mn .gx-c.no { filter: brightness(0.5) saturate(0.7); }
 .gx-mn .gx-c.sel {
@@ -645,12 +699,41 @@ body.giocando {
 .gx-mn .gx-c.su { opacity: 0.9; }
 
 /* ---------- mappa ---------- */
-#gio[data-s="mappa"] { background: linear-gradient(#131920, #0b0d10); }
+#gio[data-s="mappa"] { background: #0a0c0f; }
 .gx-ma { position: relative; width: min(100%, 560px); margin: 0 auto; }
-.gx-ma > svg { position: absolute; inset: 0; width: 100%; height: 100%; }
-.gx-ma > svg path { fill: none; stroke: #2c333c; stroke-width: 6; stroke-linecap: round; vector-effect: non-scaling-stroke; }
-.gx-ma > svg .ora { stroke: #6b7683; }
-.gx-ma > svg .fa { stroke: var(--c); stroke-width: 9; }
+/* si sale: il palco in basso, la loggia, la vetta del Silenzio in cima */
+.gx-to {
+  position: absolute;
+  inset: 0 50%;
+  width: min(100vw, 760px);
+  translate: -50% 0;
+  background: linear-gradient(rgba(9, 11, 14, 0.35), rgba(9, 11, 14, 0.62) 30%), url(gioco/scena-vetta.webp?v=1) 50% 0 / 100% auto no-repeat;
+}
+.gx-to::before,
+.gx-to::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 56%;
+  background: linear-gradient(rgba(9, 11, 14, 0.7), rgba(9, 11, 14, 0.7)), url(gioco/scena-loggia.webp?v=1) 50% 0 / 100% auto;
+  -webkit-mask-image: linear-gradient(transparent, #000 22%);
+  mask-image: linear-gradient(transparent, #000 22%);
+}
+.gx-to::before { top: 31%; height: 45%; }
+.gx-to::after { bottom: 0; height: 39%; background-image: linear-gradient(rgba(9, 11, 14, 0.66), rgba(9, 11, 14, 0.7)), url(gioco/scena-palco.webp?v=1); }
+.gx-ma > svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+/* tubi di vernice: bordo scuro, corpo, luce */
+.gx-ma > svg path { fill: none; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+.gx-ma .so path { stroke: #050607; stroke-width: 13; }
+.gx-ma .tu path { stroke: #2b313a; stroke-width: 8; }
+.gx-ma .lu { transform: translate(-0.4px, -1.5px); }
+.gx-ma .lu path { stroke: rgba(255, 255, 255, 0.2); stroke-width: 1.6; }
+.gx-ma .tu .ora { stroke: #97a2b0; }
+.gx-ma .lu .ora { stroke: rgba(255, 255, 255, 0.8); }
+.gx-ma .so .fa { stroke-width: 16; }
+.gx-ma .tu .fa { stroke: var(--c); stroke-width: 11; }
+.gx-ma .lu .fa { stroke: rgba(255, 255, 255, 0.75); stroke-width: 2.4; }
 .gx-n,
 .gx-nb {
   position: absolute;
@@ -663,20 +746,30 @@ body.giocando {
   background: none;
   color: #fff;
 }
-.gx-n svg { width: 40px; height: 40px; fill: #67717e; stroke: #0c0f12; stroke-width: 1.300; paint-order: stroke; filter: drop-shadow(0 4px 5px rgba(0, 0, 0, 0.55)); }
-.gx-n svg .oc { fill: #0c0f12; stroke: none; }
-.gx-n b { display: inline-block; width: 40px; height: 40px; border-radius: 50%; background: #67717e; color: #0c0f12; font-size: 27px; font-weight: 900; line-height: 40px; }
-.gx-n.ok svg, .gx-n.ok b { animation: gxno 1.3s ease-in-out infinite; }
-.gx-n.ok svg { fill: #fff; }
-.gx-n.ok b { background: #fff; }
-.gx-n.n-e svg { fill: #a3405a; }
-.gx-n.n-e.ok svg { fill: #ff3f6d; }
-.gx-n.n-r.ok svg { fill: #38b8ff; }
-.gx-n.n-g.ok svg { fill: #ffd023; }
-.gx-n.n-q.ok b { background: #c79bff; }
-.gx-n.fa svg { fill: var(--c); }
-.gx-n.fa b { background: var(--c); }
-@keyframes gxno { 50% { transform: scale(1.2); filter: drop-shadow(0 0 9px rgba(255, 255, 255, 0.65)); } }
+.gx-n svg { width: 52px; height: 52px; opacity: 0.94; filter: brightness(0.8) drop-shadow(0 5px 5px rgba(0, 0, 0, 0.6)); overflow: visible; }
+/* il nemico è nero: un alone chiaro lo stacca dal fondo */
+.gx-n.n-b::before {
+  content: "";
+  position: absolute;
+  inset: 3px 5px;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(190, 205, 225, 0.42), transparent);
+}
+.gx-n svg { position: relative; }
+.gx-n.ok svg { opacity: 1; filter: drop-shadow(0 0 1.5px #fff) drop-shadow(0 0 9px rgba(255, 255, 255, 0.75)); animation: gxno 1.3s ease-in-out infinite; }
+.gx-n.ok::after {
+  content: "";
+  position: absolute;
+  left: 6%;
+  right: 6%;
+  bottom: -5px;
+  height: 14px;
+  border-radius: 50%;
+  border: 2px solid #fff;
+  animation: gxan 1.6s ease-out infinite;
+}
+.gx-n.fa svg { opacity: 1; filter: saturate(0.75) brightness(0.85); }
+@keyframes gxno { 50% { transform: translateY(-5px) scale(1.14); } }
 .gx-nb { left: 50%; width: 168px; height: 150px; }
 .gx-nb img { width: 122px; filter: brightness(0.75); }
 .gx-nb.ok img { filter: drop-shadow(0 0 14px rgba(255, 255, 255, 0.6)); animation: gxno 1.6s infinite; }
@@ -695,12 +788,8 @@ body.giocando {
   color: #c4c9d1;
 }
 .gx-le span { display: inline-flex; align-items: center; gap: 4px; }
-.gx-le svg { width: 17px; height: 17px; fill: #fff; }
-.gx-le .oc { fill: #0b0d10; }
-.gx-le .n-e svg { fill: #ff3f6d; }
-.gx-le .n-r svg { fill: #38b8ff; }
-.gx-le .n-g svg { fill: #ffd023; }
-.gx-le b { width: 17px; border-radius: 50%; background: #c79bff; color: #0b0d10; font-weight: 900; line-height: 17px; text-align: center; }
+.gx-le svg { width: 23px; height: 23px; }
+.gx-le .n-b svg { filter: drop-shadow(0 0 1px #dfe6f0); }
 
 /* ---------- titolo, premi, incontri ---------- */
 .gx-ti,
@@ -740,11 +829,35 @@ body.giocando {
   background-clip: text;
   -webkit-text-fill-color: transparent;
 }
+#gio .gx-sg {
+  width: 100vw;
+  max-width: 620px;
+  aspect-ratio: 1080/985;
+  margin: -12px 0 -8px;
+  overflow: hidden;
+  background: none;
+  -webkit-text-fill-color: currentColor;
+  font-size: 0;
+  -webkit-mask-image: linear-gradient(#000 78%, transparent 98%);
+  mask-image: linear-gradient(#000 78%, transparent 98%);
+}
+.gx-sg img { position: absolute; left: 0; top: 0; width: 100%; }
+.gx-sg .gx-sc2 { animation: gxin 5s ease-in-out infinite; }
 #gio h1 small { display: block; font-size: 0.46em; letter-spacing: -0.03em; line-height: 1.05; }
 .gx-ti > p,
 .gx-de { margin: 0; max-width: 420px; font-size: 15.500px; line-height: 1.4; color: #d3d7de; }
 .gx-att { padding-top: 40vh; margin: 0 auto; text-align: center; }
 .gx-chi { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; width: 100%; }
+.gx-chi button::before {
+  content: "";
+  position: absolute;
+  inset: auto 6% 24%;
+  height: 46%;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--c) 60%, transparent), transparent);
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+.gx-chi [aria-pressed="true"]::before { opacity: 0.8; }
 .gx-chi button {
   position: relative;
   padding: 8px 4px 10px;
@@ -758,7 +871,7 @@ body.giocando {
 .gx-chi [aria-pressed="true"] { opacity: 1; box-shadow: inset 0 0 0 3px var(--c), 0 0 26px -8px var(--c); }
 .gx-chi b { display: block; font-size: 16px; font-weight: 850; }
 .gx-chi i { display: inline-flex; align-items: center; gap: 3px; font-size: 13px; font-style: normal; font-weight: 700; color: #c9ced6; }
-.gx-chi i svg { width: 13px; height: 13px; }
+.gx-chi i svg { width: 17px; height: 17px; }
 .gx-po,
 .gx-tre { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; width: 100%; padding: 8px 4px 0; }
 .gx-po { max-width: 380px; }
@@ -773,7 +886,20 @@ body.giocando {
 .gx-tre .sel { transform: translateY(-8px) scale(1.07); z-index: 2; }
 .gx-po .sel .gx-ef,
 .gx-tre .sel .gx-ef { box-shadow: inset 0 0 0 1.500cqw var(--t), 0 0 14cqw var(--t); }
-.gx-via { position: sticky; bottom: calc(env(safe-area-inset-bottom) + 14px); z-index: 6; min-width: 220px; box-shadow: 0 0 0 6px rgba(12, 14, 17, 0.75), 0 12px 30px #000; }
+.gx-via { position: sticky; bottom: calc(env(safe-area-inset-bottom) + 14px); z-index: 6; min-width: 240px; min-height: 56px; font-size: 20px; }
+/* sotto al tasto le carte sfumano, così non ci passano attraverso */
+.gx-ti:has(.gx-via)::after {
+  content: "";
+  position: sticky;
+  bottom: 0;
+  z-index: 5;
+  flex: none;
+  width: 100vw;
+  height: 120px;
+  margin: -134px 0 -26px;
+  background: linear-gradient(transparent, #0c0e11 55%);
+  pointer-events: none;
+}
 .gx-re { color: #aab0ba !important; font-size: 14px !important; }
 .gx-rip { display: flex; flex-direction: column; align-items: center; gap: 12px; }
 .gx-rip .gx-fi { width: 150px; }
@@ -800,7 +926,7 @@ body.giocando {
   text-align: left;
 }
 .gx-op button:active { transform: scale(0.98); }
-.gx-op svg { grid-row: 1/3; width: 27px; height: 27px; }
+.gx-op svg { grid-row: 1/3; width: 42px; height: 42px; }
 .gx-op b { grid-column: 2; font-size: 17px; font-weight: 850; }
 .gx-op span { grid-column: 2; font-size: 14px; color: #c4c9d1; }
 .gx-op button:not(:has(svg)) > * { grid-column: 1/3; }
@@ -817,6 +943,17 @@ body.giocando {
 .gx-gr { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 18px 14px; width: min(100%, 760px); }
 #gio :focus-visible { outline: 3px solid #fff; outline-offset: 3px; border-radius: 14px; }
 
+@media (min-width: 700px) {
+  /* largo: i fianchi della scena sfumano nel nero */
+  #gio .gx-sg { max-width: 480px; }
+  #gio .gx-sg,
+  .gx-to {
+    -webkit-mask-image: linear-gradient(#000 80%, transparent 98%), linear-gradient(90deg, transparent, #000 20%, #000 80%, transparent);
+    -webkit-mask-composite: source-in;
+    mask-image: linear-gradient(#000 80%, transparent 98%), linear-gradient(90deg, transparent, #000 20%, #000 80%, transparent);
+    mask-composite: intersect;
+  }
+}
 @media (min-width: 900px) {
   .gx-chi, .gx-po { max-width: 520px; }
   .gx-ne { gap: 4%; }
