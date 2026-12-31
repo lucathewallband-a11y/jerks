@@ -84,7 +84,7 @@
       { c: 1, e: [["s", T], ["p", 1]] },
       { c: 1, e: [["s", T], ["w", 1]] },
       { c: 1, e: [["d", T], ["v", 1]] },
-      { c: 0, e: [["s", T], ["p", 1]] }
+      { c: 0, e: [["s", T], ["p", 1]], u: 1 }
     ]
   };
   /* da 5 gocce in su: le mosse da campioni */
@@ -204,9 +204,9 @@
 
   /* ---------- chi gioca ---------- */
   const CHI = {
-    droppino: { n: "Droppino", vita: 78, k: ["gold", "trap"], d: "Entra già carico: ogni battaglia parte con 1 Hype, quindi ogni colpo fa 1 danno in più." },
-    droppina: { n: "Droppina", vita: 58, k: ["cur", "gold"], d: "Sa tutto di tutti: la prima Carta base di ogni turno costa un battito in meno." },
-    skizzo: { n: "Skizzo", vita: 70, k: ["lava", "punk"], d: "Sporca tutti: i nemici partono Stonati, cioè colpiscono più piano, e con Colata 2, che gli toglie vita a ogni turno." }
+    droppino: { n: "Droppino", vita: 80, k: ["gold", "trap"], d: "Entra già carico: ogni battaglia parte con 1 Hype, quindi ogni colpo fa 1 danno in più." },
+    droppina: { n: "Droppina", vita: 68, k: ["cur", "gold"], d: "Sa tutto di tutti: la prima Carta base di ogni turno costa un battito in meno." },
+    skizzo: { n: "Skizzo", vita: 73, k: ["lava", "punk"], d: "Sporca tutti: a ogni turno ogni nemico prende Colata 1, che gli toglie vita. All'inizio Colata 2, e sono pure Stonati: colpiscono più piano." }
   };
   const GADGET = {
     microfono: { n: "Microfono", d: "Ogni battaglia parte con 1 Hype in più: ogni colpo fa 1 danno in più.", i: "goccia/microfono.webp" },
@@ -292,7 +292,7 @@
     for (let g = 0; fuori.length < quante && g < 300; g++) {
       const leg = (tosta || min > 2) && caso(R) < 0.15, // le sette Leggendarie: dai tosti e quando prendi un big
         f = Math.max(min, rarita(R, P.f, tosta)),
-        mio = caso(R) < 0.62,
+        mio = caso(R) < 0.72,
         L = tutte.filter(id => {
           const k = id.split("|")[0];
           if (ho.has(id) || visti.has(id.split("|")[1])) return false;
@@ -327,7 +327,7 @@
   };
   const nuova = (chi, tutte, seme, porta) => {
     const R = { s: seme | 0 },
-      P = { v: 1, chi, s: 0, vita: CHI[chi].vita, max: CHI[chi].vita, mazzo: [], gad: [], qui: null, f: 0, fase: "mappa", ko: 0, gio: {} };
+      P = { v: 1, lv: CHI[chi].vita, chi, s: 0, vita: CHI[chi].vita, max: CHI[chi].vita, mazzo: [], gad: [], qui: null, f: 0, fase: "mappa", ko: 0, gio: {} };
     P.mappa = mappa(R);
     P.mazzo = partenza(R, chi, tutte);
     if (porta) P.mazzo.push([porta, 0]);
@@ -336,6 +336,11 @@
   };
   /* Un artista esce da DRP mentre hai una partita aperta: al posto della sua carta ne arriva una dello stesso materiale e della stessa forza, e la partita va avanti */
   const cambia = (P, tutte, fuori) => {
+    /* la vita di partenza è cambiata mentre la partita era aperta: la differenza arriva subito */
+    const era = P.lv || { droppina: 58, skizzo: 70, droppino: 78 }[P.chi],
+      piu = Math.max(0, CHI[P.chi].vita - era);
+    if (P.fase !== "fine") (P.max += piu), (P.vita += piu);
+    P.lv = CHI[P.chi].vita;
     const ho = new Set([...P.mazzo.map(c => c[0]), ...((P.pr && P.pr.carte) || [])]),
       nuove = {},
       al = id => {
@@ -422,6 +427,12 @@
     B.batt = Math.max(1, 3 + io.Pb - B.menoB + (B.turno === 1 && G.includes("calzini") ? 1 : 0));
     B.gratis = B.R.chi === "droppina" ? 1 : 0;
     L.push({ t: "turno", n: B.turno });
+    /* Skizzo: uno schizzo a testa a ogni turno (Luca, 31 dic 2026: "Skizzo è troppo scarso") */
+    if (B.R.chi === "skizzo" && B.turno > 1)
+      vivi(B).forEach(n => {
+        n.k++;
+        L.push({ t: "stato", a: n.i, k: "k", n: 1 });
+      });
     pesca(B, Math.max(2, 5 + io.Pp - B.menoQ + (B.turno === 1 && G.includes("cappello") ? 2 : 0)), L);
     B.menoB = B.menoQ = 0;
     B.forteP = B.forte;

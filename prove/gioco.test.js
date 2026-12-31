@@ -110,3 +110,17 @@ test("151 carte, una per artista, e il costo torna con quello che fanno", () => 
   }
   G.gocce(id => gocce[id.split("|")[1]] || 1);
 });
+test("vita nuova anche nelle partite aperte, una volta sola", () => {
+  const P = G.nuova("droppina", tutte, 3);
+  delete P.lv;
+  P.max = 58;
+  P.vita = 20;
+  for (let i = 0; i < 2; i++) G.cambia(P, tutte, () => false);
+  A.deepEqual([P.vita, P.max], [30, 68]);
+});
+test("Skizzo schizza a ogni turno", () => {
+  const P = G.nuova("skizzo", tutte, 3), [B] = G.lotta(P, ["pausa"]);
+  A.equal(B.ne[0].k, 2);
+  G.passa(B);
+  A.equal(B.ne[0].k, 2);
+});
