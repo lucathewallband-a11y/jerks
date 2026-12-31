@@ -917,6 +917,7 @@
     ],
     [/easter|segret[oi] (dell ?app|di drp|nascost)|uov[ao]/, () => vai("#segreti"), "Sette. Io non ho detto niente."],
     [/top ?(5|cinque) regist|regist[ai]|videomaker/, () => vai("#registi"), "Hai visto i loro video. Adesso sai chi sono."],
+    [/produttor[ei]|producer|beatmaker|chi fa i beat/, () => vai("#produttori"), "La voce la conosci. Adesso sai chi c'è dietro."],
     [/artisti piu droppati|piu droppat|in crescita|esploden/, () => vai("#droppati"), "Eccoli, i più amati."],
     [/(invi|scriv|mand)\w* .*articol|(mio|tuo) articolo/, () => vai("#magazine/invia"), "365 caratteri, un video e la tua firma."],
     [/(vostri|nostri) concert|recension\w* .*concert|concert\w* .*recension|chi (va|c ?e|c ?era) .*concert/, () => vai("#vostri"), "Com'è andata, detto da chi c'era."],
@@ -2931,6 +2932,7 @@
         ["Piangere", "punk triste", 1]
       ]
     ],
+    "#produttori": ["Senza di loro, solo gente che parla. Scegline uno e ascolta i suoi pezzi.", []],
     "#registi": ["Dietro ogni grande video c'è qualcuno. Dimmi un artista, ti dico chi lo gira.", []],
     "#s-mv": [
       "Un anno intero. Dimmi cosa senti, e lo trovo.",
