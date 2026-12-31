@@ -707,6 +707,17 @@ footer a {
   min-width: 34px;
   padding: 5px 9px 6px;
 }
+/* nomi lunghi in una parola sola (Drillionaire): il carattere si stringe quanto basta, --w = lettere della parola più lunga */
+#prod .rf span,
+#pdp .rf span {
+  container-type: inline-size;
+}
+#prod .rf b {
+  font-size: min(17px, calc(155cqi / var(--w)));
+}
+#pdp .rf b {
+  font-size: min(24px, 6.2vw, calc(155cqi / var(--w)));
+}
 #spghero {
   min-height: min(56vh, 520px);
 }

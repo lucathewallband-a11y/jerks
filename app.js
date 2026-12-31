@@ -2444,7 +2444,7 @@
     pdAt = -1,
     pdFai = null;
   const pdCard = (g, i, t) =>
-    `<${t} class="rf" style="--fc:${SHK[i % 5]}"${t === "a" ? ` href="#produttori" data-pd="${i}"` : ""}><img loading="lazy" alt="" style="object-position:${+g.pos || 50}% 50%" src="https://i.ytimg.com/vi/${esc(g.foto)}/maxresdefault.jpg" data-fb="https://i.ytimg.com/vi/${esc(g.foto)}/hqdefault.jpg"><i>${i + 1}</i><span><b>${esc(g.nome)}</b><small>produce ${esc([...new Set(g.v.flatMap(v => v[2].split(/, | & /)))].join(", "))}</small></span></${t}>`;
+    `<${t} class="rf" style="--fc:${SHK[i % 5]};--w:${Math.max(...g.nome.split(" ").map(x => x.length))}"${t === "a" ? ` href="#produttori" data-pd="${i}"` : ""}><img loading="lazy" alt="" style="object-position:${+g.pos || 50}% 50%" src="https://i.ytimg.com/vi/${esc(g.foto)}/maxresdefault.jpg" data-fb="https://i.ytimg.com/vi/${esc(g.foto)}/hqdefault.jpg"><i>${i + 1}</i><span><b>${esc(g.nome)}</b><small>produce ${esc([...new Set(g.v.flatMap(v => v[2].split(/, | & /)))].join(", "))}</small></span></${t}>`;
   const pdDraw = () => {
     const usate = new Set(),
       L = PD.map(g => ({
