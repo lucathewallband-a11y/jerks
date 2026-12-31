@@ -33,7 +33,24 @@ def attacca(s):
     return norm(s).replace(" ", "")
 
 
-# L'unico elenco degli esclusi è quello dentro app.js (MAI, VIA).
+def ritirati():
+    """I nomi (già passati da norm) di chi ha chiesto di uscire da DRP: l'elenco TOLTI di app.js, che scrive ritira.py."""
+    m = re.search(TOLTI, testo(CODICE))
+    if not m:
+        sys.exit(f"Non trovo l'elenco TOLTI in {CODICE}: non tocco niente")
+    return {n for n in m[2].split("|") if n}
+
+
+TOLTI = r'(const MAI\b[\s\S]*?\bTOLTI = new Set\()"([^"]*)"'
+DIVIDI = re.compile(r"\s*(?:,|&|/|\+|[()\[\]|]|\bfeat\b\.?|\bft\b\.?|\bcon\b|\bx\b|\se\s|\s-\s)\s*", re.I)
+
+
+def nominato(s, nomi):
+    """Uno di questi nomi compare intero tra gli artisti o i feat. di s? "ANNA" non è "Anna Carol"."""
+    return norm(s) in nomi or any(norm(p) in nomi for p in DIVIDI.split(s))
+
+
+# L'unico elenco degli esclusi è quello dentro app.js (MAI, VIA, e TOLTI per chi ha chiesto di uscire).
 def esclusi():
     """-> funzione che dice se in un testo c'è un artista escluso da Luca."""
     codice = testo(CODICE)
@@ -42,11 +59,11 @@ def esclusi():
     if not (mai and via) or len(mai[1].split("|")) < 50:
         sys.exit(f"Non trovo gli artisti esclusi in {CODICE}: non aggiungo niente")
     nomi = mai[1].split("|")
-    rx = re.compile(via[1], re.I)
+    rx, usciti = re.compile(via[1], re.I), ritirati()
 
     def controlla(s):
         t = " " + re.sub(r"emma nolde|mina vagante", "", norm(s)) + " "
-        return bool(rx.search(s)) or any(f" {n} " in t for n in nomi)
+        return bool(rx.search(s)) or any(f" {n} " in t for n in nomi) or bool(usciti) and nominato(s, usciti)
     return controlla
 
 

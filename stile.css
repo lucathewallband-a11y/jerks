@@ -10457,6 +10457,36 @@ b.von {
     animation: none !important;
   }
 }
+/* carta ritirata: l'artista ha chiesto di uscire. Resta il posto, senza volto né nome */
+.lgm.rit {
+  background: linear-gradient(160deg, #fffdf6, #e9e4d8);
+  box-shadow: inset 0 0 0 1.6cqw #c8963c;
+  border-radius: 8cqw;
+  color: #7a5310;
+  text-align: center;
+}
+.lgm.rit svg {
+  position: absolute;
+  left: 32%;
+  top: 24%;
+  width: 36%;
+  fill: #d9b469;
+}
+.lgm.rit b,
+.lgm.rit small {
+  position: absolute;
+  left: 6%;
+  right: 6%;
+  top: 72%;
+  font-size: 11.5cqw;
+  line-height: 1.1;
+  font-weight: 850;
+}
+.lgm.rit small {
+  top: 86%;
+  font-size: 5cqw;
+  letter-spacing: 0.12em;
+}
 .lgf {
   position: absolute;
   left: 6.05cqw;

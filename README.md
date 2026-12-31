@@ -100,7 +100,7 @@ I pesi sono tutti in cima a [`gusti.js`](gusti.js), in `PESI`. L'ispirazione è 
 | File | Cosa |
 | --- | --- |
 | `index.html` | La pagina: struttura, versione, richiesta dei dati |
-| `app.js`, `stile.css` | L'app: Home, DROP, ricerca, Diary, player. Qui stanno gli artisti esclusi (`MAI`, `VIA`) |
+| `app.js`, `stile.css` | L'app: Home, DROP, ricerca, Diary, player. Qui stanno gli artisti esclusi (`MAI`, `VIA`) e chi ha chiesto di uscire (`TOLTI`, lo scrive `aggiorna/ritira.py`: Actions > "DRP: comandi a mano" > "Artista che chiede di uscire") |
 | `sistema.css` | Il sistema grafico comune: misure, titoli, schede, tasti, finestra del video, barra laterale sul computer. Si carica dopo `stile.css` |
 | `segreti.js`, `segreti.css`, `segreti/` | I sette easter egg: pagina `#segreti`, guscio che si apre, quattro scene. Conto, salvataggio (`memoria`, voce `uo` di `p`) e inneschi stanno in app.js (`DRPUOVA`); si azzerano il 1° gennaio |
 | `tasti.js` | I tasti DROP di vernice viva e lo scoppio che apre il DROP. Senza webgl2 restano quelli disegnati in sistema.css |

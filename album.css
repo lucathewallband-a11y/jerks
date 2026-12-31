@@ -871,6 +871,9 @@
 .cadp[data-k="cur"] {
   --lk: 255, 205, 40;
 }
+.cadp[data-k="fus"] {
+  --lk: 226, 232, 240;
+}
 .cadp[data-k="leg"] {
   --lk: 255, 232, 176;
 }

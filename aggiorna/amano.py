@@ -2,9 +2,11 @@
 #   Togli un video      via da contenuti.json, e in salta.json così non rientra
 #   Segui un artista    in canali.json: al giro subito dopo entra la sua musica
 #   Escludi un artista  nell'elenco MAI: sparisce da tutta l'app, duetti compresi
+#   Artista che chiede di uscire   come sopra, e in più via foto, sagome e nome da tutte le carte: vedi ritira.py
 import json, os, re, sys
 
 from comune import CODICE, alza_versione, attacca, citati, esclusi, esito, leggi, norm, scrivi, scrivi_contenuti, testo
+from ritira import ritira
 
 ALTROVE = ("registi.json", "produttori.json", "oro.json", "indietano.json", "under25.json", "magazine.json")
 
@@ -56,7 +58,7 @@ def escludi(nome):
 def main():
     cosa, nome, link = (os.environ.get(k, "").strip() for k in ("COSA", "NOME", "LINK"))
     fatto = {"Togli un video": lambda: togli(link), "Segui un artista": lambda: segui(nome, link, os.environ.get("GENERE", "Pop")),
-             "Escludi un artista": lambda: escludi(nome)}[cosa]()
+             "Escludi un artista": lambda: escludi(nome), "Artista che chiede di uscire": lambda: ritira(nome)}[cosa]()
     if cosa != "Segui un artista":   # lì la versione sale quando entra la musica
         fatto += f" (v{alza_versione()})"
     esito(fatto)
