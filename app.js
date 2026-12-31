@@ -6242,7 +6242,7 @@
       oroFine(d, 200, 750);
     };
   /* Il film della carta vinta. Ogni fotogramma è doppio: a sinistra i colori, a destra dove è pieno (bianco) e dove si vede la carta (nero). FLZ = la larghezza dell'inquadratura nel tempo, le stesse chiavi di regia/tempi.py: la carta vera segue lo zoom. */
-  const FLZ = [[0, 3.95], [0.4, 3.8], [0.72, 3.62], [1.35, 3.3], [2.05, 3.14], [2.6, 3.3], [3.1, 3.36], [3.6, 3.2], [4.15, 2.86], [4.35, 2.88], [5.05, 3.509]],
+  const FLZ = [[0, 4.05], [0.4, 4.02], [0.72, 3.98], [1.35, 3.92], [2.05, 3.66], [2.6, 3.52], [3.1, 3.5], [3.6, 3.42], [4.15, 3.22], [4.35, 3.23], [5.05, 3.509]],
     flz = t => {
       const K = FLZ,
         n = K.length - 1;
@@ -6363,7 +6363,7 @@
       film = ap && zero && !matchMedia("(prefers-reduced-motion:reduce)").matches;
     o.className = c.cu ? "cu" : "";
     o.dataset.k = tipoC;
-    o.innerHTML = `<div class="rg"></div>${ap ? Array.from({ length: 26 }, (_, k) => `<i class="sc" style="--a:${k * 13.8 + Math.random() * 9}deg;--q:${28 + Math.random() * 50}vmax"></i>`).join("") : ""}<div class="gi"><div class="dv0"><div class="gt"><i class="al"></i>${c.cu ? cuH(c) : oroH(c)}</div></div>${ap ? '<div class="dr"><img alt="" src="oro/d/retro.webp"></div>' : ""}${film ? `<video class="ofv" src="oro/top/film/${tipoC}.mp4" muted playsinline preload="auto" disableremoteplayback aria-hidden="true"></video><canvas class="ofc" aria-hidden="true"></canvas>` : ""}</div><div class="lu"></div><div class="ob">${zero ? '<button type="button" class="btn riv">Rivedi l\'apertura</button>' : ""}<button type="button" class="btn vai">${ap && i < L.length - 1 ? "La prossima" : "Chiudi"}</button></div>`;
+    o.innerHTML = `<div class="rg"></div>${ap ? Array.from({ length: 26 }, (_, k) => `<i class="sc" style="--a:${k * 13.8 + Math.random() * 9}deg;--q:${28 + Math.random() * 50}vmax"></i>`).join("") : ""}<div class="gi"><div class="dv0"><div class="gt"><i class="al"></i>${c.cu ? cuH(c) : oroH(c)}</div></div>${ap ? '<div class="dr"><img alt="" src="oro/d/retro.webp"></div>' : ""}${film ? `<video class="ofv" src="oro/top/film/${tipoC}.mp4?2" muted playsinline preload="auto" disableremoteplayback aria-hidden="true"></video><canvas class="ofc" aria-hidden="true"></canvas>` : ""}</div><div class="lu"></div><div class="ob">${zero ? '<button type="button" class="btn riv">Rivedi l\'apertura</button>' : ""}<button type="button" class="btn vai">${ap && i < L.length - 1 ? "La prossima" : "Chiudi"}</button></div>`;
     fotoG(o);
     o.hidden = false;
     void o.offsetWidth;
