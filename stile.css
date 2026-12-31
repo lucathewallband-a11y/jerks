@@ -6286,9 +6286,9 @@ nav.tab a[href="#diary"] {
   --lu: 255, 196, 96;
   --n1: #fff4cf;
   --n2: #d99b35;
-  --sg: url(oro/d/sagoma.webp);
-  --bu: url(oro/d/busto.webp);
-  --bo: url(oro/d/bordo.webp);
+  --sg: url(oro/d/sagoma.webp?2);
+  --bu: url(oro/d/busto.webp?2);
+  --bo: url(oro/d/bordo.webp?2);
   position: relative;
   display: block;
   width: 100%;
@@ -6374,8 +6374,8 @@ nav.tab a[href="#diary"] {
   position: absolute;
 }
 .dc .mb {
-  -webkit-mask: url(oro/d/fus-meta.webp) 0 0/100% 100%;
-  mask: url(oro/d/fus-meta.webp) 0 0/100% 100%;
+  -webkit-mask: url(oro/d/fus-meta.webp?2) 0 0/100% 100%;
+  mask: url(oro/d/fus-meta.webp?2) 0 0/100% 100%;
 }
 .dc .m .t > * {
   transform: translateX(var(--fx)) scale(0.88);
@@ -6395,8 +6395,8 @@ nav.tab a[href="#diary"] {
   transform-origin: var(--fz);
 }
 .dc .ma.ff {
-  -webkit-mask: url(oro/d/fus-metas.webp) 0 0/100% 100%;
-  mask: url(oro/d/fus-metas.webp) 0 0/100% 100%;
+  -webkit-mask: url(oro/d/fus-metas.webp?2) 0 0/100% 100%;
+  mask: url(oro/d/fus-metas.webp?2) 0 0/100% 100%;
 }
 .dc .mb .r2 > div {
   left: 41cqw;
@@ -6676,8 +6676,8 @@ nav.tab a[href="#diary"] {
   position: absolute;
   inset: -12.5%;
   background: conic-gradient(from 20deg, #a184ff, #5cc6ff, #bfeaff, #ffe3a0, #ffb36b, #ff93c6, #a184ff);
-  -webkit-mask: url(oro/d/alone.webp) 0 0/100% 100%;
-  mask: url(oro/d/alone.webp) 0 0/100% 100%;
+  -webkit-mask: url(oro/d/alone.webp?2) 0 0/100% 100%;
+  mask: url(oro/d/alone.webp?2) 0 0/100% 100%;
   animation: oal 5s ease-in-out infinite alternate;
 }
 @keyframes oal {
