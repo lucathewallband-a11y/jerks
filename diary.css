@@ -178,8 +178,8 @@
   position: relative;
   display: block;
   aspect-ratio: 192/257;
+  /* niente filter: su Safari l'ombra qui lasciava un quadrato nero in alto a sinistra */
   background: url("sfondi/goccia-vuota.webp?v=1") 0 0/100% 100% no-repeat;
-  filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.5));
 }
 .gc::after {
   content: "";
@@ -221,7 +221,6 @@
   -webkit-background-clip: text;
   background-clip: text;
   -webkit-text-fill-color: transparent;
-  filter: drop-shadow(0 6px 18px rgba(0, 0, 0, 0.5));
 }
 .nmis {
   position: absolute;
@@ -842,16 +841,15 @@
   border-radius: 0;
   background: url("sfondi/gocce-colori.webp?v=1") calc(var(--n) * 25%) 0/500% 100% no-repeat;
   box-shadow: none;
-  opacity: 0.85;
+  opacity: 0.7;
   transition: scale 0.25s var(--ease);
 }
 .dv .sks button.on {
   box-shadow: none;
 }
 .dv .sks button.on::before {
-  scale: 1.28;
+  scale: 1.45;
   opacity: 1;
-  filter: drop-shadow(0 0 1px #fff) drop-shadow(0 0 1px #fff);
 }
 .dv .avl {
   padding: 4px 16px;
