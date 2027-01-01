@@ -1461,7 +1461,7 @@ body.gio-on > :not(#gio, .gx-rip2, script, style, link) { display: none !importa
 .st-fl button { flex: none; min-height: 40px; padding: 0 15px; border: 0; border-radius: 99px; background: #1d222a; color: #e4e7ec; font: inherit; font-size: 14px; font-weight: 750; }
 .st-fl [aria-pressed="true"] { background: #fff; color: #0b0d10; }
 .gx-gr.st-gr { grid-template-columns: repeat(auto-fill, minmax(98px, 1fr)); gap: 30px 16px; width: 100%; padding: 10px 2px 30px; }
-.st-c { position: relative; content-visibility: auto; contain-intrinsic-size: auto 260px; padding: 9px 7px 0; margin: -9px -7px 0; }
+.st-c { position: relative; padding: 9px 7px 0; margin: -9px -7px 0; }
 .st-c[hidden] { display: none; }
 .st-c .gx-c { transition: opacity 0.18s; }
 .st-c:not(.si) .gx-c { opacity: 0.66; }
