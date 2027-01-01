@@ -1116,3 +1116,31 @@ body.giocando {
 .gx-str ~ .gx-bt .btn:not(.k), .gx-vin:has([data-scegli]) { min-height: 100%; justify-content: center; }
 .gx-vin:has([data-scegli]) .gx-ult { width: min(88vw, 440px); height: min(44vh, 400px); }
 @media (min-width: 700px) { .gx-ami { margin-left: calc(50% - 310px); } }
+
+/* IL MAXISCHERMO (giocoschermo.js). Il player è di YouTube: niente gli passa sopra, bagliore e colate stanno solo attorno */
+.gx-max { position: fixed; z-index: 60; background: #000; box-shadow: 0 0 0 2px #0b0d10, 0 0 0 3px color-mix(in srgb, var(--t) 70%, #fff); animation: gxacc 0.7s both; }
+.gx-max[hidden], .gx-mg[hidden] { display: none; }
+.gx-mg { position: fixed; z-index: 0; box-shadow: 0 0 50px 4px var(--t), 0 40px 90px 0 var(--t); opacity: 0.8; pointer-events: none; animation: gxacc 0.7s both; }
+.gx-mv, .gx-mv iframe { display: block; width: 100%; height: 100%; border: 0; }
+/* le colate pendono sotto al bordo */
+.gx-max::after { content: ""; position: absolute; left: 3%; right: 3%; top: 100%; height: 22px; z-index: -1; pointer-events: none;
+  background: radial-gradient(circle at 50% 11px, var(--t) 4px, #0000 4.6px) 8% 0/9% 100% no-repeat, linear-gradient(var(--t), var(--t)) 11.2% 0/8px 11px no-repeat, radial-gradient(circle at 50% 16px, var(--t) 5px, #0000 5.6px) 74% 0/9% 100% no-repeat, linear-gradient(var(--t), var(--t)) 73.2% 0/10px 16px no-repeat, radial-gradient(circle at 50% 7px, var(--t) 3px, #0000 3.6px) 92% 0/8% 100% no-repeat, linear-gradient(var(--t), var(--t)) 91.4% 0/6px 7px no-repeat; }
+@keyframes gxacc { 0% { opacity: 0; filter: brightness(4); } 18% { opacity: 1; } 30% { opacity: 0.25; } 46% { opacity: 1; filter: brightness(2); } 100% { filter: none; } }
+/* il palco si abbassa di luce e prende il colore dello schermo */
+#gio.max[data-s="lotta"]::before { filter: brightness(0.55); transition: filter 0.6s; }
+.gx-spe { flex: none; display: grid; place-items: center; width: 44px; height: 44px; margin: 0 8px 0 auto; padding: 0; border: 0; border-radius: 50%; background: #1b2026; color: #fff; }
+.gx-spe svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; }
+.max .gx-pi2 { margin-right: 0; }
+.mx .gx-pi2 { display: none; }
+.mx .gx-fi { height: var(--fh); max-width: 100%; margin: 0 auto; }
+.mx .gx-cr { height: var(--fh); }
+.mx .gx-cr img { max-height: var(--fh); }
+.mx .gx-di { position: absolute; top: var(--dt); left: 74px; right: 182px; display: flex; min-height: 0; height: 60px; padding: 0; font-size: 12px; line-height: 1.2; text-align: left; justify-content: flex-start; overflow: hidden; }
+.mx .gx-di:has(b) { display: block; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; }
+#gio.bas .gx-top { display: none; }
+/* la carta che sta per accendere lo schermo scotta */
+.gx-c.calda .gx-fa::after { content: ""; position: absolute; inset: -3%; z-index: 2; border-radius: 7cqw; pointer-events: none; box-shadow: 0 0 9cqw 1cqw var(--t), inset 0 0 8cqw var(--t); animation: gxscotta 1.1s ease-in-out infinite; }
+@keyframes gxscotta { 50% { opacity: 0.35; } }
+@media (prefers-reduced-motion: reduce) { .gx-max, .gx-c.calda .gx-fa::after { animation: none; } }
+.mx .gx-mn .gx-c.sel { transform: translate3d(calc(var(--x) + var(--dx, 0px)), calc(-2px + var(--dy, 0px)), 0) scale(1.1); }
+#gio.bas .gx-sc { padding-top: env(safe-area-inset-top); }

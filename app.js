@@ -6702,7 +6702,7 @@
         c.rel = "stylesheet";
         c.href = con("gioco.css");
         c.onerror = () => no(Error("gioco.css"));
-        c.onload = () => js(con("giocoregole.js"), () => js(con("giocosuoni.js"), () => js(con("gioco.js"), () => si(window.DRPGV))));
+        c.onload = () => js(con("giocoregole.js"), () => js(con("giocosuoni.js"), () => js(con("giocoschermo.js"), () => js(con("gioco.js"), () => si(window.DRPGV)))));
         document.head.append(c);
       });
     gioP.then(
@@ -6767,6 +6767,16 @@
       memo();
       tieniOra();
     },
+    /* il maxischermo: il videoclip di quell'artista, da dopo l'attacco. Chi ha solo interviste non ne ha */
+    pezzo: id => {
+      const a = id.split("|")[1];
+      if (!EMBED || ritirato(a)) return null;
+      /* prima i suoi, poi quelli in coppia o dove è ospite, poi Sanremo */
+      const posto = v => (v[5] === "mv" ? (primo(v) === a ? 1 : nomiV(v).includes(a) || v[1].includes(a) ? 2 : 0) : v[5] === "sanremo" && primo(v) === a ? 3 : 0),
+        v = DV.filter(v => posto(v) && /^[\w-]{11}$/.test(v[0]) && !NODROP.test(v[2])).sort((x, y) => posto(x) - posto(y) || !!y[16] - !!x[16] || piu(x, y))[0];
+      return v ? { id: v[0], da: 30 } : null;
+    },
+    casa: () => ytCasa(),
     ospite: () => window.zapOspite === true,
     /* le finestre dell'accesso stanno sotto al gioco: si entra dalla Home */
     entra: () => {

@@ -303,6 +303,9 @@ void main(){
   /* musica e suoni stanno in giocosuoni.js. Si spengono dal tasto in alto (S.zi, va nell'account col resto) */
   const SU = window.DRPSU(() => !!S.zi);
   B0.addEventListener("pointerdown", SU.sveglia, true);
+  /* il maxischermo (giocoschermo.js): la terza volta che suoni una carta parte il suo videoclip. Uno a battaglia */
+  const MAX = window.DRPMAX(B0, SU, { casa: D.casa, pezzo: id => (S.zi ? null : ((p, k) => p && { ...p, c: TINTA[k] })(D.pezzo(id), id.split("|")[0])) }),
+    CALDA = 3;
   const VOCE = { 1: '<path d="M3 9h4l5-4.500v15L7 15H3z"/><path d="M15 8.500c2 1.800 2 5.200 0 7M17.600 6c3.400 3.200 3.400 8.800 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>', 0: '<path d="M3 9h4l5-4.500v15L7 15H3z"/><path d="M15.500 9.500l5 5m0-5l-5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>' };
 
   /* ---------- in alto ---------- */
@@ -321,6 +324,7 @@ void main(){
   };
   const scena = (s, h) => {
     B0.dataset.s = s;
+    MAX.spegni();
     if (s === "lotta") SU.musica(P().tipo === "boss" ? "boss" : "lotta");
     else if (s !== "fine" && s !== "strappo") SU.musica("mappa", s === "titolo" || s === "mappa" ? 19000 : 1500);
     SC.innerHTML = h;
@@ -331,6 +335,7 @@ void main(){
   /* foglio sopra a tutto: mazzo, spiegazioni, scelta di una carta */
   let foChiudi = null;
   const foglio = (h, cl = "") => {
+    MAX.spegni(); // mai niente sopra a un player che suona
     FO.className = "gx-fo " + cl;
     FO.innerHTML = `<div>${h}</div>`;
     FO.hidden = false;
@@ -638,6 +643,7 @@ void main(){
       e.style.zIndex = i + 1;
       e.classList.toggle("no", co > B.batt);
       e.classList.toggle("sel", c.u === sel);
+      e.classList.toggle("calda", !B.schermo && !S.zi && ((P().cal || {})[c.id] || 0) >= CALDA - 1 && !!D.pezzo(c.id));
     });
     vecchie.forEach(e => {
       e.style.setProperty("--x", M.clientWidth + "px");
@@ -706,6 +712,12 @@ void main(){
     if (!L) return;
     navigator.vibrate && navigator.vibrate(8);
     SU.fai("carta", c.id.split("|")[0], (B.nota = (B.nota ?? -1) + 1));
+    const cal = (P().cal ||= {});
+    cal[c.id] = (cal[c.id] || 0) + 1;
+    if (cal[c.id] >= CALDA && !B.fine && !B.schermo && MAX.accendi(c.id)) {
+      B.schermo = 1;
+      cal[c.id] = 0;
+    }
     sel = 0;
     q(".gx-ar").classList.remove("mira");
     mira(-1);
@@ -1222,7 +1234,7 @@ void main(){
       p = P();
     if ("voce" in d) {
       S.zi = S.zi ? 0 : 1;
-      S.zi ? SU.zitti() : (SU.accendi(), SU.fai("su"));
+      S.zi ? (MAX.spegni(), SU.zitti()) : (SU.accendi(), SU.fai("su"));
       salva();
       const v = q(".gx-sv", FO);
       if (v) v.textContent = S.zi ? "Accendi i suoni" : "Spegni i suoni";
@@ -1285,6 +1297,7 @@ void main(){
       return r === "premio" ? premio() : mappa();
     }
     if (d.ascolta) return D.ascolta(d.ascolta);
+    if ("schermo" in d) return MAX.spegni(true);
     if ("scegli" in d) return strappa();
     if ("colpo" in d) return colpo(e);
     if ("entra" in d) return D.entra();
@@ -1447,6 +1460,7 @@ void main(){
     chiudi: () => {
       aperto = false;
       B = null;
+      MAX.spegni();
       SU.chiudi();
       viaFoglio();
       B0.hidden = true;
@@ -1454,5 +1468,5 @@ void main(){
     },
   };
   /* le prove girano sul computer di chi sviluppa: online questo non c'è */
-  if (location.hostname === "localhost") Object.assign(window.DRPGV, { stato: () => ({ S, B }), SU, finale: () => ((S = D.leggi()), finale()) });
+  if (location.hostname === "localhost") Object.assign(window.DRPGV, { stato: () => ({ S, B }), SU, MAX, finale: () => ((S = D.leggi()), finale()) });
 })();
