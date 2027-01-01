@@ -1856,6 +1856,9 @@ body.gio-on > :not(#gio, .gx-rip2, script, style, link) { display: none !importa
 /* schermi bassi: chi canta si fa un po' più in là e lascia il posto al "!" */
 @media (max-height: 640px) and (orientation: portrait) { .gx-ar.con-tub > .gx-ga { margin-left: 20px; } }
 @media (max-height: 520px) and (orientation: landscape) { .gx-ar.con-tub > .gx-ga { margin-left: 66px; } .gx-tub, .gx-spa { --h: 40cqh; --z: 50px; } }
+<<<<<<< HEAD
 /* suoni spenti: nel menu si legge, così nessuno crede che il gioco sia muto */
 #gio[data-s="titolo"] .gx-vo[data-voce][aria-pressed="false"] { width: auto; padding: 0 16px 0 12px; gap: 6px; opacity: 1; }
 #gio[data-s="titolo"] .gx-vo[data-voce][aria-pressed="false"]::after { content: "Muto"; position: static; width: auto; height: auto; background: none; box-shadow: none; opacity: 1; }
+=======
+>>>>>>> origin/main
