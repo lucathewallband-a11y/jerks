@@ -19,7 +19,7 @@ COPPIE = 6000   # oltre si buttano quelle viste una volta sola
 
 
 def vuoto():
-    return {"fino": "1970-01-01T00:00:00Z", "n": 0, "nk": 0, "prima": [0, 0], "viste": [], "fin": 0, "v": 0, "chi": {}, "k": {}, "w": {}, "ne": {}, "g": {}, "t": [], "voti": {}, "gg": {}}
+    return {"gen": 2, "fino": "1970-01-01T00:00:00Z", "n": 0, "nk": 0, "prima": [0, 0], "viste": [], "fin": 0, "v": 0, "chi": {}, "k": {}, "w": {}, "ne": {}, "g": {}, "t": [], "voti": {}, "gg": {}}
 
 
 def num(x, alto):
@@ -124,7 +124,9 @@ def main():
     db = Dati()
     carte = set(json.load(open(os.path.join(CASA, "giococarte.json"), encoding="utf-8")))
     prima = None if "--rifai" in sys.argv else db.uno("stato/silence")
-    S, n, no = {**vuoto(), **json.loads(prima["x"])} if prima else vuoto(), 0, 0
+    S, n, no = json.loads(prima["x"]) if prima else {}, 0, 0
+    if S.get("gen") != vuoto()["gen"]:   # somme fatte con i campi di prima: si rileggono tutte le partite. Chi aggiunge un campo a vuoto() alzi "gen"
+        S = vuoto()
     viste, doppie = dict.fromkeys(S["viste"]), 0
     for d in nuove(db, S["fino"]):
         S["fino"] = d["t"]
