@@ -675,9 +675,12 @@
       CO.chiusa();
     },
     segnaP = (p, esito) => {
-      if (!p || p.st || p.segnata || !(p.di || []).length) return;
+      if (!p || p.segnata || !(p.di || []).length) return;
+      const riga = [p.chi, esito, p.boss ? G.PIANI + 1 : p.f, p.mazzo.length, p.gad.length, p.di.join("/"), p.voto || 0].join(";");
+      window.DRPGARA && window.DRPGARA.silenzio(p, esito, riga); // il voto per Gold Top, Stagione compresa
+      if (p.st) return;
       p.segnata = 1;
-      S.di = [...(S.di || []), [Date.now().toString(36), [p.chi, esito, p.boss ? G.PIANI + 1 : p.f, p.mazzo.length, p.gad.length, p.di.join("/"), p.voto || 0].join(";")]];
+      S.di = [...(S.di || []), [Date.now().toString(36), riga]];
       CO.fine(p, esito, p.boss ? G.PIANI + 1 : p.f);
     };
   /* ---------- LA REGISTRAZIONE (#registra) ---------- */

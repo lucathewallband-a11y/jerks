@@ -7148,7 +7148,8 @@ nav.tab a[href="#diary"] {
   align-items: center;
   gap: 14px;
 }
-.gtn > span:last-child {
+.gtn > span:nth-child(2),
+.gtn > span:only-child {
   min-width: 0;
 }
 .gtn strong {
@@ -7202,7 +7203,7 @@ nav.tab a[href="#diary"] {
   align-items: flex-start;
   gap: 7px;
 }
-:is(.gt2, .gt3) .gtn > span:last-child {
+:is(.gt2, .gt3) .gtn > :is(span:nth-child(2), span:only-child) {
   width: 100%;
 }
 :is(.gt2, .gt3) .gta {
@@ -7218,6 +7219,101 @@ nav.tab a[href="#diary"] {
 }
 .gtp.lib > i {
   opacity: 0.35;
+}
+/* la forza (gara.js): il numero grande, nel metallo del posto */
+.gtf {
+  flex: none;
+  margin-left: auto;
+  padding-right: 0.06em;
+  font-size: 60px;
+  font-weight: 900;
+  line-height: 0.9;
+  letter-spacing: -0.05em;
+  background: var(--l);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+:is(.gtp, .gtr) small:has(span) {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 10px;
+}
+:is(.gtp, .gtr) small span {
+  white-space: nowrap;
+}
+:is(.gt2, .gt3) .gtf {
+  position: absolute;
+  right: 0;
+  bottom: 2px;
+  font-size: 46px;
+}
+:is(.gt2, .gt3) .gtn:has(.gtf) small {
+  flex-direction: column;
+  flex-wrap: nowrap;
+  min-height: 42px;
+  justify-content: flex-end;
+  line-height: 1.25;
+}
+:is(.gt2, .gt3) .gtn:has(.gtf) small b {
+  font-size: 1.15em;
+}
+.gtr > .gtf {
+  --l: linear-gradient(177deg, #fff0b5, #f0bb44 60%, #b98526);
+  min-width: 42px;
+  font-size: 30px;
+  text-align: right;
+}
+.gtr:has(.gtf) > .gtv {
+  width: 66px;
+}
+/* i miei tre livelli: quanto è pieno il tasto è il livello, e il tasto porta dove si alza */
+.gtm {
+  display: flex;
+  gap: 10px;
+  max-width: 760px;
+  margin: 4px auto 14px;
+}
+.gtm > a {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  height: 112px;
+  padding: 14px 8px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  align-items: center;
+  overflow: hidden;
+  isolation: isolate;
+  border-radius: 20px;
+  color: #fff;
+  text-align: center;
+  text-decoration: none;
+  background: linear-gradient(172deg, #23271b, #0d100a 60%, #161a0f);
+  box-shadow: inset 0 0 0 1.5px rgba(var(--c), 0.55);
+}
+.gtm > a::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: calc(100% - var(--h)) 0 0;
+  background: linear-gradient(rgba(var(--c), 0.85), rgba(var(--c), 0.28));
+  box-shadow: 0 -2px 0 rgb(var(--c));
+}
+.gtm b {
+  font-size: 40px;
+  font-weight: 900;
+  line-height: 1;
+  letter-spacing: -0.04em;
+}
+.gtm span {
+  font-size: 14px;
+  font-weight: 800;
+  line-height: 1.15;
+}
+.gtm :is(b, span) {
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.75);
 }
 /* dal quarto in giù */
 .gtel {
