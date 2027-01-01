@@ -56,7 +56,7 @@
     segno = (n, c = "") => `<svg class="${c}" viewBox="0 0 24 24" aria-hidden="true" style="background:url(gioco/segni/${n}.webp?v=1) 50%/contain no-repeat"></svg>`;
   const ico = (k, c = "") => segno(SEGNO[k] || k, `i-${k} ${c}`),
     GOC = "M12 1.500c3.900 4.900 7.700 9 7.700 13.500a7.700 7.700 0 0 1-15.400 0C4.300 10.500 8.100 6.400 12 1.500z";
-  const TINTA = { gold: "#f5b23a", trap: "#d5dde6", punk: "#ff3f9d", lava: "#38b8ff", cur: "#ffd023", fus: "#ffffff", leg: "#ffe9b0", sil: "#050607" };
+  const TINTA = { gold: "#f5b23a", trap: "#d5dde6", punk: "#ff3f9d", lava: "#38b8ff", cur: "#21e27c", fus: "#ffffff", leg: "#ffe9b0", sil: "#050607" };
   const OCCHI = "M-23-11Q-16-14-4-14L15-15Q25-15 24-6Q22 6 14 11Q-2 18-15 12Q-25 5-23-11z",
     OCCHIA = "M-24-1C-21-13-9-19 4-18C16-17 24-12 33-9C28-4 26 0 24 4C19 13 10 17 0 17C-14 17-24 10-24-1z";
   const figura = c =>
@@ -1775,7 +1775,7 @@
   /* le immagini della prima battaglia arrivano mentre si sceglie con chi salire */
   const scalda = () => ["scena-palco" + (innerWidth >= innerHeight ? "-l" : ""), ...Object.keys(G.NEMICI), ...["gold", "trap", "punk", "lava", "cur", "leg", "sil"].flatMap(k => ["lava/orlo-" + k, "lava/cola-" + k])].forEach(n => {
       const i = new Image();
-      i.src = `gioco/${n}.webp?v=${/^(scena|lava)/.test(n) ? 1 : 2}`;
+      i.src = `gioco/${n}.webp?v=${/^(scena|lava)/.test(n) && !n.endsWith("-cur") ? 1 : 2}`;
       i.decode && i.decode().catch(() => {}); // già aperta: la battaglia non aspetta
     });
   window.DRPGV = {
