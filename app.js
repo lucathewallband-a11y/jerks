@@ -6011,7 +6011,13 @@
         return v && (k === "cur" ? { a, id: v[0], s: "", cu: 1 } : { ...daV(v, ""), a, k, d: 1 });
       })
       .filter(Boolean);
+  /* LA CARTA DELL'ANNO (Luca, 1 gen 2027: "la carta speciale di quest'anno, che purtroppo l'avremo soltanto in 3", "arancione", "ho solo 2 doni per quella carta specifica"): il record di Ultimo a Tor Vergata. Ce l'ha lui, e chi la riceve coi suoi due doni (il conto lo fa account.js). Sta fuori da mieOro: così non entra in scambi, gioco, registro e posti dell'album, e chi non ce l'ha non vede niente */
+  const REC = "TorVergata2026__record",
+    recC = () => ({ id: "TorVergata2026", a: "Ultimo", k: "record", t: "", mi: 0, w: 0, s: "", d: 1 });
+  let recSi = false;
+  const recHo = () => zero || recSi;
   const daDono = x => {
+    if (x.i === REC) return recC();
     const [i, k] = idK(x.i),
       v = byId(i) || (posti().find(p => p[0] === x.a) || [])[1];
     return { ...(v ? daV(v, "") : { id: i, t: "", mi: 0, w: 0, s: "" }), a: x.a, k: k || kDi(x.a), d: 1 };
@@ -6141,7 +6147,7 @@
   /* LE CARTE (Luca, 30 dic 2026: "sempre a forma di carta", "massimo una gocciolina al centro sopra", "non esageriamo con le forme"). Un rettangolo con gli angoli morbidi, uguale per tutte; il tipo lo dice il materiale: oro fuso, vernice rosa colata, acqua, cromo, lacca verde. Bocciate: scudo stile FIFA, felpa, goccia. Immagini in oro/d/, fatte da jerks/oro/famiglia/carta/.
      k = tipo, a = artista, x = {i posto, g gocce, v scritta accanto al tipo, p riga sotto, co coperta, sg aspetta venerdì} */
   /* ogni DROP di genere ha la sua carta (Luca, 30 dic 2026: "la versione per drop punk, la versione per trap drop..."). kDi = la carta di casa di un artista; le altre versioni in kTutte */
-  const KN = { gold: "GOLD", punk: "PUNK", lava: "LAVA", trap: "TRAP", cur: "CARTA BASE", sta: "STAGIONE" },
+  const KN = { gold: "GOLD", punk: "PUNK", lava: "LAVA", trap: "TRAP", cur: "CARTA BASE", sta: "STAGIONE", record: "TOR VERGATA" },
     kCasa = a => ({ pk: "punk", az: "lava" })[tipo(a)] || (TRP.a.has(nomeP(a)) ? "trap" : "gold"),
     /* se nel DROP di casa non esce mai (chi sta solo in Drop Lava), la sua carta è quella del DROP dove esce davvero */ kDi = a => {
       const k = kCasa(a),
@@ -6219,6 +6225,11 @@
   const cartaH = (k, a, x = {}) => {
     if (ritirato(a)) [a, x] = [RITI, { i: x.i }];
     else if (x.p && tolto("", x.p)) x = { ...x, p: "" };
+    if (k === "record") {
+      if (a === RITI) k = "gold";
+      else
+        return `<div class="dc k-record nv7 sp7" style="--pt:12cqw 70cqw;--z:15.5cqw;--s:92%;--d:0s"><div class="t"><img class="rcf" alt="" src="oro/record/fondo.webp"><img class="rci" alt="" src="oro/record/ultimo.webp"></div><img class="d" alt="" src="oro/record/cornice.webp"><div class="h"></div><img class="vv7" alt="" src="oro/record/vernice.webp"><div class="n">${esc(a)}</div><div class="rcn">250.000</div><div class="v">TOR VERGATA&ensp;4 LUGLIO 2026</div><div class="l"></div></div>`;
+    }
     const [z, st] = nomeZ(a, 15.5, 73.5);
     const M = x.g && (k === "sta" ? window.DRPGR : MOS.has(k + "|" + a)) ? window.DRPGR.mossa(k + "|" + a) : 0,
       F = M ? mosF(k, M) : x.g && a !== RITI && "schizzo";
@@ -6317,16 +6328,19 @@
   const gdDisegna = t => {
     gdFatte.add(t);
     lgt();
-    $("alb").hidden = t === "le";
+    $("alb").hidden = t === "le" || t === "re";
     if (t === "le") drawLeg();
+    else if (t === "re") $("gdl").innerHTML = `<button type="button" class="rcb" aria-label="Carta Tor Vergata: Ultimo">${oroH(recC())}</button>`;
     else albJs().then(A => A.apri(t), () => {});
   };
   const drawGold = () => {
     const t = $("gdp2").dataset.t;
     gdFatte = new Set();
     ceI = null;
-    if ($("gdp2").dataset.t !== "le") $("gdl").innerHTML = "";
+    if (!/^[lr]e$/.test($("gdp2").dataset.t)) $("gdl").innerHTML = "";
     legTasto();
+    $("gdrb").hidden = !recHo();
+    if (!recHo() && $("gdp2").dataset.t === "re") gdTab("oro");
     $("alpr").hidden = !zero;
     $("alpr").textContent = albEs ? "Torna al mio" : "Vedi da utente";
     gdDisegna($("gdp2").dataset.t);
@@ -7083,6 +7097,12 @@
       const c = oroL[oroI],
         t = c.cu ? "cu" : (CAPITOLI.find(x => x[2] === kC(c)) || ["oro"])[0];
       o.dataset.ap = "";
+      if (kC(c) === "record") {
+        gdTab("re");
+        if (location.hash !== "#gold") location.hash = "#gold";
+        setTimeout(() => ($("gdtab").scrollLeft = 1e4), 300);
+        return;
+      }
       if (albEs) albPiu.add(c.cu ? c.a : oroK(c));
       gdTab(t);
       albJs().then(A => {
@@ -7990,6 +8010,7 @@
     $("gdl").innerHTML = C.map(([, n]) => legCima(n, sc === +n) + '<h2 class="gdt">Leggendarie</h2>' + L.filter(x => x[1] === n).map(legUna(1)).join("")).join("") + (PL.length ? '<h2 class="gdt">Le altre Platinum</h2>' + PL.map(legUna(0)).join("") : "");
     drawLegD();
   };
+  $("gdl").addEventListener("click", e => e.target.closest(".rcb") && oroApri([recC()], 0));
   /* il tasto c'è solo per chi ne ha almeno una */
   const legTasto = () => {
     const n = legLista().length;
@@ -8192,6 +8213,7 @@
       /* le carte viste prima delle versioni erano segnate col solo nome */
       /* quelle prese con un tocco (senza voti e senza dono) le ha già viste nel DROP */
       L = mieOro().filter(c => (c.x || c.d) && !v.includes(oroK(c)) && !(v.includes(c.a) && kC(c) === kDi(c.a)));
+    if (recSi && !v.includes(oroK(recC()))) L.unshift(recC());
     if (L.length && !zero) oroApri(L, 0, true);
   };
   const drawOro = () => {
@@ -8455,9 +8477,11 @@
     },
     /* le mie carte ricevute: se sono nuove si aprono da sole nel Diary, come quelle vinte */
     doni: L => {
-      const D = L.map(daDono);
-      if (D.map(oroK).join() === DONI.map(oroK).join()) return;
+      const D = L.filter(x => x.i !== REC).map(daDono),
+        r = D.length < L.length;
+      if (r === recSi && D.map(oroK).join() === DONI.map(oroK).join()) return;
       DONI = D;
+      recSi = r;
       tieni();
       if ($("gdp2").classList.contains("on")) drawGold();
       if ($("tu").classList.contains("on")) {
@@ -8471,9 +8495,10 @@
       return p ? oroH({ ...daV(p[1], ""), a: p[0] }, 0) : "";
     },
     /* le carte si disegnano una volta sola; mentre scrivi si nascondono e basta. Prima a ogni lettera si rifacevano tutte e le immagini ripartivano da capo */
+    /* la carta che si dona due volte sola */ rec: REC,
     scelta: ha => {
       precarte();
-      return mieOro()
+      return [recC(), ...mieOro()]
         .filter(c => !ritirato(c.a))
         .map(
           (c, i) =>
@@ -8559,7 +8584,7 @@
     },
     mostra: (V, D, R) => {
       let L = [...(V || [])];
-      (D || []).map(daDono).forEach(x => L.some(c => oroK(c) === oroK(x)) || L.push(x));
+      (D || []).filter(x => x.i !== REC).map(daDono).forEach(x => L.some(c => oroK(c) === oroK(x)) || L.push(x));
       L = regola(L, R);
       pubO = L;
       if (R) {
