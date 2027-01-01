@@ -80,7 +80,7 @@
       k = u + lato;
     if (c.dataset.k !== k) {
       c.dataset.k = k;
-      const ha = new Set(C[1 - lato].map(x => x.a));
+      const ha = new Set([...C[1 - lato].map(x => x.a), ...(lato ? window.zapOro.scHo() : [])]);
       const L = C[lato].map(x => ({ ...x, no: ha.has(x.a) })).sort((x, y) => x.no - y.no || g(y.a) - g(x.a) || (x.a < y.a ? -1 : 1));
       c.innerHTML = L.length
         ? L.map(

@@ -541,6 +541,21 @@ service cloud.firestore {
       allow get: if true;
     }
 
+    // Drop the silence: una riga anonima a partita finita, anche da chi non ha l'account (giococonta.js). Nessuno le rilegge e nessuno le cambia.
+    // L'id è "ora-posto", cento posti all'ora: chi volesse riempire il database si ferma lì e non consuma le scritture dell'app.
+    // Le somme le fa aggiorna/silence.py: in "pubblico/silence" solo percentuali, per la pagina; in "silence/tot" i numeri veri, solo per l'account di DRP.
+    match /silence/{id} {
+      function ora() { return int(request.time.toMillis() / 3600000); }
+      allow get: if id == 'tot' && mio('sOysWpSYUITi2WzErwbY1SjX8lC3');
+      allow create: if id.matches('[0-9]{6}-[0-9]{1,2}')
+        && int(id.split('-')[0]) >= ora() - 1 && int(id.split('-')[0]) <= ora() + 1
+        && request.resource.data.keys().hasOnly(['x', 't']) && request.resource.data.t == request.time
+        && request.resource.data.x is string && request.resource.data.x.size() >= 40 && request.resource.data.x.size() <= 16000;
+    }
+    match /pubblico/silence {
+      allow get: if true;
+    }
+
     // Segnalazioni: le manda chi ha fatto l'accesso, le legge e le chiude solo l'account di DRP. Quelle dei commenti hanno u = "k:" + id.
     match /reports/{id} {
       allow read, delete: if mio('sOysWpSYUITi2WzErwbY1SjX8lC3');

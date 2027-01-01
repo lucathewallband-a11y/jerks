@@ -7,17 +7,7 @@ global.window = global;
 eval(fs.readFileSync(path.join(__dirname, "../giocoregole.js"), "utf8"));
 const G = window.DRPGR,
   gocce = JSON.parse(fs.readFileSync(path.join(__dirname, "../gocce.json"), "utf8")),
-  nomi = [...new Set(JSON.parse(fs.readFileSync(path.join(__dirname, "../album.json"), "utf8")).map(x => x.split("|")[0]))],
-  trap = nomi.filter((_, i) => i % 4 === 0),
-  tutte = [
-    ...nomi.map(a => "gold|" + a),
-    ...trap.map(a => "trap|" + a),
-    ...nomi.filter((_, i) => i % 6 === 1).map(a => "punk|" + a),
-    ...nomi.filter((_, i) => i % 5 === 2).map(a => "lava|" + a),
-    ...nomi.filter((_, i) => i % 2).map(a => "cur|" + a),
-    ...["Olly|Juli", "Latrelle|18K", "Naska|Simone Panetti", "Kid Yugi|ANNA", "Marracash|Guè"].map(x => "fus|" + x),
-    ...["Olly", "22simba", "Macello", "18K", "Ultimo", "ANNA", "Juli"].map(a => "leg|" + a)
-  ];
+  tutte = JSON.parse(fs.readFileSync(path.join(__dirname, "../giococarte.json"), "utf8"));
 G.gocce(id => gocce[id.split("|")[1]] || 1);
 /* un giocatore qualunque: para se stanno per fargli male, sennò colpisce */
 const lotta = (P, tipo) => {
@@ -32,7 +22,7 @@ const lotta = (P, tipo) => {
       const n = [...V].sort((a, b) => a.vita - b.vita)[0],
         voto = c => {
           const m = G.mossa(c.id, c.su), manca = Math.max(0, arriva - B.io.s);
-          return m.e.reduce((t, [o, q, v = 1]) => t + ({ d: q * v, da: q * V.length, s: Math.min(q, manca) * 1.3 + 0.1, h: q * 5, k: q * 1.6, ka: q * 1.6 * V.length, w: manca ? 5 : 2, wa: 6, v: 5, va: 6, p: q * 4, b: 6, x: -q, r: B.io.max - B.io.vita > q ? q : 0, Ph: 12, Ps: 14, Pp: 12, Pb: 16 }[o] || 0), 0) / Math.max(0.6, G.costo(B, c));
+          return m.e.reduce((t, [o, q, v = 1]) => t + ({ d: q * v, da: q * V.length, s: Math.min(q, manca) * 1.3 + 0.1, h: q * 5, k: 0.35 * q * (q + 1), ka: 0.35 * q * (q + 1) * V.length, w: manca ? 5 : 2, wa: 6, v: 5, va: 6, p: q * 4, b: 6, x: -q, r: B.io.max - B.io.vita > q ? q : 0, Ph: 12, Ps: 14, Pp: 12, Pb: 16 }[o] || 0), 0) / Math.max(0.6, G.costo(B, c));
         },
         c = C.sort((a, b) => voto(b) - voto(a))[0];
       const L = G.gioca(B, c.u, n.i);
@@ -67,6 +57,15 @@ const partita = (chi, seme, porta) => {
       if (P.mazzo.length < 17) P.mazzo.push([s, 0]);
     } else if (t === "g") G.metti(P, G.gadget(P));
     else if (t === "r") P.vita < P.max * 0.6 ? (P.vita = Math.min(P.max, P.vita + Math.round(P.max * 0.35))) : (P.mazzo.find(c => !c[1]) || [])[1] === 0 && (P.mazzo.find(c => !c[1])[1] = 1);
+    else if (t === "?") {
+      /* gli incontri di gioco.js, scelti a caso */
+      const alza = q => P.mazzo.filter(c => !c[1] && c[0] !== G.SIL).slice(0, q).forEach(c => (c[1] = 1)),
+        prendi = (q, min, al = -1) => { const s = G.offri(P, P, tutte, q, false, min).sort((a, b) => G.mossa(b).n - G.mossa(a).n)[0]; A.ok(s); al < 0 ? P.mazzo.push([s, 0]) : P.mazzo.splice(al, 1, [s, 0]); },
+        costa = q => (P.vita = Math.max(1, P.vita - q)),
+        S = [() => (alza(2), costa(7)), () => ((P.max += 3), (P.vita = Math.min(P.max, P.vita + 10))), () => (prendi(1, 3), P.mazzo.push([G.SIL, 0])), () => prendi(3, 0), () => (costa(12), G.metti(P, G.gadget(P))), () => ((P.max += 5), (P.vita += 5)), () => alza(1), () => prendi(3, 2, P.mazzo.findIndex(c => !c[1])), () => (costa(8), prendi(1, 3))],
+        sani = S.filter((_, i) => P.vita > 25 || ![0, 4, 8].includes(i));
+      G.uno(P, sani)();
+    }
     P.f++;
   }
 };
@@ -83,4 +82,76 @@ test("partite intere", () => {
     A.ok(v.length / N > 0.2 && v.length / N < 0.95);
     A.ok(JSON.stringify(L[0].P).length < 6000, "partita troppo grande per l'account");
   }
+});
+test("un artista escluso esce anche dalla partita salvata", () => {
+  const P = G.nuova("droppino", tutte, 5),
+    via = P.mazzo[0][0].split("|")[1],
+    fuori = id => id.split("|").slice(1).includes(via),
+    n = P.mazzo.length;
+  P.pr = { carte: [P.mazzo[0][0]], gad: [] };
+  P.gio = { [P.mazzo[0][0]]: 2 };
+  G.cambia(P, tutte, fuori);
+  A.equal(P.mazzo.length, n);
+  A.ok(!JSON.stringify(P).includes("|" + via + '"'));
+  A.equal(new Set(P.mazzo.map(c => c[0])).size, n);
+});
+test("151 carte, una per artista, e il costo torna con quello che fanno", () => {
+  A.ok(tutte.length <= 151 && new Set(tutte.map(x => x.split("|")[1])).size === tutte.length);
+  const v = (id, su) => G.mossa(id, su).e.reduce((t, x) => t + G.valore(x), 0);
+  for (const id of tutte) {
+    const m = G.mossa(id), giusto = [4.5, 7, 16.5, 28][m.c] * (1 + 0.11 * (m.n - 1)) * (m.k === "leg" ? 1.1 : 1);
+    A.ok(Math.abs(v(id) - giusto) <= Math.max(2, giusto * 0.12), `${id} costa ${m.c}, vale ${v(id)}, dovrebbe ${giusto}: ${G.testo(m)}`);
+    A.ok(v(id, 1) > v(id) * 1.15, "potenziata poco: " + id);
+  }
+  /* più gocce, più valore: la stessa carta da 1 a 7 non scende mai */
+  for (const id of tutte.filter(x => !x.startsWith("leg"))) {
+    let prima = 0;
+    for (let n = 1; n <= 7; n++) { G.gocce(() => n); const m = G.mossa(id), ora = v(id) / [4.5, 7, 16.5, 28][m.c]; A.ok(ora >= prima - 0.16, id + " a " + n + " gocce: " + ora + " dopo " + prima); prima = ora; }
+  }
+  G.gocce(id => gocce[id.split("|")[1]] || 1);
+});
+test("vita nuova anche nelle partite aperte, una volta sola", () => {
+  const P = G.nuova("droppina", tutte, 3);
+  delete P.lv;
+  P.max = 58;
+  P.vita = 20;
+  for (let i = 0; i < 2; i++) G.cambia(P, tutte, () => false);
+  A.deepEqual([P.vita, P.max], [30, 68]);
+});
+test("Skizzo schizza a ogni turno", () => {
+  const P = G.nuova("skizzo", tutte, 3), [B] = G.lotta(P, ["pausa"]);
+  A.equal(B.ne[0].k, 2);
+  G.passa(B);
+  A.equal(B.ne[0].k, 2);
+});
+test("il Silenzio in tre fasi: 6, 8, 10", () => {
+  const P = G.nuova("droppino", tutte, 3), [B] = G.lotta(P, ["silenzio"]), n = B.ne[0], F = G.NEMICI.silenzio.fasi;
+  const abbatti = () => { const c = { u: B.u(), id: tutte.find(id => G.mossa(id).att && G.mossa(id).c === 1 && id.startsWith("gold")), su: 0 }; B.mano.push(c); B.batt = 3; n.vita = 1; n.s = 0; n.k = 11; return G.gioca(B, c.u, 0); };
+  let L = abbatti();
+  A.ok(L.some(x => x.t === "meta" && x.f === 1));
+  A.deepEqual([n.fa, n.vita <= F[1].vita, n.k, B.voto, B.fine], [1, true, 5, 6, 0]);
+  B.io.vita = 40; B.fine = 0;
+  /* il genere piu' suonato costa di piu' al turno dopo */
+  B.generi = { lava: [2, 2], punk: [1, 3] };
+  G.passa(B);
+  A.equal(B.muto, "lava");
+  const lava = tutte.find(id => id.startsWith("lava") && G.mossa(id).c === 1), punk = tutte.find(id => id.startsWith("punk") && G.mossa(id).c === 1);
+  A.deepEqual([G.costo(B, { id: lava }), G.costo(B, { id: punk })], [2, 1]);
+  abbatti();
+  A.deepEqual([n.fa, B.voto, B.muto], [2, 8, ""]);
+  /* ogni carta toglie quattro danni al colpo */
+  n.g = 1; B.suonate = 0;
+  const a = G.piano(B, n).a[0];
+  B.suonate = 3;
+  A.equal(G.piano(B, n).a[0], a - 12);
+  B.suonate = 99;
+  A.equal(G.piano(B, n).a[0], 0);
+  /* il danno non cresce mai: a ogni turno uguale o più basso, e si ferma al fondo */
+  B.suonate = 0;
+  const colpi = [];
+  for (let i = 0; i < 6; i++) { B.io.vita = B.io.max; n.g = 1; n.vita = 80; colpi.push(G.piano(B, n).a[0]); G.passa(B); }
+  A.deepEqual(colpi, [38, 35, 32, 29, 29, 29]);
+  n.g = 1;
+  abbatti();
+  A.deepEqual([B.voto, B.fine], [10, 1]);
 });

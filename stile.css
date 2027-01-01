@@ -2427,10 +2427,10 @@ body.zapping .wrap svg * {
   text-align: center; /* tutti e due al centro, col loro titolo (Luca, 30 dic 2026: "mettili più centrati") */
 }
 .masc > div {
-  --h: clamp(92px, 26vw, 116px); /* piccoli (Luca: "troppo grossi, enormi") */
+  --h: clamp(84px, 26vw, 116px); /* piccoli (Luca: "troppo grossi, enormi") */
   display: flex;
   justify-content: center;
-  gap: clamp(22px, 7vw, 40px);
+  gap: clamp(8px, 3vw, 40px);
 }
 .gcon {
   --l: #21e27c;
@@ -2448,6 +2448,11 @@ body.zapping .wrap svg * {
 .gcon.ina {
   --l: #ffc21a;
   --q: 1.4s;
+}
+/* Skizzo: controlla un testo prima di pubblicarlo. Grande come gli altri due, sotto "Posso?!" (Luca, 1 gen 2027: "troppo grande rispetto a Droppina... là dice musica, fatti, e poi facciamo posso?!") */
+.gcon.skz {
+  --l: #ff9a3c;
+  --q: 0.7s;
 }
 /* la luce del loro colore, che si perde nello sfondo */
 .gcon::before {
@@ -8156,89 +8161,6 @@ nav.tab a[href="#diary"] {
   color: var(--mut);
   font-size: 14px;
 }
-/* Il tasto di Skizzo in Home (Luca, 31 dic 2026: "un tasto decente, centrale, coi colori di Skizzo, verde, arancione e argento"): sta sotto agli altri due.
-   La lastra è un'immagine sola, skizzo/tasto.webp (la disegna jerks/schizzo/tasto/tasto.py), 460x150: tutte le misure qui sono parti della sua larghezza */
-.szk {
-  --u: min(calc((100vw - 32px) / 460), 1.14px);
-  position: relative;
-  display: block;
-  width: calc(460 * var(--u));
-  height: calc(150 * var(--u));
-  margin: calc(58 * var(--u)) auto 40px;
-  padding: 0;
-  border: 0;
-  background: url("skizzo/tasto.webp?v=1") center / 100% 100% no-repeat;
-  color: #0c1512;
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-  filter: none;
-  transition: transform 0.25s var(--ease);
-  -webkit-tap-highlight-color: transparent;
-}
-.szk:active {
-  transform: scale(0.96);
-}
-.szk img {
-  position: absolute;
-  left: calc(-2 * var(--u));
-  bottom: calc(20 * var(--u));
-  width: calc(150 * var(--u));
-  height: auto;
-  transform-origin: 50% 100%;
-  animation: szk 4.6s ease-in-out infinite;
-}
-.szk span {
-  position: absolute;
-  left: calc(152 * var(--u));
-  right: calc(52 * var(--u));
-  top: calc(60 * var(--u));
-}
-.szk b,
-.szk small {
-  display: block;
-}
-.szk b {
-  font-size: calc(29 * var(--u));
-  font-weight: 850;
-  font-stretch: 108%;
-  line-height: 1;
-  letter-spacing: -0.02em;
-  white-space: nowrap;
-}
-.szk small {
-  margin-top: calc(8 * var(--u));
-  font-size: max(13px, calc(16 * var(--u)));
-  font-weight: 600;
-  line-height: 1.22;
-  color: #26332d;
-}
-@media (hover: hover) {
-  .szk:hover {
-    transform: translateY(-3px) scale(1.015);
-  }
-}
-@keyframes szk {
-  0%,
-  62%,
-  100% {
-    transform: none;
-  }
-  70% {
-    transform: translateY(-3%) rotate(-4deg);
-  }
-  78% {
-    transform: rotate(3.500deg) scale(1.03, 0.97);
-  }
-  86% {
-    transform: translateY(-2%) rotate(-1deg);
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .szk img {
-    animation: none;
-  }
-}
 .cmz {
   display: flex;
   align-items: center;
@@ -10827,31 +10749,59 @@ b.von {
 #orl [data-leg].lgti {
   transform: scale(1.06);
 }
-/* una riga sotto alla carta, sparisce appena lo fai */
-#leg .lgin {
+/* il film dipinto sta dietro alla tela, che lo copia dentro alla carta */
+#leg .lgvd {
   position: absolute;
   left: 0;
-  right: 0;
-  bottom: calc(76px + env(safe-area-inset-bottom));
-  margin: 0;
-  text-align: center;
-  font-weight: 700;
-  font-size: 15px;
-  color: #f0d9a4;
-  opacity: 0;
+  top: 0;
+  width: 2px;
+  height: 2px;
+  opacity: 0.01;
   pointer-events: none;
 }
-#leg.lgok:not(.lgfa, .lgsa) .lgin {
-  animation: lgin 4.5s 0.9s both;
+/* il tasto per entrare nella carta: c'è sempre, e si riempie d'oro mentre la scena arriva */
+#leg .lgin {
+  position: absolute;
+  left: 50%;
+  bottom: calc(72px + env(safe-area-inset-bottom));
+  z-index: 2;
+  min-width: 148px;
+  min-height: 48px;
+  transform: translateX(-50%);
+  border-radius: 24px;
+  overflow: hidden;
+  isolation: isolate;
+  background: linear-gradient(#fff3cf, #e9b94e 55%, #b97b1c);
+  color: #1d1204;
+  font-size: 17px;
+  font-weight: 800;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.35s;
 }
-@keyframes lgin {
-  0%,
-  100% {
-    opacity: 0;
+#leg.lgok:not(.lgfa) .lgin {
+  opacity: 1;
+  pointer-events: auto;
+}
+#leg.lgat .lgin {
+  background: #4a3517;
+  color: #fff3cf;
+}
+#leg.lgat .lgin::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(90deg, #b97b1c, #e9b94e);
+  transform-origin: left;
+  animation: lgat 9s cubic-bezier(0.1, 0.7, 0.3, 1) both;
+}
+@keyframes lgat {
+  from {
+    transform: scaleX(0);
   }
-  15%,
-  75% {
-    opacity: 1;
+  to {
+    transform: scaleX(0.96);
   }
 }
 /* nella scena resta solo lui: anche Chiudi si fa da parte */
@@ -10964,6 +10914,12 @@ html.lgsu body {
 }
 #leg .lgpr {
   transition: opacity 0.3s;
+  flex-wrap: nowrap;
+}
+#leg .lgpr button {
+  padding: 0 10px;
+  font-size: 13px;
+  white-space: nowrap;
 }
 #leg.lgfa .lgpr {
   opacity: 0;

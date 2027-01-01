@@ -81,7 +81,7 @@
 }
 
 /* ---------- titoli di cromo ---------- */
-.metallo :is(.rowh h2, .rowh h3, .t10 h2, .mo h2, .zappers h2, .sug h2, .pro h2, .masc h2, .udg > h2, .mvtop h1, .topad .dma b, .hx h4, .ctp h2, .vov h2, .vov h3, .mtt, .dnw h2, .rgs h2, .dmg h2),
+.metallo :is(.rowh h2, .rowh h3, .t10 h2, .mo h2, .zappers h2, .sug h2, .pro h2, .masc h2, .at, .udg > h2, .mvtop h1, .topad .dma b, .hx h4, .ctp h2, .vov h2, .vov h3, .mtt, .dnw h2, .rgs h2, .dmg h2),
 .metallo #ctp h2 {
   --t1: #fff;
   color: transparent;

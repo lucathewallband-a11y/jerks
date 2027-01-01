@@ -356,7 +356,7 @@
   const VIA = /sal da vinci|gigi d.?alessio|brancale|bambole di pezza|santa ?marea|\brob\b|\blevante\b|margherita vicario|la ni[ñn]a\b/i;
   /* Mai più, duetti compresi (Luca, 27 dic 2026). Nome esatto: "Emma" esce, "Emma Nolde" resta. Lo leggono anche gli script in aggiorna/ */
   const MAI = new Set(
-      "achille lauro|aiello|alborosie|alessandra amoroso|alessio bernabei|annalisa|baby k|bella espo|biagio antonacci|clementino|cosmo|cristiano malgioglio|delia|dj gruff|dolcenera|elettra lamborghini|emma|emma marrone|enzo avitabile|ermal meta|fabri fibra|francesco gabbani|fred de palma|fred depalma|gabbani|francesco renga|renga|gianna nannini|gio evan|giordana angi|giorgia|giusy ferreri|ivana spagna|spagna|ivan granatino|j ax|laura pausini|le vibrazioni|leo gassmann|ligabue|luciano ligabue|lina simons|low low|lowlow|lucariello|luk3|malika ayane|mannarino|marco masini|masini|maria antonietta|michele bravi|mina|mina mazzini|myss keta|miss keta|noemi|nu genea|orietta berti|ornella vanoni|paola iezzi|paola turci|patrizio esposito|patty pravo|planet funk|raf|rocco hunt|rose villain|subsonica|the kolors|the zen circus|zen circus|tiromancino|tiziano ferro|tommaso paradiso|tropico".split(
+      "achille lauro|aiello|alborosie|alessandra amoroso|alessio bernabei|annalisa|baby k|bella espo|biagio antonacci|clementino|cosmo|cristiano malgioglio|delia|dj gruff|dolcenera|elettra lamborghini|emma|emma marrone|enzo avitabile|ermal meta|fabri fibra|francesco gabbani|fred de palma|fred depalma|gabbani|francesco renga|renga|gianna nannini|gio evan|giordana angi|giorgia|giusy ferreri|ivana spagna|spagna|ivan granatino|j ax|laura pausini|le vibrazioni|leo gassmann|ligabue|luciano ligabue|lina simons|low low|lowlow|lucariello|luk3|malika ayane|mannarino|marco masini|masini|maria antonietta|michele bravi|mina|mina mazzini|myss keta|miss keta|noemi|nu genea|orietta berti|ornella vanoni|paola iezzi|paola turci|patrizio|patrizio esposito|patty pravo|planet funk|raf|rocco hunt|rose villain|subsonica|the kolors|the zen circus|zen circus|tiromancino|tiziano ferro|tommaso paradiso|tropico".split(
         "|"
       )
     ),
@@ -2489,7 +2489,11 @@
     fine: n => {
       if (!calma) return;
       calma = false;
-      if (n > cur && slEl(n) && $("zap").classList.contains("on")) return tune(n);
+      /* avanti di una, o indietro a dove era cominciata la corsa */
+      if (n !== undefined && n !== cur && slEl(n) && $("zap").classList.contains("on")) {
+        $("feed").scrollTo({ top: slEl(n).offsetTop, behavior: "instant" });
+        return tune(n);
+      }
       if (cur < 0 || !$("zap").classList.contains("on")) return;
       const el = slEl(cur);
       if (el) $("feed").scrollTo({ top: el.offsetTop, behavior: "instant" });
@@ -2532,7 +2536,7 @@
     if (pkMode === "Pop-Punk" && window.DRPINApunk) window.DRPINApunk();
     /* in ogni DROP: se non c'è ancora si carica con calma, dopo il primo video */
     if (window.DRPINAsalta) window.DRPINAsalta();
-    else if (!n) setTimeout(() => dpina().then(() => window.DRPINAsalta && $("zap").classList.contains("on") && window.DRPINAsalta()), 2500);
+    else if (!n) setTimeout(() => dpina().then(() => window.DRPINAsalta && $("zap").classList.contains("on") && (window.DRPINAsalta(), pkMode === "Pop-Punk" && !cur && window.DRPINApunk())), 2500);
     if (DZ[order[n]][0].startsWith("tt:")) {
       loadApi();
       play(n);
@@ -2639,6 +2643,8 @@
     chiuso: () => nasManca() > 0,
     capo: () => zero,
     chiede: false,
+    /* quanti KEEP CALM! negli ultimi cinque minuti: più sono, meno pazienza ha lei */
+    quanti: () => nasK.t.filter(x => x <= Date.now() && Date.now() - x < NASG[1]).length,
     /* un KEEP CALM! in più. true = era il terzo, si chiude */
     segna: () => {
       const n = Date.now();
@@ -3683,7 +3689,7 @@
         (poi.length ? `<h4>Ci vado</h4><ul class="cnl">${poi.map(riga).join("")}</ul>` : "") +
         (pr.length ? `<h4>C'ero</h4><ul class="cnl">${pv.map(riga).join("")}</ul>` : "") +
         (pr.length > pv.length ? '<button type="button" class="catb" id="ktut">Mostra tutti ›</button>' : "")
-      : '<p class="empty">Segna i concerti dove vai e quelli dove sei stato. I biglietti si perdono, qui no.</p>';
+      : '<p class="empty">Segna i concerti dove vai e quelli dove sei stato.</p>';
     drawKr();
   };
   /* "I vostri concerti" (Luca, 29 dic 2026): quello che ognuno sceglie di mostrare dal Diary, diviso per artista. Fila in Home, pagina #vostri e
@@ -3776,7 +3782,7 @@
     },
     voInvito = () => {
       const f = window.zapOspite !== false;
-      return `<div class="vov"><b>${f ? "Com'è andata, detto da chi c'era." : "Eri sotto palco? Raccontalo per primo."}</b><p>${f ? "Entra e leggi le recensioni dei concerti." : "Due righe e le stelle a performance, organizzazione e location."}</p><a class="btn" href="${f ? "#diary" : "#diary/concerti"}">${f ? "Entra" : "Scrivi la prima"}</a></div>`;
+      return `<div class="vov"><b>${f ? "Com'è andata, detto da chi c'era." : "Eri sotto palco? Raccontalo per primo."}</b>${f ? "" : "<p>Due righe e le stelle a performance, organizzazione e location.</p>"}<a class="btn" href="${f ? "#diary" : "#diary/concerti"}">${f ? "Entra" : "Scrivi la prima"}</a></div>`;
     },
     voHome = () => {
       const L = voArtisti();
@@ -4771,6 +4777,13 @@
         h = "#diary";
       }
     }
+    if (h === "#silence" || h === "#registra") {
+      /* #registra: il gioco segna le mosse coi tempi, per rivedere la partita (Luca, 1 gen 2027). Chi gioca lo vede scritto */
+      if (h === "#registra") localStorage.setItem("jerks-gire", "1");
+      gioInvita();
+      history.replaceState(null, "", "#gioco");
+      h = "#gioco";
+    }
     gioRotta(h === "#gioco");
     const tu = h === "#diary";
     if (tu && !$("tu").classList.contains("on")) dvApri();
@@ -4950,6 +4963,7 @@
     if (on) {
       myMode = h === "#myzap";
       pkMode = h === "#punk" ? "Pop-Punk" : h === "#indietano" ? "Indietano" : h === "#trap" ? "Trap" : h === "#curiosity" && "Curiosity";
+      /* in un altro DROP lo stesso pezzo può dare un'altra carta */ if (presto) syncDr();
     }
     /* si rientra da un'altra porta: via la fila scelta con Play */
     if (h === "#curiosity" && czF && !czVia && !$("zap").classList.contains("on")) {
@@ -5094,6 +5108,7 @@
   );
   /* Ricaricare solo se non disturba: niente video o DROP aperti, niente testo a metà, niente accesso Google in corso */
   const libero = () =>
+    !(window.DRPGV && window.DRPGV.riprende && window.DRPGV.riprende()) &&
     !(window.DRPC && window.DRPC.aperto()) &&
     !$("zap").classList.contains("on") &&
     !curV &&
@@ -5185,6 +5200,15 @@
       window.DRPT ? window.DRPT.parti(e.currentTarget, vai, doveVideo) : vai();
     })
   );
+  /* il gioco è della famiglia: stesso scoppio, poi si apre dal centro */
+  $("giob").addEventListener("click", e => {
+    if (e.metaKey || e.ctrlKey || e.shiftKey) return;
+    e.preventDefault();
+    const vai = () => (location.hash = "#gioco"),
+      x = innerWidth / 2,
+      y = innerHeight * 0.45;
+    window.DRPT ? window.DRPT.parti(e.currentTarget.querySelector(".giobt"), vai, () => [x, y, x, y]) : vai();
+  });
   /* tasti di vernice viva: per tutti dal 30 dic 2026, col sì di Luca */
   {
     const s = document.createElement("script");
@@ -5278,10 +5302,19 @@
           .map(v => cardF(v))
           .join("") || '<p class="mvno">Apri DRP e droppa i pezzi che ti gasano.</p>';
     };
+  /* vale finché su questo telefono non entra un altro account */
+  let presto = localStorage.getItem("jerks-pre") === "1";
+  window.zapPresto = si => {
+    if (si === presto) return;
+    presto = si;
+    si ? localStorage.setItem("jerks-pre", "1") : localStorage.removeItem("jerks-pre");
+    syncDr();
+  };
   const syncDr = () => {
     const b = $("zdr");
     if (cur < 0 || !order.length) return;
-    const f = dr.includes(drSett() + ":" + DZ[order[cur]][0]);
+    const v = DZ[order[cur]],
+      f = dr.includes(drSett() + ":" + v[0]) && !prende(v);
     b.classList.toggle("on", f);
     b.setAttribute("aria-pressed", f);
     b.lastElementChild.textContent = f ? "Droppata" : "Droppa";
@@ -5412,7 +5445,7 @@
       '<i></i><div><svg viewBox="4 1 16 22"><path d="M12 1.8c3.6 4.6 7.4 8.6 7.4 13a7.4 7.4 0 0 1-14.8 0c0-4.4 3.8-8.4 7.4-13z" fill="currentColor"/><path d="M8 14.800a4 4 0 0 0 3.200 3.900" fill="none" stroke="#0a0a0b" stroke-opacity=".5" stroke-width="1.500" stroke-linecap="round"/></svg><b>DROPPA<em>TA!</em></b></div>';
     if (N.length) {
       o.className = "cb";
-      o.querySelector("svg").outerHTML = `<div class="cbs">${N.slice(0, 2).map(c => `<span>${cuH(c)}</span>`).join("")}</div>`;
+      o.querySelector("svg").outerHTML = `<div class="cbs">${N.slice(0, 2).map(c => `<span>${c.cu ? cuH(c) : oroH(c)}</span>`).join("")}</div>`;
     }
     $("zap").appendChild(o);
     drCade(o, o.querySelector(".cbs"));
@@ -5430,21 +5463,23 @@
     if (cur < 0 || !order.length || Date.now() - drAt < 700) return;
     const v = DZ[order[cur]],
       k = drSett() + ":" + v[0],
-      su = !dr.includes(k);
-    /* le clip non sono musica: non toccano i gusti */ if (!v[21]) bump(v, su ? 1 : 0, DrpGusti.PESI.cuoreODrop);
+      gia = dr.includes(k),
+      P = prende(v),
+      su = !gia || !!P;
+    /* le clip non sono musica: non toccano i gusti */ if (!v[21] && su !== gia) bump(v, su ? 1 : 0, DrpGusti.PESI.cuoreODrop);
     if (visione) visione.salvato = su;
     localStorage.setItem("jerks-drd", "1");
     const H = new Set(cuVinte(1).map(c => c.a));
-    drSalva(su ? [k, ...drDove(v)] : dr.filter(x => x !== k));
+    drSalva(su ? [...new Set([...(P ? [TENS + "!" + JSON.stringify({ [oroK(P)]: [P.id, P.t, P.mi, P.w || 0, 0, P.s, tipo(P.a), 0] })] : []), k, ...drDove(v)])] : dr.filter(x => x !== k));
     /* la carta base è sua da subito, e resta anche se poi toglie il drop */ if (su) tieni();
     window.zapDrPush && window.zapDrPush();
-    window.zapDrNuovo && window.zapDrNuovo(v[0], su);
+    su !== gia && window.zapDrNuovo && window.zapDrNuovo(v[0], su);
     if (su) {
       invita();
       drAt = Date.now();
       navigator.vibrate && navigator.vibrate(12);
       /* Luca le ha già tutte: la rivede a ogni clip che droppa */
-      drAnima((zero && v[21] ? nomiC(v).map(a => ({ a, id: v[0], cu: 1 })) : cuVinte(1).filter(c => !H.has(c.a))).filter(c => !ritirato(c.a)));
+      drAnima(P ? [P] : (zero && v[21] ? nomiC(v).map(a => ({ a, id: v[0], cu: 1 })) : cuVinte(1).filter(c => !H.has(c.a))).filter(c => !ritirato(c.a)));
       if (zero && !v[21])
         setTimeout(() => {
           if ($("zap").classList.contains("on")) oroApri([{ ...daV(v, drSett()), k: kDrop(v[0]) || kRaro(primo(v)) }], 0, true);
@@ -5480,8 +5515,19 @@
         v = byId(i);
       return k && v && kDisp(primo(v)).includes(k) ? k : "";
     },
+    /* la carta del DROP aperto adesso */ kQui = () => ({ "Pop-Punk": "punk", Indietano: "lava", Trap: "trap" })[pkMode] || (pkMode || myMode ? "" : "gold"),
+    /* CHI LE PRENDE SUBITO (Luca, 1 gen 2027: "può prendersi le carte... le deve per forza cliccare tutte quante, ma ogni volta che le prende gli si aggiungono all'album"). Un account scelto da lui (lo riconosce account.js) parte con l'album vuoto come tutti: quando droppa, la carta di quel DROP è sua, senza aspettare il venerdì. Va nella riga "!" di dr, quindi resta nell'account. Le altre persone e Gold Top non la contano: lì valgono solo verdetti e doni.
+       prende(v) = la carta che questo pezzo può dargli adesso, null se ce l'ha già */
+    prende = v => {
+      if (!presto || !v || v[21]) return null;
+      const a = primo(v);
+      if (!kTutte().has(a) || ritirato(a)) return null;
+      const k = kQui(),
+        c = { ...daV(v, drSett()), k: kDisp(a).includes(k) ? k : kRaro(a) };
+      return ceduta(oroK(c)) || mieOro(1).some(x => oroK(x) === oroK(c)) ? null : c;
+    },
     /* la riga coi DROP, con dentro quello aperto adesso */ drDove = v => {
-      const k = { "Pop-Punk": "punk", Indietano: "lava", Trap: "trap" }[pkMode] || (pkMode || myMode ? "" : "gold"),
+      const k = kQui(),
         o = { ...CTEN("%") },
         H = new Set(dr.filter(x => x[10] === ":").map(x => x.slice(11)));
       Object.keys(o).forEach(i => H.has(i) || delete o[i]);
@@ -5746,6 +5792,14 @@
   };
   /* Carte donate da Luca (29 dic 2026): stanno in Firestore "doni", si vedono uguali alle altre: che sono un regalo dello staff non si scrive da nessuna parte (Luca, 31 dic 2026: "non devi specificarlo che sono state donate da me"). In Gold Top contano come quelle vinte (Luca, 30 dic 2026). */
   let DONI = [];
+  /* le carte prese al Silenzio (Luca, 31 dic 2026: "quando batti il boss vinci una carta gold"): GI.c = [[vittoria, materiale, artista]] */
+  const gioVinte = () =>
+    (GI.c || [])
+      .map(([, k, a]) => {
+        const v = ((k === "cur" ? cuPosti() : postiK().filter(x => x[2] === k)).find(x => x[0] === a) || [])[1];
+        return v && (k === "cur" ? { a, id: v[0], s: "", cu: 1 } : { ...daV(v, ""), a, k, d: 1 });
+      })
+      .filter(Boolean);
   const daDono = x => {
     const [i, k] = idK(x.i),
       v = byId(i) || (posti().find(p => p[0] === x.a) || [])[1];
@@ -5763,6 +5817,7 @@
         });
     });
     DONI.forEach(metti);
+    gioVinte().forEach(c => c.cu || metti(c));
     carteT().forEach(([a, k, [id, t, mi, w, x, s, , d]]) => metti({ a, k, id, t, mi, w, s, ...(d ? { d: 1 } : { x }) }));
     if (zero && !vere) postiK().forEach(([, v, k]) => metti({ ...daV(v, ""), k }));
     return regola(
@@ -5776,6 +5831,8 @@
   try {
     REG = JSON.parse(localStorage.getItem("jerks-ct") || "null");
   } catch (_) {}
+  /* l'ho data in uno scambio: persa davvero. Il gioco e chi le prende con un tocco non la ridanno, tornerebbe invisibile */
+  const ceduta = k => !zero && !!REG && !!(REG.h || {})[k] && !(REG.c || {})[k];
   const scCarta = (k, i) => {
       const [a, m] = k.split("|");
       return { ...daDono({ a, i: i + "__" + m }), a, k: m, d: 0, sc: 1 };
@@ -5961,8 +6018,19 @@
     `<button type="button" data-oro="${i}" data-oa="${esc(oroK(c))}" aria-label="Carta ${KN[kC(c)]}: ${esc(nomeC(c.a))}">${oroH(c, i)}</button>`;
   /* una scheda alla volta (31 dic 2026): tutte insieme erano 10.000 pezzi e 1.900 immagini, troppo per un telefono. Le altre si disegnano quando le tocchi */
   let gdFatte = null;
+  /* i capitoli di vernice: la loro tela arriva la prima volta che si apre l'album, quando i tasti DROP hanno già la loro */
+  let lgtF = 0;
+  const lgt = () => {
+    if (lgtF) return;
+    lgtF = 1;
+    if (!window.DRPT) return void setTimeout(() => ((lgtF = 0), lgt()), 700);
+    const s = document.createElement("script");
+    s.src = con("linguette.js");
+    document.head.append(s);
+  };
   const gdDisegna = t => {
     gdFatte.add(t);
+    lgt();
     $("alb").hidden = t === "le";
     if (t === "le") drawLeg();
     else albJs().then(A => A.apri(t), () => {});
@@ -6107,7 +6175,7 @@
     const o = q || V;
     $("albc").dataset.t = o.c[0];
     $("albc").className = "k-" + o.c[2];
-    $("albc").innerHTML = `${albLibro(o.c[2], U.map(p => p.c))}<span class="atx"><strong>Il mio album</strong><small>${q ? `${q.c[1]}, pagina ${q.m[1]}: ${q.m[0] > 1 ? "ne mancano " + q.m[0] : "ne manca una"}.` : V.H.length ? "Ogni carta ha il suo posto." : "È tutto da riempire. Comincia da una carta."}</small><span class="btn">Sfoglia</span></span>`;
+    $("albc").innerHTML = `${albLibro(o.c[2], U.map(p => p.c))}<span class="atx"><strong>Il mio album</strong><small>${q ? `${q.c[1]}, pagina ${q.m[1]}: ${q.m[0] > 1 ? "ne mancano " + q.m[0] : "ne manca una"}.` : ""}</small><span class="btn">Sfoglia</span></span>`;
   };
   /* l'album degli altri: la copertina, e sotto le loro carte */
   const drawAlbP = () => {
@@ -6121,7 +6189,7 @@
     $("palb").hidden = !k;
     if (!k) return;
     $("palb").className = "k-" + k;
-    $("palb").innerHTML = `${albLibro(k, L.slice(0, 3))}<span class="atx"><strong>Il suo album</strong><small>Le carte che ha trovato finora.</small></span>`;
+    $("palb").innerHTML = `${albLibro(k, L.slice(0, 3))}<span class="atx"><strong>Il suo album</strong></span>`;
   };
   $("albc").addEventListener("click", () => gdTab($("albc").dataset.t || "cu"));
   $("alpr").addEventListener("click", () => {
@@ -6168,6 +6236,7 @@
       );
     });
     Object.entries(T).reverse().forEach(([a, [id, , , , , s]]) => o.set(a, { a, id, s, cu: 1 }));
+    gioVinte().forEach(c => c.cu && !o.has(c.a) && o.set(c.a, c));
     if (zero && !vere) cuPosti().forEach(([a, v]) => o.has(a) || o.set(a, { a, id: v[0], s: "", cu: 1 }));
     return [...o.values()];
   };
@@ -6625,24 +6694,76 @@
     memo();
   };
   /* DROP THE SILENCE, IL GIOCO DI CARTE (Luca, 31 dic 2026: "crea un videogioco... le carte che abbiamo, i personaggi che abbiamo", "mettimelo esattamente sotto buon 2027"). Qui la porta in Home, le carte e il salvataggio; le regole stanno in giocoregole.js, la scena in gioco.js, scaricati solo quando si apre.
-     Per ora lo vede solo Luca: per aprirlo a tutti basta GIOTUTTI = true.
-     "jerks-gi" = {p partita in corso, v vinte, g giocate, m piano più alto, t quando}. Nell'account viaggia dentro "memoria", alla voce "gi" di p: vale la più recente */
+     Per ora lo vedono Luca e chi ha il link: per aprirlo a tutti basta GIOTUTTI = true.
+     "jerks-gi" = {p partita in corso, v vinte, g giocate, m piano più alto, t quando, r carte ancora da aprire [[vittoria]], c carte prese [[vittoria, materiale, artista]], rv vittorie già premiate}. Nell'account viaggia dentro "memoria", alla voce "gi" di p: vale la più recente, ma le carte si sommano (giUnisci) */
   const GIOTUTTI = false;
+  /* L'INVITO: chi apre il link del gioco (silence/, porta a #silence) lo gioca anche senza account, e da lì in poi trova la porta nella sua Home. Agli altri non compare niente */
+  let gioInv = localStorage.getItem("jerks-gip") === "1";
+  /* gli account a cui Luca ha dato il gioco (31 dic 2026): li riconosce account.js, vale finché su questo telefono non entra un altro */
+  let gioAcc = localStorage.getItem("jerks-gia") === "1";
+  window.zapGioco = si => {
+    if (si === gioAcc) return;
+    gioAcc = si;
+    si ? localStorage.setItem("jerks-gia", "1") : localStorage.removeItem("jerks-gia");
+    gioPorta();
+  };
+  const gioPuo = () => GIOTUTTI || zero || gioInv || gioAcc,
+    gioInvita = () => {
+      gioInv = true;
+      localStorage.setItem("jerks-gip", "1");
+      gioPorta();
+    };
   let GI = {};
   try {
     GI = JSON.parse(localStorage.getItem("jerks-gi") || "{}") || {};
   } catch (_) {}
+  /* una carta per vittoria: chi l'ha già scelta da un altro telefono ha finito */
+  const giUnisci = (a, b) => {
+    const n = (b.t || 0) >= (a.t || 0) ? b : a,
+      per = (k, via) => {
+        const m = new Map();
+        [a, b].forEach(x => (Array.isArray(x[k]) ? x[k] : []).forEach(y => Array.isArray(y) && !m.has(y[0]) && !(via && via.has(y[0])) && m.set(y[0], y)));
+        return m;
+      },
+      c = per("c"),
+      r = per("r", c),
+      o = { ...n };
+    c.size ? (o.c = [...c.values()].slice(-400)) : delete o.c;
+    r.size ? (o.r = [...r.values()].slice(-6)) : delete o.r;
+    /* il registro delle partite: quelle di tutti i telefoni, dalla più vecchia. Corto: nell'account lo spazio è contato (20.000 caratteri per tutto) */
+    const d = [...per("di").values()].sort((a, b) => (a[0] < b[0] ? -1 : 1));
+    for (let q = d.reduce((t, x) => t + String(x[1]).length + 20, 0); q > 2400; ) q -= String(d.shift()[1]).length + 20;
+    d.length ? (o.di = d) : delete o.di;
+    return o;
+  };
   const giMetti = o => {
       GI = o && typeof o === "object" && o.t ? o : {};
       GI.t ? localStorage.setItem("jerks-gi", JSON.stringify(GI)) : localStorage.removeItem("jerks-gi");
     },
+    /* la mano dell'anteprima: una carta vera per materiale, tra quelle del gioco */
+    gioMano = async () => {
+      const [L] = await Promise.all([dati("giococarte"), datiP, czP]),
+        ci = new Set([...postiK().map(([a, , k]) => k + "|" + a), ...cuPosti().map(([a]) => "cur|" + a)]);
+      return ["gold", "punk", "cur", "lava", "trap"].map(k => [k, (L || []).find(id => id.startsWith(k + "|") && ci.has(id) && !gioNo(id) && !ritirato(id.split("|")[1]))]).filter(x => x[1]).map(([k, id]) => [k, cartaH(k, id.split("|")[1], { g: 1 })]);
+    },
     gioPorta = () => {
+      document.querySelectorAll(".sogio").forEach(e => (e.hidden = !gioPuo()));
       const g = $("giob");
-      g.hidden = !(GIOTUTTI || zero);
-      if (g.hidden || g.firstChild) return;
-      const o = (a, s, x) => `<span class="gb-${x}"><img src="${a}" alt="" loading="lazy">${s}</span>`,
-        occhi = (d, x) => `<svg viewBox="0 0 460 552"><g transform="translate(${x} 280) scale(-1 1)"><path d="${d}"/></g><g transform="translate(273 280)"><path d="${d}"/></g></svg>`;
-      g.innerHTML = `<span class="gb-f" aria-hidden="true"><img class="gb-s" src="gioco/silenzio.webp?v=1" alt="" loading="lazy">${o("goccia/felpa-verde.webp?v=96", occhi("M-23-11Q-16-14-4-14L15-15Q25-15 24-6Q22 6 14 11Q-2 18-15 12Q-25 5-23-11z", 186), "u")}${o("skizzo/intero.webp?v=1", "", "k")}${o("goccia/droppina.webp?v=1", occhi("M-24-1C-21-13-9-19 4-18C16-17 24-12 33-9C28-4 26 0 24 4C19 13 10 17 0 17C-14 17-24 10-24-1z", 187), "a")}</span><span class="gb-t"><small>Drop the</small><b>silence</b></span><span class="gb-g">Gioca</span>`;
+      if (g.hidden || g.dataset.a) return;
+      g.dataset.a = 1;
+      /* si prepara quando ci si avvicina, mai all'avvio */
+      const o = new IntersectionObserver(
+        ([e]) => {
+          if (!e.isIntersecting) return;
+          o.disconnect();
+          const s = document.createElement("script");
+          s.src = con("anteprima.js");
+          s.onload = () => gioMano().then(K => K.length && window.DRPANTE(g, K));
+          document.body.append(s);
+        },
+        { rootMargin: "500px 0px" }
+      );
+      setTimeout(() => o.observe(g), 2500); // all'avvio la Home è ancora corta e sembrerebbe vicina
     };
   let gioP = null,
     gioOn = false;
@@ -6651,23 +6772,37 @@
     gioOn = on;
     document.body.classList.toggle("giocando", on);
     if (!on) return void (window.DRPGV && window.DRPGV.chiudi());
-    if (!GIOTUTTI && !zero) return void setTimeout(() => location.replace("#home"));
+    if (!gioPuo()) return void setTimeout(() => location.replace("#home"));
     gioP =
       gioP ||
       new Promise((si, no) => {
         const c = document.createElement("link"),
-          js = (f, poi) => {
-            const s = document.createElement("script");
-            s.src = f;
-            s.onload = poi;
-            s.onerror = () => (s.remove(), no(Error(f)));
-            document.body.append(s);
-          };
+          tutto = [
+            new Promise((ok, ko) => {
+              c.onload = ok;
+              c.onerror = () => ko(Error("gioco.css"));
+            })
+          ];
         c.rel = "stylesheet";
         c.href = con("gioco.css");
-        c.onerror = () => no(Error("gioco.css"));
-        c.onload = () => js(con("giocoregole.js"), () => js(con("gioco.js"), () => si(window.DRPGV)));
+        /* partono insieme e si eseguono in quest'ordine */
+        [con("giocoregole.js"), con("giocosuoni.js"), con("giocoschermo.js"), con("giocovernice.js"), con("giocovideo.js"), con("giocoamore.js"), con("giococonta.js"), con("giocostat.js"), con("gioco.js")].forEach(f =>
+          tutto.push(
+            new Promise((ok, ko) => {
+              const s = document.createElement("script");
+              s.src = f;
+              s.async = false;
+              s.onload = ok;
+              s.onerror = () => (s.remove(), ko(Error(f)));
+              document.body.append(s);
+            })
+          )
+        );
+        Promise.all(tutto).then(() => si(window.DRPGV), no);
         document.head.append(c);
+        const st = c.cloneNode();
+        st.href = con("giocostat.css");
+        document.head.append(st);
       });
     gioP.then(
       v => gioOn && v.apri(),
@@ -6677,28 +6812,29 @@
       }
     );
   };
+  /* nel gioco non entra chi è escluso (MAI, VIA) o ritirato, nemmeno con una carta già vinta: quella resta nell'album (Luca, 31 dic 2026) */
+  let gioL = [];
+  const gioNo = id => id.split("|").slice(1).some(a => a && FUORI.test(a));
   const gioFus = () => [...new Map([...fusTutte(), ...fusMie()].map(c => [fusK(c.a, c.b), c])).values()].filter(c => !ritirato(c.a) && !ritirato(c.b));
   let gioT = new Map(); // i titoli delle Fusioni
   window.DRPGIO = {
     esc,
-    /* tutte le carte che possono uscire nel gioco */
+    /* LE 151 CARTE DEL GIOCO (Luca, 31 dic 2026: "massimo 150 carte giochiamo... i 151 artisti più forti dell'anno"): stanno in giococarte.json, una per artista, "materiale|nome". Si cambiano a mano lì e basta. Chi è fuori da DRP salta da solo; le altre carte restano nell'album */
     carte: async () => {
-      await Promise.all([datiP, czP]);
-      const F = gioFus();
-      gioT = new Map(F.map(c => [`fus|${c.a}|${c.b}`, c.t]));
-      window.DRPGR.gocce(id => {
-        const [k, a, b] = id.split("|");
-        return k === "fus" ? Math.ceil(((GOCC[a] || 1) + (GOCC[b] || 1)) / 2) : GOCC[a] || 1;
-      });
-      return [
-        ...postiK().map(([a, , k]) => k + "|" + a),
-        ...cuPosti().map(([a]) => "cur|" + a),
-        ...gioT.keys(),
-        ...Object.keys(LEG[2027]).map(a => "leg|" + a)
-      ].filter(id => !id.includes("undefined") && !ritirato(id.split("|")[1]));
+      const [L] = await Promise.all([dati("giococarte"), datiP, czP]);
+      window.DRPGR.gocce(id => GOCC[id.split("|")[1]] || 1);
+      const ci = new Set([...postiK().map(([a, , k]) => k + "|" + a), ...cuPosti().map(([a]) => "cur|" + a), ...Object.keys(LEG[2027]).map(a => "leg|" + a)]);
+      gioL = L.filter(id => ci.has(id) && !gioNo(id));
+      return gioL;
     },
-    /* quelle che hai già nel tuo album */
-    mie: () => [...mieOro().map(c => kC(c) + "|" + c.a), ...cuVinte().map(c => "cur|" + c.a), ...(zero ? gioFus() : fusMie()).map(c => `fus|${c.a}|${c.b}`)].filter(id => !ritirato(id.split("|")[1])),
+    sim: () => dati("giocosim"), // le partite simulate di Stats
+    /* gli artisti del gioco che hai già nel tuo album, con la carta che hanno qui */
+    mie: () => {
+      const ho = new Set([...mieOro(), ...cuVinte()].map(c => c.a));
+      return gioL.filter(id => ho.has(id.split("|")[1]));
+    },
+    /* non è tra le 151, o è uscito da DRP: nelle partite già aperte se ne mette una simile */
+    fuori: id => !gioL.includes(id),
     faccia: id => {
       const [k, a, b] = id.split("|");
       return k === "leg" ? legMini(a, 2027, false) : k === "fus" ? fusH(a, b, gioT.get(id) || "") : cartaH(k, a, { g: 1 });
@@ -6714,13 +6850,67 @@
     },
     leggi: () => JSON.parse(JSON.stringify(GI)),
     salva: s => {
-      giMetti(s);
+      giMetti(giUnisci(GI, s));
       memo();
+    },
+    /* LA CARTA DI CHI BATTE IL SILENZIO (Luca, 1 gen 2027: "una carta gold che non possiedi... una a caso, random"): tutte le Gold dell'album che non ha, non solo gli artisti del gioco. Vuoto = le ha tutte */
+    premi: () => {
+      const ho = new Set(mieOro(1).map(oroK));
+      return postiK()
+        .filter(([a, , k]) => k === "gold" && !ho.has(a + "|gold") && !ceduta(a + "|gold") && !ritirato(a) && !gioNo("gold|" + a))
+        .map(([a]) => ({ a, k: "gold" }));
+    },
+    /* pescata: è scritta subito, prima della festa: chiudere e riaprire non la cambia. Poi "tieni" la mette al sicuro tra le altre */
+    prendi: (w, c) => {
+      giMetti(giUnisci(GI, { ...GI, t: Date.now(), c: [...(GI.c || []), [w, c.k, c.a]] }));
+      localStorage.setItem("jerks-orov", JSON.stringify([...new Set([...oroVis(), c.k === "cur" ? oroK({ a: c.a, cu: 1 }) : c.a + "|" + c.k])].slice(-400)));
+      memo();
+      tieniOra();
+    },
+    /* il maxischermo: il videoclip di quell'artista, da dopo l'attacco. Chi ha solo interviste non ne ha */
+    pezzo: id => {
+      const a = id.split("|")[1];
+      if (!EMBED || ritirato(a)) return null;
+      /* prima i suoi, poi quelli in coppia o dove è ospite, poi Sanremo */
+      const posto = v => (v[5] === "mv" ? (primo(v) === a ? 1 : nomiV(v).includes(a) || v[1].includes(a) ? 2 : 0) : v[5] === "sanremo" && primo(v) === a ? 3 : 0),
+        v = DV.filter(v => posto(v) && /^[\w-]{11}$/.test(v[0]) && !NODROP.test(v[2])).sort((x, y) => posto(x) - posto(y) || !!y[16] - !!x[16] || piu(x, y))[0];
+      return v ? { id: v[0], da: 30 } : null;
+    },
+    casa: () => ytCasa(),
+    ospite: () => window.zapOspite === true,
+    /* le finestre dell'accesso stanno sotto al gioco: si entra dalla Home */
+    entra: () => {
+      location.hash = "#home";
+      $("gin").click();
+    },
+    /* dal gioco la carta vola al suo posto nell'album */
+    album: (c, ret) => {
+      const x = (c.k === "cur" ? cuVinte() : mieOro()).find(x => x.a === c.a && (x.cu || kC(x) === c.k)),
+        t = c.k === "cur" ? "cu" : (CAPITOLI.find(x => x[2] === c.k) || ["oro"])[0];
+      if (!x) return void (location.hash = "#gold");
+      if (albEs) albPiu.add(x.cu ? x.a : oroK(x));
+      gdTab(t);
+      albJs().then(
+        A => {
+          A.arriva(x, ret);
+          location.hash = "#gold";
+        },
+        () => (location.hash = "#gold")
+      );
     }
   };
+  /* le partite giocate prima del conteggio partono anche senza riaprire il gioco, una volta sola (giococonta.js). Dopo: l'account porta qui anche quelle degli altri telefoni */
+  setTimeout(() => {
+    if (gioOn || gioP || GI.rec || !(GI.g || GI.di) || localStorage.getItem("jerks-gisr")) return;
+    const s = document.createElement("script");
+    s.src = con("giococonta.js");
+    s.onload = () => gioOn || window.DRPCONTA.vecchie(window.DRPGIO.leggi(), window.DRPGIO.salva);
+    document.body.append(s);
+  }, 15000);
   window.zapMem = {
     unisciK: kcUnisci,
     unisciU: uoUnisci,
+    unisciG: giUnisci,
     get: () => {
       let p = {};
       try {
@@ -6789,7 +6979,8 @@
       img = q => `<img alt="" loading="lazy" decoding="async" sizes="(min-width:431px) 300px, 75vw" srcset="oro/leg/m/${d.f}-${q}${p}.webp?${LEGV} 520w, oro/leg/${d.f}-${q}${p}.webp?${LEGV} 900w" src="oro/leg/${d.f}-${q}${p}.webp?${LEGV}">`;
     return `<div class="lgm${pl ? " lgp" : ""}" style="${pl ? `--g1:${rgb(d.colori[0])};--g3:${rgb(d.colori[2])}` : "--g1:#fff6e0;--g3:#e3b04b"}" role="img" aria-label="${pl ? "Platinum" : "Leggendaria"}: ${esc(a)}">${img("dietro")}<div class="lgf"><div style="left:${(((x - z) * k + 1.0695) * u - 6.05).toFixed(2)}cqw;top:${((1.583 - (y + z - 0.053) * k) * u - 9.02).toFixed(2)}cqw;width:${(2 * z * k * u).toFixed(2)}cqw;height:${(2 * z * k * u).toFixed(2)}cqw"><img alt="" crossorigin="anonymous" loading="lazy" referrerpolicy="no-referrer" style="--m:url(oro/leg/${d.f}-sagoma.webp?${LEGV})" src="${legFoto(d, d.posto[2] > 1.5 ? 1000 : 720)}"></div></div>${img("davanti")}</div>`;
   };
-  let legP = null;
+  let legP = null,
+    legV = null;
   const legJs = () =>
     (legP =
       legP ||
@@ -6799,6 +6990,21 @@
           D7: Object.assign({}, ...Object.entries(LEG).map(([anno, o]) => Object.fromEntries(Object.entries(o).filter(([a]) => !ritirato(a)).map(([a, d]) => [a, { ...d, anno, taglio: [0, 0, 1, 1] }])))),
           foto: d => legFoto(d, 2048),
           piu: d => `https://yt3.googleusercontent.com/${d.piu.yt}=w2048-rj`,
+          /* i viaggi dentro alle carte: si scaricano solo quando se ne apre una */
+          viaggi: () =>
+            (legV =
+              legV ||
+              new Promise((ok, ko) => {
+                const v = document.createElement("script");
+                v.src = con("viaggi.js");
+                v.onload = () => ok();
+                v.onerror = () => {
+                  legV = null;
+                  v.remove();
+                  ko(Error("viaggi.js"));
+                };
+                document.body.append(v);
+              })),
           mini: (a, pl) => legMini(a, Object.keys(LEG).find(n => LEG[n][a]), pl)
         };
         const s = document.createElement("script");
@@ -6940,7 +7146,8 @@
     if (!$("tu").classList.contains("on") || !$("oro").hidden) return;
     const v = oroVis(),
       /* le carte viste prima delle versioni erano segnate col solo nome */
-      L = mieOro().filter(c => !v.includes(oroK(c)) && !(v.includes(c.a) && kC(c) === kDi(c.a)));
+      /* quelle prese con un tocco (senza voti e senza dono) le ha già viste nel DROP */
+      L = mieOro().filter(c => (c.x || c.d) && !v.includes(oroK(c)) && !(v.includes(c.a) && kC(c) === kDi(c.a)));
     if (L.length && !zero) oroApri(L, 0, true);
   };
   const drawOro = () => {
@@ -7251,6 +7458,7 @@
         oroNuove();
       }
     },
+    /* ce l'ho nell'album? anche quelle che nel registro non ci sono, vinte al gioco */ scHo: () => mieOro(1).map(oroK),
     /* le carte di un registro pronte per il tavolo (scambi.js), con le gocce di oggi */
     scCarte: (r, G) =>
       Object.keys((r && r.c) || {})
@@ -7504,7 +7712,7 @@
     /* la prima sta in mezzo e le altre si aprono a ventaglio ai due lati: seconda a destra, terza a sinistra... */
     ctL = ctL.reduce((o, x, i) => (i % 2 ? [...o, x] : [x, ...o]), []);
     if (!$("cadr")) {
-      $("cadp").innerHTML = `<div class="rowh"><h2>Collezionale tutte</h2><a class="seeall" href="#gold">L'album ›</a></div><div class="cadq" role="group" aria-label="Tipo di carta">${CTCAT.map(c => `<button type="button" data-q="${c[0]}">${c[1]}</button>`).join("")}</div><div class="cadl" id="cadl"></div><div class="cadw"><div class="cadr" id="cadr"></div></div><div class="cadd" id="cadd" aria-live="polite"></div>`;
+      $("cadp").innerHTML = `<div class="rowh"><h2>Le carte</h2><a class="seeall" href="#gold">L'album ›</a></div><div class="cadq" role="group" aria-label="Tipo di carta">${CTCAT.map(c => `<button type="button" data-q="${c[0]}">${c[1]}</button>`).join("")}</div><div class="cadl" id="cadl"></div><div class="cadw"><div class="cadr" id="cadr"></div></div><div class="cadd" id="cadd" aria-live="polite"></div>`;
       $("cadr").addEventListener("scroll", () => (ctAn = ctAn || requestAnimationFrame(ctMezzo)), { passive: true });
     }
     $("cadp")
@@ -7513,7 +7721,7 @@
     $("cadl").hidden = !leg;
     ctSt = legStato();
     if (leg)
-      $("cadl").innerHTML = { poi: "<b>In arrivo</b>", conto: `<b>Escono a mezzanotte</b><time role="timer">${legManca()}</time>`, fuori: "<b>Sono uscite</b><small>Sette carte, sette segreti. Solo nel 2027.</small>" }[ctSt];
+      $("cadl").innerHTML = { poi: "<b>In arrivo</b>", conto: `<b>Escono a mezzanotte</b><time role="timer">${legManca()}</time>`, fuori: "<b>Sono uscite</b>" }[ctSt];
     const x = $("cadr").scrollLeft;
     $("cadr").innerHTML = ctL
       .map((x, i) => `<button type="button" data-ct="${i}" aria-label="${esc(x.b ? x.a + " e " + x.b : x.a)}: ${x.c ? "ce l'hai" : "ti manca"}">${x.leg ? DRPLEGG.mini(x.a, 2027, false).replace(/sizes="[^"]*"/g, 'sizes="(min-width:431px) 250px, 58vw"') : x.b ? fusH(x.a, x.b, x.f.t) : ctQ === "cu" ? cuH(x.c || { a: x.a, id: x.v[0] }, 0) : oroH(x.c || { ...daV(x.v, ""), k: x.k }, 0)}</button>`)
@@ -7859,7 +8067,7 @@
         ? `<button type="button" class="dn" data-add="1"><span class="dni">${GOC}</span><span class="dnt"><b>Scegli i tuoi artisti</b><span>Quando esce qualcosa di loro lo trovi qui.</span></span></button>`
         : N.length
           ? ""
-          : '<p class="empty">Per ora tutto tranquillo. Il venerdì è giorno di uscite.</p>');
+          : '<p class="empty">Nessuna novità, per ora.</p>');
   };
   const dvSuono = () => {
     const D = dvPezzi().map(byId).filter(Boolean),

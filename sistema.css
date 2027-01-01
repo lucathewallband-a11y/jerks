@@ -72,10 +72,37 @@
 /* mi piace e visualizzazioni: una riga, coi simboli */
 .num {
   display: flex;
+  flex-wrap: wrap; /* se non c'è posto le visualizzazioni spariscono intere, mai tagliate a metà */
   gap: 12px;
+  height: 1.4em;
   white-space: nowrap;
   overflow: hidden;
   font-variant-numeric: tabular-nums;
+}
+@media (max-width: 379px) {
+  .num {
+    gap: 7px;
+    font-size: 12px;
+  }
+  .nu {
+    gap: 3px;
+  }
+}
+/* nel DROP coi video larghi c'è posto: il titolo lungo va a capo invece di finire coi puntini */
+@media (max-aspect-ratio: 3/4) and (min-height: 540px) {
+  #zap.lar .sl .info h3 {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+    white-space: normal;
+    text-wrap: balance;
+  }
+}
+@media (max-width: 379px) {
+  #zap .sl .info h3 {
+    font-size: 19px;
+    font-stretch: 100%;
+  }
 }
 .nu {
   position: relative; /* tiene dentro la scritta per chi usa la voce, sennò allarga la pagina */
@@ -1066,6 +1093,12 @@ body {
 #ctp {
   overflow-x: clip;
 }
+#ctbox {
+  padding-top: 14px;
+}
+#uvp p {
+  text-wrap: balance;
+}
 
 /* ---------- il taglio cinema (Luca, 30 dic: "non vedo differenze sostanziali") ----------
    La Home si apre con la copertina a tutta larghezza, senza riquadro, che si scioglie nel fondo. Le Novità sono manifesti col titolo sopra. */
@@ -1451,6 +1484,9 @@ body {
 .masc .ina .gn-f {
   scale: 1.07;
 }
+.masc .skz .gn-f {
+  scale: 1.13;
+}
 /* Premium: riga discreta, stessa materia */
 .ytp {
   border-radius: 30px;
@@ -1716,43 +1752,97 @@ body {
     --apre: clamp(340px, 46vh, 400px);
   }
 }
-/* Sopra ai due tasti grandi (Luca, 31 dic 2026: "inizia a esplorare, che si capisce che cosa fa"): titolo e una riga sola, coi colori e i nomi che tornano in "Hai bisogno di aiuto?" */
-.ini {
-  margin: 0 0 14px;
-  font-size: min(24px, 6.4vw);
-  line-height: 1.15;
-  font-weight: 800;
-  font-stretch: 106%;
-  letter-spacing: -0.5px;
+/* IL FILO DELLA HOME (Luca, 31 dic 2026: "dare tutto quanto una linearità"): ogni capitolo è un verbo, col punto fatto a goccia come nel logo. I primi tre (.gr) sono DRP in tre parole: droppa, vinci la carta, giocala. Poi il catalogo, più piccolo. La goccia cade una volta sola, quando il capitolo arriva (metallo.js mette .giu) */
+.at {
+  --g: 0.27em;
+  margin: 26px 0 18px;
+  font-size: clamp(34px, 10.4vw, 64px);
+  line-height: 1;
+  font-weight: 900;
+  font-stretch: 112%;
+  letter-spacing: -0.045em;
 }
-.ini small {
-  display: block;
-  margin-top: 5px;
-  color: #c9ccd2;
-  font-size: 15px;
-  font-weight: 500;
-  font-stretch: 100%;
-  letter-spacing: 0;
+.at.gr {
+  margin: min(13svh, 120px) 0 24px;
+  font-size: clamp(44px, 14.2vw, 124px);
+  text-align: center;
 }
-.ini small b {
-  font-weight: 800;
+.topad + .at.gr {
+  margin-top: 8px;
 }
-.ini .im {
-  color: var(--y);
+.at i {
+  position: relative;
+  display: inline-block;
+  width: var(--g);
+  height: calc(var(--g) * 1.36);
+  margin-left: 0.07em;
+  vertical-align: -0.03em;
+  background:
+    radial-gradient(circle at 34% 60%, #fff 0 8%, transparent 20%),
+    radial-gradient(circle at 62% 86%, rgba(255, 255, 255, 0.42), transparent 30%),
+    linear-gradient(104deg, color-mix(in srgb, var(--c) 72%, #fff), var(--c) 46%, color-mix(in srgb, var(--c) 58%, #000));
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 50 68'%3E%3Cpath d='M25 0c7 15 25 26 25 43a25 25 0 0 1-50 0C0 26 18 15 25 0z'/%3E%3C/svg%3E") 50% / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 50 68'%3E%3Cpath d='M25 0c7 15 25 26 25 43a25 25 0 0 1-50 0C0 26 18 15 25 0z'/%3E%3C/svg%3E") 50% / contain no-repeat;
+  transform-origin: 50% 100%;
 }
-.ini .if {
-  color: #ffc21a;
+.at.su i {
+  transform: translateY(-2.2em) scale(0.8, 1.2);
+  opacity: 0;
 }
-.ini:has(+ .due > .cur[hidden]) small {
+.at.giu i {
+  animation: atgiu 0.72s 0.12s both;
+}
+@keyframes atgiu {
+  0% { opacity: 0; transform: translateY(-2.2em) scale(0.8, 1.2); animation-timing-function: cubic-bezier(0.6, 0, 1, 0.7); }
+  14% { opacity: 1; }
+  52% { transform: scale(0.88, 1.14); animation-timing-function: ease-out; }
+  64% { transform: scale(1.34, 0.6); animation-timing-function: ease-in-out; }
+  82% { transform: scale(0.92, 1.1); }
+  100% { opacity: 1; transform: none; }
+}
+#ats:has(+ [hidden]) {
   display: none;
 }
-@media (min-width: 600px) {
-  .ini {
-    margin-bottom: 20px;
-    font-size: 32px;
+/* il titolo del capitolo dice già tutto */
+.cadp .rowh h2 {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.cadp .rowh {
+  justify-content: center;
+  margin: -24px 0 8px;
+}
+.cadp .seeall {
+  margin: 0;
+  padding-inline: 16px;
+  color: #fff;
+  font-size: 16px;
+}
+/* loro tre: il capitolo sta in mezzo come loro */
+.at.ce {
+  text-align: center;
+  margin-top: 44px;
+}
+#rows > :first-child .rowh {
+  margin-top: 0 !important;
+}
+@media (min-width: 1000px) {
+  .at {
+    margin: 40px 0 24px;
+    font-size: 68px;
   }
-  .ini small {
-    font-size: 17px;
+  .at.gr {
+    margin: min(15svh, 150px) 0 38px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .at i {
+    animation: none !important;
+    transform: none !important;
+    opacity: 1 !important;
   }
 }
 /* la goccia che cade nel Diary (drCade in app.js) */
@@ -1773,107 +1863,284 @@ body {
   display: none;
 }
 
-/* ---------- la porta del gioco "Drop the silence" (gioPorta in app.js), sotto al banner in alto ---------- */
-.giob {
+/* ---------- "Drop the silence", il gioco di carte: l'anteprima sotto alle carte, una battaglia vera in piccolo (anteprima.js). Solo per chi lo vede (gioPorta in app.js). Misure in cqw = centesimi della sua larghezza ---------- */
+.ante {
   position: relative;
   display: block;
-  height: clamp(210px, 56vw, 300px);
-  margin: 0 0 26px;
+  container-type: inline-size;
+  margin: 34px 0 40px;
   border-radius: var(--rg);
-  overflow: hidden;
   color: #fff;
   text-decoration: none;
-  background: url(gioco/palco.webp?v=1) 50% 12% / cover #0c0e11;
+  background: #a98dff;
   box-shadow: var(--luce), var(--om2);
+  -webkit-tap-highlight-color: transparent;
+  transition: transform 0.2s ease-out;
 }
-.giob[hidden] {
+.ante::before {
+  content: "";
+  display: block;
+  padding-top: 102%;
+}
+.ante[hidden],
+.sogio[hidden] {
   display: none;
 }
-.giob::after {
-  content: "";
+.ante:active {
+  transform: scale(0.985);
+}
+.an {
   position: absolute;
   inset: 0;
-  background: linear-gradient(transparent 38%, rgba(6, 8, 10, 0.92) 92%);
+  overflow: hidden;
+  border-radius: inherit;
+  background: radial-gradient(90% 60% at 50% 46%, #f6f1ff, #cdbcff 48%, #9273f5);
 }
-.gb-f,
-.gb-f > * {
+.an > *,
+.an-h > * {
   position: absolute;
 }
-.gb-f {
-  inset: 0;
+/* il pavimento lucido */
+.an-l {
+  left: -10%;
+  right: -10%;
+  top: 60%;
+  bottom: 0;
+  background: radial-gradient(60% 60% at 50% 0, #fff, rgba(255, 255, 255, 0) 70%), linear-gradient(rgba(189, 167, 255, 0), #7a58ea);
 }
-.gb-s {
-  right: 1%;
-  top: 5%;
-  height: 112%;
+.an-c {
+  left: 0;
+  top: 0;
+  width: 100%;
+  height: auto;
 }
-.gb-f > span {
-  aspect-ratio: 440/528;
+.an-h {
+  width: 32cqw;
+  aspect-ratio: 460/552;
+  bottom: 36cqw;
+  transform-origin: 50% 100%;
 }
-.gb-f span img,
-.gb-f span svg {
-  position: absolute;
+.an-h > * {
   inset: 0;
   width: 100%;
   height: 100%;
 }
-.gb-f path {
+.an-h > img {
+  -webkit-mask: linear-gradient(#000 72%, transparent 96%);
+  mask: linear-gradient(#000 72%, transparent 96%);
+}
+.an-h path {
   fill: #fff;
 }
-.gb-u {
-  left: 1%;
-  top: 15%;
-  height: 60%;
+.h0 {
+  left: -1cqw;
 }
-.gb-a {
-  left: 27%;
-  top: 19%;
-  height: 56%;
+.h1 {
+  left: 16cqw;
+  bottom: 33cqw;
+  width: 38cqw;
 }
-.gb-k {
-  left: 17%;
-  top: 36%;
-  height: 46%;
-  z-index: 1;
+.h2 {
+  left: 38cqw;
 }
-.gb-t {
+.an-n {
+  right: 4cqw;
+  bottom: 43cqw;
+  width: 27cqw;
+  height: 30cqw;
+  transform-origin: 50% 100%;
+}
+.an-n img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  object-position: 50% 100%;
+}
+/* l'ombra per terra: sta fuori dal nemico, lui salta e lei no */
+.an-o {
+  right: 5cqw;
+  bottom: 41cqw;
+  width: 25cqw;
+  height: 4.4cqw;
+  background: radial-gradient(closest-side, rgba(50, 16, 140, 0.5), transparent);
+}
+.an-s {
+  right: 17.5cqw;
+  bottom: 57cqw;
+  width: 0;
+  height: 0;
+}
+.an-s > * {
+  position: absolute;
+  left: 0;
+  top: 0;
+}
+.an-s > img {
+  width: 50cqw;
+  height: 50cqw;
+  left: -25cqw;
+  top: -25cqw;
+  max-width: none;
+  opacity: 0;
+}
+.an-g {
+  border-radius: 50% 50% 50% 50% / 62% 62% 38% 38%;
+  background: radial-gradient(circle at 34% 40%, #fff 0 9%, transparent 24%), var(--c);
+}
+.an-d {
+  right: 9cqw;
+  bottom: 67cqw;
+  width: 17cqw;
+  text-align: center;
+  font-size: 12cqw;
+  line-height: 1;
+  font-weight: 900;
+  font-stretch: 115%;
+  letter-spacing: -0.04em;
+  opacity: 0;
+  text-shadow: 0 0.6cqw 0 rgba(30, 8, 90, 0.85), 0 0 2.4cqw rgba(30, 8, 90, 0.6);
+}
+/* la mano: le carte vere dell'album */
+.an-m {
+  inset: 0;
+}
+.an-k {
+  position: absolute;
+  left: 50%;
+  bottom: 17cqw;
+  width: 21cqw;
+  margin-left: -10.5cqw;
+  transform: translate(calc(var(--i) * 17.4cqw), calc(var(--i) * var(--i) * 1.3cqw)) rotate(calc(var(--i) * 5deg));
+}
+.an-k::before {
+  content: "";
+  position: absolute;
+  inset: 4% 2% 1%;
+  border-radius: 8%;
+  box-shadow: 0 1cqw 3cqw rgba(40, 14, 110, 0.6);
+}
+.ante .giobt {
   position: absolute;
   z-index: 2;
-  left: 16px;
-  bottom: 13px;
-  font-weight: 900;
-  font-stretch: 84%;
-  letter-spacing: -0.045em;
-  line-height: 0.84;
-  word-spacing: 0.16em;
-  text-transform: uppercase;
+  left: 50%;
+  bottom: 12px;
+  translate: -50% 0;
 }
-.gb-t small,
-.gb-t b {
-  display: block;
-  padding-right: 0.06em;
-  font-weight: 900;
-  background: linear-gradient(#fff 20%, #aeb6c1 50%, #fff 53%, #8a939f 84%);
-  -webkit-background-clip: text;
-  background-clip: text;
-  -webkit-text-fill-color: transparent;
+.giobt {
+  --c: #8f6bff;
+  isolation: isolate;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  box-sizing: border-box;
+  height: 64px;
+  padding: 0 28px 0 18px;
+  border-radius: 34px;
+  color: #07090a;
+  background: linear-gradient(#b49cff, var(--c) 45%, #6a45e0);
 }
-.gb-t small {
-  font-size: clamp(20px, 5.4vw, 30px);
+.giobt.vivo {
+  background: none;
 }
-.gb-t b {
-  font-size: clamp(46px, 13vw, 76px);
+.giobt .orb {
+  flex: none;
+  width: 32px;
+  height: 43px;
+  background: url(tasti/silence.webp?v=1) center / contain no-repeat;
 }
-.gb-g {
-  position: absolute;
-  z-index: 2;
-  right: 14px;
-  bottom: 14px;
-  padding: 0 20px;
-  border-radius: 999px;
-  background: var(--verde);
-  color: #04150c;
-  font-size: 16px;
-  font-weight: 850;
-  line-height: 42px;
+.giobt.vivo .orb {
+  background: none;
+}
+.giobt b {
+  font-size: 21px;
+  font-weight: 800;
+  font-stretch: 115%;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.28);
+}
+/* sul computer larga e bassa: i tre a sinistra, la mano in mezzo, il nemico a destra */
+@media (min-width: 700px) {
+  .ante::before {
+    padding-top: 40%;
+  }
+  .an-h {
+    width: 18cqw;
+    bottom: -1cqw;
+  }
+  .an-h > img {
+    -webkit-mask: none;
+    mask: none;
+  }
+  .h0 {
+    left: 2cqw;
+  }
+  .h1 {
+    left: 12cqw;
+    bottom: -1cqw;
+    width: 22cqw;
+  }
+  .h2 {
+    left: 27cqw;
+  }
+  .an-n {
+    right: 5cqw;
+    bottom: 7cqw;
+    width: 18cqw;
+    height: 19cqw;
+  }
+  .an-o {
+    right: 6cqw;
+    bottom: 5.6cqw;
+    width: 16cqw;
+    height: 2.6cqw;
+  }
+  .an-s {
+    right: 14cqw;
+    bottom: 16cqw;
+  }
+  .an-s > img {
+    width: 28cqw;
+    height: 28cqw;
+    left: -14cqw;
+    top: -14cqw;
+  }
+  .an-d {
+    right: 9cqw;
+    bottom: 24cqw;
+    width: 10cqw;
+    font-size: 6cqw;
+  }
+  .an-k {
+    width: 10.5cqw;
+    margin-left: 4cqw;
+    bottom: 9cqw;
+    transform: translate(calc(var(--i) * 8cqw), calc(var(--i) * var(--i) * 0.6cqw)) rotate(calc(var(--i) * 5deg));
+  }
+  .ante .giobt {
+    left: 59.25%;
+    bottom: 22px;
+    height: clamp(52px, 5.4vw, 76px);
+    border-radius: 38px;
+    padding: 0 2.4vw 0 1.5vw;
+  }
+  .giobt b {
+    font-size: clamp(16px, 1.7vw, 24px);
+  }
+  .giobt .orb {
+    width: clamp(25px, 2.5vw, 32px);
+  }
+}
+/* mentre il gioco si carica, sotto al liquido che si apre c'è il buio e non la Home */
+body.giocando > :is(main, .bar, .dock) {
+  visibility: hidden;
+}
+/* la riga del gioco nel Diary */
+.gcts {
+  justify-content: flex-start;
+}
+.gcts img {
+  width: 26px;
+  height: auto;
 }

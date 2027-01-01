@@ -26,7 +26,10 @@ uniform float J;           // l'occhio del turbine
 uniform vec4 B[12];        // gli schizzi dello scoppio: x, y, raggio, colore
 uniform sampler2D I;
 float h1(vec2 p){return fract(sin(dot(p,vec2(41.3,289.1)))*43758.5453);}
-float no(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h1(i),h1(i+vec2(1,0)),f.x),mix(h1(i+vec2(0,1)),h1(i+1.),f.x),f.y);}
+// per le onde: conti interi, uguali su ogni telefono. Con sin() certi Android danno allo stesso punto due valori diversi e la vernice si spezza in quadrati
+precision highp int;
+float hi(vec2 p){uvec2 u=uvec2(ivec2(p))*uvec2(1597334677u,3812015801u);uint n=(u.x^u.y)*1597334677u;n=(n^(n>>15))*2246822519u;return float(n>>8)/16777216.;}
+float no(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hi(i),hi(i+vec2(1,0)),f.x),mix(hi(i+vec2(0,1)),hi(i+1.),f.x),f.y);}
 float sm(float a,float b,float k){float h=max(k-abs(a-b),0.)/k;return min(a,b)-h*h*k*.25;}
 vec3 K(vec3 c,float h){float m=min(min(c.r,c.g),c.b);return mix(c,m+(c.g-m)*vec3(1.16,.8,.1),h);}
 float scia(vec2 p,int i){

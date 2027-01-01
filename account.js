@@ -403,7 +403,7 @@ if (!FB) {
     const d = {
         g: M.g,
         c: M.c,
-        /* Firestore non vuole elenchi dentro elenchi */ p: JSON.stringify({ ...M.p, kc: M.k, ci: M.ci, uo: M.uo, gi: M.gi }),
+        /* Firestore non vuole elenchi dentro elenchi */ p: JSON.stringify({ ...M.p, kc: M.k, ci: M.ci, uo: M.uo, gi: M.gi, ...memGr({ ...M.p, kc: M.k, ci: M.ci, uo: M.uo, gi: M.gi }) }),
         o: M.o,
         t: serverTimestamp()
       },
@@ -424,12 +424,31 @@ if (!FB) {
       console.warn("jerks memoria", e);
     }
   };
+  /* le partite registrate del gioco (#registra): le più nuove che ci stanno. p regge 20.000 caratteri e il resto viene prima. Chi non registra rimanda quelle che ha trovato */
+  let grO = null;
+  const memGr = p => {
+    let L = null;
+    try {
+      L = JSON.parse(localStorage.getItem("jerks-gir") || "null");
+    } catch (_) {}
+    L = Array.isArray(L) && L.length ? L : grO;
+    if (!L) return {};
+    const o = [];
+    let q = 19400 - JSON.stringify(p).length;
+    for (const x of [...L].reverse()) {
+      q -= JSON.stringify(x).length + 1;
+      if (q < 0) break;
+      o.unshift(x);
+    }
+    return o.length ? { gr: o } : {};
+  };
   window.zapMemPush = () => {
     if (me && memOk === me.uid && !mt) mt = setTimeout(memOra, 20000);
   };
   const memVia = () => {
     window.zapMem.set({ g: {}, c: null, p: {}, o: [], v: [], k: [], ci: {}, uo: {}, gi: {} });
-    ["jerks-md", "jerks-mu"].forEach(k => localStorage.removeItem(k));
+    grO = null;
+    ["jerks-md", "jerks-mu", "jerks-gir"].forEach(k => localStorage.removeItem(k));
   };
   const memEntra = async u => {
     const mu = localStorage.getItem("jerks-mu");
@@ -439,8 +458,9 @@ if (!FB) {
       if (me !== u) return;
       const r = { g: {}, c: null, p: {}, o: [], v: [], ...(s.exists() ? s.data() : {}) },
         l = window.zapMem.get(),
-        { kc = [], ci = {}, uo = {}, gi = {}, ...rp } = typeof r.p === "string" ? JSON.parse(r.p) || {} : {},
+        { kc = [], ci = {}, uo = {}, gi = {}, gr, ...rp } = typeof r.p === "string" ? JSON.parse(r.p) || {} : {},
         noto = mu === u.uid,
+        _gr = (grO = Array.isArray(gr) ? gr : null),
         mio = noto && !!localStorage.getItem("jerks-md"),
         unisci = (a, b) => [...new Set([...a, ...b])],
         m = {
@@ -448,7 +468,7 @@ if (!FB) {
           o: unisci(r.o, l.o).slice(-400),
           k: window.zapMem.unisciK(kc, l.k),
           ci: (l.ci.t || 0) > (ci.t || 0) ? l.ci : ci,
-          gi: (l.gi.t || 0) > (gi.t || 0) ? l.gi : gi,
+          gi: window.zapMem.unisciG(gi, l.gi),
           uo: window.zapMem.unisciU(uo, l.uo)
         };
       if (noto) Object.assign(m, mio ? { g: { ...r.g, ...l.g }, c: l.c, p: l.p } : { g: r.g, c: r.c, p: rp });
@@ -472,7 +492,7 @@ if (!FB) {
       }
       window.zapMem.set(m);
       localStorage.setItem("jerks-mu", u.uid);
-      if (!noto || m.ci !== ci || m.gi !== gi || JSON.stringify(m.k) !== JSON.stringify(window.zapMem.unisciK(kc)) || JSON.stringify(m.uo) !== JSON.stringify(window.zapMem.unisciU(uo))) localStorage.setItem("jerks-md", "1");
+      if (!noto || m.ci !== ci || JSON.stringify(m.gi) !== JSON.stringify(gi) || JSON.stringify(m.k) !== JSON.stringify(window.zapMem.unisciK(kc)) || JSON.stringify(m.uo) !== JSON.stringify(window.zapMem.unisciU(uo))) localStorage.setItem("jerks-md", "1");
       memV = new Set(r.v.length >= 4000 ? m.v : r.v);
       memC = s.exists();
       memOk = u.uid;
@@ -1168,11 +1188,16 @@ if (!FB) {
     }
     return true;
   };
+  const GIOCO = ["796451b8f05ac574", "e094e0aed8c4e2c4"],
+    /* chi, droppando, prende subito la carta (prende in app.js): impronta di "carte:" + nickname */ PRESTO = ["2b7ea7135432d51a"];
   /* chi aveva già un nickname lo prenota entrando; se è di un altro glielo si dice nel Diary */ const nomeEntra = async (u, n) => {
     try {
       const d = await nomeDi(n, u);
       if (!d.vecchie && !d.mio && !d.altri) await setDoc(nomeR(n), { u, t: serverTimestamp() });
       if (me && me.uid === u && prof && prof.n === n) $("pmsg").textContent = d.altri ? PRESO : "";
+      /* a chi Luca ha dato il gioco prima degli altri: solo se il nickname è davvero suo. Qui c'è l'impronta, mai il nome */
+      if (!d.vecchie && !d.altri && me && me.uid === u && GIOCO.includes(await avImp("gioco:" + nomeK(n)))) window.zapGioco(true);
+      if (!d.vecchie && !d.altri && me && me.uid === u && PRESTO.includes(await avImp("carte:" + nomeK(n)))) window.zapPresto(true);
     } catch (e) {
       console.warn("jerks nome", e);
     }
@@ -1383,7 +1408,7 @@ if (!FB) {
             duration: 1100,
             easing: "ease-out"
           });
-        sgT = setTimeout(() => sgM("Arriva dritta a chi fa DRP."), 4500);
+        sgT = setTimeout(() => sgM(""), 4500);
         if (u === FOND) sgLeggi();
       }
     } catch (e) {
@@ -1535,6 +1560,12 @@ if (!FB) {
       i.src = `https://i.ytimg.com/vi/${v}/mqdefault.jpg`;
       return i;
     };
+  /* quante partite di Drop the silence: solo per l'account di DRP (firestore.rules) */
+  window.zapSilence = async () => {
+    if (!me || me.uid !== FOND) return null;
+    const x = await getDoc(doc(db, "silence", "tot"));
+    return x.exists() ? x.data() : null;
+  };
   window.zapPro = {
     manda: async o => {
       if (prO) return;
@@ -3011,6 +3042,8 @@ if (!FB) {
         window.zapFav.set([]);
         window.zapDr.set([]);
         window.zapZeroVia();
+        window.zapGioco(false);
+        window.zapPresto(false);
         window.zapOro.via();
         localStorage.removeItem("jerks-drd");
         window.zapAlbum.set([]);

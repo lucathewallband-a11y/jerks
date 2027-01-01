@@ -522,7 +522,7 @@ void main(){
   const modale = D.getElementById("modal"),
     onde = D.getElementsByClassName("tonda");
   /* a ogni giro: solo ricerche immediate, mai scorrere tutta la pagina */
-  const zitto = () => !gl || D.hidden || D.body.classList.contains("zapping") || (modale && (modale.classList.contains("on") || modale.classList.contains("open"))) || onde.length || D.getElementById("in") || D.getElementById("leg");
+  const zitto = () => !gl || D.hidden || D.body.classList.contains("zapping") || D.body.classList.contains("gio-on") || (modale && (modale.classList.contains("on") || modale.classList.contains("open"))) || onde.length || D.getElementById("in") || D.getElementById("leg");
   /* cambiare misura svuota la tela: si ridisegna subito, sennò lampeggia */
   const rifai = () => L.forEach(b => b.pronto && (b.pronto = misura(b)) && b.si && disegna(b, performance.now() / 1e3));
   const giro = ora => {

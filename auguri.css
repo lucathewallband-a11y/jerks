@@ -3,84 +3,44 @@
   margin: calc(var(--testa) * -1) calc((100vw - var(--barra) - 100%) / -2) 26px;
 }
 .ngy {
-  --h: clamp(486px, 116vw + 56px, 690px);
-  --tasti: calc(72px + min(20vw - 6px, 124px)); /* appena sopra alla scritta */
+  --largo: 0;
   position: relative;
-  height: var(--h);
+  height: min(182.6vw, 100svh - 66px, 860px);
+  min-height: 540px;
   overflow: hidden;
   isolation: isolate;
   color: #fff;
-  background:
-    radial-gradient(62% 54% at 30% 56%, rgba(26, 200, 110, 0.5), transparent),
-    radial-gradient(52% 48% at 80% 50%, rgba(255, 170, 50, 0.34), transparent),
-    linear-gradient(#050908, #07120e 60%, #0c0d10);
-  -webkit-mask-image: linear-gradient(#000 95%, transparent);
-  mask-image: linear-gradient(#000 95%, transparent);
+  background: radial-gradient(90% 46% at 50% 42%, #0b3a27, #020605 90%);
+  -webkit-mask-image: linear-gradient(#000 calc(100% - 46px), transparent);
+  mask-image: linear-gradient(#000 calc(100% - 46px), transparent);
 }
-.ngb i {
-  position: absolute;
-  width: var(--d);
-  height: var(--d);
-  left: calc(var(--x) - var(--d) / 2);
-  top: calc(var(--y) - var(--d) / 2);
-  animation: botto 5.5s cubic-bezier(0.1, 0.72, 0.25, 1) var(--t) infinite both;
-}
-.ngb img {
-  display: block;
-  width: 100%;
-  height: 100%;
-}
-.b0 { --x: 13%; --y: 27%; --d: 260px; --t: -1.2s; }
-.b1 { --x: 84%; --y: 22%; --d: 250px; --t: -2.6s; }
-.b2 { --x: 34%; --y: 17%; --d: 180px; --t: -4s; }
-.b3 { --x: 4%; --y: 52%; --d: 190px; --t: -0.2s; }
-.b4 { --x: 99%; --y: 48%; --d: 230px; --t: -3.4s; }
-@keyframes botto {
-  0% { transform: scale(0.08); opacity: 0; }
-  5% { opacity: 1; }
-  45% { transform: scale(1); opacity: 1; }
-  85%, 100% { transform: scale(1.06) translateY(14px); opacity: 0; }
-}
-.fuori .ngb i {
-  animation-play-state: paused;
-}
-.ngs {
-  position: absolute;
-  left: 50%;
-  bottom: calc(var(--tasti) - 46px);
-  width: clamp(400px, 100%, 580px);
-  aspect-ratio: 1440/1180;
-  translate: -50% 0;
-  opacity: 0;
-  transition: opacity 0.5s;
-}
-.ngs.si {
-  opacity: 1;
-}
-.ngs > * {
+.ngc {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
 }
-.ngs canvas {
-  transform-origin: 50% 70%;
-  transition: transform 0.25s ease-out;
+.ngs {
+  position: absolute;
 }
 .ngs button {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
   padding: 0;
   border: 0;
   background: none;
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
 }
-/* i tre tasti: stessa scatola della scena, sopra alla sfumatura della scritta */
+/* i tre tasti galleggiano sul lago, davanti ai numeri */
 .ngp {
   position: absolute;
   z-index: 2;
   left: 0;
   right: 0;
-  bottom: var(--tasti);
+  bottom: 58px;
   display: grid;
   grid-template-columns: 1fr 1fr 1.16fr;
   gap: 8px;
@@ -126,202 +86,79 @@
   letter-spacing: -0.02em;
   text-shadow: 0 1px 0 rgba(255, 255, 255, 0.28);
 }
-/* chi si tocca viene avanti, gli altri due si spengono. Le zone sono nello stesso ordine delle tele, i tasti lo dicono con data-z */
-.ngy:has([data-a]:active) canvas,
-.ngy:has([data-a]:focus-visible) canvas {
-  filter: brightness(0.42);
-}
-.ngy:has(.ngs button:nth-of-type(1):active) canvas:nth-of-type(1),
-.ngy:has([data-z="0"]:active) canvas:nth-of-type(1),
-.ngy:has(.ngs button:nth-of-type(1):focus-visible) canvas:nth-of-type(1),
-.ngy:has([data-z="0"]:focus-visible) canvas:nth-of-type(1),
-.ngy:has(.ngs button:nth-of-type(2):active) canvas:nth-of-type(2),
-.ngy:has([data-z="1"]:active) canvas:nth-of-type(2),
-.ngy:has(.ngs button:nth-of-type(2):focus-visible) canvas:nth-of-type(2),
-.ngy:has([data-z="1"]:focus-visible) canvas:nth-of-type(2),
-.ngy:has(.ngs button:nth-of-type(3):active) canvas:nth-of-type(3),
-.ngy:has([data-z="2"]:active) canvas:nth-of-type(3),
-.ngy:has(.ngs button:nth-of-type(3):focus-visible) canvas:nth-of-type(3),
-.ngy:has([data-z="2"]:focus-visible) canvas:nth-of-type(3) {
-  filter: none;
-  transform: scale(1.04);
-}
 @media (hover: hover) {
-  .ngy:has([data-a]:hover) canvas {
-    filter: brightness(0.42);
-  }
-  .ngy:has(.ngs button:nth-of-type(1):hover) canvas:nth-of-type(1),
-  .ngy:has([data-z="0"]:hover) canvas:nth-of-type(1),
-  .ngy:has(.ngs button:nth-of-type(2):hover) canvas:nth-of-type(2),
-  .ngy:has([data-z="1"]:hover) canvas:nth-of-type(2),
-  .ngy:has(.ngs button:nth-of-type(3):hover) canvas:nth-of-type(3),
-  .ngy:has([data-z="2"]:hover) canvas:nth-of-type(3) {
-    filter: none;
-    transform: scale(1.04);
-  }
   .dropar:hover {
     transform: scale(1.06);
   }
 }
 .ngt {
   position: absolute;
-  pointer-events: none; /* sotto ci sono i tre artisti da toccare */
-  inset: auto 0 0;
-  padding: 90px 14px 30px;
+  z-index: 2;
+  left: 0;
+  right: 0;
+  bottom: 22px;
   text-align: center;
-  background: linear-gradient(transparent, rgba(9, 14, 13, 0.72) 42%, #0c0f10 88%);
-}
-.ngt b {
-  display: flex;
-  align-items: flex-start;
-  gap: 1.2%;
-  width: min(100%, 620px);
-  margin: 0 auto;
-}
-.ngt b span {
-  position: relative;
-  flex: var(--l) 1 0;
-  aspect-ratio: var(--a);
-}
-.ngt b img {
-  display: block;
-  width: 100%;
-  height: 100%;
-}
-/* gocce che si staccano */
-.ngt b i {
-  --g: #f4f8f9;
-  position: absolute;
-  width: 3.6%;
-  aspect-ratio: 5/6;
-  margin: -4.2% 0 0 -1.8%;
-  border-radius: 50% 50% 50% 50%/62% 62% 38% 38%;
-  background: radial-gradient(circle at 34% 40%, #fff 0 14%, transparent 34%), var(--g);
-  animation: cola 5.2s linear var(--t) infinite both;
-}
-.ngt .ng-n i {
-  --g: #21e27c;
-}
-@keyframes cola {
-  0%, 30% { transform: scale(0.4); opacity: 0; }
-  34% { transform: scale(0.6); opacity: 1; }
-  62% { transform: translateY(35%) scale(1); opacity: 1; animation-timing-function: cubic-bezier(0.5, 0, 0.9, 0.6); }
-  78% { transform: translateY(520%) scale(0.92, 1.14); opacity: 1; }
-  84%, 100% { transform: translateY(760%) scale(0.86, 1.2); opacity: 0; }
-}
-.fuori .ngt i {
-  animation-play-state: paused;
-}
-/* sta tra le due colature lunghe */
-.ngt > span {
-  display: block;
-  margin-top: 1%;
-  position: relative;
-  z-index: 1;
-  font-size: clamp(18px, 4.9vw, 26px);
+  font-size: clamp(17px, 4.7vw, 24px);
   font-weight: 750;
   line-height: 1.2;
+  pointer-events: none;
 }
-@media (min-width: 581px) {
-  .ngs {
-    /* la pelliccia di ANNA nella foto finisce tagliata dritta: qui si scioglie */
-    -webkit-mask-image: linear-gradient(90deg, transparent, #000 10%);
-    mask-image: linear-gradient(90deg, transparent, #000 10%);
-  }
+/* vengono a galla per ultimi */
+.ngy:not(.su) .dropar,
+.ngy:not(.su) .ngt {
+  opacity: 0;
+  pointer-events: none;
 }
-@media (max-height: 500px) {
+.ngy.su:not(.subito) .dropar {
+  animation: agalla 0.7s cubic-bezier(0.2, 1.5, 0.4, 1) both;
+}
+.ngy.su:not(.subito) .dropar:nth-child(2) {
+  animation-delay: 0.1s;
+}
+.ngy.su:not(.subito) .dropar:nth-child(3) {
+  animation-delay: 0.2s;
+}
+.ngy.su:not(.subito) .ngt {
+  animation: agalla 0.6s 0.35s ease-out both;
+}
+@keyframes agalla {
+  0% { translate: 0 38px; opacity: 0; }
+  40% { opacity: 1; }
+  100% { translate: 0 0; opacity: 1; }
+}
+/* scena larga: il 20 a sinistra, il 27 a destra, loro tre in mezzo */
+@media (min-width: 700px) and (min-aspect-ratio: 5/4) {
   .ngy {
-    --h: 520px;
-  }
-  .ngs {
-    width: 420px;
-    bottom: 174px;
-  }
-  .ngt {
-    padding-bottom: 76px;
-  }
-  .ngp {
-    bottom: 176px;
-    max-width: 440px;
-  }
-  .ngt b {
-    width: 400px;
+    --largo: 1;
+    height: clamp(330px, min(84svh, 100svh - 62px), 860px);
+    min-height: 0;
   }
 }
-@media (min-width: 1000px) and (min-height: 560px) {
-  .ngy {
-    --h: clamp(500px, 78vh, 820px);
-  }
-  .ngs {
-    left: auto;
-    right: 3%;
-    bottom: 0;
-    width: auto;
-    height: calc(100% - 40px);
-    translate: none;
-  }
+@media (min-width: 1000px) and (min-aspect-ratio: 5/4) {
   .ngp {
-    /* la scatola della scena: alta quanto lei, larga in proporzione */
-    --w: calc((var(--h) - 40px) * 1440 / 1180);
-    left: auto;
-    right: 3%;
-    bottom: 11%;
-    width: var(--w);
-    max-width: none;
-    margin: 0;
-    padding: 0 5% 0 7%;
-    gap: 18px;
+    bottom: 74px;
+    max-width: 640px;
+    gap: 16px;
   }
   .dropar {
-    height: 58px;
-    border-radius: 29px;
+    height: 56px;
+    border-radius: 28px;
     gap: 8px;
   }
   .dropar .orb {
-    width: 31px;
-    height: 41px;
+    width: 30px;
+    height: 40px;
   }
   .dropar b {
-    font-size: 25px;
+    font-size: 24px;
   }
   .ngt {
-    inset: auto auto 0 0;
-    width: 60%;
-    padding: 0 0 56px var(--al);
-    text-align: left;
-    background: none;
+    bottom: 30px;
   }
-  .ngt b {
-    display: block;
-    width: min(35vw, 66vh, 640px);
-    margin: 0;
-  }
-  .ngt b span {
-    display: block;
-    z-index: 1;
-    width: 100%;
-  }
-  .ngt b .ng-n {
-    z-index: 0;
-    width: 94%;
-    margin-top: -3.5%;
-  }
-  .ngt > span {
-    margin-top: 6px;
-    font-size: 30px;
-  }
-  .b0 { --x: 12%; --y: 34%; --d: 400px; }
-  .b1 { --x: 94%; --y: 26%; --d: 420px; }
-  .b2 { --x: 34%; --y: 24%; --d: 300px; }
-  .b3 { --x: 46%; --y: 50%; --d: 320px; }
-  .b4 { --x: 62%; --y: 18%; --d: 340px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .ngb i,
-  .ngt i {
-    animation: none;
-  }
-  .ngt i {
-    display: none;
+  .ngy.su .dropar,
+  .ngy.su .ngt {
+    animation: none !important;
   }
 }

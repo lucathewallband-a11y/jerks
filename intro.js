@@ -64,7 +64,10 @@
   const motore = (c, dati, manda) => {
     "use strict";
     const RUMORE = `float h1(vec2 p){return fract(sin(dot(p,vec2(41.3,289.1)))*43758.5453);}
-float no(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h1(i),h1(i+vec2(1,0)),f.x),mix(h1(i+vec2(0,1)),h1(i+1.),f.x),f.y);}
+// per le onde: conti interi, uguali su ogni telefono. Con sin() certi Android danno allo stesso punto due valori diversi e la vernice si spezza in quadrati
+precision highp int;
+float hi(vec2 p){uvec2 u=uvec2(ivec2(p))*uvec2(1597334677u,3812015801u);uint n=(u.x^u.y)*1597334677u;n=(n^(n>>15))*2246822519u;return float(n>>8)/16777216.;}
+float no(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hi(i),hi(i+vec2(1,0)),f.x),mix(hi(i+vec2(0,1)),hi(i+1.),f.x),f.y);}
 `;
     /* i due surfisti: dove passa l'onda si calcola una volta per fotogramma, con gli stessi conti di scia() */
     const VS = `#version 300 es
