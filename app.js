@@ -4864,11 +4864,12 @@
       if (me && !$("mep").classList.contains("on")) $("mep").scrollTop = 0;
       $("mep").classList.toggle("on", me);
     }
-    ["top50:t5p", "under25:u3p", "droppati:dpp", "mieidrop:mdp", "curiosity-tutte:cup", "segreti:uvp"].forEach(x => {
+    ["top50:t5p", "goldtop:gtpg", "under25:u3p", "droppati:dpp", "mieidrop:mdp", "curiosity-tutte:cup", "segreti:uvp"].forEach(x => {
       const [a, i] = x.split(":"),
         o = h === "#" + a || (i === "cup" && h.startsWith("#cu-"));
       if (o && a === "mieidrop") drawMiei();
       if (o && a === "segreti") uoApri();
+      if (o && a === "goldtop" && window.zapGoldTop) window.zapGoldTop();
       if (o && !$(i).classList.contains("on")) $(i).scrollTop = 0;
       $(i).classList.toggle("on", o);
     });
@@ -4955,6 +4956,7 @@
         h === "#produttori" ||
         h === "#under25" ||
         h === "#top50" ||
+        h === "#goldtop" ||
         h === "#droppati" ||
         h === "#merch" ||
         ferma ||
@@ -4979,6 +4981,7 @@
         h === "#produttori" ||
         h === "#under25" ||
         h === "#top50" ||
+        h === "#goldtop" ||
         h === "#droppati" ||
         h === "#segreti" ||
         h === "#merch"
@@ -7822,19 +7825,49 @@
       v = byId(i);
     return v ? { ...daV(v, ""), k: k || kRaro(primo(v)) } : null;
   };
-  /* Gold Top (Luca, 29 dic 2026: "gold top perfetto", la vecchia classifica coi tondini "fa schifo"): il primo in grande con le sue carte vere, gli altri in elenco. L = [{n: nickname, c: carte, mio}] */
-  window.zapOro.top = L => {
-    const q = c => `<b>${c.length}</b> Gold Card`;
-    return (
-      L.map(({ n, c, mio }, i) =>
-        i
-          ? `<button type="button" class="gtr${mio ? " mio" : ""}"><i>${i + 1}</i><span class="gta"></span><strong>${esc(n)}</strong><small>${q(c)}</small></button>`
-          : `<button type="button" class="gt1"><i aria-hidden="true">1</i><span class="gtv" aria-hidden="true">${c
-              .slice(0, 3)
-              .map((x, k) => `<span>${oroH(x, k)}</span>`)
-              .join("")}</span><span class="gtn"><span class="gta"></span><span><strong>${esc(n)}</strong><small>${q(c)}</small></span></span></button>`
-      ).join("") + (L.length < 2 ? `<a class="gtr lib" href="#gold"><i>2</i><strong>Questo posto è libero</strong><small>Prendilo ›</small></a>` : "")
+  /* Gold Top. Il podio (Luca, 1 gen 2027: "quando prendi un sacco di carte là vai a finire, quello è importante"): i primi tre hanno un manifesto a testa, oro, cromo e bronzo, con le loro carte vere che si aprono a ventaglio.
+     L = [{n: nickname, c: carte, mio}], in ordine. In Home solo il podio; tutti = la pagina "Gold Top 50", dove dal quarto in giù è un elenco. Un posto vuoto si dice libero, mai nomi finti */
+  const gtQ = c => `<b>${c.length}</b> Gold Card`,
+    gtV = c =>
+      c
+        .slice(0, 3)
+        .map((x, k) => `<span>${oroH(x, k)}</span>`)
+        .join("");
+  let gtO = null; // le carte si disegnano, e il ventaglio si apre, quando ci arrivi: cinquanta mani tutte insieme pesano
+  window.zapOro.top = (R, L, tutti) => {
+    const posto = i => {
+      const x = L[i],
+        n = `<i aria-hidden="true">${i + 1}</i>`;
+      return `<div class="gtw">${
+        x
+          ? `<button type="button" class="gtp gt${i + 1}${x.mio ? " mio" : ""}" data-gp="${i}" aria-label="${i + 1}º posto: ${esc(x.n)}, ${x.c.length} Gold Card">${n}<span class="gtv" aria-hidden="true"></span><span class="gtn"><span class="gta"></span><span><strong>${esc(x.n)}</strong><small>${gtQ(x.c)}</small></span></span></button>`
+          : `<a class="gtp gt${i + 1} lib" href="#gold">${n}<span class="gtn"><span><strong>Posto libero</strong><small>Prendilo ›</small></span></span></a>`
+      }</div>`;
+    };
+    const riga = (x, i) =>
+      `<button type="button" class="gtr${x.mio ? " mio" : ""}" data-gp="${i}"><i>${i + 1}</i><span class="gta"></span><span class="gtt"><strong>${esc(x.n)}</strong><small>${gtQ(x.c)}</small></span><span class="gtv" aria-hidden="true"></span></button>`;
+    R.innerHTML =
+      `<div class="gtpo">${[0, 1, 2].map(posto).join("")}</div>` +
+      (tutti
+        ? `<div class="gtel">${L.slice(3)
+            .map((x, k) => riga(x, k + 3))
+            .join("")}${L.length > 2 && L.length < 50 ? `<a class="gtr lib" href="#gold"><i>${L.length + 1}</i><strong>Posto libero</strong><small>Prendilo ›</small></a>` : ""}</div>`
+        : "");
+    gtO ||= new IntersectionObserver(
+      E =>
+        E.forEach(e => {
+          if (!e.isIntersecting) return;
+          const b = e.target;
+          gtO.unobserve(b);
+          b.querySelector(".gtv").innerHTML = gtV(b.gtc);
+          requestAnimationFrame(() => requestAnimationFrame(() => b.classList.add("ape")));
+        }),
+      { rootMargin: "0px 0px -8% 0px" }
     );
+    R.querySelectorAll("[data-gp]").forEach(b => {
+      b.gtc = L[+b.dataset.gp].c;
+      gtO.observe(b);
+    });
   };
   /* COLLEZIONALE TUTTE, in alto in Home (Luca, 31 dic 2026: "una sezione dove vedere tutte le carte dalla home, con collezionare tutte", "fai vedere tutte le varie categorie", "mettile su proprio in risalto... le carte leggendarie che usciranno a mezzanotte"; prima: "le carte nuove, le carte più importanti", "un bel catalogo che ti fa venire voglia di cercarle, trovarle tutte"). Qui si vedono accese anche quelle che non hai: la voglia nasce dalla carta vera, il buco sta nell'album.
      Importanti = il loro pezzo con più mi piace, senza somme (regole di YouTube). Nuove = chi è entrato in DRP da meno tempo: il suo primo pezzo è il più recente.

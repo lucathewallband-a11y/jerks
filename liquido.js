@@ -95,7 +95,7 @@ void main(){
   o=vec4(min(c.rgb,vec3(c.a)),c.a);
 }`;
   /* contorno: una cornice di vernice colata attorno alle immagini (Luca: "in linea con le animazioni", poi "un po' più bello, tutte le parti").
-     Z: larghezza, altezza, angolo, spessore. G: tinta del metallo (bianca = cromo, oro per Gold Top) e quanta strada fa una goccia che si stacca. In mezzo è vuoto, l'immagine non la tocca.
+     Z: larghezza, altezza, angolo, spessore. G: tinta del metallo (bianca = cromo, oro, cromo e bronzo per Gold Top) e quanta strada fa una goccia che si stacca. In mezzo è vuoto, l'immagine non la tocca.
      Si raccoglie negli angoli e sotto, scende da sopra in due fili corti; ogni goccia ha il collo sottile e la pancia piena */
   const CONT =
     B0.BASE +
@@ -243,7 +243,7 @@ void main(){
     pagina = null,
     pg = 0;
   /* pagina: colore. Le altre restano acciaio */
-  const PAG = { dpp: "#1fd476", cop: "#6f8fd0", vop: "#1fd476", ctp: "#e0327c", rgp: "#c98324", cup: "#e0a020", srp: "#1fd476" };
+  const PAG = { gtpg: "#c98324", dpp: "#1fd476", cop: "#6f8fd0", vop: "#1fd476", ctp: "#e0327c", rgp: "#c98324", cup: "#e0a020", srp: "#1fd476" };
   const casa = () => {
     if (!gl || !pF) return;
     const p = [...D.querySelectorAll(".mvp.on")].pop() || null;
@@ -496,7 +496,7 @@ void main(){
     gl.uniform4fv(u.J, J);
     gl.uniform2f(u.S, scossa.y, scossa.y * 0.4);
     if (b.tipo === 4) {
-      gl.uniform4f(u.G, ...(b.oro ? [1.12, 0.8, 0.34] : [1, 1, 1]), b.volo || 16);
+      gl.uniform4f(u.G, ...(b.oro ? [1.12, 0.8, 0.34] : b.rame ? [1.06, 0.6, 0.38] : [1, 1, 1]), b.volo || 16);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
       return copia(b.x, W, A);
     }
@@ -719,14 +719,15 @@ void main(){
       const c = () => hex(getComputedStyle(a).getPropertyValue("--fc")) || V;
       if (!L.has(a)) nuovo(a, a, 4, "", t => (a.classList.add("lqr"), a.append(t)), c, { c, dentro: 1, e0: 7 });
     });
-    D.querySelectorAll("#ctk,.ad2 .dma,#sgk,#pro .prk,main .mvhero.bill,.gt1,#vos .vov,#vobox .vov").forEach(a => {
+    D.querySelectorAll("#ctk,.ad2 .dma,#sgk,#pro .prk,main .mvhero.bill,.gtp,#vos .vov,#vobox .vov").forEach(a => {
       if (L.has(a) && !a.matches(".vov")) return;
       if (a.matches(".vov") && a.nextElementSibling && a.nextElementSibling.matches(".lqo")) return;
-      const oro = a.matches(".gt1"),
-        c = oro ? CROMO : a.matches(".vov") ? V : tinta(a),
+      const gt = a.matches(".gtp"),
+        oro = a.matches(".gt1"),
+        c = gt ? CROMO : a.matches(".vov") ? V : tinta(a),
         perno = D.createElement("div");
       perno.className = "lqo";
-      const piu = { cromo: c === CROMO, grande: !a.matches(".dma"), perno, c, oro }; // sotto al banner c'è una scritta
+      const piu = { cromo: c === CROMO, grande: !a.matches(".dma"), perno, c, oro, rame: a.matches(".gt3") }; // sotto al banner c'è una scritta
       if (a.matches(".vov")) {
         /* il pannello è già vernice (chiave: lui); il contorno guarda il suo perno */
         nuovo(perno, a, 4, "", t => (perno.append(t), a.after(perno)), c, { ...piu, gia: 1 });
