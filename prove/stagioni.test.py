@@ -10,6 +10,7 @@ R = [disco("Uno", "2026-01-16"), disco("Uno - Atto II", "2026-10-15", 26), disco
      disco("Corto - EP", "2026-12-01", 7), disco("Live a Milano", "2026-12-01"), disco("PARK LIVE26", "2026-12-01"), disco("Di un altro", "2026-12-01", chi=2), disco("Domani", "2027-01-02"), disco("Poco", "2026-12-01", 4)]
 assert ufficiali(R, 1, g("2027-01-01")) == [["Uno", "2026-01-16", 12], ["Due", "2024-05-08", 12]]
 assert ufficiali([dict(disco("Notte", "2026-05-07"), releaseDate="2026-05-07T22:00:00Z")], 1, g("2027-01-01"))[0][1] == "2026-05-08"
+assert [x[0] for x in ufficiali([disco("Gli Eroi Muoiono", "2026-01-30"), disco("Gli Eroi Muoiono Post Mortem", "2026-10-30"), disco("Gli Eroi Muoiono 2", "2026-11-30"), disco("4U EP", "2026-12-01", 7)], 1, g("2027-01-01"))] == ["Gli Eroi Muoiono 2", "Gli Eroi Muoiono"]
 assert radice("TUTTO È POSSIBILE - ATTO II") == radice("TUTTO È POSSIBILE (Deluxe)") == radice("Tutto è possibile Deluxe") == "tutto e possibile"
 assert radice("2") == "2" and (mese_dopo("2026-12"), mese_dopo("2027-01")) == ("2027-01", "2027-02")
 
@@ -17,6 +18,7 @@ b = lambda a, t, n: dict(artistName=a, trackName=t, artistId=n)
 assert riconosci("Alfa", [b("Alfa", "Other", 1)] * 9 + [b("Alfa & Ospite", "Bello (feat. Tizio)", 2)], ["Bello (Official Video)"]) == 2
 assert riconosci("Alfa", [b("Alfa", "Other", 1)] * 9 + [b("Alfa", "Altra", 2)], ["Bello"]) == 0   # due omonimi e nessuna prova: meglio niente
 assert riconosci("Alfa", [b("Alfa", "Other", 1)] * 5 + [b("Tizio & Alfa", "Duetto", 3)], []) == 1
+assert riconosci("Alfa", [b("Alfa", "Other", 1)] * 30 + [b("Alfa", "Suo (feat. Kid Yugi)", 2), b("Alfa & ANNA", "Nostro", 2)], [], ["Alfa", "Kid Yugi", "ANNA"]) == 2
 
 A = {x: [["Disco", f"2026-{m:02d}-10", 12]] for m, x in enumerate("LKJIHGFEDCBA", 1)}   # A dicembre, B novembre... L gennaio
 tutti = lambda a, m: True
