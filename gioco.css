@@ -1537,3 +1537,7 @@ body.gio-on > :not(#gio, .gx-rip2, script, style, link) { display: none !importa
 .st-bd > b { margin-top: 10px; font-weight: 800; }
 .st-vi .gx-tre { align-items: start; }
 .st-vi [data-tieni]:disabled { opacity: 0.35; }
+.gx-ef .e-fu { background: linear-gradient(160deg, #fff, #dfe4ea); }
+.gx-ef .e-fu .i-copia, .gx-ef .e-fu img { width: 15cqw; height: 15cqw; object-fit: contain; }
+.gx-st .i-fu { background: #fff; padding: 1px 8px; text-shadow: none; -webkit-text-stroke: 0; }
+.gx-ef .e-fu .i-p, .gx-ef .e-fu .i-copia { filter: brightness(0); }

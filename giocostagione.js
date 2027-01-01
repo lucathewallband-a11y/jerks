@@ -42,7 +42,7 @@ window.DRPST = X => {
   /* quello che puoi mettere: prima le tue, poi le prestate; dalle più forti */
   const prepara = () => {
     mie = new Set([...vinte(), ...D.mieS()]);
-    const ho = new Set([...mie].map(G.artista)),
+    const ho = new Set([...mie].flatMap(G.artisti)),
       P = G.prestito(X.tutte(), se().m).filter(id => !ho.has(G.artista(id))),
       forti = L => L.sort((a, b) => G.peso(b) - G.peso(a) || (G.artista(a) < G.artista(b) ? -1 : 1));
     pool = [...forti([...mie]), ...forti(P)];
@@ -83,7 +83,7 @@ window.DRPST = X => {
   };
   /* ---------- il mazzo ---------- */
   /* IN ORDINE DI RARITÀ (Luca, 1 gen 2027: "il modo di scegliere le carte è confuso... mettimelo anche in ordine di rarità"): una sezione a testa, la stessa scala dell'album (kRaro in app.js); dentro, da chi ha più gocce. Sopra, due righe: la rarità porta alla sezione, cosa fanno le filtra */
-  const RARE = [["pla", "Platinum"], ["sta", "Stagione"], ["leg", "Leggendarie"], ["lava", "Lava"], ["punk", "Punk"], ["trap", "Trap"], ["gold", "Gold"], ["cur", "Base"]],
+  const RARE = [["pla", "Platinum"], ["sta", "Stagione"], ["leg", "Leggendarie"], ["fus", "Fusioni"], ["lava", "Lava"], ["punk", "Punk"], ["trap", "Trap"], ["gold", "Gold"], ["cur", "Base"]],
     materia = id => id.split("|")[0];
   const FIL = [["", "Tutte"], ["si", "Nel mazzo"], ["mie", "Le mie"], ["d", "Colpi"], ["k", "Colata"], ["s", "Scudi"], ["h", "Altre"]],
     barra = () => {
@@ -167,8 +167,8 @@ window.DRPST = X => {
       i = S.mz.indexOf(id);
     if (i >= 0) S.mz.splice(i, 1);
     else {
-      /* un artista, una carta: la Platinum prende il posto della Leggendaria, e al contrario */
-      S.mz = S.mz.filter(x => G.artista(x) !== G.artista(id) && !(G.ePla(x) && G.ePla(id))); // e di Platinum ce n'è una sola
+      /* un artista, una carta (la Fusione vale per tutti e due): la Platinum prende il posto della Leggendaria, e al contrario */
+      S.mz = S.mz.filter(x => !G.artisti(x).some(a => G.artisti(id).includes(a)) && !(G.ePla(x) && G.ePla(id))); // e di Platinum ce n'è una sola
       if (S.mz.length >= T.carte) return dice("Sono già 50: togline una");
       S.mz.push(id);
       const r = c.getBoundingClientRect();

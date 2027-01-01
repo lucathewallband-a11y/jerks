@@ -159,6 +159,18 @@
       { c: 2, e: [["ka", T]], cr: 3 }
     ],
     meseDi = a => Object.keys(STAGIONI).find(m => STAGIONI[m].includes(a)) || "";
+  /* LE FUSIONI (Luca, 1 gen 2027: "effetto unico, forte come una Gold"). Solo in stagione, una carta per tutti e due gli artisti. Un effetto solo, che nessun'altra carta ha; quale dei due la coppia, quanto le gocce (la media dei due).
+     Il valore è quello di una Gold: q = quanto vale ogni punto con l'effetto attaccato, f = quanto vale l'effetto da solo. i segno, n scritto sulla carta, d a parole */
+  const DUETTI = [
+    { c: 1, e: [["d", T]], fu: "giro", q: 2.6, n: "Per ogni carta", i: "p", d: "Lo rifai per ogni altra carta già giocata in questo turno" },
+    { c: 1, e: [["k", T]], fu: "scatta", q: 2.1, n: "Scatta subito", i: "k", d: "Tutta la Colata che ha addosso scatta subito, e resta lì" },
+    { c: 1, e: [["d", T]], fu: "sete", q: 1.9, n: "Metà torna vita", i: "r", d: "Recuperi metà della vita che gli togli" },
+    { c: 1, e: [["s", T]], fu: "resta", q: 1.35, n: "Lo scudo resta", i: "s", d: "Il tuo scudo resta anche al prossimo turno" },
+    { c: 1, e: [["s", T]], fu: "bis", f: 7, n: "La prossima ×2", i: "copia", d: "La prossima carta che giochi in questo turno fa tutto due volte" },
+    { c: 2, e: [["d", T]], fu: "grazia", q: 1.3, n: "×2 sotto metà", i: "d", d: "Se ha meno di metà vita, due volte" },
+    { c: 1, e: [["d", T]], fu: "ultima", f: 0.7, n: "Se cade, +1", i: "b", d: "Se lo butti giù hai un battito e una carta in più" },
+    { c: 2, e: [["da", T]], fu: "eco", q: 1.9, n: "Scudo uguale", i: "s", d: "Ti dà Scudo quanto i danni che fai" }
+  ];
   /* chi ha una mossa tutta sua, fuori dalle sei del suo materiale. Glocky (Luca, 1 gen 2027: "fammi più giocabile Glocky"): freestyle, due barre veloci e già la prossima carta in mano */
   const SUE = { Glocky: { c: 1, e: [["d", T, 2], ["p", 1]] } },
     /* chi sale spesso con te fin dal primo piano, e chi invece si incontra solo salendo, la metà delle volte */
@@ -178,13 +190,14 @@
     if (k === "sil") m = { c: -1, e: [] };
     else if (k === "pla") m = { ...(LEGGENDE[a] || LEGGENDE.Olly), og: PLATINO[a] || PLATINO.Olly };
     else if (k === "leg") m = LEGGENDE[a] || LEGGENDE.Olly;
+    else if (k === "fus") m = DUETTI[h % DUETTI.length];
     else if (k === "sta") m = CRESCE[Math.max(0, (STAGIONI[meseDi(a)] || []).indexOf(a))];
     else if (SUE[a]) m = SUE[a];
     else m = n > 4 && h % 5 < 3 ? (GRANDI[k] || GRANDI.gold)[h % 3] : (MOSSE[k] || MOSSE.gold)[h % 6];
     const tot = m.c < 0 ? 0 : BUDGET[m.c] * (1 + CRESCITA * (n - 1)) * (k === "leg" || k === "pla" || k === "sta" ? 1.1 : 1) * (su & 1 ? 1.4 : 1),
       fissi = m.e.filter(x => x[1] !== T),
       liberi = m.e.length - fissi.length,
-      parte = (tot - fissi.reduce((t, x) => t + valore(x), 0)) / (liberi || 1);
+      parte = (tot - (m.f || 0) - fissi.reduce((t, x) => t + valore(x), 0)) / (liberi || 1) / (m.q || 1);
     let resto = 0;
     const e = m.e.map(([o, q, t]) => {
       if (q === T) {
@@ -204,7 +217,7 @@
       s ? (s[1] += Math.round(resto)) : e.push(["s", Math.round(resto)]);
     }
     if (m.cr) e[0][1] += m.cr * (su >> 1);
-    const r = { id, k, cr: m.cr || 0, n: k === "sta" ? Math.max(1, Math.min(7, GOCCE(id) || 1)) : n, c: m.c, e, u: m.u || 0, og: m.og, su, mira: e.some(x => ["d", "k", "w", "v"].includes(x[0])), att: e.some(x => x[0][0] === "d") };
+    const r = { id, k, cr: m.cr || 0, n: k === "sta" ? Math.max(1, Math.min(7, GOCCE(id) || 1)) : n, c: m.c, e, u: m.u || 0, og: m.og, fu: m.fu, di: m.fu && m, su, mira: e.some(x => ["d", "k", "w", "v"].includes(x[0])), att: e.some(x => x[0][0] === "d") };
     memo.set(ch, r);
     return r;
   };
@@ -230,7 +243,7 @@
     Pp: () => "Peschi una carta in più a ogni turno",
     Pb: () => "Hai un battito in più a ogni turno"
   };
-  const testo = m => (m.k === "sil" ? "Non si gioca. Occupa la mano e basta." : m.e.map(([o, n, t]) => TESTO[o](n, t)).join(". ") + "." + (m.cr ? ` Ogni volta che la giochi ne fa ${m.cr} in più, fino a fine data.` : "") + (m.og ? " Da lì a fine battaglia, " + m.og.d + "." : "") + (!m.og && m.e.some(x => x[0][0] === "P") ? " Dura tutta la battaglia." : m.u ? " Una volta a battaglia." : ""));
+  const testo = m => (m.k === "sil" ? "Non si gioca. Occupa la mano e basta." : m.e.map(([o, n, t]) => TESTO[o](n, t)).join(". ") + "." + (m.fu ? ` ${m.di.d}.` : "") + (m.cr ? ` Ogni volta che la giochi ne fa ${m.cr} in più, fino a fine data.` : "") + (m.og ? " Da lì a fine battaglia, " + m.og.d + "." : "") + (!m.og && m.e.some(x => x[0][0] === "P") ? " Dura tutta la battaglia." : m.u ? " Una volta a battaglia." : ""));
   /* le parole nostre: [nome, cosa vuol dire] */
   const PAROLE = {
     d: ["Colpo", "Toglie vita al nemico. ×2 vuol dire due volte."],
@@ -507,7 +520,8 @@
     const G = B.R.gad,
       io = B.io;
     B.turno++;
-    if (B.turno > 1) io.s = 0;
+    if (B.turno > 1 && !B.resta) io.s = 0;
+    B.resta = B.bis = 0;
     io.s += io.Ps;
     io.h += io.Ph;
     B.batt = Math.max(1, 3 + io.Pb - B.menoB + (B.turno === 1 && G.includes("calzini") ? 1 : 0));
@@ -591,11 +605,15 @@
     B.generi[ge] = [((B.generi[ge] || [0])[0] || 0) + 1, B.suonate];
     L.push({ t: "gioca", c, a: m.mira ? n.i : -1 });
     const nome = c.id;
+    let fatti = 0,
+      tolti = 0;
     B.R.gio[nome] = (B.R.gio[nome] || 0) + 1;
     const colpisci = (n, q) => {
       const x = colpo(q, io, n),
         [v, s] = togli(n, x);
       B.forte = Math.max(B.forte, x);
+      fatti += x;
+      tolti += v;
       L.push({ t: "colpo", a: n.i, n: v, s });
       if (n.sp) {
         const [v2, s2] = togli(io, n.sp);
@@ -633,7 +651,38 @@
         }
       }
     };
-    fai(m.e);
+    /* l'effetto delle Fusioni, attaccato alla loro mossa */
+    const duetto = () => {
+      const ok = n && n.vita > 0;
+      if (m.fu === "giro") for (let g = 1; g < B.suonate && n.vita > 0; g++) fai(m.e);
+      else if (m.fu === "scatta" && ok) {
+        const q = Math.min(n.vita, n.k);
+        n.vita -= q;
+        L.push({ t: "cola", a: n.i, n: q });
+        giu(B, n, L);
+      } else if (m.fu === "sete") tolti > 1 && fai([["r", Math.floor(tolti / 2)]]);
+      else if (m.fu === "resta") B.resta = 1;
+      else if (m.fu === "bis") B.bis = 2;
+      else if (m.fu === "grazia") ok && meta && fai(m.e);
+      else if (m.fu === "ultima") !ok && fai([["b", 1], ["p", 1]]);
+      else if (m.fu === "eco") fatti && fai([["s", fatti]]);
+    };
+    const volte = B.bis && m.k !== "sil" ? 2 : 1;
+    B.bis = 0;
+    let meta = 0;
+    for (let g = 0; g < volte; g++) {
+      if (g) {
+        if (m.mira && n.vita <= 0) n = vivi(B)[0];
+        if (!vivi(B).length || (m.mira && !n)) break;
+        L.push({ t: "bis" });
+      }
+      fatti = tolti = 0;
+      meta = n && n.vita * 2 < n.max;
+      const fase = n && n.fa;
+      fai(m.e);
+      if (m.fu && !(n && n.fa !== fase && m.fu !== "sete" && m.fu !== "eco")) duetto();
+      else if (m.fu === "ultima") fai([["b", 1], ["p", 1]]); // buttata giù una fase del Silenzio: vale
+    }
     if (B.og && !m.og && m.k !== "sil" && fa(B.og.q, m, B.suonate)) {
       if (!n || n.vita <= 0) n = vivi(B)[0];
       if (n) L.push({ t: "onore" }), fai(B.og.e);
@@ -748,8 +797,10 @@
   const peso = id => mossa(id).n; // le gocce scritte sulla carta: 8 le Leggendarie e le Platinum
   const ePla = id => id.startsWith("pla|");
   const artista = id => id.split("|")[1];
+  const artisti = id => id.split("|").slice(1), // una Fusione tiene il posto di tutti e due
+    spaiati = L => new Set(L.flatMap(artisti)).size === L.flatMap(artisti).length;
   const pesa = L => L.reduce((t, id) => t + peso(id), 0);
-  const regolare = L => L.length === STAG.carte && new Set(L.map(artista)).size === L.length && L.filter(ePla).length < 2 && pesa(L) <= STAG.gocce;
+  const regolare = L => L.length === STAG.carte && spaiati(L) && L.filter(ePla).length < 2 && pesa(L) <= STAG.gocce;
   /* che mestiere fa una carta: serve a comporre un mazzo che sta in piedi */
   const mestiere = id => {
     const O = mossa(id).e.map(x => x[0]);
@@ -767,13 +818,13 @@
   const MISURA = { d: 23, s: 15, k: 7, h: 5 };
   const completa = (L, pool, chi) => {
     const M = [...L],
-      ho = new Set(M.map(artista)),
+      ho = new Set(M.flatMap(artisti)),
       K = (CHI[chi] || CHI.droppino).k,
       conta = { d: 0, s: 0, k: 0, h: 0 };
     M.forEach(id => conta[mestiere(id)]++);
     let t = pesa(M);
     while (M.length < STAG.carte) {
-      const liberi = pool.filter(id => !ho.has(artista(id)) && !(ePla(id) && M.some(ePla)));
+      const liberi = pool.filter(id => !artisti(id).some(a => ho.has(a)) && !(ePla(id) && M.some(ePla)));
       if (!liberi.length) break;
       const P = liberi.map(peso).sort((a, b) => a - b),
         resta = STAG.carte - M.length - 1,
@@ -787,7 +838,7 @@
         va = liberi.filter(id => t + peso(id) + minimo <= STAG.gocce).sort((a, b) => voto(b) - voto(a) || (a < b ? -1 : 1))[0];
       if (!va) break;
       M.push(va);
-      ho.add(artista(va));
+      artisti(va).forEach(a => ho.add(a));
       conta[mestiere(va)]++;
       t += peso(va);
     }
@@ -812,9 +863,9 @@
     if (g === "felpa") (P.max += 10), (P.vita += 10);
   };
   window.DRPGR = {
-    MOSSE, CHI, GADGET, NEMICI, PIANI, SIL, caso, tra, uno, mesci, mossa, valore, testo, PAROLE, termini, nuova, cambia, aperti, chiC, lotta, gioca, passa, piano, faseDi, sente, colpo, costo, vivi, vinta, offri, STAG, STAGIONI, meseDi, ePla, fa, mestiere, prestito, completa, peso, pesa, regolare, stagione, salgono, durezza, artista, gadget, metti, fascia,
+    MOSSE, CHI, GADGET, NEMICI, PIANI, SIL, caso, tra, uno, mesci, mossa, valore, testo, PAROLE, termini, nuova, cambia, aperti, chiC, lotta, gioca, passa, piano, faseDi, sente, colpo, costo, vivi, vinta, offri, STAG, STAGIONI, DUETTI, artisti, meseDi, ePla, fa, mestiere, prestito, completa, peso, pesa, regolare, stagione, salgono, durezza, artista, gadget, metti, fascia,
     gocce: f => {
-      GOCCE = f;
+      GOCCE = id => (id.startsWith("fus|") ? Math.ceil(artisti(id).reduce((t, a) => t + (f("gold|" + a) || 1), 0) / 2) : f(id));
       memo.clear();
     }
   };

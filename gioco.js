@@ -72,7 +72,7 @@
     const v = vera(m),
       /* la Platinum scrive anche cosa aggiunge a ogni altra carta: "Ogni Trap, 4 danni" */
       og = m.og && vera({ e: m.og.e });
-    return m.k === "sil" ? "<i>Non si gioca</i>" : righe(v.e, m.e) + (og ? `<span class="e-og"><em>${m.og.n}</em>${og.e.map(([o, n]) => `<b>${ico(o[0])}${"bp".includes(o[0]) ? "+" : ""}${n}</b>`).join("")}</span>` : "") + (m.cr ? `<span class="e-og e-cr"><em>Ogni volta</em><b>${ico(m.e[0][0][0])}+${m.cr}</b></span>` : "");
+    return m.k === "sil" ? "<i>Non si gioca</i>" : righe(v.e, m.e) + (og ? `<span class="e-og"><em>${m.og.n}</em>${og.e.map(([o, n]) => `<b>${ico(o[0])}${"bp".includes(o[0]) ? "+" : ""}${n}</b>`).join("")}</span>` : "") + (m.fu ? `<span class="e-og e-fu"><em>${m.di.n}</em><b>${ico(m.di.i)}</b></span>` : "") + (m.cr ? `<span class="e-og e-cr"><em>Ogni volta</em><b>${ico(m.e[0][0][0])}+${m.cr}</b></span>` : "");
   };
   const righe = (E, E0) =>
         E
@@ -691,7 +691,7 @@
     scrivi(q(".gx-st", e), ["h", "k", "w", "v", "sp", "Ph", "Ps", "Pp", "Pb"]
       .filter(k => x[k] > 0)
       .map(k => `<span class="i-${k}" data-k="${k}">${ico(k)}${k[0] === "P" ? "+" : ""}${x[k]}${k[0] === "P" ? "<u>/turno</u>" : ""}</span>`)
-      .join("") + (a < 0 && x === B.io && B.og ? `<span class="i-og" data-k="og"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${GOC}"/></svg>${esc(D.nome(B.ogId))}${B.og.q.n ? `<u>${B.suonate % B.og.q.n}/${B.og.q.n}</u>` : ""}</span>` : ""));
+      .join("") + (a < 0 && x === B.io && B.og ? `<span class="i-og" data-k="og"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${GOC}"/></svg>${esc(D.nome(B.ogId))}${B.og.q.n ? `<u>${B.suonate % B.og.q.n}/${B.og.q.n}</u>` : ""}</span>` : "") + (a < 0 && x === B.io && B.bis ? `<span class="i-og i-fu">Prossima ×2</span>` : "") + (a < 0 && x === B.io && B.resta ? `<span class="i-og i-fu">Lo scudo resta</span>` : ""));
   };
   const DICE = { q: "Al prossimo turno peschi una carta in meno", b: "Al prossimo turno hai un battito in meno", z: "Ti infila nel mazzo carte Silenzio, che non si giocano", w: "Ti rende Stonato: i tuoi colpi fanno un quarto di danni in meno", v: "Ti lascia Scoperto: subisci metà danni in più", h: "Si carica di Hype: da ora colpisce più forte", s: "Si mette lo scudo", c: "Sta caricando. Il colpo grosso arriva dopo" };
   /* si riscrive solo se cambia: Safari ricarica le immagini a ogni riscrittura e i segni sfarfallano */
@@ -1038,6 +1038,13 @@
         muovi(c, x.a < 0 && "wvqzbm".includes(x.k) ? [{ transform: "none" }, { transform: "rotate(-4deg)" }, { transform: "rotate(3deg)" }, { transform: "none" }] : [{ transform: "none" }, { transform: "translateY(-9px) scale(1.04)" }, { transform: "none" }], { duration: 280 });
         stati(x.a);
         await dormi(75);
+      } else if (x.t === "bis") {
+        /* la Fusione di prima: questa carta rifà tutto */
+        const f = corpo(-1);
+        numero(f, "×2", "st s-h");
+        onda(centro(f, 0.5), TINTA.fus, 130, 9);
+        if (volo) volo.f = 0;
+        await dormi(190);
       } else if (x.t === "cresce") {
         const f = corpo(-1);
         numero(f, "+" + x.n + " la prossima", "st s-h");

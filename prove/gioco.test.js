@@ -269,3 +269,50 @@ test("carte della stagione: tre a mese, tutte diverse, e crescono solo giocandol
   A.equal(P.mazzo.find(x => x[0] === id)[1], 6, "resta cresciuta nella battaglia dopo");
   A.equal(G.stagione("droppino", M, 12, 2).mazzo.find(x => x[0] === id)[1], 0, "alla data dopo riparte");
 });
+
+test("Fusioni: un effetto solo, una carta per due artisti, ognuna fa quello che dice", () => {
+  const nomi = G.DUETTI.map((_, k) => { for (let i = 0; ; i++) { const id = `fus|A${i}|B${i}`; if (G.mossa(id).fu === G.DUETTI[k].fu) return id; } });
+  for (const id of nomi) A.ok(!/undefined|NaN/.test(G.testo(G.mossa(id, 1))), id);
+  const di = fu => nomi.find(id => G.mossa(id).fu === fu),
+    prova = (fu, prima = [], f = () => {}) => {
+      const P = G.nuova("droppina", tutte, 5), [B] = G.lotta(P, ["muto"]), io = B.io, n = B.ne[0];
+      n.vita = n.max = 900; B.batt = 99; io.h = 0;
+      B.mano = [...prima, di(fu)].map((id, i) => ({ u: 900 + i, id, su: 0 }));
+      f(B, n);
+      prima.forEach((_, i) => G.gioca(B, 900 + i, 0));
+      const v = n.vita, s = io.s, L = G.gioca(B, 900 + prima.length, 0);
+      return { B, n, io, L, tolti: v - n.vita, scudo: io.s - s, m: G.mossa(di(fu)) };
+    },
+    oro = tutte.find(id => id.startsWith("gold|") && G.mossa(id).e.length === 1 && G.mossa(id).e[0][0] === "d");
+  let r = prova("giro", [oro, oro]);
+  A.equal(r.tolti, r.m.e[0][1] * 3);
+  r = prova("scatta", [], (B, n) => (n.k = 10));
+  A.equal(r.tolti, 10 + r.m.e[0][1]);
+  A.equal(r.n.k, 10 + r.m.e[0][1]);
+  r = prova("sete", [], B => (B.io.vita = 10));
+  A.equal(r.io.vita, 10 + Math.floor(r.m.e[0][1] / 2));
+  r = prova("grazia", [], (B, n) => (n.vita = 400));
+  A.equal(r.tolti, r.m.e[0][1] * 2);
+  r = prova("eco");
+  A.equal(r.scudo, r.m.e[0][1]);
+  r = prova("ultima", [], (B, n) => (n.vita = 1, B.ne.push({ ...n, i: 1, vita: 50 })));
+  A.ok(r.L.some(x => x.k === "b"));
+  r = prova("resta", [], B => (B.io.s = 500));
+  G.passa(r.B);
+  A.ok(r.io.s > 300, "lo scudo resta");
+  G.passa(r.B);
+  A.equal(r.io.s, r.io.Ps);
+  /* la prossima fa tutto due volte, una volta sola */
+  r = prova("bis");
+  r.B.mano.push({ u: 990, id: oro, su: 0 }, { u: 991, id: oro, su: 0 });
+  const q = G.mossa(oro).e[0][1], v = r.n.vita;
+  G.gioca(r.B, 990, 0);
+  A.equal(v - r.n.vita, q * 2);
+  G.gioca(r.B, 991, 0);
+  A.equal(v - r.n.vita, q * 3);
+  /* nel mazzo tiene il posto di tutti e due */
+  const nn = tutte.map(G.artista), fu = `fus|${nn[3]}|${nn[9]}`, M = G.completa([fu], tutte, "droppino");
+  A.ok(G.regolare(M));
+  A.ok(M.every(id => id === fu || ![nn[3], nn[9]].includes(G.artista(id))));
+  A.ok(!G.regolare([...M.slice(0, 49), tutte[3]]) || M.length !== 50);
+});

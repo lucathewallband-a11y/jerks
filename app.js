@@ -7206,7 +7206,15 @@
   let gioL = [];
   const gioNo = id => id.split("|").slice(1).some(a => a && FUORI.test(a));
   const gioFus = () => [...new Map([...fusTutte(), ...fusMie()].map(c => [fusK(c.a, c.b), c])).values()].filter(c => !ritirato(c.a) && !ritirato(c.b));
-  let gioT = new Map(); // i titoli delle Fusioni
+  let gioT = new Map(); // le Fusioni del mazzo della stagione: chiave "fus|A|B" coi nomi in ordine alfabetico, così è sempre la stessa carta
+  const gioFu = L => {
+    const ci = new Set(gioL.map(id => id.split("|")[1]));
+    return L.filter(c => ci.has(c.a) && ci.has(c.b)).map(c => {
+      const id = "fus|" + fusK(c.a, c.b);
+      gioT.set(id, c);
+      return id;
+    });
+  };
   window.DRPGIO = {
     esc,
     /* LE 151 CARTE DEL GIOCO (Luca, 31 dic 2026: "massimo 150 carte giochiamo... i 151 artisti più forti dell'anno"): stanno in giococarte.json, una per artista, "materiale|nome". Si cambiano a mano lì e basta. Chi è fuori da DRP salta da solo; le altre carte restano nell'album */
@@ -7228,22 +7236,22 @@
     mieS: () => {
       const M = new Map([...cuVinte().map(c => [c.a, "cur"]), ...mieOro().map(c => [c.a, kC(c)])]),
         L = legMie()[2027] || [];
-      return gioL.flatMap(id => {
+      return [...gioFu(zero ? gioFus() : fusMie()), ...gioL.flatMap(id => {
         const [k, a] = id.split("|");
         if (k !== "leg") return M.has(a) ? [id] : [];
         return [...(M.has(a) ? [M.get(a) + "|" + a] : []), ...(L.includes(a) ? [id, ...(legPl(a, 2027) ? ["pla|" + a] : [])] : [])];
-      });
+      })];
     },
-    fuoriS: id => !gioL.some(x => x.split("|")[1] === id.split("|")[1]),
+    fuoriS: id => !window.DRPGR.artisti(id).every(a => gioL.some(x => x.split("|")[1] === a)),
     /* non è tra le 151, o è uscito da DRP: nelle partite già aperte se ne mette una simile */
     fuori: id => !gioL.includes(id),
     faccia: id => {
       const [k, a, b] = id.split("|");
-      return k === "leg" || k === "pla" ? legMini(a, 2027, k === "pla") : k === "fus" ? fusH(a, b, gioT.get(id) || "") : cartaH(k, a, { g: 1 });
+      return k === "leg" || k === "pla" ? legMini(a, 2027, k === "pla") : k === "fus" ? (c => fusH(c.a, c.b, c.t))(gioT.get(id) || { a, b, t: "" }) : cartaH(k, a, { g: 1 });
     },
     nome: id => {
       const [k, a, b] = id.split("|");
-      return k === "sil" ? "Silenzio" : ritirato(a) || (b && ritirato(b)) ? RITI : b ? a + " e " + b : a;
+      return k === "sil" ? "Silenzio" : ritirato(a) || (b && ritirato(b)) ? RITI : b ? (c => c.a + " e " + c.b)(gioT.get(id) || { a, b }) : a;
     },
     /* dal gioco alla musica: il DROP con solo la sua roba */
     ascolta: id => {
