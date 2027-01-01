@@ -7153,6 +7153,7 @@
       gioL = L.filter(id => ci.has(id) && !gioNo(id));
       return gioL;
     },
+    forza: () => dati("giocoforza"), // la forza vera delle carte (schede.js)
     sim: () => dati("giocosim"), // le partite simulate, per la sezione delle carte (schede.js)
     /* gli artisti del gioco che hai già nel tuo album, con la carta che hanno qui */
     mie: () => {
