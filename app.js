@@ -6126,7 +6126,9 @@
     return `<div class="r" style="--m:url(oro/${String(m).padStart(3, "0")}.webp?2);--b:${b};--k:${c[12] || 1};left:${(sx - l / 2).toFixed(1)}cqw;top:${top.toFixed(1)}cqw;width:${l.toFixed(1)}cqw;height:${k.toFixed(1)}cqw"><img alt="" ${lazy ? 'loading="lazy" ' : ""}referrerpolicy="no-referrer" src="${fotoU(c, lazy === 2 && 720)}" style="${fotoP(c)}width:${iw.toFixed(1)}cqw;height:${iw.toFixed(1)}cqw;left:${(-x * iw).toFixed(1)}cqw;top:${(-y * iw).toFixed(1)}cqw" onerror="${lazy === 2 ? "this.remove()" : "this.parentNode.style.display='none'"}"></div>`;
   };
   /* chi non ha un canale suo (pubblica solo dall'etichetta) o è appena arrivato: l'immagine del suo video, come nel resto dell'app. Così nessuna carta resta vuota */
-  const fotoC = a => (CA[a] && CA[a].length ? fotoI(CA[a], 640) : EMBED ? figImg(a, DV.concat(VN).filter(v => primo(v) === a)) : "");
+  /* DI QUESTI NON SI VEDEVA IL VOLTO: Melons sul suo canale è coperto dal velo, Fashion Forty aveva un fotogramma senza nessuno. Qui un fotogramma dei loro video ufficiali col volto in chiaro: [video/fotogramma, punto al centro] */
+  const VOLTI = {}; // da confermare con Luca prima di metterli: Melons RBNl5gTN8Ds/sd2, Fashion Forty CSNI1rvaZtU/sd3
+  const fotoC = a => (EMBED && VOLTI[a] ? `<img alt="" loading="lazy" src="https://i.ytimg.com/vi/${VOLTI[a][0]}.jpg" style="inset:0;width:100%;height:100%;object-fit:cover;object-position:${VOLTI[a][1]};transform:scale(1.36)">` : CA[a] && CA[a].length ? fotoI(CA[a], 640) : EMBED ? figImg(a, DV.concat(VN).filter(v => primo(v) === a)) : "");
   const taglio = (a, W, H, giu, su, lazy) => {
     const c = CA[a];
     if (!c || c.length < 4) return "";
@@ -6139,7 +6141,7 @@
   /* LE CARTE (Luca, 30 dic 2026: "sempre a forma di carta", "massimo una gocciolina al centro sopra", "non esageriamo con le forme"). Un rettangolo con gli angoli morbidi, uguale per tutte; il tipo lo dice il materiale: oro fuso, vernice rosa colata, acqua, cromo, lacca verde. Bocciate: scudo stile FIFA, felpa, goccia. Immagini in oro/d/, fatte da jerks/oro/famiglia/carta/.
      k = tipo, a = artista, x = {i posto, g gocce, v scritta accanto al tipo, p riga sotto, co coperta, sg aspetta venerdì} */
   /* ogni DROP di genere ha la sua carta (Luca, 30 dic 2026: "la versione per drop punk, la versione per trap drop..."). kDi = la carta di casa di un artista; le altre versioni in kTutte */
-  const KN = { gold: "GOLD", punk: "PUNK", lava: "LAVA", trap: "TRAP", cur: "CARTA BASE" },
+  const KN = { gold: "GOLD", punk: "PUNK", lava: "LAVA", trap: "TRAP", cur: "CARTA BASE", sta: "STAGIONE" },
     kCasa = a => ({ pk: "punk", az: "lava" })[tipo(a)] || (TRP.a.has(nomeP(a)) ? "trap" : "gold"),
     /* se nel DROP di casa non esce mai (chi sta solo in Drop Lava), la sua carta è quella del DROP dove esce davvero */ kDi = a => {
       const k = kCasa(a),
@@ -6181,14 +6183,14 @@
       z = Math.min(max, w / l);
     return z < 0.76 * max ? [Math.min(0.88 * max, z / 0.86), 78] : [z, 92];
   };
-  /* LA MOSSA ESCE DALLA CARTA (Luca, 1 gen 2027: "come spunto in generale per la carta", "sempre in base a quello che fa il gioco", "Sì, su tutte"). Dalla cornice esce quello che l'artista fa in Drop the silence: palla = danni, scudo, colata, carte... In alto il costo in battiti, in basso l'effetto: gli stessi di giocoregole.js, mai scritti a mano.
+  /* LA MOSSA ESCE DALLA CARTA (Luca, 1 gen 2027: "come spunto in generale per la carta", "sempre in base a quello che fa il gioco", "Sì, su tutte"). Dalla cornice esce quello che l'artista fa in Drop the silence: palla = note, scudo, colata, carte... In alto il costo in battiti, in basso l'effetto: gli stessi di giocoregole.js, mai scritti a mano.
      Costo ed effetto solo per chi è tra le 151 carte del gioco, e solo col materiale che ha lì: gli altri hanno uno schizzo che non promette niente, e sotto il titolo del brano. Immagini in oro/m/ (f dietro all'artista, v davanti) e oro/m/p/ piccole, fatte da jerks/oro/famiglia/mosse/ */
   let MOS = new Set();
-  const MOF = { gold: "colpo scudo", trap: "colpo raffica scudo hype", punk: "colpo tutti scudo", lava: "colpo scudo colata", cur: "colpo scudo carte cerchi" },
+  const MOF = { gold: "colpo scudo", trap: "colpo raffica scudo hype", punk: "colpo tutti scudo", lava: "colpo scudo colata", cur: "colpo scudo carte cerchi", sta: "colpo scudo colata" },
     /* da dove nasce la luce, in centesimi di carta */
     MOP = { colpo: [76, 62], raffica: [79, 58], tutti: [56, 76], scudo: [82, 56], colata: [72, 78], carte: [56, 76], cerchi: [50, 74], hype: [50, 86], schizzo: [88, 70] },
-    MON = { d: "danni", s: "scudo", h: "Hype", k: "Colata", w: "Stonato", v: "Scoperto", p: "carte", b: "battiti", x: "vita", r: "vita" },
-    MOU = { d: "danno", w: "Stonati", v: "Scoperti", p: "carta", b: "battito" },
+    MON = { d: "note", s: "scudo", h: "Hype", k: "Colata", w: "Stonato", v: "Scoperto", p: "carte", b: "battiti", x: "vita", r: "vita" },
+    MOU = { d: "nota", w: "Stonati", v: "Scoperti", p: "carta", b: "battito" },
     mosF = (k, m) => {
       const [o, , t] = m.e.find(x => x[0] !== "x" && x[0] !== "b") || m.e[0],
         f = o === "d" ? (t ? "raffica" : "colpo") : { da: "tutti", s: "scudo", Ps: "scudo", r: "scudo", k: "colata", ka: "colata", h: "hype", Ph: "hype", p: "carte", Pp: "carte", wa: "cerchi", va: "cerchi" }[o];
@@ -6207,19 +6209,20 @@
             nu = "wv".includes(k) ? (n > 1 ? "" + n : "") : (k === "x" ? "-" : P || "hpbr".includes(k) ? "+" : "") + n + (t ? "×" + t : ""),
             di = P ? " a turno" : tt && !"wv".includes(k) ? " a tutti" : "";
           q += 2 + nu.length * 0.8 + (pa + di).length * 0.56 + (nu ? 0.25 : 0);
-          return `<span><i style="background-image:url(gioco/segni/${{ x: "r" }[k] || k}.webp?v=1)"></i>${nu ? `<b>${nu}</b>` : ""}<em>${pa}${di}</em></span>`;
+          return `<span><i style="background-image:url(gioco/segni/${{ x: "r", d: "canto" }[k] || k}.webp?v=1)"></i>${nu ? `<b>${nu}</b>` : ""}<em>${pa}${di}</em></span>`;
         })
         .join("");
       q += (m.e.length - 1) * 0.6;
       return `<div class="eff7" role="img" aria-label="${window.DRPGR.testo(m)}" style="--e:${Math.min(7.2, 78 / q).toFixed(2)}cqw">${h}</div>`;
     };
+  const mesN = m => (m ? new Date(m + "-15T12:00").toLocaleDateString("it-IT", { month: "long", year: "numeric" }) : "");
   const cartaH = (k, a, x = {}) => {
     if (ritirato(a)) [a, x] = [RITI, { i: x.i }];
     else if (x.p && tolto("", x.p)) x = { ...x, p: "" };
     const [z, st] = nomeZ(a, 15.5, 73.5);
-    const M = x.g && MOS.has(k + "|" + a) ? window.DRPGR.mossa(k + "|" + a) : 0,
+    const M = x.g && (k === "sta" ? window.DRPGR : MOS.has(k + "|" + a)) ? window.DRPGR.mossa(k + "|" + a) : 0,
       F = M ? mosF(k, M) : x.g && a !== RITI && "schizzo";
-    return `<div class="dc k-${k}${x.co ? " co" : ""}${x.sg ? " sg" : ""}${F ? (mosS(a) ? " nv7 sp7" : " nv7") : ""}${M ? " mo7" : ""}"${M && (x.p || x.v) ? ` data-t="${[x.p, x.v && x.v.toLowerCase()].filter(Boolean).join(" · ")}"` : ""} style="${F ? `--pt:${mosS(a) ? 100 - MOP[F][0] : MOP[F][0]}cqw ${MOP[F][1]}cqw;` : ""}--z:${z.toFixed(1)}cqw;--s:${st}%;--d:${-(x.i || 0) * 1.3}s"><img class="f" alt="" fetchpriority="high" loading="lazy" src="${F ? `oro/m/p/${k}-${F}-f.webp?${k === "cur" ? 2 : 1}` : kImg(k + "-fondo")}">${cartaF(a, x.co || x.sg)}<img class="d" alt="" fetchpriority="high" loading="lazy" src="${kImg(k + "-cornice")}"><div class="h"></div>${F ? `<img class="vv7" alt="" loading="lazy" src="oro/m/p/${k}-${F}-v.webp?${k === "cur" ? 2 : 1}">` : ""}<div class="n">${esc(a)}</div>${x.g && a !== RITI ? gocceH(a) : ""}${M ? mosE(M) + `<div class="cst7" role="img" aria-label="Costa ${M.c} ${M.c === 1 ? "battito" : "battiti"}">${M.c}</div>` : `${x.p ? '<div class="p">' + x.p + '</div>' : ""}<div class="v">${KN[k]}${x.v ? " · " + x.v : ""}</div>`}<div class="l"></div></div>`;
+    return `<div class="dc k-${k}${x.co ? " co" : ""}${x.sg ? " sg" : ""}${F ? (mosS(a) ? " nv7 sp7" : " nv7") : ""}${M ? " mo7" : ""}"${M && (x.p || x.v) ? ` data-t="${[x.p, x.v && x.v.toLowerCase()].filter(Boolean).join(" · ")}"` : ""} style="${F ? `--pt:${mosS(a) ? 100 - MOP[F][0] : MOP[F][0]}cqw ${MOP[F][1]}cqw;` : ""}--z:${z.toFixed(1)}cqw;--s:${st}%;--d:${-(x.i || 0) * 1.3}s"><img class="f" alt="" fetchpriority="high" loading="lazy" src="${F ? `oro/m/p/${k}-${F}-f.webp?${k === "cur" ? 2 : 1}` : kImg(k + "-fondo")}">${cartaF(a, x.co || x.sg)}<img class="d" alt="" fetchpriority="high" loading="lazy" src="${kImg(k + "-cornice")}"><div class="h"></div>${F ? `<img class="vv7" alt="" loading="lazy" src="oro/m/p/${k}-${F}-v.webp?${k === "cur" ? 2 : 1}">` : ""}<div class="n">${esc(a)}</div>${k === "sta" && M ? `<div class="sta7">${esc(mesN(window.DRPGR.meseDi(a)))}</div>` : ""}${x.g && a !== RITI ? gocceH(a) : ""}${M ? mosE(M) + `<div class="cst7" role="img" aria-label="Costa ${M.c} ${M.c === 1 ? "battito" : "battiti"}">${M.c}</div>` : `${x.p ? '<div class="p">' + x.p + '</div>' : ""}<div class="v">${KN[k]}${x.v ? " · " + x.v : ""}</div>`}<div class="l"></div></div>`;
   };
   /* CARTE FUSIONE (Luca, 30 dic 2026: "le classi che si pongono insieme e creano un'altra razza", "bianco, grigio bianco"). I colori delle due carte spariscono: ne nasce una bianca, di perla, coi due in bianco e nero e il filo d'argento che li salda. Vale per ogni coppia: nessuna immagine da rifare */
   /* I DUE INSIEME DAVVERO (Luca, 31 dic 2026: "una foto dove stanno tutte e due insieme"). Fotogrammi e copertine di YouTube, dai canali ufficiali, solo quando il video dichiara loro due e si vedono loro due: chi è chi lo dice il video, mai la faccia. Niente immagini salvate qui.
@@ -7298,6 +7301,8 @@
     si ? localStorage.setItem("jerks-gia", "1") : localStorage.removeItem("jerks-gia");
     gioPorta();
   };
+  /* LA STAGIONE IN BETA (Luca, 1 gen 2027: "un beta test con l'account di..."): la vedono solo gli account qui sopra. true = aperta a tutti, e si scoprono i versi 5-37...5-45 di regole.html */
+  const STAGTUTTI = false;
   const gioPuo = () => GIOTUTTI || zero || gioInv || gioAcc,
     gioInvita = () => {
       gioInv = true;
@@ -7319,6 +7324,13 @@
       c = per("c"),
       r = per("r", c),
       o = { ...n };
+    /* la stagione: da due telefoni vale la data più avanti */
+    if (a.se && b.se && a.se.m === b.se.m) o.se = { ...o.se, g: Math.max(a.se.g, b.se.g) };
+    /* le carte della stagione vinte: {mese: artista}, 0 = ancora da scegliere. Chi ha scelto da un telefono ha scelto */
+    if (a.vs || b.vs) {
+      o.vs = { ...a.vs, ...b.vs };
+      for (const m in o.vs) o.vs[m] = (a.vs || {})[m] || (b.vs || {})[m] || 0;
+    }
     c.size ? (o.c = [...c.values()].slice(-400)) : delete o.c;
     r.size ? (o.r = [...r.values()].slice(-6)) : delete o.r;
     /* il registro delle partite: quelle di tutti i telefoni, dalla più vecchia. Corto: nell'account lo spazio è contato (20.000 caratteri per tutto) */
@@ -7458,7 +7470,7 @@
         c.rel = "stylesheet";
         c.href = con("gioco.css");
         /* partono insieme e si eseguono in quest'ordine */
-        [con("giocosuoni.js"), con("giocoschermo.js"), con("giocovernice.js"), con("giocovideo.js"), con("giocoamore.js"), con("giococonta.js"), con("gioco.js")].forEach(f =>
+        [con("giocosuoni.js"), con("giocoschermo.js"), con("giocovernice.js"), con("giocovideo.js"), con("giocoamore.js"), con("giococonta.js"), con("giocostagione.js"), con("gioco.js")].forEach(f =>
           tutto.push(regole().then(() => pezzoJs(f)))
         );
         Promise.all(tutto).then(() => si(window.DRPGV), no);
@@ -7477,8 +7489,17 @@
   let gioL = [];
   const gioNo = id => id.split("|").slice(1).some(a => a && FUORI.test(a));
   const gioFus = () => [...new Map([...fusTutte(), ...fusMie()].map(c => [fusK(c.a, c.b), c])).values()].filter(c => !ritirato(c.a) && !ritirato(c.b));
-  let gioT = new Map(); // i titoli delle Fusioni
+  let gioT = new Map(); // le Fusioni del mazzo della stagione: chiave "fus|A|B" coi nomi in ordine alfabetico, così è sempre la stessa carta
+  const gioFu = L => {
+    const ci = new Set(gioL.map(id => id.split("|")[1]));
+    return L.filter(c => ci.has(c.a) && ci.has(c.b)).map(c => {
+      const id = "fus|" + fusK(c.a, c.b);
+      gioT.set(id, c);
+      return id;
+    });
+  };
   window.DRPGIO = {
+    stag: () => STAGTUTTI || gioAcc,
     esc,
     /* LE CARTE DEL GIOCO (Luca, 31 dic 2026: "massimo 150 carte giochiamo... i 151 artisti più forti dell'anno"): stanno in giococarte.json, una per artista, "materiale|nome". Si cambiano a mano lì e basta. Chi è fuori da DRP salta da solo; le altre carte restano nell'album */
     carte: async () => {
@@ -7495,15 +7516,26 @@
       const ho = new Set([...mieOro(), ...cuVinte()].map(c => c.a));
       return gioL.filter(id => ho.has(id.split("|")[1]));
     },
+    /* PER IL MAZZO DELLA STAGIONE (Luca, 1 gen 2027: "solo quelle che ho nell'album"): gli artisti del gioco che hai. I sette delle Leggendarie entrano con quello che hai davvero: la carta normale, la Leggendaria, e la Platinum */
+    mieS: () => {
+      const M = new Map([...cuVinte().map(c => [c.a, "cur"]), ...mieOro().map(c => [c.a, kC(c)])]),
+        L = legMie()[2027] || [];
+      return [...gioFu(zero ? gioFus() : fusMie()), ...gioL.flatMap(id => {
+        const [k, a] = id.split("|");
+        if (k !== "leg") return M.has(a) ? [id] : [];
+        return [...(M.has(a) ? [M.get(a) + "|" + a] : []), ...(L.includes(a) ? [id, ...(legPl(a, 2027) ? ["pla|" + a] : [])] : [])];
+      })];
+    },
+    fuoriS: id => !window.DRPGR.artisti(id).every(a => gioL.some(x => x.split("|")[1] === a)),
     /* non è tra le 151, o è uscito da DRP: nelle partite già aperte se ne mette una simile */
     fuori: id => !gioL.includes(id),
     faccia: id => {
       const [k, a, b] = id.split("|");
-      return k === "leg" ? legMini(a, 2027, false) : k === "fus" ? fusH(a, b, gioT.get(id) || "") : cartaH(k, a, { g: 1 });
+      return k === "leg" || k === "pla" ? legMini(a, 2027, k === "pla") : k === "fus" ? (c => fusH(c.a, c.b, c.t))(gioT.get(id) || { a, b, t: "" }) : cartaH(k, a, { g: 1 });
     },
     nome: id => {
       const [k, a, b] = id.split("|");
-      return k === "sil" ? "Silenzio" : ritirato(a) || (b && ritirato(b)) ? RITI : b ? a + " e " + b : a;
+      return k === "sil" ? "Silenzio" : ritirato(a) || (b && ritirato(b)) ? RITI : b ? (c => c.a + " e " + c.b)(gioT.get(id) || { a, b }) : a;
     },
     /* dal gioco alla musica: il DROP con solo la sua roba */
     ascolta: id => {
