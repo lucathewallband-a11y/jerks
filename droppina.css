@@ -101,13 +101,16 @@
   );
 }
 /* senza il cuore la colonna si stringe */
-#zap:not(.lar)[data-z="Curiosity"] #zdr {
+#zap:not(.lar)[data-z="Curiosity"] #zdr,
+#zap:not(.lar)[data-clip] #zdr {
   margin-top: -37px;
 }
-#zap:not(.lar)[data-z="Curiosity"] #zcom {
+#zap:not(.lar)[data-z="Curiosity"] #zcom,
+#zap:not(.lar)[data-clip] #zcom {
   margin-top: 74px;
 }
-#zap:not(.lar)[data-z="Curiosity"] #zshare {
+#zap:not(.lar)[data-z="Curiosity"] #zshare,
+#zap:not(.lar)[data-clip] #zshare {
   margin-top: 134px;
 }
 @media (max-aspect-ratio: 3/4) {
@@ -133,10 +136,12 @@
     width: 48px;
     height: 48px;
   }
-  #zap#zap[data-z="Curiosity"] #zcom {
+  #zap#zap[data-z="Curiosity"] #zcom,
+  #zap#zap[data-clip] #zcom {
     margin-top: -20px;
   }
-  #zap#zap[data-z="Curiosity"] #zshare {
+  #zap#zap[data-z="Curiosity"] #zshare,
+  #zap#zap[data-clip] #zshare {
     margin-top: 22px !important;
   }
 }
