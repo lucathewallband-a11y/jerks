@@ -1615,3 +1615,4 @@ body.gio-on > :not(#gio, .gx-rip2, script, style, link) { display: none !importa
 .pa-ra.preso .pa-ne, .pa-ra.preso .pa-tc { display: none; }
 .pa-di { position: absolute; z-index: 60; translate: -50% -50%; color: #fff; font-size: clamp(30px, 9vw, 54px); font-weight: 900; font-style: normal; letter-spacing: -0.04em; line-height: 1; white-space: nowrap; pointer-events: none; -webkit-text-stroke: 9px #050607; paint-order: stroke fill; color: var(--c); animation: pa-pa 0.26s cubic-bezier(0.3, 1.6, 0.5, 1) both; }
 @keyframes pa-pa { from { scale: 0.3; rotate: -14deg; } to { rotate: -5deg; } }
+@media (min-width: 700px) { .st-rg { top: 6px; } }
