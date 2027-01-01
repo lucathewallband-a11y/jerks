@@ -6468,7 +6468,7 @@
     lgt();
     $("alb").hidden = /^(le|re|an)$/.test(t);
     if (t === "le") drawLeg();
-    else if (t === "re") $("gdl").innerHTML = `<button type="button" class="rcb" aria-label="Carta Tor Vergata: Ultimo">${oroH(recC())}</button>`;
+    else if (t === "re") $("gdl").innerHTML = `<button type="button" class="rcb" aria-label="${ritirato("Ultimo") ? RITI : "Carta Tor Vergata: Ultimo"}">${oroH(recC())}</button>`;
     else if (t === "an") drawAnn();
     else albJs().then(A => A.apri(t), () => {});
   };
