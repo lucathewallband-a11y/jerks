@@ -18,8 +18,8 @@
     clamp = (x, a, b) => Math.max(a, Math.min(b, x)),
     liscio = x => x * x * (3 - 2 * x);
   let el, cv, g, W, H, K, DP, scena, giro, ult, foto = {}, strati = {}, vivo = false, muto = localStorage.getItem("jerks-skz") === "1", ultimo = "";
-  /* chi si può scegliere: Roma compare quando DROP MUNDI ha i suoi artisti */
-  const chi = () => ORD.filter(l => l !== "roma" || (D.romani ? D.romani().length : 0) || window.DRPSKTUTTI);
+  /* chi si può scegliere: Roma segue DROP MUNDI, nome compreso: senza i suoi artisti non c'è */
+  const chi = () => ORD.filter(l => l !== "roma" || D.mundi());
   /* la settimana comincia il lunedì */
   const sett = () => {
       const d = new Date();
@@ -31,8 +31,7 @@
     /* le carte che si possono vincere lì: solo quelle che non ha */
     premi = l => {
       if (l !== "roma") return D.premi(LU[l].m);
-      const r = new Set(D.romani ? D.romani() : []);
-      return ["gold", "trap", "punk"].flatMap(k => D.premi(k)).filter(c => r.has(c.a));
+      return ["gold", "trap", "punk"].flatMap(k => D.premi(k)).filter(c => D.mundi(c.a));
     };
 
   /* ---------- musica e suoni (Luca, 1 gen 2027: "la stessa tipologia di suoni di Drop the silence, però più ritmato") ----------
@@ -998,6 +997,7 @@
       if (vivo) return;
       vivo = true;
       sc0 = scrollY;
+      if (D.mundi()) LU.roma.n = D.mundi().replace("DROP ", "");
       if (!el) {
         el = document.createElement("div");
         el.id = "skp";
