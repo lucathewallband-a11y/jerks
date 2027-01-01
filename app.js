@@ -9313,7 +9313,7 @@
   $("dset").addEventListener("click", () => dvVai("set", true));
   let alb = [];
   try {
-    alb = JSON.parse(localStorage.getItem("jerks-al") || "[]");
+    /* chi è escluso o ritirato sparisce anche dai preferiti già scelti */ alb = JSON.parse(localStorage.getItem("jerks-al") || "[]").filter(a => typeof a === "string" && !FUORI.test(a));
   } catch (_) {}
   const ALIAS = { Masini: "Marco Masini", Sangiovanni: "sangiovanni" };
   const NOART = /^Sanremo$/i;
@@ -9380,7 +9380,7 @@
     el.innerHTML = h;
   };
   const setAlb = (a, quiet) => {
-    alb = a.slice(0, 20);
+    alb = a.filter(x => typeof x === "string" && !FUORI.test(x)).slice(0, 20);
     localStorage.setItem("jerks-al", JSON.stringify(alb));
     drawAlb();
     drawDv();
@@ -9415,7 +9415,7 @@
   window.zapAff = { di: afDi, scheda: afScheda, nomi: afNomi };
   window.zapAlbumPub = (list, elA, pap) => {
     pubAp = pap && typeof pap === "object" ? pap : {};
-    list = (list || []).filter(a => typeof a === "string");
+    list = (list || []).filter(a => typeof a === "string" && !FUORI.test(a));
     const mine = new Set(alb);
     elA.innerHTML = list.length ? list.map((a, i) => figH(a, i, mine.has(a))).join("") : "";
   };
