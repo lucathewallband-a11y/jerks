@@ -1300,6 +1300,13 @@
   #orl .lgph {
     width: 88%;
   }
+  #orl .lgpt.sala {
+    display: block;
+    align-self: center;
+  }
+  #orl .lgpt.sala .lgph {
+    width: 66.8%;
+  }
   #orl .lgs > * {
     width: calc((100% - 20px) / 3);
   }
@@ -1316,6 +1323,168 @@
   max-width: 560px;
   margin: 6px auto 0;
   box-sizing: border-box;
+}
+#gdl .lgpt.sala {
+  max-width: 440px;
+  border-radius: 18px;
+}
+/* la sala: nero, 2027 di cromo liquido, una luce sola. La carta (o la sua sagoma) sta sospesa sopra al pavimento che la riflette. Misure prese dal render: 720x1224, carta da 18,9% a 81,1% */
+.lgpt.sala {
+  aspect-ratio: 720/1224;
+  padding: 0;
+  background: #020203;
+  box-shadow: none;
+  touch-action: pan-y;
+  --gx: 0;
+  --gy: 0;
+}
+.lgsa,
+.lgsa > * {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.lgsa > * {
+  object-fit: cover;
+}
+.lgsa video {
+  opacity: 0;
+  transition: opacity 0.9s;
+  pointer-events: none;
+}
+.lgsa video.va {
+  opacity: 1;
+}
+.lgpt.sala .lgpn {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.lgpt.sala .lgph {
+  position: absolute;
+  left: 16.6%;
+  top: 31%;
+  width: 66.8%;
+  margin: 0;
+  perspective: 900px;
+}
+.lgpt.sala .lgph > * {
+  position: relative;
+  transform: rotateY(calc(var(--gx) * 17deg)) rotateX(calc(var(--gy) * -11deg));
+  transition: transform 0.5s cubic-bezier(0.2, 0.8, 0.3, 1);
+}
+.lgpt.sala.dito .lgph > * {
+  transition-duration: 0.12s;
+}
+/* il lampo sulla lacca: passa solo mentre la giri */
+.lgpt.sala .lgph > [data-leg]::after {
+  content: "";
+  position: absolute;
+  inset: 3.4% 3.4% 2.6%;
+  border-radius: 8% / 5.5%;
+  background: linear-gradient(112deg, transparent 38%, rgba(226, 236, 255, 0.34) 49%, rgba(226, 236, 255, 0.1) 54%, transparent 62%) calc(50% + var(--gx) * 70%) 0 / 260% 100% no-repeat;
+  opacity: 0;
+  transition: opacity 0.4s;
+  pointer-events: none;
+}
+.lgpt.sala.dito .lgph > [data-leg]::after {
+  opacity: 1;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .lgpt.sala.vivo .lgph:has(> [data-leg]) {
+    animation: lgsosp 6s ease-in-out infinite;
+  }
+}
+@keyframes lgsosp {
+  50% {
+    transform: translateY(-1.6%);
+  }
+}
+/* il posto vuoto è già nella scena: qui resta solo dove si tocca */
+.lgpt.sala .lgph > .lgpv {
+  width: 92%;
+  margin: 6.5% auto 0;
+  background: none;
+  border-color: transparent;
+}
+.lgpt.sala .lgpv img {
+  display: none;
+}
+.lgpt.sala .lgpv.ora {
+  box-shadow: 0 0 46px rgba(206, 222, 255, 0.55);
+}
+.lgpt.sala > .btn {
+  position: absolute;
+  left: 50%;
+  bottom: 3%;
+  margin: 0;
+  transform: translateX(-50%);
+  white-space: nowrap;
+}
+/* il pavimento finisce nel buio dove cominciano le sette */
+#orl .lgsa::after {
+  content: "";
+  position: absolute;
+  inset: 86% 0 0;
+  background: linear-gradient(transparent, #020203);
+}
+#orl .lgpt.sala {
+  border-radius: 17px 17px 0 0;
+}
+/* la prima volta: buio, poi la luce la trova */
+.lgsa {
+  transition: opacity 1.5s ease-out;
+}
+.lgpt.sala .lgph {
+  transition:
+    opacity 1.1s 0.75s ease-out,
+    translate 1.7s 0.6s cubic-bezier(0.16, 0.8, 0.24, 1);
+}
+#orl.buio .lgsa {
+  opacity: 0;
+}
+#orl.buio .lgph {
+  opacity: 0;
+  translate: 0 -9%;
+}
+/* attorno alla sala tutto si abbassa: prima lei, poi le sette */
+#orl .lga:has(.sala),
+#orl .lga:has(.sala).tutta {
+  padding: 3px 3px 10px;
+  background: linear-gradient(#020203 62%, #0d0b08);
+  box-shadow:
+    inset 0 0 0 1.5px rgba(214, 224, 240, 0.72),
+    inset 0 0 0 3px #08090b,
+    0 22px 44px rgba(0, 0, 0, 0.6),
+    0 0 60px rgba(190, 208, 245, 0.16);
+}
+#orl .lga:has(.sala) .lgn {
+  padding: 16px 16px 8px;
+  color: #d8b365;
+  background: none;
+}
+#orl .lga:has(.sala) .lgn h3 {
+  font-size: clamp(21px, 6vw, 27px);
+}
+#orl .lga:has(.sala) .lgn a {
+  color: #d9dde4;
+}
+#orl .lga:has(.sala) .lgs {
+  position: relative;
+  margin: 0 7px;
+  background: none;
+  box-shadow: none;
+}
+#orl .lga:has(.sala) .lgs::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: rgba(4, 4, 6, 0.34);
+  pointer-events: none;
 }
 .lgpv.ora {
   animation: lgora 1.8s ease-in-out infinite alternate;
