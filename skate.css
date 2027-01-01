@@ -85,14 +85,26 @@ body.sk-on > :not(#skp, script, style, link) { display: none !important; }
 .sk-led li.vuota b { color: rgba(255, 255, 255, 0.24); }
 .sk-led p { margin: 0; font-size: 26px; font-weight: 900; color: #ffd257; }
 .sk-led p.tu { margin-top: 10px; color: #fff; }
-.sk-nm { display: flex; justify-content: center; gap: 8px; margin: 12px 0 14px; }
-.sk-nm i { display: grid; place-items: center; width: clamp(44px, 14vw, 62px); height: clamp(54px, 17vw, 74px); border-radius: 10px; background: #0d1420; box-shadow: inset 0 0 0 2px #2d3a4c; font-style: normal; font-size: clamp(30px, 10vw, 46px); font-weight: 900; line-height: 1; color: #fff; }
-.sk-nm i.ora { box-shadow: inset 0 0 0 3px var(--k); }
+/* il carattere a pallini dello schermo, disegnato da noi (led.py) */
+@font-face { font-family: SkLed; src: url(skate/led.woff2?v=1) format("woff2"); font-display: block; }
+.sk-led h2, .sk-led li b, .sk-led li span, .sk-led li em, .sk-led > p, .sk-nm p, .sk-lv b { font-family: SkLed, Archivo, sans-serif; font-weight: 400; letter-spacing: 0; text-transform: uppercase; -webkit-text-stroke: 0.045em currentColor; }
+.sk-nm { display: flex; justify-content: center; gap: clamp(5px, 2vw, 10px); margin: 10px 0 16px; pointer-events: auto; touch-action: none; user-select: none; -webkit-user-select: none; }
+.sk-nm > div { flex: 1; max-width: 76px; }
+.sk-nm button { display: block; width: 100%; height: 44px; padding: 0; border: 0; background: none; }
+.sk-nm button svg { display: block; width: 24px; margin: auto; fill: none; stroke: #7f90a8; stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; }
+.sk-nm button:active svg, .sk-nm .ora button svg { stroke: #fff; }
+.sk-nm section { --a: clamp(44px, 7.4vh, 62px); height: calc(var(--a) * 2.5); overflow: hidden; border-radius: 10px; background: #04060b; box-shadow: inset 0 0 0 2px #2d3a4c; cursor: ns-resize; -webkit-mask: none; }
+.sk-nm .ora section { box-shadow: inset 0 0 0 3px var(--k), 0 0 22px color-mix(in srgb, var(--k) 60%, transparent); }
+.sk-led .sk-nm p { margin: calc(var(--a) * -1.28) 0 0; font-size: calc(var(--a) * 0.82); color: #fff; }
+.sk-nm i { display: grid; place-items: center; height: var(--a); font-style: normal; line-height: 1; opacity: 0.24; }
+.sk-nm i:nth-child(3) { opacity: 1; text-shadow: 0 0 16px var(--k); }
+.sk-nm .ora i:nth-child(3) { animation: skcas 1.5s ease-in-out infinite; }
+@keyframes skcas { 50% { opacity: 0.45; } }
 .sk-nm.no { animation: skno 0.35s; }
 @keyframes skno { 25%, 75% { transform: translateX(-9px); } 50% { transform: translateX(9px); } }
-.sk-ab { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; margin-bottom: 14px; }
-.sk-ab button { min-height: 44px; padding: 0; border: 0; border-radius: 9px; background: #182232; color: #fff; font-size: 20px; font-weight: 800; }
-.sk-ab button:active { background: var(--k); }
+.sk-led li.mio { animation: skmio 1.8s ease-in-out infinite; }
+@keyframes skmio { 50% { box-shadow: 0 0 26px var(--k); filter: brightness(1.22); } }
+@media (prefers-reduced-motion: reduce) { .sk-nm .ora i, .sk-led li.mio { animation: none !important; } }
 .sk-led .btn { justify-content: center; width: 100%; min-height: 50px; margin: 0; }
 .sk-rb { display: flex; flex-direction: column; gap: 10px; width: min(78vw, 300px); }
 .sk-rb .btn { justify-content: center; min-height: 50px; margin: 0; }
@@ -100,7 +112,7 @@ body.sk-on > :not(#skp, script, style, link) { display: none !important; }
   .sk-av { width: 210px; } .sk-no span { margin-top: 4px; font-size: 15px; } .sk-sal { margin: 0 auto; min-height: 36px; }
   .sk-rc { flex-direction: row; justify-content: center; align-items: center; gap: 26px; padding-top: 14px; padding-bottom: 12px; }
   .sk-led { padding: 8px 12px; } .sk-led h2 { font-size: 26px; margin-bottom: 4px; } .sk-led li { height: 34px; font-size: 18px; } .sk-rb { width: 210px; }
-  .sk-rc.nome .sk-led { width: min(70vw, 560px); } .sk-nm { margin: 4px 0 8px; } .sk-nm i { width: 44px; height: 44px; font-size: 28px; } .sk-led p { display: none; } .sk-ab { grid-template-columns: repeat(14, 1fr); gap: 4px; margin-bottom: 8px; } .sk-ab button { min-height: 38px; font-size: 16px; } .sk-led .btn { min-height: 40px; }
+  .sk-rc.nome .sk-led { width: min(70vw, 560px); } .sk-nm { margin: 0 0 6px; } .sk-nm button { height: 36px; } .sk-nm section { --a: 44px; height: 76px; } .sk-led .sk-nm p { display: block; margin-top: -72px; } .sk-led p { display: none; } .sk-led .btn { min-height: 40px; }
 }
 .sk-re { margin-left: auto; margin-right: 8px; }
 #skp:not([data-s="scelta"]) .sk-re { visibility: hidden; }
