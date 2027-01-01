@@ -1860,41 +1860,190 @@ body {
   display: none;
 }
 
-/* ---------- "Drop the silence", il gioco di carte: un tasto DROP piccolo, sotto alle carte. Solo per chi lo vede (gioPorta in app.js) ---------- */
+/* ---------- "Drop the silence", il gioco di carte: l'anteprima sotto alle carte, una battaglia vera in piccolo (anteprima.js). Solo per chi lo vede (gioPorta in app.js). Misure in cqw = centesimi della sua larghezza ---------- */
+.ante {
+  position: relative;
+  display: block;
+  container-type: inline-size;
+  margin: 34px 0 40px;
+  border-radius: var(--rg);
+  color: #fff;
+  text-decoration: none;
+  background: #a98dff;
+  box-shadow: var(--luce), var(--om2);
+  -webkit-tap-highlight-color: transparent;
+  transition: transform 0.2s ease-out;
+}
+.ante::before {
+  content: "";
+  display: block;
+  padding-top: 102%;
+}
+.ante[hidden],
+.sogio[hidden] {
+  display: none;
+}
+.ante:active {
+  transform: scale(0.985);
+}
+.an {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: inherit;
+  background: radial-gradient(90% 60% at 50% 46%, #f6f1ff, #cdbcff 48%, #9273f5);
+}
+.an > *,
+.an-h > * {
+  position: absolute;
+}
+/* il pavimento lucido */
+.an-l {
+  left: -10%;
+  right: -10%;
+  top: 60%;
+  bottom: 0;
+  background: radial-gradient(60% 60% at 50% 0, #fff, rgba(255, 255, 255, 0) 70%), linear-gradient(rgba(189, 167, 255, 0), #7a58ea);
+}
+.an-c {
+  left: 0;
+  top: 0;
+  width: 100%;
+  height: auto;
+}
+.an-h {
+  width: 32cqw;
+  aspect-ratio: 460/552;
+  bottom: 36cqw;
+  transform-origin: 50% 100%;
+}
+.an-h > * {
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.an-h > img {
+  -webkit-mask: linear-gradient(#000 72%, transparent 96%);
+  mask: linear-gradient(#000 72%, transparent 96%);
+}
+.an-h path {
+  fill: #fff;
+}
+.h0 {
+  left: -1cqw;
+}
+.h1 {
+  left: 16cqw;
+  bottom: 33cqw;
+  width: 38cqw;
+}
+.h2 {
+  left: 38cqw;
+}
+.an-n {
+  right: 4cqw;
+  bottom: 43cqw;
+  width: 27cqw;
+  height: 30cqw;
+  transform-origin: 50% 100%;
+}
+.an-n img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  object-position: 50% 100%;
+}
+/* l'ombra per terra: sta fuori dal nemico, lui salta e lei no */
+.an-o {
+  right: 5cqw;
+  bottom: 41cqw;
+  width: 25cqw;
+  height: 4.4cqw;
+  background: radial-gradient(closest-side, rgba(50, 16, 140, 0.5), transparent);
+}
+.an-s {
+  right: 17.5cqw;
+  bottom: 57cqw;
+  width: 0;
+  height: 0;
+}
+.an-s > * {
+  position: absolute;
+  left: 0;
+  top: 0;
+}
+.an-s > img {
+  width: 50cqw;
+  height: 50cqw;
+  left: -25cqw;
+  top: -25cqw;
+  max-width: none;
+  opacity: 0;
+}
+.an-g {
+  border-radius: 50% 50% 50% 50% / 62% 62% 38% 38%;
+  background: radial-gradient(circle at 34% 40%, #fff 0 9%, transparent 24%), var(--c);
+}
+.an-d {
+  right: 9cqw;
+  bottom: 67cqw;
+  width: 17cqw;
+  text-align: center;
+  font-size: 12cqw;
+  line-height: 1;
+  font-weight: 900;
+  font-stretch: 115%;
+  letter-spacing: -0.04em;
+  opacity: 0;
+  text-shadow: 0 0.6cqw 0 rgba(30, 8, 90, 0.85), 0 0 2.4cqw rgba(30, 8, 90, 0.6);
+}
+/* la mano: le carte vere dell'album */
+.an-m {
+  inset: 0;
+}
+.an-k {
+  position: absolute;
+  left: 50%;
+  bottom: 17cqw;
+  width: 21cqw;
+  margin-left: -10.5cqw;
+  transform: translate(calc(var(--i) * 17.4cqw), calc(var(--i) * var(--i) * 1.3cqw)) rotate(calc(var(--i) * 5deg));
+}
+.an-k::before {
+  content: "";
+  position: absolute;
+  inset: 4% 2% 1%;
+  border-radius: 8%;
+  box-shadow: 0 1cqw 3cqw rgba(40, 14, 110, 0.6);
+}
+.ante .giobt {
+  position: absolute;
+  z-index: 2;
+  left: 50%;
+  bottom: 12px;
+  translate: -50% 0;
+}
 .giobt {
   --c: #8f6bff;
-  position: relative;
   isolation: isolate;
   display: flex;
   align-items: center;
   justify-content: center;
   gap: 12px;
   box-sizing: border-box;
-  width: fit-content;
-  height: 68px;
-  margin: 30px auto 0;
+  height: 64px;
   padding: 0 28px 0 18px;
   border-radius: 34px;
   color: #07090a;
   background: linear-gradient(#b49cff, var(--c) 45%, #6a45e0);
-  text-decoration: none;
-  -webkit-tap-highlight-color: transparent;
-  transition: transform 0.2s ease-out;
-}
-.giobt[hidden],
-.sogio[hidden] {
-  display: none;
-}
-.giobt:active {
-  transform: scale(0.96);
 }
 .giobt.vivo {
   background: none;
 }
 .giobt .orb {
   flex: none;
-  width: 34px;
-  height: 45px;
+  width: 32px;
+  height: 43px;
   background: url(tasti/silence.webp?v=1) center / contain no-repeat;
 }
 .giobt.vivo .orb {
@@ -1908,14 +2057,76 @@ body {
   white-space: nowrap;
   text-shadow: 0 1px 0 rgba(255, 255, 255, 0.28);
 }
-@media (min-width: 600px) {
-  .giobt {
-    height: 76px;
+/* sul computer larga e bassa: i tre a sinistra, la mano in mezzo, il nemico a destra */
+@media (min-width: 700px) {
+  .ante::before {
+    padding-top: 40%;
+  }
+  .an-h {
+    width: 18cqw;
+    bottom: -1cqw;
+  }
+  .an-h > img {
+    -webkit-mask: none;
+    mask: none;
+  }
+  .h0 {
+    left: 2cqw;
+  }
+  .h1 {
+    left: 12cqw;
+    bottom: -1cqw;
+    width: 22cqw;
+  }
+  .h2 {
+    left: 27cqw;
+  }
+  .an-n {
+    right: 5cqw;
+    bottom: 7cqw;
+    width: 18cqw;
+    height: 19cqw;
+  }
+  .an-o {
+    right: 6cqw;
+    bottom: 5.6cqw;
+    width: 16cqw;
+    height: 2.6cqw;
+  }
+  .an-s {
+    right: 14cqw;
+    bottom: 16cqw;
+  }
+  .an-s > img {
+    width: 28cqw;
+    height: 28cqw;
+    left: -14cqw;
+    top: -14cqw;
+  }
+  .an-d {
+    right: 9cqw;
+    bottom: 24cqw;
+    width: 10cqw;
+    font-size: 6cqw;
+  }
+  .an-k {
+    width: 10.5cqw;
+    margin-left: 4cqw;
+    bottom: 9cqw;
+    transform: translate(calc(var(--i) * 8cqw), calc(var(--i) * var(--i) * 0.6cqw)) rotate(calc(var(--i) * 5deg));
+  }
+  .ante .giobt {
+    left: 59.25%;
+    bottom: 22px;
+    height: clamp(52px, 5.4vw, 76px);
     border-radius: 38px;
-    padding: 0 34px 0 22px;
+    padding: 0 2.4vw 0 1.5vw;
   }
   .giobt b {
-    font-size: 24px;
+    font-size: clamp(16px, 1.7vw, 24px);
+  }
+  .giobt .orb {
+    width: clamp(25px, 2.5vw, 32px);
   }
 }
 /* mentre il gioco si carica, sotto al liquido che si apre c'è il buio e non la Home */
