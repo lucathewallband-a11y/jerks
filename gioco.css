@@ -1806,8 +1806,8 @@ body.gio-on > :not(#gio, .gx-rip2, script, style, link) { display: none !importa
 @media (prefers-reduced-motion: reduce) { .am-su i, .gx-ann u, #gio .gx-ann .gx-fi { animation: none !important; } }
 
 /* IL CANALE D'ACQUA del DROP: un'ampolla di vetro sul lato, senza tacche, con l'acqua dentro che sale (Luca, 1 gen 2027) */
-.gx-tub { --p: 0; --z: min(66px, 21cqh); --h: min(33cqh, 200px); position: absolute; z-index: 6; left: 8px; top: 4px; height: calc(var(--h) - 4px); width: var(--z); padding: 0; border: 0; background: none; display: flex; justify-content: center; }
-.gx-tub i { position: relative; display: block; flex: none; width: 25px; height: 100%; border-radius: 9px 9px 14px 14px; overflow: hidden; isolation: isolate; transform-origin: 50% 100%; transition: transform 0.4s cubic-bezier(0.3, 1.9, 0.5, 1); background: linear-gradient(90deg, rgba(150, 215, 255, 0.2), rgba(8, 16, 26, 0.72) 26%, rgba(8, 16, 26, 0.72) 72%, rgba(150, 215, 255, 0.16)); box-shadow: 0 0 0 1.500px rgba(190, 230, 255, 0.5), 0 5px 14px rgba(0, 0, 0, 0.55); }
+.gx-tub { --p: 0; --z: clamp(44px, 16.5cqh, 60px); --h: min(26cqh, 190px); position: absolute; z-index: 6; left: 8px; top: 4px; height: calc(var(--h) - 4px); width: var(--z); padding: 0; border: 0; background: none; display: flex; justify-content: center; }
+.gx-tub i { position: relative; display: block; flex: none; width: clamp(15px, 6.8cqh, 25px); height: 100%; border-radius: 9px 9px 14px 14px; overflow: hidden; isolation: isolate; transform-origin: 50% 100%; transition: transform 0.4s cubic-bezier(0.3, 1.9, 0.5, 1); background: linear-gradient(90deg, rgba(150, 215, 255, 0.2), rgba(8, 16, 26, 0.72) 26%, rgba(8, 16, 26, 0.72) 72%, rgba(150, 215, 255, 0.16)); box-shadow: 0 0 0 1.500px rgba(190, 230, 255, 0.5), 0 5px 14px rgba(0, 0, 0, 0.55); }
 /* il riflesso del vetro, sopra all'acqua */
 .gx-tub i::after { content: ""; position: absolute; z-index: 3; left: 4px; top: 7px; bottom: 12px; width: 4px; border-radius: 9px; background: linear-gradient(rgba(255, 255, 255, 0.75), rgba(255, 255, 255, 0.12) 55%, rgba(255, 255, 255, 0.4)); }
 .gx-tub u { position: absolute; inset: 0; background: linear-gradient(90deg, #0a6fb4, #45c3ff 42%, #8fe3ff 56%, #1487d0); transform: translateY(calc((1 - var(--p)) * 103%)); transition: transform 0.45s cubic-bezier(0.3, 1.35, 0.5, 1); }
@@ -1819,7 +1819,7 @@ body.gio-on > :not(#gio, .gx-rip2, script, style, link) { display: none !importa
 .gx-tub em:nth-of-type(3) { left: 12px; width: 4px; height: 4px; animation-delay: 1.7s !important; }
 .gx-tub.pieno em, .gx-tub.va em { animation: gxbol 2.3s ease-in infinite; }
 /* IL BONUS (Luca: "il tasto sotto il caricamento dell'acqua sulla sinistra, che nel momento in cui si attiva fa come se fosse un punto esclamativo"): il canale è l'asta, il tasto a goccia è il puntino, come nel logo DRP!. Pieno, l'asta si svasa e i due rimbalzano insieme sulla mezza battuta, mai bianco */
-.gx-spa { --z: min(66px, 21cqh); --h: min(33cqh, 200px); position: absolute; z-index: 30; left: 8px; top: calc(var(--h) + 4px + var(--z) * 0.2); width: var(--z); height: var(--z); padding: 0; border: 0; background: none; }
+.gx-spa { --z: clamp(44px, 16.5cqh, 60px); --h: min(26cqh, 190px); position: absolute; z-index: 30; left: 8px; top: calc(var(--h) + 4px + var(--z) * 0.2); width: var(--z); height: var(--z); padding: 0; border: 0; background: none; }
 /* si tocca anche un po' fuori dalla goccia */
 .gx-spa::before { content: ""; position: absolute; inset: -6px -14px -12px -8px; }
 .gx-spa b { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; width: 100%; height: 100%; isolation: isolate; font-size: calc(var(--z) * 0.27); line-height: 1; font-weight: 900; letter-spacing: -0.01em; color: #7f97a8; transform: scale(0.8); transform-origin: 50% 10%; transition: transform 0.35s cubic-bezier(0.3, 1.7, 0.5, 1); }
@@ -1837,9 +1837,9 @@ body.gio-on > :not(#gio, .gx-rip2, script, style, link) { display: none !importa
 @keyframes gxspb { 0%, 25% { opacity: 0; } 75% { opacity: 0.35; } 100% { opacity: 0; } }
 .gx-tub.pieno i, .gx-tub.va i { box-shadow: 0 0 0 2px #bdeeff, 0 0 20px rgba(80, 200, 255, 0.8); }
 /* l'asta del "!": larga sopra, stretta verso il puntino */
-.gx-tub.pieno i, .gx-tub.va i { transform: perspective(150px) rotateX(-36deg) scale(1.2, 0.7); }
+.gx-tub.pieno i, .gx-tub.va i { transform: perspective(150px) rotateX(-36deg) scale(1.2, 0.84); }
 .gx-tub.pieno i { animation: gxasta 0.8571s ease-out infinite; }
-@keyframes gxasta { 0% { transform: perspective(150px) rotateX(-36deg) scale(1.42, 0.74); } 70%, 100% { transform: perspective(150px) rotateX(-36deg) scale(1.16, 0.7); } }
+@keyframes gxasta { 0% { transform: perspective(150px) rotateX(-36deg) scale(1.42, 0.88); } 70%, 100% { transform: perspective(150px) rotateX(-36deg) scale(1.16, 0.84); } }
 .gx-tub.va u { transition: transform 0.1s linear; }
 @keyframes gxpelo { to { transform: rotate(1turn); } }
 @keyframes gxbol { 0% { transform: none; opacity: 0; } 15% { opacity: 1; } 100% { transform: translate(-2px, -130px); opacity: 0; } }
@@ -1853,3 +1853,6 @@ body.gio-on > :not(#gio, .gx-rip2, script, style, link) { display: none !importa
 .gx-nu.rag { color: #a9e8ff; font-size: 62px; }
 /* sul computer il "!" sta accanto a chi canta, non davanti */
 @media (min-width: 1000px) { .gx-tub, .gx-spa { translate: -46px 0; } }
+/* schermi bassi: chi canta si fa un po' più in là e lascia il posto al "!" */
+@media (max-height: 640px) and (orientation: portrait) { .gx-ar.con-tub > .gx-ga { margin-left: 20px; } }
+@media (max-height: 520px) and (orientation: landscape) { .gx-ar.con-tub > .gx-ga { margin-left: 66px; } .gx-tub, .gx-spa { --h: 40cqh; --z: 50px; } }
