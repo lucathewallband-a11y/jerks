@@ -189,6 +189,85 @@ c+=(h1(floor(gl_FragCoord.xy*.7))-.5)*.022;float orlo=smoothstep(.05,.0,abs(m-.0
       }
     };
   }
+/*<anna*/
+  /* ANNA, La Spezia. Si guida: la macchina rosa sulla passeggiata Morin con la doppia fila di palme, le Apuane di marmo, il castello San Giorgio; il ponte Thaon di Revel è aperto e lo si salta; la galleria, le case delle Cinque Terre, e in fondo alla strada lei, davanti al disco del papà dj. Il colore è il rosa della sua pelliccia */
+  {
+    const DUR = 15.8, YH = 0.13, HC = 0.5, G0 = 23, G1 = 30.5, T0 = 39, T1 = 53, FINE = 78;
+    /* la strada: ogni punto dello schermo sa quanto è lontano (z) e a che metro della strada sta (W) */
+    const TERRA = `uniform float di,be,yh,hc;float h1(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}`;
+    SHADER.vasfalto = MACCHIA + TERRA + `uniform vec3 k0,k1;uniform vec2 gap,ma2;uniform float so,no;void main(){float m=mac();if(m<0.)discard;float y=yh-P.y;if(y<.0015)discard;float z=hc/y,W=z+di,X=(P.x-be*z*z*.0016)*z;float fo=exp(-z*.055),aa=clamp(z*z*.004+.006,.004,.25);
+/* mare: fasce d'oro e rosa sotto al sole */float on=sin(W*5.+2.*sin(X*1.7+T*.8))*.5+.5,on2=sin(W*13.-T*1.6+X*3.)*.5+.5;vec3 mare=mix(k1*.42,k1*.95,on*.55+.2);mare=mix(mare,vec3(1.,.86,.62),so*exp(-abs(P.x)*(3.4+2.*on2))*(.25+.75*on2));mare+=vec3(1.,.8,.9)*step(.985,h1(floor(vec2(X*9.,W*7.))))*(.5+.5*sin(T*5.+W*9.))*fo*.6;
+float mezzo=step(ma2.x,W)*step(W,ma2.y);float vuoto=smoothstep(gap.x,gap.x+.05,W)*smoothstep(gap.y,gap.y-.05,W);
+/* asfalto lucido */vec3 c=mix(vec3(.17,.07,.14),vec3(.27,.12,.22),h1(floor(vec2(X*46.,W*22.)))*.5);c+=k0*.20*exp(-abs(P.x)*2.6)*(.6+.4*on2);float rg=step(.5,fract(W*.28));c=mix(c,vec3(1.,.95,.9),smoothstep(.034+aa*.4,.03,abs(X))*rg);c=mix(c,vec3(1.,.95,.9),smoothstep(.02+aa*.4,.015,abs(abs(X)-.80)));
+/* cordolo bianco e rosa, poi il marciapiede a losanghe */float cu=step(.5,fract(W*.7));vec3 cor=mix(vec3(1.,.97,.95),vec3(.93,.18,.56),cu);float a=abs(X);c=mix(c,cor,smoothstep(.88-aa*.2,.88+aa*.2,a));vec2 g=vec2(X*1.5+W*.5,X*1.5-W*.5);float lo=step(.5,fract(g.x*.9))==step(.5,fract(g.y*.9))?1.:0.;vec3 ma3=mix(vec3(1.,.90,.88),vec3(.93,.66,.76),lo*fo);ma3=mix(ma3,vec3(.97,.78,.83),1.-fo);c=mix(c,ma3,smoothstep(1.0-aa*.2,1.0+aa*.2,a));
+float lar=mix(2.5,1.02,mezzo);float fuori=smoothstep(lar-aa*.3,lar+aa*.3,a);c=mix(c,vec3(1.,.98,.96),smoothstep(.10+aa*.3,.06,abs(a-lar)));vec3 verde=mix(vec3(.50,.10,.32),vec3(.32,.05,.24),h1(floor(vec2(X*6.,W*6.))));vec3 lat=mix(mare,verde,step(0.,X)*(1.-mezzo)*(1.-no));c=mix(c,lat,fuori);c=mix(c,mare,vuoto);c*=mix(1.,.50,no);c=mix(k0,c,fo);gl_FragColor=vec4(c,1.);}`;
+    /* galleria: muro di roccia con l'arco, e dentro le luci rosa */
+    SHADER.vgalleria = MACCHIA + TERRA + `uniform vec2 tu;uniform vec3 k0;void main(){float m=mac();if(m<0.)discard;vec2 d=vec2(P.x,P.y-yh);float R=1.42,z0=tu.x-di,z1=tu.y-di;vec3 c=vec3(0.);float A=0.;
+if(z0>.04){vec2 q=vec2(d.x*z0,d.y*z0+hc);float r=length(q);if(r>R||q.y<0.){if(q.y<0.)discard;float top=5.2-.5*abs(q.x)*.5+.5*sin(q.x*1.3)+.25*sin(q.x*3.7);if(q.y>top)discard;float ro=h1(floor(vec2(q.x*2.2+sin(q.y*2.),q.y*3.+sin(q.x*1.7))));c=mix(vec3(.20,.06,.16),vec3(.55,.24,.38),ro*.8)*(.55+.45*q.y/5.);float a=atan(q.y,q.x);if(r<R+.34){float b=step(.06,fract(a*6.));c=mix(vec3(.55,.34,.42),mix(vec3(1.,.93,.88),vec3(.95,.72,.80),step(.5,fract(a*3.))),b);}if(r<R+.05)c=vec3(1.,.45,.78);c=mix(c,k0,1.-exp(-z0*.045));gl_FragColor=vec4(c,1.);return;}}
+/* dentro */float aq=dot(d,d),bq=d.y*hc,z=(-bq+sqrt(max(0.,bq*bq+aq*(R*R-hc*hc))))/max(aq,1e-5);bool terra=false;if(d.y<0.&&hc/(-d.y)<z){z=hc/(-d.y);terra=true;}if(z>z1)discard;float W=z+di;vec2 q=vec2(d.x*z,d.y*z+hc);float a=atan(q.y,q.x);float an=exp(-pow(fract(W*.42)-.5,2.)*190.);
+if(terra){float X=q.x;c=vec3(.10,.03,.08);c=mix(c,vec3(1.,.95,.9),smoothstep(.045,.03,abs(X))*step(.5,fract(W*.28)));c=mix(c,mix(vec3(1.),vec3(.93,.18,.56),step(.5,fract(W*.7))),step(.9,abs(X))*.8);c+=vec3(1.,.25,.62)*an*.5+vec3(1.,.7,.86)*exp(-pow((abs(X)-.5)*5.,2.))*.22;}
+else{c=mix(vec3(.16,.04,.13),vec3(.26,.08,.20),step(.5,fract(a*5.+floor(W*2.)*.5)));c+=vec3(1.,.24,.62)*an*1.5+vec3(1.,.85,.94)*smoothstep(.75,1.,an);c+=vec3(1.,.62,.84)*smoothstep(.05,.0,abs(abs(a-1.5708)-.62)-.012)*1.1;}
+c*=exp(-z*.10)*1.15;c=mix(c,vec3(1.,.80,.88),smoothstep(7.,0.,z1-z)*(terra?.3:.75)*step(z1,24.));A=1.;gl_FragColor=vec4(c*A,A);}`;
+    /* luccichio a quattro punte */
+    SHADER.vbrilla = MACCHIA + `uniform vec3 n1;void main(){float m=mac();if(m<0.)discard;vec2 q=abs(u);float s=smoothstep(.06,.0,q.x*q.y*6.)*smoothstep(1.,.15,length(u));float a=al*(s+.5*exp(-dot(u,u)*16.));gl_FragColor=vec4(mix(n1,vec3(1.),s)*a,a*.5);}`;
+    /* il disco del papà dj, nero e rosa, che gira */
+    SHADER.vvinile = MACCHIA + `uniform float an;void main(){float m=mac();if(m<0.)discard;float r=length(u),a=atan(u.y,u.x);float A=smoothstep(1.,.985,r)*al;if(A<.004)discard;float so=.5+.5*sin(r*150.);vec3 c=mix(vec3(.95,.24,.60),vec3(1.,.62,.82),.5+.5*u.y);c*=.80+.20*so;float ri=pow(abs(cos(a-1.0+.1*sin(T*.5))),18.)+.6*pow(abs(cos(a+.5)),26.);c+=vec3(1.,.85,.94)*ri*(.35+.25*so);c=mix(c,vec3(1.,.80,.42),smoothstep(.02,.0,abs(r-.97)-.012));c*=1.-.3*smoothstep(.012,.0,abs(r-.72)-.003);vec3 e=mix(vec3(1.,.97,.95),vec3(.96,.80,.50),step(.5,fract(a*.9549+an)));c=mix(c,e,smoothstep(.34,.33,r));c=mix(c,vec3(.1,.02,.07),smoothstep(.04,.03,r));gl_FragColor=vec4(c*A,A);}`;
+    const met = corsa([[0, 0], [1.5, 0.2], [2.4, 4], [5.1, 20.5], [6.4, 31.5], [7.6, 39.5], [9.0, 52], [10.6, 63], [12.0, 69.2], [13.1, 70.4], [DUR, 70.6]]),
+      curva = corsa([[0, 0], [2.6, 0], [3.8, 5], [5.0, 0], [7.2, -2], [9.2, 0], [10.3, -7], [11.6, 0], [DUR, 0]]);
+    const su = scala([[0, "#f7dbe6"], [12, "#b04a90"], [26, "#7a2a78"], [39, "#3a1250"], [52, "#16081f"], [62, "#1c0a28"], [69, "#7a2a78"], [70.6, "#f0a6c8"]]),
+      me = scala([[0, "#fbe7ec"], [12, "#f08aba"], [26, "#d8589c"], [39, "#8a2a78"], [52, "#3a1248"], [62, "#4a1658"], [69, "#e070ac"], [70.6, "#f9cfe0"]]),
+      gi = scala([[0, "#fff3ea"], [12, "#ffd0a8"], [26, "#ffab98"], [39, "#e0689a"], [52, "#7a2a70"], [62, "#a03a80"], [69, "#ffb8b4"], [70.6, "#fff0ea"]]);
+    const h = (i, k) => Math.abs((Math.sin(i * 12.9 + k * 78.2) * 43758.5) % 1);
+    /* le cose lungo la strada: [disegno, x, metro, larghezza, quanto affonda, verso] */
+    const COSE = [];
+    for (let i = 0; i < 13; i++) { const w = 2.5 + i * 1.75; if (w < G0 - 1.2) { COSE.push([i % 2 ? "palma1" : "palma2", -1.75, w, 1.5, 0, 1], [i % 2 ? "palma2" : "palma1", 1.75, w + 0.5, 1.5, 0, -1]); if (i % 2) COSE.push(["lume", -1.2, w + 0.9, 0.34, 0, 1], ["lume", 1.2, w + 0.9, 0.34, 0, 1]); } }
+    for (let i = 0; i < 6; i++) COSE.push(["barca", -3.9 - 0.9 * h(i, 3), 5 + i * 3.1, 2.0, 0.12, i % 2 ? 1 : -1]);
+    COSE.push(["ponte", -1.9, G0 - 0.6, 2.3, 0, 1], ["ponte", 1.9, G0 - 0.6, 2.3, 0, -1], ["ponte", -1.9, G1 + 0.6, 2.3, 0, 1], ["ponte", 1.9, G1 + 0.6, 2.3, 0, -1]);
+    for (let i = 0; i < 2; i++) COSE.push(["palma1", -1.6, 33 + i * 2.4, 1.5, 0, 1], ["palma2", 1.6, 33.6 + i * 2.4, 1.5, 0, -1]);
+    [[-3.5, 56.2, 4.6, 1], [3.6, 57.8, 4.8, -1], [-3.7, 59.6, 5.2, 1], [3.8, 61.6, 5.4, -1], [-3.8, 63.6, 5.4, 1], [3.9, 66, 5.4, -1], [-3.9, 67.6, 5.2, 1]].forEach(([x, w, l, s]) => COSE.push(["case", x, w, l, 0.35, s]));
+    COSE.push(["scoglio", 2.3, 55.4, 1.3, 0.1, 1], ["scoglio", -2.2, 62.4, 1.2, 0.1, -1]);
+    for (let i = 0; i < 4; i++) COSE.push(["lume", -1.2, 54.5 + i * 3, 0.34, 0, 1], ["lume", 1.2, 55.5 + i * 3, 0.34, 0, 1]);
+    COSE.push(["cassa", -1.28, 73.2, 0.72, 0, 1], ["cassa", 1.28, 73.2, 0.72, 0, -1]);
+    const ST = Array.from({ length: 44 }, (_, i) => ({ x: 1.4 * (h(i, 1) - 0.5), y: h(i, 2), s: 0.02 + 0.045 * h(i, 3) ** 2, f: 6.3 * h(i, 4), v: 0.5 + h(i, 5) })), CU = Array.from({ length: 30 }, (_, i) => ({ x: 1.45 * (h(i, 6) - 0.5), y: h(i, 7), s: 0.012 + 0.016 * h(i, 8), v: 0.6 + h(i, 9), f: 6.3 * h(i, 10), c: [[1, 0.52, 0.77], [1, 0.9, 0.95], [0.93, 0.19, 0.56], [0.96, 0.8, 0.45]][i % 4] }));
+    VIAGGI.anna = {
+      DUR, chiude: DUR - 2.1, luogo: "anna-", quinte: ["palma1", "palma2", "lume", "barca", "apuane", "colle", "ponte", "case", "scoglio", "pesce", "cassa", "cruscotto", "specchio"], nuvole: ["nuv1", "nuv2", "nuv3"],
+      sole: [0, 0.33],
+      disegna(q, V) {
+        const D = met(q), be = curva(q), sal = Math.sin(Math.PI * ss(5.15, 6.45, q)), via = ss(1.25, 2.5, q), ar = ss(11.5, 12.9, q), hc = HC + 0.62 * sal, yh = YH - 0.22 * sal + 0.004 * Math.sin(q * 23) * via * (1 - ar) + mix(-0.3, 0, via) - 0.18 * ar, notte = ss(34, 52, D) * (1 - ss(66, 70.5, D));
+        const dq = (n, x, y, w, o = {}) => { const W = w, H = w * V.asp(n); if (Math.abs(x) - W / 2 > 0.78 || Math.abs(y) - H / 2 > 1.16) return; V.dis("vquinta", { t: V.X[n], c: [x, y, 0], s: [W / 2, H / 2], sf: 0, sp: 1, tr: 0, tn: [1, 1, 1], ne: [0, 0, 0, 0], fo2: 0, pd: [0, 1], lu3: 1, svela: 1, sve: [0, 0.5, 1, 1.3], ...o }); };
+        const k0 = gi(D), k1 = me(D), k2 = su(D), spost = -be * 0.03;
+        /* il sole basso sul golfo: all'inizio sta dietro di lei, poi è in fondo alla strada */
+        const sy = mix(0.33, yh + 0.13 - 0.016 * D, via), sr = mix(0.5, 0.3, via);
+        V.dis("vcielo", { c: [0, 0, 0], s: [0.72, 1.1], k0, k1: k0.map((v, i) => mix(v, k1[i], 0.35)), k2: k1, k3: k2, st: notte, gl: D * 0.01, so: [spost, sy, sr, 1 - ss(20, 33, D)] });
+        if (D < T0 + 1) [["nuv1", -0.35, 0.58, 0.8, 1], ["nuv2", 0.42, 0.42, 0.7, -1], ["nuv3", 0.1, 0.86, 0.9, 1]].forEach(([n, x, y, w, sp], i) => V.dis("vnuvola", { t: V.X[n], c: [x * (1 + 0.012 * D) + spost, y + yh - YH + 0.004 * D, 0], s: [w / 2, (w * V.asp(n)) / 2], sp, sf: 0, sc: 0, n1: [1, 0.90, 0.93], n2: mix2([0.97, 0.66, 0.78], [0.62, 0.24, 0.52], ss(4, 24, D)), n3: [1, 0.86, 0.66], ne: [...k1, 0.25], al: 0.95 * (1 - ss(28, 37, D)) * ss(-1, 0.1 + i * 0.02, D) }));
+        const nb = (k, c = k0) => [...c, k];
+        if (D < T0 + 1) { const g = 1 + 0.008 * D; dq("apuane", -0.18 + spost * 1.2, yh + 0.13 * g, 1.9 * g, { ne: nb(0.28) }); dq("colle", 0.56 + 0.006 * D + spost * 1.6, yh + 0.2 * g, 0.98 * g, { ne: nb(0.16), sp: 1, tr: 1 }); }
+        else dq("apuane", 0.1 + spost, yh + 0.09, 1.5, { ne: nb(0.55, k1) });
+        /* il disco in fondo alla strada: sale e diventa il suo sole */
+        if (D > 54) { const s = ss(10.2, 12.6, q); V.dis("vluce", { c: [0, mix(yh, 0.36, s), 0], s: [0.55 + 0.6 * s, 0.55 + 0.6 * s], n1: [1, 0.45, 0.74], al: 0.55 * ss(54, 62, D) }); V.dis("vvinile", { c: [spost * (1 - s), mix(yh + 0.02, 0.36, s), 0], s: [mix(0.07, 0.56, s), mix(0.07, 0.56, s)], an: -q * 0.5 }); }
+        V.dis("vasfalto", { c: [0, (yh - 1.1) / 2, 0], s: [0.72, (yh + 1.1) / 2], di: D, be, yh, hc, k0, k1, gap: [G0, G1], ma2: [G0 - 1.6, G1 + 1.6], so: 1 - ss(30, 45, D) + ss(66, 70, D), no: notte });
+        /* dal più lontano al più vicino, la galleria sta in mezzo */
+        const metti = ([n, x, w, l, giu, sp]) => { const z = w - D; if (z < 0.34 || z > 26) return; const W = l / z, H = W * V.asp(n), cx = x / z + be * z * 0.0016; if (Math.abs(cx) - W / 2 > 0.8) return; dq(n, cx, yh - hc / z - giu / z + H / 2, W, { sp, tr: n === "case" ? 1 : 0, ne: nb(0.9 * (1 - Math.exp(-z * 0.055)), notte > 0.5 ? k1 : k0), al: ss(0.34, 0.6, z) * (1 - ss(22, 26, z)), tn: [1, 1, 1].map(v => v * (1 - (n === "lume" || n === "cassa" ? 0 : 0.28) * notte)) }); };
+        const L = COSE.filter(c => c[2] > D).sort((a, b) => b[2] - a[2]), dopo = L.filter(c => c[2] > T1), prima = L.filter(c => c[2] < T0);
+        if (D > T0 - 8) dopo.forEach(metti);
+        if (D > T0 - 26 && D < T1 - 0.05) V.dis("vgalleria", { c: [0, 0, 0], s: [0.72, 1.1], di: D, be: 0, yh, hc, tu: [T0, T1], k0 });
+        prima.forEach(metti);
+        /* i pesci saltano mentre si vola sul mare */
+        if (q > 5 && q < 6.8) [[-0.36, 5.1, 0.30, 1], [0.34, 5.4, 0.36, -1], [-0.12, 5.75, 0.22, 1]].forEach(([x, t, w, sp]) => { const k = (q - t) / 1.0; if (k > 0 && k < 1) { dq("pesce", x + 0.22 * sp * (0.5 - k) * -1, -0.62 + 2.6 * k * (1 - k), w, { sp: -sp }); for (let i = 0; i < 4; i++) V.dis("vbrilla", { c: [x + 0.13 * Math.cos(i * 2.1 + k * 3), -0.62 + 2.6 * k * (1 - k) + 0.12 * Math.sin(i * 2.1), 0], s: [0.05, 0.05], n1: [1, 0.7, 0.86], al: Math.sin(k * 3.14) }); } });
+        /* lei: scivola giù quando si sale in macchina, e alla fine è lei in fondo alla strada */
+        if (q < 2.4) { const k = ss(1.05, 2.2, q); V.lui(0, -2.1 * k * k, 1 + 0.25 * k); } else if (q > 11.2) { const k = ss(11.4, 13.1, q); V.lui(0, -1.5 * (1 - k), mix(0.8, 1, k)); }
+        if (q > 11.2 || q < 2.2) { const k = q < 3 ? ss(0.5, 1.1, q) * (1 - ss(1.3, 2.1, q)) : ss(11.9, 13.0, q) * (1 - ss(DUR - 1.05, DUR - 0.5, q)); [["nuv3", -0.36, -0.66, 1.05, 1], ["nuv1", 0.38, -0.68, 1.05, -1], ["nuv2", 0.0, -0.86, 1.25, 1]].forEach(([n, x, y, w, sp], i) => V.dis("vnuvola", { t: V.X[n], c: [x + 0.012 * Math.sin(q + i * 2), y - 0.95 * (1 - k), 0], s: [w / 2, (w * V.asp(n)) / 2], sp, sf: 0, sc: 0, n1: [1, 0.95, 0.97], n2: [0.97, 0.62, 0.80], n3: [1, 0.88, 0.70], ne: [1, 0.8, 0.88, 0.1], al: 1, ma: 9 })); }
+        /* la macchina: cofano, volante, mani; lo specchietto coi fili di perle che dondolano */
+        const au = ss(1.35, 2.45, q) * (1 - ss(11.3, 12.5, q)), tre = 0.004 * Math.sin(q * 31) + 0.003 * Math.sin(q * 47);
+        if (au > 0.003) { dq("cruscotto", 0.012 * be * 0.3, -0.66 - 1.15 * (1 - au) - 0.07 * sal + tre, 1.52, { ma: 9 }); dq("specchio", 0.21 + 0.008 * Math.sin(q * 2.3) - 0.01 * be * 0.2, 0.84 + 0.75 * (1 - au) + tre * 0.7, 0.5, { ma: 9 }); }
+        /* luccichii e cuori di carta */
+        ST.forEach(o => { const a = Math.max(0, Math.sin(q * o.v * 2.6 + o.f)) ** 3, y = 1.05 - 1.15 * o.y; V.dis("vbrilla", { c: [o.x, y, 0], s: [o.s, o.s], n1: [1, 0.72, 0.87], al: a * (0.35 + 0.65 * Math.max(notte, ar)) * (Math.hypot(o.x / 0.34, (y - 0.3) / 0.42) < 1 && q > 11 ? 0 : 1) }); });
+        const fe = ss(11.8, 12.8, q) * (1 - ss(DUR - 2.4, DUR - 1.4, q)) + (1 - ss(1.6, 2.6, q)) * ss(0.5, 1, q);
+        if (fe > 0.01) CU.forEach(o => { const y = 1.2 - (((o.y * 2.5 + q * 0.34 * o.v) % 2.5) + 2.5) % 2.5, x = o.x + 0.07 * Math.sin(q * o.v * 1.4 + o.f), viso = 1 - ss(0.75, 1.15, Math.hypot(x / 0.46, (y - 0.28) / 0.5)); V.dis("vpetalo", { c: [x, y, 0], s: [o.s * 0.7, o.s * 2.4], an: o.f + q * o.v, gi2: q * 2 * o.v + o.f, n1: o.c, al: fe * (1 - viso) }); });
+      }
+    };
+  }
+/*anna>*/
   SHADER.vsfera = MACCHIA + `void main(){float m=mac();if(m<0.)discard;float r=length(u);float A=smoothstep(1.,.965,r)*al;if(A<.004)discard;vec3 c=mix(vec3(.93,.94,1.),vec3(.72,.76,.98),smoothstep(-.3,1.,dot(u,vec2(-.6,-.7))));for(int i=0;i<5;i++){float f=float(i);vec2 o=vec2(sin(f*2.4+.5),cos(f*3.7+1.))*.55;float z=.10+.07*sin(f*5.);c=mix(c,vec3(.68,.72,.95),.7*smoothstep(z+.03,z-.03,length(u-o)));}gl_FragColor=vec4(c*A,A);}`;
   window.DRPVIA = { VIAGGI, SHADER, ss, mix, corsa, scala, rgb };
 })();

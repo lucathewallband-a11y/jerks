@@ -6745,7 +6745,7 @@
         c.rel = "stylesheet";
         c.href = con("gioco.css");
         /* partono insieme e si eseguono in quest'ordine */
-        [con("giocoregole.js"), con("giocosuoni.js"), con("giocoschermo.js"), con("giocovernice.js"), con("giocovideo.js"), con("giococonta.js"), con("gioco.js")].forEach(f =>
+        [con("giocoregole.js"), con("giocosuoni.js"), con("giocoschermo.js"), con("giocovernice.js"), con("giocovideo.js"), con("giococonta.js"), con("giocostat.js"), con("gioco.js")].forEach(f =>
           tutto.push(
             new Promise((ok, ko) => {
               const s = document.createElement("script");
@@ -6759,6 +6759,9 @@
         );
         Promise.all(tutto).then(() => si(window.DRPGV), no);
         document.head.append(c);
+        const st = c.cloneNode();
+        st.href = con("giocostat.css");
+        document.head.append(st);
       });
     gioP.then(
       v => gioOn && v.apri(),

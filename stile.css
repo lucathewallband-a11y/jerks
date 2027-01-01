@@ -10827,31 +10827,49 @@ b.von {
 #orl [data-leg].lgti {
   transform: scale(1.06);
 }
-/* una riga sotto alla carta, sparisce appena lo fai */
+/* il tasto per entrare nella carta: c'è sempre, e si riempie d'oro mentre la scena arriva */
 #leg .lgin {
   position: absolute;
-  left: 0;
-  right: 0;
-  bottom: calc(76px + env(safe-area-inset-bottom));
-  margin: 0;
-  text-align: center;
-  font-weight: 700;
-  font-size: 15px;
-  color: #f0d9a4;
+  left: 50%;
+  bottom: calc(72px + env(safe-area-inset-bottom));
+  z-index: 2;
+  min-width: 148px;
+  min-height: 48px;
+  transform: translateX(-50%);
+  border-radius: 24px;
+  overflow: hidden;
+  isolation: isolate;
+  background: linear-gradient(#fff3cf, #e9b94e 55%, #b97b1c);
+  color: #1d1204;
+  font-size: 17px;
+  font-weight: 800;
   opacity: 0;
   pointer-events: none;
+  transition: opacity 0.35s;
 }
-#leg.lgok:not(.lgfa, .lgsa) .lgin {
-  animation: lgin 4.5s 0.9s both;
+#leg.lgok:not(.lgfa) .lgin {
+  opacity: 1;
+  pointer-events: auto;
 }
-@keyframes lgin {
-  0%,
-  100% {
-    opacity: 0;
+#leg.lgat .lgin {
+  background: #4a3517;
+  color: #fff3cf;
+}
+#leg.lgat .lgin::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(90deg, #b97b1c, #e9b94e);
+  transform-origin: left;
+  animation: lgat 9s cubic-bezier(0.1, 0.7, 0.3, 1) both;
+}
+@keyframes lgat {
+  from {
+    transform: scaleX(0);
   }
-  15%,
-  75% {
-    opacity: 1;
+  to {
+    transform: scaleX(0.96);
   }
 }
 /* nella scena resta solo lui: anche Chiudi si fa da parte */
@@ -10964,6 +10982,12 @@ html.lgsu body {
 }
 #leg .lgpr {
   transition: opacity 0.3s;
+  flex-wrap: nowrap;
+}
+#leg .lgpr button {
+  padding: 0 10px;
+  font-size: 13px;
+  white-space: nowrap;
 }
 #leg.lgfa .lgpr {
   opacity: 0;
