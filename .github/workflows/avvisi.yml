@@ -7,6 +7,7 @@ on:
     - cron: "37 17 * * *"   # in Italia 18:37, d'estate 19:37: i videoclip del pomeriggio
     - cron: "2-57/5 7-20 * * *"   # richieste di seguirsi: ogni 5 minuti è il minimo, ma GitHub ne salta molti
     - cron: "11,26,41,56 1-3 * * 5"   # venerdì notte: chiude la settimana di Gold Drop e Curiosity (aggiorna/chiuse.py)
+    - cron: "4,24,44 0-6,21-23 * * *"   # di notte solo le statistiche di Drop the silence (aggiorna/silence.py); di giorno vanno coi giri qui sopra
     - cron: "50 22 31 12 *"   # la carta in regalo per il 2027: i biglietti per chi si è iscritto prima di mezzanotte (aggiorna/regalo.py). Dopo il 6 gennaio queste tre righe e il passo in fondo si possono togliere
     - cron: "1,6,13,24,43 23 31 12 *"
     - cron: "9 0,2,5,8 1 1 *"
@@ -26,6 +27,10 @@ on:
         default: false
       gioco:
         description: "Solo le partite registrate di Drop the silence dell'account di DRP, cifrate"
+        type: boolean
+        default: false
+      silence:
+        description: "Solo le statistiche di Drop the silence"
         type: boolean
         default: false
       nomi:
@@ -54,14 +59,17 @@ jobs:
       - name: Partite registrate di Drop the silence
         if: ${{ inputs.gioco }}
         run: /tmp/py/bin/python -B aggiorna/partita.py
-      - if: ${{ !(inputs.regalo || inputs.gioco || contains(fromJSON('["50 22 31 12 *","1,6,13,24,43 23 31 12 *","9 0,2,5,8 1 1 *"]'), github.event.schedule)) }}
+      - if: ${{ !(inputs.regalo || inputs.gioco || inputs.silence || contains(fromJSON('["4,24,44 0-6,21-23 * * *","50 22 31 12 *","1,6,13,24,43 23 31 12 *","9 0,2,5,8 1 1 *"]'), github.event.schedule)) }}
         run: /tmp/py/bin/python -B aggiorna/avvisi.py ${{ inputs.nomi && '--nomi' || inputs.prova && '--prova' || (inputs.segui || github.event.schedule == '2-57/5 7-20 * * *') && '--segui' || '' }}
       - name: Schizzo, dati degli account eliminati da 7 giorni
-        if: ${{ !cancelled() && github.event_name == 'schedule' && github.event.schedule != '2-57/5 7-20 * * *' && github.event.schedule != '11,26,41,56 1-3 * * 5' && !contains(github.event.schedule, ' 12 *') && github.event.schedule != '9 0,2,5,8 1 1 *' }}
+        if: ${{ !cancelled() && github.event_name == 'schedule' && github.event.schedule != '2-57/5 7-20 * * *' && github.event.schedule != '11,26,41,56 1-3 * * 5' && !contains(github.event.schedule, ' 12 *') && github.event.schedule != '9 0,2,5,8 1 1 *' && github.event.schedule != '4,24,44 0-6,21-23 * * *' }}
         run: /tmp/py/bin/python -B aggiorna/schizzo.py
       - name: Settimane chiuse di Gold Drop e Curiosity
-        if: ${{ !cancelled() && github.event_name == 'schedule' && !contains(github.event.schedule, ' 12 *') && github.event.schedule != '9 0,2,5,8 1 1 *' }}
+        if: ${{ !cancelled() && github.event_name == 'schedule' && !contains(github.event.schedule, ' 12 *') && github.event.schedule != '9 0,2,5,8 1 1 *' && github.event.schedule != '4,24,44 0-6,21-23 * * *' }}
         run: /tmp/py/bin/python -B aggiorna/chiuse.py
+      - name: Statistiche di Drop the silence
+        if: ${{ !cancelled() && (inputs.silence || github.event_name == 'schedule') }}
+        run: /tmp/py/bin/python -B aggiorna/silence.py
       - name: Biglietti della carta in regalo per il 2027
         if: ${{ !cancelled() && (inputs.regalo || contains(fromJSON('["50 22 31 12 *","1,6,13,24,43 23 31 12 *","9 0,2,5,8 1 1 *"]'), github.event.schedule)) }}
         run: /tmp/py/bin/python -B aggiorna/regalo.py

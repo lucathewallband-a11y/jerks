@@ -6739,7 +6739,7 @@
         c.rel = "stylesheet";
         c.href = con("gioco.css");
         /* partono insieme e si eseguono in quest'ordine */
-        [con("giocoregole.js"), con("giocosuoni.js"), con("giocoschermo.js"), con("giocovernice.js"), con("giocovideo.js"), con("gioco.js")].forEach(f =>
+        [con("giocoregole.js"), con("giocosuoni.js"), con("giocoschermo.js"), con("giocovernice.js"), con("giocovideo.js"), con("giococonta.js"), con("gioco.js")].forEach(f =>
           tutto.push(
             new Promise((ok, ko) => {
               const s = document.createElement("script");
