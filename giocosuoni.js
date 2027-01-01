@@ -50,7 +50,17 @@ window.DRPSU = zitto => {
     giro = 0,
     abb = 1,
     fra = 0, // secondi: i suoni chiesti in questo momento partono allora, non subito
+    cane = 0,
+    fermo = false, // l'audio dice di andare ma l'orologio non si muove
+    manca = false, // un pezzo del brano non è arrivato
+    rifatto = 0,
     chiuso = true;
+  /* iPhone: di suo un gioco tace con la levetta del silenzioso giù, mentre i videoclip della stessa app si sentono. Detto così suona come loro; il tasto del volume resta quello del gioco */
+  const sessione = t => {
+    try {
+      if (navigator.audioSession) navigator.audioSession.type = t;
+    } catch (_) {}
+  };
   const memo = new Map(),
     prendi = n => {
       if (!memo.has(n))
@@ -69,6 +79,7 @@ window.DRPSU = zitto => {
     },
     apri = () => {
       if (zitto() && !NA) return false;
+      chiuso || sessione("playback");
       if (!A) {
         const K = window.AudioContext || window.webkitAudioContext;
         if (!K) return false;
@@ -326,7 +337,8 @@ window.DRPSU = zitto => {
           ora.g.push(g);
           ora.s.push(s);
         });
-      }, () => {});
+        manca = false;
+      }, () => io === giro && (manca = true));
     };
   const suona = (ms, n, a) => {
     try {
@@ -346,11 +358,36 @@ window.DRPSU = zitto => {
     },
     /* il primo tocco: i browser fanno partire l'audio solo da lì */
     sveglia: () => {
-      if (!A || A.state === "running" || chiuso) return;
-      apri();
+      if (!A || chiuso || zitto()) return;
+      /* dopo una chiamata, Siri o un altro video Safari può lasciare l'audio fermo per sempre: se al tocco prima non si è mosso, si rifà da capo dentro a questo tocco, l'unico momento in cui può ripartire */
+      if (fermo && !NA && rifatto < 4) {
+        const v = vuole;
+        rifatto++;
+        giro++;
+        ora = null;
+        A.close().catch(() => {});
+        A = null;
+        memo.clear();
+        apri() && v && musica(v, tetto, atto);
+      } else {
+        if (A.state !== "running") apri();
+        if (manca) (manca = false), vuole && musica(vuole, tetto, atto);
+      }
+      fermo = false;
+      clearTimeout(cane);
+      const io = A,
+        t = A.currentTime;
+      cane = setTimeout(() => {
+        if (A !== io || chiuso || zitto() || document.hidden) return;
+        fermo = A.currentTime === t;
+        fermo || (rifatto = 0);
+      }, 900);
     },
     /* mentre si registra l'orologio dell'audio non si ferma mai, se no il video va fuori tempo: si abbassa e basta */
-    zitti: () => A && (NA ? va(US.gain, 0, 0.05) : A.suspend()),
+    zitti: () => {
+      sessione("auto");
+      A && (NA ? va(US.gain, 0, 0.05) : A.suspend());
+    },
     /* la traccia audio per il video: solo il gioco, niente altro di quello che suona sul computer */
     /* v 0 fuori dall'acqua, 1 in fondo */
     sotto: v => A && AC && va(AC.frequency, v > 0 ? 9000 * Math.pow(0.045, Math.min(1, v)) : 20000, 1),
@@ -376,6 +413,7 @@ window.DRPSU = zitto => {
     chiudi: () => {
       chiuso = true;
       giro++;
+      sessione("auto");
       if (!A) return;
       ferma(0.02);
       vuole = "";
