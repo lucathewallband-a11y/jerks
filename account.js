@@ -1205,7 +1205,7 @@ if (!FB) {
     return true;
   };
   /* ACCOUNT DI PROVA RIPORTATO A ZERO (Luca, 1 gen 2027: "come il primo utente che entra"). aggiorna/azzera.py lo svuota online; quando questo telefono vede che il profilo non c'è più butta anche le copie che ha, prima che risalgano, e DRP riparte dall'iscrizione. Solo per questi account (impronta di "zero:" + codice utente): a chiunque altro non si cancella mai niente */
-  const RIPARTE = [];
+  const RIPARTE = ["cc8bdd859453ddb6"];
   const daCapo = async u => {
     if (localStorage.getItem("jerks-us") !== u.uid || !RIPARTE.includes(await avImp("zero:" + u.uid))) return false;
     try {
