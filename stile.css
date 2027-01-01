@@ -10749,6 +10749,16 @@ b.von {
 #orl [data-leg].lgti {
   transform: scale(1.06);
 }
+/* il film dipinto sta dietro alla tela, che lo copia dentro alla carta */
+#leg .lgvd {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 2px;
+  height: 2px;
+  opacity: 0.01;
+  pointer-events: none;
+}
 /* il tasto per entrare nella carta: c'è sempre, e si riempie d'oro mentre la scena arriva */
 #leg .lgin {
   position: absolute;
