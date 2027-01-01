@@ -1411,3 +1411,7 @@ body.gio-on > :not(#gio, .gx-rip2, script, style, link) { display: none !importa
   .gx-fs span { width: 33px; height: 37px; }
   .gx-fs b { top: 4px; font-size: 15px; }
 }
+/* tasto tolto il 1° gennaio 2027: chi ha ancora il gioco di prima aperto non deve vederlo */
+[data-copia] {
+  display: none !important;
+}
