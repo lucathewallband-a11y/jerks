@@ -204,7 +204,7 @@ service cloud.firestore {
       // la carta scelta col biglietto di Capodanno: nasce solo insieme al biglietto usato, e solo di un artista che ha un posto nell'album
       function regalo(d) {
         return mio(d.u) && d.keys().hasOnly(['u', 'a', 'i', 't']) && d.keys().hasAll(['u', 'a', 'i', 't']) && d.t == request.time
-          && id == d.u + '_' + d.i
+          && id == d.u + '_' + d.i && !d.i.matches('.*__record') // la carta di Tor Vergata la dona solo l'account di DRP
           && get(/databases/$(database)/documents/regali/$(d.u)).data.i == ''
           && getAfter(/databases/$(database)/documents/regali/$(d.u)).data.i == d.i
           && d.a in get(/databases/$(database)/documents/pubblico/regalo).data.n;
