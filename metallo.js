@@ -25,13 +25,15 @@
     c.insertAdjacentHTML("beforeend", '<div class="onda"></div><div class="nebbia"></div><div class="bagliore"></div><div class="cerchi">' + [[8, 4, 0], [58, 7, 0.9], [34, 2, 1.7], [76, 3, 2.2], [20, 9, 1.3]].map(([x, y, t]) => `<b style="left:${x}%;bottom:${y}%;animation-delay:-${t}s"></b>`).join("") + "</div>");
     p.className = "pgg";
     p.innerHTML = "<i></i><i></i>";
-    fondo.append(c, p);
+    const v = D.createElement("div");
+    v.className = "velo";
+    fondo.append(c, v, p);
     /* si parte dalla strada, coi riflessi, e scorrendo si sale verso i tetti: si sposta un'immagine già pronta, non si ridisegna */
     let g = 0,
       lato = 0;
     const scendi = () => {
       g = 0;
-      c.style.opacity = (1 - 0.34 * Math.min(1, scrollY / innerHeight)).toFixed(2); // all'apertura è accesa, più giù si abbassa: lì si legge
+      v.style.opacity = Math.min(1, scrollY / innerHeight).toFixed(2); // all'apertura è accesa, più giù si abbassa: lì si legge
       const h = D.documentElement.scrollHeight - innerHeight;
       c.style.transform = `translate3d(${lato}%,${(-33.333 * Math.min(1, Math.max(0, h > 0 ? 1 - (0.8 * scrollY) / h : 1))).toFixed(3)}%,0)`;
     };

@@ -47,6 +47,13 @@
     --lu: url(mondo/pc-luci.webp?v=2);
   }
 }
+.velo {
+  position: absolute;
+  inset: 0;
+  background: rgba(5, 8, 13, 0.36);
+  opacity: 0;
+  will-change: opacity;
+}
 /* la pioggia: due strati, uno lontano e uno vicino */
 .pgg {
   position: absolute;
