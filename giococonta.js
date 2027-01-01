@@ -3,7 +3,8 @@
    Mentre si gioca il conto sta in "jerks-gist"; a partita finita passa in "jerks-gisp", la fila di quelle da mandare: se manca la rete o le regole non sono ancora pubblicate aspetta lì e riprova.
    Arriva in Firestore, "silence/{ora}-{posto}" = {x testo, t quando}. Le somme le fa aggiorna/silence.py, la pagina è giocostat.js.
    x = {v 1, c personaggio, e esito (v vinta, p persa, a abbandonata), f piano (11 = il Silenzio), o voto preso dal Silenzio (0, 6, 8, 10), i 1 se il conto è partito a metà, n versione, g gadget, b battaglie come in S.di,
-        k carte [[carta, offerta, presa, giocata, nel mazzo di partenza, nel mazzo alla fine, potenziata]], w combo [[posto in k, posto in k, turni insieme]], t turno più forte [danni, [posti in k]]} */
+        r 1 partita vecchia, recuperata dal registro: di solito senza carte,
+       k carte [[carta, offerta, presa, giocata, nel mazzo di partenza, nel mazzo alla fine, potenziata]], w combo [[posto in k, posto in k, turni insieme]], t turno più forte [danni, [posti in k]]} */
 (() => {
   "use strict";
   const DOVE = window.DRPSTURL || "https://firestore.googleapis.com/v1/projects/jerks-app/databases/(default)/documents",
@@ -43,7 +44,10 @@
     if (R && R.id === p.rid) return;
     R = { id: p.rid, i: (p.di || []).length ? 1 : 0, k: {}, w: {}, t: [0, []] };
     mazzo(p).forEach(c => (carta(c[0])[3] = 1));
+    /* cominciata prima del conteggio: quante volte ha giocato ogni carta lo sa già la partita (p.cal) */
+    if (R.i) Object.entries(p.cal || {}).forEach(([id, n]) => n && (carta(id)[2] = n));
   };
+  const coda = L => scrivi("jerks-gisp", [...leggi("jerks-gisp", []), ...L.map(x => JSON.stringify(x))].slice(-60));
   /* il conto non deve mai fermare il gioco */
   const calmo =
     f =>
@@ -144,9 +148,35 @@
             .map(([k, q]) => [...k.split("\n").map(id => n.get(id)), q]),
           t: [R.t[0], R.t[1].map(id => n.get(id))]
         };
-      scrivi("jerks-gisp", [...leggi("jerks-gisp", []), JSON.stringify(x)].slice(-40));
+      coda([x]);
       R = null;
       scrivi("jerks-gist", null);
+      spedisci();
+    }),
+    /* LE PARTITE DI PRIMA (Luca, 1 gen 2027: vuole anche quelle già fatte). Una volta sola: quelle nel registro S.di, che sanno personaggio, esito, piano e battaglie ma non le carte (r 1), e quante ce n'erano ancora prima (r 2).
+       Le carte le ha solo l'ultima, se è ancora lì. I doppioni (stesso account su due telefoni, o partite già contate) li toglie silence.py */
+    vecchie: calmo((S, salva) => {
+      if (S.rec || leggi("jerks-gisr", 0) || !(S.g || (S.di || []).length)) return;
+      const D = (S.di || []).map(y => y[1].split(";")),
+        p = S.p;
+      const F = D.filter(d => d[1] !== "a"),
+        L = D.map(([c, e, f, , , b, o]) => {
+          const x = { v: 1, r: 1, c, e, f: +f, o: o === undefined ? undefined : +o, g: [], b, k: [], w: [], t: [0, []] };
+          if (p && p.segnata && p.cal && p.chi === c && (p.di || []).join("/") === b) {
+            const M = new Map(mazzo(p));
+            x.g = p.gad;
+            x.k = [...new Set([...Object.keys(p.cal), ...M.keys()])].map(id => [id, 0, 0, p.cal[id] || 0, 0, M.has(id) ? 1 : 0, M.get(id) ? 1 : 0]);
+          }
+          return x;
+        }),
+        n = (S.g || 0) - F.length,
+        v = (S.v || 0) - F.filter(d => d[1] === "v").length;
+      if (n > 0) L.push({ v: 1, r: 2, n, w: Math.max(0, v), nota: "finite prima del registro" });
+      coda(L);
+      scrivi("jerks-gisr", 1);
+      S.rec = 1;
+      S.t = Date.now();
+      salva(S);
       spedisci();
     }),
     spedisci

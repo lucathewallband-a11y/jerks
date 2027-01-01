@@ -1805,6 +1805,7 @@
       tutte = await D.carte();
       if (!aperto) return;
       S = D.leggi();
+      CO.vecchie(S, D.salva);
       /* una partita di un'altra versione delle regole non si riprende */
       if (S.p && S.p.v !== 1) S.p = null;
       if (S.p) G.cambia(S.p, tutte, D.fuori);
