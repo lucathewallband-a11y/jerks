@@ -10692,7 +10692,7 @@ b.von {
   position: absolute;
   inset: -34px -24px -80px;
 }
-/* IL TASTO FUSIONE NELLA TOP 50 (1 gen 2027): i due volti nel colore della loro materia. Lontani finché manca una carta, uno nell'altro e bianco perla quando si può fondere */
+/* IL TASTO FUSIONE NELLA TOP 50 (1 gen 2027): i due volti nel colore della loro materia. Se manca una carta il tasto non c'è */
 .due2 h3 a {
   color: inherit;
   text-decoration: none;
@@ -10730,7 +10730,6 @@ b.von {
 }
 .fub > span {
   display: flex;
-  gap: 5px;
 }
 .fub i {
   position: relative;
@@ -10757,17 +10756,7 @@ b.von {
   height: 100%;
   object-fit: cover;
 }
-.fub i.no {
-  background: #26262c;
-  box-shadow: 0 0 0 1.5px rgba(255, 255, 255, 0.2);
-}
-.fub i.no > * {
-  filter: grayscale(1) brightness(0.5);
-}
-.fub:is(.ok, .si) > span {
-  gap: 0;
-}
-.fub:is(.ok, .si) i + i {
+.fub i + i {
   margin-left: -7px;
 }
 .fub.si {
@@ -10796,9 +10785,6 @@ b.von {
     padding: 0 9px 0 4px;
     font-size: 12.5px;
   }
-  .t5g .fub > span {
-    gap: 3px;
-  }
   .t5g .fub i {
     width: 21px;
     height: 21px;
@@ -10814,6 +10800,35 @@ b.von {
   background: linear-gradient(100deg, transparent, rgba(255, 255, 255, 0.95), transparent);
   animation: fubl 3.6s ease-in-out infinite;
   pointer-events: none;
+}
+/* si è appena sbloccato: i due volti arrivano da lontano e si toccano, il bianco sboccia */
+.fub.nato {
+  animation: fubn 0.9s cubic-bezier(0.2, 1.5, 0.4, 1) both;
+}
+.fub.nato i:first-child {
+  animation: fubv 0.7s 0.15s cubic-bezier(0.3, 1.6, 0.5, 1) both;
+  --d: -16px;
+}
+.fub.nato i:last-child {
+  animation: fubv 0.7s 0.15s cubic-bezier(0.3, 1.6, 0.5, 1) both;
+  --d: 16px;
+}
+@keyframes fubn {
+  0% {
+    opacity: 0;
+    transform: scale(0.3);
+  }
+  60% {
+    opacity: 1;
+  }
+}
+@keyframes fubv {
+  0% {
+    transform: translateX(var(--d)) scale(0.4);
+  }
+}
+.mgiu .fut {
+  padding: 12px 0 4px;
 }
 @keyframes fubl {
   0%,
@@ -10989,8 +11004,10 @@ b.von {
 }
 @media (prefers-reduced-motion: reduce) {
   .fup > button,
-  .fub.ok::before {
-    animation: none;
+  .fub.ok::before,
+  .fub.nato,
+  .fub.nato i {
+    animation: none !important;
   }
 }
 

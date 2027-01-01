@@ -5561,6 +5561,7 @@
     dr = a.slice(0, 500);
     localStorage.setItem("jerks-dr", JSON.stringify(dr));
     syncDr();
+    fusTra();
     if (cardF && $("tu").classList.contains("on")) {
       drawDr();
       drawDv();
@@ -6603,42 +6604,53 @@
       .map(c => ({ ...c, no: [c.a, c.b].filter(a => !ho(a)) }))
       .sort((x, y) => (y.l || 0) - (x.l || 0) || x.no.length + !x.d - (y.no.length + !y.d));
   };
-  /* IL TASTO FUSIONE NELLA TOP 50 (Luca, 1 gen 2027: "c'è un tasto che si sblocca nel momento in cui hai entrambe le carte, in cui fai fusione e si fondono le carte"). Solo nelle Top 50. Qui non serve aver droppato il pezzo: bastano le due carte base. st: "no" ne manca una, "ok" si fonde, "si" è già tua. In tre o più si propone una coppia alla volta */
+  /* IL TASTO FUSIONE NELLA TOP 50 (Luca, 1 gen 2027: "deve apparire nello stesso istante in cui tu possiedi le comuni delle due carte"; "soltanto se hai entrambe le carte"). Se ne manca una il tasto non c'è. Solo nei pezzi delle Top 50, nella fila e sotto al video aperto. Non serve aver droppato il pezzo. Le due carte base restano. st: "ok" si fonde, "si" è già tua. In tre o più si propone una coppia alla volta */
   const fusQui = v => {
     if (!CZ.length) return null;
     const H = new Set(cuVinte().map(c => c.a)),
-      A = new Set([...cuPosti().map(x => x[0]), ...H]),
       M = new Map(fusMie().map(c => [fusK(c.a, c.b), c])),
-      P = coppie(fusNomi(v).filter(a => A.has(a))).map(([a, b]) => {
-        const m = M.get(fusK(a, b)),
-          c = fusOrd({ a, b, t: fusTit(v), id: v[0], no: [a, b].filter(x => !H.has(x)) });
-        return m && !zero ? { ...fusOrd(m), no: [], st: "si" } : { ...c, mia: !!m, st: c.no.length || (!zero && ceduta(scF(a, b))) ? "no" : "ok" }; // ceduta in uno scambio: torna solo droppando di nuovo (scRidai)
-      });
-    return P.find(c => c.st === "ok") || P.filter(c => c.st === "no").sort((x, y) => x.no.length - y.no.length)[0] || P[0] || null;
+      P = coppie(fusNomi(v).filter(a => H.has(a)))
+        /* ceduta in uno scambio: torna solo droppando di nuovo (scRidai) */
+        .filter(([a, b]) => zero || !ceduta(scF(a, b)))
+        .map(([a, b]) => {
+          const m = M.get(fusK(a, b));
+          return m && !zero ? { ...fusOrd(m), st: "si" } : { ...fusOrd({ a, b, t: fusTit(v), id: v[0] }), mia: !!m, st: "ok" };
+        });
+    return P.find(c => c.st === "ok") || P[0] || null;
   };
   const FUC = { gold: "#ffb81f", trap: "#c9d0dc", punk: "#ff4f9a", lava: "#35b6f7" },
-    fusFaccia = (a, no) => {
+    fusFaccia = a => {
       const A = CA[a] || [];
-      return `<i class="${no ? "no" : ""}" style="--c:${FUC[kDi(a)] || FUC.gold}">${A.length > 3 && EMBED ? ritaglio(a, 205, -43, 50, 1) : fotoC(a)}</i>`;
+      return `<i style="--c:${FUC[kDi(a)] || FUC.gold}">${A.length > 3 && EMBED ? ritaglio(a, 205, -43, 50, 1) : fotoC(a)}</i>`;
     },
-    fusTasto = v => {
+    fusTasto = (v, nato) => {
       const c = fusQui(v);
       if (!c) return "";
-      const [t, l] = {
-        no: ["Fusione", `Fusione di ${c.a} e ${c.b}. ${fusManca(c)}`],
-        ok: ["Fondi", `Fondi ${c.a} e ${c.b}`],
-        si: ["Tua", `Fusione di ${c.a} e ${c.b}, è tua`]
-      }[c.st];
-      if (c.st === "ok") fusJs();
-      return `<button type="button" class="fub ${c.st}" data-ftp="${v[0]}" aria-label="${esc(l)}"><span>${fusFaccia(c.a, c.no.includes(c.a))}${fusFaccia(c.b, c.no.includes(c.b))}</span>${t}</button>`;
-    },
-    /* le carte sono cambiate: si ridisegna solo il tasto che cambia davvero */
-    fusTop = () =>
+      const ok = c.st === "ok";
+      if (ok) fusJs();
+      return `<button type="button" class="fub ${c.st}${nato ? " nato" : ""}" data-ftp="${v[0]}" aria-label="${ok ? "Fondi" : "È tua la Fusione di"} ${esc(c.a)} e ${esc(c.b)}"><span>${fusFaccia(c.a)}${fusFaccia(c.b)}</span>${ok ? "Fusione" : "Tua"}</button>`;
+    };
+  /* le carte sono cambiate: si ridisegna solo il tasto che cambia. fusN = i pezzi che il tasto ce l'hanno già: quello che si sblocca adesso sboccia */
+  let fusN = null,
+    fusTT = 0;
+  const fusTop = () => {
+      const N = new Set();
       document.querySelectorAll("[data-fut]").forEach(e => {
-        const v = fusVid(e.dataset.fut),
+        const id = e.dataset.fut,
+          v = fusVid(id),
           h = v ? fusTasto(v) : "";
-        if (e.fh !== h) e.innerHTML = e.fh = h;
+        if (h) N.add(id);
+        if (e.fh === h) return;
+        e.fh = h;
+        e.innerHTML = h && fusN && !fusN.has(id) ? fusTasto(v, 1) : h;
       });
+      if (CZ.length && Object.keys(CA).length) fusN = N;
+    },
+    fusTra = () => {
+      clearTimeout(fusTT);
+      fusTT = setTimeout(fusTop, 0);
+    };
+  document.addEventListener("animationend", e => e.animationName === "fubn" && e.target.classList.remove("nato"));
   /* le stesse caselle di fusAlbum, nello stesso ordine, senza toccare fusL e fusM: servono alla copertina mentre l'album è aperto */
   const fusPosti = () => {
     const T = fusTutte(),
@@ -6697,6 +6709,7 @@
   let fusT = 0,
     fusDa = null,
     fusG = null,
+    fusDopo = null, // il video da riprendere dopo la scena
     fusVo = false; // fusa dalla Top 50: chiudendo, la carta vola nel Diary
   const fusJs = () => {
     if (window.DRPF !== undefined) return;
@@ -6707,7 +6720,7 @@
     const su = n => (window.DRPT ? document.body.appendChild(s) : n && setTimeout(su, 500, n - 1));
     su(20);
   };
-  const fusVia = vola => {
+  const fusVia = (vola, caduta) => {
       const o = $("fus");
       if (o.hidden) return;
       clearTimeout(fusT);
@@ -6727,7 +6740,7 @@
           { duration: 680, fill: "forwards" }
         );
         fusT = setTimeout(() => {
-          fusVia();
+          fusVia(0, 1);
           spruzza(ic, "#fff");
         }, 680);
         return;
@@ -6738,6 +6751,9 @@
       o.innerHTML = "";
       if (fusDa && fusDa.isConnected) fusDa.focus({ preventScroll: true });
       fusDa = null;
+      const d = fusDopo;
+      fusDopo = null;
+      if (d) setTimeout(() => $("fus").hidden && window.zapRiprendi(d), caduta ? 650 : 0);
     },
     /* da = il tasto toccato nella Top 50: le due carte escono da lì */
     fusApri = (c, nuova, da) => {
@@ -6782,7 +6798,10 @@
       if (!fusG) o.classList.add("sem");
       window.fusProva = fusG;
     };
-  addEventListener("hashchange", () => fusVia());
+  addEventListener("hashchange", () => {
+    fusDopo = null;
+    fusVia();
+  });
   document.addEventListener("click", e => {
     const f = e.target.closest("[data-fus]"),
       v = e.target.closest("[data-fuv]"),
@@ -6807,9 +6826,12 @@
         c = v && fusQui(v);
       if (!c) return;
       /* Luca le ha già tutte: rivede la scena senza riempire i suoi drop */
-      if (c.st !== "ok") fusApri(c.st === "no" ? { ...c, co: 1 } : c, 0);
-      else if (zero || c.mia) fusApri(c, 1, q);
-      else fondi(c, q);
+      const r = q.getBoundingClientRect(),
+        da = { getBoundingClientRect: () => r },
+        via = () => (c.st !== "ok" ? fusApri(c, 0) : zero || c.mia ? fusApri(c, 1, da) : fondi(c, da));
+      /* dal video aperto: la scena è a tutto schermo e sul player non può stare. Il video si ferma e si chiude, poi riprende da lì */
+      if (q.closest("#modal")) window.zapSospendi(d => ((fusDopo = d), via()));
+      else via();
     } else if (v) fusApri(fusM[+v.dataset.fuv], zero);
     else if (m) fusApri({ ...fusL[+m.dataset.fum], co: 1 }, 0);
     else if (e.target.closest("#fus") && (fusG || !e.target.closest("#fus .ca"))) {
@@ -8159,6 +8181,7 @@
       else Object.assign(REG.c, RIP);
       if (t) localStorage.setItem("jerks-ct", t);
       else localStorage.removeItem("jerks-ct");
+      fusTra();
       if ($("gdp2").classList.contains("on")) drawGold();
       if ($("tu").classList.contains("on")) {
         drawOro();
@@ -10048,6 +10071,13 @@
       /* ogni dato resta intero: si va a capo solo tra uno e l'altro */
       $("mex").innerHTML = $("mex").textContent.split(" · ").map(x => `<span>${esc(x)}</span>`).join(" ");
     }
+    /* il tasto Fusione c'è anche qui, se il pezzo sta in una Top 50 */
+    if (document.querySelector(`.due2 [data-fut="${CSS.escape(id)}"]`)) $("mfut").dataset.fut = id;
+    else {
+      delete $("mfut").dataset.fut;
+      $("mfut").innerHTML = $("mfut").fh = "";
+    }
+    fusTop();
     $("myt").href = yt(id);
     $("myt").textContent = id.startsWith("tt:") ? "Apri su TikTok" : id.startsWith("dm:") ? "Apri su Dailymotion" : "Apri su YouTube";
     $("modal").classList.add("on");
@@ -10125,6 +10155,17 @@
     $("modal").classList.remove("on");
     window.DRPC && window.DRPC.finestra("");
   };
+  /* ferma e chiude il video per la scena della Fusione, e lo riprende da dov'era */
+  window.zapSospendi = poi => {
+    const d = { id: curV, t: nowT(), h: location.hash };
+    close();
+    (function aspetta(n) {
+      if (!$("modal").classList.contains("on")) return poi(d);
+      if (!n) chiudi();
+      setTimeout(aspetta, 30, n - 1);
+    })(12);
+  };
+  window.zapRiprendi = d => d.h === location.hash && !curV && openV(d.id, d.t);
   if (history.state && history.state.m) history.replaceState(null, "");
   new MutationObserver(() => {
     if ($("modal").classList.contains("on") && !(history.state && history.state.m)) history.pushState({ m: 1 }, "");
