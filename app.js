@@ -356,7 +356,7 @@
   const VIA = /sal da vinci|gigi d.?alessio|brancale|bambole di pezza|santa ?marea|\brob\b|\blevante\b|margherita vicario|la ni[ñn]a\b/i;
   /* Mai più, duetti compresi (Luca, 27 dic 2026). Nome esatto: "Emma" esce, "Emma Nolde" resta. Lo leggono anche gli script in aggiorna/ */
   const MAI = new Set(
-      "achille lauro|aiello|alborosie|alessandra amoroso|alessio bernabei|annalisa|baby k|bella espo|biagio antonacci|clementino|cosmo|cristiano malgioglio|delia|dj gruff|dolcenera|elettra lamborghini|emma|emma marrone|enzo avitabile|ermal meta|fabri fibra|francesco gabbani|fred de palma|fred depalma|gabbani|francesco renga|renga|gianna nannini|gio evan|giordana angi|giorgia|giusy ferreri|ivana spagna|spagna|ivan granatino|j ax|laura pausini|le vibrazioni|leo gassmann|ligabue|luciano ligabue|lina simons|low low|lowlow|lucariello|luk3|malika ayane|mannarino|marco masini|masini|maria antonietta|michele bravi|mina|mina mazzini|myss keta|miss keta|noemi|nu genea|orietta berti|ornella vanoni|paola iezzi|paola turci|patrizio|patrizio esposito|patty pravo|planet funk|raf|rocco hunt|rose villain|subsonica|the kolors|the zen circus|zen circus|tiromancino|tiziano ferro|tommaso paradiso|tropico".split(
+      "achille lauro|aiello|alborosie|alessandra amoroso|alessio bernabei|annalisa|baby k|bella espo|biagio antonacci|clementino|cosmo|cristiano malgioglio|delia|dj gruff|dolcenera|elettra lamborghini|emma|emma marrone|enzo avitabile|ermal meta|fabri fibra|francesco gabbani|fred de palma|fred depalma|gabbani|francesco renga|renga|gianna nannini|gio evan|giordana angi|giorgia|giusy ferreri|ivana spagna|spagna|ivan granatino|j ax|laura pausini|le vibrazioni|leo gassmann|ligabue|luciano ligabue|lina simons|low low|lowlow|lucariello|luk3|malika ayane|mannarino|marco masini|masini|maria antonietta|michele bravi|mina|mina mazzini|myss keta|miss keta|noemi|nu genea|orietta berti|ornella vanoni|paola iezzi|paola turci|patrizio|patrizio esposito|patty pravo|planet funk|raf|rocco hunt|rose villain|subsonica|the kolors|the zen circus|zen circus|tiromancino|tiziano ferro|tommaso paradiso|tropico|nancy coppola".split(
         "|"
       )
     ),
@@ -378,7 +378,7 @@
         .trim()
     ),
     /* CHI HA CHIESTO DI USCIRE (Luca, 31 dic 2026: "lasciamolo senza volto e basta", "carta ritirata"). Sparisce da tutta l'app come gli esclusi. La carta di chi l'ha già vinta resta, perché le carte non scadono mai, ma senza volto, nome e numeri: "Carta ritirata". I nomi li mette il comando "Artista che chiede di uscire" (aggiorna/ritira.py), che toglie anche foto e sagome: mai a mano. Conta solo il nome intero: "ANNA" non tocca "Anna Carol" */
-    TOLTI = new Set(""
+    TOLTI = new Set("nancy coppola"
         .split("|")
         .filter(Boolean)
     ),
@@ -7413,7 +7413,7 @@
   let gioT = new Map(); // i titoli delle Fusioni
   window.DRPGIO = {
     esc,
-    /* LE 151 CARTE DEL GIOCO (Luca, 31 dic 2026: "massimo 150 carte giochiamo... i 151 artisti più forti dell'anno"): stanno in giococarte.json, una per artista, "materiale|nome". Si cambiano a mano lì e basta. Chi è fuori da DRP salta da solo; le altre carte restano nell'album */
+    /* LE CARTE DEL GIOCO (Luca, 31 dic 2026: "massimo 150 carte giochiamo... i 151 artisti più forti dell'anno"): stanno in giococarte.json, una per artista, "materiale|nome". Si cambiano a mano lì e basta. Chi è fuori da DRP salta da solo; le altre carte restano nell'album */
     carte: async () => {
       const [L] = await Promise.all([dati("giococarte"), datiP, czP]);
       window.DRPGR.gocce(id => GOCC[id.split("|")[1]] || 1);
@@ -7653,7 +7653,7 @@
       c = v => (v * 0.9725 * 46.75).toFixed(2) + "cqw";
     return `<a class="lgo" href="#segreti" aria-label="Ti manca ${esc(a)}"><span>${d.tutta ? /* la foto riempie la carta: la sagoma non direbbe niente */ GOC : `<img alt="" loading="lazy" decoding="async" src="oro/leg/${d.f}-sagoma.webp?${LEGV}" style="left:calc(50% + ${c(x - z)});top:calc(74cqw - ${c(y + z)});width:${c(2 * z)}">`}</span><b>${esc(a)}</b></a>`;
   };
-  /* l'ottavo posto: la Platinum dell'anno. "Non è che si perde la carta leggendaria, rimane nell'album delle 7 completata con Platinum, la carta che hai scelto" (Luca, 1 gen 2027). Luca, che le ha già tutte, ci vede quella della sua ultima prova (solo su quel telefono) */
+  /* IN CIMA, grande e da sola, la carta dell'anno (Luca, 1 gen 2027: "la Platinum, mettila in testa come se fosse la carta dell'anno"): prima era l'ottavo posto. "Non è che si perde la carta leggendaria, rimane nell'album delle 7 completata con Platinum, la carta che hai scelto" (Luca, 1 gen 2027). Luca, che le ha già tutte, ci vede quella della sua ultima prova (solo su quel telefono) */
   let legVola = ""; // la carta ancora in volo: anno + artista, o anno + "*" per la Platinum. Il suo posto aspetta vuoto
   const LEGS = "jerks-legp",
     legScelta = n => {
@@ -7662,7 +7662,17 @@
         try {
           p = JSON.parse(localStorage.getItem(LEGS) || "{}")[n] || "";
         } catch (_) {}
+      /* lui le ha tutte: finché non prova la scelta ci vede la prima */
+      if (!p && zero && legTutte(n)) p = Object.keys(LEG[n])[0];
       return LEG[n] && LEG[n][p] ? p : "";
+    },
+    /* LA SALA (Luca, 1 gen 2027: "deve essere una carta veramente importante, a livello grafico"): scena 3D fatta con album/sala/sala.py. Foto ferma subito, il filmato solo quando si vede. Il numero cambia quando si rifanno */
+    SALE = { 2027: 1 },
+    legSala = (n, m) => `<div class="lgsa" aria-hidden="true"><img alt="" src="oro/sala/${n}-${m}.webp?${SALE[n]}"><video muted loop playsinline disablepictureinpicture tabindex="-1" preload="none" data-src="oro/sala/${n}-${m}.mp4?${SALE[n]}"></video></div>`,
+    legCima = (n, sc) => {
+      const p = legScelta(n);
+      const c = p && legVola !== n + "*";
+      return `<div class="lgpt${SALE[n] ? " sala" : ""}">${SALE[n] ? legSala(n, c ? "piena" : "vuota") + `<h3 class="lgpn">Platinum ${n}</h3>` : `<div class="lgpn"><strong>Platinum</strong><b>${n}</b></div>`}<div class="lgph">${c ? legUna(0)([p, n]) : `<a class="lgpv${sc ? " ora" : ""}" href="#segreti" aria-label="Platinum ${n}: ti manca"><img alt="" src="oro/d/bordo-trap-4.webp?1"></a>`}</div>${sc ? '<a class="btn" href="#segreti">Scegli la tua</a>' : ""}</div>`;
     };
   let legPrima = []; // com'era fatto ogni posto l'ultima volta
   const drawLegD = () => {
@@ -7676,14 +7686,14 @@
       const H = M[n] || [],
         sc = window.DRPUOVA && DRPUOVA.sceglie() === +n,
         pl = legScelta(n);
-      return `<div class="lga${pl && legVola !== n + "*" ? " tutta" : ""}" data-an="${n}"><div class="lgn"><h3>Leggendarie</h3><strong>${n}</strong>${sc ? '<a href="#segreti">Scegli la Platinum ›</a>' : H.length ? '<a href="#gold" data-t="le">Vedi tutto ›</a>' : ""}</div><div class="lgs">${Object.keys(LEG[n])
+      return `<div class="lga${pl && legVola !== n + "*" ? " tutta" : ""}" data-an="${n}">${legCima(n, sc)}<div class="lgn"><h3>Leggendarie</h3>${H.length ? '<a href="#gold" data-t="le">Vedi tutto ›</a>' : ""}</div><div class="lgs">${Object.keys(LEG[n])
         .map(a => (H.includes(a) && legVola !== n + a ? legUna(1)([a, n]) : ritirato(a) ? "" : legVuoto(a, n)))
-        .join("")}${pl && legVola !== n + "*" ? legUna(0)([pl, n]) : `<a class="lgo lgpv${sc ? " ora" : ""}" href="#segreti" aria-label="Platinum da scegliere"><span>${GOC}</span><b>Platinum</b></a>`}</div></div>`;
+        .join("")}</div></div>`;
     }).join("");
     /* si cambia solo il posto che è cambiato: rifacendo tutto, le altre carte sparivano per un attimo mentre una ci volava dentro */
     const T = document.createElement("template");
     T.innerHTML = nuovo;
-    const Q = ".lga, .lgn, .lgs > *",
+    const Q = ".lga, .lgsa, .lgpn, .lgph > *, .lgpt > .btn, .lgn, .lgs > *",
       N = [...T.content.querySelectorAll(Q)],
       V = [...$("orl").querySelectorAll(Q)],
       K = N.map(e => (e.matches(".lga") ? e.dataset.an : e.outerHTML)),
@@ -7695,7 +7705,88 @@
         else if (K[i] !== legPrima[i]) V[i].replaceWith(e);
       });
     legPrima = K;
+    legOcchio();
   };
+  /* la sala vive solo quando si vede: filmato, carta che ondeggia e segue il dito (o il telefono, dove non serve un permesso). La prima volta la luce si accende piano e la carta scende */
+  const legFerma = matchMedia("(prefers-reduced-motion:reduce)").matches,
+    legCasa = e => e.closest(".lgpt.sala"),
+    legVivo = (s, si) => {
+      s.classList.toggle("vivo", si);
+      const v = s.querySelector("video"),
+        c = navigator.connection;
+      if (!v || legFerma || (c && c.saveData) || navigator.deviceMemory <= 2) return;
+      if (!si) return v.pause();
+      if (!v.src) {
+        v.muted = true;
+        v.addEventListener("playing", () => v.classList.add("va"), { once: true });
+        v.src = v.dataset.src;
+      }
+      const q = v.play();
+      q && q.catch(() => {}); // risparmio energetico: resta la foto
+    },
+    legIO =
+      "IntersectionObserver" in window &&
+      new IntersectionObserver(
+        L =>
+          L.forEach(x => {
+            legVivo(x.target, x.isIntersecting);
+            if (x.isIntersecting && x.intersectionRatio > 0.3) $("orl").classList.remove("buio");
+          }),
+        { threshold: [0, 0.35] }
+      ),
+    legGira = (s, x, y) => {
+      s.style.setProperty("--gx", x.toFixed(3));
+      s.style.setProperty("--gy", y.toFixed(3));
+    },
+    legOcchio = () => {
+      for (const s of document.querySelectorAll(".lgpt.sala")) {
+        if (!s.dataset.o && legIO) {
+          s.dataset.o = 1;
+          legIO.observe(s);
+        }
+        /* la foto è cambiata (è arrivata la carta): riparte il filmato giusto */
+        const v = s.querySelector("video");
+        if (v && !v.src && s.classList.contains("vivo")) legVivo(s, true);
+      }
+    };
+  if (legIO && !legFerma) $("orl").classList.add("buio");
+  if (!legFerma) {
+    let prima = null;
+    for (const i of ["orl", "gdl"]) {
+      $(i).addEventListener(
+        "pointermove",
+        e => {
+          const s = legCasa(e.target);
+          if (!s) return;
+          const b = s.getBoundingClientRect();
+          s.classList.add("dito");
+          legGira(s, ((e.clientX - b.left) / b.width) * 2 - 1, ((e.clientY - b.top) / b.height) * 2 - 1);
+        },
+        { passive: true }
+      );
+      for (const t of ["pointerout", "pointerup", "pointercancel"])
+        $(i).addEventListener(t, e => {
+          const s = legCasa(e.target);
+          if (!s || (t === "pointerout" && s.contains(e.relatedTarget))) return;
+          s.classList.remove("dito");
+          legGira(s, 0, 0);
+        });
+    }
+    if (window.DeviceOrientationEvent && !DeviceOrientationEvent.requestPermission)
+      addEventListener(
+        "deviceorientation",
+        e => {
+          const s = e.gamma != null && document.querySelector(".lgpt.sala.vivo:not(.dito)");
+          if (!s) return (prima = null);
+          prima = prima || [e.gamma, e.beta];
+          /* il punto di riposo segue piano come tieni il telefono */
+          prima = [prima[0] + (e.gamma - prima[0]) * 0.01, prima[1] + (e.beta - prima[1]) * 0.01];
+          const k = v => Math.max(-1, Math.min(1, v / 22));
+          legGira(s, k(e.gamma - prima[0]), k(e.beta - prima[1]));
+        },
+        { passive: true }
+      );
+  }
   $("orl").addEventListener("click", e => e.target.closest('[data-t="le"]') && gdTab("le"));
   /* la carta appena vinta o platinata vola nel suo posto. r = dove si vede adesso sullo schermo; bi = la bianca, sennò la Platinum. Chi chiama chiude la sua scena subito: questa le passa sopra */
   const legNellAlbum = async (n, a, r, { bi } = {}) => {
@@ -7715,19 +7806,20 @@
     v.innerHTML = r ? legMini(a, n, !bi) : "";
     document.body.append(v);
     try {
+      $("orl").classList.remove("buio");
       if (location.hash !== "#diary") location.hash = "#diary";
       for (let i = 0; i < 40 && !$("tu").classList.contains("on"); i++) await aspetta(50);
       await aspetta(120);
       drawLegD();
       const P = () => {
-        const L = $("orl").querySelector(`.lga[data-an="${n}"] .lgs`);
+        const L = $("orl").querySelector(`.lga[data-an="${n}"] ${bi ? ".lgs" : ".lgph"}`);
         return L && (bi ? L.children[Object.keys(LEG[n]).filter(x => !ritirato(x) || (legMie()[n] || []).includes(x)).indexOf(a)] : L.lastElementChild);
       };
       if (!P()) return;
       P().closest(".lga").scrollIntoView({ block: "center" });
       await aspetta(60);
       if (r && !calma) {
-        const d = P().getBoundingClientRect(),
+        const d = (!bi && legCasa(P()) ? P().parentElement : P()).getBoundingClientRect(), // nella sala il posto vuoto è più stretto della carta
           k = d.width / r.width,
           x = d.left - r.left,
           y = d.top - r.top;
@@ -7785,9 +7877,11 @@
       `<button type="button" data-leg="${esc(a)}" data-an="${n}"${b ? " data-bi" : ""} aria-label="${ritirato(a) ? RITI : "Apri " + esc(a)}">${b ? DRPLEGG.mini(a, n, false) : DRPLEGG.mini(a, n)}</button>`;
   const drawLeg = () => {
     const L = legLista();
-    /* platinarne una non toglie la bianca (Luca, 1 gen 2027): prima tutte le bianche, sotto le Platinum */
-    const PL = L.filter(([a, n]) => legPl(a, n));
-    $("gdl").innerHTML = L.map(legUna(1)).join("") + (PL.length ? '<h2 class="gdt">Platinum</h2>' + PL.map(legUna(0)).join("") : "") + (window.DRPUOVA && DRPUOVA.sceglie() ? '<a class="gdt plv" href="#segreti">Scegli la tua Platinum ›</a>' : "");
+    /* la carta dell'anno in cima, poi tutte le bianche (platinarne una non le toglie). Luca ha anche le altre Platinum: in fondo */
+    const C = [...new Set(L.map(x => x[1]))].map(n => [legScelta(n), n]),
+      PL = L.filter(([a, n]) => legPl(a, n) && !C.some(c => c[0] === a && c[1] === n)),
+      sc = window.DRPUOVA && DRPUOVA.sceglie();
+    $("gdl").innerHTML = C.map(([, n]) => legCima(n, sc === +n) + '<h2 class="gdt">Leggendarie</h2>' + L.filter(x => x[1] === n).map(legUna(1)).join("")).join("") + (PL.length ? '<h2 class="gdt">Le altre Platinum</h2>' + PL.map(legUna(0)).join("") : "");
     drawLegD();
   };
   /* il tasto c'è solo per chi ne ha almeno una */
