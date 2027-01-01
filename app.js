@@ -6094,7 +6094,7 @@
     return ritaglio(a, k, top, 50 + su + k * 0.95 * (0.5 - (0.5 * 0.65 + ((x0 + x1) / 2) * 0.35)), lazy);
   };
   const dataC = s => +s.slice(8) + " " + MESI[+s.slice(5, 7) - 1].slice(0, 3) + " " + s.slice(0, 4);
-  /* LE CARTE (Luca, 30 dic 2026: "sempre a forma di carta", "massimo una gocciolina al centro sopra", "non esageriamo con le forme"). Un rettangolo con gli angoli morbidi, uguale per tutte; il tipo lo dice il materiale: oro fuso, vernice rosa colata, acqua, cromo, lacca gialla. Bocciate: scudo stile FIFA, felpa, goccia. Immagini in oro/d/, fatte da jerks/oro/famiglia/carta/.
+  /* LE CARTE (Luca, 30 dic 2026: "sempre a forma di carta", "massimo una gocciolina al centro sopra", "non esageriamo con le forme"). Un rettangolo con gli angoli morbidi, uguale per tutte; il tipo lo dice il materiale: oro fuso, vernice rosa colata, acqua, cromo, lacca verde. Bocciate: scudo stile FIFA, felpa, goccia. Immagini in oro/d/, fatte da jerks/oro/famiglia/carta/.
      k = tipo, a = artista, x = {i posto, g gocce, v scritta accanto al tipo, p riga sotto, co coperta, sg aspetta venerdì} */
   /* ogni DROP di genere ha la sua carta (Luca, 30 dic 2026: "la versione per drop punk, la versione per trap drop..."). kDi = la carta di casa di un artista; le altre versioni in kTutte */
   const KN = { gold: "GOLD", punk: "PUNK", lava: "LAVA", trap: "TRAP", cur: "CARTA BASE" },
@@ -6119,11 +6119,13 @@
     return `<div class="r2${f ? "" : " go"}${SU7.has(a) ? " su7" : ""}">${f ? `<div>${f}</div>` : GOC}</div>`;
   };
   /* CON POCA RETE (Luca, 30 dic 2026, "Dona una carta" su 4G: di Plant si vedevano solo le scritte): fondi e cornici sono dieci file in tutto, si scaricano una volta e prima che servano. Finché non ci sono, sotto c'è già la carta disegnata col suo colore (.dc::before) e la sagoma dell'artista */
+  /* le Carte base sono verdi dal 1 gen 2027 (Luca: "Le carte basi falle verdi"): numero nuovo solo a loro, così il telefono non tiene quelle gialle e non riscarica le altre */
+  const kImg = n => `oro/d/${n}.webp?${n.startsWith("cur-") ? 3 : 2}`;
   let preso = 0;
   const precarte = () => {
     if (preso) return;
     preso = 1;
-    for (const k in KN) for (const p of ["cornice", "fondo"]) new Image().src = `oro/d/${k}-${p}.webp?2`;
+    for (const k in KN) for (const p of ["cornice", "fondo"]) new Image().src = kImg(`${k}-${p}`);
     if (zero || cuVinte().length) for (const p of ["fondo", "cornice"]) new Image().src = `oro/d/fus-${p}.webp?2`;
   };
   addEventListener("load", () => setTimeout(() => (navigator.connection || {}).saveData || quiete(precarte), 5000));
@@ -6175,7 +6177,7 @@
     const [z, st] = nomeZ(a, 15.5, 73.5);
     const M = x.g && MOS.has(k + "|" + a) ? window.DRPGR.mossa(k + "|" + a) : 0,
       F = M ? mosF(k, M) : x.g && a !== RITI && "schizzo";
-    return `<div class="dc k-${k}${x.co ? " co" : ""}${x.sg ? " sg" : ""}${F ? (mosS(a) ? " nv7 sp7" : " nv7") : ""}${M ? " mo7" : ""}"${M && (x.p || x.v) ? ` data-t="${[x.p, x.v && x.v.toLowerCase()].filter(Boolean).join(" · ")}"` : ""} style="${F ? `--pt:${mosS(a) ? 100 - MOP[F][0] : MOP[F][0]}cqw ${MOP[F][1]}cqw;` : ""}--z:${z.toFixed(1)}cqw;--s:${st}%;--d:${-(x.i || 0) * 1.3}s"><img class="f" alt="" fetchpriority="high" loading="lazy" src="${F ? `oro/m/p/${k}-${F}-f.webp?1` : `oro/d/${k}-fondo.webp?2`}">${cartaF(a, x.co || x.sg)}<img class="d" alt="" fetchpriority="high" loading="lazy" src="oro/d/${k}-cornice.webp?2"><div class="h"></div>${F ? `<img class="vv7" alt="" loading="lazy" src="oro/m/p/${k}-${F}-v.webp?1">` : ""}<div class="n">${esc(a)}</div>${x.g && a !== RITI ? gocceH(a) : ""}${M ? mosE(M) + `<div class="cst7" role="img" aria-label="Costa ${M.c} ${M.c === 1 ? "battito" : "battiti"}">${M.c}</div>` : `${x.p ? '<div class="p">' + x.p + '</div>' : ""}<div class="v">${KN[k]}${x.v ? " · " + x.v : ""}</div>`}<div class="l"></div></div>`;
+    return `<div class="dc k-${k}${x.co ? " co" : ""}${x.sg ? " sg" : ""}${F ? (mosS(a) ? " nv7 sp7" : " nv7") : ""}${M ? " mo7" : ""}"${M && (x.p || x.v) ? ` data-t="${[x.p, x.v && x.v.toLowerCase()].filter(Boolean).join(" · ")}"` : ""} style="${F ? `--pt:${mosS(a) ? 100 - MOP[F][0] : MOP[F][0]}cqw ${MOP[F][1]}cqw;` : ""}--z:${z.toFixed(1)}cqw;--s:${st}%;--d:${-(x.i || 0) * 1.3}s"><img class="f" alt="" fetchpriority="high" loading="lazy" src="${F ? `oro/m/p/${k}-${F}-f.webp?${k === "cur" ? 2 : 1}` : kImg(k + "-fondo")}">${cartaF(a, x.co || x.sg)}<img class="d" alt="" fetchpriority="high" loading="lazy" src="${kImg(k + "-cornice")}"><div class="h"></div>${F ? `<img class="vv7" alt="" loading="lazy" src="oro/m/p/${k}-${F}-v.webp?${k === "cur" ? 2 : 1}">` : ""}<div class="n">${esc(a)}</div>${x.g && a !== RITI ? gocceH(a) : ""}${M ? mosE(M) + `<div class="cst7" role="img" aria-label="Costa ${M.c} ${M.c === 1 ? "battito" : "battiti"}">${M.c}</div>` : `${x.p ? '<div class="p">' + x.p + '</div>' : ""}<div class="v">${KN[k]}${x.v ? " · " + x.v : ""}</div>`}<div class="l"></div></div>`;
   };
   /* CARTE FUSIONE (Luca, 30 dic 2026: "le classi che si pongono insieme e creano un'altra razza", "bianco, grigio bianco"). I colori delle due carte spariscono: ne nasce una bianca, di perla, coi due in bianco e nero e il filo d'argento che li salda. Vale per ogni coppia: nessuna immagine da rifare */
   /* I DUE INSIEME DAVVERO (Luca, 31 dic 2026: "una foto dove stanno tutte e due insieme"). Fotogrammi e copertine di YouTube, dai canali ufficiali, solo quando il video dichiara loro due e si vedono loro due: chi è chi lo dice il video, mai la faccia. Niente immagini salvate qui.
@@ -6391,7 +6393,7 @@
       ]).then(() => window.DRPALB));
   /* l'album chiuso con le carte che spuntano: k materiale della copertina, U carte. Nel Diary e nel profilo degli altri */
   const albLibro = (k, U) =>
-    `<span class="alib" aria-hidden="true"><span class="aven">${U.map(c => `<span>${c.b ? fusH(c.a, c.b, c.t) : c.cu ? cuH(c) : oroH(c)}</span>`).join("")}</span><span class="acop"><img alt="" src="oro/d/${k}-fondo.webp?2"><b>DRP</b>${GOC}</span></span>`;
+    `<span class="alib" aria-hidden="true"><span class="aven">${U.map(c => `<span>${c.b ? fusH(c.a, c.b, c.t) : c.cu ? cuH(c) : oroH(c)}</span>`).join("")}</span><span class="acop"><img alt="" src="${kImg(k + "-fondo")}"><b>DRP</b>${GOC}</span></span>`;
   /* nel Diary sta in alto, subito sotto al nome (Luca, 31 dic 2026: "una delle cose più importanti... è la cosa che ti distingue"): la copertina del capitolo più avanti, e la pagina a cui manca meno */
   const drawAlbC = () => {
     const es = albEs;
@@ -6903,7 +6905,7 @@
       film = ap && zero && !matchMedia("(prefers-reduced-motion:reduce)").matches;
     o.className = c.cu ? "cu" : "";
     o.dataset.k = tipoC;
-    o.innerHTML = `<div class="rg"></div>${ap ? Array.from({ length: 26 }, (_, k) => `<i class="sc" style="--a:${k * 13.8 + Math.random() * 9}deg;--q:${28 + Math.random() * 50}vmax"></i>`).join("") : ""}<div class="gi"><div class="dv0"><div class="gt"><i class="al"></i>${c.cu ? cuH(c) : oroH(c)}</div></div>${ap ? '<div class="dr"><img alt="" src="oro/d/retro.webp"></div>' : ""}${film ? `<video class="ofv" src="oro/top/film/${tipoC}.mp4?2" muted playsinline preload="auto" disableremoteplayback aria-hidden="true"></video><canvas class="ofc" aria-hidden="true"></canvas>` : ""}</div><div class="lu"></div><div class="ob">${zero ? '<button type="button" class="btn riv">Rivedi l\'apertura</button>' : ""}<button type="button" class="btn vai">${ap && i < L.length - 1 ? "La prossima" : "Chiudi"}</button></div>`;
+    o.innerHTML = `<div class="rg"></div>${ap ? Array.from({ length: 26 }, (_, k) => `<i class="sc" style="--a:${k * 13.8 + Math.random() * 9}deg;--q:${28 + Math.random() * 50}vmax"></i>`).join("") : ""}<div class="gi"><div class="dv0"><div class="gt"><i class="al"></i>${c.cu ? cuH(c) : oroH(c)}</div></div>${ap ? '<div class="dr"><img alt="" src="oro/d/retro.webp"></div>' : ""}${film ? `<video class="ofv" src="oro/top/film/${tipoC}.mp4?${tipoC === "cur" ? 3 : 2}" muted playsinline preload="auto" disableremoteplayback aria-hidden="true"></video><canvas class="ofc" aria-hidden="true"></canvas>` : ""}</div><div class="lu"></div><div class="ob">${zero ? '<button type="button" class="btn riv">Rivedi l\'apertura</button>' : ""}<button type="button" class="btn vai">${ap && i < L.length - 1 ? "La prossima" : "Chiudi"}</button></div>`;
     fotoG(o);
     {
       /* il titolo del brano, che sulla carta ha lasciato il posto alla mossa */

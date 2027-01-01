@@ -193,7 +193,7 @@ body.giocando {
 .c-trap { --t: #d5dde6; }
 .c-punk { --t: #ff4fa5; }
 .c-lava { --t: #42bdff; }
-.c-cur { --t: #ffd023; }
+.c-cur { --t: #21e27c; }
 .c-fus, .c-leg { --t: #fff1cf; }
 .c-sil { --t: #5b626d; }
 .gx-fa {
@@ -273,7 +273,7 @@ body.giocando {
 .c-trap { --or: url(gioco/lava/orlo-trap.webp?v=1); --co: url(gioco/lava/cola-trap.webp?v=1); }
 .c-punk { --or: url(gioco/lava/orlo-punk.webp?v=1); --co: url(gioco/lava/cola-punk.webp?v=1); }
 .c-lava { --or: url(gioco/lava/orlo-lava.webp?v=1); --co: url(gioco/lava/cola-lava.webp?v=1); }
-.c-cur { --or: url(gioco/lava/orlo-cur.webp?v=1); --co: url(gioco/lava/cola-cur.webp?v=1); }
+.c-cur { --or: url(gioco/lava/orlo-cur.webp?v=2); --co: url(gioco/lava/cola-cur.webp?v=2); }
 .c-leg, .c-fus { --or: url(gioco/lava/orlo-leg.webp?v=1); --co: url(gioco/lava/cola-leg.webp?v=1); }
 .c-sil { --or: url(gioco/lava/orlo-sil.webp?v=1); --co: url(gioco/lava/cola-sil.webp?v=1); }
 .i-d, .i-da { fill: #ff5b4a; }
@@ -1186,7 +1186,7 @@ body.giocando {
 .gx-fa .k-punk { --ld: #8a1552; }
 .gx-fa .k-lava { --ld: #0f5c9c; }
 .gx-fa .k-trap { --ld: #5a6472; }
-.gx-fa .k-cur { --ld: #7d5d05; }
+.gx-fa .k-cur { --ld: #0b6b3a; }
 .gx-fa .dc .r2 { isolation: isolate; }
 .gx-fa .dc .r2:not(.go) img { filter: brightness(1.1) contrast(1.04); }
 .gx-fa .dc .r2:not(.go)::before {
