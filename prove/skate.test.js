@@ -36,10 +36,12 @@ const partita = (luogo, seme, err, dist, sordo) => {
       if (!f.no) (tocco = true), (giu = f.tiene);
     }
     giu -= R.DT;
+    /* in volo fa un giro o due */
+    if (s.alto && !s.gira && s.giri < (err < 0.08 ? 2 : err < 0.12 ? 1 : i % 2) && s.vy < 700 - s.giri * 700 && Math.random() < 0.2) tocco = true;
     R.passo(s, { tocco, giu: giu > 0 });
-    for (const e of s.ev) /^(gap|combo|entra|aggancia|cade)/.test(e) && ((s.conta = s.conta || {})[e.replace(/\d.*/, "")] = (s.conta[e.replace(/\d.*/, "")] || 0) + 1);
+    for (const e of s.ev) /^(gap|combo|giro|lancio|entra|aggancia|cade)/.test(e) && ((s.conta = s.conta || {})[e.replace(/\d.*/, "")] = (s.conta[e.replace(/\d.*/, "")] || 0) + 1);
     s.passi = (s.passi || 0) + 1;
-    s.forte = (s.forte || 0) + (s.v > 370);
+    s.forte = (s.forte || 0) + (s.v > 470);
     if (s.ev.includes("turbo")) s.scatti = (s.scatti || 0) + 1;
   }
   return s;

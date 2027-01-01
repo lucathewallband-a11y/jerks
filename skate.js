@@ -585,9 +585,9 @@
   };
 
   /* ---------- il mondo ---------- */
-  const FX = () => (W < 700 ? 0.19 : 0.22) * W, // dove sta lo skater
+  const FX = () => (W < 700 ? 0.17 : 0.2) * W, // dove sta lo skater
     /* z: quanto è vicina l'inquadratura. Tutto si allarga o si stringe attorno al punto (px, strada) */
-    mondo = (l, cx, t, z = 1, px = 0, luci = 0, fin = 0) => {
+    mondo = (l, cx, t, z = 1, px = 0, luci = 0, fin = 0, m = 0) => {
       const o = strati[l],
         L = LU[l],
         y0 = Math.round(H * (W > H ? 0.82 : 0.715 + 0.08 * ((scena && scena.bassa) || 0))),
@@ -596,10 +596,11 @@
         oy = q * (1 - z),
         da = -ox / z,
         fino = (W * DP - ox) / z,
-        fondo = (H * DP - oy) / z;
-      g.setTransform(z, 0, 0, z, ox, oy);
+        fondo = (H * DP - oy) / z,
+        mar = Math.abs(m) * W * DP * 1.3; // in salita la strada si inclina: un po' di margine sopra e sotto
+      g.setTransform(z, m * z, 0, z, ox, oy - m * z * px * DP);
       g.fillStyle = o.cielo;
-      g.fillRect(da, -oy / z, fino - da, q + oy / z);
+      g.fillRect(da, -oy / z - mar, fino - da, q + oy / z + mar);
       const A = cx * 0.24 * K * DP + W * DP * 0.1,
         B = cx * 0.6 * K * DP;
       nastro(g, o.lo, A + da, q - o.lo.h, da, fino);
@@ -609,7 +610,7 @@
       s.addColorStop(0.16, L.terra[1]);
       s.addColorStop(1, "#040609");
       g.fillStyle = s;
-      g.fillRect(da, q, fino - da, fondo - q + 2);
+      g.fillRect(da, q, fino - da, fondo - q + 2 + mar);
       g.globalCompositeOperation = "lighter";
       nastro(g, { c: o.lo.r, w: o.lo.w }, A + da, q, da, fino);
       g.globalCompositeOperation = "source-over";
@@ -627,7 +628,7 @@
         nastro(g, { c: o.vi.r, w: o.vi.w }, B + da, q, da, fino);
         g.restore();
       }
-      g.setTransform(DP * z, 0, 0, DP * z, ox, oy);
+      g.setTransform(DP * z, DP * z * m, 0, DP * z, ox, oy - m * z * px * DP);
       return y0;
     };
   /* il cemento delle gobbe e la rampa finale */
@@ -692,7 +693,7 @@
   };
 
   const VIA = 0.95, // quanto dura la girata, dal tocco alla corsa
-    GR = 1.5, // quanto sono grandi gli skater nella corsa
+    GR = 1.6, // quanto sono grandi gli skater nella corsa
     ZF = () => 1 + (W > H ? 0.25 : 0.38); // quanto è vicina l'inquadratura nella fuga
 
   /* ---------- la scelta (Luca, 1 gen 2027: "opzionabili come se fosse un picchiaduro... Con quale vuoi skateare?") ----------
@@ -785,7 +786,7 @@
     T.disegna(g, l, po, t, {
       lato: q < 1 ? 1 : lato,
       gira: !n && q < 1 ? q : 0,
-      faccia: via ? (lato < 0.3 ? "v" : "s") : q < 1 ? "s" : gesto > 0.5 ? "v" : batte ? "c" : occhi,
+      faccia: via ? (lato < 0.3 ? "v" : "s") : q < 1 ? "s" : gesto > 0.5 ? (l === "modena" ? "b" : "v") : batte ? "c" : occhi,
       fiato: re * 0.008 - giu * 0.05,
       testa: via ? 0 : Math.sin(t * 1.2) * 1.6 + (occhi === "l" ? -3 : occhi === "r" ? 3 : 0) + gesto * [5, -6, 7][n],
       piega: via ? 0 : Math.sin(t * 1.2 + 0.6) * 0.7,
@@ -892,7 +893,7 @@
     const turbo = s.turbo > 0,
       ff = liscio(clamp((Z.tf - FUGA * 0.62) / (FUGA * 0.38), 0, 1)),
       fe = 1 - (1 - clamp(Z.tf / 0.9, 0, 1)) ** 3,
-      zv = piano.matches ? 1 : turbo ? 0.78 : s.spi > 0 ? 0.81 : 0.95 - 0.1 * clamp((s.v - 320) / 130, 0, 1); // più si corre, più strada si vede
+      zv = piano.matches ? 1 : turbo ? (s.alto ? 0.62 : 0.68) : s.spi > 0 ? 0.72 : 0.95 - 0.24 * clamp((s.v - 400) / 330, 0, 1) - (s.alto ? 0.12 : 0); // più si corre, più strada si vede
     Z.zt = (Z.zt || 1) + (zv - (Z.zt || 1)) * (1 - Math.exp(-dt * 4));
     /* in corsa la strada scende: meno asfalto vuoto sotto, lo skater più vicino al pollice */
     Z.bassa = liscio(clamp(Z.tf / 1.6, 0, 1));
@@ -900,8 +901,9 @@
       f0 = Z.da ?? -0.25 * W,
       fx = fuga ? (f0 + (W * (W > H ? 0.66 : 0.74) - f0) * fe) * (1 - ff) + FX() * ff : FX();
     Z.fx = fx;
+    Z.pend = (Z.pend || 0) + (R.pendio(s.x + 120) - (Z.pend || 0)) * (1 - Math.exp(-dt * 5));
     const cx = s.x - fx / K,
-      y0 = mondo(Z.l, cx + (Z.sf || 0), t, zoom, fx, Z.leggero ? 0 : Z.luci, Z.lar),
+      y0 = mondo(Z.l, cx + (Z.sf || 0), t, zoom, fx, Z.leggero ? 0 : Z.luci, Z.lar, Z.pend),
       Wz = (W - fx * (1 - zoom)) / zoom,
       W0 = (-fx * (1 - zoom)) / zoom,
       X = x => (x - cx) * K,
@@ -1035,6 +1037,7 @@
     else if (s.su) m = [P.grinda, P.punta, P.coda][Math.floor(s.su.x) % 3];
     else if (s.man > 0) m = P.coda;
     else if (s.spi > 0) (m = P.spinge), (vel = 24);
+    else if (Z.pend > 0.2) m = P.tuffo; // a picco: giù, raccolto, per andare più forte
     else if (Z.spi < 0 && s.x < p.fine) m = [P.spinge, P.coda, P.punta][Z.gioca || 0];
     Z.atte = Math.max(0, (Z.atte || 0) - dt);
     Z.P = T.mescola(Z.P, m, 1 - Math.exp(-dt * vel));
@@ -1821,6 +1824,23 @@
       }
       g.restore();
     }
+    if (Z.per && (Z.per.t += dt) < 0.9) {
+      const q = Z.per.t,
+        k = 1 - (1 - clamp(q / 0.18, 0, 1)) ** 3;
+      g.save();
+      g.globalAlpha = clamp((0.9 - q) / 0.3, 0, 1);
+      g.translate(Z.fx + 74 * K, y0 - (Z.s.y + 120 + q * 30) * K);
+      g.rotate(-0.1);
+      g.scale(k * 1.5, k * 1.5);
+      g.font = "italic 900 26px Archivo,sans-serif";
+      g.lineJoin = "round";
+      g.lineWidth = 7;
+      g.strokeStyle = "rgba(5,7,10,.9)";
+      g.strokeText("x" + Z.per.n, 0, 0);
+      g.fillStyle = "#22e07a";
+      g.fillText("x" + Z.per.n, 0, 0);
+      g.restore();
+    }
     if (Z.nome && (Z.nome.t += dt) < 1.9) {
       const q = Z.nome.t,
         k = 1 - (1 - clamp(q / 0.25, 0, 1)) ** 3;
@@ -1852,6 +1872,13 @@
   };
   const colora = Z => Z.muri.push({ ...macchia(), t: 0, x: Z.cx * 0.6 + Z.fx / K + 20, y: 105 + Math.random() * 50, r: 30 + (Z.gr || 0) * 13, c: Z.muri.length % 3 === 2 ? "#22e07a" : LU[Z.l].k });
   const trucco = Z => TRUCCHI[Z.l][Z.gr || 0];
+  /* il voto per Gold Top (gara.js). Coi giri le lattine prese possono essere più di quelle per strada: il massimo del voto è una volta e mezza quelle che servono */
+  const voto = s => {
+    if (!window.DRPGARA || s.gara) return;
+    s.gara = 1;
+    const n = Math.round(s.p.serve * 1.5);
+    window.DRPGARA.skate({ fine: s.fine, t: s.t, liv: s.liv, prese: Math.min(n, s.prese), p: { serve: s.p.serve, gocce: { length: n } } });
+  };
   const evento = e => {
     const Z = scena,
       s = Z.s,
@@ -1886,6 +1913,23 @@
     }
     if (e === "calma") return;
     if (e.startsWith("lega")) return void (Z.cb = 1);
+    if (e === "lancio") {
+      Z.gode = 1;
+      onda(Z, s.x, s.y, L.k, 150, 1);
+      alza("polvere", sx, sy + 4, 16, 300, -80);
+      navigator.vibrate && navigator.vibrate(18);
+      return fai("salto");
+    }
+    if (e.startsWith("giro")) {
+      /* un giro: la scritta è solo il numero, quanto valgono adesso le lattine */
+      Z.gr = [1, 2, 0][s.giri % 3];
+      (Z.tt = 0), (Z.tr = 1e-3), (Z.gode = 0.9);
+      Z.per = { n: Math.min(3, 1 + s.giri), t: 0 };
+      onda(Z, s.x, s.y + 60, "#22e07a", 90);
+      schizza(sx, sy - 40 * K, L.k, 14, 300);
+      fai("lattina");
+      return fai("goccia", 2 + s.giri * 3);
+    }
     if (e.startsWith("gap")) {
       Z.nome = { n: Z.p.buche[+e.slice(3)].nome, t: 0 };
       Z.gode = 1;
@@ -1955,7 +1999,7 @@
     }
     if (e === "volo") (Z.lento = 0.62), musica(""), str && va(str.gain, 0, 0.05);
     if (e === "vinta" || e === "persa") {
-      window.DRPGARA && window.DRPGARA.skate(s); // il voto per Gold Top (gara.js)
+      voto(s); // il voto per Gold Top (gara.js)
       Z.lento = e === "vinta" ? 0.34 : 0.8;
       const [bx, by] = [sx + 30 * K, sy - 70 * K];
       if (e === "vinta") {
@@ -2270,7 +2314,7 @@
       if (!vivo) return;
       vivo = false;
       cancelAnimationFrame(giro);
-      window.DRPGARA && scena && scena.k === "corsa" && window.DRPGARA.skate(scena.s); // chi molla a metà ha perso
+      scena && scena.k === "corsa" && voto(scena.s); // chi molla a metà ha perso
       musica("");
       if (A) {
         str && (str.gain.value = 0);
