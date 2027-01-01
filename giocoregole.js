@@ -826,16 +826,24 @@
     while (M.length < STAG.carte) {
       const liberi = pool.filter(id => !artisti(id).some(a => ho.has(a)) && !(ePla(id) && M.some(ePla)));
       if (!liberi.length) break;
-      const P = liberi.map(peso).sort((a, b) => a - b),
+      /* quanto pesano almeno quelle che mancano: una carta per artista, la più leggera. Chi è la carta scelta, o ci sta dentro, non conta */
+      const leggere = {};
+      liberi.forEach(id => id.startsWith("fus|") || (leggere[artista(id)] = Math.min(leggere[artista(id)] || 9, peso(id))));
+      const P = Object.entries(leggere).sort((a, b) => a[1] - b[1]),
         resta = STAG.carte - M.length - 1,
-        minimo = P.slice(0, resta).reduce((a, b) => a + b, 0),
+        memoM = {},
+        minimo = id => {
+          const A = artisti(id),
+            k = P.slice(0, resta + 1).some(x => A.includes(x[0])) ? id : "";
+          return (memoM[k] ??= P.filter(x => !A.includes(x[0])).slice(0, resta).reduce((t, x) => t + x[1], 0));
+        },
         testa = M.find(ePla),
         og = testa && mossa(testa, 1).og, // il mazzo si chiude attorno alla Platinum
         voto = id => {
           const m = mestiere(id);
           return (conta[m] < MISURA[m] ? 20 * (1 - conta[m] / MISURA[m]) : -20) + peso(id) * 3 + (K.includes(id.split("|")[0]) ? 1 : 0) + (ePla(id) ? 99 : id.startsWith("sta|") ? 60 : 0) + (og && fa(og.q, mossa(id)) ? 9 : 0);
         },
-        va = liberi.filter(id => t + peso(id) + minimo <= STAG.gocce).sort((a, b) => voto(b) - voto(a) || (a < b ? -1 : 1))[0];
+        va = liberi.filter(id => t + peso(id) + minimo(id) <= STAG.gocce).sort((a, b) => voto(b) - voto(a) || (a < b ? -1 : 1))[0];
       if (!va) break;
       M.push(va);
       artisti(va).forEach(a => ho.add(a));

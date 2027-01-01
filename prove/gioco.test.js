@@ -315,4 +315,7 @@ test("Fusioni: un effetto solo, una carta per due artisti, ognuna fa quello che 
   A.ok(G.regolare(M));
   A.ok(M.every(id => id === fu || ![nn[3], nn[9]].includes(G.artista(id))));
   A.ok(!G.regolare([...M.slice(0, 49), tutte[3]]) || M.length !== 50);
+  /* album pieno, con tante Fusioni: il mazzo si completa sempre */
+  const tante = nn.flatMap((a, i) => [1, 2, 5].map(d => `fus|${a}|${nn[(i + d) % nn.length]}`)).filter(x => new Set(G.artisti(x)).size === 2);
+  for (const chi in G.CHI) A.ok(G.regolare(G.completa([], [...tante, ...tutte, "pla|ANNA", "pla|Olly"], chi)), chi);
 });
