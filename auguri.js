@@ -8,9 +8,10 @@
     yt = i => `https://yt3.googleusercontent.com/${i}=s1024-c-k-c0x00ffffff-no-rj`;
   /* dal più lontano al più vicino. x, y = centro della foto (zero al centro della scena, sul pelo della vernice, y in su), l = lato; ombra = dove comincia e quanto dura l'ombra in basso, e quanta luce resta */
   const CHI = [
-    { n: "Olly", f: "olly", x: -10, y: 201, l: 545, da: 0.29, a: 0.318, resta: 0.03, t: 1.55, yt: "u9-TsF9Uyy6GTy84qClTtntx9ws4d9-j-S2HycyEfpN9sx1j9i06TiVK6--M2m9xJERz3cHa-Wc" },
-    { n: "ANNA", f: "anna", x: -100, y: 203, l: 352, da: 0.55, a: 0.95, resta: 0.12, t: 1.75, yt: "DxmCUtAFGeyEOmPHdzuWHNucbbKv10LRHtdUfILU1MiGse2mbwaThOKlYLzxjRFHBSAc2t0s" },
-    { n: "22simba", f: "22simba", x: 98, y: 203, l: 357, da: 0.55, a: 0.95, resta: 0.12, t: 1.95, yt: "86dZkpWUTfA9xGE5AOHhPSbOrlIYPvOt0WTxRrNcCvWtspHYvILLFvvmpwNrjhFI-Z5nVdHLAg" }
+    /* Olly viene dalla copertina ufficiale di "Olly racconta TUTTA VITA" (canale VEVO): quella del canale è sgranata e accanto agli altri due si vedeva (Luca, 1° gennaio). taglio = quadrato preso dalla foto: x, y, lato */
+    { n: "Olly", f: "olly", x: -3, y: 349, l: 236, da: 0.7, a: 0.86, resta: 0.1, t: 1.95, taglio: [574, 20, 420], foto: "https://i.ytimg.com/vi/r0wkOyUcSuc/maxresdefault.jpg" },
+    { n: "ANNA", f: "anna", x: -100, y: 203, l: 352, da: 0.55, a: 0.95, resta: 0.12, t: 1.5, yt: "DxmCUtAFGeyEOmPHdzuWHNucbbKv10LRHtdUfILU1MiGse2mbwaThOKlYLzxjRFHBSAc2t0s" },
+    { n: "22simba", f: "22simba", x: 98, y: 203, l: 357, da: 0.55, a: 0.95, resta: 0.12, t: 1.7, yt: "86dZkpWUTfA9xGE5AOHhPSbOrlIYPvOt0WTxRrNcCvWtspHYvILLFvvmpwNrjhFI-Z5nVdHLAg" }
   ];
   /* i numeri: sinistra, alto, destra, basso, nelle stesse misure; st = come si spostano nella scena larga del computer */
   const LET = {
@@ -39,7 +40,8 @@
     const c = document.createElement("canvas"),
       l = (c.width = c.height = 1024),
       x = c.getContext("2d");
-    x.drawImage(foto, 0, 0, l, l);
+    const [fx, fy, fl] = a.taglio || [0, 0, foto.width];
+    x.drawImage(foto, fx, fy, fl, fl, 0, 0, l, l);
     x.globalCompositeOperation = "saturation";
     x.fillStyle = "#808080";
     x.fillRect(0, 0, l, l);
@@ -82,7 +84,7 @@
     x.clip();
     const v = await Promise.all([
       tenace("anno/l-20.webp?v=1"),
-      ...CHI.map(a => Promise.all([tenace(yt(a.yt)), tenace("anno/m-" + a.f + ".webp?v=1")]).then(([f, m]) => uno(a, f, m), () => null)),
+      ...CHI.map(a => Promise.all([tenace(a.foto || yt(a.yt)), tenace("anno/m-" + a.f + ".webp?v=2")]).then(([f, m]) => uno(a, f, m), () => null)),
       tenace("anno/l-27.webp?v=1"),
       tenace("anno/l-buon.webp?v=1")
     ]);
@@ -124,16 +126,16 @@ vec2 qui(vec2 p,int i){ // dove cade p dentro al riquadro i; la gelatina trema d
 #define DENTRO(u) step(0.,u.x)*step(u.x,1.)*step(0.,u.y)*step(u.y,1.)
 /* la luce viva sulla vernice: due lame che girano piano, piu' quella che passa ogni tanto */
 vec3 viva(vec4 c,vec4 n,vec2 p,float l){
-  vec3 v=normalize(vec3(n.r*2.-1.,n.b*2.-1.,1.-n.g*2.)+1e-4),r=reflect(vec3(0,0,-1),v);
+  n.rgb/=max(n.a,.05);vec3 v=normalize(vec3(n.r*2.-1.,n.b*2.-1.,1.-n.g*2.)+1e-4);float orlo=smoothstep(.55,1.,n.a)*smoothstep(.55,1.,c.a);vec3 r=reflect(vec3(0,0,-1),v);
   float a=T*.5,w=0.;
   w+=smoothstep(.90,.985,dot(r,normalize(vec3(sin(a)*.9,.62,.55))))*.40;
   w+=smoothstep(.95,.99,dot(r,normalize(vec3(-.8+.4*sin(a*.7),.1+.3*cos(a*.8),.6))))*.30;
   float bo=pow(1.-clamp(v.z,0.,1.),2.2);
   vec3 k=c.rgb*(.94+.10*sin(p.y*.012+p.x*.006-T*.8));
-  k+=c.a*w*vec3(.80,1.,.88);
-  k+=c.a*bo*(max(v.x,0.)*OR*.35+max(-v.x,0.)*VE*.35)*(.7+.3*sin(T*.9));
+  k+=orlo*w*vec3(.80,1.,.88);
+  k+=orlo*bo*(max(v.x,0.)*OR*.35+max(-v.x,0.)*VE*.35)*(.7+.3*sin(T*.9));
   float s=(p.x+p.y*.45)-(fract(T*.13)*2200.-900.);
-  k+=c.a*exp(-s*s*.0006)*(.10+.55*pow(max(r.y,0.),2.))*vec3(.85,1.,.9);
+  k+=orlo*exp(-s*s*.0006)*(.10+.55*pow(max(r.y,0.),2.))*vec3(.85,1.,.9);
   return k*l+c.a*FL*vec3(.25,.6,.35)*(.4+bo);
 }
 vec3 vernice(vec3 b,vec3 n){
@@ -149,14 +151,15 @@ vec3 foto(vec3 c,sampler2D t,int i,vec2 p){
   vec2 u=qui(p,i);
   // l'ombra morbida che ognuno fa su chi sta dietro
   vec2 w=u+vec2(.012,-.02);
-  c*=1.-.62*textureLod(t,clamp(w,.004,.996),5.).a*smoothstep(-.02,.06,w.y)*step(.0,1.-w.y)*AP;
-  if(u.x<0.||u.x>1.||u.y<0.||u.y>1.25)return c;
+  c*=1.-.62*textureLod(t,clamp(w,.004,.996),5.).a*smoothstep(-.02,.06,w.y)*smoothstep(1.,.75,w.y)*smoothstep(-.02,.1,w.x)*smoothstep(1.02,.9,w.x)*AP;
+  if(u.x<0.||u.x>1.||u.y<0.||u.y>(i==1?2.6:1.25))return c;
   u.y=min(u.y,.995); // sotto alla foto continua il buio
   vec4 k=textureLod(t,u,M[i]);float l=E[i].w;
   k*=smoothstep(0.,.09,u.x)*smoothstep(1.,.91,u.x);      // dove la foto finisce, si scioglie
-  k.rgb*=mix(.92,i==1?1.02:1.16,smoothstep(.05,.6,k.g));           // un po' piu' di luce sui volti
+  if(i==1)k.rgb*=mix(1.,1.12,smoothstep(.06,.45,k.g)); // la sua luce portata a quella degli altri due
+  k.rgb*=mix(.92,1.16,smoothstep(.05,.6,k.g));           // un po' piu' di luce sui volti
   // la vernice verde gli rimbalza addosso dal basso, e un filo di luce dai lati
-  float bs=smoothstep(.25,.95,u.y),bl=textureLod(t,u+vec2(.02,-.01),4.).a,br=textureLod(t,u-vec2(.02,.01),4.).a;
+  float bs=smoothstep(i==1?.7:.25,i==1?1.1:.95,u.y),bl=textureLod(t,u+vec2(.02,-.01),4.).a,br=textureLod(t,u-vec2(.02,.01),4.).a;
   vec3 x=k.rgb*mix(vec3(1.),vec3(.55,1.25,.85),bs*.6);
   x+=k.rgb*((1.-bl)*OR*.16+(1.-br)*VE*.16);
   x=x*l+k.rgb*FL*vec3(.5,1.,.7);
@@ -435,7 +438,7 @@ void main(){
     const carica = () => {
       const nn = ["anno/l-20.webp?v=1", "anno/l-27.webp?v=1", "anno/l-buon.webp?v=1", "anno/n-20.webp?v=1", "anno/n-27.webp?v=1"].map(x => tenace(x));
       const ff = CHI.map((a, i) =>
-        Promise.all([tenace(yt(a.yt)), tenace("anno/m-" + a.f + ".webp?v=1")]).then(([f, m]) => {
+        Promise.all([tenace(a.foto || yt(a.yt)), tenace("anno/m-" + a.f + ".webp?v=2")]).then(([f, m]) => {
           if (!vivo) return;
           const c = uno(a, f, m);
           metti(i + 1, c);
