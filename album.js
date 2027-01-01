@@ -332,6 +332,7 @@
     clearTimeout(timer);
     daDove = document.activeElement;
     const cu = K[0] === "cu",
+      dove = { trap: "in TRAP DROP", punk: "in DROP PUNK", lava: "in DROP LAVA" }[K[2]] || "nel DROP",
       n = D.soglia(p.a);
     X.className = "alx k-" + K[2];
     X.innerHTML = `<div class="afo"><div class="aca">${D.coperta(K[2], p.a)}</div><div class="ate"><h2 id="alxn">${p.s ? "Venerdì si scopre" : "Ti manca " + esc(p.a)}</h2><p>${
@@ -339,8 +340,10 @@
         ? `Su ${esc(p.a)} hai già puntato. Se siete almeno ${n} a crederci, la carta viene qui.`
         : cu
           ? `Droppa ${p.v && p.v[10] !== "Curiosity" ? "un suo pezzo" : "una sua clip in DROP CURIOSITY"}: la carta è subito tua.`
-          : `Droppa un suo pezzo ${{ trap: "in TRAP DROP", punk: "in DROP PUNK", lava: "in DROP LAVA" }[K[2]] || "nel DROP"}, poi nel Diary tocca Gold Drop. Se venerdì siete almeno ${n} a crederci, è tua.`
-    }</p>${p.v && !p.s ? '<button type="button" class="btn vai">Vai a prenderla</button>' : ""}<button type="button" class="btn k achi">Chiudi</button>${D.capo() && D.esempio() ? '<button type="button" class="apro">Prova: fai finta di vincerla</button>' : ""}</div></div>`;
+          : D.cerca()
+            ? `Quando esce ${dove}, droppalo: la carta è subito tua.`
+            : `Droppa un suo pezzo ${dove}, poi nel Diary tocca Gold Drop. Se venerdì siete almeno ${n} a crederci, è tua.`
+    }</p>${p.v && !p.s && !D.cerca() ? '<button type="button" class="btn vai">Vai a prenderla</button>' : ""}<button type="button" class="btn k achi">Chiudi</button>${D.capo() && D.esempio() ? '<button type="button" class="apro">Prova: fai finta di vincerla</button>' : ""}</div></div>`;
     X.hidden = false;
     X.querySelector(".btn").focus({ preventScroll: true });
     X.onclick = e => {
