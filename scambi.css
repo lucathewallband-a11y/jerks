@@ -140,6 +140,29 @@
   background: #f2f2f2;
   color: #111;
 }
+.sck {
+  flex: none;
+  display: flex;
+  justify-content: center;
+  gap: 4px;
+  margin-top: 4px;
+}
+.sck[hidden] {
+  display: none;
+}
+.sck button {
+  min-height: 44px;
+  padding: 0 14px;
+  border: 0;
+  background: none;
+  color: var(--mut);
+  font-weight: 700;
+  font-size: 14px;
+}
+.sck [aria-pressed="true"] {
+  color: var(--ink);
+  box-shadow: inset 0 -12px 0 -10px #21e27c;
+}
 .gua .scc {
   display: none;
 }
