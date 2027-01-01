@@ -53,6 +53,18 @@ def cercalo(nome, titoli, altri):
     return 0
 
 
+def dagli_ospiti(mancano, numeri):
+    """Chi non si trova cercandolo (Glocky, Paky) si riconosce dai brani fatti con gli altri artisti di DRP: nell'elenco dei loro ci sono anche quelli dove sono ospiti."""
+    chi, conta = [str(v[0]) for v in numeri.values() if v[0]], {a: {} for a in mancano}
+    for i in range(0, len(chi), 5):
+        for x in apple("lookup", id=",".join(chi[i:i + 5]), entity="song", limit=200, sort="recent"):
+            for a in mancano:
+                if x.get("trackName") and attacca(PRIMO.split(x["artistName"])[0]) == attacca(a):
+                    conta[a][x["artistId"]] = conta[a].get(x["artistId"], 0) + 1
+        time.sleep(1)
+    return {a: max(C, key=C.get) for a, C in conta.items() if C}
+
+
 def radice(titolo):
     """ "TUTTO È POSSIBILE - ATTO II" e "TUTTO È POSSIBILE (Deluxe)" sono lo stesso disco."""
     s = norm(re.split(r"\s*[(\[]|\s+-\s+", titolo)[0]) or norm(titolo)
@@ -148,6 +160,14 @@ def main():
             if no > 2:
                 break
             time.sleep(20)
+
+    persi = [a for a in cerca if numeri.get(a) == [0, str(oggi)]]
+    if persi:
+        try:
+            for a, n in dagli_ospiti(persi, numeri).items():
+                numeri[a][0] = n
+        except (urllib.error.URLError, OSError, ValueError, KeyError) as e:
+            print("::warning::Apple Music non risponde per gli ospiti", e)
 
     # 2. gli album di tutti
     chi = [a for a in gioco if numeri.get(a, [0])[0]]
