@@ -1019,3 +1019,8 @@ main > .at:not(.gr) {
     pointer-events: none;
   }
 }
+
+/* sopra a TRAP DROP non c'è più un titolo: lo spazio per le colature del riquadro prima */
+main > .trz {
+  margin-top: 42px;
+}
