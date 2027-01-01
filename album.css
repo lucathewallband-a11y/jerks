@@ -742,23 +742,6 @@
   background: linear-gradient(180deg, #fff, #cfd4dc);
   color: #0b0b0d;
 }
-.alr {
-  flex: 1;
-  min-width: 0;
-  min-height: 46px;
-  padding: 0 16px;
-  border: 0;
-  border-radius: 23px;
-  background: #0b0c0e;
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.2);
-  color: #fff;
-  font: inherit;
-  font-size: 16px;
-}
-.alr::placeholder {
-  color: #a4a9b3;
-}
-
 /* ---- la carta che manca, da vicino ---- */
 .alx {
   position: fixed;
@@ -1396,5 +1379,89 @@
 @media (prefers-reduced-motion: reduce) {
   .lgpv.ora {
     animation: none;
+  }
+}
+
+/* ---- cerca tra le tue carte: in alto, sopra ai capitoli ---- */
+#gdp2 .cec {
+  z-index: 6;
+  padding-block: 4px 10px;
+  background: none;
+}
+#gdp2.trov .cec::before {
+  content: "";
+  position: absolute;
+  inset: -4px 0 -12px;
+  z-index: -1;
+  background: linear-gradient(#101216 66%, transparent);
+}
+#gdp2 .cec input {
+  display: block;
+  max-width: 560px;
+  height: 54px;
+  margin: 0 auto;
+  padding: 0 22px;
+  border-radius: 27px;
+  background: #1b1e23;
+  font-size: 18px;
+  font-weight: 650;
+}
+#cecx {
+  display: none;
+  position: absolute;
+  top: 7px;
+  right: max(calc(var(--lato) + 4px), calc(50% - 276px));
+  width: 48px;
+  height: 48px;
+  border: 0;
+  background: none;
+  color: #fff;
+  font-size: 28px;
+}
+#gdp2.trov #cecx {
+  display: block;
+}
+#gdp2.trov .cec input {
+  padding-right: 56px;
+}
+#gdp2.trov :is(#gdtab, #alb, #gdl, #gdin) {
+  display: none;
+}
+#cecr {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 14px 10px;
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 12px var(--lato) 40px;
+}
+#cecr[hidden] {
+  display: none;
+}
+#cecr > button:not(.btn) {
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+#cecr > p {
+  grid-column: 1/-1;
+  margin: 22px 0 0;
+  text-align: center;
+  font-size: 18px;
+  font-weight: 700;
+}
+#cecr > .btn {
+  grid-column: 1/-1;
+  justify-self: center;
+}
+#cecr > i {
+  grid-column: 1/-1;
+  height: 1px;
+}
+@media (min-width: 700px) {
+  #cecr {
+    grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+    gap: 20px 16px;
   }
 }
