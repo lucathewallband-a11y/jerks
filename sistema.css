@@ -1337,9 +1337,6 @@ body {
 .dropcu {
   --c: #ffc21a;
 }
-.dropgi {
-  --c: #e9edf5;
-}
 .droptr {
   --c: #c3cad6;
 }
@@ -1349,7 +1346,7 @@ body {
 .dropin {
   --c: #2aa9f5;
 }
-:is(.dropgo, .dropcu, .dropgi, .droptr, .droppk, .dropin) {
+:is(.dropgo, .dropcu, .droptr, .droppk, .dropin) {
   --g: 84px; /* larghezza della goccia */
   --qx: 50%; /* dove sta: da lì parte la luce */
   --qy: 34%;
@@ -1367,7 +1364,7 @@ body {
 .due > * {
   margin: 0;
 }
-:is(.dropgo, .dropcu, .dropgi, .droptr, .droppk, .dropin)::after {
+:is(.dropgo, .dropcu, .droptr, .droppk, .dropin)::after {
   content: "";
   position: absolute;
   inset: 0;
@@ -1391,21 +1388,21 @@ body {
   pointer-events: none;
 }
 /* le copertine restano sullo sfondo, la luce del colore sta dietro alla goccia */
-:is(.dropgo, .dropcu, .dropgi, .droptr, .droppk, .dropin) .dgi::after {
+:is(.dropgo, .dropcu, .droptr, .droppk, .dropin) .dgi::after {
   background:
     radial-gradient(circle at var(--qx) var(--qy), color-mix(in srgb, var(--c) 46%, transparent), transparent min(52%, 330px)),
     linear-gradient(rgba(10, 10, 11, 0.42), rgba(10, 10, 11, 0.66) 45%, rgba(10, 10, 11, 0.95));
 }
-:is(.dropgo, .dropcu, .dropgi, .droptr, .droppk, .dropin) b {
+:is(.dropgo, .dropcu, .droptr, .droppk, .dropin) b {
   color: #fff;
   background: none;
   text-shadow: 0 2px 18px rgba(0, 0, 0, 0.55);
 }
-:is(.dropgo, .dropcu, .dropgi) small {
+:is(.dropgo, .dropcu) small {
   color: var(--c);
 }
 /* la goccia */
-:is(.dropgo, .dropcu, .dropgi, .droptr, .droppk, .dropin) .orb {
+:is(.dropgo, .dropcu, .droptr, .droppk, .dropin) .orb {
   width: var(--g);
   height: auto;
   border-radius: 0;
@@ -1424,7 +1421,6 @@ body {
 /* di fianco */
 .dropgo,
 .dropcu,
-.dropgi,
 .droptr {
   flex-direction: row;
   text-align: left;
@@ -1437,7 +1433,6 @@ body {
   padding: 22px 20px 22px 30px;
 }
 .dropcu b,
-.dropgi b,
 .droptr b {
   font-size: clamp(25px, 7.6vw, 52px);
   line-height: 0.98;
@@ -1449,8 +1444,7 @@ body {
   --n: clamp(24px, 7.1vw, 46px);
 }
 .due .dropgo,
-.due .dropcu,
-.due .dropgi {
+.due .dropcu {
   --g: 96px;
   --qx: 70px;
   box-sizing: border-box;
@@ -1460,14 +1454,13 @@ body {
   padding: 0 16px 0 22px;
 }
 .due .dropgo b,
-.due .dropcu b,
-.due .dropgi b {
+.due .dropcu b {
   font-size: calc(var(--n) * 2.3);
   line-height: 0.852;
   letter-spacing: -2px;
   margin-left: -4px;
 }
-.due :is(.dropcu, .dropgi) small {
+.due .dropcu small {
   margin-top: 14px;
   font-size: clamp(20px, 5.6vw, 28px);
   letter-spacing: -0.5px;
@@ -1538,8 +1531,7 @@ body {
     --n: 6.9vw;
   }
   .due .dropgo,
-  .due .dropcu,
-  .due .dropgi {
+  .due .dropcu {
     --g: 76px;
     --qx: 54px;
     gap: 12px;
@@ -1559,8 +1551,7 @@ body {
     padding: 30px 40px 30px 72px;
   }
   .due .dropgo,
-  .due .dropcu,
-  .due .dropgi {
+  .due .dropcu {
     --g: 140px;
     --qx: 122px;
     gap: 32px;
@@ -1583,8 +1574,7 @@ body {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   .due .dropgo,
-  .due .dropcu,
-  .due .dropgi {
+  .due .dropcu {
     --g: clamp(120px, 11.5vw, 190px);
     --qx: calc(36px + var(--g) / 2);
     gap: clamp(20px, 2.2vw, 36px);
@@ -1603,17 +1593,17 @@ body {
 }
 /* telefoni fermi a iOS 15: niente color-mix, quindi bordo pieno e velo semplice */
 @supports not (color: color-mix(in srgb, red, blue)) {
-  :is(.dropgo, .dropcu, .dropgi, .droptr, .droppk, .dropin)::after {
+  :is(.dropgo, .dropcu, .droptr, .droppk, .dropin)::after {
     background: var(--c);
   }
-  :is(.dropgo, .dropcu, .dropgi, .droptr, .droppk, .dropin) .dgi::after {
+  :is(.dropgo, .dropcu, .droptr, .droppk, .dropin) .dgi::after {
     background: linear-gradient(rgba(10, 10, 11, 0.42), rgba(10, 10, 11, 0.66) 45%, rgba(10, 10, 11, 0.95));
   }
 }
 
 /* ---------- tasti DROP di vernice viva (tasti.js mette .vivo) ----------
    La tela esce dal tasto: sotto ci sono le colature. Il nome diventa nero, perché ora il tasto è tutto del suo colore. */
-.vivo:is(.dropgo, .dropcu, .dropgi, .droptr, .droppk, .dropin) {
+.vivo:is(.dropgo, .dropcu, .droptr, .droppk, .dropin) {
   overflow: visible;
   background: none;
   box-shadow: none;
@@ -1640,61 +1630,18 @@ body {
   opacity: 1;
   transition: opacity 0.5s;
 }
-.vivo:is(.dropgo, .dropcu, .dropgi, .droptr, .droppk, .dropin) :is(b, small) {
+.vivo:is(.dropgo, .dropcu, .droptr, .droppk, .dropin) :is(b, small) {
   color: #07090a;
   background: none;
   -webkit-text-fill-color: currentColor;
   text-shadow: 0 1px 0 rgba(255, 255, 255, 0.28);
-}
-/* DROP THE SILENCE: vernice nera, quindi scritte chiare. Solo per chi vede il gioco */
-a.dropgi {
-  position: relative;
-  display: flex;
-  align-items: center;
-  overflow: hidden;
-  isolation: isolate;
-  text-decoration: none;
-}
-.dropgi[hidden],
-.sogio[hidden] {
-  display: none;
-}
-a.dropgi.vivo {
-  overflow: visible;
-}
-.dropgi :is(b, small) {
-  display: block;
-  font-weight: 900;
-  font-stretch: 125%;
-}
-.dropgi small {
-  line-height: 1.1;
-  font-weight: 800;
-  font-stretch: 115%;
-}
-.dropgi:active .orb {
-  transform: scale(0.88);
-}
-/* la riga del gioco nel Diary */
-.gcts {
-  justify-content: flex-start;
-  background: linear-gradient(90deg, rgba(33, 226, 124, 0.16), #08090b 26% 74%, rgba(255, 50, 150, 0.18));
-}
-.gcts img {
-  width: 30px;
-  height: auto;
-}
-.vivo.dropgi :is(b, small) {
-  color: #fff;
-  text-shadow: 0 2px 12px rgba(0, 0, 0, 0.6);
 }
 .due {
   gap: 44px; /* le gocce scendono al massimo di 34 px: non toccano mai il tasto sotto */
   margin-bottom: 44px;
 }
 .due .dropgo,
-.due .dropcu,
-.due .dropgi {
+.due .dropcu {
   height: 176px;
 }
 .droptr {
@@ -1722,8 +1669,7 @@ a.dropgi.vivo {
 }
 @media (max-width: 374px) {
   .due .dropgo,
-  .due .dropcu,
-  .due .dropgi {
+  .due .dropcu {
     height: 160px;
   }
   .due .vivo {
@@ -1738,8 +1684,7 @@ a.dropgi.vivo {
     margin-bottom: 52px;
   }
   .due .dropgo,
-  .due .dropcu,
-  .due .dropgi {
+  .due .dropcu {
     height: 238px;
   }
   .droptr {
@@ -1766,8 +1711,7 @@ a.dropgi.vivo {
     margin-bottom: 68px;
   }
   .due .dropgo,
-  .due .dropcu,
-  .due .dropgi {
+  .due .dropcu {
     height: clamp(230px, 20vw, 330px);
   }
   .due .vivo {
@@ -1796,26 +1740,6 @@ a.dropgi.vivo {
   .due > .gd {
     grid-area: 2 / 1 / 3 / 3;
     margin-top: 22px;
-  }
-  /* chi ha il gioco ne vede tre in fila, larghi uguali */
-  .due:has(> .dropgi:not([hidden])) {
-    --n: clamp(26px, 2.25vw, 44px);
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 22px;
-  }
-  .due > .dropgi {
-    grid-area: 1 / 3 / 2 / 4;
-  }
-  .due:has(> .dropgi:not([hidden])) > .gd {
-    grid-area: 2 / 1 / 3 / 4;
-  }
-  .due:has(> .dropgi:not([hidden])) .vivo {
-    --g: clamp(96px, 8.6vw, 150px);
-    gap: clamp(8px, 1vw, 18px);
-    padding: 0 10px 0 20px;
-  }
-  .due:has(> .dropgi:not([hidden])) small {
-    font-size: clamp(18px, 1.64vw, 28px);
   }
 }
 
@@ -1873,7 +1797,7 @@ a.dropgi.vivo {
   82% { transform: scale(0.92, 1.1); }
   100% { opacity: 1; transform: none; }
 }
-.at:has(+ [hidden]):is(#atg, #ats) {
+#ats:has(+ [hidden]) {
   display: none;
 }
 /* il titolo del capitolo dice già tutto */
@@ -1936,108 +1860,36 @@ a.dropgi.vivo {
   display: none;
 }
 
-/* ---------- la porta del gioco "Drop the silence" (gioPorta in app.js), sotto al banner in alto ---------- */
-.giob {
-  position: relative;
-  display: block;
-  aspect-ratio: 1080/1180;
-  margin: 0 0 28px;
-  border-radius: var(--rg);
-  color: #fff;
-  text-decoration: none;
-  background: #0a0b0e;
-  box-shadow: var(--luce), var(--om2);
-  -webkit-tap-highlight-color: transparent;
-  transition: transform 0.2s ease-out;
-}
-.giob[hidden] {
-  display: none;
-}
-.giob:active {
-  transform: scale(0.985);
-}
-.gb-f {
-  position: absolute;
-  inset: 0;
-  overflow: hidden;
-  border-radius: inherit;
-}
-.gb-f img {
-  position: absolute;
-  left: 0;
-  top: 0;
-  width: 100%;
-  height: 100%;
-}
-.gb-t {
-  will-change: transform;
-}
-/* lo sguardo si accende piano */
-.gb-o {
-  position: absolute;
-  left: 50.4%;
-  top: 31%;
-  width: 40%;
-  aspect-ratio: 1.6;
-  translate: -50% -50%;
-  background: radial-gradient(closest-side, rgba(226, 238, 255, 0.34), transparent);
-  opacity: 0.15;
-}
-.giob.via .gb-o {
-  animation: gbocc 4.2s ease-in-out infinite;
-}
-@keyframes gbocc {
-  50% {
-    opacity: 1;
-  }
-}
-/* la vernice che cade dalle colate e si perde nel nero */
-.gb-d {
-  position: absolute;
-  width: 2.3%;
-  aspect-ratio: 0.72;
-  border-radius: 50% 50% 50% 50% / 64% 64% 36% 36%;
-  background: radial-gradient(circle at 34% 58%, #fff 0 9%, transparent 24%), var(--c);
-  opacity: 0;
-}
-.d1 { --c: #15b25a; left: 12.8%; top: 27%; }
-.d2 { --c: #f0a516; left: 27.6%; top: 13%; }
-.d3 { --c: #f0288a; left: 89.3%; top: 31%; }
-.d4 { --c: #f0288a; left: 70.2%; top: 19%; }
-.giob.via .gb-d {
-  animation: gbgoc 5.2s cubic-bezier(0.55, 0, 0.95, 0.5) infinite;
-}
-.giob.via .d2 { animation-delay: 1.7s; }
-.giob.via .d3 { animation-delay: 3.1s; }
-.giob.via .d4 { animation-delay: 4.3s; }
-@keyframes gbgoc {
-  0% { opacity: 0; transform: scale(0.2); }
-  12% { opacity: 1; transform: none; }
-  34% { opacity: 1; }
-  38%, 100% { opacity: 0; transform: translateY(1500%) scale(0.9, 1.3); }
-}
-/* "Gioca": vernice viva, la stessa dei tasti DROP (tasti.js) */
+/* ---------- "Drop the silence", il gioco di carte: un tasto DROP piccolo, sotto alle carte. Solo per chi lo vede (gioPorta in app.js) ---------- */
 .giobt {
-  position: absolute;
-  z-index: 2;
-  left: 50%;
-  bottom: 5.5%;
-  translate: -50% 0;
+  --c: #8f6bff;
+  position: relative;
+  isolation: isolate;
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 8px;
-  height: 64px;
-  min-width: 208px;
-  padding: 0 26px 0 14px;
-  border-radius: 32px;
-  color: #fff;
-  background: linear-gradient(#34363d, #0c0d10 55%, #050506);
-  box-shadow: inset 2px 0 6px rgba(33, 226, 124, 0.7), inset -2px 0 6px rgba(255, 50, 150, 0.7);
+  gap: 12px;
+  box-sizing: border-box;
+  width: fit-content;
+  height: 68px;
+  margin: 30px auto 0;
+  padding: 0 28px 0 18px;
+  border-radius: 34px;
+  color: #07090a;
+  background: linear-gradient(#b49cff, var(--c) 45%, #6a45e0);
+  text-decoration: none;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform 0.2s ease-out;
+}
+.giobt[hidden],
+.sogio[hidden] {
+  display: none;
+}
+.giobt:active {
+  transform: scale(0.96);
 }
 .giobt.vivo {
   background: none;
-  box-shadow: none;
 }
 .giobt .orb {
   flex: none;
@@ -2049,35 +1901,32 @@ a.dropgi.vivo {
   background: none;
 }
 .giobt b {
-  position: relative;
-  font-size: 29px;
-  font-weight: 900;
-  font-stretch: 88%;
-  letter-spacing: -0.03em;
-  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.6);
+  font-size: 21px;
+  font-weight: 800;
+  font-stretch: 115%;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.28);
 }
-@media (min-width: 700px) {
-  .giob {
-    aspect-ratio: 2.05;
+@media (min-width: 600px) {
+  .giobt {
+    height: 76px;
+    border-radius: 38px;
+    padding: 0 34px 0 22px;
   }
-  .gb-f img {
-    height: auto;
-    top: -3%;
-  }
-  .gb-d {
-    display: none;
-  }
-  .gb-o {
-    width: 21%;
+  .giobt b {
+    font-size: 24px;
   }
 }
-@media (hover: hover) {
-  .giob:hover .giobt {
-    scale: 1.05;
-  }
+/* mentre il gioco si carica, sotto al liquido che si apre c'è il buio e non la Home */
+body.giocando > :is(main, .bar, .dock) {
+  visibility: hidden;
 }
-@media (prefers-reduced-motion: reduce) {
-  .giob * {
-    animation: none !important;
-  }
+/* la riga del gioco nel Diary */
+.gcts {
+  justify-content: flex-start;
+}
+.gcts img {
+  width: 26px;
+  height: auto;
 }
