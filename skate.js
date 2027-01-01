@@ -234,7 +234,7 @@
     const [ti, fr] = await Promise.all([carica("tizio-" + chi), carica("fronte-" + chi)]);
     T.pronto(chi) || (T.metti(chi, ti), T.mettiFronte(chi, fr));
     if (strati[l] && strati[l].ch === ch) return strati[l];
-    const [lo, vi, ca, la, bi, si, cn, ac, po, ve, ...co] = await Promise.all([carica(l + "-lontano"), carica(l + "-vicino"), carica("casa-" + POSTI[l].casa), carica("lattina"), carica("birra"), carica("siga"), carica("canna"), carica("acqua"), carica("tizio-vigile"), carica("tizio-vecchio"), ...POSTI[l].cose.map(carica)]),
+    const [lo, vi, ca, la, bi, si, cn, ac, po, ve, st, cp, ...co] = await Promise.all([carica(l + "-lontano"), carica(l + "-vicino"), carica("casa-" + POSTI[l].casa), carica("lattina"), carica("birra"), carica("siga"), carica("canna"), carica("acqua"), carica("tizio-vigile"), carica("tizio-vecchio"), carica("stanza"), carica("coperta"), ...POSTI[l].cose.map(carica)]),
       fa = (im, met, pxm) => {
         const s = (met * K * DP) / pxm,
           c = foglio(im.width * s, im.height * s);
@@ -278,6 +278,8 @@
     /* la lattina brilla di verde, la birra ha un alone spento: si riconoscono correndo, anche dalla forma */
     o.la = conAlone(la, 50, "rgba(34,224,122,.62)");
     o.bi = [conAlone(bi, 48, "rgba(150,70,10,.5)"), conAlone(si, 46, "rgba(255,70,20,.34)"), conAlone(cn, 52, "rgba(150,170,60,.34)")];
+    o.st = st;
+    o.cp = cp;
     o.ac = conAlone(ac, 52, "rgba(70,190,255,.66)");
     o.fa = fanale(POSTI[l]);
     o.pp = davanti(POSTI[l]);
@@ -1953,7 +1955,9 @@
     const V = (Z.vola = Z.vola || []),
       u = V[V.length - 1];
     /* quelli dello stesso istante fanno un numero solo */
-    if (u && u.t < 0.14) return void ((u.n += n), (u.k = 1));
+    if (u && u.t < 0.34) return void ((u.n += n), (u.k = 1));
+    /* se l'ultimo sta ancora partendo, gli lascia il posto */
+    for (const v of V) if (v.t < 0.62) v.t = 0.62;
     V.push({ n, t: 0, k: 1, x: Math.max(84, Z.fx + 62 * K), y: Math.max((W > H ? 190 : 214) + sicuro(), Z.y0 - ((Z.s.y || 0) + 168) * K * (Z.zt || 1)), s: V.length % 2 ? 1 : -1 });
     if (V.length > 7) (V[1].n += V[0].n), V.shift();
   };
@@ -1966,7 +1970,7 @@
     for (const v of V) {
       v.t += dt;
       v.k = Math.max(0, v.k - dt * 5);
-      const q = clamp((v.t - 0.24) / 0.46, 0, 1),
+      const q = clamp((v.t - 0.36) / 0.46, 0, 1),
         e = q * q * (3 - 2 * q),
         grande = clamp(Math.log10(v.n) - 2.2, 0, 2.2),
         nasce = 1 - (1 - clamp(v.t / 0.12, 0, 1)) ** 3,
@@ -2074,7 +2078,7 @@
         k = 1 - (1 - clamp(q / 0.18, 0, 1)) ** 3;
       g.save();
       g.globalAlpha = clamp((0.9 - q) / 0.3, 0, 1);
-      g.translate(Z.fx + 74 * K, y0 - (Z.s.y + 120 + q * 30) * K);
+      g.translate(Z.fx + 92 * K, y0 - (Z.s.y + 30 + q * 20) * K);
       g.rotate(-0.1);
       g.scale(k * 1.5, k * 1.5);
       g.font = "italic 900 26px Archivo,sans-serif";
@@ -2336,7 +2340,7 @@
   };
   /* la finestra della camera, nell'immagine della casa (700 x 900) */
   const FIN = { napoli: [438, 178, 94, 114], pavia: [463, 414, 84, 104], roma: [470, 366, 80, 158] };
-  const LETTO = { entra: 1.0, dentro: 1.3, chiude: 1.55, accende: 1.75, zoom: 1.8, salta: 2.25, coperta: 2.85, buio: 3.25, esce: 3.6, carta: 3.95 }; // secondi
+  const LETTO = { entra: 1.0, dentro: 1.3, chiude: 1.55, accende: 1.75, zoom: 1.8, lampada: 2.1, salta: 2.5, coperta: 3.1, buio: 3.85, esce: 4.6, carta: 4.95 }; // secondi
   const vinta = (l, Z) => {
     chiude(Z);
     const C = presa(l) ? [] : premi(l),
@@ -2448,45 +2452,29 @@
       E = LETTO,
       u = w / 92,
       b = y + h,
-      luce = 1 - 0.8 * liscio(clamp((q - E.buio) / 0.4, 0, 1));
+      o = strati[S.q],
+      /* entra al buio, preme la lampada, e quando dorme si spegne da sola */
+      luce = (0.3 + 0.7 * (q < E.lampada ? 0 : q < E.lampada + 0.06 ? 0.7 : q < E.lampada + 0.11 ? 0.35 : 1)) * (1 - 0.72 * liscio(clamp((q - E.buio) / 0.5, 0, 1)));
     g.save();
     g.beginPath();
     g.rect(x, y, w, h);
     g.clip();
-    let a = g.createLinearGradient(0, y, 0, b);
-    a.addColorStop(0, misto("#f2b45c", "#15203a", 1 - luce));
-    a.addColorStop(1, misto("#b8692c", "#0d1428", 1 - luce));
-    g.fillStyle = a;
+    /* la camera è dipinta (stanza.py): letto, lampada, dischi, cassa, lucine */
+    const hs = (w * o.st.height) / o.st.width;
+    g.fillStyle = "#8a4a1e";
     g.fillRect(x, y, w, h);
-    /* il poster con la goccia, la lampada, il pavimento */
-    g.fillStyle = misto("#1a120c", "#070b16", 1 - luce);
-    g.fillRect(x + 56 * u, b - 84 * u, 20 * u, 26 * u);
-    g.fillStyle = misto(L.k, "#101a33", 1 - luce);
-    g.fill(sagoma(6 * u, x + 66 * u, b - 69 * u));
-    g.fillStyle = misto("#5a2f16", "#090d1a", 1 - luce);
-    g.fillRect(x, b - 12 * u, w, 12 * u);
-    a = g.createRadialGradient(x + 84 * u, b - 46 * u, 0, x + 84 * u, b - 46 * u, 40 * u);
-    a.addColorStop(0, `rgba(255,236,170,${0.75 * luce})`);
-    a.addColorStop(1, "rgba(255,236,170,0)");
-    g.fillStyle = a;
-    g.fillRect(x, y, w, h);
-    /* lo skate contro al muro */
+    g.drawImage(o.st, x, b - hs, w, hs);
+    /* sul poster la goccia col colore dello skater, per terra la tavola */
+    g.fillStyle = L.k;
+    g.fill(sagoma(5.6 * u, x + 66 * u, b - 70 * u));
     g.save();
-    g.translate(x + 84 * u, b - 25 * u);
-    g.scale(0.42 * u, 0.42 * u);
-    T.pezzo(g, S.l, "tavola0", 0, 0, 1.38, 1, S.oro ? 2 : luce < 0.5 ? 1 : 0);
+    g.translate(x + 57 * u, b - 7 * u);
+    g.scale(0.44 * u, 0.44 * u);
+    T.pezzo(g, S.l, "tavola0", 0, 0, 0.05, 1, S.oro ? 2 : 0);
     g.restore();
     const rimb = q > E.coperta - 0.12 && q < E.coperta + 0.35 ? Math.sin((q - E.coperta + 0.12) * 14) * 2.4 * (1 - (q - E.coperta + 0.12) / 0.47) * u : 0,
       lx = x + 6 * u,
       ly = b - 30 * u + rimb;
-    /* il letto */
-    g.fillStyle = misto("#4a2412", "#080c18", 1 - luce);
-    g.fillRect(lx - 3 * u, b - 46 * u, 5 * u, 40 * u);
-    g.fillRect(lx + 64 * u, b - 30 * u, 4 * u, 24 * u);
-    g.fillRect(lx, b - 18 * u, 66 * u, 6 * u);
-    g.fillStyle = misto("#f4ead8", "#26324f", 1 - luce);
-    tondo(lx + 1 * u, ly + 4 * u, 64 * u, 12 * u, 5 * u);
-    tondo(lx + 3 * u, ly - 5 * u, 24 * u, 12 * u, 6 * u);
     const giu = clamp((q - E.salta) / (E.coperta - 0.12 - E.salta), 0, 1),
       dorme = q >= E.coperta - 0.12;
     if (q >= E.salta && !dorme) {
@@ -2507,22 +2495,59 @@
       g.scale(0.56 * u, 0.56 * u);
       T.testa(g, S.l, q > E.coperta + 0.2 ? "c" : "v");
       g.restore();
-      /* la coperta sale, col colore dello skater */
-      const x0 = lx + (60 - 36 * c) * u,
-        k = misto(L.k, "#0a1230", 1 - luce);
-      g.fillStyle = k;
+      /* la coperta sale, col colore dello skater, e respira con lui */
+      if (!o.cpk || o.cpk.l !== S.l) {
+        const k = foglio(o.cp.width, o.cp.height),
+          z = k.getContext("2d");
+        z.drawImage(o.cp, 0, 0);
+        z.globalCompositeOperation = "multiply";
+        z.fillStyle = misto(L.k, "#ffffff", 0.12);
+        z.fillRect(0, 0, k.width, k.height);
+        z.globalCompositeOperation = "destination-in";
+        z.drawImage(o.cp, 0, 0);
+        o.cpk = k;
+        k.l = S.l;
+      }
+      const su = 1 + (Math.sin(t * 2.2) * 0.012 + 0.01) * c;
+      g.save();
+      g.translate(x + (1 - c) * 44 * u, b - 10 * u + (1 - c) * 3 * u);
+      g.scale(1, su);
+      g.drawImage(o.cpk, 0, 10 * u - hs, w, hs);
+      g.restore();
+    }
+    /* il buio, e la lampada che ci fa il suo cerchio */
+    if (luce < 0.99) {
+      g.globalCompositeOperation = "multiply";
+      g.fillStyle = misto("#131c3c", "#ffffff", luce);
+      g.fillRect(x, y, w, h);
+      g.globalCompositeOperation = "source-over";
+    }
+    /* la pioggia sul vetro: gocce ferme, e qualcuna che scende e si porta via le altre */
+    g.lineCap = "round";
+    for (let i = 0; i < 46; i++) {
+      const a = (i * 0.618) % 1,
+        c = (i * 0.37 + 0.11) % 1,
+        corre = i % 6 === 0,
+        yy = corre ? (c + t * (0.16 + a * 0.12)) % 1.15 : c,
+        px = x + a * w + (corre ? Math.sin(yy * 22 + i) * 0.7 * u : 0),
+        py = y + yy * h,
+        r = (corre ? 0.95 : 0.35 + ((i * 0.77) % 1) * 0.45) * u;
+      if (corre) {
+        g.strokeStyle = "rgba(215,232,255,.16)";
+        g.lineWidth = r * 1.1;
+        g.beginPath();
+        g.moveTo(px, py - 15 * u);
+        g.lineTo(px, py);
+        g.stroke();
+      }
+      g.fillStyle = "rgba(225,238,255,.30)";
       g.beginPath();
-      g.moveTo(x0, b - 15 * u);
-      g.bezierCurveTo(x0 - 3 * u, ly - 8 * u - re, x0 + 10 * u, ly - 13 * u - re, lx + 42 * u, ly - 8 * u - re);
-      g.bezierCurveTo(lx + 58 * u, ly - 4 * u, lx + 67 * u, ly + 2 * u, lx + 66 * u, b - 13 * u);
-      g.closePath();
+      g.ellipse(px, py, r * 0.8, r, 0, 0, 7);
       g.fill();
-      g.strokeStyle = misto(k, "#ffffff", 0.35 * luce);
-      g.lineWidth = 2 * u;
+      g.fillStyle = "rgba(255,255,255,.75)";
       g.beginPath();
-      g.moveTo(x0 + 0.5 * u, b - 16 * u);
-      g.bezierCurveTo(x0 - 2 * u, ly - 7 * u - re, x0 + 8 * u, ly - 12 * u - re, x0 + 12 * u, ly - 10 * u - re);
-      g.stroke();
+      g.arc(px - r * 0.25, py - r * 0.35, r * 0.24, 0, 7);
+      g.fill();
     }
     /* il telaio */
     g.restore();
@@ -2612,6 +2637,7 @@
       lui();
     }
     if (q > E.chiude && !S.b) (S.b = 1), fai("porta");
+    if (q > E.lampada && !S.la) (S.la = 1), fai("tasto");
     /* la finestra si accende */
     const acc = liscio(clamp((q - E.accende) / 0.18, 0, 1));
     if (acc > 0) {
