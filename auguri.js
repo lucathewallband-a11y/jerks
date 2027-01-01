@@ -1,10 +1,10 @@
-/* BANNER DI BUON ANNO (Luca, 31 dic 2026): in cima alla Home al posto del singolo in vetrina, fino a tutto il 1° gennaio 2027 in Italia. Poi torna da solo il banner di sempre.
+/* BANNER DI BUON ANNO (Luca, 31 dic 2026): in cima alla Home al posto del singolo in vetrina, fino a venerdì 8 gennaio 2027 compreso, ora italiana (Luca, 1 gen: "facciamo durare una settimana"). Poi torna da solo il banner di sempre.
    È una scena con un inizio: la goccia di DRP cade dal logo nel lago di vernice, dallo schizzo escono il 2027 e i tre artisti, poi resta viva e calma ("deve essere la grafica più figa che abbiamo fatto").
    I numeri sono in 3D vero (Blender): anno/l-*.webp è l'immagine, anno/n-*.webp dice da che parte guarda ogni punto, così la luce ci si muove sopra. Il resto (lago, riflessi, schizzi) lo calcola la scheda grafica.
    Le tre foto sono quelle ufficiali dei canali YouTube degli artisti e si caricano da lì: nel repo ci sono solo le sagome (anno/m-*.webp).
    Passata la festa si possono togliere questo file, auguri.css, la cartella anno/ e le righe "auguri" in app.js e index.html. */
 (() => {
-  const FINE = Date.parse("2027-01-02T00:00:00+01:00"),
+  const FINE = Date.parse("2027-01-09T00:00:00+01:00"),
     yt = i => `https://yt3.googleusercontent.com/${i}=s1024-c-k-c0x00ffffff-no-rj`;
   /* dal più lontano al più vicino. x, y = centro della foto (zero al centro della scena, sul pelo della vernice, y in su), l = lato; ombra = dove comincia e quanto dura l'ombra in basso, e quanta luce resta */
   const CHI = [
