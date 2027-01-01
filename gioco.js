@@ -1213,15 +1213,15 @@
   let tocco = null;
   const TEMPO = [160, 65]; // ms dalla riga: a tempo, perfetta
   const para = x => (x.r === "rumore" ? rumore(x) : cerchio({ ...x, su: -1 }));
-  /* OGNI NEMICO HA IL SUO RITMO, preso da quello che è: Skip salta indietro, Buffering e Pausa si bloccano a metà, Fischio è svelto, Zero Tacche scende a scatti, Muto e il Silenzio spengono il cerchio prima della fine. Tutti si chiudono sul tempo */
+  /* OGNI NEMICO HA IL SUO RITMO, preso da quello che è: Skip salta indietro, Buffering e Pausa si bloccano a metà, Fischio è svelto, Zero Tacche scende a scatti, Muto e il Silenzio partono piano e accelerano. Il cerchio si vede SEMPRE fino alla fine (Luca, 1 gen 2027: spento a metà sembrava un errore). Tutti si chiudono sul tempo */
   const RITMI = {
     salta: [{ scale: 2.9, opacity: 0 }, { opacity: 1, offset: 0.12 }, { scale: 1.45, opacity: 1, offset: 0.42 }, { scale: 2.5, opacity: 1, offset: 0.425 }, { scale: 1, opacity: 1 }],
     ferma: [{ scale: 2.9, opacity: 0 }, { opacity: 1, offset: 0.12 }, { scale: 1.95, opacity: 1, offset: 0.34 }, { scale: 1.95, opacity: 1, offset: 0.7 }, { scale: 1, opacity: 1 }],
-    buio: [{ scale: 2.9, opacity: 0 }, { opacity: 1, offset: 0.12 }, { opacity: 1, offset: 0.5 }, { opacity: 0, offset: 0.64 }, { scale: 1, opacity: 0 }],
+    scatto: [{ scale: 2.9, opacity: 0 }, { opacity: 1, offset: 0.12 }, { scale: 2.1, opacity: 1, offset: 0.6 }, { scale: 1, opacity: 1 }],
     tacche: [{ scale: 2.9, opacity: 1 }, { scale: 2.9, opacity: 1, offset: 0.332 }, { scale: 2.25, opacity: 1, offset: 0.334 }, { scale: 2.25, opacity: 1, offset: 0.665 }, { scale: 1.6, opacity: 1, offset: 0.667 }, { scale: 1.6, opacity: 1, offset: 0.98 }, { scale: 1, opacity: 1 }]
   };
   const QUARTO = 60000 / 140;
-  const COME = { salta: "Skip salta indietro: aspetta che si chiuda.", ferma: "Si blocca a metà, poi riparte.", svelto: "Questo è svelto.", tacche: "Scende a scatti: tocca al terzo.", buio: "Il cerchio sparisce: tieni il tempo." };
+  const COME = { salta: "Skip salta indietro: aspetta che si chiuda.", ferma: "Si blocca a metà, poi riparte.", svelto: "Questo è svelto.", tacche: "Scende a scatti: tocca al terzo.", scatto: "Parte piano e accelera alla fine." };
   const cerchio = x =>
     new Promise(fine => {
       const f = el(x.su);
