@@ -11717,3 +11717,72 @@ html.lgsu body {
   --gi: url(oro/d/gocce-sta.webp?1);
   --gn: url(oro/d/num-sta.webp?1);
 }
+/* GLI ARTISTI DISEGNATI (Luca, 1 gen 2027): il tavolo ha già le sue luci, quindi niente filtri né bagliori sopra. La pioggia passa davanti */
+.dc .dis > img {
+  position: absolute;
+  max-width: none;
+  filter: drop-shadow(0 0 1.6cqw rgba(4, 8, 18, 0.9));
+}
+.nv7 .dis::after {
+  opacity: 0.4;
+}
+.dc .pi9 {
+  position: absolute;
+  inset: 4cqw 2cqw 50cqw;
+  background: url(mondo/pioggia-1.webp) 0 0/62cqw auto;
+  opacity: 0.55;
+}
+/* CARTA DELLA STAGIONE DIPINTA: la figura esce dalla cornice e sopra passa un riflesso di tutti i colori */
+.dc .esce9 {
+  position: absolute;
+  z-index: 3;
+  left: 4.4cqw;
+  top: -4cqw;
+  width: 91.2cqw;
+  height: 96cqw;
+  max-width: none;
+  pointer-events: none;
+  -webkit-mask-image: linear-gradient(#000 17cqw, transparent 19cqw);
+  mask-image: linear-gradient(#000 17cqw, transparent 19cqw);
+}
+.k-sta .dis > img {
+  top: -4cqw !important;
+}
+.dc .foil9 {
+  position: absolute;
+  inset: 5cqw 5cqw 62cqw;
+  border-radius: 7cqw 7cqw 0 0;
+  overflow: hidden;
+  -webkit-mask-image: linear-gradient(#000 70%, transparent);
+  mask-image: linear-gradient(#000 70%, transparent);
+  mix-blend-mode: color-dodge;
+  opacity: 0.42;
+  pointer-events: none;
+}
+.dc .foil9::before {
+  content: "";
+  position: absolute;
+  inset: 0 -100%;
+  background: linear-gradient(115deg, transparent 38%, #ff3f9d66 43%, #ffb23a88 47%, #21e27c88 51%, #38b8ff88 55%, #7c4dff66 60%, transparent 66%);
+  animation: foil9 7s ease-in-out infinite alternate;
+}
+@keyframes foil9 {
+  from {
+    transform: translateX(-22%);
+  }
+  to {
+    transform: translateX(22%);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dc .foil9::before {
+    animation: none;
+  }
+}
+/* il mese della carta della Stagione si scrive solo nel gioco */
+.dc .sta7 {
+  display: none;
+}
+.gx-c .dc .sta7 {
+  display: block;
+}
