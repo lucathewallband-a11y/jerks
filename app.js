@@ -6628,11 +6628,14 @@
       const A = CA[a] || [];
       return `<i style="--c:${FUC[kDi(a)] || FUC.gold}">${A.length > 3 && EMBED ? ritaglio(a, 205, -43, 50, 1) : fotoC(a)}</i>`;
     },
-    fusTasto = (v, nato) => {
+    /* grande = sotto al video aperto (Luca, 1 gen 2027: "bello in vista, deve essere una cosa figa che tu sblocchi"): le due carte base vere ai lati del bianco. Già fusa: la carta nuova */
+    fusTasto = (v, nato, grande) => {
       const c = fusQui(v);
       if (!c) return "";
       const ok = c.st === "ok";
       if (ok) fusJs();
+      if (grande)
+        return `<button type="button" class="fug ${c.st}${nato && ok ? " aspetta" : ""}" data-ftp="${v[0]}" aria-label="${ok ? "Fondi" : "È tua la Fusione di"} ${esc(c.a)} e ${esc(c.b)}">${ok ? `<canvas aria-hidden="true"></canvas><span class="x a">${cartaH("cur", c.a)}</span><b><span>Fusione</span></b><span class="x b">${cartaH("cur", c.b)}</span>` : `<span class="x">${fusH(c.a, c.b, c.t)}</span><b>È tua</b>`}</button>`;
       return `<button type="button" class="fub ${c.st}${nato ? " nato" : ""}" data-ftp="${v[0]}" aria-label="${ok ? "Fondi" : "È tua la Fusione di"} ${esc(c.a)} e ${esc(c.b)}"><span>${fusFaccia(c.a)}${fusFaccia(c.b)}</span>${ok ? "Fusione" : "Tua"}</button>`;
     };
   /* le carte sono cambiate: si ridisegna solo il tasto che cambia. fusN = i pezzi che il tasto ce l'hanno già: quello che si sblocca adesso sboccia */
@@ -6644,16 +6647,41 @@
       document.querySelectorAll("[data-fut]").forEach(e => {
         const id = e.dataset.fut,
           v = fusVid(id),
-          h = v ? fusTasto(v) : "";
+          g = e.id === "mfut",
+          h = v ? fusTasto(v, 0, g) : "";
         if (h) N.add(id);
         if (e.fh === h) return;
         alta = alta || !e.firstChild !== !h;
         e.fh = h;
-        e.innerHTML = h && fusN && !fusN.has(id) ? fusTasto(v, 1) : h;
+        /* sotto al video l'entrata si vede a ogni apertura */
+        e.innerHTML = h && (g || (fusN && !fusN.has(id))) ? fusTasto(v, 1, g) : h;
+        if (g && h) {
+          const t = e.firstChild;
+          fotoG(e);
+          fusVivo();
+          setTimeout(() => fusNasce(t), matchMedia("(prefers-reduced-motion:reduce)").matches ? 0 : 1500);
+        }
       });
       if (CZ.length && Object.keys(CA).length) fusN = N;
       if (alta && window.DRPQ) window.DRPQ.rifai();
     },
+    /* la vernice del tasto grande: appena c'è fusione.js. Finché non c'è, o senza scheda grafica, resta il bianco perla del css */
+    fusVivo = () => {
+      const t = $("mfut").firstChild,
+        c = t && t.querySelector("canvas"),
+        v = c && window.DRPF && !c.dataset.va && fusVid($("mfut").dataset.fut),
+        q = v && fusQui(v);
+      if (!q) return;
+      c.dataset.va = 1;
+      DRPF.tasto(c, {
+        a: kDi(q.a),
+        b: kDi(q.b),
+        testo: t.querySelector("b span").offsetWidth / 2,
+        /* pronta: tutto parte insieme. Se ci ha messo troppo il tasto è già lì, e non rinasce */
+        nato: () => t.classList.add("viva") || fusNasce(t)
+      }).then(x => (x ? (window.fusTastoProva = x) : fusNasce(t)));
+    },
+    fusNasce = t => t.classList.contains("aspetta") && (t.classList.replace("aspetta", "nato"), true),
     fusTra = () => {
       clearTimeout(fusTT);
       fusTT = setTimeout(fusTop, 0);
@@ -6725,6 +6753,7 @@
     /* dopo tasti.js, da cui prende la vernice */
     const s = document.createElement("script");
     s.src = con("fusione.js");
+    s.onload = fusVivo;
     const su = n => (window.DRPT ? document.body.appendChild(s) : n && setTimeout(su, 500, n - 1));
     su(20);
   };
@@ -10084,14 +10113,12 @@
     }
     /* il tasto Fusione c'è anche qui, se il pezzo sta in una Top 50 */
     if (document.querySelector(`.due2 [data-fut="${CSS.escape(id)}"]`)) $("mfut").dataset.fut = id;
-    else {
-      delete $("mfut").dataset.fut;
-      $("mfut").innerHTML = $("mfut").fh = "";
-    }
-    fusTop();
+    else delete $("mfut").dataset.fut;
+    $("mfut").innerHTML = $("mfut").fh = "";
     $("myt").href = yt(id);
     $("myt").textContent = id.startsWith("tt:") ? "Apri su TikTok" : id.startsWith("dm:") ? "Apri su Dailymotion" : "Apri su YouTube";
     $("modal").classList.add("on");
+    /* a finestra aperta: il tasto si misura */ fusTop();
     window.DRPC && window.DRPC.finestra(id);
     syncFav();
     setTimeout(mnProx, 0, id);
