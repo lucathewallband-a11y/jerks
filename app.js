@@ -4902,11 +4902,12 @@
       if (me && !$("mep").classList.contains("on")) $("mep").scrollTop = 0;
       $("mep").classList.toggle("on", me);
     }
-    ["top50:t5p", "under25:u3p", "droppati:dpp", "mieidrop:mdp", "curiosity-tutte:cup", "segreti:uvp"].forEach(x => {
+    ["top50:t5p", "goldtop:gtpg", "under25:u3p", "droppati:dpp", "mieidrop:mdp", "curiosity-tutte:cup", "segreti:uvp"].forEach(x => {
       const [a, i] = x.split(":"),
         o = h === "#" + a || (i === "cup" && h.startsWith("#cu-"));
       if (o && a === "mieidrop") drawMiei();
       if (o && a === "segreti") uoApri();
+      if (o && a === "goldtop" && window.zapGoldTop) window.zapGoldTop();
       if (o && !$(i).classList.contains("on")) $(i).scrollTop = 0;
       $(i).classList.toggle("on", o);
     });
@@ -4993,6 +4994,7 @@
         h === "#produttori" ||
         h === "#under25" ||
         h === "#top50" ||
+        h === "#goldtop" ||
         h === "#droppati" ||
         h === "#merch" ||
         ferma ||
@@ -5017,6 +5019,7 @@
         h === "#produttori" ||
         h === "#under25" ||
         h === "#top50" ||
+        h === "#goldtop" ||
         h === "#droppati" ||
         h === "#segreti" ||
         h === "#merch"
@@ -6895,7 +6898,8 @@
       setTimeout(() => o.observe(g), 2500); // all'avvio la Home è ancora corta e sembrerebbe vicina
     };
   let gioP = null,
-    gioOn = false;
+    gioOn = false,
+    fresca = false;
   const pezzoJs = f =>
     new Promise((ok, ko) => {
       const s = document.createElement("script");
@@ -6920,6 +6924,16 @@
     document.body.classList.toggle("giocando", on);
     if (!on) return void (window.DRPGV && window.DRPGV.chiudi());
     if (!gioPuo()) return void setTimeout(() => location.replace("#home"));
+    /* Prima di scaricare il gioco: la pagina è ancora quella di adesso? Se era aperta da prima di una pubblicazione, il codice poteva arrivare dalla copia sul telefono e lo stile nuovo dal sito (1 gen 2027: un tasto tolto è ricomparso come riquadro grigio). In quel caso si ricarica, e si torna qui. Senza rete, o con la rete lenta, si va avanti */
+    if (!gioP && !fresca)
+      return void Promise.race([quale(), new Promise(f => setTimeout(f, 2500))])
+        .catch(() => 0)
+        .then(v => {
+          if (!gioOn || fresca || (v && prendi(v))) return;
+          fresca = true;
+          gioOn = false;
+          gioRotta(true);
+        });
     gioP =
       gioP ||
       new Promise((si, no) => {
@@ -6946,6 +6960,7 @@
       v => gioOn && v.apri(),
       () => {
         gioP = null;
+        fresca = false;
         if (gioOn) location.replace("#home");
       }
     );
@@ -7155,6 +7170,8 @@
         };
         document.body.append(s);
       }));
+  /* la carta appena nata vola nel suo posto dell'album: la bianca tra le sette, la Platinum nel suo */
+  const legAlb = (a, n) => (window.DRPLEGG.nellAlbum && n ? (r, bi) => window.DRPLEGG.nellAlbum(+n, a, r, { bi }) : null);
   window.DRPLEGG = {
     anni: () => Object.keys(LEG).map(Number),
     artisti: n => Object.keys(LEG[n] || {}),
@@ -7165,16 +7182,16 @@
     /* con r (il rettangolo del guscio) la carta arriva bianca con la sua scena; senza, si apre e basta */
     esce: (a, n, r, bianca) =>
       legJs()
-        .then(v => v.apri(a, { platino: legPl(a, n) && !bianca && !r, arrivo: !!r, r, prove: zero && !r }))
+        .then(v => v.apri(a, { platino: legPl(a, n) && !bianca && !r, arrivo: !!r, r, prove: zero && !r, album: legAlb(a, n) }))
         .catch(() => {}),
     /* tenuta premuta nell'album: si apre ed entra subito nella scena */
     entra: (a, n, bianca) =>
       legJs()
-        .then(v => v.apri(a, { platino: legPl(a, n) && !bianca, entra: true, prove: zero }))
+        .then(v => v.apri(a, { platino: legPl(a, n) && !bianca, entra: true, prove: zero, album: legAlb(a, n) }))
         .catch(() => {}),
-    /* il momento della scelta: da bianca a Platinum. pronta = si parte, o si resta con la carta ferma */ platino: (a, pronta) =>
+    /* il momento della scelta: da bianca a Platinum. pronta = si parte, o si resta con la carta ferma */ platino: (a, pronta, n) =>
       legJs()
-        .then(v => v.apri(a, { platino: true, trasforma: true, pronta }))
+        .then(v => v.apri(a, { platino: true, trasforma: true, pronta, album: legAlb(a, n) }))
         .catch(pronta),
     prepara: () => legJs().catch(() => {})
   };
@@ -7205,6 +7222,7 @@
         } catch (_) {}
       return LEG[n] && LEG[n][p] ? p : "";
     };
+  let legPrima = []; // com'era fatto ogni posto l'ultima volta
   const drawLegD = () => {
     const M = legMie(),
       ora = window.DRPUOVA && legStato() === "fuori" ? DRPUOVA.anno() : 0,
@@ -7212,7 +7230,7 @@
         .filter(n => +n === ora || (M[n] || []).length)
         .sort((a, b) => b - a);
     $("orlw").hidden = !A.length;
-    $("orl").innerHTML = A.map(n => {
+    const nuovo = A.map(n => {
       const H = M[n] || [],
         sc = window.DRPUOVA && DRPUOVA.sceglie() === +n,
         pl = legScelta(n);
@@ -7220,6 +7238,21 @@
         .map(a => (H.includes(a) && legVola !== n + a ? legUna(1)([a, n]) : ritirato(a) ? "" : legVuoto(a, n)))
         .join("")}${pl && legVola !== n + "*" ? legUna(0)([pl, n]) : `<a class="lgo lgpv${sc ? " ora" : ""}" href="#segreti" aria-label="Platinum da scegliere"><span>${GOC}</span><b>Platinum</b></a>`}</div></div>`;
     }).join("");
+    /* si cambia solo il posto che è cambiato: rifacendo tutto, le altre carte sparivano per un attimo mentre una ci volava dentro */
+    const T = document.createElement("template");
+    T.innerHTML = nuovo;
+    const Q = ".lga, .lgn, .lgs > *",
+      N = [...T.content.querySelectorAll(Q)],
+      V = [...$("orl").querySelectorAll(Q)],
+      K = N.map(e => (e.matches(".lga") ? e.dataset.an : e.outerHTML)),
+      pari = V.length === N.length && V.length === legPrima.length && N.every((e, i) => !e.matches(".lga") || K[i] === legPrima[i]);
+    if (!pari) $("orl").replaceChildren(T.content);
+    else
+      N.forEach((e, i) => {
+        if (e.matches(".lga")) V[i].classList.toggle("tutta", e.classList.contains("tutta"));
+        else if (K[i] !== legPrima[i]) V[i].replaceWith(e);
+      });
+    legPrima = K;
   };
   $("orl").addEventListener("click", e => e.target.closest('[data-t="le"]') && gdTab("le"));
   /* la carta appena vinta o platinata vola nel suo posto. r = dove si vede adesso sullo schermo; bi = la bianca, sennò la Platinum. Chi chiama chiude la sua scena subito: questa le passa sopra */
@@ -7271,6 +7304,10 @@
       const e = P(),
         b = e && e.getBoundingClientRect();
       if (!e || calma) return;
+      /* quella in volo resta appoggiata finché quella vera è pronta sotto */
+      const I = [...e.querySelectorAll("img")];
+      I.forEach(x => (x.loading = "eager"));
+      await Promise.race([Promise.all(I.map(x => x.decode().catch(() => {}))), aspetta(900)]);
       e.classList.add("posa");
       e.closest(".lga").classList.add("colpo");
       /* gli spruzzi: oro per la bianca, cromo per la Platinum */
@@ -7826,19 +7863,49 @@
       v = byId(i);
     return v ? { ...daV(v, ""), k: k || kRaro(primo(v)) } : null;
   };
-  /* Gold Top (Luca, 29 dic 2026: "gold top perfetto", la vecchia classifica coi tondini "fa schifo"): il primo in grande con le sue carte vere, gli altri in elenco. L = [{n: nickname, c: carte, mio}] */
-  window.zapOro.top = L => {
-    const q = c => `<b>${c.length}</b> Gold Card`;
-    return (
-      L.map(({ n, c, mio }, i) =>
-        i
-          ? `<button type="button" class="gtr${mio ? " mio" : ""}"><i>${i + 1}</i><span class="gta"></span><strong>${esc(n)}</strong><small>${q(c)}</small></button>`
-          : `<button type="button" class="gt1"><i aria-hidden="true">1</i><span class="gtv" aria-hidden="true">${c
-              .slice(0, 3)
-              .map((x, k) => `<span>${oroH(x, k)}</span>`)
-              .join("")}</span><span class="gtn"><span class="gta"></span><span><strong>${esc(n)}</strong><small>${q(c)}</small></span></span></button>`
-      ).join("") + (L.length < 2 ? `<a class="gtr lib" href="#gold"><i>2</i><strong>Questo posto è libero</strong><small>Prendilo ›</small></a>` : "")
+  /* Gold Top. Il podio (Luca, 1 gen 2027: "quando prendi un sacco di carte là vai a finire, quello è importante"): i primi tre hanno un manifesto a testa, oro, cromo e bronzo, con le loro carte vere che si aprono a ventaglio.
+     L = [{n: nickname, c: carte, mio}], in ordine. In Home solo il podio; tutti = la pagina "Gold Top 50", dove dal quarto in giù è un elenco. Un posto vuoto si dice libero, mai nomi finti */
+  const gtQ = c => `<b>${c.length}</b> Gold Card`,
+    gtV = c =>
+      c
+        .slice(0, 3)
+        .map((x, k) => `<span>${oroH(x, k)}</span>`)
+        .join("");
+  let gtO = null; // le carte si disegnano, e il ventaglio si apre, quando ci arrivi: cinquanta mani tutte insieme pesano
+  window.zapOro.top = (R, L, tutti) => {
+    const posto = i => {
+      const x = L[i],
+        n = `<i aria-hidden="true">${i + 1}</i>`;
+      return `<div class="gtw">${
+        x
+          ? `<button type="button" class="gtp gt${i + 1}${x.mio ? " mio" : ""}" data-gp="${i}" aria-label="${i + 1}º posto: ${esc(x.n)}, ${x.c.length} Gold Card">${n}<span class="gtv" aria-hidden="true"></span><span class="gtn"><span class="gta"></span><span><strong>${esc(x.n)}</strong><small>${gtQ(x.c)}</small></span></span></button>`
+          : `<a class="gtp gt${i + 1} lib" href="#gold">${n}<span class="gtn"><span><strong>Posto libero</strong><small>Prendilo ›</small></span></span></a>`
+      }</div>`;
+    };
+    const riga = (x, i) =>
+      `<button type="button" class="gtr${x.mio ? " mio" : ""}" data-gp="${i}"><i>${i + 1}</i><span class="gta"></span><span class="gtt"><strong>${esc(x.n)}</strong><small>${gtQ(x.c)}</small></span><span class="gtv" aria-hidden="true"></span></button>`;
+    R.innerHTML =
+      `<div class="gtpo">${[0, 1, 2].map(posto).join("")}</div>` +
+      (tutti
+        ? `<div class="gtel">${L.slice(3)
+            .map((x, k) => riga(x, k + 3))
+            .join("")}${L.length > 2 && L.length < 50 ? `<a class="gtr lib" href="#gold"><i>${L.length + 1}</i><strong>Posto libero</strong><small>Prendilo ›</small></a>` : ""}</div>`
+        : "");
+    gtO ||= new IntersectionObserver(
+      E =>
+        E.forEach(e => {
+          if (!e.isIntersecting) return;
+          const b = e.target;
+          gtO.unobserve(b);
+          b.querySelector(".gtv").innerHTML = gtV(b.gtc);
+          requestAnimationFrame(() => requestAnimationFrame(() => b.classList.add("ape")));
+        }),
+      { rootMargin: "0px 0px -8% 0px" }
     );
+    R.querySelectorAll("[data-gp]").forEach(b => {
+      b.gtc = L[+b.dataset.gp].c;
+      gtO.observe(b);
+    });
   };
   /* COLLEZIONALE TUTTE, in alto in Home (Luca, 31 dic 2026: "una sezione dove vedere tutte le carte dalla home, con collezionare tutte", "fai vedere tutte le varie categorie", "mettile su proprio in risalto... le carte leggendarie che usciranno a mezzanotte"; prima: "le carte nuove, le carte più importanti", "un bel catalogo che ti fa venire voglia di cercarle, trovarle tutte"). Qui si vedono accese anche quelle che non hai: la voglia nasce dalla carta vera, il buco sta nell'album.
      Importanti = il loro pezzo con più mi piace, senza somme (regole di YouTube). Nuove = chi è entrato in DRP da meno tempo: il suo primo pezzo è il più recente.

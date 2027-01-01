@@ -6965,103 +6965,180 @@ nav.tab a[href="#diary"] {
   }
 }
 #scout {
-  margin: 34px 0;
+  margin: 40px 0 34px;
 }
-#scout h2 {
-  margin-bottom: 14px;
+.metallo #scout .rowh h2,
+.metallo #gtpg .mvtop h1 {
+  background-image: linear-gradient(178deg, #fff3c4 12%, #f0bb44 48%, #a87322 58%, #ffe08a 82%);
 }
-/* Gold Top: il primo è un manifesto, con le sue carte a ventaglio */
-.gt1 {
+#scout .rowh h2 {
+  font-size: clamp(28px, 8vw, 36px);
+  line-height: 1.1;
+}
+#gtbox {
+  padding: 18px 16px 40px;
+}
+#gtbox > .btn {
+  display: block;
+  width: max-content;
+  margin: 18vh auto 0;
+}
+/* Gold Top, il podio: un manifesto a testa. --o = il metallo del posto, --w = larghezza di una carta del ventaglio */
+.gtpo {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 30px 14px;
+  padding-bottom: 26px;
+}
+.gtw {
+  min-width: 0;
+}
+.gtw:first-child {
+  grid-column: 1 / -1;
+}
+.gtp {
+  --o: 240, 187, 68;
+  --l: linear-gradient(177deg, #fff0b5, #f0bb44 50%, #8a5c14);
+  --w: clamp(124px, 35vw, 176px);
   position: relative;
   display: block;
   width: 100%;
-  height: clamp(210px, 56vw, 300px);
+  height: calc(var(--w) * 1.5 + 112px);
   padding: 0;
   overflow: hidden;
   text-align: left;
+  text-decoration: none;
   color: #fff;
   border: 0;
   border-radius: 24px;
   background:
-    radial-gradient(90% 120% at 82% 30%, rgba(240, 187, 68, 0.42), transparent 62%),
-    linear-gradient(120deg, #1a1408, #2b1f08 60%, #120d04);
+    radial-gradient(80% 62% at 62% 34%, rgba(var(--o), 0.5), transparent 72%),
+    linear-gradient(160deg, rgba(var(--o), 0.2), transparent 60%),
+    #100d08;
   isolation: isolate;
 }
-.gt1 > i {
+.gt2,
+.gt3 {
+  --w: clamp(84px, 24vw, 128px);
+  height: calc(var(--w) * 1.5 + 118px);
+}
+.gt2 {
+  --o: 176, 190, 214;
+  --l: linear-gradient(177deg, #fff, #b9c3d4 50%, #5d6778);
+}
+.gt3 {
+  --o: 214, 122, 72;
+  --l: linear-gradient(177deg, #ffd9be, #d67a48 50%, #74361a);
+}
+.gtp > i {
   position: absolute;
-  left: 14px;
-  top: -0.04em;
-  font-family: inherit;
-  font-size: clamp(150px, 42vw, 230px);
+  z-index: 0;
+  left: 20px;
+  top: 12px;
+  font-size: calc(var(--w) * 1.3);
   font-weight: 900;
-  line-height: 0.95;
+  line-height: 0.86;
   font-style: normal;
   letter-spacing: -0.06em;
-  background: linear-gradient(177deg, #fff0b5, #f0bb44 50%, #8a5c14);
+  padding-right: 0.06em;
+  background: var(--l);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
 }
-.gt1::after {
+:is(.gt2, .gt3) > i {
+  left: 15px;
+  top: 15px;
+  font-size: calc(var(--w) * 0.86);
+}
+.gtp::after {
   content: "";
   position: absolute;
-  inset: 58% 0 0;
-  background: linear-gradient(transparent, rgba(12, 9, 3, 0.92) 70%);
-  z-index: 1;
+  z-index: 2;
+  inset: auto 0 0;
+  height: 128px;
+  background: linear-gradient(transparent, rgba(10, 8, 5, 0.94) 52%);
 }
-.gtv {
+/* il ventaglio sta nel suo strato: le carte non coprono mai il nome */
+.gtp > .gtv {
   position: absolute;
-  right: 5%;
-  top: 9%;
-  width: 56%;
-  height: 100%;
+  z-index: 1;
+  isolation: isolate;
+  top: 26px;
+  left: 64%;
+  width: 0;
+  height: 0;
+}
+:is(.gt2, .gt3) > .gtv {
+  top: 30px;
+  left: 56%;
 }
 .gtv > span {
   position: absolute;
-  left: 50%;
+  left: calc(var(--w) / -2);
   top: 0;
-  width: clamp(104px, 29vw, 168px);
-  margin-left: calc(clamp(104px, 29vw, 168px) / -2);
+  width: var(--w);
   transform-origin: 50% 130%;
   filter: drop-shadow(0 8px 14px rgba(0, 0, 0, 0.55));
+  transition: transform 0.9s cubic-bezier(0.2, 1.25, 0.35, 1);
 }
 .gtv > span:nth-child(1) {
   z-index: 3;
 }
 .gtv > span:nth-child(2) {
-  transform: rotate(-17deg);
   z-index: 2;
 }
 .gtv > span:nth-child(3) {
-  transform: rotate(17deg);
   z-index: 1;
+}
+.gtp:not(.ape) .gtv > span {
+  transform: translateY(46%) scale(0.82);
+}
+.ape .gtv > span:nth-child(2) {
+  transform: rotate(-16deg);
+}
+.ape .gtv > span:nth-child(3) {
+  transform: rotate(16deg);
+}
+/* sui due stretti il ventaglio va solo verso destra, sennò copre il numero */
+.ape:is(.gt2, .gt3) .gtv > span:nth-child(2) {
+  transform: rotate(11deg);
+}
+.ape:is(.gt2, .gt3) .gtv > span:nth-child(3) {
+  transform: rotate(22deg);
 }
 .gtn {
   position: absolute;
-  z-index: 2;
-  left: 16px;
-  width: 50%;
-  bottom: 14px;
+  z-index: 3;
+  left: 22px;
+  right: 22px;
+  bottom: 22px;
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 14px;
 }
 .gtn > span:last-child {
   min-width: 0;
 }
 .gtn strong {
   display: block;
-  font-size: 22px;
+  font-size: 26px;
   font-weight: 900;
-  line-height: 1.1;
+  line-height: 1.15;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-#scr small {
+.gtp small,
+.gtr small {
+  display: block;
   font-size: 14px;
   font-weight: 700;
-  color: #e9bd66;
+  color: rgb(var(--o, 233, 189, 102));
+}
+.gtp small b {
+  font-size: 1.3em;
+  font-weight: 900;
 }
 .gta {
   flex: none;
@@ -7075,17 +7152,54 @@ nav.tab a[href="#diary"] {
   font-weight: 800;
   font-size: 20px;
 }
+.gtp .gta {
+  width: 60px;
+  height: 60px;
+  background: #1d1a15;
+  box-shadow: 0 0 0 2.5px rgb(var(--o));
+}
 .gta img {
   width: 100%;
   height: 100%;
   object-fit: cover;
 }
+:is(.gt2, .gt3) .gtn {
+  left: 15px;
+  right: 13px;
+  bottom: 18px;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 7px;
+}
+:is(.gt2, .gt3) .gtn > span:last-child {
+  width: 100%;
+}
+:is(.gt2, .gt3) .gta {
+  width: 42px;
+  height: 42px;
+  font-size: 18px;
+}
+:is(.gt2, .gt3) .gtn strong {
+  font-size: 18px;
+}
+.gtp.lib {
+  background: linear-gradient(160deg, rgba(var(--o), 0.14), transparent 70%), #0e0d0c;
+}
+.gtp.lib > i {
+  opacity: 0.35;
+}
+/* dal quarto in giù */
+.gtel {
+  max-width: 760px;
+  margin: 6px auto 0;
+}
 .gtr {
+  --w: 42px;
   display: flex;
   align-items: center;
   gap: 12px;
   width: 100%;
-  min-height: 64px;
+  min-height: 84px;
   padding: 8px 4px;
   color: #fff;
   text-align: left;
@@ -7098,23 +7212,36 @@ nav.tab a[href="#diary"] {
   border-bottom: 0;
 }
 .gtr > i {
-  flex: 0 0 34px;
+  flex: 0 0 38px;
   text-align: center;
   font-style: normal;
-  font-size: 28px;
+  font-size: 26px;
   font-weight: 900;
+  letter-spacing: -0.04em;
   color: #e9bd66;
 }
-.gtr strong {
+.gtr > .gtt,
+.gtr.lib strong {
   flex: 1;
   min-width: 0;
+}
+.gtr strong {
+  display: block;
   font-size: 17px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.gtr small {
+.gtr > .gtv {
+  position: relative;
   flex: none;
+  width: 84px;
+  height: 63px;
+  isolation: isolate;
+}
+.gtr > .gtv > span {
+  left: calc(50% - var(--w) / 2);
+  filter: none;
 }
 .gtr.mio strong {
   color: var(--y);
@@ -7124,8 +7251,22 @@ nav.tab a[href="#diary"] {
   font-weight: 600;
 }
 @media (min-width: 800px) {
-  #scr {
-    max-width: 620px;
+  /* il podio vero: secondo, primo, terzo */
+  .gtpo {
+    grid-template-columns: 1fr 1.35fr 1fr;
+    align-items: end;
+    gap: 22px;
+    max-width: 1040px;
+    margin: 0 auto;
+  }
+  .gtw:first-child {
+    grid-column: 2;
+    grid-row: 1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .gtv > span {
+    transition: none;
   }
 }
 .ogr {
@@ -10852,6 +10993,8 @@ b.von {
   bottom: calc(72px + env(safe-area-inset-bottom));
   z-index: 2;
   min-width: 148px;
+  padding: 0 20px;
+  white-space: nowrap;
   min-height: 48px;
   transform: translateX(-50%);
   border-radius: 24px;
