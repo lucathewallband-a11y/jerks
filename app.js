@@ -7513,6 +7513,11 @@
     const d = [...per("di").values()].sort((a, b) => (a[0] < b[0] ? -1 : 1));
     for (let q = d.reduce((t, x) => t + String(x[1]).length + 20, 0); q > 2400; ) q -= String(d.shift()[1]).length + 20;
     d.length ? (o.di = d) : delete o.di;
+    /* Skate Drop: quante prove ha vinto in ogni città. Da due telefoni vale la più avanti */
+    if (a.sk || b.sk) {
+      o.sk = { ...a.sk };
+      for (const q in b.sk) o.sk[q] = Math.max(+o.sk[q] || 0, +b.sk[q] || 0);
+    }
     return o;
   };
   const giMetti = o => {

@@ -4,8 +4,8 @@ const test = require("node:test"),
   R = require("../skategiro.js"),
   N = +process.env.GIRI || 120;
 /* gioca da solo: vede l'ostacolo, salta a "tempo" secondi da lui con un errore err, tiene il dito più o meno, e ogni tanto si distrae */
-const partita = (luogo, seme, err, dist, sordo, liv, chi) => {
-  const p = R.pista(luogo, seme, liv, chi),
+const partita = (luogo, seme, err, dist, sordo, liv, chi, carta) => {
+  const p = R.pista(luogo, seme, liv, chi, carta),
     s = R.nuovo(p),
     gauss = () => (Math.random() + Math.random() + Math.random() - 1.5) * 1.6,
     F = [
@@ -14,6 +14,8 @@ const partita = (luogo, seme, err, dist, sordo, liv, chi) => {
       ...p.buche.map(b => ({ buca: 1, x: b.x, w: b.w, tiene: b.tiene })),
       /* le pozzanghere */
       ...p.bagni.map(b => ({ x: b.x, w: b.w, tiene: b.tiene })),
+      /* la carta lungo la strada: un salto lungo */
+      ...(p.carta ? [{ x: p.carta.x, w: 0, tiene: R.TANTO }] : []),
       /* i cavi: un salto medio, se sono aperti */
       ...p.vie.filter(v => v.tipo === "cavo").map(v => ({ cavo: 1, x: v.x + 50, w: 0, tiene: R.MEDIO })),
       /* la birra per terra si salta come un ostacolo */
@@ -186,4 +188,34 @@ test("le skill: LAVA spacca con lo scatto, PUNK salta due volte", () => {
     return m;
   };
   ok.ok(alto("modena") > alto("napoli") + 40);
+});
+
+test("ogni città ha 7 prove: la prima è per tutti, l'ultima per pochi e mai impossibile", () => {
+  const vince = (l, liv, e, d) => {
+    let w = 0;
+    const n = Math.max(24, N >> 1);
+    for (let i = 0; i < n; i++) w += partita(l, i * 31 + 5, e, d, 0, liv, ["napoli", "modena", "roma"][i % 3]).fine === "vinta";
+    return w / n;
+  };
+  for (const l of Object.keys(R.LUOGHI)) {
+    const [a, b, c] = [1, 4, 7].map(n => vince(l, n, 0.045, 0.025));
+    ok.ok(a > 0.9 && b > 0.5 && c < 0.75 && c < a - 0.25, l + " " + [a, b, c]);
+    ok.ok(vince(l, 7, 0, 0) > 0.08, l + ": la settima si può vincere");
+  }
+});
+test("la carta lungo la strada: solo se chiesta, e si può prendere arrivando a casa", () => {
+  ok.equal(R.pista("roma", 5, 7, "roma").carta, null);
+  for (const l of Object.keys(R.LUOGHI))
+    for (const q of [5, 6, 7]) {
+      let presa = 0,
+        casa = 0;
+      for (let i = 1; i <= 24; i++) {
+        const s = partita(l, i * 97, 0, 0, 0, q, ["napoli", "modena", "roma"][i % 3], true);
+        ok.ok(s.p.carta, "c'è sempre");
+        presa += s.carta;
+        casa += s.carta && s.fine === "vinta";
+      }
+      console.log(`# carta ${l} ${q}: presa ${presa}/24, a casa ${casa}/24`);
+      ok.ok(casa > 0, l + " " + q);
+    }
 });
