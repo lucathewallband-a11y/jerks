@@ -125,11 +125,11 @@
       ANNA: { c: 2, e: [["wa", 1], ["va", 1], ["p", 2], ["d", T]] },
       Juli: { c: 3, e: [["Pp", 1], ["Ph", 1], ["s", T]], u: 1 }
     };
-  /* LE PLATINUM, LA CARTA DELL'ANNO (Luca, 1 gen 2027: "la Platinum mettila in testa... è la carta fondamentale anche per quanto riguarda il gioco"). Solo in stagione, una per mazzo, apre sempre la prima mano.
+  /* LE PLATINUM, LA CARTA DELL'ANNO (Luca, 1 gen 2027: "la Platinum mettila in testa... è la carta fondamentale anche per quanto riguarda il gioco"). Solo in stagione, una per mazzo, esce quando capita.
      Ognuna cambia la battaglia da quando la giochi: og = ogni carta fatta in un certo modo ne scatena un'altra. Il mazzo si costruisce attorno a lei.
      og = {q quali carte (k materiale · c almeno tanti battiti · o con quell'effetto · n ogni tante carte del turno), e cosa fa, d a parole, s il segno} */
   const PLATINO = {
-      Olly: { q: { k: "cur" }, e: [["da", 3]], n: "Ogni Base", d: "ogni Carta base che giochi fa anche 3 danni a tutti" },
+      Olly: { q: { k: "cur" }, e: [["da", 5]], n: "Ogni Base", d: "ogni Carta base che giochi fa anche 5 danni a tutti" },
       "22simba": { q: { k: "trap" }, e: [["d", 3]], n: "Ogni Trap", d: "ogni Trap che giochi fa anche 3 danni" },
       Macello: { q: { c: 2 }, e: [["d", 12]], n: "Da 2 battiti", d: "ogni carta da 2 battiti in su fa anche 12 danni" },
       "18K": { q: { k: "gold" }, e: [["s", 2]], n: "Ogni Gold", d: "ogni Gold che giochi ti dà anche Scudo 2" },
@@ -137,6 +137,28 @@
       ANNA: { q: { o: "k" }, e: [["ka", 1], ["s", 3]], n: "Ogni Colata", d: "ogni carta con la Colata ne mette 1 in più a tutti e ti dà Scudo 3" },
       Juli: { q: { n: 4 }, e: [["b", 1], ["p", 1]], n: "Ogni 4 carte", d: "ogni quattro carte giocate in un turno hai un battito e una carta in più" }
     };
+  /* LE CARTE DELLA STAGIONE (Luca, 1 gen 2027: "delle carte che posso prendere solo se vinco il mese di gioco"). Tre a mese, chi vince la decima data ne sceglie una e la tiene per sempre; si usano nel mazzo della stagione.
+     La loro mossa è di chi sale: cresce. Ogni volta che la giochi diventa più forte, fino alla fine della data. Sempre in quest'ordine: colpo, scudo, Colata */
+  const STAGIONI = {
+      "2027-01": ["Sfera Ebbasta", "Geolier", "Sayf"],
+      "2027-02": ["Shiva", "Tedua", "Angelina Mango"],
+      "2027-03": ["Marracash", "Luchè", "Madame"],
+      "2027-04": ["Guè", "Capo Plaza", "Arisa"],
+      "2027-05": ["Blanco", "Salmo", "Ditonellapiaga"],
+      "2027-06": ["Tananai", "Rkomi", "Federica Abbate"],
+      "2027-07": ["Lazza", "Irama", "Sarah Toscano"],
+      "2027-08": ["Tony Effe", "Samurai Jay", "Fabiana"],
+      "2027-09": ["Kid Yugi", "Artie 5ive", "Joan Thiele"],
+      "2027-10": ["Bresh", "Gazzelle", "Ariete"],
+      "2027-11": ["Nayt", "Coez", "Angelica Bove"],
+      "2027-12": ["Marco Mengoni", "Cesare Cremonini", "Naska"]
+    },
+    CRESCE = [
+      { c: 2, e: [["d", T]], cr: 15 },
+      { c: 2, e: [["s", T]], cr: 12 },
+      { c: 2, e: [["ka", T]], cr: 3 }
+    ],
+    meseDi = a => Object.keys(STAGIONI).find(m => STAGIONI[m].includes(a)) || "";
   /* chi ha una mossa tutta sua, fuori dalle sei del suo materiale. Glocky (Luca, 1 gen 2027: "fammi più giocabile Glocky"): freestyle, due barre veloci e già la prossima carta in mano */
   const SUE = { Glocky: { c: 1, e: [["d", T, 2], ["p", 1]] } },
     /* chi sale spesso con te fin dal primo piano, e chi invece si incontra solo salendo, la metà delle volte */
@@ -145,20 +167,21 @@
   const SIL = "sil|Silenzio";
   let GOCCE = () => 1; // quante gocce ha una carta: lo dice app.js
   const memo = new Map();
-  /* cosa fa una carta; su = potenziata: vale il 40% in più */
+  /* cosa fa una carta; su = potenziata: vale il 40% in più. Per quelle che crescono su porta anche quante volte: 1 potenziata, +2 a ogni volta giocata */
   const mossa = (id, su = 0) => {
     const ch = id + "/" + su;
     if (memo.has(ch)) return memo.get(ch);
     const [k, a] = id.split("|"),
-      n = k === "leg" || k === "pla" ? 8 : k === "sil" ? 0 : Math.max(1, Math.min(7, GOCCE(id) || 1)),
+      n = k === "leg" || k === "pla" || k === "sta" ? 8 : k === "sil" ? 0 : Math.max(1, Math.min(7, GOCCE(id) || 1)),
       h = impronta(id);
     let m;
     if (k === "sil") m = { c: -1, e: [] };
     else if (k === "pla") m = { ...(LEGGENDE[a] || LEGGENDE.Olly), og: PLATINO[a] || PLATINO.Olly };
     else if (k === "leg") m = LEGGENDE[a] || LEGGENDE.Olly;
+    else if (k === "sta") m = CRESCE[Math.max(0, (STAGIONI[meseDi(a)] || []).indexOf(a))];
     else if (SUE[a]) m = SUE[a];
     else m = n > 4 && h % 5 < 3 ? (GRANDI[k] || GRANDI.gold)[h % 3] : (MOSSE[k] || MOSSE.gold)[h % 6];
-    const tot = m.c < 0 ? 0 : BUDGET[m.c] * (1 + CRESCITA * (n - 1)) * (k === "leg" || k === "pla" ? 1.1 : 1) * (su ? 1.4 : 1),
+    const tot = m.c < 0 ? 0 : BUDGET[m.c] * (1 + CRESCITA * (n - 1)) * (k === "leg" || k === "pla" || k === "sta" ? 1.1 : 1) * (su & 1 ? 1.4 : 1),
       fissi = m.e.filter(x => x[1] !== T),
       liberi = m.e.length - fissi.length,
       parte = (tot - fissi.reduce((t, x) => t + valore(x), 0)) / (liberi || 1);
@@ -180,7 +203,8 @@
       const s = e.find(x => x[0] === "s");
       s ? (s[1] += Math.round(resto)) : e.push(["s", Math.round(resto)]);
     }
-    const r = { id, k, n, c: m.c, e, u: m.u || 0, og: m.og, su, mira: e.some(x => ["d", "k", "w", "v"].includes(x[0])), att: e.some(x => x[0][0] === "d") };
+    if (m.cr) e[0][1] += m.cr * (su >> 1);
+    const r = { id, k, cr: m.cr || 0, n: k === "sta" ? Math.max(1, Math.min(7, GOCCE(id) || 1)) : n, c: m.c, e, u: m.u || 0, og: m.og, su, mira: e.some(x => ["d", "k", "w", "v"].includes(x[0])), att: e.some(x => x[0][0] === "d") };
     memo.set(ch, r);
     return r;
   };
@@ -206,7 +230,7 @@
     Pp: () => "Peschi una carta in più a ogni turno",
     Pb: () => "Hai un battito in più a ogni turno"
   };
-  const testo = m => (m.k === "sil" ? "Non si gioca. Occupa la mano e basta." : m.e.map(([o, n, t]) => TESTO[o](n, t)).join(". ") + "." + (m.og ? " Da lì a fine battaglia, " + m.og.d + "." : "") + (!m.og && m.e.some(x => x[0][0] === "P") ? " Dura tutta la battaglia." : m.u ? " Una volta a battaglia." : ""));
+  const testo = m => (m.k === "sil" ? "Non si gioca. Occupa la mano e basta." : m.e.map(([o, n, t]) => TESTO[o](n, t)).join(". ") + "." + (m.cr ? ` Ogni volta che la giochi ne fa ${m.cr} in più, fino a fine data.` : "") + (m.og ? " Da lì a fine battaglia, " + m.og.d + "." : "") + (!m.og && m.e.some(x => x[0][0] === "P") ? " Dura tutta la battaglia." : m.u ? " Una volta a battaglia." : ""));
   /* le parole nostre: [nome, cosa vuol dire] */
   const PAROLE = {
     d: ["Colpo", "Toglie vita al nemico. ×2 vuol dire due volte."],
@@ -454,9 +478,9 @@
       if (P.chi === "skizzo") (n.w = 1), (n.k += 2);
       if (G.has("sporta")) n.k += 3;
     });
-    /* STAGIONE: la Platinum apre sempre, poi vengono le potenziate. Con 50 carte è quello che fa contare le scelte fatte salendo */
+    /* STAGIONE: escono prima le potenziate. Con 50 carte è quello che fa contare le scelte fatte salendo. La Platinum no: "può succedere ma deve essere randomico" (Luca, 1 gen 2027) */
     if (P.st) {
-      const sale = c => (c.id.startsWith("pla|") ? 2 : c.su ? 1 : 0);
+      const sale = c => (c.su & 1 && !ePla(c.id) ? 1 : 0);
       B.mazzo.sort((a, b) => sale(a) - sale(b));
     }
     const L = inizio(B, []);
@@ -615,6 +639,7 @@
       if (n) L.push({ t: "onore" }), fai(B.og.e);
     }
     if (m.og) (B.og = m.og), (B.ogId = c.id), L.push({ t: "onore", su: 1 });
+    if (m.cr) (c.su += 2), ((B.cr ||= {})[c.id] = (B.cr[c.id] || 0) + 1), L.push({ t: "cresce", a: -1, n: m.cr, id: c.id });
     (m.u ? B.via : B.scarti).push(c);
     finita(B, L);
     return L;
@@ -708,6 +733,7 @@
   const vinta = (P, B, tipo, tutte) => {
     P.vita = Math.min(P.max, B.io.vita + (P.gad.includes("peluche") ? 5 : 0));
     P.ko++;
+    if (B.cr) P.mazzo.forEach(c => (c[1] += 2 * (B.cr[c[0]] || 0))); // quello che è cresciuto resta cresciuto per tutta la data
     if (P.st) return { carte: [], su: salgono(P), ...(tipo === "e" ? { gad: gadget(P) } : {}) };
     const O = { carte: offri(P, P, tutte, P.gad.includes("borsa") ? 4 : 3, tipo === "e") };
     if (tipo === "e") O.gad = gadget(P);
@@ -756,7 +782,7 @@
         og = testa && mossa(testa, 1).og, // il mazzo si chiude attorno alla Platinum
         voto = id => {
           const m = mestiere(id);
-          return (conta[m] < MISURA[m] ? 20 * (1 - conta[m] / MISURA[m]) : -20) + peso(id) * 3 + (K.includes(id.split("|")[0]) ? 1 : 0) + (ePla(id) ? 99 : 0) + (og && fa(og.q, mossa(id)) ? 9 : 0);
+          return (conta[m] < MISURA[m] ? 20 * (1 - conta[m] / MISURA[m]) : -20) + peso(id) * 3 + (K.includes(id.split("|")[0]) ? 1 : 0) + (ePla(id) ? 99 : id.startsWith("sta|") ? 60 : 0) + (og && fa(og.q, mossa(id)) ? 9 : 0);
         },
         va = liberi.filter(id => t + peso(id) + minimo <= STAG.gocce).sort((a, b) => voto(b) - voto(a) || (a < b ? -1 : 1))[0];
       if (!va) break;
@@ -775,7 +801,7 @@
   };
   /* dopo una vittoria: tre delle tue carte, una sale */
   const salgono = P =>
-    mesci(P, P.mazzo.map((c, i) => [c, i]).filter(([c]) => !c[1] && c[0] !== SIL).map(x => x[1])).slice(0, 3);
+    mesci(P, P.mazzo.map((c, i) => [c, i]).filter(([c]) => !(c[1] & 1) && c[0] !== SIL).map(x => x[1])).slice(0, 3);
   const gadget = P => {
     const L = Object.keys(GADGET).filter(g => !P.gad.includes(g));
     return L.length ? uno(P, L) : null;
@@ -786,7 +812,7 @@
     if (g === "felpa") (P.max += 10), (P.vita += 10);
   };
   window.DRPGR = {
-    MOSSE, CHI, GADGET, NEMICI, PIANI, SIL, caso, tra, uno, mesci, mossa, valore, testo, PAROLE, termini, nuova, cambia, aperti, chiC, lotta, gioca, passa, piano, faseDi, sente, colpo, costo, vivi, vinta, offri, STAG, ePla, fa, mestiere, prestito, completa, peso, pesa, regolare, stagione, salgono, durezza, artista, gadget, metti, fascia,
+    MOSSE, CHI, GADGET, NEMICI, PIANI, SIL, caso, tra, uno, mesci, mossa, valore, testo, PAROLE, termini, nuova, cambia, aperti, chiC, lotta, gioca, passa, piano, faseDi, sente, colpo, costo, vivi, vinta, offri, STAG, STAGIONI, meseDi, ePla, fa, mestiere, prestito, completa, peso, pesa, regolare, stagione, salgono, durezza, artista, gadget, metti, fascia,
     gocce: f => {
       GOCCE = f;
       memo.clear();

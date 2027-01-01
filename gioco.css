@@ -191,6 +191,7 @@ body.giocando {
   --t: #f5b23a;
 }
 .c-trap { --t: #d5dde6; }
+.c-sta { --t: #a77bff; --or: url(gioco/lava/orlo-sta.webp?v=1); --co: url(gioco/lava/cola-sta.webp?v=1); }
 .c-punk { --t: #ff4fa5; }
 .c-lava { --t: #42bdff; }
 .c-cur { --t: #21e27c; }
@@ -1526,3 +1527,13 @@ body.gio-on > :not(#gio, .gx-rip2, script, style, link) { display: none !importa
 .st-se h3 { display: flex; align-items: baseline; gap: 10px; margin: 8px 0 14px; padding-top: 12px; border-top: 3px solid var(--t); font-size: 27px; font-weight: 900; letter-spacing: -0.03em; line-height: 1; }
 .st-se h3 small { font-size: 15px; font-weight: 700; letter-spacing: 0; color: #c9ced6; }
 .st-c:has(.c-pla) small { display: none; }
+/* le carte della stagione */
+.gx-fa .k-sta { --ld: #4a2a8c; }
+.gx-ef .e-cr { background: linear-gradient(100deg, #ffc860, #ff8cc4 34%, #b79bff 62%, #7fd0ff); }
+.gx-c .sta7 { position: absolute; z-index: 5; left: 0; right: 0; bottom: 5cqw; font-size: 6.6cqw; font-weight: 800; text-align: center; text-transform: uppercase; color: #e9dcff; }
+.st-bd { display: grid; gap: 8px; justify-items: center; width: min(100%, 420px); padding: 4px 14px; border: 0; background: none; color: #fff; font: inherit; font-size: 16px; }
+.st-bd > span { display: grid; grid-auto-flow: column; grid-auto-columns: 84px; gap: 14px; pointer-events: none; }
+.st-bd .gx-lv::before { display: none; }
+.st-bd > b { margin-top: 10px; font-weight: 800; }
+.st-vi .gx-tre { align-items: start; }
+.st-vi [data-tieni]:disabled { opacity: 0.35; }

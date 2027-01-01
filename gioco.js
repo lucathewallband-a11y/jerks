@@ -57,7 +57,7 @@
     segno = (n, c = "") => `<svg class="${c}" viewBox="0 0 24 24" aria-hidden="true" style="background:url(gioco/segni/${n}.webp?v=1) 50%/contain no-repeat"></svg>`;
   const ico = (k, c = "") => segno(SEGNO[k] || k, `i-${k} ${c}`),
     GOC = "M12 1.500c3.900 4.900 7.700 9 7.700 13.500a7.700 7.700 0 0 1-15.400 0C4.300 10.500 8.100 6.400 12 1.500z";
-  const TINTA = { gold: "#f5b23a", trap: "#d5dde6", punk: "#ff3f9d", lava: "#38b8ff", cur: "#21e27c", fus: "#ffffff", leg: "#ffe9b0", pla: "#bfe9ff", sil: "#050607" };
+  const TINTA = { gold: "#f5b23a", trap: "#d5dde6", punk: "#ff3f9d", lava: "#38b8ff", cur: "#21e27c", fus: "#ffffff", leg: "#ffe9b0", pla: "#bfe9ff", sta: "#a77bff", sil: "#050607" };
   const OCCHI = "M-23-11Q-16-14-4-14L15-15Q25-15 24-6Q22 6 14 11Q-2 18-15 12Q-25 5-23-11z",
     OCCHIA = "M-24-1C-21-13-9-19 4-18C16-17 24-12 33-9C28-4 26 0 24 4C19 13 10 17 0 17C-14 17-24 10-24-1z";
   const figura = c =>
@@ -72,7 +72,7 @@
     const v = vera(m),
       /* la Platinum scrive anche cosa aggiunge a ogni altra carta: "Ogni Trap, 4 danni" */
       og = m.og && vera({ e: m.og.e });
-    return m.k === "sil" ? "<i>Non si gioca</i>" : righe(v.e, m.e) + (og ? `<span class="e-og"><em>${m.og.n}</em>${og.e.map(([o, n]) => `<b>${ico(o[0])}${"bp".includes(o[0]) ? "+" : ""}${n}</b>`).join("")}</span>` : "");
+    return m.k === "sil" ? "<i>Non si gioca</i>" : righe(v.e, m.e) + (og ? `<span class="e-og"><em>${m.og.n}</em>${og.e.map(([o, n]) => `<b>${ico(o[0])}${"bp".includes(o[0]) ? "+" : ""}${n}</b>`).join("")}</span>` : "") + (m.cr ? `<span class="e-og e-cr"><em>Ogni volta</em><b>${ico(m.e[0][0][0])}+${m.cr}</b></span>` : "");
   };
   const righe = (E, E0) =>
         E
@@ -89,7 +89,7 @@
   const cartaH = (id, su = 0, x = {}) => {
     const m = G.mossa(id, su),
       c = x.c ?? m.c;
-    return `<${x.tag || "button type=button"} class="gx-c c-${m.k}${su ? " pot" : ""}${x.cl ? " " + x.cl : ""}" ${x.at || ""} aria-label="${esc(D.nome(id))}, costa ${Math.max(0, c)}. ${esc(G.testo(vera(m)))}"><span class="gx-fa">${m.k === "sil" ? '<span class="gx-sil"><img src="gioco/silenzio.webp?v=2" alt=""><b>SILENZIO</b></span>' : D.faccia(id)}</span><span class="gx-ef">${effetti(m)}</span><i class="gx-lv" aria-hidden="true"></i>${m.c >= 0 ? `<span class="gx-co${c < m.c ? " meno" : c > m.c ? " piu" : ""}">${segno("batt")}<b>${c}</b></span>` : ""}${su ? '<span class="gx-pi" aria-hidden="true">+</span>' : ""}</${(x.tag || "button").split(" ")[0]}>`;
+    return `<${x.tag || "button type=button"} class="gx-c c-${m.k}${su & 1 ? " pot" : ""}${x.cl ? " " + x.cl : ""}" ${x.at || ""} aria-label="${esc(D.nome(id))}, costa ${Math.max(0, c)}. ${esc(G.testo(vera(m)))}"><span class="gx-fa">${m.k === "sil" ? '<span class="gx-sil"><img src="gioco/silenzio.webp?v=2" alt=""><b>SILENZIO</b></span>' : D.faccia(id)}</span><span class="gx-ef">${effetti(m)}</span><i class="gx-lv" aria-hidden="true"></i>${m.c >= 0 ? `<span class="gx-co${c < m.c ? " meno" : c > m.c ? " piu" : ""}">${segno("batt")}<b>${c}</b></span>` : ""}${su & 1 ? '<span class="gx-pi" aria-hidden="true">+</span>' : ""}</${(x.tag || "button").split(" ")[0]}>`;
   };
 
   /* sotto alla carta, cosa fa, a parole e subito */
@@ -611,11 +611,12 @@
     if (tipo !== "b") insegna(G.NEMICI[B.ne[0].t].n, boss);
     setTimeout(() => b === B && aperto && ingresso(), tipo === "b" ? 750 : boss ? 2000 : 1350);
   };
-  /* LA CARTA DELL'ANNO (Luca, 1 gen 2027: "la Platinum, mettila in testa... la carta fondamentale"): a ogni battaglia si presenta al centro del palco, poi va in mano. Non ferma niente: si può già giocare */
+  /* LA CARTA DELL'ANNO (Luca, 1 gen 2027: "la Platinum, mettila in testa... la carta fondamentale"): la prima volta che la peschi si presenta al centro del palco, poi va in mano. Non ferma niente: si può già giocare */
   const ingresso = () => {
     const c = B.mano.find(c => G.ePla(c.id)),
       m = c && q(`.gx-mn [data-u="${c.u}"]`);
-    if (!m || sel || B.suonate) return;
+    if (!m || sel || B.visto) return;
+    B.visto = 1;
     const e = document.createElement("div"),
       r = q(".gx-ar").getBoundingClientRect(),
       w = Math.min(230, r.height * 0.52, innerWidth * 0.46),
@@ -696,7 +697,7 @@
   /* si riscrive solo se cambia: Safari ricarica le immagini a ogni riscrittura e i segni sfarfallano */
   const scrivi = (e, h) => e._h !== h && ((e._h = h), (e.innerHTML = h));
   /* le tre fasi del Silenzio: il voto è quella che hai battuto (Luca, 1 gen 2027: "voto 6, voto 8 e voto 10 a livello di gameplay") */
-  const GENERE = { gold: "Gold", trap: "Trap", punk: "Punk", lava: "Lava", cur: "Base", leg: "Leggendarie", fus: "Fusioni" },
+  const GENERE = { gold: "Gold", trap: "Trap", punk: "Punk", lava: "Lava", cur: "Base", leg: "Leggendarie", fus: "Fusioni", sta: "Stagione" },
     VOTO = { 6: "#21e27c", 8: "#ffd023", 10: "#ff3f9d" },
     REGOLA = {
       6: "Quando carica, dopo arriva il colpo grosso. Tieni lo scudo per quello.",
@@ -833,6 +834,7 @@
     });
     M.classList.toggle("scelta", !!sel);
     bat();
+    if (B.turno > 1 && !B.visto && B.mano.some(c => G.ePla(c.id))) setTimeout(() => B && aperto && ingresso(), 480);
   };
   /* la prima battaglia si spiega da sola: un passo alla volta, e solo quando serve */
   const guida = () => {
@@ -1036,6 +1038,11 @@
         muovi(c, x.a < 0 && "wvqzbm".includes(x.k) ? [{ transform: "none" }, { transform: "rotate(-4deg)" }, { transform: "rotate(3deg)" }, { transform: "none" }] : [{ transform: "none" }, { transform: "translateY(-9px) scale(1.04)" }, { transform: "none" }], { duration: 280 });
         stati(x.a);
         await dormi(75);
+      } else if (x.t === "cresce") {
+        const f = corpo(-1);
+        numero(f, "+" + x.n + " la prossima", "st s-h");
+        onda(centro(f, 0.5), TINTA.sta, 110, 8);
+        await dormi(120);
       } else if (x.t === "onore") {
         /* entra la Platinum, e da lì ogni carta sua ne fa partire un pezzo: il colpo parte dal suo nome */
         col = TINTA.pla;
@@ -1264,7 +1271,7 @@
       if (i < 0) return null;
       L.push(p.mazzo[i]);
     }
-    L.forEach(c => (c[1] = 1));
+    L.forEach(c => (c[1] |= 1));
     return L;
   };
   /* una carta esce solo se ne entra una tra tre, da 3 gocce in su. Si può ancora dire di no: il mazzo cambia quando si prende quella nuova */
@@ -1343,7 +1350,7 @@
     cavo: [
       ["b", "Attacca il cavo", "Tre tue carte a caso diventano più forti. In cambio entra un Silenzio, che occupa la mano e non si gioca", async p => {
         const L = G.salgono(p).map(i => p.mazzo[i]);
-        L.forEach(c => (c[1] = 1));
+        L.forEach(c => (c[1] |= 1));
         p.mazzo.push([G.SIL, 0]);
         if (L.length) await salite(L);
       }],
@@ -1563,7 +1570,7 @@
     const boss = '<img class="gx-ub" src="gioco/silenzio.webp?v=2" alt="">';
     scena(
       "fine",
-      `<div class="gx-pr ${p.ok ? "gx-vin" : "gx-per"}"><div class="gx-ult ch-${p.chi}${p.chi === "skizzo" ? " tre" : ""}" aria-hidden="true"><i></i>${boss}${figura(p.chi)}${AM.fine(p)}</div>${p.st ? `<b class="gx-fin st-fi">Data ${p.st.g} di ${G.STAG.date}</b>` : ""}<h1>${(p.ok ? ["Di nuovo", "insieme"] : ["Cuore", "spezzato"]).map(t => `<span>${t}</span>`).join(" ")}</h1>${p.voto ? `<div class="gx-vt" style="--t:${VOTO[p.voto]}" aria-label="Voto ${p.voto}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${GOC}"/></svg><b>${p.voto}</b></div>` : ""}${p.ok || p.voto ? "" : `<b class="gx-fin">${p.boss ? "Finale" : "Piano " + p.f + " di " + G.PIANI}</b>`}${top.length ? `<h2>I tuoi più suonati</h2><div class="gx-tre q${top.length}">${top.map(id => `<div>${cartaH(id, 0, { tag: "div" })}<button type="button" class="btn k" data-ascolta="${esc(id)}">Ascolta</button></div>`).join("")}</div>` : ""}<div class="gx-bt">${pr ? '<button type="button" class="btn" data-scegli>Apri la tua Gold</button>' : ""}<button type="button" class="btn${pr ? " k" : ""}" data-ancora>${p.ok ? (p.st ? "Avanti" : "Rigioca") : "Riprova"}</button></div></div>`
+      `<div class="gx-pr ${p.ok ? "gx-vin" : "gx-per"}"><div class="gx-ult ch-${p.chi}${p.chi === "skizzo" ? " tre" : ""}" aria-hidden="true"><i></i>${boss}${figura(p.chi)}${AM.fine(p)}</div>${p.st ? `<b class="gx-fin st-fi">Data ${p.st.g} di ${G.STAG.date}</b>` : ""}<h1>${(p.ok ? ["Di nuovo", "insieme"] : ["Cuore", "spezzato"]).map(t => `<span>${t}</span>`).join(" ")}</h1>${p.voto ? `<div class="gx-vt" style="--t:${VOTO[p.voto]}" aria-label="Voto ${p.voto}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${GOC}"/></svg><b>${p.voto}</b></div>` : ""}${p.ok || p.voto ? "" : `<b class="gx-fin">${p.boss ? "Finale" : "Piano " + p.f + " di " + G.PIANI}</b>`}${top.length ? `<h2>I tuoi più suonati</h2><div class="gx-tre q${top.length}">${top.map(id => `<div>${cartaH(id, 0, { tag: "div" })}<button type="button" class="btn k" data-ascolta="${esc(id)}">Ascolta</button></div>`).join("")}</div>` : ""}<div class="gx-bt">${pr ? '<button type="button" class="btn" data-scegli>Apri la tua Gold</button>' : ""}<button type="button" class="btn${pr ? " k" : ""}" data-ancora>${p.ok ? (p.st ? ST.attesa() ? "Scegli la tua carta" : "Avanti" : "Rigioca") : "Riprova"}</button></div></div>`
     );
     pieno();
     SU.fai(p.ok ? "vinta" : "persa");
@@ -1694,6 +1701,7 @@
       return titolo();
     }
     if ("ancora" in d) {
+      if (p && p.st && p.ok && ST.attesa()) return (S.p = null), salva(), ST.scegli();
       S.p = null;
       salva();
       return titolo();
@@ -1710,7 +1718,7 @@
     rec("p" + x.dataset.pr);
     if (p.pr.su && p.pr.su.length) {
       const c = p.mazzo[p.pr.su[+x.dataset.pr]];
-      c[1] = 1;
+      c[1] |= 1;
       p.fase = "mappa";
       schizza(centro(x), TINTA[c[0].split("|")[0]], 30, 1.2);
       return void salite([c]).then(mappa);

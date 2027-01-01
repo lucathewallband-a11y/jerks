@@ -197,9 +197,10 @@ test("stagione: il mazzo è di 50 carte diverse, entro le gocce, mai Platinum e 
     const g = G.mossa("leg" + id.slice(3), 1);
     A.ok(m.og && !/undefined|NaN/.test(G.testo(m)), id);
     A.deepEqual([m.c, m.e, m.u], [g.c, g.e, g.u], id);
-    /* apre sempre la prima mano, e da quando la giochi le sue carte ne scatenano un'altra */
-    const M = G.completa([id], [...pla, ...tutte], "droppino"), [B] = G.lotta(G.stagione("droppino", M, 11, 1), ["pausa"]), p = B.mano.find(c => c.id === id);
-    A.ok(G.regolare(M) && p, id + " non apre");
+    /* da quando la giochi le sue carte ne scatenano un'altra */
+    const M = G.completa([id], [...pla, ...tutte], "droppino"), [B] = G.lotta(G.stagione("droppino", M, 11, 1), ["pausa"]), p = { u: B.u(), id, su: 1 };
+    A.ok(G.regolare(M), id);
+    B.mano.push(p);
     A.ok(m.og.q.n || M.filter(x => x !== id && G.fa(m.og.q, G.mossa(x))).length > 5, id + ": mazzo senza carte per lei");
     B.ne[0].vita = B.ne[0].max = 900;
     G.gioca(B, p.u, 0);
@@ -237,4 +238,34 @@ test("ogni carta del gioco ha il suo voto in giocoforza.json", () => {
   const senza = tutte.filter(id => { const m = G.mossa(id); return !F.v[m.k + m.c + JSON.stringify(m.e) + (m.u || 0)]; });
   if (senza.length) console.log("Senza voto, rifare la misura: " + senza.join(", "));
   A.ok(senza.length < 20, senza.length + " carte senza voto: rifare giocoforza.json");
+});
+
+test("stagione: la Platinum esce a caso, non sempre nella prima mano", () => {
+  const M = G.completa(["pla|Olly"], tutte, "droppino");
+  let n = 0;
+  for (let i = 0; i < 400; i++) n += G.lotta(G.stagione("droppino", M, i * 31 + 1, 1), ["pausa"])[0].mano.some(c => G.ePla(c.id));
+  A.ok(n > 15 && n < 80, n + " volte su 400");
+});
+test("carte della stagione: tre a mese, tutte diverse, e crescono solo giocandole", () => {
+  const L = Object.values(G.STAGIONI).flat(), nomi = new Set(tutte.filter(x => !x.startsWith("leg|")).map(G.artista));
+  A.equal(L.length, 36);
+  A.equal(new Set(L).size, 36);
+  for (const a of L) {
+    A.ok(nomi.has(a), a + " non è nel gioco");
+    A.ok(!/undefined|NaN/.test(G.testo(G.mossa("sta|" + a, 1))), a);
+    A.equal(G.peso("sta|" + a), gocce[a] || 1);
+  }
+  const id = "sta|" + L[0], M = G.completa([id], tutte, "droppino"), P = G.stagione("droppino", M, 11, 1), [B] = G.lotta(P, ["pausa"]), c = { u: B.u(), id, su: 0 };
+  A.ok(G.regolare(M));
+  const prima = G.mossa(id, 0).e[0][1];
+  B.ne[0].vita = B.ne[0].max = 900;
+  for (let i = 1; i < 4; i++) {
+    B.mano.push(c);
+    B.batt = 3;
+    G.gioca(B, c.u, 0);
+    A.equal(G.mossa(id, c.su).e[0][1], prima + i * G.mossa(id).cr);
+  }
+  G.vinta(P, B, "b", tutte);
+  A.equal(P.mazzo.find(x => x[0] === id)[1], 6, "resta cresciuta nella battaglia dopo");
+  A.equal(G.stagione("droppino", M, 12, 2).mazzo.find(x => x[0] === id)[1], 0, "alla data dopo riparte");
 });

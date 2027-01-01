@@ -11167,3 +11167,14 @@ html.lgsu body {
     animation: none;
   }
 }
+/* carta della stagione: il metallo delle quattro famiglie fuso insieme */
+.k-sta {
+  --tx: #fff;
+  --mu: #b9a6e6;
+  --et: #d9c8ff;
+  --lu: 167, 123, 255;
+  --n1: #ffffff;
+  --n2: #c3a8ff;
+  --gi: url(oro/d/gocce-sta.webp?1);
+  --gn: url(oro/d/num-sta.webp?1);
+}

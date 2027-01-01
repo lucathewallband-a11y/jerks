@@ -22,9 +22,26 @@ window.DRPST = X => {
   let mie = new Set(),
     pool = [],
     filtro = "";
+  /* LE CARTE DELLA STAGIONE: S.vs = {mese: artista}, 0 = vinto e ancora da scegliere */
+  const vinte = () => Object.values(X.S().vs || {}).filter(Boolean).map(a => "sta|" + a),
+    attesa = () => Object.keys(X.S().vs || {}).find(m => !X.S().vs[m] && G.STAGIONI[m]) || "",
+    premio = m => (G.STAGIONI[m] || []).map(a => "sta|" + a);
+  let presa = "";
+  const scegli = () => {
+    const m = attesa();
+    if (!m) return X.titolo();
+    presa = "";
+    X.scena("premio", `<div class="gx-pr st-vi"><h2>Hai vinto ${nome(m)}. Scegli la tua carta</h2><div class="gx-tre q3">${premio(m).map(id => X.conTesto(id, 0, `data-stella="${esc(id)}"`)).join("")}</div><button type="button" class="btn" data-tieni disabled>Prendi</button></div>`);
+    X.SU.fai("vinta");
+  };
+  const bando = m => {
+    const L = premio(m),
+      a = (X.S().vs || {})[m];
+    return L.length ? `<button type="button" class="st-bd${a ? " mia" : ""}" data-bando="${m}"><span>${(a ? ["sta|" + a] : L).map(id => X.cartaH(id, 0, { tag: "span" })).join("")}</span><b>${a ? "La tua carta di " + nome(m) : `Vinci la data ${T.date} e ne prendi una`}</b></button>` : "";
+  };
   /* quello che puoi mettere: prima le tue, poi le prestate; dalle più forti */
   const prepara = () => {
-    mie = new Set(D.mieS());
+    mie = new Set([...vinte(), ...D.mieS()]);
     const ho = new Set([...mie].map(G.artista)),
       P = G.prestito(X.tutte(), se().m).filter(id => !ho.has(G.artista(id))),
       forti = L => L.sort((a, b) => G.peso(b) - G.peso(a) || (G.artista(a) < G.artista(b) ? -1 : 1));
@@ -45,18 +62,18 @@ window.DRPST = X => {
       L = M(),
       ok = G.regolare(L),
       r = restano(),
-      forti = [...L].sort((a, b) => G.peso(b) - G.peso(a)),
+      forti = [...L].sort((a, b) => b.startsWith("sta|") - a.startsWith("sta|") || G.peso(b) - G.peso(a)),
       /* la Platinum in mezzo e davanti a tutte: è la carta dell'anno */
       anno = L.find(G.ePla),
       altre = forti.filter(id => id !== anno).slice(0, anno ? 4 : 5),
       belle = anno ? [...altre.slice(0, 2), anno, ...altre.slice(2)] : altre;
-    return `<div class="gx-ti st-ca"><h1 class="st-h"><span>Stagione di</span> ${nome(s.m)}</h1>${scelta(1)}<ol class="st-da" aria-label="Data ${g} di ${T.date}">${Array.from({ length: T.date }, (_, i) => `<li class="${i + 1 < s.g ? "fa" : i + 1 === s.g ? "ora" : ""}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${GOC}"/></svg><b>${i + 1}</b></li>`).join("")}</ol><p class="st-fr">${s.g > T.date ? "Tutte e dieci fatte" : r === 1 ? "Ultimo giorno" : `Ancora ${r} giorni`}</p>${
+    return `<div class="gx-ti st-ca"><h1 class="st-h"><span>Stagione di</span> ${nome(s.m)}</h1>${scelta(1)}<ol class="st-da" aria-label="Data ${g} di ${T.date}">${Array.from({ length: T.date }, (_, i) => `<li class="${i + 1 < s.g ? "fa" : i + 1 === s.g ? "ora" : ""}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${GOC}"/></svg><b>${i + 1}</b></li>`).join("")}</ol><p class="st-fr">${s.g > T.date ? "Tutte e dieci fatte" : r === 1 ? "Ultimo giorno" : `Ancora ${r} giorni`}</p>${attesa() ? `<button type="button" class="btn" data-scelgo>Scegli la tua carta di ${nome(attesa())}</button>` : ""}${
       p
         ? `<div class="gx-rip">${X.figura(p.chi)}<button type="button" class="btn" data-riprendi>Riprendi la data ${p.st.g}</button><button type="button" class="btn k" data-abbandona>Ricomincia la data</button></div>`
         : `<button type="button" class="st-mz" data-costruisci aria-label="Cambia il tuo mazzo"><span class="st-ve${anno ? " st-re" : ""}">${belle.map(id => X.cartaH(id, id === anno ? 1 : 0, { tag: "span", cl: id === anno ? "st-re1" : "" })).join("")}</span><span class="st-no"><b>Il tuo mazzo</b>${ok ? goccia(G.pesa(L)) : `<em>${stato(L)}</em>`}</span></button><div class="gx-chi">${Object.entries(G.CHI)
             .map(([k, c]) => `<button type="button" data-chi="${k}" class="ch-${k}" aria-pressed="${k === X.chi()}">${X.figura(k)}<b>${c.n}</b><i>${ico("r")}${c.vita}</i></button>`)
             .join("")}</div><p class="gx-de">${G.CHI[X.chi()].d}</p><button type="button" class="btn gx-via" data-comincia${ok ? "" : " disabled"}>Sali alla data ${g}</button>`
-    }</div>`;
+    }</div>`.replace('<div class="gx-chi">', bando(s.m) + '<div class="gx-chi">');
   };
   /* cosa manca perché il mazzo valga */
   const stato = L => {
@@ -66,7 +83,7 @@ window.DRPST = X => {
   };
   /* ---------- il mazzo ---------- */
   /* IN ORDINE DI RARITÀ (Luca, 1 gen 2027: "il modo di scegliere le carte è confuso... mettimelo anche in ordine di rarità"): una sezione a testa, la stessa scala dell'album (kRaro in app.js); dentro, da chi ha più gocce. Sopra, due righe: la rarità porta alla sezione, cosa fanno le filtra */
-  const RARE = [["pla", "Platinum"], ["leg", "Leggendarie"], ["lava", "Lava"], ["punk", "Punk"], ["trap", "Trap"], ["gold", "Gold"], ["cur", "Base"]],
+  const RARE = [["pla", "Platinum"], ["sta", "Stagione"], ["leg", "Leggendarie"], ["lava", "Lava"], ["punk", "Punk"], ["trap", "Trap"], ["gold", "Gold"], ["cur", "Base"]],
     materia = id => id.split("|")[0];
   const FIL = [["", "Tutte"], ["si", "Nel mazzo"], ["mie", "Le mie"], ["d", "Colpi"], ["k", "Colata"], ["s", "Scudi"], ["h", "Altre"]],
     barra = () => {
@@ -126,7 +143,7 @@ window.DRPST = X => {
   const anno = () => {
     const id = M().find(G.ePla),
       e = q(".st-di", SC);
-    if (e) e.textContent = id ? G.testo(G.mossa(id, 1)) : "Una per mazzo. Esce sempre nella prima mano.";
+    if (e) e.textContent = id ? G.testo(G.mossa(id, 1)) : "Una per mazzo.";
   };
   const segna = () => {
     const si = new Set(M());
@@ -163,10 +180,15 @@ window.DRPST = X => {
   return {
     scelta,
     casa,
+    attesa,
+    scegli,
     /* data fatta: si passa alla prossima. Solo nella stagione in cui è cominciata */
     fatta: p => {
       const s = se();
       if (p.ok && p.st.m === s.m && p.st.g === s.g) s.g++;
+      /* vinta la decima: il mese è tuo. Vale anche se il mese è finito mentre giocavi */
+      const S = X.S();
+      if (p.ok && p.st.g >= T.date && G.STAGIONI[p.st.m] && !(p.st.m in (S.vs ||= {}))) S.vs[p.st.m] = 0;
     },
     parti: chi => {
       const S = X.S();
@@ -185,6 +207,27 @@ window.DRPST = X => {
           X.salva();
         }
         X.titolo();
+      } else if ("scelgo" in d) scegli();
+      else if (d.bando) X.foglio(`<h2>Carte di ${nome(d.bando)}</h2><div class="gx-tre q3">${premio(d.bando).map(id => X.conTesto(id, 0)).join("")}</div><div class="gx-bt"><button type="button" class="btn" data-via>Ok</button></div>`);
+      else if (d.stella) {
+        presa = d.stella;
+        SC.querySelectorAll(".gx-c[data-stella]").forEach(e => e.classList.toggle("sel", e.dataset.stella === presa));
+        q("[data-tieni]", SC).disabled = false;
+        X.SU.fai("presa", 2);
+      } else if ("tieni" in d) {
+        const m = attesa(),
+          e = presa && q(".gx-c.sel", SC);
+        if (!m || !e) return true;
+        S.vs[m] = G.artista(presa);
+        X.salva();
+        b.disabled = true;
+        const r = e.getBoundingClientRect(),
+          p = [r.left + r.width / 2, r.top + r.height * 0.4];
+        ["#f5b23a", "#ff3f9d", "#38b8ff", "#21e27c"].forEach((c, i) => setTimeout(() => X.schizza(p, c, 26, 1.7), i * 110));
+        X.SU.fai("su");
+        SC.querySelectorAll(".gx-ca2").forEach(x => x.contains(e) || X.muovi(x, [{ opacity: 1 }, { opacity: 0 }], { duration: 300, fill: "forwards" }));
+        X.muovi(e, [{ transform: "none" }, { transform: "scale(1.16) rotate(-3deg)" }, { transform: "scale(1.06)" }], { duration: 700, fill: "forwards" });
+        setTimeout(() => X.titolo(), 1300);
       } else if ("costruisci" in d) costruisci();
       else if (d.metti) metti(d.metti, b);
       else if ("fil" in d) {
