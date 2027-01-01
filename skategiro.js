@@ -64,10 +64,12 @@
   const LUOGHI = {
     napoli: { no: ["scooter", "coni", "onda"], onda: 1, duro: 0, vale: 1, passo: 1, gap: ["Gap dei Vicoli", "Gap della Scalinata", "Gap del Molo", "Gap della Funicolare"] },
     roma: { no: ["rocchio", "scooter", "onda"], onda: 0.9, duro: 0, vale: 1, passo: 1, gap: ["Gap dei Sampietrini", "Gap del Lungotevere", "Gap dei Fori", "Gap del Gianicolo"] },
-    pavia: { no: ["bidone", "gomme", "onda"], onda: 0, duro: 0.55, piena: 1.16, vale: 1.1, passo: 1.5, gap: ["Gap del Ticino", "Gap del Ponte", "Gap delle Torri", "Gap della Nebbia"] }
+    pavia: { no: ["bidone", "gomme", "onda"], onda: 0, duro: 0.55, piena: 1.16, vale: 1.1, passo: 1.5, gap: ["Gap del Ticino", "Gap del Ponte", "Gap delle Torri", "Gap della Nebbia"] },
+    /* sotto i portici: strada quasi piatta, si parte già svegli */
+    bologna: { no: ["bidone", "gomme", "onda"], onda: 0.35, duro: 0.25, vale: 1.05, passo: 1.4, gap: ["Gap dei Portici", "Gap delle Torri", "Gap del Canale", "Gap dei Colli"] }
   };
-  /* LE SKILL ("ogni skater ha una skill diversa"): LAVA con lo scatto acceso spacca gli ostacoli; PUNK salta due volte e le sue combo valgono di più; MUNDI corre più di tutti e plana col dito giù */
-  const SKILL = { napoli: { forza: 1, v: 1, combo: 1 }, modena: { doppio: 1, v: 1, combo: 1.2 }, roma: { plana: 1, v: 1.06, combo: 1 } };
+  /* LE SKILL ("ogni skater ha una skill diversa"): LAVA con lo scatto acceso spacca gli ostacoli; PUNK salta due volte e le sue combo valgono di più; MUNDI corre più di tutti e plana col dito giù; il bolognese trova tunnel e cavi sempre aperti, e gli serve qualche lattina in più */
+  const SKILL = { napoli: { forza: 1, v: 1, combo: 1 }, modena: { doppio: 1, v: 1, combo: 1.2 }, roma: { plana: 1, v: 1.06, combo: 1 }, bologna: { vie: 1, v: 1, combo: 1, serve: 1.03 } };
   /* quanto è alta una via (binario, tunnel, cavo) in x */
   const quota = (c, x) => {
     const u = Math.max(0, Math.min(1, (x - c.x) / c.w)),
@@ -276,7 +278,7 @@
       x += lungo;
     }
     const fine = x + 320;
-    return { luogo, chi, sk, carta: conCarta, liv, prova: prova || 1, q, vk, cose, panni, birre, acque, gobbe, rampe, buche, bagni, vie, evo, fine, gocce: gocce.sort((a, b) => a.x - b.x), serve: Math.ceil(gocce.length * PIENA * (LUOGHI[luogo].piena || 1) * (1 + SERVE * livelli(liv))) };
+    return { luogo, chi, sk, carta: conCarta, liv, prova: prova || 1, q, vk, cose, panni, birre, acque, gobbe, rampe, buche, bagni, vie, evo, fine, gocce: gocce.sort((a, b) => a.x - b.x), serve: Math.ceil(gocce.length * PIENA * (LUOGHI[luogo].piena || 1) * (sk.serve || 1) * (1 + SERVE * livelli(liv))) };
   };
   const VOLA = 900, // quanto lancia la rampa grande
     GV = 1500, // e quanto pesa il volo: piano, c'è tempo per i giri
@@ -315,7 +317,7 @@
     s.ev.push("turbo");
   };
   /* una via è aperta? */
-  const aperta = s => s.turbo > 0 || s.lat >= APRE;
+  const aperta = s => (s.p.sk || 0).vie || s.turbo > 0 || s.lat >= APRE;
   /* I PUNTI (Luca: "uno skill gap di punteggio", "il punteggio più alto che puoi fare in una partita tipo 1 milione"): scala da sala giochi. Correre e basta vale poco, le cose difficili tanto, e la combo moltiplica forte.
      Un milione è il tetto: ci si arriva solo con una partita perfetta, e più facilmente ai livelli alti */
   const MILIONE = 1000000,
