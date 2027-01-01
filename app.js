@@ -7386,10 +7386,12 @@
   const regole = () =>
     (regP =
       regP ||
-      pezzoJs(con("giocoregole.js")).catch(e => {
-        regP = null;
-        throw e;
-      }));
+      Promise.all([pezzoJs(con("giocoregole.js")), dati("stagioni")])
+        .then(([, S]) => window.DRPGR.stagioni(S || {})) // le carte della Stagione di ogni mese
+        .catch(e => {
+          regP = null;
+          throw e;
+        }));
   /* LA SEZIONE DELLE CARTE (Luca, 1 gen 2027: "non mi piace all'interno del gioco", "mi devi fare all'interno una parte proprio stile Futbin", nome scelto da lui: "DRP CARD"). Il logo è oro/drpcard.webp. La pagina è schede.js, la vede chi vede il gioco */
   const NOMESEZ = "DRP CARD";
   let schP = null;
