@@ -1064,9 +1064,7 @@
   margin-bottom: 26px;
   padding: 0 10px 10px;
   border-radius: 20px;
-  background:
-    radial-gradient(70% 90px at 24% 34px, rgba(250, 246, 238, 0.94) 45%, transparent),
-    url("oro/leg/perla.webp?v=1") 50% 0 / cover;
+  background: url("oro/leg/perla.webp?v=1") 50% 0 / cover;
   box-shadow:
     inset 0 0 0 1.5px #fff3cf,
     inset 0 0 0 3.5px #c8912f,
@@ -1082,8 +1080,9 @@
   flex-wrap: wrap;
   align-items: baseline;
   column-gap: 10px;
-  padding: 16px 10px 12px;
+  padding: 18px 10px 12px;
   color: #241704;
+  background: radial-gradient(70% 90% at 24% 55%, rgba(250, 246, 238, 0.94) 45%, transparent);
 }
 .lgn h3 {
   margin: 0;
@@ -1211,28 +1210,112 @@
     left: auto;
     right: auto;
     width: min(50%, 610px);
-    margin: 14px 0 34px;
+    margin: 38px 0 34px;
   }
 }
 
-/* l'ottavo posto, scuro e cromato: la Platinum scelta. Quando c'è, l'album è completo */
-.lgpv {
-  color: #d7dde6;
-}
-.lgpv span {
-  background: radial-gradient(90% 60% at 50% 30%, #7d8794, #353b44 60%, #15181c);
+/* in cima, grande e da sola: la Platinum, la carta dell'anno. Lastra nera e cromo */
+.lgpt {
+  position: relative;
+  overflow: hidden;
+  padding: 20px 14px 24px;
+  border-radius: 13px;
+  background:
+    radial-gradient(62% 46% at 50% 60%, rgba(206, 220, 255, 0.34), transparent 72%),
+    linear-gradient(168deg, #23262c, #08090b 44%, #0c0d10);
   box-shadow:
-    inset 0 0 0 1px rgba(226, 233, 244, 0.7),
-    inset 0 2px 9px rgba(0, 0, 0, 0.75);
+    inset 0 1px 0 rgba(255, 255, 255, 0.4),
+    inset 0 0 0 1px rgba(0, 0, 0, 0.7);
+  text-align: center;
 }
-.lgpv span::after {
-  background: linear-gradient(transparent, #0f1114 62%);
+.lga {
+  padding-top: 10px;
 }
-.lgpv svg {
-  fill: #0b0d10;
+.lgpn {
+  display: flex;
+  justify-content: center;
+  align-items: baseline;
+  gap: 0.24em;
+  font-size: clamp(26px, 9.9vw, 54px);
+  line-height: 1;
+  letter-spacing: -0.045em;
 }
-.lgpv b {
-  font-size: clamp(12px, 14cqw, 19px);
+.lgpn :is(strong, b) {
+  flex: none;
+  padding: 0 0.05em 0.08em 0;
+  font-weight: 900;
+  font-stretch: 104%;
+  background: linear-gradient(176deg, #fff 18%, #aeb7c4 46%, #5d6672 58%, #e9eef6 82%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.lgph {
+  width: min(64%, 290px);
+  margin: 16px auto 0;
+}
+.lgph > * {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+.lgpt > .btn {
+  margin-top: 18px;
+}
+/* il suo posto vuoto: una sagoma di cromo che aspetta */
+.lgph > .lgpv {
+  position: relative;
+  aspect-ratio: 800/1184;
+  border-radius: 16px;
+  background:
+    linear-gradient(168deg, #1d2026, #060708 52%, #111317) padding-box,
+    linear-gradient(140deg, #fff, #6d7682 24%, #d9e0ea 44%, #3a414b 62%, #f4f7fb 84%, #7c8592) border-box;
+  border: 3px solid transparent;
+}
+.lgpv img {
+  position: absolute;
+  inset: 0;
+  width: 68%;
+  margin: auto;
+  opacity: 0.9;
+}
+@media (min-width: 1100px) {
+  #orl .lga {
+    display: grid;
+    grid-template: auto 1fr / 46% 1fr;
+    column-gap: 10px;
+  }
+  #orl .lgpt {
+    grid-row: 1/3;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+  }
+  #orl .lgpn {
+    font-size: clamp(22px, 2.1vw, 34px);
+  }
+  #orl .lgph {
+    width: 88%;
+  }
+  #orl .lgs > * {
+    width: calc((100% - 20px) / 3);
+  }
+}
+#gdp2 #gdl .gdt {
+  color: #f3d690;
+}
+#gdp2[data-t="le"] .alpr {
+  display: none;
+}
+#gdl .lgpt {
+  grid-column: 1/-1;
+  width: 100%;
+  max-width: 560px;
+  margin: 6px auto 0;
+  box-sizing: border-box;
 }
 .lgpv.ora {
   animation: lgora 1.8s ease-in-out infinite alternate;
@@ -1271,7 +1354,7 @@
 .lgsp.cr {
   background: radial-gradient(circle at 34% 28%, #fff, #b9c3d0 45%, #3d444e);
 }
-.lgs .posa {
+.posa {
   animation: lgposa 0.62s cubic-bezier(0.2, 1.4, 0.4, 1);
 }
 @keyframes lgposa {

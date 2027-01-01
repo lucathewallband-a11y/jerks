@@ -7439,7 +7439,7 @@
       c = v => (v * 0.9725 * 46.75).toFixed(2) + "cqw";
     return `<a class="lgo" href="#segreti" aria-label="Ti manca ${esc(a)}"><span>${d.tutta ? /* la foto riempie la carta: la sagoma non direbbe niente */ GOC : `<img alt="" loading="lazy" decoding="async" src="oro/leg/${d.f}-sagoma.webp?${LEGV}" style="left:calc(50% + ${c(x - z)});top:calc(74cqw - ${c(y + z)});width:${c(2 * z)}">`}</span><b>${esc(a)}</b></a>`;
   };
-  /* l'ottavo posto: la Platinum dell'anno. "Non è che si perde la carta leggendaria, rimane nell'album delle 7 completata con Platinum, la carta che hai scelto" (Luca, 1 gen 2027). Luca, che le ha già tutte, ci vede quella della sua ultima prova (solo su quel telefono) */
+  /* IN CIMA, grande e da sola, la carta dell'anno (Luca, 1 gen 2027: "la Platinum, mettila in testa come se fosse la carta dell'anno"): prima era l'ottavo posto. "Non è che si perde la carta leggendaria, rimane nell'album delle 7 completata con Platinum, la carta che hai scelto" (Luca, 1 gen 2027). Luca, che le ha già tutte, ci vede quella della sua ultima prova (solo su quel telefono) */
   let legVola = ""; // la carta ancora in volo: anno + artista, o anno + "*" per la Platinum. Il suo posto aspetta vuoto
   const LEGS = "jerks-legp",
     legScelta = n => {
@@ -7448,7 +7448,13 @@
         try {
           p = JSON.parse(localStorage.getItem(LEGS) || "{}")[n] || "";
         } catch (_) {}
+      /* lui le ha tutte: finché non prova la scelta ci vede la prima */
+      if (!p && zero && legTutte(n)) p = Object.keys(LEG[n])[0];
       return LEG[n] && LEG[n][p] ? p : "";
+    },
+    legCima = (n, sc) => {
+      const p = legScelta(n);
+      return `<div class="lgpt"><div class="lgpn"><strong>Platinum</strong><b>${n}</b></div><div class="lgph">${p && legVola !== n + "*" ? legUna(0)([p, n]) : `<a class="lgpv${sc ? " ora" : ""}" href="#segreti" aria-label="Platinum ${n}: ti manca"><img alt="" src="oro/d/bordo-trap-4.webp?1"></a>`}</div>${sc ? '<a class="btn" href="#segreti">Scegli la tua</a>' : ""}</div>`;
     };
   let legPrima = []; // com'era fatto ogni posto l'ultima volta
   const drawLegD = () => {
@@ -7462,14 +7468,14 @@
       const H = M[n] || [],
         sc = window.DRPUOVA && DRPUOVA.sceglie() === +n,
         pl = legScelta(n);
-      return `<div class="lga${pl && legVola !== n + "*" ? " tutta" : ""}" data-an="${n}"><div class="lgn"><h3>Leggendarie</h3><strong>${n}</strong>${sc ? '<a href="#segreti">Scegli la Platinum ›</a>' : H.length ? '<a href="#gold" data-t="le">Vedi tutto ›</a>' : ""}</div><div class="lgs">${Object.keys(LEG[n])
+      return `<div class="lga${pl && legVola !== n + "*" ? " tutta" : ""}" data-an="${n}">${legCima(n, sc)}<div class="lgn"><h3>Leggendarie</h3>${H.length ? '<a href="#gold" data-t="le">Vedi tutto ›</a>' : ""}</div><div class="lgs">${Object.keys(LEG[n])
         .map(a => (H.includes(a) && legVola !== n + a ? legUna(1)([a, n]) : ritirato(a) ? "" : legVuoto(a, n)))
-        .join("")}${pl && legVola !== n + "*" ? legUna(0)([pl, n]) : `<a class="lgo lgpv${sc ? " ora" : ""}" href="#segreti" aria-label="Platinum da scegliere"><span>${GOC}</span><b>Platinum</b></a>`}</div></div>`;
+        .join("")}</div></div>`;
     }).join("");
     /* si cambia solo il posto che è cambiato: rifacendo tutto, le altre carte sparivano per un attimo mentre una ci volava dentro */
     const T = document.createElement("template");
     T.innerHTML = nuovo;
-    const Q = ".lga, .lgn, .lgs > *",
+    const Q = ".lga, .lgpn, .lgph > *, .lgpt > .btn, .lgn, .lgs > *",
       N = [...T.content.querySelectorAll(Q)],
       V = [...$("orl").querySelectorAll(Q)],
       K = N.map(e => (e.matches(".lga") ? e.dataset.an : e.outerHTML)),
@@ -7506,7 +7512,7 @@
       await aspetta(120);
       drawLegD();
       const P = () => {
-        const L = $("orl").querySelector(`.lga[data-an="${n}"] .lgs`);
+        const L = $("orl").querySelector(`.lga[data-an="${n}"] ${bi ? ".lgs" : ".lgph"}`);
         return L && (bi ? L.children[Object.keys(LEG[n]).filter(x => !ritirato(x) || (legMie()[n] || []).includes(x)).indexOf(a)] : L.lastElementChild);
       };
       if (!P()) return;
@@ -7571,9 +7577,11 @@
       `<button type="button" data-leg="${esc(a)}" data-an="${n}"${b ? " data-bi" : ""} aria-label="${ritirato(a) ? RITI : "Apri " + esc(a)}">${b ? DRPLEGG.mini(a, n, false) : DRPLEGG.mini(a, n)}</button>`;
   const drawLeg = () => {
     const L = legLista();
-    /* platinarne una non toglie la bianca (Luca, 1 gen 2027): prima tutte le bianche, sotto le Platinum */
-    const PL = L.filter(([a, n]) => legPl(a, n));
-    $("gdl").innerHTML = L.map(legUna(1)).join("") + (PL.length ? '<h2 class="gdt">Platinum</h2>' + PL.map(legUna(0)).join("") : "") + (window.DRPUOVA && DRPUOVA.sceglie() ? '<a class="gdt plv" href="#segreti">Scegli la tua Platinum ›</a>' : "");
+    /* la carta dell'anno in cima, poi tutte le bianche (platinarne una non le toglie). Luca ha anche le altre Platinum: in fondo */
+    const C = [...new Set(L.map(x => x[1]))].map(n => [legScelta(n), n]),
+      PL = L.filter(([a, n]) => legPl(a, n) && !C.some(c => c[0] === a && c[1] === n)),
+      sc = window.DRPUOVA && DRPUOVA.sceglie();
+    $("gdl").innerHTML = C.map(([, n]) => legCima(n, sc === +n) + '<h2 class="gdt">Leggendarie</h2>' + L.filter(x => x[1] === n).map(legUna(1)).join("")).join("") + (PL.length ? '<h2 class="gdt">Le altre Platinum</h2>' + PL.map(legUna(0)).join("") : "");
     drawLegD();
   };
   /* il tasto c'è solo per chi ne ha almeno una */
