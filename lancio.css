@@ -10,7 +10,7 @@
 }
 .lan .at.gr {
   margin: 0 0 6px;
-  font-size: clamp(60px, 30vw, 200px);
+  font-size: clamp(60px, 25vw, 176px);
   line-height: 0.86;
   padding-top: 0.16em; /* l'accento di "È" sta dentro al metallo */
   margin-top: calc(14px - 0.16em);
@@ -21,10 +21,10 @@
   margin-top: min(9svh, 84px);
 }
 .lan.altra .at.gr {
-  font-size: clamp(54px, 21vw, 150px);
+  font-size: clamp(48px, 18vw, 132px);
 }
 .lan.car .at.gr {
-  font-size: clamp(54px, 24vw, 170px);
+  font-size: clamp(54px, 20.5vw, 150px);
 }
 .lno {
   position: relative;
@@ -32,7 +32,7 @@
   display: block;
   flex: none;
   width: calc(100% + var(--lato) * 2);
-  height: calc(clamp(300px, 53svh, 620px) + 26px);
+  height: calc(clamp(284px, 50svh, 590px) + 26px);
   margin: 0 calc(var(--lato) * -1);
   color: #fff;
   text-align: center;
@@ -51,11 +51,12 @@
 }
 /* dove sta la goccia nel suo spazio e quanto è grande: le legge anche lancio.js. Il titolo le passa davanti, il nome del pezzo le sta accanto, mai sopra al volto */
 .lan {
-  --gx: 0.71;
-  --gk: 0.71;
+  --gx: 0.67;
+  --gk: 0.665;
+  --nf: clamp(22px, 7.2vw, 42px); /* il nome dell'artista */
 }
 .lan.altra {
-  --gx: 0.29;
+  --gx: 0.33;
 }
 /* senza scheda grafica: la copertina ritagliata a goccia */
 .lnf {
@@ -81,7 +82,8 @@
 .lnt {
   position: absolute;
   left: var(--lato);
-  bottom: 48px;
+  bottom: calc(var(--h, 400px) * var(--gk) * 0.45); /* all'altezza del volto */
+  translate: 0 50%;
   width: calc(100% * var(--gx) - var(--h, 400px) * var(--gk) * 0.33 - var(--lato) - 6px);
   text-align: left;
 }
@@ -107,7 +109,7 @@
   -webkit-line-clamp: 3;
 }
 .lnt b {
-  font-size: clamp(20px, 6.2vw, 34px);
+  font-size: var(--nf);
   font-weight: 900;
   font-stretch: 108%;
   line-height: 1.02;
@@ -163,19 +165,20 @@
   .lan {
     --alto: clamp(560px, 100svh - 110px, 860px);
     --gx: 0.62;
-    --gk: 0.8;
+    --gk: 0.72;
+    --nf: 2.2vw;
   }
   .lan.altra {
     --gx: 0.38;
   }
   .lan .at.gr {
-    font-size: 13.5vw;
+    font-size: 11.5vw;
   }
   .lan.altra .at.gr {
-    font-size: 10vw;
+    font-size: 8.8vw;
   }
   .lan.car .at.gr {
-    font-size: 11vw;
+    font-size: 9.4vw;
   }
   .lan.due {
     display: grid;

@@ -1305,3 +1305,88 @@
     margin: 14px 0 34px;
   }
 }
+
+/* l'ottavo posto, scuro e cromato: la Platinum scelta. Quando c'è, l'album è completo */
+.lgpv {
+  color: #d7dde6;
+}
+.lgpv span {
+  background: radial-gradient(90% 60% at 50% 30%, #7d8794, #353b44 60%, #15181c);
+  box-shadow:
+    inset 0 0 0 1px rgba(226, 233, 244, 0.7),
+    inset 0 2px 9px rgba(0, 0, 0, 0.75);
+}
+.lgpv span::after {
+  background: linear-gradient(transparent, #0f1114 62%);
+}
+.lgpv svg {
+  fill: #0b0d10;
+}
+.lgpv b {
+  font-size: clamp(12px, 14cqw, 19px);
+}
+.lgpv.ora {
+  animation: lgora 1.8s ease-in-out infinite alternate;
+}
+@keyframes lgora {
+  to {
+    filter: brightness(1.55);
+  }
+}
+.lga.tutta {
+  box-shadow:
+    inset 0 0 0 1.5px #fff,
+    inset 0 0 0 3.5px #d9a13a,
+    inset 0 0 0 5px rgba(222, 230, 242, 0.95),
+    0 3px 0 #a8741d,
+    0 5px 0 #f1ead9,
+    0 7px 0 #8d5f14,
+    0 22px 44px rgba(0, 0, 0, 0.6),
+    0 0 70px rgba(214, 226, 255, 0.38);
+}
+.lgvo {
+  position: fixed;
+  z-index: 99;
+  transform-origin: 0 0;
+  pointer-events: none;
+  will-change: transform;
+}
+.lgsp {
+  position: fixed;
+  z-index: 99;
+  margin: -5px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 34% 28%, #fffbe6, #f0b83c 45%, #8a5608);
+  pointer-events: none;
+}
+.lgsp.cr {
+  background: radial-gradient(circle at 34% 28%, #fff, #b9c3d0 45%, #3d444e);
+}
+.lgs .posa {
+  animation: lgposa 0.62s cubic-bezier(0.2, 1.4, 0.4, 1);
+}
+@keyframes lgposa {
+  0% {
+    transform: scale(1.12);
+    filter: brightness(2.4);
+  }
+  40% {
+    transform: scale(0.95);
+  }
+}
+.lga.colpo {
+  animation: lgcolpo 0.5s ease-out;
+}
+@keyframes lgcolpo {
+  25% {
+    transform: translateY(5px) scale(0.992);
+  }
+  60% {
+    transform: translateY(-2px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lgpv.ora {
+    animation: none;
+  }
+}

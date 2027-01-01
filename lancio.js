@@ -241,7 +241,7 @@ void main(){
     b.el.setAttribute("aria-label", v.a + ", " + v.t);
     /* una parola lunga si stringe, non si taglia */
     const l = Math.max(...g.textContent.split(/\s/).map(x => x.length));
-    g.style.fontSize = l > 8 ? `calc(clamp(20px, 6.2vw, 34px) * ${(8 / Math.min(l, 15)).toFixed(2)})` : "";
+    g.style.fontSize = l > 7 ? `calc(var(--nf) * ${(7 / Math.min(l, 14)).toFixed(2)})` : "";
     b.cambia(v, b.el);
   };
   const prepara = async v => {
