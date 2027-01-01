@@ -485,27 +485,14 @@
       boss = A === "boss",
       ok = (r, c) => !boss && A.some(a => a[0] === r && a[1] === c),
       H = 74,
-      goc = !p.st, // la partita normale è uno schizzo d'acqua (giocogoccia.js); la stagione tiene il suo viale
-      BASE = goc ? 200 : 0, // l'acqua sotto al primo piano, dove cade la goccia
-      alt = (G.PIANI + 2) * H + 40 + BASE,
+      BASE = 200, // la mappa è uno schizzo (giocogoccia.js), anche nella stagione, che tiene il suo viale: l'acqua sotto al primo piano, dove cade la goccia
+      alt = (G.PIANI + 2) * H + 40 + BASE + (p.st ? 64 : 0), // nella stagione il Silenzio è dipinto in cima al viale: le strade arrivano ai suoi piedi, non sul viso
       y = r => alt - 60 - BASE - r * H,
       x = v => 8 + v * 84,
       fatti = p.via || [];
-    let L = "";
-    p.mappa.forEach((R, r) =>
-      R.forEach((n, c) => {
-        if (!n) return;
-        const T = r === G.PIANI - 1 ? [[50, y(G.PIANI) - 10, "b"]] : n.v.map(d => [x(p.mappa[r + 1][d].x), y(r + 1), d]);
-        T.forEach(([X2, Y2, d]) => {
-          const pass = fatti.includes(r + "." + c) && (d === "b" ? p.boss : fatti.includes(r + 1 + "." + d)),
-            pr = !boss && p.qui && p.qui[0] === r && p.qui[1] === c;
-          L += `<path class="${pass ? "fa" : pr || (boss && p.qui[1] === c && r === p.qui[0]) ? "ora" : ""}" d="M${x(n.x)} ${y(r)}C${x(n.x)} ${y(r) - H * 0.5} ${X2} ${Y2 + H * 0.5} ${X2} ${Y2}"/>`;
-        });
-      })
-    );
     scena(
       "mappa",
-      `<div class="gx-ma ch-${p.chi}${p.st ? " ma-st" : ` ma-go${p.qui ? "" : " cade"}`}" style="height:${alt}px"><i class="gx-to" aria-hidden="true"></i><div class="ma-tanica" aria-hidden="true"><div class="ma-mare"></div></div>${p.st ? '<i class="ma-pi" aria-hidden="true"><i></i><i></i></i>' : ""}${goc ? '<i class="gx-onde" aria-hidden="true"><i></i><i></i></i><canvas class="gx-acq" aria-hidden="true"></canvas>' : `<svg viewBox="0 0 100 ${alt}" preserveAspectRatio="none" aria-hidden="true"><g class="so">${L}</g><g class="tu">${L}</g><g class="lu">${L}</g></svg>`}<button type="button" class="gx-nb${boss ? " ok" : ""}" data-n="boss" ${boss ? "" : "disabled"} style="top:${y(G.PIANI) - 44}px" aria-label="Il Silenzio"><img src="gioco/silenzio.webp?v=2" alt=""></button>${p.mappa
+      `<div class="gx-ma ch-${p.chi}${p.st ? " ma-st" : ""} ma-go${p.qui ? "" : " cade"}" style="height:${alt}px"><i class="gx-to" aria-hidden="true"></i><div class="ma-tanica" aria-hidden="true"><div class="ma-mare"></div></div>${p.st ? '<i class="ma-pi" aria-hidden="true"><i></i><i></i></i>' : ""}<i class="gx-onde" aria-hidden="true"><i></i><i></i></i><canvas class="gx-acq" aria-hidden="true"></canvas><button type="button" class="gx-nb${boss ? " ok" : ""}" data-n="boss" ${boss ? "" : "disabled"} style="top:${y(G.PIANI) - (p.st ? 128 : 44)}px" aria-label="Il Silenzio"><img src="gioco/silenzio.webp?v=2" alt=""></button>${p.mappa
         .map((R, r) =>
           R.map((n, c) =>
             n
@@ -516,8 +503,8 @@
         .join("")}${p.qui ? `<span class="gx-io" style="left:${x(p.mappa[p.qui[0]][p.qui[1]].x)}%;top:${y(p.qui[0])}px">${figura(p.chi)}</span>` : ""}${AM.mappa(p, p.qui && x(p.mappa[p.qui[0]][p.qui[1]].x), y(p.qui ? p.qui[0] : 0), boss, H, y(G.PIANI) - 44)}</div>${p.qui ? "" : '<p class="gx-gu">Scegli da dove salire</p>'}<div class="gx-le"><span class="n-b">${NODO.b}Nemici</span><span class="n-e">${NODO.e}Tosti</span><span class="n-q">${NODO["?"]}Incontro</span><span class="n-r">${NODO.r}Backstage</span><span class="n-g">${NODO.g}Gadget</span></div>`
     );
     SC.scrollTop = Math.max(0, y(p.qui ? p.qui[0] + 1 : 0) - SC.clientHeight * 0.55);
-    if (goc && !p.qui) SC.scrollTop = SC.scrollHeight; // si parte dall'acqua
-    if (goc) acqua(p, { A, boss, ok, H, alt, x, y, fatti, BASE });
+    if (!p.qui) SC.scrollTop = Math.min(SC.scrollHeight, y(0) - 60); // si parte dall'acqua, e col telefono sdraiato si vede anche il primo piano
+    acqua(p, { A, boss, ok, H, alt, x, y, fatti, BASE });
   };
   /* le strade come rivoli: stesse tappe e stessi bivi della mappa, più i rivoli che dalla corona portano al primo piano */
   const GC = window.DRPGC({ raf });
@@ -547,7 +534,7 @@
       })
     );
     const { clientWidth: LW, clientHeight: LH } = q(".gx-to", ma),
-      M = { W, H: alt, LW, LH, src: "mondo/tel.webp?v=3", col: COLG[p.chi] },
+      M = { W, H: alt, LW, LH, src: getComputedStyle(q(".gx-to", ma)).backgroundImage.replace(/^.*url\("?|"?\).*$/g, "") || "mondo/tel.webp?v=3", col: COLG[p.chi] },
       v = SC.scrollTop - ma.offsetTop;
     ma.style.setProperty("--by", base.y + "px");
     RIV = { M, fili, nodi, base };
@@ -595,7 +582,7 @@
   };
   /* la strada scelta si riempie del colore di chi gioca */
   const colora = n => {
-    if (P().st || !RIV || !q(".ma-go", SC)) return 0;
+    if (!RIV || !q(".ma-go", SC)) return 0;
     const { M, fili, nodi } = RIV,
       t = n === "boss" ? null : nodi.find(z => z.n === n),
       f = fili.find(f => f.a === n && f.da === (P().qui ? P().qui.join(".") : "giu"));
