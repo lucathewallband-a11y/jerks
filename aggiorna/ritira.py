@@ -11,7 +11,7 @@ from comune import CODICE, REPO, TOLTI, leggi, nominato, norm, riepilogo, ritira
 RIGHE = lambda L: "[\n" + ",\n".join(json.dumps(a, ensure_ascii=False) for a in L) + "\n]\n"
 # file scritti a mano dove un nome può restare in un testo
 A_MANO = ["magazine.json", "shop.json", "merch.json", "contest.json", "registi.json", "produttori.json", "indietano.json", "regole.html", "index.html",
-          "goccia.js", "sapere.js", "droppina.js", "segreti.js", "leggenda.js"]
+          "goccia.js", "sapere.js", "droppina.js", "segreti.js", "leggenda.js", "viaggi.js"]
 
 
 def ritira(nome, prova=False):
@@ -39,6 +39,7 @@ def ritira(nome, prova=False):
         f = re.search(r'"f": "([\w-]+)"', m[3])
         if f:
             via.extend("oro/leg/" + x for x in os.listdir(os.path.join(REPO, "oro/leg")) if x.startswith(f[1] + "-"))
+            via.extend("oro/via/" + x for x in os.listdir(os.path.join(REPO, "oro/via")) if x.startswith(f[1] + "-"))
             note.append(f"**{json.loads(m[2])}** era una Leggendaria: il suo segreto nell'app c'è ancora e va dato a un altro artista (LEG e UOCARTE in app.js)")
         return m[1] + m[2] + ": {}" + m[4]
     codice = re.sub(r'(?m)^(      )("[^"\n]+"): (\{"f": .*\})(,?)$', leg, codice)

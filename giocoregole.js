@@ -232,8 +232,33 @@
     pausa: { n: "Pausa", vita: [40, 46], g: [{ v: 2, s: 8 }, { a: [12] }, { a: [7], s: 7 }], col: "#e81c86" },
     tormentone: { n: "Tormentone", vita: [74, 80], cresce: 2, g: [{ a: [7] }, { a: [3, 3] }, { a: [5], s: 9 }], col: "#ff2a6a", duro: 1 },
     playback: { n: "Playback", vita: [78, 84], g: [{ copia: 1 }, { s: 12, h: 1 }, { copia: 1 }, { a: [5, 2] }], col: "#c9d2de", duro: 1 },
-    silenzio: { n: "Il Silenzio", vita: [185, 185], g: [{ z: 2, s: 10 }, { a: [13] }, { a: [5, 3] }, { h: 2, s: 14 }, { a: [22] }], col: "#e9edf2", boss: 1 }
+    /* IL SILENZIO IN TRE FASI (Luca, 1 gen 2027: "un boss che va da 6 a 8 a 10, dove sono veramente le 3 fasi, a livello di gameplay"). La stessa battaglia, ma ogni fase chiede di giocare in un altro modo:
+       6, ASCOLTA: carica e poi colpisce forte. Basta leggere cosa arriva e pararlo.
+       8, CAMBIA GENERE: a fine turno zittisce il genere che hai suonato di più (B.muto): al turno dopo costa un battito in più. Chi suona sempre le stesse carte si ferma.
+       10, FAI RUMORE: un colpo enorme che cala a ogni carta che giochi (tace). Contano le carte che costano poco, quelle che ne pescano altre e l'ordine.
+       La Colata passa da una fase all'altra a metà. Numeri tarati con 3/mis.js */
+    silenzio: {
+      n: "Il Silenzio",
+      col: "#e9edf2",
+      boss: 1,
+      fasi: [
+        { voto: 6, n: "Ascolta", vita: 62, g: [{ z: 1, s: 6 }, { a: [14] }, { c: 1, s: 8 }, { a: [26] }, { a: [5, 3] }] },
+        { voto: 8, n: "Cambia genere", vita: 66, muta: 1, g: [{ s: 10 }, { a: [14] }, { a: [5, 3] }, { a: [11], s: 10 }], da: 1 },
+        { voto: 10, n: "Fai rumore", vita: 80, tace: 5, cresce: 3, g: [{ z: 2, s: 10 }, { a: [38] }], da: 1 }
+      ]
+    }
   };
+  {
+    const N = NEMICI.silenzio;
+    N.vita = [N.fasi[0].vita, N.fasi[0].vita];
+    N.g = N.fasi[0].g;
+  }
+  const faseDi = n => (NEMICI[n.t].fasi || [])[n.fa || 0] || null,
+    passo = n => {
+      const F = faseDi(n) || NEMICI[n.t],
+        d = F.da || 0;
+      return F.g[n.g < F.g.length ? n.g : d + ((n.g - d) % (F.g.length - d))];
+    };
   const INCONTRI = [
     [["skip"], ["ronzio", "ronzio"], ["muto"], ["fischio"]],
     [["ronzio", "skip"], ["buffering"], ["tacche"], ["ronzio", "ronzio", "ronzio"], ["muto", "ronzio"]],
@@ -390,6 +415,10 @@
       menoB: 0,
       forte: 0,
       gratis: 0,
+      generi: {}, // quante carte di ogni genere hai suonato in questo turno
+      suonate: 0,
+      muto: "",
+      voto: 0,
       fine: 0
     };
     B.u = () => ++u;
@@ -437,11 +466,19 @@
     B.menoB = B.menoQ = 0;
     B.forteP = B.forte;
     B.forte = 0;
+    B.generi = {};
+    B.suonate = 0;
     return L;
+  };
+  /* il genere che il Silenzio sta per zittire: il più suonato del turno, a pari merito l'ultimo */
+  const sente = B => {
+    let k = "";
+    for (const x in B.generi) if (!k || B.generi[x][0] > B.generi[k][0] || (B.generi[x][0] === B.generi[k][0] && B.generi[x][1] > B.generi[k][1])) k = x;
+    return k;
   };
   const costo = (B, c) => {
     const m = mossa(c.id, c.su);
-    return m.c < 0 ? 99 : B.gratis && m.k === "cur" ? Math.max(0, m.c - 1) : m.c;
+    return m.c < 0 ? 99 : Math.max(0, m.c - (B.gratis && m.k === "cur" ? 1 : 0)) + (B.muto === m.k ? 1 : 0);
   };
   /* quanto fa davvero un colpo, contando Hype, Stonato e Scoperto */
   const colpo = (n, da, a) => Math.max(0, Math.floor((n + da.h) * (da.w ? 0.75 : 1) * (a && a.v ? 1.5 : 1)));
@@ -460,17 +497,19 @@
     return !!B.fine;
   };
   const giu = (B, n, L) => {
-    if (n.vita <= 0 && !n.giu) {
+    if (n.vita > 0 || n.giu) return;
+    const F = NEMICI[n.t].fasi;
+    if (F) B.voto = F[n.fa || 0].voto;
+    if (F && F[(n.fa || 0) + 1]) {
+      n.fa = (n.fa || 0) + 1;
+      n.vita = n.max = F[n.fa].vita;
+      n.k = Math.floor(n.k / 2);
+      n.h = n.w = n.v = n.s = n.g = 0;
+      B.muto = "";
+      L.push({ t: "meta", a: n.i, f: n.fa, max: n.max });
+    } else {
       n.giu = 1;
       L.push({ t: "giu", a: n.i });
-    } else if (NEMICI[n.t].boss && !n.meta && n.vita > 0 && n.vita <= n.max / 2) {
-      /* a metà il Silenzio cambia passo */
-      n.meta = 1;
-      n.h += 2;
-      n.k = n.w = n.v = 0;
-      n.s += 15;
-      n.g = 4;
-      L.push({ t: "meta", a: n.i });
     }
   };
   const gioca = (B, uid, a) => {
@@ -485,6 +524,8 @@
     B.batt -= costo(B, c);
     if (m.k === "cur") B.gratis = 0;
     B.mano.splice(i, 1);
+    B.suonate++;
+    B.generi[m.k] = [((B.generi[m.k] || [0])[0] || 0) + 1, B.suonate];
     L.push({ t: "gioca", c, a: m.mira ? n.i : -1 });
     const nome = c.id;
     B.R.gio[nome] = (B.R.gio[nome] || 0) + 1;
@@ -534,10 +575,13 @@
   /* la mossa che un nemico sta per fare, coi numeri veri: è quella che si vede sopra la testa */
   const piano = (B, n) => {
     const N = NEMICI[n.t],
-      g = N.g[n.g % N.g.length],
+      F = faseDi(n),
+      g = passo(n),
       o = { ...g };
     if (g.copia) o.a = [Math.max(7, Math.min(20, B.forteV || 0))];
     if (o.a) o.a = [colpo(g.copia ? o.a[0] : Math.round(o.a[0] * n.q), n, B.io), o.a[1] || 1];
+    /* ogni carta che giochi rompe il silenzio: il colpo cala subito, e si vede */
+    if (F && F.tace && o.a) (o.a[0] = Math.max(0, o.a[0] - F.tace * B.suonate)), (o.tace = F.tace);
     if (o.s) o.s = Math.round(o.s * n.q);
     return o;
   };
@@ -584,7 +628,13 @@
         L.push({ t: "stato", a: -1, k: "z", n: o.z });
       }
       n.g++;
-      if (NEMICI[n.t].cresce) (n.h += NEMICI[n.t].cresce), L.push({ t: "stato", a: n.i, k: "h", n: NEMICI[n.t].cresce });
+      const F = faseDi(n),
+        su = F ? (o.a ? F.cresce : 0) : NEMICI[n.t].cresce;
+      if (su) (n.h += su), L.push({ t: "stato", a: n.i, k: "h", n: su });
+      if (F && F.muta) {
+        B.muto = sente(B);
+        if (B.muto) L.push({ t: "muto", a: n.i, k: B.muto });
+      }
       if (n.w) n.w--;
       if (n.v) n.v--;
       if (finita(B, L)) return L;
@@ -614,7 +664,7 @@
     if (g === "felpa") (P.max += 10), (P.vita += 10);
   };
   window.DRPGR = {
-    MOSSE, CHI, GADGET, NEMICI, PIANI, SIL, caso, tra, uno, mesci, mossa, valore, testo, PAROLE, termini, nuova, cambia, aperti, chiC, lotta, gioca, passa, piano, colpo, costo, vivi, vinta, offri, gadget, metti, fascia,
+    MOSSE, CHI, GADGET, NEMICI, PIANI, SIL, caso, tra, uno, mesci, mossa, valore, testo, PAROLE, termini, nuova, cambia, aperti, chiC, lotta, gioca, passa, piano, faseDi, sente, colpo, costo, vivi, vinta, offri, gadget, metti, fascia,
     gocce: f => {
       GOCCE = f;
       memo.clear();
