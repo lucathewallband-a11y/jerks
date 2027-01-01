@@ -37,10 +37,11 @@ body.sk-on > :not(#skp, script, style, link) { display: none !important; }
 .sk-co.giu { visibility: visible; animation: skgiu 1.35s cubic-bezier(0.5, 0, 0.4, 1) both; }
 @keyframes skgiu { 0% { transform: translate3d(0, -160%, 0); } 32%, 44% { transform: none; } 100% { transform: translate3d(0, 105%, 0); } }
 .sk-vi, .sk-pe { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 26px; padding: 64px 16px calc(18px + env(safe-area-inset-bottom, 0px)); }
-.sk-ca { width: min(64vw, 40vh, 340px); animation: skcarta 1s 0.5s cubic-bezier(0.2, 0.8, 0.25, 1) both; }
+.sk-ca { width: min(64vw, 40vh, 340px); animation: skcarta 1s 1.25s cubic-bezier(0.2, 0.8, 0.25, 1) both; }
 .sk-ca.vuota { flex: 1; }
-@keyframes skcarta { from { opacity: 0; transform: perspective(900px) translateY(-60vh) rotateY(-540deg) scale(0.6); } 25% { opacity: 1; } 75% { transform: perspective(900px) translateY(12px) rotateY(0) scale(1.05); } to { opacity: 1; transform: none; } }
-.sk-bt { display: flex; flex-direction: column; align-items: stretch; gap: 10px; width: min(78vw, 300px); animation: sksale 0.35s 1.35s both; }
+/* la carta esce dalla porta di casa */
+@keyframes skcarta { from { opacity: 0; transform: perspective(900px) translateY(var(--dy, 20vh)) rotateY(-360deg) scale(0.12); } 12% { opacity: 1; } 75% { transform: perspective(900px) translateY(12px) rotateY(0) scale(1.05); } to { opacity: 1; transform: none; } }
+.sk-bt { display: flex; flex-direction: column; align-items: stretch; gap: 10px; width: min(78vw, 300px); animation: sksale 0.35s 2.15s both; }
 .sk-bt .btn, .sk-pe .btn { justify-content: center; min-height: 50px; margin: 0; }
 .sk-pe { justify-content: center; gap: 12px; padding-top: 26vh; animation: sksale 0.3s both; }
 .sk-pe .btn { width: min(78vw, 300px); }
