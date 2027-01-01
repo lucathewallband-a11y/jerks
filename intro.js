@@ -57,23 +57,23 @@
   o.addEventListener("click", salta);
   addEventListener("keydown", salta);
 
-  /* ---- il film. Girato in 3D sul palco di "Drop the silence" (gli stessi pezzi del gioco), muto, quattro secondi. Lo apre la parte del telefono fatta per i video:
+  /* ---- il film. Girato in 3D nella città di casse sotto la pioggia, la stessa della Home: muto, quattro secondi. Lo apre la parte del telefono fatta per i video:
      il caricamento della Home non lo fa scattare e non serve la scheda grafica.
-     Si scarica a bassa precedenza e solo se fa in tempo: sennò parte il logo semplice. Intanto si vede il palco vuoto, che è il suo primo fotogramma.
+     Si scarica a bassa precedenza e solo se fa in tempo: sennò parte il logo semplice. Intanto si vede la goccia appesa, che è il suo primo fotogramma.
      Tempi in secondi: SCRITTA arriva "Drop the music", ATTESA si sta fermi se la Home non è pronta, ESCE si apre la goccia. */
-  const SCRITTA = 2.66,
+  const SCRITTA = 2.8,
     ATTESA = 3.48,
     ESCE = 3.56,
     /* per formato: cartella, larghezza e altezza del film, dov'è la goccia del punto esclamativo, dov'è e quanto è larga la scritta */
     FILM = {
-      tel: { l: 720, a: 1560, gx: 643, gy: 1062, tx: 360, ty: 1212, tl: 350 },
+      tel: { l: 900, a: 1950, gx: 824, gy: 1358, tx: 450, ty: 1570, tl: 437 },
       pc: { l: 1280, a: 720, gx: 866, gy: 498, tx: 640, ty: 590, tl: 250 }
     },
     /* impronte dei file (prime 8 cifre dello sha256): con queste sw.js li tiene sul telefono e non li riscarica. Le scrive chi rifà il film */
     IMPR = {
-      "tel.mp4": "2043e41b",
-      "tel-inizio.webp": "41df7099",
-      "tel-fine.webp": "628d3e6f",
+      "tel.mp4": "ce404687",
+      "tel-inizio.webp": "49619f0e",
+      "tel-fine.webp": "c2f56f8b",
       "pc.mp4": "06bbbb08",
       "pc-inizio.webp": "346c5eca",
       "pc-fine.webp": "77683784"
@@ -328,7 +328,7 @@
       [x, y] = da || [W / 2, HH / 2],
       N = [
         [da ? 1 : 0.01, x, y],
-        [Math.min(W, HH) / 62, x + (W / 2 - x) * 0.4, y + (HH / 2 - y) * 0.4],
+        [Math.min(W, HH) / (da ? 105 : 62), x + (W / 2 - x) * 0.1, y + (HH / 2 - y) * 0.06],
         [K, W / 2, HH / 2]
       ],
       T3 = f =>
