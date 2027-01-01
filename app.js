@@ -956,6 +956,15 @@
     return R;
   };
   let SF_via = () => {};
+  /* le gocce grandi delle prime schermate (lancio.js): partono quando ci sono sia i dati sia il programma */
+  const lancia = {},
+    lanciaTutte = () => {
+      if (!window.DRPL || !EMBED) return;
+      for (const k in lancia) {
+        window.DRPL.monta($(k), lancia[k]());
+        delete lancia[k];
+      }
+    };
   const start = () => {
     $("spc").href = CONTATTO;
     $("topad").innerHTML = adTop();
@@ -1115,6 +1124,25 @@
           ).join("")}${fin(h, "mc", "im")}</div>`
         : "";
     };
+    /* la goccia in cima: i pezzi usciti negli ultimi tre mesi, i più amati e uno per artista, in ordine sempre diverso */
+    lancia.lgm = () => {
+      const C = new Set(),
+        K = V.filter(v => novita(v) && !C.has(primo(v)) && C.add(primo(v)));
+      return {
+        c: [0.11, 0.87, 0.46],
+        voci: K.sort(piu)
+          .slice(0, 12)
+          .sort(() => Math.random() - 0.5)
+          .map(v => ({ id: v[0], t: v[1], a: v[2], z: NERE[v[0]], src: ["maxresdefault", "sddefault", "hqdefault"].map(x => `https://i.ytimg.com/vi/${v[0]}/${x}.jpg`) })),
+        cambia: (v, el) => {
+          el.href = yt(v.id);
+          el.dataset.id = v.id;
+          el.setAttribute("aria-label", `${v.t}, ${v.a}`);
+          if (!document.querySelector("#topad .dma[data-id]")) aura("haura", v.id);
+        }
+      };
+    };
+    lanciaTutte();
     const drawLast = () => filaNovita($("feat"), "Novità", "#s-mese", nuoviIn("mese", V.filter(novita).sort(piu)));
     /* "Live di questo mese" (Luca, 28 dic 2026): i live usciti negli ultimi 30 giorni, per mi piace, sotto "Novità". Poi restano in "Archivio live" fino a un anno. Senza live la fila sparisce. */
     const liveMese = v => v[5] === "live" && !v[17] && daysOut(v[15]) >= 0 && daysOut(v[15]) <= 30;
@@ -4508,6 +4536,17 @@
       cuPag();
       cuCasa();
       $("cur").hidden = CU.length < 4;
+      lancia.lgc = () => ({
+        c: [1, 0.72, 0.05],
+        voci: CU.map((x, i) => ({ id: i, t: x.artista, a: x.titolo, alto: 1, v: x.v, src: [`https://i.ytimg.com/vi/${x.id}/oardefault.jpg`, `https://i.ytimg.com/vi/${x.id}/hqdefault.jpg`] }))
+          .filter(x => x.v)
+          .slice(0, 12),
+        cambia: (v, el) => {
+          el.dataset.cu = v.id;
+          el.setAttribute("aria-label", `${v.t}: ${v.a}`);
+        }
+      });
+      lanciaTutte();
       CZ = CU.map(cuRiga);
       DZ = DV.concat(CZ);
       if (CUT.size) czSi();
@@ -5215,6 +5254,12 @@
     s.src = con("tasti.js");
     s.async = false;
     document.body.appendChild(s);
+    /* le gocce grandi delle prime schermate, con la stessa vernice */
+    const l = document.createElement("script");
+    l.src = con("lancio.js");
+    l.async = false;
+    l.onload = () => lanciaTutte();
+    document.body.appendChild(l);
   }
   /* tutto il resto della stessa vernice dell'intro: per tutti dal 30 dic 2026, col sì di Luca. Parte a pagina letta: prima metallo.js deve aver messo il fondo (#mtl) */
   addEventListener("DOMContentLoaded", () => {
