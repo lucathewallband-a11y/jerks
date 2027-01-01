@@ -234,34 +234,34 @@
   const testo = m => (m.k === "sil" ? "Non si gioca. Occupa la mano e basta." : m.e.map(([o, n, t]) => TESTO[o](n, t)).join(". ") + "." + (m.fu ? ` ${m.di.d}.` : "") + (m.cr ? ` Ogni volta che la giochi ne fa ${m.cr} in più, fino a fine data.` : "") + (m.og ? " Da lì a fine battaglia, " + m.og.d + "." : "") + (!m.og && m.e.some(x => x[0][0] === "P") ? " Dura tutta la battaglia." : m.u ? " Una volta a battaglia." : ""));
   /* le parole nostre: [nome, cosa vuol dire] */
   const PAROLE = {
-    d: ["Note", "La voce che gli arriva. Quando il nemico è pieno di musica se ne va. ×2 vuol dire due volte."],
-    s: ["Scudo", "Ti copre: finché ce l'hai non perdi vita. Dura fino al tuo prossimo turno."],
-    h: ["Hype", "Ogni volta che canti arrivano più note: +1 per ogni punto, per tutta la battaglia."],
-    k: ["Colata", "Vernice che continua a suonare: Colata 5 vale 5 note al prossimo turno, poi 4, poi 3, fino a zero."],
-    w: ["Stonato", "Chi è Stonato si sente meno: un quarto in meno."],
-    v: ["Scoperto", "Chi è Scoperto sente tutto di più: metà in più."],
-    p: ["Carte", "Carte che peschi in più."],
-    b: ["Battiti", "Servono per giocare le carte. Ne hai 3 nuovi a ogni turno."]
+    d: ["Note", "Pieno di musica, il nemico se ne va. ×2: due volte."],
+    s: ["Scudo", "Ti copre fino al tuo prossimo turno."],
+    h: ["Hype", "Ogni punto, 1 nota in più quando canti. Dura tutta la battaglia."],
+    k: ["Colata", "Suona da sola: Colata 5 fa 5 note, al turno dopo 4, poi 3."],
+    w: ["Stonato", "Si sente un quarto in meno."],
+    v: ["Scoperto", "Sente metà in più."],
+    p: ["Carte", "Le peschi in più."],
+    b: ["Battiti", "Servono per giocare le carte. 3 a turno."]
   };
   /* i termini che servono per capire una mossa */
   const termini = m => [...new Set(m.e.map(([o]) => (o[0] === "P" ? o[1] : o[0])))].filter(k => "shkwvb".includes(k));
 
   /* ---------- chi gioca ---------- */
   const CHI = {
-    droppino: { n: "Droppino", vita: 86, k: ["gold", "trap"], d: "Parte con 1 Hype: ogni volta che canti c'è 1 nota in più." },
-    droppina: { n: "Droppina", vita: 68, k: ["cur", "gold"], d: "La prima Carta base di ogni turno costa un battito in meno." },
-    skizzo: { n: "Skizzo", vita: 73, k: ["lava", "punk"], d: "I nemici partono con Colata 2 e Stonati. Poi Colata 1 su tutti a ogni turno." }
+    droppino: { n: "Droppino", vita: 86, k: ["gold", "trap"], d: "Ogni volta che canti, 1 nota in più." },
+    droppina: { n: "Droppina", vita: 68, k: ["cur", "gold"], d: "Ogni turno la prima Base costa un battito in meno." },
+    skizzo: { n: "Skizzo", vita: 73, k: ["lava", "punk"], d: "I nemici partono Stonati, e ogni turno colano." }
   };
   const GADGET = {
-    microfono: { n: "Microfono", d: "Ogni battaglia parte con 1 Hype in più: ogni volta che canti c'è 1 nota in più.", i: "goccia/microfono.webp" },
+    microfono: { n: "Microfono", d: "Ogni battaglia parte con 1 Hype in più.", i: "goccia/microfono.webp" },
     cappello: { n: "Cappello", d: "Al primo turno peschi 2 carte in più.", i: "merch/m/cappello-3.webp" },
     felpa: { n: "Felpa", d: "10 di vita in più, per tutta la salita.", i: "merch/m/felpa-fronte-3.webp" },
     adesivo: { n: "Adesivo", d: "Chi se la prende con te sente 2 note.", i: "merch/m/adesivo-goccia-drp.webp" },
     calzini: { n: "Calzini", d: "Al primo turno hai un battito in più.", i: "merch/m/calzini-3.webp" },
-    maglietta: { n: "Maglietta", d: "Ogni battaglia parte con Scudo 7: la prima vita che perdi la mette lui.", i: "merch/m/maglietta-fronte-3.webp" },
+    maglietta: { n: "Maglietta", d: "Ogni battaglia parte con Scudo 7.", i: "merch/m/maglietta-fronte-3.webp" },
     peluche: { n: "Peluche", d: "Dopo ogni battaglia recuperi 5 di vita.", i: "merch/m/peluche.webp" },
     borsa: { n: "Borsa", d: "Scegli tra 4 carte invece di 3.", i: "merch/m/borsa-goccia.webp" },
-    sporta: { n: "Sporta", d: "Ogni battaglia parte con Colata 3 su tutti i nemici: si riempiono di musica a ogni turno.", i: "merch/m/sporta.webp" }
+    sporta: { n: "Sporta", d: "Ogni battaglia parte con Colata 3 su tutti.", i: "merch/m/sporta.webp" }
   };
 
   /* ---------- i nemici ----------
@@ -841,9 +841,9 @@
   /* IL DROP: si carica con le carte (1) e con le parate (1, perfetta 2), resta da una battaglia all'altra, e lo sganci quando vuoi tu. Non costa battiti. Ognuno ha il suo, e tutti e tre valgono di più al momento giusto */
   const DROP = {
     pieno: 14,
-    droppino: { n: "Cassa dritta", d: "Canta 8 note a tutti per ogni carta che hai giocato in questo turno." },
-    droppina: { n: "Remix", d: "Cambi tutta la mano e hai un battito in più." },
-    skizzo: { n: "Alluvione", d: "Colata 3 su tutti, poi scatta subito tutta la loro Colata, senza calare." }
+    droppino: { n: "Cassa dritta", d: "8 note a tutti, per ogni carta già giocata nel turno." },
+    droppina: { n: "Remix", d: "Mano nuova e un battito in più." },
+    skizzo: { n: "Alluvione", d: "Colata 3 su tutti, e suona subito tutta." }
   };
   const carica = (B, n) => {
     if (B.R.st) B.R.dr = Math.min(DROP.pieno, (B.R.dr || 0) + n);
@@ -893,16 +893,16 @@
   const STAG = { carte: 50, gocce: 130, date: 10, passo: 0.016, primo: 1.175, presto: 12, strada: 1.2, vita: { droppina: 50 } };
   /* OGNI DATA HA LA SUA REGOLA (Luca, 1 gen 2027: "abbassare a una soglia del 30%" e "renderlo più interessante"). Una cosa a favore e una contro, la leggi prima di fare il mazzo. Dieci regole per dieci date, in un ordine nuovo ogni mese. t = quanto la regola aiuta o pesa, compensato sui nemici: così la difficoltà la fa il numero della data. Tarate con stagione/wr.js */
   const SERATE = {
-    prima: { n: "Primo pezzo", d: "La prima carta di ogni turno è gratis. Hai due battiti invece di tre.", t: 1.28 },
-    piena: { n: "Mano piena", d: "Torni a sette carte. Ogni carta che ti resta in mano a fine turno ti toglie 1 vita.", t: 1.03 },
-    pogo: { n: "Pogo", d: "Ogni carta che giochi canta 2 note a tutti e ti toglie 1 vita.", t: 1.08 },
-    bis: { n: "Bis", d: "La terza carta di ogni turno vale due volte. I nemici partono con 1 Hype.", t: 1.25 },
-    muro: { n: "Muro di casse", d: "Il tuo scudo non sparisce mai. Sei sempre Stonato.", t: 1.18 },
-    colata: { n: "Colata lavica", d: "La Colata sui nemici non cala. A ogni turno prendono 5 scudo.", t: 1.16 },
-    grosse: { n: "Headliner", d: "Le carte da due battiti in su costano uno in meno. Torni a quattro carte.", t: 1.3 },
+    prima: { n: "Primo pezzo", d: "La prima carta del turno è gratis. Due battiti invece di tre.", t: 1.28 },
+    piena: { n: "Mano piena", d: "Sette carte. Ognuna che ti resta in mano ti toglie 1 vita.", t: 1.03 },
+    pogo: { n: "Pogo", d: "Ogni carta canta 2 note a tutti e ti toglie 1 vita.", t: 1.08 },
+    bis: { n: "Bis", d: "La terza carta del turno vale doppio. Nemici con 1 Hype.", t: 1.25 },
+    muro: { n: "Muro di casse", d: "Lo scudo resta. Ma sei sempre Stonato.", t: 1.18 },
+    colata: { n: "Colata lavica", d: "La Colata non cala. I nemici prendono 5 scudo a turno.", t: 1.16 },
+    grosse: { n: "Headliner", d: "Le carte da due in su costano uno in meno. Quattro carte.", t: 1.3 },
     nudi: { n: "Senza rete", d: "Tutti Scoperti, sempre: tu e loro.", t: 0.97 },
-    misto: { n: "Playlist mista", d: "Ogni genere nuovo nel turno ti fa pescare. Due di fila dello stesso genere: la seconda costa un battito in più.", t: 1.18 },
-    fretta: { n: "Coprifuoco", d: "Hai quattro battiti. Dal quarto turno i nemici prendono 3 Hype a turno.", t: 1.31 }
+    misto: { n: "Playlist mista", d: "Genere nuovo, peschi. Due uguali di fila, la seconda costa uno in più.", t: 1.18 },
+    fretta: { n: "Coprifuoco", d: "Quattro battiti. Dal quarto turno, nemici +3 Hype a turno.", t: 1.31 }
   };
   const serataDi = (m, g) => mesci({ s: +m.replace("-", "") * 7 }, Object.keys(SERATE))[(g - 1) % 10];
   /* IL PUBBLICO SPINGE: ogni volta che perdi una data, al tentativo dopo i nemici sono il 3% più deboli, fino al 15%. Vinta la data si riparte da zero. Chi va fuori tempo così non resta bloccato, ed è scritto nella schermata */

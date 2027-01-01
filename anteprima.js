@@ -13,7 +13,7 @@ window.DRPANTE = (g, K) => {
   const s = document.createElement("span");
   s.className = "an";
   s.setAttribute("aria-hidden", "true");
-  s.innerHTML = `<i class="an-l"></i><img class="an-c" src="gioco/ante/colate.webp?v=1" alt=""><span class="an-h h0"><img src="goccia/droppina.webp?v=1" alt="">${occhi(O.lei)}</span><span class="an-h h2"><img src="skizzo/intero.webp?v=1" alt=""></span><span class="an-h h1"><img src="goccia/felpa-verde.webp?v=96" alt="">${occhi(O.lui)}</span><i class="an-o"></i><span class="an-n"><img src="gioco/${NEM[0]}.webp?v=1" alt=""></span><span class="an-s"></span><span class="an-m">${K.map(([k, h], i) => `<span class="an-k" style="--i:${i - (K.length - 1) / 2}">${h}</span>`).join("")}</span><b class="an-d"></b>`;
+  s.innerHTML = `<i class="an-l"></i><span class="an-t"><img src="gioco/titolo-m.webp?v=1" alt=""></span><span class="an-h h0"><img src="goccia/droppina.webp?v=1" alt="">${occhi(O.lei)}</span><span class="an-h h2"><img src="skizzo/intero.webp?v=1" alt=""></span><span class="an-h h1"><img src="goccia/felpa-verde.webp?v=96" alt="">${occhi(O.lui)}</span><i class="an-o"></i><span class="an-n"><img src="gioco/${NEM[0]}.webp?v=1" alt=""></span><span class="an-s"></span><span class="an-m">${K.map(([k, h], i) => `<span class="an-k" style="--i:${i - (K.length - 1) / 2}">${h}</span>`).join("")}</span><b class="an-d"></b>`;
   g.prepend(s);
   const q = x => s.querySelector(x),
     H = [q(".h0"), q(".h1"), q(".h2")],
