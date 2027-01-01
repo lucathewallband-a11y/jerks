@@ -29,7 +29,7 @@ PRIMO = re.compile(r"\s*(?:,|&|\bfeat\b\.?|\bx\b)\s*", re.I)
 
 
 def riconosci(nome, righe, titoli, altri=()):
-    """Il numero dell'artista su Apple Music, o 0. Gli omonimi sono tanti (Shiva, Alfa, Blanco). Le prove, dalla più forte: un brano che su DRP è suo; almeno 2 brani con altri artisti di DRP; da solo con quel nome o quasi, con tanti brani."""
+    """Il numero dell'artista su Apple Music, o 0. Gli omonimi sono tanti (Shiva, Alfa, Blanco). Le prove, dalla più forte: un brano che su DRP è suo; almeno 2 brani con altri artisti di DRP; l'unico con quel nome, con almeno 5 brani."""
     suoi, noti = {}, {attacca(re.sub(r"\s*[(\[,].*", "", t))[:16] for t in titoli} - {""}
     for x in righe:
         if attacca(nome) in (attacca(x["artistName"]), attacca(PRIMO.split(x["artistName"])[0])):
@@ -39,8 +39,7 @@ def riconosci(nome, righe, titoli, altri=()):
         conta = {n: sum(map(prova, B)) for n, B in suoi.items()}
         if conta and max(conta.values()) >= minimo:
             return max(conta, key=conta.get)
-    tutti = sum(map(len, suoi.values()))
-    return next((n for n, B in suoi.items() if len(B) == tutti >= 5 or len(B) >= max(20, tutti * 0.6)), 0)
+    return next((n for n, B in suoi.items() if len(suoi) == 1 and len(B) >= 5), 0)
 
 
 def cercalo(nome, titoli, altri):
