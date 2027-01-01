@@ -7455,7 +7455,7 @@
       const e = $("schd");
       if (e.hidden || e.dataset.a) return;
       e.dataset.a = 1;
-      e.innerHTML = capo(`<a href="#carte"><img src="oro/drpcard-p.webp?5" width="560" height="158" loading="lazy" alt="${NOMESEZ}"></a>`, "#carte").replace(' class="lu"', "") + '<div class="schr"></div>';
+      e.innerHTML = capo(`<a href="#carte"><img src="oro/drpcard-p.webp?5" width="560" height="158" loading="lazy" alt="${NOMESEZ}"></a>`, "#carte").replace(' class="lu"', "") + '<div class="schr"></div><nav class="schp"><a href="#carte/prendile">Prendile</a><a href="#carte/forti">Le più forti</a><a href="#carte/vinci">Vinci</a></nav>';
       const o = new IntersectionObserver(
         ([x]) => {
           if (!x.isIntersecting) return;
@@ -7538,6 +7538,8 @@
     },
     forza: () => dati("giocoforza"), // la forza vera delle carte (schede.js)
     sim: () => dati("giocosim"), // le partite simulate, per la sezione delle carte (schede.js)
+    /* una Fusione vera, d'esempio (schede.js, "Prendile") */
+    fusUna: () => gioFu(gioFus())[0] || null,
     /* gli artisti del gioco che hai già nel tuo album, con la carta che hanno qui */
     mie: () => {
       const ho = new Set([...mieOro(), ...cuVinte()].map(c => c.a));

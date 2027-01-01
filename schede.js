@@ -6,7 +6,8 @@
   "use strict";
   const U = window.DRPSTURL || "https://firestore.googleapis.com/v1/projects/jerks-app/databases/(default)/documents",
     MAT = { gold: "Gold", trap: "Trap", punk: "Punk", lava: "Lava", cur: "Base", leg: "Leggendarie" },
-    TAB = { f: "Più forti", q: "Quale prendo?", ne: "Come si vince", l: "Leggendarie", k: "Tutte le carte", w: "Combo", chi: "Personaggi", g: "Gadget" },
+    PORTE = { prendile: "pr", forti: "f", vinci: "ne" }, // #carte/prendile: le tre porte della striscia in Home
+    TAB = { pr: "Prendile", f: "Più forti", q: "Quale prendo?", ne: "Come si vince", l: "Leggendarie", k: "Tutte le carte", w: "Combo", chi: "Personaggi", g: "Gadget" },
     PG = ["droppino", "droppina", "skizzo"],
     LIV = { tutti: "Tutti", 6: "Da 6", 8: "Da 8", 10: "Da 10" },
     PEZZO = 18,
@@ -56,7 +57,7 @@
     SIM = null,
     finte = false,
     liv = "tutti",
-    tab = "f",
+    tab = "pr",
     sfida = null, // si sta scegliendo con chi confrontarla
     su = 0,
     oss = null,
@@ -401,6 +402,20 @@
       col === "v" && window.DRPUOVA ? `<h2>Come si sbloccano tutte</h2><div class="gxs-le">${window.DRPUOVA.ID.map(k => [k, "leg|" + window.DRPUOVA.carta(k)]).filter(([k, id]) => SOLUZIONI[k] && X.tutte.includes(id)).map(([k, id]) => `<section class="si"><a href="${link(id)}" aria-label="${nome(id)}">${mini(id)}</a><div><h2>${nome(id)}</h2><p>${SOLUZIONI[k]}</p>${window.DRPUOVA.ha(k) ? "<em>Ce l'hai</em>" : ""}</div></section>`).join("")}</div>` : ""
     );
   };
+  /* come si prende ogni tipo di carta: una carta vera, una riga, il tasto che ti ci porta (Luca, 1 gen 2027: "ti spiega come vincere le carte"). Le regole intere stanno in regole.html, libro V */
+  const prendile = c => {
+    const di = k => X.tutte.find(id => id.startsWith(k + "|"));
+    c.innerHTML = `<div class="gxs-le">${[
+      [di("cur"), "Base", "Droppa una clip: è subito tua.", "#curiosity", "Droppa"],
+      [di("gold"), "Gold", "Punta su un artista nel Diary. Se decolla, venerdì è tua.", "#diary", "Punta"],
+      [X.D.fusUna(), "Fusione", "Hai la Base di tutti e due? Uniscili nella Top 50.", "#top50", "Unisci"],
+      [di("trap"), "A sorpresa", "Batti il Silenzio e vinci una Gold che non hai.", "#gioco", "Gioca"],
+      [di("leg"), "Leggendaria", "È nascosta dentro DRP. Trovala.", "", "Indizi"]
+    ]
+      .filter(r => r[0])
+      .map(([id, n, t, h, b]) => `<section>${mini(id)}<div><h2>${n}</h2><p>${t}</p>${h ? `<a class="btn" href="${h}">${b}</a>` : `<button type="button" class="btn" data-gt="l">${b}</button>`}</div></section>`)
+      .join("")}</div>`;
+  };
   const leggende = c => {
     if (fogli) return void fascicolo(c);
     const U = window.DRPUOVA,
@@ -501,7 +516,7 @@
       acc = E.querySelector('[aria-selected="true"]');
     if (acc) acc.parentNode.scrollLeft = acc.offsetLeft + acc.offsetWidth + 60 - acc.parentNode.clientWidth;
     if (tab === "k" || sfida) return carte(K);
-    const PAG = { f: forti, q: prendo, ne: vinci, l: leggende };
+    const PAG = { pr: prendile, f: forti, q: prendo, ne: vinci, l: leggende };
     if (PAG[tab]) return PAG[tab](K);
     K.innerHTML = scelta() + "<div></div>";
     if (!DA) return void (K.lastChild.innerHTML = '<p class="gxs-nn">Ancora nessuna partita.</p>');
@@ -599,6 +614,14 @@
   window.DRPSCH = {
     /* box = la pagina, x = gli attrezzi, sub = quello che c'è dopo #carte/ */
     apri: async (box, x, sub) => {
+      if (PORTE[sub]) {
+        tab = PORTE[sub];
+        sfida = null;
+        fogli = false;
+        alto = 0;
+        if (BOX) BOX.scrollTop = 0;
+        sub = "";
+      }
       const prima = dove,
         nuovo = !BOX;
       if (!nuovo && !prima) alto = BOX.scrollTop || alto;
