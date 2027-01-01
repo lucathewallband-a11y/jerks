@@ -3007,7 +3007,7 @@
       rgFai = null;
       $("rgrows").innerHTML = L.map(
         (g, i) =>
-          `<section class="rgs"><h2>${esc(g.nome)}</h2><p>${esc(g.chi || "")}</p><div class="mor">${regCard(g, i, "div")}${g.v.map(v => `<a class="mc" href="${yt(v[0])}" data-id="${v[0]}"><div class="im">${thumb(v[0])}<span class="du">${v[4]}</span></div><h3>${esc(v[1])}</h3><div class="m">${esc(v[2])}</div>${cont(v)}</a>`).join("")}</div></section>`
+          `<section class="rgs" aria-label="${esc(g.nome)}">${g.chi ? `<p>${esc(g.chi)}</p>` : ""}<div class="mor">${regCard(g, i, "div")}${g.v.map(v => `<a class="mc" href="${yt(v[0])}" data-id="${v[0]}"><div class="im">${thumb(v[0])}<span class="du">${v[4]}</span></div><h3>${esc(v[1])}</h3><div class="m">${esc(v[2])}</div>${cont(v)}</a>`).join("")}</div></section>`
       ).join("");
     };
     if ($("rgp").classList.contains("on")) rgFai();
@@ -3043,7 +3043,7 @@
       pdFai = null;
       $("pdrows").innerHTML = L.map(
         (g, i) =>
-          `<section class="rgs"><h2>${esc(g.nome)}</h2><p>${esc(g.chi || "")}</p><div class="mor">${pdCard(g, i, "div")}${g.v
+          `<section class="rgs" aria-label="${esc(g.nome)}">${g.chi ? `<p>${esc(g.chi)}</p>` : ""}<div class="mor">${pdCard(g, i, "div")}${g.v
             .slice(0, FILA)
             .map(
               v =>
@@ -4875,7 +4875,14 @@
       ctGuarda(K);
     }
     /* finché non parte sta in fondo; quando parte sale tra i concerti */
-    if (a) $(a.inizio ? "livm" : "cts").before(K);
+    /* si sposta solo quando cambia posto, e la sua cornice di vernice (.lqo) va con lui: sennò ogni 20 secondi la cornice restava indietro, sopra al riquadro prima */
+    const posto = a && (a.inizio ? "livm" : "cts");
+    if (a && K.dataset.posto !== posto) {
+      const cornice = K.nextElementSibling;
+      K.dataset.posto = posto;
+      $(posto).before(K);
+      if (cornice && cornice.matches(".lqo")) K.after(cornice);
+    }
     if (a) K.querySelector("em").textContent = a.inizio ? "Ancora " + ctManca(a.al - o).replace(/ e .*/, "") : "In arrivo";
     if (k !== ctOra || !$("ctbox").firstChild) {
       ctOra = k;
@@ -4885,6 +4892,8 @@
       ]
         .map(([t, n, vuoto]) => {
           const M = L.filter(c => c.tipo === t);
+          /* un riquadro vuoto accanto a uno pieno non serve a niente (Luca, 1 gen 2027) */
+          if (!M.length && L.length) return "";
           return `<section><h2>${n}</h2>${M.some(c => o < c.al) ? "" : `<p class="ctv">${vuoto}</p>`}${M.map(ctUno).join("")}</section>`;
         })
         .join("");
@@ -5608,7 +5617,7 @@
       $("mdgrid").innerHTML =
         drVid(dr)
           .map(v => cardF(v))
-          .join("") || '<p class="mvno">Apri DRP e droppa i pezzi che ti gasano.</p>';
+          .join("") || '<p class="mvno"><a class="btn" href="#drop">Droppa il primo</a></p>';
     };
   /* vale finché su questo telefono non entra un altro account */
   let presto = localStorage.getItem("jerks-pre") === "1";
@@ -5804,6 +5813,7 @@
    oro.json = {artista:[video, fotogramma, n. sagoma, x, y, larghezza, luce, sagoma x0,y0,x1,y1, testa tagliata, contrasto] oppure [video] = copertina intera}: la foto resta su YouTube, nel repo c'è solo la sagoma (oro/NNN.webp). */
   const GDMAX = 3;
   let CRE = { vinti: {} },
+    DIS = {},
     CA = {};
   /* in una clip Curiosity "Olly e Juli" sono due persone, "Benji & Fede" un duo solo */ const nomiC = v =>
     /^Benji (e|&) Fede/.test(v[2]) ? ["Benji & Fede"] : v[2].split(/\s*(?:,|&|\se\s)\s*/);
@@ -6267,7 +6277,11 @@
       return !c || c[k] ? k : KK.find(k => c[k]);
     };
   const SU7 = new Set(["Raffaello"]); // la foto sale un po', sennò la vernice copre la bocca
-  const cartaF = (a, vuota) => {
+  /* GLI ARTISTI DIPINTI (Luca, 1 gen 2027: "devono restare quelli veri, ma disegnati in stile cyberpunk, tutti, uno per uno", poi "fai tutte le carte in questo stile"). La foto ufficiale ridipinta a inchiostro e pennellate, due luci al neon. Immagini in oro/c/ (piccole in oro/c/p/), fatte da jerks/oro/famiglia/dipinte/. disegni.json: artista: [nome del file]; "sta|artista" = la carta della Stagione, dove la figura esce dalla cornice. Chi non c'è resta con la foto */
+  const cartaD = a => `<div class="t dis"><img alt="" loading="lazy" src="oro/c/p/${DIS[a][0]}.webp?1" style="left:4.4cqw;top:5cqw;width:91.2cqw;height:96cqw"><i class="pi9"></i></div>`;
+  const cartaF = (a, vuota, k) => {
+    if (k === "sta" && DIS["sta|" + a] && !vuota) return cartaD("sta|" + a);
+    if (DIS[a] && !vuota) return cartaD(a);
     const A = CA[a];
     if (A && A.length > 3 && EMBED) {
       /* la persona riempie sempre lo stesso spazio: testa sotto al bordo, spalle dentro al nome */
@@ -6353,7 +6367,7 @@
     const [z, st] = nomeZ(a, 15.5, 73.5);
     const M = x.g && (k === "sta" ? window.DRPGR : MOS.has(k + "|" + a)) ? window.DRPGR.mossa(k + "|" + a) : 0,
       F = M ? mosF(k, M) : x.g && a !== RITI && "schizzo";
-    return `<div class="dc k-${k}${x.co ? " co" : ""}${x.sg ? " sg" : ""}${F ? (mosS(a) ? " nv7 sp7" : " nv7") : ""}${M ? " mo7" : ""}"${M && (x.p || x.v) ? ` data-t="${[x.p, x.v && x.v.toLowerCase()].filter(Boolean).join(" · ")}"` : ""} style="${F ? `--pt:${mosS(a) ? 100 - MOP[F][0] : MOP[F][0]}cqw ${MOP[F][1]}cqw;` : ""}--z:${z.toFixed(1)}cqw;--s:${st}%;--d:${-(x.i || 0) * 1.3}s"><img class="f" alt="" fetchpriority="high" loading="lazy" src="${F ? `oro/m/p/${k}-${F}-f.webp?${k === "cur" ? 2 : 1}` : kImg(k + "-fondo")}">${cartaF(a, x.co || x.sg)}<img class="d" alt="" fetchpriority="high" loading="lazy" src="${kImg(k + "-cornice")}"><div class="h"></div>${F ? `<img class="vv7" alt="" loading="lazy" src="oro/m/p/${k}-${F}-v.webp?${k === "cur" ? 2 : 1}">` : ""}<div class="n">${esc(a)}</div>${k === "sta" && M ? `<div class="sta7">${esc(mesN(window.DRPGR.meseDi(a)))}</div>` : ""}${x.g && a !== RITI ? gocceH(a) : ""}${M ? mosE(M) + `<div class="cst7" role="img" aria-label="Costa ${M.c} ${M.c === 1 ? "battito" : "battiti"}">${M.c}</div>` : `${x.p ? '<div class="p">' + x.p + '</div>' : ""}<div class="v">${KN[k]}${x.v ? " · " + x.v : ""}</div>`}<div class="l"></div></div>`;
+    return `<div class="dc k-${k}${x.co ? " co" : ""}${x.sg ? " sg" : ""}${F ? (mosS(a) ? " nv7 sp7" : " nv7") : ""}${M ? " mo7" : ""}"${M && (x.p || x.v) ? ` data-t="${[x.p, x.v && x.v.toLowerCase()].filter(Boolean).join(" · ")}"` : ""} style="${F ? `--pt:${mosS(a) ? 100 - MOP[F][0] : MOP[F][0]}cqw ${MOP[F][1]}cqw;` : ""}--z:${z.toFixed(1)}cqw;--s:${st}%;--d:${-(x.i || 0) * 1.3}s"><img class="f" alt="" fetchpriority="high" loading="lazy" src="${F ? `oro/m/p/${k}-${F}-f.webp?${k === "cur" ? 3 : 2}` : kImg(k + "-fondo")}">${cartaF(a, x.co || x.sg, k)}<img class="d" alt="" fetchpriority="high" loading="lazy" src="${kImg(k + "-cornice")}"><div class="h"></div>${k === "sta" && DIS["sta|" + a] && !x.co && !x.sg ? `<img class="esce9" alt="" loading="lazy" src="oro/c/p/${DIS["sta|" + a][0]}.webp?1"><i class="foil9"></i>` : ""}${F ? `<img class="vv7" alt="" loading="lazy" src="oro/m/p/${k}-${F}-v.webp?${k === "cur" ? 2 : 1}">` : ""}<div class="n">${esc(a)}</div>${k === "sta" && M ? `<div class="sta7">${esc(mesN(window.DRPGR.meseDi(a)))}</div>` : ""}${x.g && a !== RITI ? gocceH(a) : ""}${M ? mosE(M) + `<div class="cst7" role="img" aria-label="Costa ${M.c} ${M.c === 1 ? "battito" : "battiti"}">${M.c}</div>` : `${x.p ? '<div class="p">' + x.p + '</div>' : ""}<div class="v">${KN[k]}${x.v ? " · " + x.v : ""}</div>`}<div class="l"></div></div>`;
   };
   /* CARTE FUSIONE (Luca, 30 dic 2026: "le classi che si pongono insieme e creano un'altra razza", "bianco, grigio bianco"). I colori delle due carte spariscono: ne nasce una bianca, di perla, coi due in bianco e nero e il filo d'argento che li salda. Vale per ogni coppia: nessuna immagine da rifare */
   /* I DUE INSIEME DAVVERO (Luca, 31 dic 2026: "una foto dove stanno tutte e due insieme"). Fotogrammi e copertine di YouTube, dai canali ufficiali, solo quando il video dichiara loro due e si vedono loro due: chi è chi lo dice il video, mai la faccia. Niente immagini salvate qui.
@@ -7364,10 +7378,10 @@
     };
   /* in grande la foto piena: si cambia solo quando è arrivata, intanto resta quella piccola. 1600: su uno schermo a 3 pixel per punto il volto ne occupa 1300 (Luca, 31 dic 2026: "alza la qualità della carta") */
   function fotoG(o) {
-    o.querySelectorAll(".nv7 > :is(.f, .vv7)").forEach(m => {
+    o.querySelectorAll(".nv7 > :is(.f, .vv7), .dc:not(.ci) :is(.dis > img, .esce9)").forEach(m => {
       const g = new Image();
       g.onload = () => (m.src = g.src);
-      g.src = m.src.replace("/m/p/", "/m/");
+      g.src = m.src.replace(/\/(m|c)\/p\//, "/$1/");
     });
     /* i due insieme (insH): dalla copertina da 640 a quella da 1280 */
     o.querySelectorAll(".ins img").forEach(m => {
@@ -9083,7 +9097,8 @@
     gioPorta();
     drawOro();
   };
-  const oroP = Promise.all([dati("oro"), dati("gocce"), dati("giococarte"), regole().catch(() => 0)]).then(([o, g, l]) => {
+  const oroP = Promise.all([dati("oro"), dati("gocce"), dati("giococarte"), regole().catch(() => 0), dati("disegni").catch(() => 0)]).then(([o, g, l, , d]) => {
+    DIS = d || {};
     GOCC = g || {};
     if (window.DRPGR) {
       window.DRPGR.gocce(id => GOCC[id.split("|")[1]] || 1);
