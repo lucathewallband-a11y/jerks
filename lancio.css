@@ -579,3 +579,95 @@ main > .at:not(.gr) {
     grid-template-columns: repeat(4, 1fr);
   }
 }
+
+/* ---- il Diary di chi è appena entrato: solo quello che si guarda o si tocca ---- */
+#chiw {
+  margin: 34px 0 40px;
+}
+#chiw .at {
+  margin: 0;
+  padding: 0;
+  font-size: clamp(44px, 14.5vw, 92px);
+}
+#chil {
+  padding-inline: 0;
+}
+#chil .cgo span {
+  background: linear-gradient(160deg, #e9edf3, #7c8592 45%, #3b424c);
+  filter: none;
+  transition: scale 0.25s cubic-bezier(0.3, 1.9, 0.5, 1);
+}
+/* in bianco e nero finché non le tocchi. Niente filter: grayscale sulla foto ingrandita, su Safari la sfocava */
+#chil .cgo:not(.piu) i {
+  isolation: isolate;
+}
+#chil .cgo:not(.piu) i::before {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  background: #808080;
+  mix-blend-mode: saturation;
+  transition: opacity 0.25s;
+}
+#chil .cgo[aria-pressed="true"] span {
+  background: var(--y);
+  scale: 1.07;
+}
+#chil .cgo[aria-pressed="true"] i::before {
+  opacity: 0;
+}
+#chil .cgo[aria-pressed="true"] b {
+  color: var(--y);
+}
+#chil .piu i::before,
+#chil .piu i::after {
+  content: "";
+  position: absolute;
+  inset: auto;
+  top: 66%;
+  left: 50%;
+  width: 34%;
+  height: 5px;
+  border-radius: 3px;
+  background: #fff;
+  translate: -50% -50%;
+}
+#chil .piu i::after {
+  rotate: 90deg;
+}
+#tu.nuovo :is(#dst, #kcw, #mysongw, #drw, #orfw, #dgw, #dgw ~ .hand, #album, #dtr, .cnt, .vec, #dp-concerti > #kra > .hand, #kra .tik .tib > p),
+#tu.nuovo.osp :is(.me, .mood, .dci),
+#tu.nuovo #dnz:not(:has(a.dn)),
+#tu.nuovo #dnl > button {
+  display: none;
+}
+#tu.nuovo.osp .who {
+  margin-top: 150px;
+}
+#tu.nuovo #kra .tik .tih {
+  min-height: 210px;
+  background-image: linear-gradient(#0000 30%, #000c), var(--palco, none);
+  background-size: cover;
+  background-position: 50% 30%;
+}
+#tu.nuovo #kra .tik time {
+  display: none;
+}
+#tu.nuovo #dnz {
+  margin-bottom: 34px;
+}
+#tu.nuovo #dp-concerti {
+  display: block;
+  margin-top: 34px;
+}
+@media (min-width: 700px) {
+  #chil {
+    grid-template-columns: repeat(5, 1fr);
+  }
+}
+@media (min-width: 1100px) {
+  #chil {
+    grid-template-columns: repeat(9, 1fr);
+  }
+}
