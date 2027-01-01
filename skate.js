@@ -25,10 +25,10 @@
     incastro = (l, q) => ({ ...LU[l], terra: POSTI[q].terra, filo: POSTI[q].filo, dice: POSTI[q].dice }),
     FUGA = 3.7, // quanto dura la fuga all'inizio
     GRIDO = 0.95, // quando gridano "Piove!"
-    /* LA STORIA (Luca, 2 gen 2027: "dammene molta di più"): a mezzanotte vietano la musica, lo skater ci dipinge sopra la goccia, la città torna a suonare e arrivano le guardie.
+    /* LA STORIA (Luca, 2 gen 2027: "dammene molta di più", poi "la goccia è semplicemente un allarme per tornare a casa", "fai che piove comunque"): piove, a mezzanotte lo skate è vietato, lo skater dipinge la goccia sul divieto, è l'allarme, e arrivano le guardie.
        La prima corsa di ogni skater; poi resta solo la fuga. Un tocco la salta */
     STORIA = { foglio: 1.9, scende: 3.95, dipinge: 5.3, accende: 7.7, alza: 8.3, torcia: 10.1, fine: 11.5 },
-    DICE = { napoli: "Lui in silenzio non ci sa stare.", modena: "Lei i divieti non li legge.", roma: "Lui ai divieti ci ride sopra." },
+    DICE = { napoli: "Lui fermo non ci sa stare.", modena: "Lei i divieti non li legge.", roma: "Lui ai divieti ci ride sopra." },
     viste = new Set(),
     MOSSA = { napoli: "gira", modena: "presa", roma: "capriola" },
     piano = matchMedia("(prefers-reduced-motion: reduce)"),
@@ -203,6 +203,26 @@
       g.gain.value = v;
       s.connect(g).connect(SF);
       s.start(Math.max(t, A.currentTime), DOVE[q][0], DOVE[q][1]);
+    },
+    /* l'acqua della pozzanghera: un soffio che si chiude in basso. Fatto al momento, senza file */
+    sciacqua = () => {
+      window.DRPSKLOG && window.DRPSKLOG("pozza", 0);
+      if (!A || muto) return;
+      const n = Math.round(A.sampleRate * 0.42),
+        b = A.createBuffer(1, n, A.sampleRate),
+        d = b.getChannelData(0);
+      for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.min(1, i / 300) * (1 - i / n) ** 2.4;
+      const s = A.createBufferSource(),
+        f = A.createBiquadFilter(),
+        v = A.createGain();
+      s.buffer = b;
+      f.type = "bandpass";
+      f.Q.value = 0.8;
+      f.frequency.setValueAtTime(2600, A.currentTime);
+      f.frequency.exponentialRampToValueAtTime(420, A.currentTime + 0.36);
+      v.gain.value = 0.5;
+      s.connect(f).connect(v).connect(SF);
+      s.start();
     },
     /* di quanti semitoni si sposta un suono scritto in Mi: le gocce salgono e scendono sulle note dell'accordo, il resto va sulla fondamentale */
     altezza = (q, n, ac) => {
@@ -588,29 +608,45 @@
       }
       Z.muri = Z.muri.filter(q => (q.x - cx * 0.6) * K > -W);
     };
-  /* le pozzanghere: sempre agli stessi posti della strada, chi ci passa sopra schizza */
-  const pozze = (cx, X, y0, W0, Wz, t) => {
-    for (let i = Math.floor((cx + W0 / K - 120) / 900); i * 900 < cx + Wz / K + 120; i++) {
-      const x = X(i * 900 + 610 + ((i * 277) % 190)),
-        w = (54 + ((i * 37) % 30)) * K;
-      g.fillStyle = "rgba(150,205,235,.15)";
-      g.beginPath();
-      g.ellipse(x, y0 + 8 * K, w, 5.5 * K, 0, 0, 7);
-      g.fill();
-      g.strokeStyle = "rgba(190,230,250,.28)";
-      g.lineWidth = 1;
-      g.beginPath();
-      g.ellipse(x, y0 + 8 * K, w * (0.3 + 0.6 * ((t * 0.5 + i * 0.37) % 1)), 4 * K * (0.3 + 0.6 * ((t * 0.5 + i * 0.37) % 1)), 0, 0, 7);
-      g.stroke();
+  /* LE POZZANGHERE DA SALTARE: chiare, col bordo che luccica e le gocce che ci rimbalzano dentro. Il resto della strada è scuro: si vedono da lontano */
+  const pozze = (B, X, y0, W0, Wz, t) => {
+    for (const b of B) {
+      const x = X(b.x + b.w / 2),
+        w = (b.w / 2) * K,
+        y = y0 + 7 * K,
+        h = 11 * K;
+      if (x + w < W0 || x - w > Wz) continue;
+      const P = new Path2D();
+      P.moveTo(x - w, y);
+      P.bezierCurveTo(x - w * 0.9, y - h, x - w * 0.3, y - h * 0.7, x, y - h * 0.9);
+      P.bezierCurveTo(x + w * 0.4, y - h * 1.1, x + w * 0.95, y - h * 0.8, x + w, y);
+      P.bezierCurveTo(x + w * 0.9, y + h * 1.1, x + w * 0.3, y + h * 0.8, x - w * 0.1, y + h);
+      P.bezierCurveTo(x - w * 0.5, y + h * 1.2, x - w * 0.95, y + h * 0.9, x - w, y);
+      P.closePath();
+      const s = g.createLinearGradient(0, y - h, 0, y + h);
+      s.addColorStop(0, "#d6f6ff");
+      s.addColorStop(0.3, "#58c4f0");
+      s.addColorStop(1, "#14669c");
+      g.fillStyle = s;
+      g.fill(P);
+      g.lineWidth = 2.6 * K;
+      g.strokeStyle = "#e9fbff";
+      g.stroke(P);
+      g.lineWidth = 1.6 * K;
+      for (let i = 0; i < 3; i++) {
+        const k = (t * 1.5 + i * 0.37 + b.x * 0.013) % 1,
+          a = x + w * (-0.55 + i * 0.52);
+        g.strokeStyle = `rgba(255,255,255,${0.9 * (1 - k)})`;
+        g.beginPath();
+        g.ellipse(a, y, w * 0.3 * k + 1, h * 0.62 * k + 0.5, 0, 0, 7);
+        g.stroke();
+        /* la goccia che rimbalza */
+        g.fillStyle = `rgba(225,249,255,${1 - k})`;
+        g.beginPath();
+        g.arc(a + 3 * K, y - Math.sin(k * 3.14) * 17 * K, 2.2 * K, 0, 7);
+        g.fill();
+      }
     }
-  };
-  const inPozza = (a, b) => {
-    const i = Math.floor((b - 610) / 900);
-    for (const j of [i - 1, i, i + 1]) {
-      const q = j * 900 + 610 + ((j * 277) % 190);
-      if (a < q && b >= q) return true;
-    }
-    return false;
   };
 
   /* ---------- il mondo ---------- */
@@ -983,7 +1019,7 @@
     });
     g.restore();
   };
-  /* il divieto: un foglio appiccicato al muro, la nota sbarrata */
+  /* il divieto: un foglio appiccicato al muro, la tavola sbarrata */
   const divieto = q => {
     const k = 1 - (1 - clamp(q.t / 0.16, 0, 1)) ** 3;
     g.rotate(-0.05);
@@ -999,20 +1035,22 @@
     g.save();
     g.scale(0.01, 0.01);
     g.font = "900 27px Archivo, system-ui, sans-serif";
-    g.fillText("MUSICA", 0, 55, 124);
-    g.fillText("VIETATA", 0, 80, 124);
+    g.fillText("SKATE", 0, 55, 124);
+    g.fillText("VIETATO", 0, 80, 124);
     g.restore();
+    /* una tavola, di profilo */
+    g.strokeStyle = "#14100c";
+    g.lineWidth = 0.1;
+    g.lineCap = g.lineJoin = "round";
     g.beginPath();
-    g.ellipse(-0.17, -0.1, 0.14, 0.1, -0.3, 0, 7);
-    g.ellipse(0.23, -0.18, 0.14, 0.1, -0.3, 0, 7);
-    g.fill();
-    g.fillRect(-0.08, -0.62, 0.055, 0.52);
-    g.fillRect(0.32, -0.7, 0.055, 0.52);
+    g.moveTo(-0.31, -0.45);
+    g.lineTo(-0.2, -0.35);
+    g.lineTo(0.34, -0.35);
+    g.lineTo(0.45, -0.45);
+    g.stroke();
     g.beginPath();
-    g.moveTo(-0.08, -0.62);
-    g.lineTo(0.375, -0.72);
-    g.lineTo(0.375, -0.56);
-    g.lineTo(-0.08, -0.46);
+    g.arc(-0.1, -0.2, 0.085, 0, 7);
+    g.arc(0.24, -0.2, 0.085, 0, 7);
     g.fill();
     g.strokeStyle = "#d5202c";
     g.lineWidth = 0.1;
@@ -1122,7 +1160,6 @@
       Z.goccia.luce = luce;
     }
     disMuri(Z, cx, y0, dt, W0, Wz);
-    pozze(cx, X, y0, W0, Wz, t);
     /* LA GUARDIA: entra da destra, appiccica il divieto e se ne va */
     if (u < S.scende + 0.4) {
       const x0 = W + 70 * K,
@@ -1204,7 +1241,7 @@
       fig(1);
       g.restore();
     }
-    /* la città torna a suonare: un'onda parte dalla goccia */
+    /* l'allarme: un'onda parte dalla goccia e accende la città */
     if (ora1(S.accende)) {
       fai("piena");
       if (A) MU.gain.setTargetAtTime(0.8, A.currentTime, 0.08), FI.frequency.setTargetAtTime(19000, A.currentTime, 0.1);
@@ -1224,7 +1261,7 @@
       }
       g.restore();
     }
-    if (ora1(S.alza)) (Z.parla = { c: { x: cx + (W * 0.72) / K, w: 0 }, t: 0, d: "Alza!" }), fai("vecchio");
+    if (ora1(S.alza)) (Z.parla = { c: { x: cx + (W * 0.72) / K, w: 0 }, t: 0, d: "Occhio!" }), fai("vecchio");
     /* la torcia li trova */
     if (ora1(S.torcia)) {
       Z.parla = { c: { x: cx + (W0 + 26) / K, w: 0 }, t: 0, d: Z.l === "modena" ? "Ferma lì!" : "Fermo lì!" };
@@ -1251,8 +1288,9 @@
     if (Z.parla) fumetto(Z, X, Y, dt, W0, Wz);
     g.setTransform(DP, 0, 0, DP, 0, 0);
     if (u > S.torcia) lampi(t, tra(S.torcia, S.torcia + 0.6));
+    piove(t, y0, cx * K * 0.7, (Z.pio = 0.7));
     /* le parole */
-    for (const [d, x, y] of [["Mezzanotte.", 0.35, 1.7], ["Da stanotte la musica è vietata.", 1.95, 3.95], [DICE[Z.l], 4.5, 7.1], ["Una goccia, e la città torna a suonare.", S.accende + 0.15, S.torcia - 0.1]])
+    for (const [d, x, y] of [["Mezzanotte.", 0.35, 1.7], ["Da adesso niente skate.", 1.95, 3.95], [DICE[Z.l], 4.5, 7.1], ["La goccia è l'allarme: arrivano le guardie.", S.accende + 0.15, S.torcia - 0.1]])
       if (u > x && u < y) narra(d, Math.min(u - x, y - u));
     if (u < 0.4) (g.fillStyle = `rgba(4,6,9,${1 - u / 0.4})`), g.fillRect(0, 0, W, H);
     if (u >= S.fine) {
@@ -1320,7 +1358,7 @@
     const zoom = fuga ? 1 + (ZF() - 1) * (1 - ff) : Z.zt,
       f0 = Z.da ?? -0.25 * W,
       fx = fuga ? (f0 + (W * (W > H ? 0.66 : 0.74) - f0) * fe) * (1 - ff) + FX() * ff : FX() + (Z.gua || 0) * W * 0.24;
-    Z.gua = (Z.gua || 0) + ((fuga || s.volo ? 0 : liscio(clamp((s.guai - 0.42) / 0.5, 0, 1))) - (Z.gua || 0)) * (1 - Math.exp(-dt * 2.4));
+    Z.gua = (Z.gua || 0) + ((fuga || s.volo ? 0 : liscio(clamp((s.guai - 0.26) / 0.5, 0, 1))) - (Z.gua || 0)) * (1 - Math.exp(-dt * 2.4));
     Z.fx = fx;
     const pv = R.pendio(s.x + 160, Z.q) * (W > H ? 0.5 : 1);
     Z.pend = (Z.pend || 0) + (pv - (Z.pend || 0)) * (1 - Math.exp(-dt * 5));
@@ -1364,7 +1402,7 @@
     g.globalAlpha = 0.16;
     g.fillRect(W0, y0, Wz - W0, 1.5);
     g.globalAlpha = 1;
-    pozze(cx, X, y0, W0, Wz, t);
+    pozze(p.bagni, X, y0, W0, Wz, t);
     if (fuga) inseguono(t, Z, fx, y0);
     else if (s.guai > 0.35 && !s.volo) guardia(t, Z, X, Y, W0);
     for (const c of p.cose) {
@@ -1479,8 +1517,6 @@
       if (m === P.spinge && Math.random() < dt * (s.spi > 0 ? 60 : 26)) alza("polvere", xs - 14 * K, y0 + 4, 1, 90, -40);
       if (turbo && s.terra && Math.random() < dt * 30) alza("polvere", xs, y0 + 4, 1, 130, -60);
       if (s.su && s.su.tipo !== "tubo" && Math.random() < dt * 70) alza("scintille", fx - 10 * K, Y(s.y) + 2, 2, 260, -120);
-      if (s.terra && !s.su && inPozza(Z.xp ?? s.x, s.x)) alza("acqua", fx, y0 + 4, turbo ? 22 : 15, 250, -60), fai("pozza");
-      Z.xp = s.x;
       Z.netta = (Z.netta || 0) + (s.fine ? 0 : dt);
     }
     /* capelli e cappuccio: restano indietro con la velocità, si alzano quando si cade giù */
@@ -1488,7 +1524,7 @@
     Z.vvel = (Z.vvel || 0) + ((-vv * 0.1 - (turbo ? 0.17 : fuga ? 0.1 : 0.03) + Math.sin(t * 13) * 0.018 - Z.vento) * 190 - (Z.vvel || 0) * 13) * dt;
     Z.vento = clamp(Z.vento + Z.vvel * dt, -0.34, 0.24);
     Z.alza += (clamp(-vv * 0.2, -0.1, 0.24) - (Z.atte > 0 ? 0.14 : 0) - Z.alza) * (1 - Math.exp(-dt * 16));
-    const faccia = s.cad > 0 || (s.inv > 0.5 && s.cadute) || s.birra > 1.4 ? "m" : s.fine === "vinta" ? "v" : s.fine === "persa" ? "m" : !s.terra || turbo || (fuga && Z.tf > GRIDO && Z.tf < 3) ? "s" : Z.gode > 0 ? "v" : "";
+    const faccia = s.cad > 0 || (s.inv > 0.5 && s.cadute) || s.birra > 1.4 || (Z.bagnato = Math.max(0, (Z.bagnato || 0) - dt)) > 0 ? "m" : s.fine === "vinta" ? "v" : s.fine === "persa" ? "m" : !s.terra || turbo || (fuga && Z.tf > GRIDO && Z.tf < 3) ? "s" : Z.gode > 0 ? "v" : "";
     Z.gode = Math.max(0, (Z.gode || 0) - dt);
     const sx = fx,
       [hh, pend] = R.terra(p, s.x),
@@ -1611,8 +1647,7 @@
     g.setTransform(DP, 0, 0, DP, 0, 0);
     if (fuga && Z.narra) {
       const q = Z.tf - GRIDO;
-      if (q > 0.15 && q < 1.7) narra("In strada “piove” vuol dire guardie.", Math.min(q - 0.15, 1.7 - q));
-      else if (q > 1.75 && q < 2.7) narra("Torna a casa!", Math.min(q - 1.75, 2.7 - q));
+      if (q > 0.3 && q < 2.5) narra("Torna a casa!", Math.min(q - 0.3, 2.5 - q));
     } else if (Z.narra) (Z.narra = false), (el.querySelector(".sk-ui").innerHTML = "");
     if (fuga) Z.tf > GRIDO && lampi(t, Math.min(1, (Z.tf - GRIDO) * 2) * (1 - ff));
     else if (Z.gua > 0.02) lampi(t, Z.gua * 0.85);
@@ -1624,7 +1659,7 @@
     }
     Z.ln = (Z.ln || 0) + ((turbo ? 1 : 0) - (Z.ln || 0)) * (1 - Math.exp(-dt * 5));
     if (Z.ln > 0.02) strisce(t, Z.ln, y0, L);
-    Z.pio = (Z.pio || 0) + ((fuga && Z.tf < GRIDO + 0.15 ? 0 : fuga ? 0.9 : s.volo ? 0.2 : 0.22 + 0.78 * s.guai ** 1.3) - (Z.pio || 0)) * (1 - Math.exp(-dt * (fuga ? 5 : 1.6)));
+    Z.pio = (Z.pio || 0) + ((fuga && Z.tf < GRIDO + 0.15 ? 0.7 : fuga ? 0.9 : s.volo ? 0.6 : 0.6 + 0.4 * s.guai) - (Z.pio || 0)) * (1 - Math.exp(-dt * (fuga ? 5 : 1.6)));
     piove(t, y0, cx * K * 0.7, Z.pio);
     g.globalAlpha = fuga ? ff : 1;
     ff > 0 && misura(Z, L, dt, t);
@@ -2038,7 +2073,9 @@
   /* LE GUARDIE DIETRO: più sei nei guai più sono vicine. Corrono sulla stessa strada */
   const guardia = (t, Z, X, Y, W0) => {
     const s = Z.s,
-      d = 74 + (1 - s.guai) * 330,
+      /* dal 30% in su si vedono entrare dal bordo, e da lì sono sempre più vicine (Luca: "un 30% che sta per perdere, inizia a vedere le guardie") */
+      bordo = (Z.fx - W0) / K,
+      d = s.guai < 0.3 ? bordo + 70 + (0.3 - s.guai) * 400 : 70 + (bordo + 10 - 70) * (1 - clamp((s.guai - 0.3) / 0.6, 0, 1)),
       wx = s.x - d,
       x = X(wx);
     if (x < W0 - 60 * K) return;
@@ -2493,6 +2530,15 @@
       schizza(sx, sy - 90 * K, "#e9dfc8", 10, 200);
       return fai("terra");
     }
+    if (e === "bagno") {
+      /* dentro alla pozzanghera: uno schizzo alto, ed è bagnato */
+      alza("acqua", sx, sy + 4, 26, 420, -60);
+      schizza(sx, sy, "#8fdcff", 16, 330, -40);
+      schizza(sx, sy, "#e2f8ff", 8, 260, 20);
+      Z.scossa = Math.max(Z.scossa || 0, 0.5);
+      Z.bagnato = 1.1;
+      return sciacqua();
+    }
     if (e.startsWith("birra")) {
       const q = Z.p.birre[+e.slice(5)];
       if (q.k) alza("polvere", sx + 20 * K, sy - 50 * K, 26, 190, 30), (Z.nebbia = q.k === 2 ? 2.2 : 1.1);
@@ -2509,7 +2555,7 @@
       Z.nebbia = 0;
       Z.gode = 1;
       navigator.vibrate && navigator.vibrate(16);
-      fai("pozza");
+      sciacqua();
       return fai("lattina");
     }
     if (e.startsWith("lega")) return void (Z.cb = 1);

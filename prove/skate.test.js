@@ -12,6 +12,8 @@ const partita = (luogo, seme, err, dist, sordo, liv, chi) => {
       ...p.cose,
       /* i gap: si salta vicino al bordo della rampa */
       ...p.buche.map(b => ({ buca: 1, x: b.x, w: b.w, tiene: b.tiene })),
+      /* le pozzanghere */
+      ...p.bagni.map(b => ({ x: b.x, w: b.w, tiene: b.tiene })),
       /* i cavi: un salto medio, se sono aperti */
       ...p.vie.filter(v => v.tipo === "cavo").map(v => ({ cavo: 1, x: v.x + 50, w: 0, tiene: R.MEDIO })),
       /* la birra per terra si salta come un ostacolo */

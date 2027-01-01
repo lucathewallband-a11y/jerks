@@ -103,6 +103,7 @@
       gobbe = [],
       rampe = [],
       buche = [],
+      bagni = [], // LE POZZANGHERE (Luca: "occhio alle pozzanghere, bisogna schivarle"): si saltano. Chi ci passa dentro non cade, ma rallenta e le guardie si avvicinano
       vie = [],
       evo = [],
       panni = [], // pendono bassi: chi salta troppo ci finisce dentro
@@ -138,15 +139,23 @@
     while (x < LUNGA) {
       const v = vel(x),
         duro = x / LUNGA,
-        M = ["no", "su", "due", "tre", "basso", "gobbe", "doppio", "birra", "bivio"].filter(m => m !== prima && (!piatta || m !== "gobbe") && (n > 4 || !["doppio", "bivio", "tre"].includes(m)) && (birre.length < 9 + 9 * q || (m !== "birra" && m !== "bivio"))),
+        M = ["no", "su", "due", "tre", "basso", "gobbe", "doppio", "birra", "bivio", "pozza", "pozza"].filter(m => m !== prima && (!piatta || m !== "gobbe") && (n > 4 || !["doppio", "bivio", "tre"].includes(m)) && (birre.length < 9 + 9 * q || (m !== "birra" && m !== "bivio"))),
         /* i primi pezzi insegnano i tre salti, uno alla volta; poi ogni tre pezzi arriva una cosa grossa */
-        m = ["no", "due", "volo", "gap", "tre", "tubo", "vecchio", "birra", "evo", "volo", "cavo"][n] || (n % 3 === 2 ? GROSSI[gr++ % GROSSI.length] : n % 6 === 4 ? "vecchio" : n % 5 === 0 && prima !== "gobbe" ? (piatta ? "doppio" : "gobbe") : uno(M));
+        m = ["no", "pozza", "due", "volo", "gap", "tre", "tubo", "vecchio", "birra", "evo", "volo", "cavo"][n] || (n % 6 === 0 || n % 12 === 9 ? "pozza" : n % 3 === 2 ? GROSSI[gr++ % GROSSI.length] : n % 6 === 4 ? "vecchio" : n % 5 === 0 && prima !== "gobbe" ? (piatta ? "doppio" : "gobbe") : uno(M));
       prima = m;
       n++;
       if (m === "vecchio") {
         const w = pone("vecchio", x, MEDIO);
         arco(x + w / 2, 0, tocca(x, 2), MEDIO);
         x += w + v * 0.2;
+      } else if (m === "pozza") {
+        /* piccola = un tocco, larga = medio */
+        const g = n > 6 && r() < 0.35 + 0.3 * q,
+          t = g ? MEDIO : POCO,
+          w = g ? 215 : 140;
+        bagni.push({ x, w, tiene: t });
+        arco(x + w / 2, 0, tocca(x, 2), t);
+        x += w;
       } else if (m === "birra") {
         /* la birra sta per terra, sulla strada facile: le lattine sono sopra, per chi salta */
         birra(x, 34);
@@ -264,7 +273,7 @@
       x += lungo;
     }
     const fine = x + 320;
-    return { luogo, chi, sk, carta: conCarta, liv: liv || 1, q, vk, cose, panni, birre, acque, gobbe, rampe, buche, vie, evo, fine, gocce: gocce.sort((a, b) => a.x - b.x), serve: Math.ceil(gocce.length * PIENA * (LUOGHI[luogo].piena || 1) * (1 + SERVE * livelli(liv))) };
+    return { luogo, chi, sk, carta: conCarta, liv: liv || 1, q, vk, cose, panni, birre, acque, gobbe, rampe, buche, bagni, vie, evo, fine, gocce: gocce.sort((a, b) => a.x - b.x), serve: Math.ceil(gocce.length * PIENA * (LUOGHI[luogo].piena || 1) * (1 + SERVE * livelli(liv))) };
   };
   const VOLA = 900, // quanto lancia la rampa grande
     GV = 1500, // e quanto pesa il volo: piano, c'è tempo per i giri
@@ -515,6 +524,19 @@
       s.prese += b;
       if (n >= 4) punti(s, n * n * 25);
       s.ev.push("combo" + n + "_" + b);
+    }
+    /* la pozzanghera: uno schizzo, e per un po' si corre meno */
+    if (s.terra && !s.su && s.cad <= 0 && !s.volo) {
+      const b = (p.bagni || []).find(b => s.x > b.x + 14 && s.x < b.x + b.w - 14);
+      if (b && !b.fatta) {
+        b.fatta = 1;
+        s.v *= 0.58;
+        s.lan = Math.min(s.lan, 0.9);
+        s.man = s.combo = 0;
+        s.bagnate = (s.bagnate || 0) + 1;
+        s.ev.push("bagno");
+        guaio(s, 0.08);
+      }
     }
     /* il vuoto: chi ci finisce dentro cade e risale */
     const buca = s.cad <= 0 && s.inv <= 0 && !s.volo && !s.su && s.y < -14 && (p.buche || []).find(b => s.x > b.x && s.x < b.x + b.w);
