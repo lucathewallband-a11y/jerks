@@ -10715,21 +10715,6 @@ b.von {
 .fusi #gdin {
   display: none;
 }
-/* nel Diary: la luce attorno alla carta non va tagliata */
-#orl {
-  gap: 16px;
-  padding-block: 16px 22px;
-}
-#orl > * {
-  cursor: pointer;
-}
-.hand.leh {
-  background: linear-gradient(177deg, #fff 25%, #f6dfa6 60%, #dca744);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-  width: fit-content;
-}
 /* tenere premuto non apre il menu delle immagini di Safari */
 [data-leg],
 #leg {

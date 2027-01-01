@@ -6997,7 +6997,7 @@
     2027: {
       "Olly": {"f": "olly", "lato": 751, "nome": "Olly", "num": "1/7", "yt": "u9-TsF9Uyy6GTy84qClTtntx9ws4d9-j-S2HycyEfpN9sx1j9i06TiVK6--M2m9xJERz3cHa-Wc", "posto": [0, 0.09, 1.23, 1.23], "colori": [[1.0, 0.416, 0.302], [1.0, 0.176, 0.435], [0.353, 0.133, 1.0]]},
       "22simba": {"f": "22simba", "lato": 628, "nome": "22simba", "num": "2/7", "yt": "86dZkpWUTfA9xGE5AOHhPSbOrlIYPvOt0WTxRrNcCvWtspHYvILLFvvmpwNrjhFI-Z5nVdHLAg", "posto": [0, 0.09, 1.2, 1.2], "colori": [[0.49, 1.0, 0.69], [0.071, 0.839, 0.627], [0.169, 0.302, 1.0]]},
-      "Macello": {"f": "macello", "lato": 3000, "nome": "Macello", "num": "3/7", "yt": "kHpPBpkUPeRboXcYrc4Ei5cagA8GZv783OstC2Qiycvx3aSgxtEG6QSULMwSPZPxdxOSQkFT", "posto": [0, 0.42, 1.12, 1.12], "colori": [[1.0, 0.478, 0.165], [1.0, 0.122, 0.239], [0.416, 0.059, 0.431]]},
+      "Macello": {"f": "macello", "tutta": 1, "lato": 3000, "nome": "Macello", "num": "3/7", "yt": "kHpPBpkUPeRboXcYrc4Ei5cagA8GZv783OstC2Qiycvx3aSgxtEG6QSULMwSPZPxdxOSQkFT", "posto": [0, 0.42, 1.12, 1.12], "colori": [[1.0, 0.478, 0.165], [1.0, 0.122, 0.239], [0.416, 0.059, 0.431]]},
       "18K": {"f": "18k", "lato": 1080, "nome": "18K", "num": "4/7", "yt": "SQwC5Q0_btR_uiaCt6CfI1FeSujSfVuiigy4y2HnvM1Uz8PtgYrj5j8iIayeXCq9vPSkT4rcOQ", "posto": [0.02, 0.05, 1.35, 1.35], "colori": [[1.0, 0.878, 0.627], [1.0, 0.561, 0.353], [0.627, 0.169, 1.0]]},
       "Ultimo": {"f": "ultimo", "lato": 2400, "nome": "Ultimo", "num": "5/7", "yt": "rK171q7mREi-sWUYr9lngP48cOkNSQT2q1XZB2PlopQZV_nbSC2TmIp0CrXrouURfCDTSkzQ0Sg", "posto": [0.07, 0.05, 1.3, 1.3], "colori": [[0.604, 0.941, 1.0], [0.184, 0.482, 1.0], [0.169, 0.114, 1.0]]},
       "ANNA": {"f": "anna", "lato": 662, "nome": "ANNA", "num": "6/7", "yt": "DxmCUtAFGeyEOmPHdzuWHNucbbKv10LRHtdUfILU1MiGse2mbwaThOKlYLzxjRFHBSAc2t0s", "posto": [-0.02, 0.07, 1.25, 1.25], "colori": [[1.0, 0.627, 0.847], [1.0, 0.184, 0.69], [0.416, 0.114, 1.0]]},
@@ -7094,18 +7094,36 @@
           /* la Platinum davanti alle altre */ .sort((a, b) => (zero ? 0 : legPl(b, n) - legPl(a, n)))
           .map(a => [a, n])
       );
-  /* la fila nel Diary, sopra alle altre: a Luca le bianche e poi le Platinum */
-  const drawLegD = (L = legLista()) => {
-    $("orlw").hidden = !L.length;
-    $("orl").innerHTML = (zero ? L.map(legUna(1)).join("") : "") + L.map(legUna(0)).join("");
+  /* IN TESTA AL DIARY (Luca, 1 gen 2027: "sezione in testa per le leggendarie in diary, sono le carte annuali, sezione album speciale"): un album di perla e oro per ogni anno, sette posti. Quello dell'anno c'è per tutti, coi posti vuoti; quelli passati solo se ne hai almeno una. Il posto vuoto porta agli Easter egg, mai a dove sono */
+  const legVuoto = (a, n) => {
+    const d = LEG[n][a],
+      [x, y, z] = d.posto,
+      c = v => (v * 0.9725 * 46.75).toFixed(2) + "cqw";
+    return `<a class="lgo" href="#segreti" aria-label="Ti manca ${esc(a)}"><span>${d.tutta ? /* la foto riempie la carta: la sagoma non direbbe niente */ GOC : `<img alt="" loading="lazy" decoding="async" src="oro/leg/${d.f}-sagoma.webp?${LEGV}" style="left:calc(50% + ${c(x - z)});top:calc(74cqw - ${c(y + z)});width:${c(2 * z)}">`}</span><b>${esc(a)}</b></a>`;
   };
+  const drawLegD = () => {
+    const M = legMie(),
+      ora = window.DRPUOVA && legStato() === "fuori" ? DRPUOVA.anno() : 0,
+      A = Object.keys(LEG)
+        .filter(n => +n === ora || (M[n] || []).length)
+        .sort((a, b) => b - a);
+    $("orlw").hidden = !A.length;
+    $("orl").innerHTML = A.map(n => {
+      const H = M[n] || [],
+        sc = window.DRPUOVA && DRPUOVA.sceglie() === +n;
+      return `<div class="lga"><div class="lgn"><h3>Leggendarie</h3><strong>${n}</strong>${sc ? '<a href="#segreti">Scegli la Platinum ›</a>' : H.length ? '<a href="#gold" data-t="le">Vedi tutto ›</a>' : ""}</div><div class="lgs">${Object.keys(LEG[n])
+        .map(a => (H.includes(a) ? legUna(zero)([a, n]) : ritirato(a) ? "" : legVuoto(a, n)))
+        .join("")}</div></div>`;
+    }).join("");
+  };
+  $("orl").addEventListener("click", e => e.target.closest('[data-t="le"]') && gdTab("le"));
   const legUna = b => ([a, n]) =>
       `<button type="button" data-leg="${esc(a)}" data-an="${n}"${b ? " data-bi" : ""} aria-label="${ritirato(a) ? RITI : "Apri " + esc(a)}">${b ? DRPLEGG.mini(a, n, false) : DRPLEGG.mini(a, n)}</button>`;
   const drawLeg = () => {
     const L = legLista();
     /* Luca le ha tutte e due: le bianche e sotto le Platinum */
     $("gdl").innerHTML = (zero ? L.map(legUna(1)).join("") + '<h2 class="gdt">Platinum</h2>' : "") + L.map(legUna(0)).join("") + (window.DRPUOVA && DRPUOVA.sceglie() ? '<a class="gdt plv" href="#segreti">Scegli la tua Platinum ›</a>' : "");
-    drawLegD(L);
+    drawLegD();
   };
   /* il tasto c'è solo per chi ne ha almeno una */
   const legTasto = () => {
