@@ -526,24 +526,32 @@
   };
 
   /* ---------- il suo carattere (Luca, 30 dic 2026: "una pazza", "ha un'anima sua", "tende a punirti"). Dispetti brevi, mai insulti, e non toglie mai niente. Spenta lei, spento tutto.
-     1. Scorri troppo veloce: uno schizzo giallo in faccia, KEEP CALM!, e torni dov'eri. Il player intanto è fermo e nascosto (zapCalma in app.js).
+     1. Scorri troppo veloce: uno schizzo giallo in faccia, KEEP CALM!, e torni dov'eri. Il player intanto è fermo e nascosto (zapCalma in app.js). Se insisti cresce (Luca, 1 gen 2027: "ci vuole un keep calm molto più forte"): al secondo ti viene in faccia e ti riporta alla clip da cui eri partito a correre, al terzo BASTA! in nero e il nastro.
      2. Ogni tanto cambia lei la clip. Di rado, solo se il video si vede e la persona ha toccato l'app da poco: niente visualizzazioni a vuoto. Un tocco e torni a quella di prima. ---------- */
   const C = window.zapCalma,
     fermo = matchMedia("(prefers-reduced-motion:reduce)"),
     qui = () => location.hash === "#curiosity" && !document.hidden && !scena && !document.body.classList.contains("dpno"),
-    occupato = () => document.body.classList.contains("cmon") || !!document.querySelector("#drp, .sheet:not([hidden])") || !$("oro").hidden;
-  /* quante clip in quanto tempo, e ogni quanto al massimo */
-  const VELOCE = [5, 4500],
-    RIPOSO = 40e3;
+    occupato = corre => document.body.classList.contains("cmon") || !!document.querySelector((corre ? "" : "#drp, ") + ".sheet:not([hidden])") || !$("oro").hidden;
+  /* [quante clip, in quanto tempo]: la corsa a raffica e quella più lenta ma senza guardare niente. Dopo il primo KEEP CALM! (per cinque minuti) ha meno pazienza. Nessuna pausa tra uno e l'altro: prima per 40 secondi si poteva correre quanto si voleva */
+  const VELOCE = [
+    [
+      [5, 5000],
+      [9, 14000]
+    ],
+    [
+      [4, 4500],
+      [6, 11000]
+    ]
+  ];
   let giri = [],
-    ultimoKeep = -RIPOSO,
     keepE = null;
   /* un segreto è appena successo: chi raccoglie i segreti trovati ascolta questo evento */
   const nuovo = nome => !!window.DRPUOVA && window.DRPUOVA.da(nome);
   const uovo = nome => dispatchEvent(new CustomEvent("drp-uovo", { detail: nome }));
   /* muta = solo la macchia, senza scritta e senza lei, e sotto si passa alla clip dopo */
   /* foto = la tempesta: le copertine si appiccicano sul giallo una sopra l'altra, e lei in mezzo che gode */
-  const keep = (muta, foto, no, chiude) => {
+  /* liv = 1 il primo, 2 in faccia e si torna a "da", 3 BASTA! e si chiude */
+  const keep = (muta, foto, no, liv = 1, da) => {
     const o = document.createElement("div"),
       c = document.createElement("canvas"),
       g = c.getContext("2d"),
@@ -553,13 +561,15 @@
       R = Math.hypot(W, H),
       piano = fermo.matches,
       T0 = performance.now(),
-      TIENI = foto ? 2.7 : no ? 1.9 : muta ? 1.1 : 2,
-      poi = muta ? C.dove() + 1 : undefined;
+      TIENI = foto ? 2.7 : no ? 1.9 : muta ? 1.1 : [2, 3.3, 2.6][liv - 1],
+      chiude = liv > 2,
+      poi = muta ? C.dove() + 1 : liv === 2 ? da : undefined;
     let raf = 0;
     keepE = o;
     o.id = "dpkeep";
     muta ? o.setAttribute("aria-hidden", "true") : o.setAttribute("role", "status");
-    /* lei nell'angolo che ti guarda male (Luca, 30 dic 2026): solo qui gli occhi sono storti, una palpebra più giù dell'altra. Buffa, non cattiva */ if (!muta) o.innerHTML = `<b>KEEP<br>CALM!</b><span class="dpm" aria-hidden="true"><img src="goccia/droppina.webp?v=1" alt=""><svg viewBox="0 0 460 552"><g class="m1"><path d="M-27 0Q0-5 27 3Q22 21 0 21Q-23 20-27 0z"/></g><g class="m2"><path d="M26-17Q3-17-24-6Q-25 22 1 23Q27 21 26-17z"/></g></svg></span>`;
+    /* lei nell'angolo che ti guarda male (Luca, 30 dic 2026): solo qui gli occhi sono storti, una palpebra più giù dell'altra. Buffa, non cattiva */ if (!muta) o.innerHTML = `<b>${chiude ? "BASTA!" : (liv > 1 ? "<small>HO DETTO</small>" : "") + "KEEP<br>CALM!"}</b><span class="dpm" aria-hidden="true"><img src="goccia/droppina.webp?v=1" alt=""><svg viewBox="0 0 460 552"><g class="m1"><path d="M-27 0Q0-5 27 3Q22 21 0 21Q-23 20-27 0z"/></g><g class="m2"><path d="M26-17Q3-17-24-6Q-25 22 1 23Q27 21 26-17z"/></g></svg></span>`;
+    if (liv > 1) o.classList.add("forte", "l" + liv);
     if (foto) {
       o.classList.add("tem");
       /* sparse a griglia storta, così riempiono lo schermo e nessuna sta sola in un angolo */
@@ -581,7 +591,7 @@
     c.width = W * D;
     c.height = H * D;
     g.scale(D, D);
-    g.fillStyle = "#ffc21a";
+    g.fillStyle = chiude ? "#0c0c0d" : "#ffc21a";
     document.body.appendChild(o);
     const via = () => {
       if (keepE !== o) return;
@@ -590,13 +600,15 @@
       removeEventListener("hashchange", via);
       o.remove();
       /* era il terzo in cinque minuti: niente clip, si chiude (nastro.js) */ if (chiude) window.DRPNAS.route();
+      if (liv === 2) suo = poi !== C.dove();
       C.fine(poi);
+      if (liv === 2) suo = false;
     };
     addEventListener("hashchange", via);
     if (piano) {
       o.classList.add("piano");
-      muta && C.sposta(poi);
-      setTimeout(via, 1900);
+      C.sposta(poi ?? C.dove());
+      setTimeout(via, liv === 2 ? 3000 : 1900);
       return;
     }
     /* bracci storti con la punta tonda e gocce staccate, diversi ogni volta */
@@ -612,7 +624,7 @@
         g.arc(x, y, Math.max(0, r), 0, 6.2832);
         g.fill();
       };
-    setTimeout(() => navigator.vibrate && navigator.vibrate([35, 30, 15]), 230);
+    setTimeout(() => navigator.vibrate && navigator.vibrate(liv > 1 ? [70, 40, 70, 40, 160] : [35, 30, 15]), 230);
     const frame = () => {
       const t = (performance.now() - T0) / 1e3;
       if (t > TIENI + 0.6) return via();
@@ -628,7 +640,8 @@
           p = out((t - 0.5) / 0.32),
           r = R * (0.16 + 0.1 * q + 0.42 * p);
         if (p >= 1) {
-          muta && C.sposta(poi);
+          /* lo scorrimento resta inchiodato, anche se il dito aveva già lanciato la pagina */
+          C.sposta(poi ?? C.dove());
           return g.fillRect(0, 0, W, H);
         }
         tondo(cx, cy, r);
@@ -650,6 +663,7 @@
         S.forEach(b => tondo(cx + Math.cos(b.a) * R * (0.12 + b.l * 0.6 * q), cy + Math.sin(b.a) * R * (0.12 + b.l * 0.6 * q), R * b.r * q));
         return;
       }
+      C.sposta(poi ?? C.dove());
       /* cola via: il bordo di sopra scende a gocce */
       const q = (t - TIENI) / 0.6,
         giu = q * q * (H * 1.5),
@@ -673,11 +687,16 @@
       suo = false;
       return false;
     }
-    giri = [...giri.filter(x => n - x < VELOCE[1]), n];
-    if (giri.length >= VELOCE[0] && n - ultimoKeep > RIPOSO && !occupato()) {
+    giri = [...giri.filter(x => n - x[0] < 14e3), [n, C.dove()]];
+    const gia = window.DRPNAS.quanti(),
+      corsa = VELOCE[Math.min(1, gia)].find(([q, t]) => giri.length >= q && n - giri[giri.length - q][0] < t);
+    /* anche chi droppa e scorre via: la goccia di "Droppata" non lo copre */
+    if (corsa && !occupato(1)) {
+      const da = giri[giri.length - corsa[0]][1];
       giri = [];
-      ultimoKeep = n;
-      keep(false, null, false, window.DRPNAS.segna());
+      const chiude = window.DRPNAS.segna();
+      $("drp")?.remove();
+      /* al ritorno la clip la sceglie lei: non conta come uno scorrimento */ keep(false, null, false, chiude ? 3 : gia ? 2 : 1, da);
       uovo("calma");
       return true;
     }
