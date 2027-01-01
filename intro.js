@@ -71,12 +71,12 @@
     },
     /* impronte dei file (prime 8 cifre dello sha256): con queste sw.js li tiene sul telefono e non li riscarica. Le scrive chi rifà il film */
     IMPR = {
-      "tel.mp4": "ce404687",
-      "tel-inizio.webp": "49619f0e",
-      "tel-fine.webp": "c2f56f8b",
-      "pc.mp4": "2c2855a5",
+      "tel.mp4": "8f5b4d0a",
+      "tel-inizio.webp": "eb29e206",
+      "tel-fine.webp": "339ab98f",
+      "pc.mp4": "0d4895f8",
       "pc-inizio.webp": "60807a72",
-      "pc-fine.webp": "4782442d"
+      "pc-fine.webp": "ab5c22d7"
     };
   const accendi = () => {
     const nome = W > HH ? "pc" : "tel",
@@ -214,15 +214,25 @@
       if (chiuso) return;
       bl = URL.createObjectURL(new Blob(pz, { type: r.headers.get("content-type") || "video/mp4" }));
       v.src = bl;
-      v.addEventListener("error", () => parte || no("video"));
+      /* Safari a volte rifiuta il film al primo colpo mentre la Home si carica: un secondo tentativo, poi il logo */
+      let rifiuti = 0;
+      v.addEventListener("error", () => {
+        if (parte || chiuso) return;
+        if (rifiuti++) return no("video");
+        v.src = bl;
+        v.play().catch(() => {});
+      });
       v.addEventListener("playing", vai);
       await v.play().then(vai, e => {
         if (chiuso || parte) return;
-        parte = true;
-        e && e.name === "NotAllowedError" ? ferma() : no("play");
+        if (e && e.name === "NotAllowedError") {
+          parte = true;
+          return ferma();
+        }
+        /* gli altri rifiuti li decide l'evento "error" qui sopra, o l'orologio */
       });
     })().catch(no);
-    /* si aspetta che il film arrivi finché la Home non c'è, e che parta, mai oltre 2,6 secondi */
+    /* si aspetta che il film arrivi finché la Home non c'è, e che parta: mai oltre 2,6 secondi */
     dopo(function f() {
       if (v.currentTime > 0) vai();
       if (parte || chiuso) return;
