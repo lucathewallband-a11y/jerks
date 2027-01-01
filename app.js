@@ -6734,16 +6734,18 @@
       const F = EMBED && !ritirato(c.a) && !ritirato(c.b) && insDi(c.a, c.b);
       if (!F) return null;
       if (!window.DRPIM) return fusImP.push(c), null;
-      if (!DRPIM.ha(F[0])) return null;
-      if (!fusImM.has(F[0]))
+      const id = [c.a, c.b].sort().join("|");
+      if (!DRPIM.ha(id)) return null;
+      if (!fusImM.has(id))
         fusImM.set(
-          F[0],
-          DRPIM.prepara(F[0], `https://i.ytimg.com/vi/${F[0]}/maxresdefault.jpg`).then(
-            p => ({ id: F[0], pezzi: p }),
-            () => (fusImM.delete(F[0]), null)
+          id,
+          /* la stessa foto della carta, nella misura più grande */
+          DRPIM.prepara(id, insU(F).replace(/\/sd(default)?(\d?)/, (_, d, n) => "/maxres" + (d || n))).then(
+            p => ({ id, pezzi: p }),
+            () => (fusImM.delete(id), null)
           )
         );
-      return fusImM.get(F[0]);
+      return fusImM.get(id);
     };
   const fusJs = () => {
     if (window.DRPF !== undefined) return;
