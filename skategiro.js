@@ -10,19 +10,19 @@
     LASCIA = 9000, // salendo col dito alzato: il salto si accorcia
     GIU = 3300, // scendendo: più svelto che a salire
     SALTO = 900,
-    PRIMA = 0.14, // un tocco vale anche un attimo prima di atterrare
-    DOPO = 0.1, // e un attimo dopo la fine di una ringhiera
-    V0 = 350,
-    V1 = 430,
+    PRIMA = 0.18, // un tocco vale anche un attimo prima di atterrare
+    DOPO = 0.13, // e un attimo dopo la fine di una ringhiera
+    V0 = 325,
+    V1 = 385,
     LUNGA = 18600,
-    PERDE = 2, // lattine perse a ogni caduta
-    PIENA = 0.54, // quante ne servono, sul totale
+    PERDE = 1, // lattine perse a ogni caduta
+    PIENA = .45, // quante ne servono, sul totale
     LATTE = 40, // al massimo
     SERVONO = 5, // per lo scatto
     TURBO = 2.6,
     FORTE = 1.26,
-    BIRRA = 2.4, // secondi di lentezza
-    PIANO = 0.7;
+    BIRRA = 1.7, // secondi di lentezza
+    PIANO = 0.78;
   /* quanto si è alti t secondi dopo il salto, tenendo il dito giù per "tiene" secondi; e quanto si resta in aria */
   const arcoA = (t, tiene = 9) => {
     const a = Math.min(tiene, SALTO / SU),
@@ -61,7 +61,7 @@
   };
   const LUOGHI = {
     napoli: { su: ["panchina", "ringhiera"], no: ["scooter", "fioriera", "coni"], gobbe: 0 },
-    modena: { su: ["box", "rail"], no: ["ampli", "bidone", "gomme"], gobbe: 1, piena: 0.72 },
+    modena: { su: ["box", "rail"], no: ["ampli", "bidone", "gomme"], gobbe: 1, piena: .6 },
     roma: { su: ["blocco", "rail"], no: ["rocchio", "capitello", "scooter"], gobbe: 0 }
   };
   const caso = s => () => ((s = (s * 1664525 + 1013904223) >>> 0), s / 4294967296);
@@ -132,7 +132,7 @@
       } else if (m === "basso") {
         /* una cassa sotto ai panni stesi: un tocco e via */
         const w = pone("casse", x, POCO, 1);
-        panni.push({ x: x + w / 2 - 95, w: 190, y: 232 });
+        panni.push({ x: x + w / 2 - 95, w: 190, y: 240 });
         arco(x + w / 2, 0, tocca(x, 1), POCO);
         x += w;
       } else if (m === "gobbe") {
@@ -184,7 +184,7 @@
         arco(s + w2 / 2, h * 0.6, tocca(x, 2), MEDIO);
         x = s + w2;
       }
-      x += v * (1.08 - 0.2 * duro + r() * 0.24);
+      x += v * (1.34 - 0.16 * duro + r() * 0.24);
     }
     const fine = x + 320;
     return { luogo, cose, panni, birre, gobbe, fine, gocce: gocce.sort((a, b) => a.x - b.x), serve: Math.ceil(gocce.length * (L.piena || PIENA)) };
@@ -214,7 +214,7 @@
       }
     /* mancata la goccia: atterra, e si ferma piano */
     if (s.fine && s.terra) s.v *= 1 - DT * 2.2;
-    else s.v += ((s.cad > 0 ? meta * 0.42 : meta) - s.v) * Math.min(1, DT * (s.cad > 0 ? 9 : 5));
+    else s.v += ((s.cad > 0 ? meta * 0.55 : meta) - s.v) * Math.min(1, DT * (s.cad > 0 ? 9 : 5));
     if (s.cad > 0) s.cad -= DT;
     else if (s.inv > 0) s.inv -= DT;
     s.attesa = d.tocco ? PRIMA : s.attesa - DT;
@@ -283,7 +283,7 @@
     }
     /* la botta: solo di fianco, e con un po' di manica larga */
     if (s.cad <= 0 && s.inv <= 0 && !s.volo && !s.su) {
-      const c = p.cose.find(c => s.x > c.x + 2 && s.x < c.x + c.w - 8 && s.y < c.h - (c.su ? 15 : 12));
+      const c = p.cose.find(c => s.x > c.x + 6 && s.x < c.x + c.w - 8 && s.y < c.h - (c.su ? 15 : 12));
       if (c) {
         s.cad = 0.62;
         s.inv = 1;
