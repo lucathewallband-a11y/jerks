@@ -212,7 +212,7 @@
   const CHI = {
     droppino: { n: "Droppino", vita: 86, k: ["gold", "trap"], d: "Parte con 1 Hype: ogni colpo fa 1 danno in più." },
     droppina: { n: "Droppina", vita: 68, k: ["cur", "gold"], d: "La prima Carta base di ogni turno costa un battito in meno." },
-    skizzo: { n: "Skizzo", vita: 73, k: ["lava", "punk"], d: "A ogni turno mette Colata 1 su tutti i nemici." }
+    skizzo: { n: "Skizzo", vita: 73, k: ["lava", "punk"], d: "I nemici partono con Colata 2 e Stonati. Poi Colata 1 su tutti a ogni turno." }
   };
   const GADGET = {
     microfono: { n: "Microfono", d: "Ogni battaglia parte con 1 Hype in più: ogni colpo fa 1 danno in più.", i: "goccia/microfono.webp" },
@@ -232,17 +232,17 @@
     ronzio: { n: "Ronzio", vita: [13, 17], g: [{ a: [5] }, { w: 1, s: 4 }, { a: [6] }], col: "#17b48e" },
     skip: { n: "Skip", vita: [26, 31], g: [{ a: [7] }, { a: [4, 2] }, { q: 1, s: 5 }], col: "#f2401c" },
     muto: { n: "Muto", vita: [30, 35], g: [{ a: [8] }, { b: 1, s: 6 }, { a: [6], s: 6 }], col: "#2f5fd0" },
-    buffering: { n: "Buffering", vita: [34, 39], g: [{ c: 1, s: 6 }, { c: 1, h: 1 }, { a: [18] }], col: "#1ca9e0" },
-    fischio: { n: "Fischio", vita: [24, 29], sp: 2, g: [{ a: [3, 3] }, { h: 1, s: 4 }, { a: [3, 3] }], col: "#cfd915" },
+    buffering: { n: "Buffering", vita: [34, 39], g: [{ c: 1, s: 6 }, { c: 1, h: 1 }, { a: [18] }], tetto: 2, col: "#1ca9e0" },
+    fischio: { n: "Fischio", vita: [24, 29], sp: 2, tetto: 2, g: [{ a: [3, 3] }, { h: 1, s: 4 }, { a: [3, 3] }], col: "#cfd915" },
     tacche: { n: "Zero Tacche", vita: [38, 43], g: [{ a: [5] }, { a: [8] }, { a: [11] }, { a: [14] }], col: "#7a3cf0" },
     pausa: { n: "Pausa", vita: [40, 46], g: [{ v: 2, s: 8 }, { a: [12] }, { a: [7], s: 7 }], col: "#e81c86" },
     tormentone: { n: "Tormentone", vita: [74, 80], cresce: 2, tetto: 6, g: [{ a: [7] }, { a: [3, 3] }, { a: [5], s: 9 }], col: "#ff2a6a", duro: 1 },
-    playback: { n: "Playback", vita: [78, 84], g: [{ copia: 1 }, { s: 12, h: 1 }, { copia: 1 }, { a: [5, 2] }], col: "#c9d2de", duro: 1 },
+    playback: { n: "Playback", vita: [78, 84], g: [{ copia: 1 }, { s: 12, h: 1 }, { copia: 1 }, { a: [5, 2] }], tetto: 2, col: "#c9d2de", duro: 1 },
     /* IL SILENZIO IN TRE FASI (Luca, 1 gen 2027: "un boss che va da 6 a 8 a 10, dove sono veramente le 3 fasi, a livello di gameplay"). La stessa battaglia, ma ogni fase chiede di giocare in un altro modo:
        6, ASCOLTA: carica e poi colpisce forte. Basta leggere cosa arriva e pararlo.
        8, CAMBIA GENERE: a fine turno zittisce il genere che hai suonato di più (B.muto): al turno dopo costa un battito in più. Chi suona sempre le stesse carte si ferma.
        10, FAI RUMORE: un colpo enorme che cala a ogni carta che giochi (tace). Contano le carte che costano poco, quelle che ne pescano altre e l'ordine.
-       IL DANNO NON CRESCE (Luca, 1 gen 2027: "l'incremento di crescita di danno non è sostenibile"). Prima il colpo del 10 saliva di 3 a turno senza fine: ora scende di 3 (cala) fino a fondo, e ogni voto battuto ti ridà 12 di vita (FIATO). Il Tormentone cresce fino a 6 e si ferma (tetto).
+       IL DANNO NON CRESCE (Luca, 1 gen 2027: "l'incremento di crescita di danno non è sostenibile"). Prima il colpo del 10 saliva di 3 a turno senza fine: ora scende di 3 (cala) fino a fondo, e ogni voto battuto ti ridà 12 di vita (FIATO). Il Tormentone cresce fino a 6 e si ferma (tetto), Buffering, Fischio e Playback fino a 2.
        La Colata passa da una fase all'altra a metà. Numeri tarati con 3/mis.js */
     silenzio: {
       n: "Il Silenzio",
@@ -600,6 +600,8 @@
     /* ogni carta che giochi rompe il silenzio: il colpo cala subito, e si vede */
     if (F && F.tace && o.a) (o.a[0] = Math.max(0, o.a[0] - F.tace * B.suonate)), (o.tace = F.tace);
     if (o.s) o.s = Math.round(o.s * n.q);
+    /* arrivato al tetto non prende più Hype, e non lo annuncia */
+    if (o.h && (n.su || 0) >= NEMICI[n.t].tetto) delete o.h;
     return o;
   };
   const passa = B => {
@@ -635,7 +637,7 @@
           }
         }
       if (o.s) (n.s += o.s), L.push({ t: "stato", a: n.i, k: "s", n: o.s });
-      if (o.h) (n.h += o.h), L.push({ t: "stato", a: n.i, k: "h", n: o.h });
+      if (o.h) (n.h += o.h), (n.su = (n.su || 0) + o.h), L.push({ t: "stato", a: n.i, k: "h", n: o.h });
       if (o.w) (io.w += o.w + (io.w ? 0 : 1)), L.push({ t: "stato", a: -1, k: "w", n: o.w });
       if (o.v) (io.v += o.v + (io.v ? 0 : 1)), L.push({ t: "stato", a: -1, k: "v", n: o.v });
       if (o.q) (B.menoQ += o.q), L.push({ t: "stato", a: -1, k: "q", n: o.q });

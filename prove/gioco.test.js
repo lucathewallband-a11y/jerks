@@ -155,3 +155,17 @@ test("il Silenzio in tre fasi: 6, 8, 10", () => {
   abbatti();
   A.deepEqual([B.voto, B.fine], [10, 1]);
 });
+
+test("nessun nemico cresce senza tetto: Buffering, Fischio e Playback si fermano a 2, il Tormentone a 6", () => {
+  for (const [t, max] of [["buffering", 2], ["fischio", 2], ["playback", 2], ["tormentone", 6]]) {
+    const [B] = G.lotta(G.nuova("droppina", tutte, 5), [t]),
+      n = B.ne[0];
+    for (let i = 0; i < 40; i++) {
+      B.io.vita = B.io.max;
+      n.vita = n.max;
+      G.passa(B);
+    }
+    A.equal(n.h, max, t);
+    A.ok(!G.piano(B, n).h, t + " non deve più annunciare Hype");
+  }
+});

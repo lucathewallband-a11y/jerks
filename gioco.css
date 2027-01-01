@@ -263,6 +263,19 @@ body.giocando {
 }
 .gx-ef .su b { color: #5cf09f; }
 .gx-ef .giu b { color: #ff8a8a; }
+/* LA VERNICE ATTORNO ALLA CARTA (Luca, 1 gen 2027: "ci vuole un po' di lava attorno alle carte, siamo in DROP"): un orlo fermo e, dietro, le gocce che si allungano. Immagini fatte da gioco/lava/lava.py (cartella del progetto), misure in centesimi della carta: 124 x 227, da -12 e -10 */
+.gx-lv { position: absolute; z-index: 2; left: -12%; top: -5.35%; width: 124%; height: 121.4%; pointer-events: none; }
+.gx-lv::before, .gx-lv::after { content: ""; position: absolute; inset: 0; background: var(--co) 0 0/100% 100% no-repeat; }
+.gx-lv::before { top: 83.7%; transform-origin: 50% 19%; transform: scaleY(0.45); }
+.gx-mn .gx-lv::before { transform: none; }
+.gx-lv::after { background-image: var(--or); }
+.c-gold { --or: url(gioco/lava/orlo-gold.webp?v=1); --co: url(gioco/lava/cola-gold.webp?v=1); }
+.c-trap { --or: url(gioco/lava/orlo-trap.webp?v=1); --co: url(gioco/lava/cola-trap.webp?v=1); }
+.c-punk { --or: url(gioco/lava/orlo-punk.webp?v=1); --co: url(gioco/lava/cola-punk.webp?v=1); }
+.c-lava { --or: url(gioco/lava/orlo-lava.webp?v=1); --co: url(gioco/lava/cola-lava.webp?v=1); }
+.c-cur { --or: url(gioco/lava/orlo-cur.webp?v=1); --co: url(gioco/lava/cola-cur.webp?v=1); }
+.c-leg, .c-fus { --or: url(gioco/lava/orlo-leg.webp?v=1); --co: url(gioco/lava/cola-leg.webp?v=1); }
+.c-sil { --or: url(gioco/lava/orlo-sil.webp?v=1); --co: url(gioco/lava/cola-sil.webp?v=1); }
 .i-d, .i-da { fill: #ff5b4a; }
 .i-s, .i-Ps { fill: #7cc8ff; }
 .i-h, .i-Ph { fill: #ffa53a; }
@@ -692,7 +705,7 @@ body.giocando {
   text-align: center;
   color: #e3e6eb;
 }
-.gx-di { display: block; min-height: 44px; }
+.gx-di { display: block; min-height: 44px; color: #fff; text-shadow: 0 1px 3px #000, 0 0 9px #000; }
 .gx-di em { font-style: normal; color: #ffb38f; }
 .gx-cm {
   position: relative;
@@ -724,8 +737,8 @@ body.giocando {
 .gx-ba b { position: absolute; inset: 0; font-size: 25px; font-weight: 900; line-height: 70px; text-align: center; text-shadow: 0 1px 3px rgba(0, 0, 0, 0.7); }
 .gx-ba.zero .bo { stroke: #5b626d; }
 .gx-pi2 { display: flex; gap: 12px; margin: 0 auto 0 12px; }
-.gx-pi2 span { display: inline-flex; align-items: center; gap: 3px; color: #b9bec8; font-size: 13px; font-weight: 700; }
-.gx-pi2 span + span { opacity: 0.6; }
+.gx-pi2 span { display: inline-flex; align-items: center; gap: 4px; color: #eef1f5; font-size: 14.5px; font-weight: 800; text-shadow: 0 1px 3px #000, 0 0 8px #000; }
+.gx-pi2 span + span { color: #b9c0cb; }
 .gx-pi2 svg { width: 16px; height: 16px; }
 .gx-pa { flex: none; min-height: 44px; white-space: nowrap; }
 /* tolto da gioco.js il 1° gennaio 2027: chi ha ancora la pagina di prima non lo deve vedere */
@@ -759,6 +772,13 @@ body.giocando {
   align-items: flex-start;
   padding-left: 5cqw;
 }
+.gx-mn .gx-c:not(.no) .gx-lv::before { animation: gxcola 3.7s ease-in-out infinite alternate; }
+.gx-mn .gx-c:nth-child(2n) .gx-lv::before { animation-duration: 4.9s; animation-delay: -2.1s; }
+.gx-mn .gx-c:nth-child(3n) .gx-lv::before { animation-duration: 4.3s; animation-delay: -3.3s; }
+.gx-mn .gx-c.sel .gx-lv::before { animation: gxcolo 0.9s cubic-bezier(0.3, 0.8, 0.4, 1) both; }
+#gio.lento .gx-mn .gx-lv::before { animation: none; }
+@keyframes gxcola { from { transform: scaleY(0.72); } to { transform: scaleY(1.12); } }
+@keyframes gxcolo { from { transform: scaleY(0.8); } 55% { transform: scaleY(1.75); } to { transform: scaleY(1.5); } }
 .gx-mn .gx-c.no { filter: brightness(0.5) saturate(0.7); }
 .gx-mn .gx-c.sel {
   z-index: 60 !important;

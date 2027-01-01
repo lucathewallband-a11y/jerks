@@ -328,6 +328,7 @@ void main(){
       if (conta > 40) {
         if (lenti > 22 && q > 0.56) {
           q = q > 0.9 ? 0.75 : 0.55;
+          document.getElementById("gio").classList.add("lento"); // le gocce sotto alle carte stanno ferme
           misura();
         }
         conta = lenti = 0;
