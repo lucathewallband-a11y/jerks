@@ -2,6 +2,24 @@
 <html lang="it" class="metallo notte">
 <head>
 <meta charset="utf-8">
+<script>
+/* Passaggio dal vecchio indirizzo (github.io) a drpitalia.it, coi dati salvati sul telefono. Chi ha DRP come icona resta sul vecchio, che funziona ancora: mandato fuori, l'iPhone la aprirebbe dentro una finestra del browser e senza avvisi. */
+(()=>{const OLD="https://lucathewallband-a11y.github.io",NEW="https://drpitalia.it/",K="#drpdati=",MAX=100000;
+const mine=()=>Object.keys(localStorage).filter(k=>k.startsWith("jerks-"));
+try{
+if(location.origin===OLD){if(navigator.standalone||["standalone","fullscreen","minimal-ui"].some(m=>matchMedia("(display-mode: "+m+")").matches))return;
+const d={};try{for(const k of mine())d[k]=localStorage.getItem(k)}catch(_){}
+const pack=()=>K+encodeURIComponent(JSON.stringify({d,h:location.hash})),peso=k=>encodeURIComponent(d[k]).length;let h=pack();
+/* troppa roba per un indirizzo: si lasciano le voci più pesanti, i preferiti per ultimi */
+for(const k of Object.keys(d).sort((a,b)=>(a==="jerks-fav")-(b==="jerks-fav")||peso(b)-peso(a))){if(h.length<=MAX)break;delete d[k];h=pack()}
+location.replace(NEW+location.search+h);return}
+if(location.hash.startsWith(K)){const raw=location.hash.slice(K.length);let h="";
+try{const o=JSON.parse(decodeURIComponent(raw));if(typeof o.h==="string"&&o.h[0]==="#")h=o.h;
+/* solo se si arriva davvero dal vecchio indirizzo e qui non c'è ancora niente */
+if(document.referrer.startsWith(OLD+"/")&&!mine().length)for(const k in o.d)if(k.startsWith("jerks-")&&typeof o.d[k]==="string")localStorage.setItem(k,o.d[k])}catch(_){}
+history.replaceState(null,"",location.pathname+location.search+h)}
+}catch(_){}})();
+</script>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>DRP</title>
 <meta property="og:title" content="DRP"><meta property="og:description" content="Drop the music"><meta property="og:type" content="website"><meta property="og:locale" content="it_IT"><meta property="og:url" content="https://lucathewallband-a11y.github.io/jerks/"><meta property="og:image" content="https://lucathewallband-a11y.github.io/jerks/drop-512.png">
