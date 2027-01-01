@@ -4982,6 +4982,7 @@
       h = "#gioco";
     }
     gioRotta(h === "#gioco");
+    skRotta(h === "#skate");
     schRotta(h);
     const tu = h === "#diary";
     if (tu && !$("tu").classList.contains("on")) dvApri();
@@ -7512,6 +7513,37 @@
       }
     );
   };
+  /* DROP IN, il gioco degli skater (Luca, 1 gen 2027): skate.js e i suoi, scaricati solo quando si apre */
+  let skP = null,
+    skOn = false;
+  const skRotta = on => {
+    if (on === skOn) return;
+    skOn = on;
+    if (!on) return void (window.DRPSK && window.DRPSK.chiudi());
+    skP =
+      skP ||
+      Promise.all([
+        new Promise((ok, ko) => {
+          const c = document.createElement("link");
+          c.rel = "stylesheet";
+          c.onload = ok;
+          c.onerror = () => ko(Error("skate.css"));
+          c.href = con("skate.css");
+          document.head.append(c);
+        }),
+        pezzoJs(con("skategiro.js")),
+        pezzoJs(con("skatetizi.js")),
+        datiP,
+        czP
+      ]).then(() => pezzoJs(con("skate.js")));
+    skP.then(
+      () => skOn && window.DRPSK.apri(),
+      () => {
+        skP = null;
+        if (skOn) location.replace("#home");
+      }
+    );
+  };
   /* nel gioco non entra chi è escluso (MAI, VIA) o ritirato, nemmeno con una carta già vinta: quella resta nell'album (Luca, 31 dic 2026) */
   let gioL = [];
   const gioNo = id => id.split("|").slice(1).some(a => a && FUORI.test(a));
@@ -7577,11 +7609,11 @@
       memo();
     },
     /* LA CARTA DI CHI BATTE IL SILENZIO (Luca, 1 gen 2027: "una carta gold che non possiedi... una a caso, random"): tutte le Gold dell'album che non ha, non solo gli artisti del gioco. Vuoto = le ha tutte */
-    premi: () => {
+    premi: (m = "gold") => {
       const ho = new Set(mieOro(1).map(oroK));
       return postiK()
-        .filter(([a, , k]) => k === "gold" && !ho.has(a + "|gold") && !ceduta(a + "|gold") && !ritirato(a) && !gioNo("gold|" + a))
-        .map(([a]) => ({ a, k: "gold" }));
+        .filter(([a, , k]) => k === m && !ho.has(a + "|" + m) && !ceduta(a + "|" + m) && !ritirato(a) && !gioNo(m + "|" + a))
+        .map(([a]) => ({ a, k: m }));
     },
     /* pescata: è scritta subito, prima della festa: chiudere e riaprire non la cambia. Poi "tieni" la mette al sicuro tra le altre */
     prendi: (w, c) => {
