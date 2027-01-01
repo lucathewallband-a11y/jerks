@@ -1183,7 +1183,8 @@ if (!FB) {
     }
     return true;
   };
-  const GIOCO = ["796451b8f05ac574"];
+  const GIOCO = ["796451b8f05ac574", "e094e0aed8c4e2c4"],
+    /* chi, droppando, prende subito la carta (prende in app.js): impronta di "carte:" + nickname */ PRESTO = ["2b7ea7135432d51a"];
   /* chi aveva già un nickname lo prenota entrando; se è di un altro glielo si dice nel Diary */ const nomeEntra = async (u, n) => {
     try {
       const d = await nomeDi(n, u);
@@ -1191,6 +1192,7 @@ if (!FB) {
       if (me && me.uid === u && prof && prof.n === n) $("pmsg").textContent = d.altri ? PRESO : "";
       /* a chi Luca ha dato il gioco prima degli altri: solo se il nickname è davvero suo. Qui c'è l'impronta, mai il nome */
       if (!d.vecchie && !d.altri && me && me.uid === u && GIOCO.includes(await avImp("gioco:" + nomeK(n)))) window.zapGioco(true);
+      if (!d.vecchie && !d.altri && me && me.uid === u && PRESTO.includes(await avImp("carte:" + nomeK(n)))) window.zapPresto(true);
     } catch (e) {
       console.warn("jerks nome", e);
     }
@@ -2862,6 +2864,7 @@ if (!FB) {
         window.zapDr.set([]);
         window.zapZeroVia();
         window.zapGioco(false);
+        window.zapPresto(false);
         window.zapOro.via();
         localStorage.removeItem("jerks-drd");
         window.zapAlbum.set([]);
