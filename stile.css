@@ -10852,6 +10852,8 @@ b.von {
   bottom: calc(72px + env(safe-area-inset-bottom));
   z-index: 2;
   min-width: 148px;
+  padding: 0 20px;
+  white-space: nowrap;
   min-height: 48px;
   transform: translateX(-50%);
   border-radius: 24px;

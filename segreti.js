@@ -244,7 +244,7 @@ void main(){
       o.classList.add("f2");
       setTimeout(() => {
         const r = w.getBoundingClientRect();
-        if (carta && window.DRPLEGG && aperto === o) window.DRPLEGG.esce(carta, U.anno(), r).then(pronto, pronto);
+        if (carta && window.DRPLEGG && aperto === o) window.DRPLEGG.esce(carta, U.anno(), r).then(x => (x === "album" ? via() : pronto()), pronto);
         else o.classList.add("f3");
       }, 1450);
       vernice({ tela: cv, c1: s.c, c2: s.c2, x: r.left + r.width / 2, y: r.top + r.height * 0.6, largo: 0.62 });
@@ -394,11 +394,12 @@ void main(){
       D.documentElement.classList.add("uvqa");
       let pronta;
       const P = new Promise(f => (pronta = f));
-      /* la carta in 3D si prepara sotto alla vernice, si vede solo quando è pronta */ const C = G.platino(scelta, pronta);
+      /* la carta in 3D si prepara sotto alla vernice, si vede solo quando è pronta */ const C = G.platino(scelta, pronta, y);
       await Promise.all([Promise.race([P, attesa(9000)]), new Promise(f => vernice({ tela: q("canvas"), c1: [0.8, 0.84, 0.92], c2: [0.36, 0.39, 0.5], gira: 1, x: r.left + r.width / 2, y: r.top + r.height / 2, meta: f }))]);
       D.documentElement.classList.remove("uvqa");
-      await C;
+      /* col tasto è già volata nell'album */ const album = (await C) === "album";
       via();
+      if (album) return;
       $("uvp").querySelector(".uvpl, .uvl")?.scrollIntoView({ block: "center", behavior: "instant" });
     };
     const tasto = e => {
@@ -955,8 +956,9 @@ void main(){
             `<h2 class="uvh">Leggendarie ${a}</h2><p class="uvz">${pl ? "Le tue, per sempre." : tutte ? "Le hai tutte. Una sola può diventare Platinum, e la scegli tu." : ora ? "Una in ogni guscio. Trovale tutte e sette, e ne scegli una da platinare." : "Le tue, per sempre."}</p>` +
             (+a === U.sceglie() ? `<button type="button" class="hbtn uvsc" data-sc="${a}">Scegli la tua Platinum</button>` : U.prova() && tutte ? `<button type="button" class="hbtn uvsc" data-sc="${a}" data-pr>Prova la scelta</button>` : "") +
             `<div class="uvl">` +
-            (ora ? U.ID.map(k => (L.includes(U.carta(k)) ? U.carta(k) : "")) : L).filter(c => !pl || c !== pl || U.prova()).map(c => (c ? `<button type="button" data-le="${c}" data-an="${a}" aria-label="Leggendaria: ${window.DRPLEGG ? window.DRPLEGG.nome(c) : c}">${mini(c, +a)}</button>` : `<i class="uvm no">${GO}</i>`)).join("") +
-            "</div>"
+            (ora ? U.ID.map(k => (L.includes(U.carta(k)) ? U.carta(k) : "")) : L).map(c => (c ? `<button type="button" data-le="${c}" data-an="${a}" aria-label="Leggendaria: ${window.DRPLEGG ? window.DRPLEGG.nome(c) : c}" data-bi>${mini(c, +a, false)}</button>` : `<i class="uvm no">${GO}</i>`)).join("") +
+            "</div>" +
+            /* Luca le ha anche tutte Platinum */ (U.prova() && tutte ? `<h2 class="uvh">Platinum ${a}</h2><div class="uvl">${L.map(c => `<button type="button" data-le="${c}" data-an="${a}" aria-label="Platinum: ${window.DRPLEGG ? window.DRPLEGG.nome(c) : c}">${mini(c, +a, true)}</button>`).join("")}</div>` : "")
           );
         })
         .join("") +
@@ -969,7 +971,7 @@ void main(){
       l = e.target.closest("[data-le]"),
       c = e.target.closest("[data-sc]");
     if (c) return scegli(+c.dataset.sc, "pr" in c.dataset);
-    if (l) return window.DRPLEGG && window.DRPLEGG.esce(l.dataset.le, +l.dataset.an);
+    if (l) return window.DRPLEGG && window.DRPLEGG.esce(l.dataset.le, +l.dataset.an, null, "bi" in l.dataset);
     if (r) {
       const k = r.dataset.ri;
       if (k === "scontro") {

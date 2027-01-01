@@ -7129,6 +7129,8 @@
         };
         document.body.append(s);
       }));
+  /* la carta appena nata vola nel suo posto dell'album: la bianca tra le sette, la Platinum nel suo */
+  const legAlb = (a, n) => (window.DRPLEGG.nellAlbum && n ? (r, bi) => window.DRPLEGG.nellAlbum(+n, a, r, { bi }) : null);
   window.DRPLEGG = {
     anni: () => Object.keys(LEG).map(Number),
     artisti: n => Object.keys(LEG[n] || {}),
@@ -7139,16 +7141,16 @@
     /* con r (il rettangolo del guscio) la carta arriva bianca con la sua scena; senza, si apre e basta */
     esce: (a, n, r, bianca) =>
       legJs()
-        .then(v => v.apri(a, { platino: legPl(a, n) && !bianca && !r, arrivo: !!r, r, prove: zero && !r }))
+        .then(v => v.apri(a, { platino: legPl(a, n) && !bianca && !r, arrivo: !!r, r, prove: zero && !r, album: legAlb(a, n) }))
         .catch(() => {}),
     /* tenuta premuta nell'album: si apre ed entra subito nella scena */
     entra: (a, n, bianca) =>
       legJs()
-        .then(v => v.apri(a, { platino: legPl(a, n) && !bianca, entra: true, prove: zero }))
+        .then(v => v.apri(a, { platino: legPl(a, n) && !bianca, entra: true, prove: zero, album: legAlb(a, n) }))
         .catch(() => {}),
-    /* il momento della scelta: da bianca a Platinum. pronta = si parte, o si resta con la carta ferma */ platino: (a, pronta) =>
+    /* il momento della scelta: da bianca a Platinum. pronta = si parte, o si resta con la carta ferma */ platino: (a, pronta, n) =>
       legJs()
-        .then(v => v.apri(a, { platino: true, trasforma: true, pronta }))
+        .then(v => v.apri(a, { platino: true, trasforma: true, pronta, album: legAlb(a, n) }))
         .catch(pronta),
     prepara: () => legJs().catch(() => {})
   };
@@ -7179,6 +7181,7 @@
         } catch (_) {}
       return LEG[n] && LEG[n][p] ? p : "";
     };
+  let legPrima = []; // com'era fatto ogni posto l'ultima volta
   const drawLegD = () => {
     const M = legMie(),
       ora = window.DRPUOVA && legStato() === "fuori" ? DRPUOVA.anno() : 0,
@@ -7186,7 +7189,7 @@
         .filter(n => +n === ora || (M[n] || []).length)
         .sort((a, b) => b - a);
     $("orlw").hidden = !A.length;
-    $("orl").innerHTML = A.map(n => {
+    const nuovo = A.map(n => {
       const H = M[n] || [],
         sc = window.DRPUOVA && DRPUOVA.sceglie() === +n,
         pl = legScelta(n);
@@ -7194,6 +7197,21 @@
         .map(a => (H.includes(a) && legVola !== n + a ? legUna(1)([a, n]) : ritirato(a) ? "" : legVuoto(a, n)))
         .join("")}${pl && legVola !== n + "*" ? legUna(0)([pl, n]) : `<a class="lgo lgpv${sc ? " ora" : ""}" href="#segreti" aria-label="Platinum da scegliere"><span>${GOC}</span><b>Platinum</b></a>`}</div></div>`;
     }).join("");
+    /* si cambia solo il posto che è cambiato: rifacendo tutto, le altre carte sparivano per un attimo mentre una ci volava dentro */
+    const T = document.createElement("template");
+    T.innerHTML = nuovo;
+    const Q = ".lga, .lgn, .lgs > *",
+      N = [...T.content.querySelectorAll(Q)],
+      V = [...$("orl").querySelectorAll(Q)],
+      K = N.map(e => (e.matches(".lga") ? e.dataset.an : e.outerHTML)),
+      pari = V.length === N.length && V.length === legPrima.length && N.every((e, i) => !e.matches(".lga") || K[i] === legPrima[i]);
+    if (!pari) $("orl").replaceChildren(T.content);
+    else
+      N.forEach((e, i) => {
+        if (e.matches(".lga")) V[i].classList.toggle("tutta", e.classList.contains("tutta"));
+        else if (K[i] !== legPrima[i]) V[i].replaceWith(e);
+      });
+    legPrima = K;
   };
   $("orl").addEventListener("click", e => e.target.closest('[data-t="le"]') && gdTab("le"));
   /* la carta appena vinta o platinata vola nel suo posto. r = dove si vede adesso sullo schermo; bi = la bianca, sennò la Platinum. Chi chiama chiude la sua scena subito: questa le passa sopra */
@@ -7245,6 +7263,10 @@
       const e = P(),
         b = e && e.getBoundingClientRect();
       if (!e || calma) return;
+      /* quella in volo resta appoggiata finché quella vera è pronta sotto */
+      const I = [...e.querySelectorAll("img")];
+      I.forEach(x => (x.loading = "eager"));
+      await Promise.race([Promise.all(I.map(x => x.decode().catch(() => {}))), aspetta(900)]);
       e.classList.add("posa");
       e.closest(".lga").classList.add("colpo");
       /* gli spruzzi: oro per la bianca, cromo per la Platinum */
