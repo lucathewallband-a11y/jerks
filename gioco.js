@@ -682,7 +682,7 @@
     REGOLA = {
       6: "Quando carica, dopo arriva il colpo grosso. Tieni lo scudo per quello.",
       8: "Il genere che suoni di più, al turno dopo costa <b>1 battito in più</b>.",
-      10: "Ogni carta che giochi gli toglie <b>5 danni</b>."
+      10: "Ogni carta che giochi gli toglie <b>4 danni</b>, e a ogni turno colpisce più piano."
     },
     fase = n => G.faseDi(n),
     muta = n => n.vita > 0 && fase(n) && fase(n).muta,
@@ -728,7 +728,7 @@
     for (const k in DICE) if (o[k]) f.push(DICE[k]);
     if (fase(n)) f.push(fase(n).n + ": " + REGOLA[fase(n).voto].replace(/\.$/, ""));
     if (muta(n)) f.push(B.muto ? `Adesso è muto: ${GENERE[B.muto]}` : "Adesso nessun genere è muto");
-    if (N.cresce) f.push(`A ogni turno colpisce più forte di ${N.cresce}`);
+    if (N.cresce) f.push(`A ogni turno colpisce più forte di ${N.cresce}, fino a ${N.tetto} in più`);
     if (N.sp) f.push(`Punge: ogni volta che lo colpisci perdi ${N.sp} di vita`);
     return `<b>${N.n}.</b> ${f.join(". ")}.`;
   };

@@ -204,7 +204,7 @@
 
   /* ---------- chi gioca ---------- */
   const CHI = {
-    droppino: { n: "Droppino", vita: 80, k: ["gold", "trap"], d: "Parte con 1 Hype: ogni colpo fa 1 danno in più." },
+    droppino: { n: "Droppino", vita: 86, k: ["gold", "trap"], d: "Parte con 1 Hype: ogni colpo fa 1 danno in più." },
     droppina: { n: "Droppina", vita: 68, k: ["cur", "gold"], d: "La prima Carta base di ogni turno costa un battito in meno." },
     skizzo: { n: "Skizzo", vita: 73, k: ["lava", "punk"], d: "A ogni turno mette Colata 1 su tutti i nemici." }
   };
@@ -230,21 +230,22 @@
     fischio: { n: "Fischio", vita: [24, 29], sp: 2, g: [{ a: [3, 3] }, { h: 1, s: 4 }, { a: [3, 3] }], col: "#cfd915" },
     tacche: { n: "Zero Tacche", vita: [38, 43], g: [{ a: [5] }, { a: [8] }, { a: [11] }, { a: [14] }], col: "#7a3cf0" },
     pausa: { n: "Pausa", vita: [40, 46], g: [{ v: 2, s: 8 }, { a: [12] }, { a: [7], s: 7 }], col: "#e81c86" },
-    tormentone: { n: "Tormentone", vita: [74, 80], cresce: 2, g: [{ a: [7] }, { a: [3, 3] }, { a: [5], s: 9 }], col: "#ff2a6a", duro: 1 },
+    tormentone: { n: "Tormentone", vita: [74, 80], cresce: 2, tetto: 6, g: [{ a: [7] }, { a: [3, 3] }, { a: [5], s: 9 }], col: "#ff2a6a", duro: 1 },
     playback: { n: "Playback", vita: [78, 84], g: [{ copia: 1 }, { s: 12, h: 1 }, { copia: 1 }, { a: [5, 2] }], col: "#c9d2de", duro: 1 },
     /* IL SILENZIO IN TRE FASI (Luca, 1 gen 2027: "un boss che va da 6 a 8 a 10, dove sono veramente le 3 fasi, a livello di gameplay"). La stessa battaglia, ma ogni fase chiede di giocare in un altro modo:
        6, ASCOLTA: carica e poi colpisce forte. Basta leggere cosa arriva e pararlo.
        8, CAMBIA GENERE: a fine turno zittisce il genere che hai suonato di più (B.muto): al turno dopo costa un battito in più. Chi suona sempre le stesse carte si ferma.
        10, FAI RUMORE: un colpo enorme che cala a ogni carta che giochi (tace). Contano le carte che costano poco, quelle che ne pescano altre e l'ordine.
+       IL DANNO NON CRESCE (Luca, 1 gen 2027: "l'incremento di crescita di danno non è sostenibile"). Prima il colpo del 10 saliva di 3 a turno senza fine: ora scende di 3 (cala) fino a fondo, e ogni voto battuto ti ridà 12 di vita (FIATO). Il Tormentone cresce fino a 6 e si ferma (tetto).
        La Colata passa da una fase all'altra a metà. Numeri tarati con 3/mis.js */
     silenzio: {
       n: "Il Silenzio",
       col: "#e9edf2",
       boss: 1,
       fasi: [
-        { voto: 6, n: "Ascolta", vita: 62, g: [{ z: 1, s: 6 }, { a: [14] }, { c: 1, s: 8 }, { a: [26] }, { a: [5, 3] }] },
-        { voto: 8, n: "Cambia genere", vita: 66, muta: 1, g: [{ s: 10 }, { a: [14] }, { a: [5, 3] }, { a: [11], s: 10 }], da: 1 },
-        { voto: 10, n: "Fai rumore", vita: 80, tace: 5, cresce: 3, g: [{ z: 2, s: 10 }, { a: [38] }], da: 1 }
+        { voto: 6, n: "Ascolta", vita: 60, g: [{ z: 1, s: 6 }, { a: [14] }, { c: 1, s: 8 }, { a: [22] }, { a: [5, 3] }] },
+        { voto: 8, n: "Cambia genere", vita: 60, muta: 1, g: [{ s: 8 }, { a: [12] }, { a: [4, 3] }, { a: [10], s: 8 }], da: 1 },
+        { voto: 10, n: "Fai rumore", vita: 92, tace: 4, cala: 3, fondo: 29, g: [{ z: 2, s: 10 }, { a: [38] }], da: 1 }
       ]
     }
   };
@@ -267,6 +268,7 @@
 
   /* ---------- la mappa: dieci piani e in cima il Silenzio ----------
      righe[r][c] = {t tipo, x posto 0-1, v [colonne dove porta]}. b battaglia · e tosta · ? incontro · r backstage · g gadget */
+  const FIATO = 12; // quanto recuperi a ogni voto battuto
   const PIANI = 10,
     COL = 4;
   const mappa = R => {
@@ -507,6 +509,9 @@
       n.h = n.w = n.v = n.s = n.g = 0;
       B.muto = "";
       L.push({ t: "meta", a: n.i, f: n.fa, max: n.max });
+      /* chi ami esce dal nero e ti ridà fiato: ogni voto battuto vale un po' di vita */
+      const v = Math.min(FIATO, B.io.max - B.io.vita);
+      if (v > 0 && B.io.vita > 0) (B.io.vita += v), L.push({ t: "stato", a: -1, k: "r", n: v });
     } else {
       n.giu = 1;
       L.push({ t: "giu", a: n.i });
@@ -579,6 +584,8 @@
       g = passo(n),
       o = { ...g };
     if (g.copia) o.a = [Math.max(7, Math.min(20, B.forteV || 0))];
+    /* il rumore fatto resta: a ogni suo colpo il successivo riparte più basso, fino a fondo */
+    if (F && F.cala && o.a) o.a = [Math.max(F.fondo, o.a[0] - F.cala * (n.rum || 0)), o.a[1]];
     if (o.a) o.a = [colpo(g.copia ? o.a[0] : Math.round(o.a[0] * n.q), n, B.io), o.a[1] || 1];
     /* ogni carta che giochi rompe il silenzio: il colpo cala subito, e si vede */
     if (F && F.tace && o.a) (o.a[0] = Math.max(0, o.a[0] - F.tace * B.suonate)), (o.tace = F.tace);
@@ -629,7 +636,10 @@
       }
       n.g++;
       const F = faseDi(n),
-        su = F ? (o.a ? F.cresce : 0) : NEMICI[n.t].cresce;
+        N = NEMICI[n.t],
+        su = !F && N.cresce && (n.su || 0) < N.tetto ? N.cresce : 0;
+      if (F && F.cala && o.a) n.rum = (n.rum || 0) + 1;
+      if (su) n.su = (n.su || 0) + su;
       if (su) (n.h += su), L.push({ t: "stato", a: n.i, k: "h", n: su });
       if (F && F.muta) {
         B.muto = sente(B);
