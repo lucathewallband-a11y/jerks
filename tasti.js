@@ -591,6 +591,13 @@ void main(){
       };
     f();
   };
-  nasci();
-  return { parti, aggiungi, L: () => L, VS, BASE, programma }; // VS e BASE: la stessa vernice la usa liquido.js
+  /* Accendere una scheda grafica ferma la pagina finché il telefono non risponde: su un Android vero la Home arrivava dopo cinque secondi (misura di Luca, 1 gen 2027). Prima si riempie la Home, poi si accendono, una alla volta. Se i dati non arrivano, comunque dopo sei secondi */
+  let accese = new Promise(ok => {
+    if (window.DRPDATI) return ok();
+    addEventListener("jerks-dati", ok, { once: true });
+    setTimeout(ok, 6000);
+  });
+  const calma = f => (accese = accese.then(() => dormi(60)).then(f).catch(e => console.warn("vernice", e)));
+  calma(nasci);
+  return { parti, aggiungi, L: () => L, VS, BASE, programma, calma }; // VS e BASE: la stessa vernice la usa liquido.js
 })();

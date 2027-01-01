@@ -22,6 +22,7 @@
 }
 .lan.altra .at.gr {
   font-size: clamp(48px, 18vw, 132px);
+  margin-bottom: 0.2em; /* la gamba della "q" */
 }
 .lan.car .at.gr {
   font-size: clamp(54px, 20.5vw, 150px);
@@ -32,7 +33,7 @@
   display: block;
   flex: none;
   width: calc(100% + var(--lato) * 2);
-  height: calc(clamp(284px, 50svh, 590px) + 26px);
+  height: calc((clamp(284px, 50svh, 590px) + 26px) * 0.8);
   margin: 0 calc(var(--lato) * -1);
   color: #fff;
   text-align: center;
@@ -49,10 +50,10 @@
 .lno.viva canvas {
   opacity: 1;
 }
-/* dove sta la goccia nel suo spazio e quanto è grande: le legge anche lancio.js. Il titolo le passa davanti, il nome del pezzo le sta accanto, mai sopra al volto */
+/* dove sta la goccia nel suo spazio e quanto è grande: le legge anche lancio.js. Titolo, goccia e tasto stanno uno sotto l'altro e non si toccano mai (Luca, 1 gen 2027: "evitiamo sovrapposizioni di grafiche"; prova: tocca.js). Il nome del pezzo le sta accanto, mai sopra al volto */
 .lan {
   --gx: 0.67;
-  --gk: 0.665;
+  --gk: 0.831;
   --nf: clamp(22px, 7.2vw, 42px); /* il nome dell'artista */
 }
 .lan.altra {
@@ -71,7 +72,7 @@
 .lnr {
   position: absolute;
   left: calc(var(--gx) * 100%);
-  bottom: calc(var(--h, 400px) * var(--gk) * 0.126);
+  bottom: calc(var(--h, 400px) * var(--gk) * 0.2435);
   height: calc(var(--h, 400px) * var(--gk) * 0.9404);
   aspect-ratio: 1.48 / 2.163;
   translate: -50% 0;
@@ -87,16 +88,16 @@
   content: "";
   position: absolute;
   left: -24.32%;
-  top: -29.91%;
+  top: -17.43%;
   width: 148.65%;
   height: 143.32%;
-  background: url("sfondi/goccia-riserva-verde.webp?v=1") 50% / 145.45% 100% no-repeat;
+  background: url("sfondi/goccia-riserva-verde.webp?v=2") 50% / 145.45% 100% no-repeat;
 }
 .altra .lnr::before {
   background: radial-gradient(closest-side, rgba(255, 184, 13, 0.3) 45%, rgba(255, 184, 13, 0.08) 75%, transparent);
 }
 .altra .lnr::after {
-  background-image: url("sfondi/goccia-riserva-giallo.webp?v=1");
+  background-image: url("sfondi/goccia-riserva-giallo.webp?v=2");
 }
 .lnf {
   position: absolute;
@@ -109,11 +110,12 @@
 .lnf img {
   position: absolute;
   max-width: none;
-  opacity: 0;
-  transition: opacity 0.7s;
+  clip-path: circle(0 at var(--cx) var(--cy));
+  transition: clip-path 0.7s ease-out;
 }
+/* la nuova si apre dal centro, come l'onda: mai due volti uno sull'altro */
 .lnf img.su {
-  opacity: 1;
+  clip-path: circle(var(--cr) at var(--cx) var(--cy));
 }
 .lno.viva .lnr {
   opacity: 0;
@@ -121,15 +123,15 @@
 .lnt {
   position: absolute;
   left: var(--lato);
-  bottom: calc(var(--h, 400px) * var(--gk) * 0.45); /* all'altezza del volto */
+  bottom: calc(var(--h, 400px) * var(--gk) * 0.565); /* all'altezza del volto */
   translate: 0 50%;
-  width: calc(100% * var(--gx) - var(--h, 400px) * var(--gk) * 0.33 - var(--lato) - 6px);
+  width: calc(100% * var(--gx) - var(--h, 400px) * var(--gk) * 0.33 - var(--lato) - 12px);
   text-align: left;
 }
 .altra .lnt {
   right: var(--lato);
   left: auto;
-  width: calc(100% * (1 - var(--gx)) - var(--h, 400px) * var(--gk) * 0.33 - var(--lato) - 6px);
+  width: calc(100% * (1 - var(--gx)) - var(--h, 400px) * var(--gk) * 0.33 - var(--lato) - 12px);
   text-align: right;
 }
 .lnt {
@@ -162,7 +164,7 @@
   gap: 0;
   min-height: 0;
   display: grid;
-  grid-template: auto auto / 100%;
+  grid-template: auto auto auto / 100%;
 }
 .lan.due > .at.gr {
   z-index: 1;
@@ -178,8 +180,7 @@
   text-align: right;
 }
 .lan.due > .lno {
-  grid-area: 1 / 1;
-  margin-bottom: -14px;
+  grid-area: 2 / 1;
 }
 .lan.due :is(.dropgo, .dropcu) {
   height: clamp(112px, 16svh, 160px);
@@ -576,5 +577,97 @@ main > .at:not(.gr) {
   }
   .cge {
     grid-template-columns: repeat(4, 1fr);
+  }
+}
+
+/* ---- il Diary di chi è appena entrato: solo quello che si guarda o si tocca ---- */
+#chiw {
+  margin: 34px 0 40px;
+}
+#chiw .at {
+  margin: 0;
+  padding: 0;
+  font-size: clamp(44px, 14.5vw, 92px);
+}
+#chil {
+  padding-inline: 0;
+}
+#chil .cgo span {
+  background: linear-gradient(160deg, #e9edf3, #7c8592 45%, #3b424c);
+  filter: none;
+  transition: scale 0.25s cubic-bezier(0.3, 1.9, 0.5, 1);
+}
+/* in bianco e nero finché non le tocchi. Niente filter: grayscale sulla foto ingrandita, su Safari la sfocava */
+#chil .cgo:not(.piu) i {
+  isolation: isolate;
+}
+#chil .cgo:not(.piu) i::before {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  background: #808080;
+  mix-blend-mode: saturation;
+  transition: opacity 0.25s;
+}
+#chil .cgo[aria-pressed="true"] span {
+  background: var(--y);
+  scale: 1.07;
+}
+#chil .cgo[aria-pressed="true"] i::before {
+  opacity: 0;
+}
+#chil .cgo[aria-pressed="true"] b {
+  color: var(--y);
+}
+#chil .piu i::before,
+#chil .piu i::after {
+  content: "";
+  position: absolute;
+  inset: auto;
+  top: 66%;
+  left: 50%;
+  width: 34%;
+  height: 5px;
+  border-radius: 3px;
+  background: #fff;
+  translate: -50% -50%;
+}
+#chil .piu i::after {
+  rotate: 90deg;
+}
+#tu.nuovo :is(#dst, #kcw, #mysongw, #drw, #orfw, #dgw, #dgw ~ .hand, #album, #dtr, .cnt, .vec, #dp-concerti > #kra > .hand, #kra .tik .tib > p),
+#tu.nuovo.osp :is(.me, .mood, .dci),
+#tu.nuovo #dnz:not(:has(a.dn)),
+#tu.nuovo #dnl > button {
+  display: none;
+}
+#tu.nuovo.osp .who {
+  margin-top: 150px;
+}
+#tu.nuovo #kra .tik .tih {
+  min-height: 210px;
+  background-image: linear-gradient(#0000 30%, #000c), var(--palco, none);
+  background-size: cover;
+  background-position: 50% 30%;
+}
+#tu.nuovo #kra .tik time {
+  display: none;
+}
+#tu.nuovo #dnz {
+  margin-bottom: 34px;
+}
+#tu.nuovo #dp-concerti {
+  display: block;
+  margin-top: 34px;
+}
+@media (min-width: 700px) {
+  #chil {
+    grid-template-columns: repeat(5, 1fr);
+  }
+}
+@media (min-width: 1100px) {
+  #chil {
+    grid-template-columns: repeat(9, 1fr);
   }
 }

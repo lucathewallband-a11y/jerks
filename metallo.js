@@ -18,7 +18,7 @@
   const vedi = () => {
     const e = [...dentro].pop(),
       c = e && DOVE[e.classList.contains("due") ? "due" : e.id];
-    for (const k in L) L[k].classList.toggle("si", k === c);
+    for (const k in L) L[k].classList.toggle("qui", k === c); // un nome solo suo: con "si", usato in un :has(), ogni cambio faceva ricontrollare tutta la pagina
   };
   /* conta la sezione che passa a metà schermo */
   const o = new IntersectionObserver(
