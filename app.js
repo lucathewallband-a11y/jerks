@@ -5190,17 +5190,15 @@
       window.DRPT ? window.DRPT.parti(e.currentTarget, vai, doveVideo) : vai();
     })
   );
-  /* il gioco è della famiglia: si tocca e la vernice nera allaga tutto, poi si apre dal centro. Vale per il tasto e per la porta */
-  [$("dropgi"), $("giob")].forEach(a =>
-    a.addEventListener("click", e => {
-      if (e.metaKey || e.ctrlKey || e.shiftKey) return;
-      e.preventDefault();
-      const vai = () => (location.hash = "#gioco"),
-        x = innerWidth / 2,
-        y = innerHeight * 0.45;
-      window.DRPT ? window.DRPT.parti(a.querySelector(".giobt") || a, vai, () => [x, y, x, y]) : vai();
-    })
-  );
+  /* il gioco è della famiglia: stesso scoppio, poi si apre dal centro */
+  $("giob").addEventListener("click", e => {
+    if (e.metaKey || e.ctrlKey || e.shiftKey) return;
+    e.preventDefault();
+    const vai = () => (location.hash = "#gioco"),
+      x = innerWidth / 2,
+      y = innerHeight * 0.45;
+    window.DRPT ? window.DRPT.parti(e.currentTarget, vai, () => [x, y, x, y]) : vai();
+  });
   /* tasti di vernice viva: per tutti dal 30 dic 2026, col sì di Luca */
   {
     const s = document.createElement("script");
@@ -6665,33 +6663,7 @@
       GI = o && typeof o === "object" && o.t ? o : {};
       GI.t ? localStorage.setItem("jerks-gi", JSON.stringify(GI)) : localStorage.removeItem("jerks-gi");
     },
-    gioPorta = () => {
-      const g = $("giob");
-      document.querySelectorAll(".dropgi,.sogio").forEach(e => (e.hidden = !gioPuo()));
-      g.hidden = !gioPuo();
-      if (g.hidden || g.firstChild) return;
-      /* la scena è disegnata in due strati (porta e titolo) dallo stesso punto di vista: scorrendo il titolo si stacca dal fondo. Sul telefono arrivano i ritagli stretti (-m) */
-      const f = (n, x) => `<picture><source media="(max-width:699px)" srcset="gioco/${n}-m.webp?v=1"><img class="gb-${x}" src="gioco/${n}.webp?v=1" alt="" loading="lazy"></picture>`;
-      g.innerHTML = `<span class="gb-f" aria-hidden="true">${f("porta", "p")}<i class="gb-o"></i>${[1, 2, 3, 4].map(n => `<i class="gb-d d${n}"></i>`).join("")}${f("titolo", "t")}</span><span class="giobt"><span class="orb"></span><b>Gioca</b></span>`;
-      const b = g.querySelector(".giobt"),
-        t = g.querySelector(".gb-t");
-      if (window.DRPT) DRPT.aggiungi(b); // sennò lo trova tasti.js quando arriva
-      if (matchMedia("(prefers-reduced-motion:reduce)").matches) return;
-      let vede = false,
-        fr = 0;
-      const muovi = () => {
-        fr = 0;
-        const r = g.getBoundingClientRect(),
-          u = (r.top + r.height / 2) / innerHeight - 0.5;
-        t.style.transform = `translate3d(0,${(Math.max(-1, Math.min(1, u)) * 26).toFixed(1)}px,0)`;
-      };
-      new IntersectionObserver(([e]) => {
-        vede = e.isIntersecting;
-        g.classList.toggle("via", vede);
-        if (vede) muovi();
-      }).observe(g);
-      addEventListener("scroll", () => vede && !fr && (fr = requestAnimationFrame(muovi)), { passive: true });
-    };
+    gioPorta = () => document.querySelectorAll(".sogio").forEach(e => (e.hidden = !gioPuo()));
   let gioP = null,
     gioOn = false;
   const gioRotta = on => {
