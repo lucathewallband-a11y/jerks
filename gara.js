@@ -23,6 +23,9 @@
   const data = (g, vinta, k, B) => Math.round(lim((vinta ? 60 + 4 * g - 2 * Math.min(5, k || 0) : 3 * (g - 1)) - 5 * rifatte(B || []), 0, 100));
   /* Skate Drop: appena piena 40, tutte le gocce 100 */
   const pista = (prese, serve, tutte, vinta) => Math.round(lim(vinta ? 40 + (60 * (prese - serve)) / Math.max(1, tutte - serve) : (20 * prese) / serve, 0, 100));
+  /* coi livelli (s.liv, da 1 in su; senza, vale il voto di sopra): conta fin dove si arriva. Il livello 1 vale 14, il 3 33, il 5 45, il 10 63, il 20 77; le gocce in più aggiungono fino a 8. Chi perde prende da metà al tutto del livello prima: riprovare quello che non riesce non butta giù */
+  const scala = l => (100 * l) / (l + 6),
+    livello = (l, prese, serve, tutte, vinta) => Math.round(lim(vinta ? scala(l) + (8 * (prese - serve)) / Math.max(1, tutte - serve) : scala(l - 1) * (0.5 + 0.5 * lim(prese / serve, 0, 1)), 0, 100));
   const fila = () => {
       try {
         return JSON.parse(localStorage.getItem(FILA)) || [];
@@ -56,6 +59,7 @@
     salita,
     data,
     pista,
+    livello,
     dopo,
     carte,
     forza,
@@ -81,7 +85,9 @@
     skate: s => {
       if (s.gara || (!s.fine && s.t < 4)) return;
       s.gara = 1;
-      metti("k", pista(s.prese, s.p.serve, s.p.gocce.length, s.fine === "vinta"), s.fine === "vinta");
+      const v = s.fine === "vinta",
+        D = [s.prese, s.p.serve, s.p.gocce.length, v];
+      metti("k", s.liv >= 1 ? livello(s.liv, ...D) : pista(...D), v);
     }
   };
   if (typeof module !== "undefined") module.exports = API;

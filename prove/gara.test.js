@@ -48,3 +48,14 @@ test("Skate Drop: chi molla a metà perde, chi esce subito no", () => {
   A.skate(s(30, 40, "vinta"));
   ok.deepEqual(A.fila().map(x => x.slice(0, 3)), [["k", 10, 0], ["k", 70, 1]]);
 });
+test("Skate Drop a livelli: più su si arriva, più vale", () => {
+  const v = (l, p, w) => A.livello(l, p, 30, 50, w);
+  ok.deepEqual([v(1, 30, true), v(3, 30, true), v(5, 30, true), v(10, 30, true), v(1, 0, false)], [14, 33, 45, 63, 0]);
+  for (let l = 1; l < 60; l++) {
+    ok.ok(v(l + 1, 30, true) >= v(l, 30, true) && v(l, 50, true) <= 100 && v(l, 29, false) < v(l, 30, true));
+    ok.ok(v(l, 0, false) <= v(l, 29, false));
+  }
+  const n = A.fila().length;
+  A.skate({ t: 40, prese: 30, fine: "vinta", liv: 5, p: { serve: 30, gocce: Array(50) } });
+  ok.deepEqual(A.fila()[n].slice(0, 3), ["k", 45, 1]);
+});
