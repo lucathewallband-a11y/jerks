@@ -1,7 +1,7 @@
 /* IL CONTEGGIO DI DROP THE SILENCE (Luca, 1 gen 2027: "tenere conto delle partite... le carte che vengono più utilizzate... i personaggi... le combo... tipo Futbin").
    Ogni partita finita manda UNA riga anonima: niente nome, account, telefono o data di nascita, solo cosa si è giocato. Vale anche per chi gioca senza account.
    Mentre si gioca il conto sta in "jerks-gist"; a partita finita passa in "jerks-gisp", la fila di quelle da mandare: se manca la rete o le regole non sono ancora pubblicate aspetta lì e riprova.
-   Arriva in Firestore, "silence/{ora}-{posto}" = {x testo, t quando}. Le somme le fa aggiorna/silence.py, la pagina è giocostat.js.
+   Arriva in Firestore, "silence/{ora}-{posto}" = {x testo, t quando}. Le somme le fa aggiorna/silence.py, la pagina è schede.js.
    x = {v 1, c personaggio, e esito (v vinta, p persa, a abbandonata), f piano (11 = il Silenzio), o voto preso dal Silenzio (0, 6, 8, 10), i 1 se il conto è partito a metà, n versione, g gadget, b battaglie come in S.di,
         r 1 partita vecchia, recuperata dal registro: di solito senza carte,
        k carte [[carta, offerta, presa, giocata, nel mazzo di partenza, nel mazzo alla fine, potenziata]], w combo [[posto in k, posto in k, turni insieme]], t turno più forte [danni, [posti in k]]} */

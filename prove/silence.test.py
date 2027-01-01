@@ -42,4 +42,10 @@ S = vuoto()
 somma(S, x, "2027-01-01")
 P = pagina(S)
 assert P["pochi"] == 1 and {r[0]: r[5] for r in P["k"]}["lava|Nancy Coppola"] == 9, P["k"]
+# quanto vince una carta con ogni personaggio: solo da tre partite finite in su
+S = vuoto()
+for e in "vvp":
+    somma(S, pulita(riga(e=e), C), "2027-01-01")
+somma(S, pulita(riga(c="droppino"), C), "2027-01-01")
+assert {r[0]: r[6] for r in pagina(S)["k"]}["gold|A"] == [None, None, 66.7], pagina(S)["k"]
 print("ok")
