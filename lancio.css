@@ -671,3 +671,249 @@ main > .at:not(.gr) {
     grid-template-columns: repeat(9, 1fr);
   }
 }
+
+/* ---- MISURA MINIMALE (Luca, 1 gen 2027: "tutto troppo grande, riduciamo la distanza di scroll"). Tutte le misure rimpicciolite stanno qui, per tutta l'app: telefono sopra, computer sotto.
+   Testi mai sotto ai 13 px, tasti mai sotto ai 44 px ---- */
+:root {
+  --sez: 28px;
+}
+main > .at:not(.gr) {
+  margin: 34px 0 12px;
+  font-size: clamp(32px, 10.5vw, 64px);
+}
+.at.chi {
+  font-size: clamp(42px, 15vw, 84px);
+}
+#chiw .at {
+  font-size: clamp(34px, 11vw, 64px);
+}
+.cno b {
+  font-size: clamp(36px, 11vw, 72px);
+}
+.cge button {
+  min-height: 64px;
+}
+/* le tre scene d'apertura */
+.lan {
+  --nf: clamp(18px, 5.6vw, 34px);
+  min-height: 0;
+  margin-bottom: 26px;
+}
+.lan .at.gr {
+  font-size: clamp(46px, 17vw, 120px);
+}
+.lan.altra .at.gr {
+  font-size: clamp(32px, 10.8vw, 88px);
+}
+.lan.car .at.gr {
+  font-size: clamp(38px, 13.5vw, 100px);
+}
+.lan.altra {
+  margin-top: 30px;
+}
+.lno {
+  height: clamp(190px, 31svh, 380px);
+}
+.lan.due :is(.dropgo, .dropcu) {
+  height: 92px;
+  --n: clamp(17px, 4.7vw, 32px);
+}
+.lan.due :is(.dropgo, .dropcu, .vivo) {
+  --g: 56px;
+}
+.lan .cadr {
+  --l: clamp(140px, 42vw, 190px);
+  padding-block: 14px 18px;
+}
+.lan > .btn {
+  margin-top: 8px;
+}
+.ante {
+  margin-block: 22px 26px;
+}
+.ante::before {
+  padding-top: 90%;
+}
+.giobt {
+  height: 54px;
+}
+/* telefono e tablet: il titolo sta accanto alla goccia, non sopra. Sotto al titolo, il nome dell'artista */
+@media (max-width: 999px) {
+  .lan.altra {
+    --gx: 0.3;
+  }
+  .lan.due > .lno {
+    grid-area: 1 / 1;
+  }
+  .lan.due > :is(.dropgo, .cur) {
+    grid-area: 2 / 1;
+  }
+  .lan.due .lnt {
+    bottom: 22px;
+    translate: none;
+  }
+}
+/* le file */
+.mc {
+  flex-basis: min(58%, 270px);
+}
+.nvt .mc {
+  flex-basis: min(66vw, 360px);
+}
+.t1 {
+  flex-basis: 212px;
+}
+#u25 .t1 {
+  flex-basis: min(50%, 230px);
+}
+.shop .mc {
+  flex-basis: min(44%, 190px);
+}
+.ud2 > a {
+  --g: 62px;
+  min-height: 150px;
+}
+.ad2 .dma {
+  height: clamp(112px, 15vw, 170px);
+}
+.tut a {
+  aspect-ratio: 2.1;
+  border-radius: 16px;
+}
+.cuc {
+  flex-basis: 122px;
+}
+.cuc.cuw {
+  flex-basis: 220px;
+}
+#apd .adr {
+  flex-basis: 128px;
+  width: 128px;
+}
+#apd .adr b {
+  font-size: 17px;
+}
+.droptr {
+  --g: 62px;
+  min-height: 104px;
+  padding-block: 14px;
+  margin-bottom: 48px;
+}
+.dropcu b,
+.droptr b {
+  font-size: clamp(21px, 6vw, 36px);
+}
+.ud2 {
+  margin-bottom: 48px;
+}
+.ud2 > a {
+  padding-block: 16px 14px;
+}
+.ud2 > a b {
+  font-size: clamp(19px, 5.4vw, 32px);
+}
+.dmg .mgc:not(.fin2) {
+  flex-basis: min(38%, 190px);
+  padding: 12px 10px 10px;
+}
+.dmg .mgc .mgi {
+  width: 58%;
+  margin-bottom: 8px;
+}
+.dmg .mgc .mgn {
+  font-size: 21px;
+}
+.dmg .rowh h2,
+.udg > h2 {
+  font-size: 22px;
+}
+.sug .sgk,
+.pro .sgk {
+  padding: 44px 16px 16px;
+}
+.sug label {
+  max-width: 58%;
+  font-size: 23px;
+  margin-bottom: 12px;
+}
+.ctp {
+  padding-block: 14px;
+}
+.ctp h2 {
+  font-size: 22px;
+  margin-top: 8px;
+}
+@media (min-width: 600px) {
+  .ud2 > a {
+    --g: 76px;
+    min-height: 160px;
+  }
+  .lan.due :is(.dropgo, .dropcu) {
+    height: 130px;
+  }
+}
+@media (min-width: 700px) {
+  .ante::before {
+    padding-top: 40%;
+  }
+}
+@media (min-width: 1000px) {
+  :root {
+    --sez: 38px;
+  }
+  main > .at:not(.gr) {
+    margin: 50px 0 16px;
+    font-size: clamp(50px, 4.4vw, 84px);
+  }
+  .lan {
+    --alto: clamp(380px, 54svh, 560px);
+    --nf: 1.7vw;
+  }
+  .lan .at.gr {
+    font-size: 7.6vw;
+  }
+  .lan.altra .at.gr {
+    font-size: 5.8vw;
+  }
+  .lan.car .at.gr {
+    font-size: 5.8vw;
+  }
+  .lan.due {
+    min-height: var(--alto);
+  }
+  .lan.due > .at.gr {
+    margin-bottom: 20px;
+  }
+  .lan.due :is(.dropgo, .dropcu) {
+    height: clamp(120px, 10vw, 180px);
+    --n: clamp(22px, 1.95vw, 38px);
+  }
+  .lan.due :is(.dropgo, .dropcu, .vivo) {
+    --g: clamp(80px, 7vw, 124px);
+  }
+  .lan.altra {
+    margin-top: 44px;
+  }
+  .t1 {
+    flex-basis: 262px;
+  }
+  .cuc {
+    flex-basis: 140px;
+  }
+  #apd .adr {
+    flex-basis: 160px;
+    width: 160px;
+  }
+  .ud2 > a {
+    flex-direction: row;
+    min-height: 130px;
+  }
+  .droptr {
+    --g: 76px;
+    min-height: 130px;
+  }
+  .ante {
+    max-width: 960px;
+    margin-inline: auto;
+  }
+}
