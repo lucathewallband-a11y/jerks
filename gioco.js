@@ -304,7 +304,7 @@
         .map(([k, b, t]) => riga(ico(k), b, t))
         .join("")}</ul><h2>I segni</h2>${parole(Object.keys(G.PAROLE))}${
         gad.length ? `<h2>I tuoi gadget</h2><ul class="gx-pa2">${gad.map(g => riga(`<img src="${G.GADGET[g].i}" alt="">`, G.GADGET[g].n + ".", G.GADGET[g].d)).join("")}</ul>` : ""
-      }${S.g || S.di || (p && p.di) ? '<button type="button" class="btn k" data-copia>Copia le mie partite</button>' : ""}${regOn() ? '<button type="button" class="btn k" data-smetti>Smetti di registrare</button>' : ""}<div class="gx-bt"><button type="button" class="btn k gx-sv" data-voce>${S.zi ? "Accendi i suoni" : "Spegni i suoni"}</button><button type="button" class="btn" data-via>Ho capito</button></div>`,
+      }${regOn() ? '<button type="button" class="btn k" data-smetti>Smetti di registrare</button>' : ""}<div class="gx-bt"><button type="button" class="btn k gx-sv" data-voce>${S.zi ? "Accendi i suoni" : "Spegni i suoni"}</button><button type="button" class="btn" data-via>Ho capito</button></div>`,
       "come"
     );
   };
@@ -526,25 +526,6 @@
       L = (S.di || []).map(([t, x]) => una(x, new Date(parseInt(t, 36)).toLocaleString("it-IT", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })));
     if (p && !p.segnata && p.fase !== "fine") L.push(una([p.chi, "c", p.f, p.mazzo.length, p.gad.length, (p.di || []).join("/")].join(";"), "Adesso"));
     return `DROP THE SILENCE, le mie partite\nFinite ${S.g || 0}, vinte ${S.v || 0}, piano più alto ${S.m || 0}\n\n${L.join("\n\n") || "Ancora nessuna battaglia nel registro"}`;
-  };
-  const copia = async t => {
-    try {
-      await navigator.clipboard.writeText(t);
-      return true;
-    } catch (_) {
-      const a = document.createElement("textarea");
-      a.value = t;
-      a.style.cssText = "position:fixed;left:0;top:0;opacity:0;font-size:16px";
-      B0.append(a);
-      a.select();
-      a.setSelectionRange(0, t.length);
-      let ok = false;
-      try {
-        ok = document.execCommand("copy");
-      } catch (_) {}
-      a.remove();
-      return ok;
-    }
   };
 
   /* ---------- la battaglia ---------- */
@@ -1550,7 +1531,6 @@
     }
     if ("via" in d) return viaFoglio();
     if ("ripresa" in d) return RIP.tocca();
-    if ("copia" in d) return void (b.textContent = (await copia(registro())) ? "Copiate, ora incollale" : "Non riesco a copiarle");
     if (d.gad) return foglio(`<div class="gx-ga2"><img src="${G.GADGET[d.gad].i}" alt=""><div><b>${G.GADGET[d.gad].n}</b><span>${G.GADGET[d.gad].d}</span></div></div><button type="button" class="btn k" data-via>Chiudi</button>`, "pic");
     if ("mazzo" in d) return rec("m"), vediMazzo();
     if ("come" in d) return rec("h"), come();
