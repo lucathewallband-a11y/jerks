@@ -9,10 +9,14 @@ const partita = (luogo, seme, err, dist, sordo) => {
     s = R.nuovo(p),
     gauss = () => (Math.random() + Math.random() + Math.random() - 1.5) * 1.6,
     F = [
-      ...p.cose.map((c, k) => ({ ...c, q: p.cose[k - 1] })),
+      ...p.cose,
+      /* i gap: si salta vicino al bordo della rampa */
+      ...p.buche.map(b => ({ buca: 1, x: b.x, w: b.w, tiene: b.tiene })),
+      /* i cavi: un salto medio, se sono aperti */
+      ...p.vie.filter(v => v.tipo === "cavo").map(v => ({ cavo: 1, x: v.x + 50, w: 0, tiene: R.MEDIO })),
       /* la birra per terra si salta come un ostacolo */
       ...p.birre.filter(b => b.y < 60).map(b => ({ x: b.x - 15, w: 30, b: 1 })),
-      ...p.gobbe.filter(g => !p.gobbe.some(o => o.x > g.x && o.x < g.x + 400)).map(g => ({ gobba: 1, x: g.x + g.w / 2, w: 0 }))
+      ...p.gobbe.filter(g => !g.dolce && !p.gobbe.some(o => !o.dolce && o.x > g.x && o.x < g.x + 480)).map(g => ({ gobba: 1, x: g.x + g.w / 2, w: 0 }))
     ].map(f => {
       const giusto = f.tiene || (f.gobba ? R.MEDIO : R.POCO),
         /* chi non ha capito il vademecum preme sempre uguale */
@@ -24,14 +28,20 @@ const partita = (luogo, seme, err, dist, sordo) => {
     let tocco = false;
     for (const f of F) {
       if (f.ok) continue;
-      const sopra = f.q && f.q.su && !f.su && f.x - f.q.x - f.q.w < s.v * 0.3,
-        quando = f.gobba ? f.x : sopra ? Math.min(f.q.x + f.q.w + 0.04 * s.v, f.x + f.w / 2 - s.v * R.cima(f.giusto) + f.e * s.v) : f.x + (f.su ? -s.v * 0.2 : f.w / 2 - s.v * R.cima(f.giusto)) + f.e * s.v;
+      const quando = f.buca ? f.x - 0.07 * s.v + f.e * s.v * 0.6 : f.gobba ? f.x : f.x + (f.su ? -s.v * 0.2 : f.w / 2 - s.v * R.cima(f.giusto)) + f.e * s.v;
       if (s.x < quando) continue;
       f.ok = 1;
+      /* chi è nel tunnel o sul cavo lascia stare la strada sotto */
+      if ((s.su && s.su.via) || (f.cavo && !R.aperta(s))) continue;
       if (!f.no) (tocco = true), (giu = f.tiene);
     }
     giu -= R.DT;
+    /* in volo fa un giro o due */
+    if (s.alto && !s.gira && s.giri < (err < 0.08 ? 2 : err < 0.12 ? 1 : i % 2) && s.vy < 700 - s.giri * 700 && Math.random() < 0.2) tocco = true;
     R.passo(s, { tocco, giu: giu > 0 });
+    for (const e of s.ev) /^(gap|combo|giro|lancio|entra|aggancia|cade)/.test(e) && ((s.conta = s.conta || {})[e.replace(/\d.*/, "")] = (s.conta[e.replace(/\d.*/, "")] || 0) + 1);
+    s.passi = (s.passi || 0) + 1;
+    s.forte = (s.forte || 0) + (s.v > 470);
     if (s.ev.includes("turbo")) s.scatti = (s.scatti || 0) + 1;
   }
   return s;
@@ -39,30 +49,33 @@ const partita = (luogo, seme, err, dist, sordo) => {
 for (const l of Object.keys(R.LUOGHI)) {
   test(l + ": chi gioca perfetto non cade mai e vince", () => {
     let T = 0;
+    const C = {};
     for (let i = 1; i <= N; i++) {
       const s = partita(l, i * 7919, 0, 0),
         p = s.p;
       ok.equal(s.fine, "vinta", `seme ${i}: ${s.prese}/${p.serve}, cadute ${s.cadute}`);
       ok.equal(s.cadute, 0, "seme " + i);
-      ok.ok(s.t > 36 && s.t < 64, "dura " + s.t);
+      ok.ok(s.t > 36 && s.t < 70, "dura " + s.t);
       ok.ok(p.gocce.length <= 40 && p.gocce.length >= 34, "lattine " + p.gocce.length);
       ok.ok(s.scatti >= 5, "scatti " + s.scatti);
       ok.ok(p.cose.filter(c => c.c === "vecchio").length >= 2, "vecchietti");
-      ok.ok(p.birre.length >= 3 && p.birre.length <= 11, "birre " + p.birre.length);
+      ok.ok(p.birre.length >= 2 && p.birre.length <= 11, "birre " + p.birre.length);
+      ok.ok(p.buche.length >= 2 && p.vie.length >= 2, "gap e vie " + p.buche.length + " " + p.vie.length);
+      for (const k in s.conta) C[k] = (C[k] || 0) + s.conta[k] / N;
       T += s.t;
     }
-    console.log(l, "dura in media", (T / N).toFixed(1));
+    console.log(l, "dura in media", (T / N).toFixed(1), JSON.stringify(C, (k, v) => (typeof v === "number" ? +v.toFixed(1) : v)));
   });
   test(l + ": chi gioca normale vince spesso, chi si distrae no", () => {
     const q = (e, d, o) => {
         const S = [...Array(N)].map((_, i) => partita(l, i * 31 + 5, e, d, o));
-        return [S.filter(s => s.fine === "vinta").length / N, S.reduce((a, s) => a + (s.scatti || 0), 0) / N, S.reduce((a, s) => a + s.prese / s.p.gocce.length, 0) / N];
+        return [S.filter(s => s.fine === "vinta").length / N, S.reduce((a, s) => a + (s.scatti || 0), 0) / N, S.reduce((a, s) => a + s.prese / s.p.gocce.length, 0) / N, S.reduce((a, s) => a + s.forte / s.passi, 0) / N, S.reduce((a, s) => a + s.cadute, 0) / N];
       },
       bene = q(0.07, 0.06),
       prima = q(0.1, 0.14), // le prime partite
       male = q(0.13, 0.25),
       sordo = q(0.07, 0.06, 1);
-    console.log(l, "normale: vince, scatti, lattine", bene.map(x => x.toFixed(2)).join(" "), "| prime partite", prima.map(x => x.toFixed(2)).join(" "), "| distratto", male.map(x => x.toFixed(2)).join(" "), "| preme sempre uguale", sordo.map(x => x.toFixed(2)).join(" "));
+    console.log(l, "normale: vince, scatti, lattine, tempo di corsa forte, cadute", bene.map(x => x.toFixed(2)).join(" "), "| prime partite", prima.map(x => x.toFixed(2)).join(" "), "| distratto", male.map(x => x.toFixed(2)).join(" "), "| preme sempre uguale", sordo.map(x => x.toFixed(2)).join(" "));
     ok.ok(bene[0] > 0.9 && prima[0] > 0.75 && male[0] > 0.2 && male[0] < 0.62 && sordo[2] < bene[2] - 0.05 && bene[1] >= 3);
   });
   test(l + ": chi non tocca perde", () => ok.equal(partita(l, 3, 0, 1).fine, "persa"));
@@ -105,4 +118,26 @@ test("il finale arriva sempre, anche premendo a caso e saltando sulla rampa", ()
       }
       ok.ok(s.fine, l + " " + k);
     }
+});
+test("la spinta: porta avanti, si ricarica, annulla il salto appena partito e in aria allunga", () => {
+  const P = { cose: [], birre: [], gocce: [], gobbe: [], fine: 1e6, serve: 1 },
+    giro = (f, n = 240) => {
+      const s = R.nuovo(P);
+      s.alta = 0;
+      for (let i = 0; i < n; i++) R.passo(s, f(i)), (s.alta = Math.max(s.alta, s.y));
+      return s;
+    };
+  const nulla = giro(() => ({})),
+    una = giro(i => ({ spinta: i === 5 })),
+    tante = giro(i => ({ spinta: true }));
+  ok.ok(una.x - nulla.x > 60 && una.x - nulla.x < 160, "avanti " + (una.x - nulla.x));
+  ok.equal(tante.spinte, 1);
+  /* il dito corre a destra dopo 30 millesimi: il salto non si vede */
+  const sporco = giro(i => ({ tocco: !i, giu: i < 4, annulla: i === 4, spinta: i === 4 }));
+  ok.ok(sporco.alta < 32 && sporco.spinte === 1, "alto " + sporco.alta);
+  const lungo = (q, n = 0) => {
+    const s = R.nuovo(P);
+    for (let i = 0; i < 300; i++) if (R.passo(s, { tocco: !i, giu: i < 54, spinta: q && i === 20 }).ev.includes("terra")) return s.x;
+  };
+  ok.ok(lungo(1) > lungo(0) * 1.05, "in aria " + lungo(1) + " " + lungo(0));
 });

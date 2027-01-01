@@ -57,3 +57,4 @@ body.sk-on > :not(#skp, script, style, link) { display: none !important; }
 }
 @media (prefers-reduced-motion: reduce) { .sk-co { display: none; } .sk-ca, .sk-bt, .sk-pe, .sk-no b { animation: none; } }
 /* la porta in Home sta in stile.css: qui si arriva solo aprendo il gioco */
+html:has(body.sk-on), body.sk-on { overscroll-behavior: none; }
