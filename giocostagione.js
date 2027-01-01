@@ -133,7 +133,7 @@ window.DRPST = X => {
     const luci = await Promise.all(Array.from({ length: Math.min(T.date, Math.max(fatte - 1, ora)) }, (_, i) => prendi(v + "-" + i)));
     if (!W.isConnected) return;
     a.globalCompositeOperation = "lighter";
-    a.globalAlpha = festa ? 0.4 : Math.min(0.26, 0.9 / fatte);
+    a.globalAlpha = festa ? 0.4 : Math.min(0.26, 1.8 / fatte);
     luci.forEach((im, i) => im && i + 1 < fatte && i + 1 !== ora && a.drawImage(tinta(im, festa ? [[255, 176, 60], [255, 60, 160], [140, 90, 255], [60, 170, 255]][i % 4] : [20, 226, 112], 0.1), 0, 0, A.width, A.height));
     if (luci[ora - 1]) {
       a.globalAlpha = 1;
