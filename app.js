@@ -1312,6 +1312,7 @@
           y = Math.max(0, Math.min(1 - w, r[1]));
         return `<img alt="" loading="lazy" referrerpolicy="no-referrer" src="${fotoU(c, devicePixelRatio > 1.4 ? 960 : 480)}" style="${fotoP(c)}transform:scale(${(1 / w).toFixed(2)}) translate(${(-x * 100).toFixed(1)}%,${(-y * 100).toFixed(1)}%)">`;
       };
+      /* le usa anche il Diary di chi è appena entrato */ window.DRPFACCE = { arts: () => arts.filter(a => (CA[a] || []).length > 2), viso };
       const gocciaA = (a, cl = "") => `<button type="button" class="cgo${cl}" data-sq="${esc(a)}"><span><i>${viso(a)}</i></span><b>${esc(a)}</b></button>`;
       /* uno solo: la faccia, il nome e il suo DROP */
       const soloC = a => `<div class="cgo solo"><span><i>${viso(a)}</i></span><div><b>${esc(a)}</b>${V.some(v => !v[20] && nomiV(v).includes(a)) ? `<button type="button" class="btn" data-solo="${esc(a)}">Droppa</button>` : ""}</div></div>`;
@@ -8313,6 +8314,7 @@
       if ($("gdp2").classList.contains("on")) drawGold();
       if ($("tu").classList.contains("on")) {
         drawDr();
+        /* le facce di "Chi ascolti" arrivano adesso */ drawDv();
         oroNuove();
       }
     })
@@ -8523,6 +8525,16 @@
         visti.add(n);
         N.push([2, riga(yt(v[0]), thumb(v[0]), v[2] + " – " + v[1], dvGiorni(v[15]) ? "Uscito " + dvTra(v[15]).toLowerCase() : "Uscito oggi", v[0], dvGiorni(v[15]) > -3)]);
       });
+    /* chi ha appena scelto deve vedere subito qualcosa: se un suo artista non ha novità, il suo ultimo pezzo */
+    if ($("tu").classList.contains("nuovo"))
+      alb
+        .filter(n => !visti.has(n))
+        .slice(-6)
+        .reverse()
+        .forEach(n => {
+          const v = DV.filter(v => v[5] === "mv" && primo(v) === n).sort((a, b) => b[15].localeCompare(a[15]))[0];
+          if (v) N.push([2.5, riga(yt(v[0]), thumb(v[0]), v[1], n, v[0])]);
+        });
     /* date dei tuoi artisti che non hai segnato */
     const date = new Set();
     CN.filter(d => alb.includes(d.a.artista) && d.g >= oggi && dvGiorni(d.g) < 61 && !d.x && !KC.some(k => !k.x && k.g >= oggi && cnS(k.a) === d.a.s)).forEach(d => {
@@ -8611,8 +8623,45 @@
     };
   for (const q of ["tu", "pub"]) new MutationObserver(lqMetti).observe($(q), { childList: true, subtree: true });
   lqMetti();
+  /* IL DIARY DI CHI È APPENA ENTRATO (1 gen 2027): niente zeri e niente riquadri vuoti. Finché non ha droppato, salvato, segnato o vinto qualcosa vede le
+     Leggendarie, il suo album e "Chi ascolti": tocca le facce e le novità arrivano subito sotto. Al primo gesto la pagina torna intera. Lo stile è in lancio.css, #tu.nuovo */
+  const dvNuovo = () => {
+      const q = $("tu"),
+        n = !dr.length && !fav.length && !KC.length && !krL().length && !mieOro().length && !dvA.length && !localStorage.getItem("jerks-song");
+      q.classList.toggle("nuovo", n);
+      q.classList.toggle("osp", window.zapOspite !== false);
+      $("chiw").hidden = !n;
+      /* le novità stanno sotto a chi le fa arrivare */
+      if (n !== ($("dnz").parentNode !== $("dp-te"))) n ? $("chiw").after($("dnz")) : $("sor").after($("dnz"));
+      if (n) chiDis();
+      /* "Chi hai visto?": dietro c'è un palco vero: Ultimo a Tor Vergata, o l'Arena di Verona */
+      const l = n && EMBED && ["j_S6CbZVuj4", "xnZZYAie-LE"].find(byId);
+      l && q.style.setProperty("--palco", `url(https://i.ytimg.com/vi/${l}/hq720.jpg)`);
+    },
+    chiDis = () => {
+      const F = window.DRPFACCE,
+        A = F ? F.arts().slice(0, 8) : [],
+        L = [...A, ...alb.filter(a => !A.includes(a))],
+        k = L.join("|");
+      if (!A.length) return ($("chiw").hidden = true);
+      if ($("chil").dataset.k !== k) {
+        $("chil").dataset.k = k;
+        $("chil").innerHTML =
+          L.map(a => `<button type="button" class="cgo" data-chi="${esc(a)}"><span><i>${F.viso(a)}</i></span><b>${esc(a)}</b></button>`).join("") +
+          '<button type="button" class="cgo piu" data-add="1" aria-label="Altri artisti"><span><i></i></span></button>';
+      }
+      $("chil").querySelectorAll("[data-chi]").forEach(b => b.setAttribute("aria-pressed", alb.includes(b.dataset.chi)));
+    };
+  $("chil").addEventListener("click", e => {
+    const b = e.target.closest("[data-chi]");
+    if (!b) return;
+    const a = b.dataset.chi;
+    if (!alb.includes(a) && alb.length > 19) return;
+    setAlb(alb.includes(a) ? alb.filter(x => x !== a) : [...alb, a]);
+  });
   const drawDv = () => {
     if (!cardF || !$("tu").classList.contains("on")) return;
+    dvNuovo();
     dvLivello();
     dvNov();
     dvSuono();
