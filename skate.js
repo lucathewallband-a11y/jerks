@@ -6,21 +6,33 @@
   const R = window.DRPSKR,
     T = window.DRPTIZI,
     D = window.DRPGIO,
-    IMG = window.DRPSKIMG || (f => "skate/" + f + "?v=5"),
+    IMG = window.DRPSKIMG || (f => "skate/" + f + "?v=7"),
     LU = {
       napoli: { n: "LAVA", m: "lava", k: "#2aa9f5", sc: "#0b3c63", terra: ["#1c2634", "#0b1018"], filo: "#9fdcff", dice: "Uè, guagliò!", cose: ["scooter", "coni"] },
       modena: { n: "PUNK", m: "punk", k: "#ff4f9a", sc: "#5c1235", terra: ["#3a3442", "#15121b"], filo: "#ffc2dc", dice: "Ma va' là!", cose: ["bidone", "gomme"] },
       roma: { n: "MUNDI", m: "mundi", k: "#e0223f", sc: "#4d0b17", tx: "#ffcb2e", terra: ["#35262a", "#140c0f"], filo: "#ffd977", dice: "Aò, 'ndo corri?", cose: ["rocchio", "scooter"] }
     },
     ORD = ["napoli", "modena", "roma"],
-    FUGA = 3, // quanto dura la fuga all'inizio
+    /* PRIMA LO SKATER, POI L'AMBIENTE (Luca: "scegli prima lo skater e poi dopo scegli l'ambiente dove farlo skateare"). Carta, colore e musica sono dello skater; strada, casa e vecchietto del posto.
+       Bologna è il campo neutro: si sblocca col prossimo skater, che per ora è un'ombra. im = da dove prende cose e casa */
+    POSTI = {
+      roma: { n: "Roma", s: "Salite e discese", k: "#e0223f", terra: ["#35262a", "#140c0f"], filo: "#ffd977", dice: "Aò, 'ndo corri?", cose: ["roma-rocchio", "roma-scooter"], casa: "roma" },
+      napoli: { n: "Napoli", s: "Salite e discese", k: "#2aa9f5", terra: ["#1c2634", "#0b1018"], filo: "#9fdcff", dice: "Uè, guagliò!", cose: ["napoli-scooter", "napoli-coni"], casa: "napoli" },
+      pavia: { n: "Pavia", s: "Tutta piatta, durissima", k: "#ff4f9a", terra: ["#3a2f3c", "#15101a"], filo: "#ffc2dc", dice: "Va' pian, neh!", cose: ["modena-bidone", "modena-gomme"], casa: "modena" },
+      bologna: { n: "Bologna", s: "Col prossimo skater", k: "#9a6cff", terra: ["#332c3e", "#120f18"], filo: "#d9c6ff", dice: "", cose: ["modena-bidone", "modena-gomme"], casa: "modena", chiuso: 1 }
+    },
+    SKILLN = { napoli: "Con lo scatto spacca tutto", modena: "Salta due volte", roma: "Corre di più e plana" },
+    incastro = (l, q) => ({ ...LU[l], terra: POSTI[q].terra, filo: POSTI[q].filo, dice: POSTI[q].dice }),
+    FUGA = 3.7, // quanto dura la fuga all'inizio
+    GRIDO = 0.95, // quando gridano "Piove!"
     MOSSA = { napoli: "gira", modena: "presa", roma: "capriola" },
     piano = matchMedia("(prefers-reduced-motion: reduce)"),
     raf = f => requestAnimationFrame(f),
     clamp = (x, a, b) => Math.max(a, Math.min(b, x)),
     liscio = x => x * x * (3 - 2 * x);
-  let el, cv, g, W, H, K, DP, scena, giro, ult, foto = {}, strati = {}, vivo = false, muto = localStorage.getItem("jerks-skz") === "1", ultimo = "";
+  let el, cv, g, W, H, K, DP, scena, giro, ult, foto = {}, strati = {}, vivo = false, muto = localStorage.getItem("jerks-skz") === "1", ultimo = "", dove = "";
   /* chi si può scegliere: Roma segue DROP MUNDI, nome compreso: senza i suoi artisti non c'è */
+  const migliaia = n => String(n).replace(/\B(?=(\d{3})+$)/g, ".");
   const chi = () => ORD.filter(l => l !== "roma" || D.mundi());
   /* la settimana comincia il lunedì */
   const sett = () => {
@@ -217,10 +229,12 @@
     return c;
   };
   /* gli strati già alla misura dello schermo, coi loro riflessi per terra: durante la corsa si copiano e basta */
-  const prepara = async l => {
+  const prepara = async (chi, l) => {
     const ch = l + W + "x" + H;
+    const [ti, fr] = await Promise.all([carica("tizio-" + chi), carica("fronte-" + chi)]);
+    T.pronto(chi) || (T.metti(chi, ti), T.mettiFronte(chi, fr));
     if (strati[l] && strati[l].ch === ch) return strati[l];
-    const [lo, vi, ti, ca, la, bi, po, ve, fr, ...co] = await Promise.all([carica(l + "-lontano"), carica(l + "-vicino"), carica("tizio-" + l), carica("casa-" + l), carica("lattina"), carica("birra"), carica("tizio-vigile"), carica("tizio-vecchio"), carica("fronte-" + l), ...LU[l].cose.map(c => carica(l + "-" + c))]),
+    const [lo, vi, ca, la, bi, si, cn, ac, po, ve, ...co] = await Promise.all([carica(l + "-lontano"), carica(l + "-vicino"), carica("casa-" + POSTI[l].casa), carica("lattina"), carica("birra"), carica("siga"), carica("canna"), carica("acqua"), carica("tizio-vigile"), carica("tizio-vecchio"), ...POSTI[l].cose.map(carica)]),
       fa = (im, met, pxm) => {
         const s = (met * K * DP) / pxm,
           c = foglio(im.width * s, im.height * s);
@@ -246,8 +260,6 @@
         z.fillRect(0, 0, r.width, h);
         return { c, r, w: c.width, h: c.height };
       };
-    T.metti(l, ti);
-    T.mettiFronte(l, fr);
     const o = { ch, lo: fa(lo, 30, 36), vi: fa(vi, 48, 50), co: {} };
     /* il cielo sopra all'immagine ha il colore della sua riga più alta */
     const u = foglio(1, 1),
@@ -265,10 +277,11 @@
     });
     /* la lattina brilla di verde, la birra ha un alone spento: si riconoscono correndo, anche dalla forma */
     o.la = conAlone(la, 50, "rgba(34,224,122,.62)");
-    o.bi = conAlone(bi, 48, "rgba(150,70,10,.5)");
-    o.fa = fanale(LU[l]);
-    o.pp = davanti(LU[l]);
-    LU[l].cose.forEach((c, i) => {
+    o.bi = [conAlone(bi, 48, "rgba(150,70,10,.5)"), conAlone(si, 46, "rgba(255,70,20,.34)"), conAlone(cn, 52, "rgba(150,170,60,.34)")];
+    o.ac = conAlone(ac, 52, "rgba(70,190,255,.66)");
+    o.fa = fanale(POSTI[l]);
+    o.pp = davanti(POSTI[l]);
+    POSTI[l].cose.map(c => c.split("-")[1]).forEach((c, i) => {
       const im = co[i],
         s = (60 * K * DP) / 130,
         k = foglio(im.width * s, im.height * s);
@@ -400,14 +413,15 @@
   };
 
   /* ---------- pioggia e vernice ---------- */
-  const gocce = Array.from({ length: 64 }, () => [Math.random(), Math.random(), 0.5 + Math.random() * 0.5]),
+  const gocce = Array.from({ length: 110 }, () => [Math.random(), Math.random(), 0.5 + Math.random() * 0.5]),
     cerchi = Array.from({ length: 12 }, () => [Math.random(), Math.random(), Math.random()]);
-  const piove = (t, y0, sp) => {
-    if (piano.matches) return;
-    g.strokeStyle = "rgba(190,222,255,.2)";
-    g.lineWidth = 1;
+  /* PIÙ SONO VICINI, PIÙ PIOVE (Luca: "piove, stanno arrivando le guardie"). q = quanto piove, da 0 a 1 */
+  const piove = (t, y0, sp, q = 0.6) => {
+    if (piano.matches || q < 0.02) return;
+    g.strokeStyle = `rgba(190,222,255,${0.14 + 0.16 * q})`;
+    g.lineWidth = 0.8 + 0.7 * q;
     g.beginPath();
-    for (const [a, b, c] of gocce) {
+    for (const [a, b, c] of gocce.slice(0, Math.ceil(gocce.length * Math.min(1, q)))) {
       const y = ((b + t * c * 1.5) % 1) * (H + 60) - 30,
         x = (((a - (sp * c) / W) % 1) + 1) % 1 * (W + 60) - 30 - y * 0.1;
       g.moveTo(x, y);
@@ -415,11 +429,11 @@
     }
     g.stroke();
     g.lineWidth = 1;
-    for (const q of cerchi) {
-      const f = (t * 1.1 + q[2]) % 1,
-        n = Math.floor(t * 1.1 + q[2]),
-        x = (((q[0] + n * 0.37 - sp / W) % 1) + 1) % 1 * W,
-        y = y0 + 16 + ((q[1] + n * 0.61) % 1) * (H - y0 - 30);
+    for (const o of cerchi.slice(0, Math.ceil(cerchi.length * Math.min(1, q)))) {
+      const f = (t * 1.1 + o[2]) % 1,
+        n = Math.floor(t * 1.1 + o[2]),
+        x = (((o[0] + n * 0.37 - sp / W) % 1) + 1) % 1 * W,
+        y = y0 + 16 + ((o[1] + n * 0.61) % 1) * (H - y0 - 30);
       g.globalAlpha = (1 - f) * 0.34;
       g.strokeStyle = "#cfe6ff";
       g.beginPath();
@@ -589,8 +603,8 @@
     /* z: quanto è vicina l'inquadratura. Tutto si allarga o si stringe attorno al punto (px, strada) */
     mondo = (l, cx, t, z = 1, px = 0, luci = 0, fin = 0, m = 0) => {
       const o = strati[l],
-        L = LU[l],
-        y0 = Math.round(H * (W > H ? 0.82 : 0.715 + 0.08 * ((scena && scena.bassa) || 0))),
+        L = POSTI[l],
+        y0 = Math.round(H * (W > H ? 0.82 : 0.715 + 0.08 * ((scena && scena.bassa) || 0)) - H * ((scena && scena.sale) || 0)),
         q = y0 * DP,
         ox = px * DP * (1 - z),
         oy = q * (1 - z),
@@ -685,6 +699,45 @@
     }
   };
 
+  /* LA RAMPA DELLE EVOLUZIONI: spenta ha le frecce scure; col super bonus si accende e spara luce in alto */
+  const accesa = (Z, q, X, y0, t) => {
+    const a = (Z.ea = (Z.ea || 0) + ((Z.s.sup && !q.fatta ? 1 : 0) - (Z.ea || 0)) * 0.08),
+      c = X(q.x + q.w / 2),
+      y = x => y0 - R.terra(Z.p, x)[0] * K;
+    if (a > 0.02) {
+      const s = g.createLinearGradient(0, y0 - 420 * K, 0, y0 - q.h * K);
+      s.addColorStop(0, "rgba(141,255,192,0)");
+      s.addColorStop(1, `rgba(141,255,192,${0.34 * a})`);
+      g.fillStyle = s;
+      g.beginPath();
+      g.moveTo(c - 190 * K, y0 - 420 * K);
+      g.lineTo(c + 190 * K, y0 - 420 * K);
+      g.lineTo(c + 60 * K, y0 - q.h * K);
+      g.lineTo(c - 60 * K, y0 - q.h * K);
+      g.fill();
+    }
+    g.lineCap = g.lineJoin = "round";
+    for (let i = 0; i < 4; i++) {
+      const x = q.x + q.w * (0.14 + i * 0.1),
+        on = a * (0.55 + 0.45 * Math.sin(t * 7 - i * 1.1));
+      g.beginPath();
+      g.moveTo(X(x), y(x) + 20 * K);
+      g.lineTo(X(x + 18), y(x + 18) + 11 * K);
+      g.lineTo(X(x + 14), y(x + 14) + 31 * K);
+      g.lineWidth = 7 * K;
+      g.strokeStyle = "rgba(5,7,10,.7)";
+      g.stroke();
+      g.lineWidth = 4 * K;
+      g.strokeStyle = a > 0.05 ? `rgba(141,255,192,${0.3 + 0.7 * on})` : "rgba(255,255,255,.2)";
+      g.stroke();
+    }
+    g.beginPath();
+    for (let i = 0; i <= 24; i++) g[i ? "lineTo" : "moveTo"](X(q.x + (q.w * i) / 24), y(Math.min(q.x + q.w - 0.1, Math.max(q.x + 0.1, q.x + (q.w * i) / 24))));
+    g.lineWidth = (2 + 3 * a) * K;
+    g.strokeStyle = a > 0.05 ? "#8dffc0" : "rgba(255,255,255,.3)";
+    g.stroke();
+  };
+
   /* tutto il corpo fa un giro all'indietro attorno alla pancia */
   const capriola = q => {
     g.translate(0, -48);
@@ -699,9 +752,9 @@
   /* ---------- la scelta (Luca, 1 gen 2027: "opzionabili come se fosse un picchiaduro... Con quale vuoi skateare?") ----------
      Lo skater scelto sta grande al suo posto, sotto le tre facce: si tocca una faccia per cambiare, ancora o "Skatea" per partire */
   const scelta = (t, dt) => {
-    const l = scena.l,
-      o = strati[l];
-    if (!o) return;
+    const l = scena.l;
+    if (strati[scena.q]) scena.qv = scena.q;
+    if (!scena.qv || !strati[scena.qv] || !T.pronto(l)) return;
     const q = piano.matches ? 1 : clamp((scena.t - scena.tc) / 0.5, 0, 1),
       e = 1 - (1 - q) ** 3,
       n = ORD.indexOf(l),
@@ -714,7 +767,7 @@
     const k1 = (W > H ? H * 0.5 : Math.min(H * 0.36, W * 0.82)) / 122,
       k = k1 * (1 - via) + GR * K * via * 1,
       x = W / 2 + (1 - e) * (n === 1 ? 0 : n ? W * 0.5 : -W * 0.7),
-      y0 = mondo(l, scena.cx, t, z, x),
+      y0 = mondo(scena.qv, scena.cx, t, z, x),
       P = T.pose;
     g.globalAlpha = 1 - via;
     /* il buio in alto per il titolo, e il colore dietro alla figura */
@@ -798,70 +851,100 @@
     scena.v = 345 * K * via * via;
     disPol(dt, y0);
     disSch(dt, y0 + 4);
-    piove(t, y0, scena.cx);
+    piove(t, y0, scena.cx, 0);
     scena.fx0 = x;
   };
+  /* la figura ancora chiusa: un'ombra col bordo acceso */
+  const OMBRA = '<svg viewBox="0 0 100 100"><path d="M50 12c-21 0-33 13-33 31 0 3-7 4-10 9 4 3 9 3 12 2 3 15 12 22 22 24l-2 5c-13 2-20 8-22 17h66c-2-9-9-15-22-17l-2-5c12-3 21-13 22-30 4 0 8-3 9-7-4-1-8-3-8-6C80 24 69 12 50 12z"/><path class="l" d="M42 40h16v-5a8 8 0 0 0-16 0zm-4 0h24v17H38z"/></svg>';
+  const posto = q => {
+    scena.q = q;
+    el.querySelectorAll("[data-po]").forEach(b => b.setAttribute("aria-pressed", b.dataset.po === q));
+    if (scena.passo === 2) {
+      titolo(POSTI[q].n, POSTI[q].s, "#fff", POSTI[q].k);
+      el.querySelector("[data-va]").disabled = !!POSTI[q].chiuso;
+    }
+    prepara(scena.l || ORD[0], q).catch(() => 0);
+  };
+  const titolo = (n, sotto, tx, k) => (el.querySelector(".sk-no").innerHTML = `<b style="--tx:${tx};--k:${k}">${n}</b><span>${sotto}</span>`);
   const scegli = (l, zitto) => {
     scena.l = l;
     scena.tc = scena.t;
     scena.bo = 0;
     sch = [];
     el.style.setProperty("--k", LU[l].k);
-    const n = el.querySelector(".sk-no");
-    n.innerHTML = `<b style="--tx:${LU[l].tx || "#fff"}">DROP ${LU[l].n}</b>`;
-    el.querySelectorAll(".sk-fa button").forEach(b => b.setAttribute("aria-pressed", b.dataset.fa === l));
+    titolo("DROP " + LU[l].n, SKILLN[l], LU[l].tx || "#fff", LU[l].k);
+    el.querySelectorAll("[data-fa]").forEach(b => b.setAttribute("aria-pressed", b.dataset.fa === l));
     zitto || fai(MOSSA[l]);
-    prepara(l).catch(() => 0);
+    prepara(l, scena.q).catch(() => 0);
+  };
+  /* i due passi della scelta: 1 chi, 2 dove */
+  const passoScelta = n => {
+    const S = scena,
+      L = S.L,
+      ui = el.querySelector(".sk-ui");
+    S.passo = n;
+    if (n === 2) {
+      ui.innerHTML = `<div class="sk-ti"><h2>Dove skatei?</h2><div class="sk-no" aria-live="polite"></div></div><div class="sk-gi"><div class="sk-fa sk-po">${Object.keys(POSTI)
+        .filter(q => q !== "roma" || L.includes("roma"))
+        .map(q => `<button type="button" data-po="${q}" style="--k:${POSTI[q].k};background-image:url(${IMG("posto-" + q + ".webp")})"${POSTI[q].chiuso ? ' class="no" aria-label="Bologna, si sblocca col prossimo skater"' : ""}>${POSTI[q].chiuso ? OMBRA : ""}<span>${POSTI[q].n}</span></button>`)
+        .join("")}</div><div class="sk-av"><button type="button" class="sk-ind" data-chi aria-label="Cambia skater"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><button type="button" class="btn" data-va>Skatea</button></div></div>`;
+      return posto(S.q);
+    }
+    if (POSTI[S.q].chiuso) S.q = "napoli";
+    ui.innerHTML = `<div class="sk-ti"><h2>Con quale vuoi skateare?</h2><div class="sk-no" aria-live="polite"></div></div><div class="sk-gi"><div class="sk-fa">${L.map(
+      l =>
+        `<button type="button" data-fa="${l}" aria-label="DROP ${LU[l].n}" style="--k:${LU[l].k};--sc:${LU[l].sc}"><canvas width="220" height="220"></canvas>${
+          presa(l) ? '<i class="ok" aria-label="Carta presa"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.6 4.6L19 7.4"/></svg></i>' : '<i aria-label="C\'è una carta"></i>'
+        }</button>`
+    ).join("")}<button type="button" class="no" data-arriva aria-label="Il prossimo skater, in arrivo" style="--k:#9a6cff;--sc:#1a1230">${OMBRA}<span>In arrivo</span></button></div><button type="button" class="btn" data-dove>Scegli dove</button></div>`;
+    scegli(S.l || (L.includes(ultimo) ? ultimo : L[0]), 1);
+    L.forEach(async l => {
+      await prepara(l, S.q).catch(() => 0);
+      const c = el.querySelector(`[data-fa=${l}] canvas`);
+      if (c && scena === S) T.faccia(c.getContext("2d"), l, { napoli: 108, modena: 110, roma: 118 }[l], { napoli: 138, modena: 150, roma: 146 }[l], { napoli: 156, modena: 128, roma: 128 }[l]);
+    });
   };
   const apriScelta = async () => {
     musica("");
     const L = chi();
     if (A) str && (str.gain.value = 0);
     el.dataset.s = "scelta";
-    scena = { k: "scelta", L, t: 0, tc: 0, v: 0, va: "" };
-    el.querySelector(".sk-ui").innerHTML = `<div class="sk-ti"><h2>Con quale vuoi skateare?</h2><div class="sk-no" aria-live="polite"></div></div><div class="sk-gi"><div class="sk-fa">${L.map(
-      l =>
-        `<button type="button" data-fa="${l}" aria-label="DROP ${LU[l].n}" style="--k:${LU[l].k};--sc:${LU[l].sc}"><canvas width="220" height="220"></canvas>${
-          presa(l) ? '<i class="ok" aria-label="Carta presa"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.6 4.6L19 7.4"/></svg></i>' : '<i aria-label="C\'è una carta"></i>'
-        }</button>`
-    ).join("")}</div><button type="button" class="btn" data-va>Skatea</button></div>`;
-    scegli(L.includes(ultimo) ? ultimo : L[0], 1);
-    const S = scena;
-    await Promise.all(
-      L.map(async l => {
-        await prepara(l).catch(() => 0);
-        const c = el.querySelector(`[data-fa=${l}] canvas`);
-        if (c && scena === S) T.faccia(c.getContext("2d"), l, { napoli: 108, modena: 110, roma: 118 }[l], { napoli: 138, modena: 150, roma: 146 }[l], { napoli: 156, modena: 128, roma: 128 }[l]);
-      })
-    );
+    scena = { k: "scelta", L, t: 0, tc: 0, v: 0, va: "", q: dove && POSTI[dove] && (dove !== "roma" || L.includes("roma")) ? dove : "napoli" };
+    passoScelta(1);
   };
 
   /* ---------- la corsa ---------- */
-  const corri = async (l, da) => {
+  const corri = async (l, q, da) => {
     ultimo = l;
-    const o = await prepara(l);
+    dove = q;
+    const o = await prepara(l, q);
     if (!vivo) return;
     el.dataset.s = "corsa";
     el.style.setProperty("--k", LU[l].k);
     el.querySelector(".sk-ui").innerHTML = "";
-    const p = R.pista(l, window.DRPSKSEME || Math.floor(Math.random() * 1e9) + 1);
+    const p = R.pista(q, window.DRPSKSEME || Math.floor(Math.random() * 1e9) + 1, 1, l);
     sch = [];
-    scena = { k: "corsa", l, o, p, s: R.nuovo(p), t: 0, res: 0, P: T.pose.corre, v: 0, tocco: false, giu: false, pieno: 0, scossa: 0, cam: 0, spi: 1.2, ri: 0, serie: 0, su: [], piena: false, tf: 0, zo: 1.5, tr: 0, scia: [], vento: 0, alza: 0, acc: 0, parla: null, onde: [], muri: [], luci: 0, lar: 0, filo: 0, ultimo: -9 };
+    scena = { k: "corsa", l, q, o, p, s: R.nuovo(p), t: 0, res: 0, P: T.pose.corre, v: 0, tocco: false, giu: false, pieno: 0, scossa: 0, cam: 0, spi: 1.2, ri: 0, serie: 0, su: [], piena: false, tf: 0, zo: 1.5, tr: 0, scia: [], vento: 0, alza: 0, acc: 0, parla: null, oro: REC.oro(), onde: [], muri: [], luci: 0, lar: 0, filo: 0, ultimo: -9 };
     scena.s.x = -FUGA * 345;
+    /* il vantaggio dei primi dieci: si parte con lo scatto già acceso */
+    if (scena.oro) scena.s.turbo = R.TURBO;
     /* arriva dalla scelta: riprende da dov'era, la città non salta */
     if (da) (scena.da = da.x), (scena.sf = da.cx - (scena.s.x - da.x / K));
     musica(l);
-    fai("sirena");
   };
   const corsa = (t, dt) => {
     const Z = scena,
       s = Z.s,
       p = Z.p,
-      L = LU[Z.l];
+      L = (Z.L = Z.L || incastro(Z.l, Z.q));
     /* LA FUGA (Luca, 1 gen 2027: "lui sta scappando dalla polizia e deve tornare a casa"): sempre uguale, tre secondi, un tocco la salta */
     const fuga = Z.tf < FUGA;
     if (fuga) {
+      const prima = Z.tf;
       Z.tf = Math.min(FUGA, Z.tf + Math.min(dt, 0.05) * (Z.salta ? 6 : 1));
+      /* sta dipingendo il muro, poi dal balcone gridano */
+      for (const k of [0.12, 0.34, 0.56, 0.78]) if (prima < k && Z.tf >= k && Z.fx) Z.muri.push({ ...macchia(), t: 0, x: Z.cx * 0.6 + Z.fx / K + 46, y: 92 + k * 40, r: 26 + k * 22, c: k === 0.56 ? "#22e07a" : LU[Z.l].k }), fai("gira");
+      if (prima < GRIDO && Z.tf >= GRIDO) (Z.parla = { c: { x: -(FUGA - Z.tf) * 345 + 170, w: 0 }, t: 0, d: "Piove!" }), fai("vecchio"), fai("sirena");
       s.x = -(FUGA - Z.tf) * 345;
       s.y = 0;
       Z.res = 0;
@@ -874,7 +957,9 @@
     while (Z.res > R.DT) {
       Z.res -= R.DT;
       if (Z.ferma) continue;
+      Z.p0 = s.punti;
       R.passo(s, { tocco: Z.tocco, giu: Z.giu, spinta: Z.spinta, annulla: Z.annulla });
+      if (s.punti > Z.p0) guadagna(Z, s.punti - Z.p0);
       Z.tocco = Z.spinta = Z.annulla = false;
       for (const e of s.ev) evento(e);
       if (s.cad > 0) Z.sopra = Z.passata = null;
@@ -893,17 +978,21 @@
     const turbo = s.turbo > 0,
       ff = liscio(clamp((Z.tf - FUGA * 0.62) / (FUGA * 0.38), 0, 1)),
       fe = 1 - (1 - clamp(Z.tf / 0.9, 0, 1)) ** 3,
-      zv = piano.matches ? 1 : turbo ? (s.alto ? 0.62 : 0.68) : s.spi > 0 ? 0.72 : 0.95 - 0.24 * clamp((s.v - 400) / 330, 0, 1) - (s.alto ? 0.12 : 0); // più si corre, più strada si vede
+      zv = piano.matches ? 1 : s.inEvo ? 0.52 : turbo ? (s.alto ? 0.62 : 0.68) : s.spi > 0 ? 0.72 : 0.95 - 0.24 * clamp((s.v - 400) / 330, 0, 1) - (s.alto ? 0.12 : 0); // più si corre, più strada si vede
     Z.zt = (Z.zt || 1) + (zv - (Z.zt || 1)) * (1 - Math.exp(-dt * 4));
     /* in corsa la strada scende: meno asfalto vuoto sotto, lo skater più vicino al pollice */
     Z.bassa = liscio(clamp(Z.tf / 1.6, 0, 1));
     const zoom = fuga ? 1 + (ZF() - 1) * (1 - ff) : Z.zt,
       f0 = Z.da ?? -0.25 * W,
-      fx = fuga ? (f0 + (W * (W > H ? 0.66 : 0.74) - f0) * fe) * (1 - ff) + FX() * ff : FX();
+      fx = fuga ? (f0 + (W * (W > H ? 0.66 : 0.74) - f0) * fe) * (1 - ff) + FX() * ff : FX() + (Z.gua || 0) * W * 0.24;
+    Z.gua = (Z.gua || 0) + ((fuga || s.volo ? 0 : liscio(clamp((s.guai - 0.42) / 0.5, 0, 1))) - (Z.gua || 0)) * (1 - Math.exp(-dt * 2.4));
     Z.fx = fx;
-    Z.pend = (Z.pend || 0) + (R.pendio(s.x + 120) - (Z.pend || 0)) * (1 - Math.exp(-dt * 5));
+    const pv = R.pendio(s.x + 160, Z.q) * (W > H ? 0.5 : 1);
+    Z.pend = (Z.pend || 0) + (pv - (Z.pend || 0)) * (1 - Math.exp(-dt * 5));
+    /* a picco lo skater sale sullo schermo: sotto si vede dove si va a finire */
+    Z.sale = (clamp(Z.pend - 0.12, 0, 0.3) * 0.5 + clamp(Z.pend + 0.06, -0.3, 0) * 0.3) * (W > H ? 0.9 : 1);
     const cx = s.x - fx / K,
-      y0 = mondo(Z.l, cx + (Z.sf || 0), t, zoom, fx, Z.leggero ? 0 : Z.luci, Z.lar, Z.pend),
+      y0 = mondo(Z.q, cx + (Z.sf || 0), t, zoom, fx, Z.leggero ? 0 : Z.luci, Z.lar, Z.pend),
       Wz = (W - fx * (1 - zoom)) / zoom,
       W0 = (-fx * (1 - zoom)) / zoom,
       X = x => (x - cx) * K,
@@ -930,6 +1019,7 @@
     Z.acc += ((s.prese >= p.serve ? 1 : 0) - Z.acc) * (1 - Math.exp(-dt * 3));
     if (X(gx) < Wz + 260 * K) casa(Z.o, X(gx), y0, Z.acc, L);
     for (const q of p.gobbe) X(q.x) < Wz + 20 && X(q.x + q.w) > W0 - 20 && rilievo(p, q.x, q.x + q.w, X, y0, L);
+    for (const q of p.evo) X(q.x) < Wz + 20 && X(q.x + q.w) > W0 - 20 && accesa(Z, q, X, y0, t);
     for (const b of p.buche) X(b.x) < Wz + 20 && X(b.x + b.w) > W0 - 20 && disBuca(b, X, Y, y0, L, t);
     for (const q of p.rampe) X(q.x) < Wz + 20 && X(q.x + q.w) > W0 - 20 && rilievo(p, q.x, q.x + q.w - 0.02, X, y0, L, 2);
     for (const c of p.vie) disVia(Z, c, X, Y, y0, W0, Wz, t, dt, L, 1);
@@ -941,7 +1031,9 @@
     g.globalAlpha = 1;
     pozze(cx, X, y0, W0, Wz, t);
     if (fuga) inseguono(t, Z, fx, y0);
+    else if (s.guai > 0.35 && !s.volo) guardia(t, Z, X, Y, W0);
     for (const c of p.cose) {
+      if (c.rotta) continue;
       const x = X(c.x);
       if (x > Wz + 90 || x + c.w * K < W0 - 90) continue;
       if (c.c === "vecchio") {
@@ -992,7 +1084,12 @@
     p.birre.forEach((q, i) => {
       const x = X(q.x);
       if (s.bevute[i] || x > Wz + 40 || x < W0 - 40) return;
-      figurina(Z.o.bi, x, Y(q.y), q.y < 60 ? 0 : Math.sin(t * 2 + i) * 0.07);
+      figurina(Z.o.bi[q.k || 0], x, Y(q.y), q.y < 60 ? 0 : Math.sin(t * 2 + i) * 0.07);
+      if (q.k) fumo(x + 14 * K, Y(q.y + 18), t + i, q.k === 2 ? "#b9c98a" : "#c9ced8");
+    });
+    p.acque.forEach((q, i) => {
+      const x = X(q.x);
+      s.sorsi[i] || x > Wz + 40 || x < W0 - 40 || figurina(Z.o.ac, x, Y(q.y) + Math.sin(t * 3 + i) * 3, Math.sin(t * 2.2 + i) * 0.1);
     });
     /* la goccia grande in cima alla rampa */
     if (X(gx) < Wz + 160 && !Z.rotta) {
@@ -1027,7 +1124,7 @@
       Z.tr += dt / (s.terra ? 0.1 : 0.34 + (Z.gr || 0) * 0.05);
       if (Z.tr >= 1) Z.tr = 0;
     }
-    if (fuga) m = Math.sin(t * 7) > 0.2 ? P.spinge : P.corre;
+    if (fuga) (m = Z.tf < GRIDO ? P.posa0 : Math.sin(t * 7) > 0.2 ? P.spinge : P.corre), Z.tf < GRIDO && Math.random() < dt * 60 && schizza(fx + 34 * K, y0 - 96 * K, L.k, 1, 130, 90);
     else if (s.cad > 0.12) (m = P.cade), (vel = 16);
     else if (s.volo && !(s.terra && s.fine)) m = s.fine === "vinta" ? P.festa : P.vola;
     else if (s.fine) m = P.fermo;
@@ -1037,7 +1134,7 @@
     else if (s.su) m = [P.grinda, P.punta, P.coda][Math.floor(s.su.x) % 3];
     else if (s.man > 0) m = P.coda;
     else if (s.spi > 0) (m = P.spinge), (vel = 24);
-    else if (Z.pend > 0.2) m = P.tuffo; // a picco: giù, raccolto, per andare più forte
+    else if (R.pendio(s.x, Z.q) > 0.2) m = P.tuffo; // a picco: giù, raccolto, per andare più forte
     else if (Z.spi < 0 && s.x < p.fine) m = [P.spinge, P.coda, P.punta][Z.gioca || 0];
     Z.atte = Math.max(0, (Z.atte || 0) - dt);
     Z.P = T.mescola(Z.P, m, 1 - Math.exp(-dt * vel));
@@ -1056,7 +1153,7 @@
     Z.vvel = (Z.vvel || 0) + ((-vv * 0.1 - (turbo ? 0.17 : fuga ? 0.1 : 0.03) + Math.sin(t * 13) * 0.018 - Z.vento) * 190 - (Z.vvel || 0) * 13) * dt;
     Z.vento = clamp(Z.vento + Z.vvel * dt, -0.34, 0.24);
     Z.alza += (clamp(-vv * 0.2, -0.1, 0.24) - (Z.atte > 0 ? 0.14 : 0) - Z.alza) * (1 - Math.exp(-dt * 16));
-    const faccia = s.cad > 0 || (s.inv > 0.5 && s.cadute) || s.birra > 1.4 ? "m" : s.fine === "vinta" ? "v" : s.fine === "persa" ? "m" : !s.terra || turbo || (fuga && Z.tf < 2) ? "s" : Z.gode > 0 ? "v" : "";
+    const faccia = s.cad > 0 || (s.inv > 0.5 && s.cadute) || s.birra > 1.4 ? "m" : s.fine === "vinta" ? "v" : s.fine === "persa" ? "m" : !s.terra || turbo || (fuga && Z.tf > GRIDO && Z.tf < 3) ? "s" : Z.gode > 0 ? "v" : "";
     Z.gode = Math.max(0, (Z.gode || 0) - dt);
     const sx = fx,
       [hh, pend] = R.terra(p, s.x),
@@ -1080,8 +1177,8 @@
       g.scale(GR * K * (1 + pg * 0.6 + rb * 0.5), GR * K * (1 - pg - rb));
       s.terra && !piano.matches && g.translate(0, Math.sin(t * 71) * 0.22);
       const tk = Z.tr ? trucco(Z) : null;
-      tk && tk.giro && capriola(Z.tr);
-      T.disegna(g, Z.l, Z.P, t, { gira: tk ? (tk.tavola * Z.tr) % 1 : 0, specchio: tk && tk.volta ? Math.cos(Z.tr * 6.283) || 0.01 : 0, ruote: s.x / 4.2, faccia, vento: Z.vento, alza: Z.alza });
+      tk && tk.giro && capriola((Z.tr * tk.giro) % 1);
+      T.disegna(g, Z.l, Z.P, t, { oro: Z.oro, gira: tk ? (tk.tavola * Z.tr) % 1 : 0, specchio: tk && tk.volta ? Math.cos(Z.tr * 6.283) || 0.01 : 0, ruote: s.x / 4.2, faccia, vento: Z.vento, alza: Z.alza });
     };
     if (!Z.leggero && hh < 2 && hh > -1) {
       /* lo specchio per terra */
@@ -1141,6 +1238,16 @@
       g.ellipse(x, Y(ALT) + 3 * K, 10 * K, 4.5 * K, 0, 0, 7);
       g.fill();
     }
+    /* lo scudo dell'acqua: una bolla attorno, finché dura */
+    if (s.fresco > 0) {
+      g.globalAlpha = Math.min(0.55, s.fresco * 0.4);
+      g.strokeStyle = "#9fe3ff";
+      g.lineWidth = 2.5;
+      g.beginPath();
+      g.ellipse(sx, Y(s.y + 62), (62 + Math.sin(t * 5) * 3) * K, (76 - Math.sin(t * 5) * 3) * K, 0, 0, 7);
+      g.stroke();
+      g.globalAlpha = 1;
+    }
     if (Z.parla) fumetto(Z, X, Y, dt, W0, Wz);
     if (!fuga && !Z.sapeva && Z.mano !== 0) manina(Z, dt);
     /* la vernice che esce da sotto: sulle ringhiere cola, per terra resta la scia */
@@ -1167,12 +1274,21 @@
     /* il primo piano, fuori fuoco, corre più veloce della strada */
     Z.leggero || nastro(g, Z.o.pp, cx * 1.55 * K * DP, H * DP - Z.o.pp.h * (W > H ? 0.62 : 0.8));
     g.setTransform(DP, 0, 0, DP, 0, 0);
-    if (fuga) lampi(t, 1 - ff);
+    if (fuga) Z.tf > GRIDO && lampi(t, Math.min(1, (Z.tf - GRIDO) * 2) * (1 - ff));
+    else if (Z.gua > 0.02) lampi(t, Z.gua * 0.85);
+    /* la canna e la sigaretta: un velo di nebbia che passa */
+    Z.nebbia = Math.max(0, (Z.nebbia || 0) - dt);
+    if (Z.nebbia > 0) {
+      g.fillStyle = `rgba(150,160,120,${0.2 * Math.min(1, Z.nebbia)})`;
+      g.fillRect(0, 0, W, H);
+    }
     Z.ln = (Z.ln || 0) + ((turbo ? 1 : 0) - (Z.ln || 0)) * (1 - Math.exp(-dt * 5));
     if (Z.ln > 0.02) strisce(t, Z.ln, y0, L);
-    piove(t, y0, cx * K * 0.7);
+    Z.pio = (Z.pio || 0) + ((fuga && Z.tf < GRIDO + 0.15 ? 0 : fuga ? 0.9 : s.volo ? 0.2 : 0.22 + 0.78 * s.guai ** 1.3) - (Z.pio || 0)) * (1 - Math.exp(-dt * (fuga ? 5 : 1.6)));
+    piove(t, y0, cx * K * 0.7, Z.pio);
     g.globalAlpha = fuga ? ff : 1;
     ff > 0 && misura(Z, L, dt, t);
+    ff > 0 && puntiH(Z, dt);
     fuga || disCombo(Z, dt, y0);
     g.globalAlpha = 1;
     if (Z.fine) {
@@ -1485,7 +1601,7 @@
   const stesi = (q, X, Y, t, L) => {
     const a = X(q.x - 26),
       b = X(q.x + q.w + 26),
-      y = Math.max(Y(q.y + 92), W > H ? 138 : 0), // in orizzontale mai sopra alle lattine
+      y = Math.max(Y(q.y + 92), W > H ? 160 : 0), // in orizzontale mai sopra alle lattine
       C = [L.k, "#e9dfc8", "#22e07a", "#ffb347"],
       n = 4;
     g.strokeStyle = "#0b0e13";
@@ -1530,6 +1646,20 @@
       for (const d of [-0.36, 0.36]) g.fillRect(x + d * w - 1.5 * K, y1 - 5 * K, 3 * K, 9 * K);
     }
   };
+  /* il filo di fumo: due riccioli che salgono e spariscono */
+  const fumo = (x, y, t, k) => {
+    g.strokeStyle = k;
+    g.lineCap = "round";
+    for (let i = 0; i < 3; i++) {
+      const q = (t * 0.6 + i / 3) % 1;
+      g.globalAlpha = Math.sin(q * 3.14) * 0.5;
+      g.lineWidth = (3 + q * 5) * K;
+      g.beginPath();
+      g.arc(x + Math.sin(q * 6 + i) * 7 * K, y - q * 44 * K, (3 + q * 7) * K, q * 5, q * 5 + 3.4);
+      g.stroke();
+    }
+    g.globalAlpha = 1;
+  };
   const figurina = (im, x, y, a) => {
     const l = im.width / DP;
     g.save();
@@ -1540,9 +1670,11 @@
   };
   /* il vigile di cartone: corre, sbuffa, resta indietro. Divisa inventata, nessuno stemma */
   const inseguono = (t, Z, fx, y0) => {
-    const q = clamp((Z.tf - 1.75) / 0.5, 0, 1),
+    const tf = Z.tf - GRIDO;
+    if (tf < 0) return;
+    const q = clamp((tf - 1.5) / 0.5, 0, 1),
       f = t * 13,
-      x = -W * 0.35 + (W * (W > H ? 0.79 : 0.71)) * (1 - (1 - clamp(Z.tf / 1, 0, 1)) ** 3) + Math.sin(t * 3) * 5 - Math.max(0, Z.tf - 1.85) ** 1.6 * 420 * K,
+      x = -W * 0.35 + (W * (W > H ? 0.79 : 0.71)) * (1 - (1 - clamp(tf / 0.9, 0, 1)) ** 3) + Math.sin(t * 3) * 5 - Math.max(0, tf - 1.6) ** 1.6 * 420 * K,
       gamba = a => [Math.cos(a) * 17, -Math.max(0, Math.sin(a)) * 15, Math.cos(a) * 16],
       corre = { b: [0, -27 - Math.abs(Math.sin(f)) * 4], s: 26, c: -12, pd: gamba(f), pa: gamba(f + Math.PI), md: [Math.cos(f) * -22, 18], ma: [26, -24 + Math.sin(t * 17) * 7], t: [0, 0, 0] },
       stop = { b: [-4, -23], s: 62, c: -46 + Math.sin(t * 12) * 9, pd: [-12, 0, 0], pa: [13, 0, 0], md: [10, 23], ma: [13, 22], t: [0, 0, 0] };
@@ -1561,6 +1693,26 @@
         g.fillStyle = `rgba(150,215,255,${1 - k})`;
         g.fill(sagoma(3.4, 30 + k * 20 + i * 4, -84 - Math.sin(k * 3.1) * 16 + i * 8));
       }
+    g.restore();
+  };
+  /* LE GUARDIE DIETRO: più sei nei guai più sono vicine. Corrono sulla stessa strada */
+  const guardia = (t, Z, X, Y, W0) => {
+    const s = Z.s,
+      d = 74 + (1 - s.guai) * 330,
+      wx = s.x - d,
+      x = X(wx);
+    if (x < W0 - 60 * K) return;
+    const f = t * 15,
+      gamba = a => [Math.cos(a) * 17, -Math.max(0, Math.sin(a)) * 15, Math.cos(a) * 16],
+      y = Y(Math.max(0, R.terra(Z.p, wx)[0]));
+    g.fillStyle = "rgba(2,3,6,.5)";
+    g.beginPath();
+    g.ellipse(x, y + 4 * K, 34 * K, 5 * K, 0, 0, 7);
+    g.fill();
+    g.save();
+    g.translate(x, y + 4 * K);
+    g.scale(K * 1.5, K * 1.5);
+    T.disegna(g, "vigile", { b: [0, -27 - Math.abs(Math.sin(f)) * 4], s: 30, c: -14, pd: gamba(f), pa: gamba(f + Math.PI), md: [20, -6 + Math.sin(f) * 5], ma: [30, -12 + Math.cos(f) * 5], t: [0, 0, 0] }, t, { piedi: 1 });
     g.restore();
   };
   /* le luci della sirena: morbide, si danno il cambio piano. Mai lampeggi */
@@ -1659,7 +1811,7 @@
     const x1 = X(s.x),
       q = g.createLinearGradient(x1 - 430 * K, 0, x1, 0),
       w = (2.5 + Z.pieno * 8 + (turbo ? 4 : 0)) * K;
-    for (const [c, l, d] of [[L.k, w, 0], [turbo ? "#22e07a" : misto(L.k, "#ffffff", 0.45), w * 0.3, -w * 0.22]]) {
+    for (const [c, l, d] of [[Z.oro ? "#ffc23a" : L.k, w * (Z.oro ? 1.5 : 1), 0], [turbo ? "#22e07a" : Z.oro ? "#fff0b0" : misto(L.k, "#ffffff", 0.45), w * 0.3, -w * 0.22]]) {
       const q = g.createLinearGradient(x1 - 430 * K, 0, x1, 0);
       q.addColorStop(0, c + "00");
       q.addColorStop(1, c);
@@ -1707,7 +1859,8 @@
     g.globalAlpha = 1;
   };
   /* la goccia in alto: si riempie, e basta lei a dire tutto */
-  const QUI = () => [W / 2, 52 + sicuro()],
+  /* AL CENTRO (Luca: "la goccia centrata col numero che sale progressivo fino a 1 milione"): goccia, numero, strada verso casa, lattine: tutto in colonna */
+  const QUI = () => [W / 2, 42 + sicuro()],
     misura = (Z, L, dt, t) => {
       const [x, y] = QUI(),
         p = Z.p,
@@ -1743,20 +1896,22 @@
       g.strokeStyle = f >= 1 ? "#fff" : misto(L.k, "#ffffff", 0.35);
       g.stroke(q);
       /* quanto manca alla rampa */
-      const w = Math.min(190, W * 0.4),
+      const w = Math.min(170, W * 0.38),
+        x0 = x - 13, // con la casetta sta in mezzo
+        b0 = y + 84,
         a = clamp(Z.s.x / (p.fine + R.RAMPA), 0, 1);
       g.lineCap = "round";
       for (const [e, c] of [[1, "rgba(255,255,255,.2)"], [a, "#fff"]]) {
         g.lineWidth = 3;
         g.strokeStyle = c;
         g.beginPath();
-        g.moveTo(x - w / 2, y + 42);
-        g.lineTo(x - w / 2 + w * e, y + 42);
+        g.moveTo(x0 - w / 2, b0);
+        g.lineTo(x0 - w / 2 + w * e, b0);
         g.stroke();
       }
       /* la casetta in fondo: è lì che si va. Si accende quando la goccia è piena */
-      const hx = x + w / 2 + 15,
-        hy = y + 42;
+      const hx = x0 + w / 2 + 17,
+        hy = b0;
       g.beginPath();
       [[-11, 0], [0, -11], [11, 0], [8, 0], [8, 9], [-8, 9], [-8, 0]].forEach(([a, b], i) => g[i ? "lineTo" : "moveTo"](hx + a, hy + b));
       g.closePath();
@@ -1771,7 +1926,7 @@
       /* chi scappa: un puntino del suo colore */
       g.fillStyle = L.k;
       g.beginPath();
-      g.arc(x - w / 2 + w * a, hy, 5.5, 0, 7);
+      g.arc(x0 - w / 2 + w * a, hy, 5.5, 0, 7);
       g.fill();
       g.lineWidth = 2;
       g.strokeStyle = "#fff";
@@ -1780,7 +1935,7 @@
       const n = Z.s.turbo > 0 ? (Z.s.turbo / R.TURBO) * R.SERVONO : Z.s.lat;
       for (let i = 0; i < R.SERVONO; i++) {
         const lx = x + (i - (R.SERVONO - 1) / 2) * 15 - 4.5,
-          ly = y + 53,
+          ly = y + 97,
           k = clamp(n - i, 0, 1);
         g.fillStyle = "rgba(5,8,12,.8)";
         g.fillRect(lx - 1.5, ly - 1.5, 12, 18);
@@ -1792,6 +1947,96 @@
         g.fillRect(lx + 1.5, ly - 2.5, 6, 2);
       }
     };
+  /* IL PUNTEGGIO: grande, sotto alla goccia, e sale senza mai saltare. Le cifre sono larghe uguali, così il numero non balla */
+  /* I PUNTI CHE VOLANO (Luca: "ogni volta che c'è una skill, l'animazione va dalla skill fatta dal personaggio verso il punteggio"): il numero nasce sullo skater, sale nel punteggio, e solo quando arriva il punteggio cresce */
+  const guadagna = (Z, n) => {
+    const V = (Z.vola = Z.vola || []),
+      u = V[V.length - 1];
+    /* quelli dello stesso istante fanno un numero solo */
+    if (u && u.t < 0.14) return void ((u.n += n), (u.k = 1));
+    V.push({ n, t: 0, k: 1, x: Math.max(84, Z.fx + 62 * K), y: Math.max((W > H ? 190 : 214) + sicuro(), Z.y0 - ((Z.s.y || 0) + 168) * K * (Z.zt || 1)), s: V.length % 2 ? 1 : -1 });
+    if (V.length > 7) (V[1].n += V[0].n), V.shift();
+  };
+  const volano = (Z, dt, tx, ty) => {
+    const V = Z.vola || [];
+    let resta = 0;
+    g.textAlign = "center";
+    g.textBaseline = "middle";
+    g.lineJoin = "round";
+    for (const v of V) {
+      v.t += dt;
+      v.k = Math.max(0, v.k - dt * 5);
+      const q = clamp((v.t - 0.24) / 0.46, 0, 1),
+        e = q * q * (3 - 2 * q),
+        grande = clamp(Math.log10(v.n) - 2.2, 0, 2.2),
+        nasce = 1 - (1 - clamp(v.t / 0.12, 0, 1)) ** 3,
+        y1 = v.y - 26 * nasce,
+        cx = (v.x + tx) / 2 + v.s * W * 0.16,
+        a = 1 - e,
+        x = a * a * v.x + 2 * a * e * cx + e * e * tx,
+        y = a * a * y1 + 2 * a * e * (y1 - 40) + e * e * ty,
+        c = v.n >= 9000 ? "#ffd257" : v.n >= 2500 ? "#8dffc0" : "#fff";
+      if (q >= 1) {
+        v.via = 1;
+        Z.colpo = 1;
+        schizza(tx, ty + 6, c, 5 + grande * 5, 170 + grande * 60);
+        continue;
+      }
+      resta += v.n;
+      /* la codina di gocce */
+      if (q > 0)
+        for (let i = 1; i < 6; i++) {
+          const b = Math.max(0, e - i * 0.05),
+            o = 1 - b;
+          g.globalAlpha = 0.6 - i * 0.1;
+          g.fillStyle = c;
+          g.beginPath();
+          g.arc(o * o * v.x + 2 * o * b * cx + b * b * tx, o * o * y1 + 2 * o * b * (y1 - 40) + b * b * ty, (6 - i) * (0.6 + grande * 0.3), 0, 7);
+          g.fill();
+        }
+      g.globalAlpha = 1;
+      g.save();
+      g.translate(x, y);
+      g.scale(nasce * (1 + v.k * 0.25) * (1 - e * 0.35), nasce * (1 + v.k * 0.25) * (1 - e * 0.35));
+      g.font = `900 ${19 + grande * 8}px Archivo,sans-serif`;
+      g.lineWidth = 6;
+      g.strokeStyle = "rgba(5,7,10,.9)";
+      g.strokeText("+" + migliaia(v.n), 0, 0);
+      g.fillStyle = c;
+      g.fillText("+" + migliaia(v.n), 0, 0);
+      g.restore();
+    }
+    Z.vola = V.filter(v => !v.via);
+    return resta;
+  };
+  const puntiH = (Z, dt) => {
+    const meta = Z.s.punti - volano(Z, dt, W / 2, 92 + sicuro()),
+      m = Math.max(0, meta - (Z.pv || 0));
+    Z.pv = Math.min(meta, (Z.pv || 0) + m * (1 - Math.exp(-dt * 9)));
+    Z.colpo = Math.max(0, (Z.colpo || 0) - dt * 6);
+    const n = m < 12 ? meta : Math.floor(Z.pv / 10) * 10,
+      k = 1 + 0.14 * Z.colpo,
+      f = Math.min(40, W * 0.098),
+      c = f * 0.66,
+      T = migliaia(n),
+      L = [...T].map(x => (x === "." ? f * 0.3 : c)),
+      w = L.reduce((a, b) => a + b, 0);
+    g.save();
+    g.translate(W / 2, 92 + sicuro());
+    g.scale(k, k);
+    g.font = `900 ${f}px Archivo,sans-serif`;
+    g.textAlign = "center";
+    g.textBaseline = "middle";
+    g.lineJoin = "round";
+    g.lineWidth = 8;
+    g.strokeStyle = "rgba(5,7,10,.9)";
+    g.fillStyle = n >= R.MILIONE || Z.oro ? "#ffd257" : Z.s.sup ? "#8dffc0" : "#fff";
+    for (const q of ["strokeText", "fillText"]) {
+      let x = -w / 2;
+      [...T].forEach((l, i) => (g[q](l, x + L[i] / 2, 0), (x += L[i])));
+    }
+    g.restore();
+  };
   /* LA COMBO: un numero solo, che cresce a ogni cosa fatta senza perdere il filo. E il nome del gap, spruzzato per terra */
   const disCombo = (Z, dt, y0) => {
     const n = Z.s.combo,
@@ -1802,8 +2047,8 @@
     g.textAlign = "center";
     g.textBaseline = "middle";
     if (Z.ca > 0.03) {
-      const x = W / 2 - Math.min(190, W * 0.4) / 2 - 20,
-        y = 122 + sicuro(),
+      const x = W / 2 - Math.min(170, W * 0.38) / 2 - 24,
+        y = 150 + sicuro(),
         k = (1 + Z.cb * 0.4) * (1 + Math.min(12, Z.cn) * 0.025);
       g.save();
       g.globalAlpha = Z.ca;
@@ -1836,9 +2081,10 @@
       g.lineJoin = "round";
       g.lineWidth = 7;
       g.strokeStyle = "rgba(5,7,10,.9)";
-      g.strokeText("x" + Z.per.n, 0, 0);
+      const d = "x" + Z.per.n;
+      g.strokeText(d, 0, 0);
       g.fillStyle = "#22e07a";
-      g.fillText("x" + Z.per.n, 0, 0);
+      g.fillText(d, 0, 0);
       g.restore();
     }
     if (Z.nome && (Z.nome.t += dt) < 1.9) {
@@ -1871,7 +2117,9 @@
     roma: [{ tavola: 0, volta: 1 }, { tavola: 1, presa: 1 }, { tavola: 1, giro: 1 }]
   };
   const colora = Z => Z.muri.push({ ...macchia(), t: 0, x: Z.cx * 0.6 + Z.fx / K + 20, y: 105 + Math.random() * 50, r: 30 + (Z.gr || 0) * 13, c: Z.muri.length % 3 === 2 ? "#22e07a" : LU[Z.l].k });
-  const trucco = Z => TRUCCHI[Z.l][Z.gr || 0];
+  /* LE EVOLUZIONI, solo dalle rampe accese: capriola con la presa, tavola che gira due volte, capriola col giro, doppia capriola */
+  const EVO = [{ tavola: 0, presa: 1, giro: 1 }, { tavola: 2, volta: 1 }, { tavola: 2, giro: 1 }, { tavola: 1, presa: 1, giro: 2 }];
+  const trucco = Z => (Z.s.inEvo && Z.s.evo ? EVO[Z.s.evo - 1] : TRUCCHI[Z.l][Z.gr || 0]);
   /* il voto per Gold Top (gara.js). Coi giri le lattine prese possono essere più di quelle per strada: il massimo del voto è una volta e mezza quelle che servono */
   const voto = s => {
     if (!window.DRPGARA || s.gara) return;
@@ -1882,7 +2130,7 @@
   const evento = e => {
     const Z = scena,
       s = Z.s,
-      L = LU[Z.l],
+      L = Z.L || LU[Z.l],
       sx = Z.fx || FX(),
       sy = Z.y0 - s.y * K;
     if (e.startsWith("goccia")) {
@@ -1905,13 +2153,23 @@
     }
     if (e.startsWith("birra")) {
       const q = Z.p.birre[+e.slice(5)];
-      schizza(sx + (q.x - s.x) * K, Z.y0 - q.y * K, "#f0a020", 20, 260);
-      schizza(sx + (q.x - s.x) * K, Z.y0 - q.y * K, "#fff0cf", 8, 200);
+      if (q.k) alza("polvere", sx + 20 * K, sy - 50 * K, 26, 190, 30), (Z.nebbia = q.k === 2 ? 2.2 : 1.1);
+      else schizza(sx + (q.x - s.x) * K, Z.y0 - q.y * K, "#f0a020", 20, 260), schizza(sx + (q.x - s.x) * K, Z.y0 - q.y * K, "#fff0cf", 8, 200);
       Z.serie = Z.netta = 0;
       navigator.vibrate && navigator.vibrate(60);
       return fai("birra");
     }
     if (e === "calma") return;
+    if (e.startsWith("acqua") || e.startsWith("salva")) {
+      /* l'acqua lava via tutto; se copre da un malus, quello scoppia in gocce */
+      schizza(sx, sy - 50 * K, "#7fd6ff", 34, 380);
+      onda(Z, s.x, s.y + 50, "#7fd6ff", 120);
+      Z.nebbia = 0;
+      Z.gode = 1;
+      navigator.vibrate && navigator.vibrate(16);
+      fai("pozza");
+      return fai("lattina");
+    }
     if (e.startsWith("lega")) return void (Z.cb = 1);
     if (e === "lancio") {
       Z.gode = 1;
@@ -1919,6 +2177,40 @@
       alza("polvere", sx, sy + 4, 16, 300, -80);
       navigator.vibrate && navigator.vibrate(18);
       return fai("salto");
+    }
+    if (e === "super") {
+      Z.nome = { n: "SUPER BONUS", t: 0 };
+      Z.gode = 1;
+      onda(Z, s.x, s.y + 50, "#8dffc0", 220, 1);
+      schizza(sx, sy - 40 * K, "#8dffc0", 60, 560);
+      return fai("piena");
+    }
+    if (e === "evo") {
+      Z.gode = 1.4;
+      onda(Z, s.x, s.y, "#8dffc0", 240, 1);
+      alza("polvere", sx, sy + 4, 26, 380, -90);
+      schizza(sx, sy, "#8dffc0", 50, 620);
+      navigator.vibrate && navigator.vibrate([16, 20, 30]);
+      return fai("volo");
+    }
+    if (e.startsWith("evoluzione")) {
+      (Z.tt = 0), (Z.tr = 1e-3), (Z.gode = 1);
+      colora(Z);
+      onda(Z, s.x, s.y + 60, s.evo % 2 ? L.k : "#8dffc0", 110 + s.evo * 25);
+      schizza(sx, sy - 40 * K, L.k, 16 + s.evo * 8, 340 + s.evo * 60);
+      fai("lattina");
+      return fai("goccia", 2 + s.evo * 3);
+    }
+    if (e === "doppio") return void (onda(Z, s.x, s.y, L.k, 100, 1), alza("polvere", sx, sy + 4, 10, 200, 60), fai("salto"));
+    if (e.startsWith("rompe")) {
+      /* DROP LAVA con lo scatto ci passa in mezzo: la cosa diventa vernice */
+      const c = Z.p.cose[+e.slice(5)];
+      for (const k of [L.k, "#22e07a", "#dfe6ef"]) schizza(Z.fx + (c.x + c.w / 2 - s.x) * K, Z.y0 - 34 * K, k, 22, 520, 160);
+      alza("polvere", sx + 20 * K, sy - 10 * K, 18, 320, -60);
+      onda(Z, c.x + c.w / 2, 30, L.k, 150);
+      Z.scossa = Math.max(Z.scossa || 0, 0.5);
+      navigator.vibrate && navigator.vibrate(26);
+      return fai("presa");
     }
     if (e.startsWith("giro")) {
       /* un giro: la scritta è solo il numero, quanto valgono adesso le lattine */
@@ -1997,6 +2289,17 @@
       schizza(sx, sy - 40 * K, L.k, 14 + (s.perse || 0) * 6, 330);
       navigator.vibrate && navigator.vibrate(40);
     }
+    if (e === "presa") {
+      /* la mano sulla spalla */
+      voto(s);
+      musica("");
+      str && va(str.gain, 0, 0.05);
+      fai("persa");
+      navigator.vibrate && navigator.vibrate([30, 40, 60]);
+      Z.fine = 0.3;
+      Z.dopo = () => persa(Z.l, Z);
+      return;
+    }
     if (e === "volo") (Z.lento = 0.62), musica(""), str && va(str.gain, 0, 0.05);
     if (e === "vinta" || e === "persa") {
       voto(s); // il voto per Gold Top (gara.js)
@@ -2010,7 +2313,7 @@
         navigator.vibrate && navigator.vibrate([20, 30, 60]);
       }
       Z.fine = 0.42;
-      Z.dopo = () => (e === "vinta" ? vinta(Z.l) : persa(Z.l));
+      Z.dopo = () => (e === "vinta" ? vinta(Z.l, Z) : persa(Z.l, Z));
     }
   };
 
@@ -2026,99 +2329,502 @@
       poi();
     }, piano.matches ? 0 : 430);
   };
-  const vinta = l => {
+  /* quello che resta della partita appena finita: serve ai record */
+  let fatto = null;
+  const chiude = Z => {
+    fatto = { p: Z.s.punti, v: Z.s.liv || Z.p.liv || 1, l: Z.l, q: Z.q, vinta: Z.s.fine === "vinta" };
+  };
+  /* la finestra della camera, nell'immagine della casa (700 x 900) */
+  const FIN = { napoli: [438, 178, 94, 114], pavia: [463, 414, 84, 104], roma: [470, 366, 80, 158] };
+  const LETTO = { entra: 1.0, dentro: 1.3, chiude: 1.55, accende: 1.75, zoom: 1.8, salta: 2.25, coperta: 2.85, buio: 3.25, esce: 3.6, carta: 3.95 }; // secondi
+  const vinta = (l, Z) => {
+    chiude(Z);
     const C = presa(l) ? [] : premi(l),
       c = C.length && C[Math.floor(Math.random() * C.length)];
     /* scritta subito: chiudere a metà non la cambia */
     if (c) D.prendi(bigl(l), c);
     colata(LU[l].k, () => {
       el.dataset.s = "vinta";
-      scena = { k: "vinta", l, t: 0, v: 0, P: T.pose.festa };
-      el.querySelector(".sk-ui").innerHTML = `<div class="sk-vi${c ? "" : " solo"}" style="--dy:${Math.round(H * (W > H ? 0.82 : 0.715) - 80 * K * CASA() - H * (c ? 0.42 : 0.5))}px">${c ? `<div class="sk-ca">${D.faccia(c.k + "|" + c.a)}</div>` : '<div class="sk-ca vuota"></div>'}<div class="sk-bt">${
-        c ? (D.ospite() ? '<button type="button" class="btn" data-entra>Entra e tienila</button>' : '<button type="button" class="btn" data-album>Mettila nell\'album</button>') : `<button type="button" class="btn" data-drop>DROP ${LU[l].n}</button>`
-      }<button type="button" class="btn k" data-ancora>Rigioca</button><button type="button" class="btn k" data-scegli>Cambia skater</button></div></div>`;
-      scena.c = c;
+      const S = (scena = { k: "vinta", l, q: Z.q, t: 0, v: 0, P: T.pose.festa, oro: Z.oro, dy: 0 });
+      const k = CASA(),
+        y0 = H * (W > H ? 0.82 : 0.715),
+        u = (60 * K * k) / 100,
+        f = FIN[Z.q],
+        fy = y0 - 900 * u + 15 * K * k + 2 + (f[1] + f[3] / 2) * u;
+      S.fx = W / 2 - 350 * u + (f[0] + f[2] / 2) * u;
+      S.fy = fy;
+      const ui = el.querySelector(".sk-ui");
+      if (c) {
+        ui.innerHTML = `<div class="sk-vi" style="--dx:${Math.round(S.fx - W / 2)}px;--dy:${Math.round(fy - H * 0.42)}px;--q:${LETTO.carta}s"><div class="sk-ca">${D.faccia(c.k + "|" + c.a)}</div><div class="sk-bt">${
+          D.ospite() ? '<button type="button" class="btn" data-entra>Entra e tienila</button>' : '<button type="button" class="btn" data-album>Mettila nell\'album</button>'
+        }<button type="button" class="btn k" data-record>Record</button></div></div>`;
+      } else ui.innerHTML = "";
+      S.c = c;
+      /* un tocco salta alla fine */
+      S.salta = () => {
+        if (S.t < LETTO.carta - 0.1 && S.t > 0.4) {
+          S.t = LETTO.carta - 0.05;
+          ui.getAnimations({ subtree: true }).forEach(a => {
+            const q = a.effect.getTiming().delay;
+            if (q >= LETTO.carta * 1000 - 1 && a.currentTime < q - 50) a.currentTime += q - 50 - a.currentTime - (q - LETTO.carta * 1000);
+          });
+        }
+      };
       fai("vinta");
-      setTimeout(() => scena && scena.k === "vinta" && fai("porta"), 750);
     });
   };
-  const persa = l => {
+  const persa = (l, Z) => {
+    chiude(Z);
     el.dataset.s = "persa";
-    el.querySelector(".sk-ui").innerHTML = '<div class="sk-pe"><button type="button" class="btn" data-ancora>Riprova</button><button type="button" class="btn k" data-scegli>Cambia skater</button></div>';
+    const S = (scena = { k: "presa", l, q: Z.q, t: 0, v: 0, oro: Z.oro, cx: Z.cx + (Z.sf || 0), fx: Z.fx, z: Z.zt || 1, pend: Z.pend || 0, bassa: 1, sale: Z.sale || 0, y0: Z.y0, sale0: Z.sale || 0 });
+    el.querySelector(".sk-ui").innerHTML = '<div class="sk-pe"><button type="button" class="btn" data-ancora>Rigioca</button><button type="button" class="btn k" data-record>Record</button></div>';
+    S.parla = null;
+    fai("sirena");
+    /* chiunque gioca finisce sullo schermo dei record (Luca) */
+    setTimeout(() => vivo && scena === S && apriRecord(fatto), 3200);
   };
-  /* LA FESTA: è arrivato. La porta di casa si apre, lui entra, e dalla porta esce la carta. Senza carta resta davanti a festeggiare */
   const CASA = () => clamp((H * 0.52) / (444 * K), 0.7, 1.5);
-  const festa = (t, dt) => {
-    const l = scena.l,
-      L = LU[l],
-      o = strati[l];
-    if (!o) return;
-    const solo = !scena.c,
-      q = piano.matches ? 9 : scena.t,
-      y0 = mondo(l, 2400, t),
-      k = CASA(),
-      P = T.pose,
-      buio = g.createLinearGradient(0, 0, 0, H);
-    buio.addColorStop(0, "rgba(4,6,10,.72)");
-    buio.addColorStop(1, "rgba(4,6,10,.3)");
-    g.fillStyle = buio;
-    g.fillRect(0, 0, W, H);
-    const a = g.createRadialGradient(W / 2, H * 0.42, 0, W / 2, H * 0.42, Math.max(W, H) * 0.55);
-    a.addColorStop(0, L.k + "66");
-    a.addColorStop(1, L.k + "00");
-    g.fillStyle = a;
-    g.fillRect(0, 0, W, H);
-    casa(o, W / 2, y0, 1, L, k);
-    /* i due battenti della porta */
-    const ap = liscio(clamp((q - 0.65) / 0.45, 0, 1)),
-      m = 60 * K * k,
-      dw = m * 0.86,
-      dh = m * 2.72;
-    if (ap < 1) {
-      g.save();
+  /* L'ARRESTO (Luca: "se perdi il poliziotto ti arresta"): una mano sulla spalla, la tavola sotto al braccio, la faccia di chi se l'è cercata. Il vigile ha più fiatone di lui. Niente violenza */
+  const arresto = (t, dt) => {
+    const S = scena,
+      L = LU[S.l];
+    if (!strati[S.q]) return;
+    const e = liscio(clamp(S.t / 0.55, 0, 1)),
+      z = S.z + ((W > H ? 1.15 : 1.3) - S.z) * e,
+      cx0 = W > H ? W * 0.36 : W * 0.56,
+      x = S.fx + (cx0 - S.fx) * e;
+    S.sale = S.sale0 + ((W > H ? 0.08 : 0.24) - S.sale0) * e;
+    const y0 = mondo(S.q, S.cx, t, z, x, 0, 0, S.pend * (1 - e)),
+      k = GR * K,
+      f = t * 9,
+      arriva = 1 - (1 - clamp((S.t - 0.1) / 0.5, 0, 1)) ** 3,
+      fiato = Math.sin(f),
+      vx = x - (82 + (1 - arriva) * 260) * K;
+    g.fillStyle = "rgba(2,3,6,.5)";
+    for (const q of [x, vx]) {
       g.beginPath();
-      g.moveTo(W / 2 - dw, y0);
-      g.lineTo(W / 2 - dw, y0 - dh + dw);
-      g.arc(W / 2, y0 - dh + dw, dw, Math.PI, 0);
-      g.lineTo(W / 2 + dw, y0);
-      g.clip();
-      for (const d of [-1, 1]) {
-        const w = dw * (1 - ap);
-        g.fillStyle = d < 0 ? "#3b2013" : "#2e180e";
-        g.fillRect(d < 0 ? W / 2 - dw : W / 2 + dw - w, y0 - dh, w, dh);
-        g.strokeStyle = "rgba(0,0,0,.5)";
-        g.lineWidth = 2;
-        for (const h of [0.08, 0.5]) g.strokeRect((d < 0 ? W / 2 - dw : W / 2 + dw - w) + w * 0.2, y0 - dh * (h + 0.34), w * 0.6, dh * 0.34);
+      g.ellipse(q, y0 + 4 * K, 38 * K, 6 * K, 0, 0, 7);
+      g.fill();
+    }
+    const vig = () => {
+      g.save();
+      g.translate(vx, y0 + 4 * K);
+      g.scale(k * 0.98, k * 0.98);
+      T.disegna(g, "vigile", { b: [0, -26 + fiato * 1.2], s: 20 + fiato * 5, c: -6 + fiato * 7, pd: [-10, 0, 0], pa: [11, 0, 0], md: [-4, 26], ma: [34, 0 + fiato * 1.5], t: [0, 0, 0] }, t, { piedi: 1 });
+      /* il fiatone: goccioline */
+      for (let i = 0; i < 3; i++) {
+        const q = (t * 1.3 + i / 3) % 1;
+        g.fillStyle = `rgba(150,215,255,${1 - q})`;
+        g.fill(sagoma(3.2, -26 - q * 16 - i * 4, -88 - Math.sin(q * 3.1) * 16 + i * 7));
       }
       g.restore();
+    };
+    /* lui: in piedi, la testa che fa no piano */
+    g.save();
+    g.translate(x, y0 + 4 * K);
+    g.scale(k, k);
+    const no = Math.sin(S.t * 5) * clamp(1.9 - S.t, 0, 1),
+      b = { b: [0, S.l === "roma" ? -33 : -28], s: 6, c: 10 + no * 4, pd: [-8, 0, 0], pa: [9, 0, 0], md: [-15, 24], ma: [10, 30], t: [0, 0, 0] };
+    T.disegna(g, S.l, b, t, { piedi: 1, faccia: "m", testa: no * 5, vento: Math.sin(t * 2) * 0.02 });
+    /* la tavola sotto al braccio */
+    T.pezzo(g, S.l, "tavola0", -11, b.b[1] - 3, 1.32, 0.9, S.oro ? 2 : 0);
+    g.restore();
+    vig();
+    g.setTransform(DP, 0, 0, DP, 0, 0);
+    lampi(t, 0.75);
+    piove(t, y0, 0, 1);
+    if (S.t > 0.75 && !S.detto) (S.detto = 1), (S.parla = { c: { x: 0, w: 0 }, t: 0, d: "Vabbè…" }), fai("vecchio");
+    if (S.parla) {
+      const o = { parla: S.parla, y0: y0 - 168 * k + 312 * K };
+      o.y0 = y0;
+      fumetto(o, () => x + 20 * K, () => y0 - 150 * k, dt, 0, W);
+      if (!o.parla) S.parla = null;
     }
-    const e = 1 - (1 - clamp(q / 0.95, 0, 1)) ** 2,
-      dentro = solo ? 0 : liscio(clamp((q - 1.05) / 0.4, 0, 1)),
-      fs = clamp(k * K * 1.05, 0.75, 1.6) * (1 - dentro * 0.3),
-      sa = solo && q > 1 ? Math.abs(Math.sin(t * 3.4)) : 0,
-      x = -W * 0.2 + (W * 0.7) * e;
-    if (dentro < 1) {
-      g.globalAlpha = 1 - dentro;
+    disSch(dt, H + 40);
+  };
+  /* LA CAMERA, vista dalla finestra (Luca: "se vinci entri a casa, ti metti nel letto e ti si vede dalla finestra"): x y w h = la finestra, q = secondi */
+  const camera = (S, x, y, w, h, q, t) => {
+    const L = LU[S.l],
+      E = LETTO,
+      u = w / 92,
+      b = y + h,
+      luce = 1 - 0.8 * liscio(clamp((q - E.buio) / 0.4, 0, 1));
+    g.save();
+    g.beginPath();
+    g.rect(x, y, w, h);
+    g.clip();
+    let a = g.createLinearGradient(0, y, 0, b);
+    a.addColorStop(0, misto("#f2b45c", "#15203a", 1 - luce));
+    a.addColorStop(1, misto("#b8692c", "#0d1428", 1 - luce));
+    g.fillStyle = a;
+    g.fillRect(x, y, w, h);
+    /* il poster con la goccia, la lampada, il pavimento */
+    g.fillStyle = misto("#1a120c", "#070b16", 1 - luce);
+    g.fillRect(x + 56 * u, b - 84 * u, 20 * u, 26 * u);
+    g.fillStyle = misto(L.k, "#101a33", 1 - luce);
+    g.fill(sagoma(6 * u, x + 66 * u, b - 69 * u));
+    g.fillStyle = misto("#5a2f16", "#090d1a", 1 - luce);
+    g.fillRect(x, b - 12 * u, w, 12 * u);
+    a = g.createRadialGradient(x + 84 * u, b - 46 * u, 0, x + 84 * u, b - 46 * u, 40 * u);
+    a.addColorStop(0, `rgba(255,236,170,${0.75 * luce})`);
+    a.addColorStop(1, "rgba(255,236,170,0)");
+    g.fillStyle = a;
+    g.fillRect(x, y, w, h);
+    /* lo skate contro al muro */
+    g.save();
+    g.translate(x + 84 * u, b - 25 * u);
+    g.scale(0.42 * u, 0.42 * u);
+    T.pezzo(g, S.l, "tavola0", 0, 0, 1.38, 1, S.oro ? 2 : luce < 0.5 ? 1 : 0);
+    g.restore();
+    const rimb = q > E.coperta - 0.12 && q < E.coperta + 0.35 ? Math.sin((q - E.coperta + 0.12) * 14) * 2.4 * (1 - (q - E.coperta + 0.12) / 0.47) * u : 0,
+      lx = x + 6 * u,
+      ly = b - 30 * u + rimb;
+    /* il letto */
+    g.fillStyle = misto("#4a2412", "#080c18", 1 - luce);
+    g.fillRect(lx - 3 * u, b - 46 * u, 5 * u, 40 * u);
+    g.fillRect(lx + 64 * u, b - 30 * u, 4 * u, 24 * u);
+    g.fillRect(lx, b - 18 * u, 66 * u, 6 * u);
+    g.fillStyle = misto("#f4ead8", "#26324f", 1 - luce);
+    tondo(lx + 1 * u, ly + 4 * u, 64 * u, 12 * u, 5 * u);
+    tondo(lx + 3 * u, ly - 5 * u, 24 * u, 12 * u, 6 * u);
+    const giu = clamp((q - E.salta) / (E.coperta - 0.12 - E.salta), 0, 1),
+      dorme = q >= E.coperta - 0.12;
+    if (q >= E.salta && !dorme) {
+      /* il tuffo nel letto */
+      g.save();
+      g.translate(x + (98 - 60 * giu) * u, ly - 4 * u - Math.sin(giu * 3.14) * 26 * u);
+      g.scale(-0.5 * u, 0.5 * u);
+      g.rotate(-1.25 * liscio(giu));
+      T.disegna(g, S.l, { ...T.pose.festa, b: [0, -28], pd: [-9, 0, 0], pa: [12, -6, 0] }, t, { piedi: 1, faccia: "v" });
+      g.restore();
+    }
+    if (dorme) {
+      const c = liscio(clamp((q - E.coperta) / 0.35, 0, 1)),
+        re = Math.sin(t * 2.2) * 0.8 * u;
+      g.save();
+      g.translate(lx + 17 * u, ly - 9 * u);
+      g.rotate(-0.42);
+      g.scale(0.56 * u, 0.56 * u);
+      T.testa(g, S.l, q > E.coperta + 0.2 ? "c" : "v");
+      g.restore();
+      /* la coperta sale, col colore dello skater */
+      const x0 = lx + (60 - 36 * c) * u,
+        k = misto(L.k, "#0a1230", 1 - luce);
+      g.fillStyle = k;
+      g.beginPath();
+      g.moveTo(x0, b - 15 * u);
+      g.bezierCurveTo(x0 - 3 * u, ly - 8 * u - re, x0 + 10 * u, ly - 13 * u - re, lx + 42 * u, ly - 8 * u - re);
+      g.bezierCurveTo(lx + 58 * u, ly - 4 * u, lx + 67 * u, ly + 2 * u, lx + 66 * u, b - 13 * u);
+      g.closePath();
+      g.fill();
+      g.strokeStyle = misto(k, "#ffffff", 0.35 * luce);
+      g.lineWidth = 2 * u;
+      g.beginPath();
+      g.moveTo(x0 + 0.5 * u, b - 16 * u);
+      g.bezierCurveTo(x0 - 2 * u, ly - 7 * u - re, x0 + 8 * u, ly - 12 * u - re, x0 + 12 * u, ly - 10 * u - re);
+      g.stroke();
+    }
+    /* il telaio */
+    g.restore();
+    g.strokeStyle = "#a08a6c";
+    g.lineWidth = 2.4 * u;
+    g.strokeRect(x, y, w, h);
+  };
+  const tondo = (x, y, w, h, r) => {
+    g.beginPath();
+    g.roundRect ? g.roundRect(x, y, w, h, r) : g.rect(x, y, w, h);
+    g.fill();
+  };
+  /* A CASA: entra, la porta si chiude, la finestra si accende e lo si vede buttarsi nel letto. Fuori smette di piovere e la guardia passa e se ne va. Poi dalla finestra esce la carta */
+  const festa = (t, dt) => {
+    const S = scena,
+      L = LU[S.l],
+      o = strati[S.q],
+      E = LETTO;
+    if (!o) return;
+    const q = piano.matches ? Math.max(S.t, E.carta) : S.t,
+      k = CASA(),
+      u = (60 * K * k) / 100,
+      f = FIN[S.q],
+      vic = liscio(clamp((q - E.zoom) / 0.42, 0, 1)) * (1 - liscio(clamp((q - E.esce) / 0.42, 0, 1))),
+      ZM = Math.min((W * 0.86) / (f[2] * u), (H * 0.5) / (f[3] * u)),
+      z = 1 + (ZM - 1) * vic,
+      y0 = mondo(S.q, 2400, t),
+      P = T.pose;
+    const buio = g.createLinearGradient(0, 0, 0, H);
+    buio.addColorStop(0, "rgba(4,6,10,.62)");
+    buio.addColorStop(1, "rgba(4,6,10,.2)");
+    g.fillStyle = buio;
+    g.fillRect(0, 0, W, H);
+    /* ci si avvicina alla finestra */
+    const mx = W / 2 - S.fx,
+      my = H * 0.44 - S.fy;
+    g.save();
+    g.translate(S.fx + mx * vic, S.fy + my * vic);
+    g.scale(z, z);
+    g.translate(-S.fx, -S.fy);
+    casa(o, W / 2, y0, 0, L, k);
+    /* la porta: dentro c'è luce, i battenti si aprono e si richiudono */
+    const ap = liscio(clamp((q - 0.5) / 0.35, 0, 1)) * (1 - liscio(clamp((q - E.dentro) / 0.25, 0, 1))),
+      m = 60 * K * k,
+      dw = m * (S.q === "pavia" ? 0.66 : 0.84),
+      dh = m * 2.7;
+    g.save();
+    g.beginPath();
+    g.moveTo(W / 2 - dw, y0);
+    g.lineTo(W / 2 - dw, y0 - dh + dw);
+    g.arc(W / 2, y0 - dh + dw, dw, Math.PI, 0);
+    g.lineTo(W / 2 + dw, y0);
+    g.clip();
+    g.fillStyle = "#ffcf86";
+    g.fillRect(W / 2 - dw, y0 - dh, dw * 2, dh);
+    const batt = () => {
+      for (const d of [-1, 1]) {
+        const w = dw * (1 - ap * 0.94),
+          bx = d < 0 ? W / 2 - dw : W / 2 + dw - w;
+        g.fillStyle = d < 0 ? "#5a3018" : "#4a2612";
+        g.fillRect(bx, y0 - dh, w, dh);
+        g.strokeStyle = "rgba(0,0,0,.45)";
+        g.lineWidth = 2;
+        for (const h of [0.08, 0.5]) g.strokeRect(bx + w * 0.2, y0 - dh * (h + 0.34), w * 0.6, dh * 0.34);
+      }
+    };
+    /* arriva, scende, entra */
+    const e = 1 - (1 - clamp(q / 0.9, 0, 1)) ** 2,
+      den = liscio(clamp((q - E.entra) / 0.3, 0, 1)),
+      fs = clamp(k * K * 1.05, 0.75, 1.6) * (1 - den * 0.22),
+      x = -W * 0.2 + W * 0.7 * e,
+      lui = () => {
+        g.save();
+        g.translate(x, y0 + 8 - den * 8);
+        g.scale(fs, fs);
+        T.disegna(g, S.l, T.mescola(P.corre, P.festa, liscio(clamp((q - 0.5) / 0.3, 0, 1)) * (1 - den)), t, { oro: S.oro, faccia: "v", vento: -0.14 * (1 - e) });
+        g.restore();
+      };
+    den > 0.5 && q < E.chiude && lui();
+    batt();
+    g.restore();
+    if (den <= 0.5) {
       g.fillStyle = "rgba(2,3,6,.5)";
       g.beginPath();
       g.ellipse(x, y0 + 8, 42 * fs, 5 * fs, 0, 0, 7);
       g.fill();
-      g.save();
-      g.translate(x, y0 + 8 - sa * 12);
-      g.scale(fs, fs);
-      T.disegna(g, l, T.mescola(P.corre, P.festa, liscio(clamp((q - 0.6) / 0.3, 0, 1)) * (solo ? 0.5 + sa * 0.5 : 1)), t, { faccia: "v", vento: -0.14 * (1 - e), alza: sa * 0.08 });
-      g.restore();
+      lui();
+    }
+    if (q > E.chiude && !S.b) (S.b = 1), fai("porta");
+    /* la finestra si accende */
+    const acc = liscio(clamp((q - E.accende) / 0.18, 0, 1));
+    if (acc > 0) {
+      g.globalAlpha = acc;
+      const wx = W / 2 - 350 * u + f[0] * u,
+        wy = y0 - 900 * u + 15 * K * k + 2 + f[1] * u,
+        al = g.createRadialGradient(S.fx, S.fy, 0, S.fx, S.fy, f[3] * u * 1.5),
+        lu = 1 - 0.75 * liscio(clamp((q - E.buio) / 0.4, 0, 1));
+      al.addColorStop(0, `rgba(255,190,90,${0.5 * lu})`);
+      al.addColorStop(1, "rgba(255,190,90,0)");
+      g.fillStyle = al;
+      g.fillRect(S.fx - f[3] * u * 1.5, S.fy - f[3] * u * 1.5, f[3] * u * 3, f[3] * u * 3);
+      camera(S, wx, wy, f[2] * u, f[3] * u, q, t);
       g.globalAlpha = 1;
     }
-    if (q > 1.2 && !scena.b) {
-      scena.b = 1;
-      schizza(W / 2, y0 - 70 * K * k, L.k, 60, 560);
-      for (let i = 0; i < 5; i++) schizza(W * (0.1 + i * 0.2), H * 0.3, i % 2 ? L.k : misto(L.k, "#ffffff", 0.35), 18, 420);
+    if (q > E.coperta - 0.1 && !S.tu) (S.tu = 1), fai("terra");
+    /* la guardia arriva tardi: passa davanti, si ferma a prendere fiato, se ne va */
+    const gv = q - E.esce - 0.1;
+    if (gv > 0 && gv < 6) {
+      const gx = -60 * K + (gv < 1.6 ? gv / 1.6 * (W * 0.42) : gv < 2.6 ? W * 0.42 : W * 0.42 + ((gv - 2.6) / 2) * W),
+        corre = !(gv >= 1.6 && gv < 2.6),
+        a = t * 12,
+        ga = b => [Math.cos(b) * 17, -Math.max(0, Math.sin(b)) * 15, Math.cos(b) * 16];
+      g.save();
+      g.translate(gx, y0 + 16 * K);
+      g.scale(K * 1.5, K * 1.5);
+      T.disegna(g, "vigile", corre ? { b: [0, -27 - Math.abs(Math.sin(a)) * 4], s: 24, c: -10, pd: ga(a), pa: ga(a + Math.PI), md: [Math.cos(a) * -20, 20], ma: [Math.cos(a) * 20, 20], t: [0, 0, 0] } : { b: [-4, -23], s: 58, c: -44 + Math.sin(t * 12) * 9, pd: [-12, 0, 0], pa: [13, 0, 0], md: [10, 23], ma: [13, 22], t: [0, 0, 0] }, t, { piedi: 1 });
+      g.restore();
     }
+    g.restore();
+    if (S.c && q > E.carta && !S.s2) (S.s2 = 1), schizza(S.fx, S.fy, L.k, 40, 420), fai("piena");
+    /* senza carta si va dritti ai record */
+    if (!S.c && q > E.esce + 0.9 && !S.rec) (S.rec = 1), apriRecord(fatto);
     disSch(dt, H + 40);
-    piove(t, y0, 0);
+    piove(t, y0, 0, 0.55 * clamp(1 - q / 2.2, 0, 1));
   };
 
+  /* ---------- I RECORD (Luca, 1 gen 2027: "chiunque gioca finisce su uno schermo enorme in cui listano i record... puoi mettere il tuo nome con 5 caratteri massimo") ----------
+     Uno schermo gigante in città, come in sala giochi. I record di tutti stanno in Firestore, "skate/{ora}-{posto}" = {n nome, p punti, l skater, v livello, t}: firma anche chi non ha un account. Se la rete o le regole non ci sono resta la fila di questo telefono e si riprova.
+     Il nome passa da pulito.js, qui e quando si legge. IL VANTAGGIO DEI PRIMI DIECI: tavola e scia d'oro, e si parte con lo scatto acceso */
+  const REC = (() => {
+    const DOVE = window.DRPSKURL || "https://firestore.googleapis.com/v1/projects/jerks-app/databases/(default)/documents",
+      VIA = DOVE.slice(DOVE.indexOf("projects/")),
+      PROVA = !window.DRPSKURL && !/github\.io$|^(www\.)?drp/.test(location.hostname), // le prove e le bozze restano sul telefono
+      leggi = (k, v) => {
+        try {
+          return JSON.parse(localStorage.getItem(k)) || v;
+        } catch (_) {
+          return v;
+        }
+      },
+      salva = (k, v) => {
+        try {
+          localStorage.setItem(k, JSON.stringify(v));
+        } catch (_) {}
+      },
+      buono = n => /^[A-Z0-9!]{1,5}$/.test(n) && !(window.PULITO && window.PULITO.guarda(n, true));
+    let tutti = null, // [{n, p, l, v, id}]
+      quando = 0,
+      manda = false;
+    /* i miei, su questo telefono: {n, p, l, v, k chiave, via mandato} */
+    const miei = () => leggi("jerks-skr", []);
+    const lista = () => {
+      const M = miei(),
+        ho = new Set((tutti || []).map(r => r.id));
+      return [...(tutti || []), ...M.filter(r => !ho.has(r.k))].filter(r => buono(r.n)).sort((a, b) => b.p - a.p || (a.id ? -1 : 1)).slice(0, 50);
+    };
+    const scarica = async f => {
+      if (PROVA || (!f && Date.now() - quando < 60000)) return;
+      quando = Date.now();
+      try {
+        const r = await fetch(DOVE + ":runQuery", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ structuredQuery: { from: [{ collectionId: "skate" }], orderBy: [{ field: { fieldPath: "p" }, direction: "DESCENDING" }], limit: 50 } }) });
+        if (!r.ok) return;
+        tutti = (await r.json()).filter(x => x.document).map(({ document: d }) => ({ id: d.name.split("/").pop(), n: d.fields.n.stringValue, p: +d.fields.p.integerValue, l: d.fields.l.stringValue, v: +d.fields.v.integerValue }));
+        ridai();
+      } catch (_) {}
+    };
+    const spedisci = async () => {
+      if (PROVA || manda) return;
+      manda = true;
+      try {
+        for (const x of miei().filter(x => !x.via).slice(-10))
+          for (let n = 0; n < 4; n++) {
+            const id = Math.floor(Date.now() / 36e5) + "-" + Math.floor(Math.random() * 300),
+              r = await fetch(DOVE + ":commit", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ writes: [{ update: { name: `${VIA}/skate/${id}`, fields: { n: { stringValue: x.n }, p: { integerValue: x.p }, l: { stringValue: x.l }, v: { integerValue: x.v } } }, updateTransforms: [{ fieldPath: "t", setToServerValue: "REQUEST_TIME" }], currentDocument: { exists: false } }] }) });
+            if (r.ok) {
+              salva("jerks-skr", miei().map(y => (y.k === x.k ? { ...y, k: id, via: 1 } : y)));
+              if (scena && scena.mio && scena.mio.k === x.k) scena.mio.k = id;
+              quando = 0;
+              break;
+            }
+            /* 409: posto già preso, un altro. 403: regole non ancora pubblicate, alla prossima */
+            if (r.status !== 409) break;
+          }
+      } catch (_) {}
+      manda = false;
+      quando || scarica(1);
+    };
+    const ridai = () => scena && scena.k === "record" && disegnaRecord();
+    return {
+      lista,
+      scarica,
+      buono,
+      prova: PROVA,
+      /* che posto prenderebbe */
+      posto: p => lista().filter(r => r.p >= p).length + 1,
+      oro: () => {
+        const M = new Set(miei().map(r => r.k));
+        return !!tutti && lista().slice(0, 10).some(r => M.has(r.id || r.k));
+      },
+      ultimo: () => leggi("jerks-skn", ""),
+      firma: (n, f) => {
+        const r = { n, p: f.p, l: f.l, v: f.v, k: "qui" + Date.now() };
+        salva("jerks-skr", [...miei(), r].sort((a, b) => b.p - a.p).slice(0, 30));
+        salva("jerks-skn", n);
+        spedisci();
+        return r;
+      },
+      spedisci,
+      scrivi: x => {
+        const S = scena;
+        if (!S || S.k !== "record" || S.nome === null) return;
+        if (x === "no") return (S.nome = null), disegnaRecord();
+        if (x === "ok") {
+          if (!S.nome) return;
+          if (!buono(S.nome)) {
+            el.querySelector(".sk-nm").classList.add("no");
+            setTimeout(() => el && el.querySelector(".sk-nm") && el.querySelector(".sk-nm").classList.remove("no"), 400);
+            S.nome = "";
+            return disegnaNome();
+          }
+          S.mio = REC.firma(S.nome, S.f);
+          S.f.firmato = S.mio;
+          S.nome = null;
+          fai("vinta");
+          for (let i = 0; i < 4; i++) schizza(W * (0.15 + i * 0.23), H * 0.25, i % 2 ? LU[S.l].k : "#22e07a", 26, 460);
+          return disegnaRecord();
+        }
+        S.nome = x === "<" ? S.nome.slice(0, -1) : S.tocc || S.nome.length < 5 ? ((S.tocc ? "" : S.nome) + x).slice(0, 5) : S.nome;
+        S.tocc = false;
+        fai("goccia", S.nome.length * 2);
+        disegnaNome();
+      }
+    };
+  })();
+  const disegnaNome = () => {
+    const n = el.querySelector(".sk-nm");
+    if (n) n.innerHTML = Array.from({ length: 5 }, (_, i) => `<i${i === scena.nome.length ? ' class="ora"' : ""}>${scena.nome[i] || ""}</i>`).join("");
+  };
+  const riga = (r, i, mio) => `<li${mio ? ' class="mio"' : i < 10 ? ' class="d"' : ""} style="--k:${(LU[r.l] || LU.modena).k}"><b>${i + 1}</b><canvas width="64" height="64" data-f="${LU[r.l] ? r.l : "modena"}"></canvas><span>${r.n}</span><em>${migliaia(r.p)}</em></li>`;
+  const disegnaRecord = () => {
+    const S = scena,
+      f = S.f,
+      L = REC.lista(),
+      e = r => S.mio && (r.id || r.k) === S.mio.k,
+      io = S.mio ? L.findIndex(e) : -1,
+      n = W > H ? 5 : H < 700 ? 7 : 10,
+      vede = L.slice(0, n).map((r, i) => riga(r, i, e(r)));
+    /* chi è più giù vede anche la sua riga */
+    if (io >= n) vede.push(riga(L[io], io, 1));
+    while (vede.length < n && vede.length < 10) vede.push(`<li class="vuota"><b>${vede.length + 1}</b></li>`);
+    const nuovo = S.nome !== null;
+    el.querySelector(".sk-ui").innerHTML = `<div class="sk-rc${nuovo ? " nome" : ""}"><div class="sk-led"><h2>${nuovo ? migliaia(f.p) : "Record"}</h2>${
+      nuovo
+        ? `<p>${REC.posto(f.p)}°</p><div class="sk-nm" aria-live="polite"></div><div class="sk-ab">${[..."ABCDEFGHIJKLMNOPQRSTUVWXYZ!"].map(x => `<button type="button" data-lettera="${x}">${x}</button>`).join("")}<button type="button" data-lettera="&lt;" aria-label="Cancella">←</button></div><button type="button" class="btn" data-lettera="ok">Firma</button><button type="button" class="sk-sal" data-lettera="no">Salta</button>`
+        : `<ol>${vede.join("")}</ol>${f && !f.firmato ? `<p class="tu">${migliaia(f.p)}</p>` : ""}`
+    }</div>${nuovo ? "" : `<div class="sk-rb"><button type="button" class="btn" data-${f ? "ancora" : "scegli"}>${f ? "Rigioca" : "Gioca"}</button>${f ? '<button type="button" class="btn k" data-scegli>Cambia skater</button>' : ""}</div>`}</div>`;
+    nuovo && disegnaNome();
+    el.querySelectorAll(".sk-led canvas").forEach(async c => {
+      const l = c.dataset.f;
+      await prepara(l, S.q).catch(() => 0);
+      T.faccia(c.getContext("2d"), l, 32, 42, 44);
+    });
+  };
+  const apriRecord = f => {
+    const l = (f && f.l) || (scena && scena.l) || ORD[0],
+      q = (f && f.q) || (scena && scena.q) || l;
+    musica("");
+    str && (str.gain.value = 0);
+    el.querySelector(".sk-co").className = "sk-co";
+    el.dataset.s = "record";
+    /* si firma se si entra tra i primi cinquanta */
+    scena = { k: "record", l, q, f, t: 0, v: 0, sale: 0, nome: f && !f.firmato && f.p >= 100 && REC.posto(f.p) <= 50 ? REC.ultimo() : null, tocc: !!REC.ultimo(), mio: (f && f.firmato) || null };
+    sch = [];
+    disegnaRecord();
+    fai("tasto");
+    REC.spedisci();
+    REC.scarica();
+  };
+  const schermo = (t, dt) => {
+    const S = scena;
+    if (!strati[S.q]) return void prepara(S.l, S.q).catch(() => 0);
+    const y0 = mondo(S.q, 1200 + S.t * 14, t),
+      a = g.createLinearGradient(0, 0, 0, H);
+    a.addColorStop(0, "rgba(4,6,10,.55)");
+    a.addColorStop(1, "rgba(4,6,10,.35)");
+    g.fillStyle = a;
+    g.fillRect(0, 0, W, H);
+    /* le gambe dello schermo e la sua luce per terra */
+    const b = el.querySelector(".sk-led");
+    if (b) {
+      const r = b.getBoundingClientRect();
+      g.fillStyle = "#090c11";
+      for (const x of [0.2, 0.8]) g.fillRect(r.left + r.width * x - 8, r.bottom - 6, 16, Math.max(0, y0 - r.bottom + 12));
+      const q = g.createRadialGradient(W / 2, y0, 0, W / 2, y0, W * 0.6);
+      q.addColorStop(0, LU[S.l].k + "66");
+      q.addColorStop(1, LU[S.l].k + "00");
+      g.fillStyle = q;
+      g.fillRect(0, y0, W, H - y0);
+    }
+    disSch(dt, H + 40);
+    piove(t, y0, 0, 0.5);
+  };
   /* ---------- il giro dei fotogrammi ---------- */
   let T0 = 0,
     lenti = 0,
@@ -2139,7 +2845,7 @@
       lenti = dt > 0.024 ? lenti + 1 : Math.max(0, lenti - 0.5);
       if (lenti > 40) fatica = true;
       scena.leggero = fatica;
-    } else festa(t, dt);
+    } else ({ vinta: festa, presa: arresto, record: schermo })[scena.k](t, dt);
   };
   const misure = () => {
     W = el.clientWidth;
@@ -2162,6 +2868,7 @@
       l && A && ["a", "b", "c"].forEach(x => prendiS(l + "-" + x).catch(() => 0));
       return;
     }
+    if (scena && (scena.k === "vinta" || scena.k === "presa")) return scena.salta && scena.salta();
     if (!scena || scena.k !== "corsa") return;
     e.preventDefault();
     dito = e.pointerId;
@@ -2211,17 +2918,22 @@
     suoni();
     fai("tasto");
     if (scena.k === "scelta" && !scena.va && d.fa && d.fa !== scena.l) return scegli(d.fa);
-    if (scena.k === "scelta" && !scena.va && ("va" in d || d.fa)) {
+    if (scena.k === "scelta" && !scena.va && d.po) return posto(d.po);
+    if (scena.k === "scelta" && !scena.va && (d.fa || "dove" in d)) return passoScelta(2);
+    if (scena.k === "scelta" && !scena.va && "chi" in d) return passoScelta(1);
+    if (scena.k === "scelta" && !scena.va && "va" in d && !POSTI[scena.q].chiuso) {
       const S = scena,
         l = (S.va = S.l);
       S.tv = S.t;
       el.querySelector(".sk-ui").classList.add("via");
       setTimeout(() => {
         el.querySelector(".sk-ui").classList.remove("via");
-        vivo && scena === S && corri(l, { x: S.fx0, cx: S.cx }).catch(() => apriScelta());
+        vivo && scena === S && corri(l, S.q, { x: S.fx0, cx: S.cx }).catch(() => apriScelta());
       }, VIA * 1000);
     }
-    if ("ancora" in d) el.querySelector(".sk-co").className = "sk-co", corri(ultimo);
+    if (d.lettera !== undefined) return REC.scrivi(d.lettera);
+    if ("record" in d) return scena.k === "corsa" && !scena.ferma && !scena.s.fine ? 0 : apriRecord(scena.k === "scelta" ? null : fatto);
+    if ("ancora" in d) el.querySelector(".sk-co").className = "sk-co", corri(ultimo, dove);
     if ("scegli" in d) el.querySelector(".sk-co").className = "sk-co", apriScelta();
     if ("album" in d) D.album(scena.c, el.querySelector(".sk-ca").getBoundingClientRect());
     if ("entra" in d) D.entra();
@@ -2238,13 +2950,22 @@
       if (k === "scelta") return apriScelta();
       const l = scena && scena.l;
       if (l) {
-        const o = await prepara(l);
+        const o = await prepara(l, scena.q || l);
         if (scena.o) (scena.o = o), (scena.gg = null);
       }
     }, 160);
   };
   const tasti = e => {
     if (e.key === "Escape") location.hash = "#home";
+    if (scena && scena.k === "record" && scena.nome !== null) {
+      if (/^[a-z0-9!]$/i.test(e.key)) return REC.scrivi(e.key.toUpperCase());
+      if (e.key === "Backspace") return REC.scrivi("<");
+      if (e.key === "Enter") return REC.scrivi("ok");
+    }
+    if (scena && scena.k === "scelta" && !scena.va && scena.passo === 2 && (e.key === "ArrowLeft" || e.key === "ArrowRight")) {
+      const Q = [...el.querySelectorAll("[data-po]")].map(b => b.dataset.po);
+      return posto(Q[(Q.indexOf(scena.q) + (e.key === "ArrowRight" ? 1 : Q.length - 1)) % Q.length]);
+    }
     if (scena && scena.k === "scelta" && !scena.va && (e.key === "ArrowLeft" || e.key === "ArrowRight")) scegli(scena.L[(scena.L.indexOf(scena.l) + (e.key === "ArrowRight" ? 1 : scena.L.length - 1)) % scena.L.length]);
     if (e.key === "ArrowRight" && scena && scena.k === "corsa" && !e.repeat && scena.tf >= FUGA) scena.spinta = true;
     if ((e.key === " " || e.key === "ArrowUp") && scena && scena.k === "corsa" && !scena.ferma) {
@@ -2272,7 +2993,7 @@
       if (!el) {
         el = document.createElement("div");
         el.id = "skp";
-        el.innerHTML = `<canvas aria-hidden="true"></canvas><div class="sk-ui"></div><div class="sk-co" aria-hidden="true"></div><div class="mvtop"><a href="#home" class="hbtn">← Home</a><button type="button" class="sk-mu" data-muto aria-label="Suoni spenti" aria-pressed="${muto}"><svg viewBox="0 0 24 24"><path d="M4 9.5h3.6L12.5 5v14l-4.9-4.5H4z" fill="currentColor"/><path class="on" d="M15.6 9a4.4 4.4 0 0 1 0 6M18.2 6.6a8 8 0 0 1 0 10.8"/><path class="of" d="M16 9.5l5 5M21 9.5l-5 5"/></svg></button></div>`;
+        el.innerHTML = `<canvas aria-hidden="true"></canvas><div class="sk-ui"></div><div class="sk-co" aria-hidden="true"></div><div class="mvtop"><a href="#home" class="hbtn">← Home</a><button type="button" class="sk-mu sk-re" data-record aria-label="Record"><svg viewBox="0 0 24 24"><path d="M7 4h10v5a5 5 0 0 1-10 0zM7 6H4v1a3 3 0 0 0 3 3M17 6h3v1a3 3 0 0 1-3 3M12 14v3.5M8.5 20h7"/></svg></button><button type="button" class="sk-mu" data-muto aria-label="Suoni spenti" aria-pressed="${muto}"><svg viewBox="0 0 24 24"><path d="M4 9.5h3.6L12.5 5v14l-4.9-4.5H4z" fill="currentColor"/><path class="on" d="M15.6 9a4.4 4.4 0 0 1 0 6M18.2 6.6a8 8 0 0 1 0 10.8"/><path class="of" d="M16 9.5l5 5M21 9.5l-5 5"/></svg></button></div>`;
         cv = el.querySelector("canvas");
         el.addEventListener("pointerdown", tocca);
         el.addEventListener("pointermove", scorre);
