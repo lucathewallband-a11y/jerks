@@ -218,15 +218,18 @@
       v.parentNode.setAttribute("aria-label", `Vita ${v.textContent} su ${p.max}`);
     }
   };
+  /* la storia d'amore (giocoamore.js): riga arriva dopo, per questo passa da una funzione */
+  const AM = window.DRPAM({ q, figura, muovi, schizza, onda, centro, SU, riga: (...a) => riga(...a), B0, piano, P });
   const scena = (s, h) => {
     B0.dataset.s = s;
     if (s !== "lotta") delete B0.dataset.fa;
+    B0.dataset.at = s === "lotta" ? AM.atto(P()) : 0;
     B0.dataset.p = s === "lotta" ? (P().tipo === "boss" ? "vetta" : P().f > 5 ? "loggia" : "") : s === "fine" ? (P().ok ? "vinta" : "vetta") : "";
     MAX.spegni();
     VER.mira(null);
     B0.classList.remove("loro");
     if (s !== "lotta") VER.suolo(0), (MAC = null);
-    if (s === "lotta") SU.musica(P().tipo === "boss" ? "boss" : "lotta");
+    if (s === "lotta") SU.musica(P().tipo === "boss" ? "boss" : "lotta", 19000, AM.atto(P()));
     else if (s !== "fine" && s !== "strappo") SU.musica("mappa", s === "titolo" || s === "mappa" ? 19000 : 1500);
     SC.innerHTML = h;
     SC.scrollTop = 0;
@@ -384,7 +387,7 @@
               : ""
           ).join("")
         )
-        .join("")}${p.qui ? `<span class="gx-io" style="left:${x(p.mappa[p.qui[0]][p.qui[1]].x)}%;top:${y(p.qui[0])}px">${figura(p.chi)}</span>` : ""}</div>${p.qui ? "" : '<p class="gx-gu">Scegli da dove salire</p>'}<div class="gx-le"><span class="n-b">${NODO.b}Nemici</span><span class="n-e">${NODO.e}Tosti</span><span class="n-q">${NODO["?"]}Incontro</span><span class="n-r">${NODO.r}Backstage</span><span class="n-g">${NODO.g}Gadget</span></div>`
+        .join("")}${p.qui ? `<span class="gx-io" style="left:${x(p.mappa[p.qui[0]][p.qui[1]].x)}%;top:${y(p.qui[0])}px">${figura(p.chi)}</span>` : ""}${AM.mappa(p, p.qui && x(p.mappa[p.qui[0]][p.qui[1]].x), y(p.qui ? p.qui[0] : 0), boss, H, y(G.PIANI) - 44)}</div>${p.qui ? "" : '<p class="gx-gu">Scegli da dove salire</p>'}<div class="gx-le"><span class="n-b">${NODO.b}Nemici</span><span class="n-e">${NODO.e}Tosti</span><span class="n-q">${NODO["?"]}Incontro</span><span class="n-r">${NODO.r}Backstage</span><span class="n-g">${NODO.g}Gadget</span></div>`
     );
     SC.scrollTop = Math.max(0, y(p.qui ? p.qui[0] + 1 : 0) - SC.clientHeight * 0.55);
   };
@@ -569,7 +572,7 @@
     const uno = B.ne.length;
     scena(
       "lotta",
-      `<canvas class="gx-mac" aria-hidden="true"></canvas><i class="gx-la" aria-hidden="true"></i><div class="gx-ar${uno > 2 ? " a3" : ""}"><div class="gx-ga ch-${p.chi}" data-a="-1"><i class="gx-hy" aria-hidden="true"></i>${figura(p.chi)}<i class="gx-scu" aria-hidden="true"></i><div class="gx-pz"></div></div><div class="gx-ne q${uno}">${B.ne
+      `<canvas class="gx-mac" aria-hidden="true"></canvas><i class="gx-la" aria-hidden="true"></i><div class="gx-ar${uno > 2 ? " a3" : ""}">${AM.lei(p)}<div class="gx-ga ch-${p.chi}" data-a="-1"><i class="gx-hy" aria-hidden="true"></i>${figura(p.chi)}<i class="gx-scu" aria-hidden="true"></i><div class="gx-pz"></div></div><div class="gx-ne q${uno}">${B.ne
         .map(n => `<div class="gx-nm m-${n.t}" data-a="${n.i}" role="button" tabindex="0" style="--c:${G.NEMICI[n.t].col}"><div class="gx-in"></div><div class="gx-cr"><img src="gioco/${n.t}.webp?v=2" alt="" draggable="false"></div><i class="gx-scu" aria-hidden="true"></i><div class="gx-pz"></div></div>`)
         .join("")}</div></div><p class="gx-di" role="status"></p><div class="gx-cm"><div class="gx-ba" role="img"><svg viewBox="0 0 24 24" aria-hidden="true"><defs><clipPath id="gxg"><path d="${GOC}"/></clipPath></defs><path class="fo" d="${GOC}"/><g clip-path="url(#gxg)"><path class="li" d="M-24 0q3-1.200 6 0t6 0 6 0 6 0 6 0 6 0 6 0 6 0V26H-24z"/></g><path class="bo" d="${GOC}"/></svg><b></b></div><div class="gx-pi2"><span data-pila="mazzo">${ico("p")}<b></b></span><span data-pila="scarti">${ico("p")}<b></b></span></div><button type="button" class="btn gx-pa" data-passa>Fine turno</button></div><div class="gx-mn"></div>`
     );
@@ -579,6 +582,7 @@
     allinea();
     terra();
     arrivano(tipo);
+    AM.entra(B, b => b === B && aperto);
     mano(true);
     if (S.g || S.v || p.f > 1) S.tu = 1;
     if (!S.tu) guida();
@@ -987,6 +991,7 @@
           if (gr) VER.ferma(50 + Math.min(60, x.n * 2)), forte(k, -1);
           const d = 8 + Math.min(26, x.n * 1.3);
           muovi(c, [{ transform: `translateX(${d * 0.5}px) scale(.86,1.1)`, filter: "brightness(3) saturate(0)" }, { transform: `translateX(${d * 0.6}px) scale(.86,1.1)`, filter: "brightness(2.2)", offset: fe }, { transform: `translateX(${d}px) rotate(${3 + k * 3}deg) scale(1.12,.88)`, filter: "brightness(1.2)", offset: fe + 0.2 }, { transform: `translateX(${-d * 0.2}px) scale(.97,1.03)`, offset: 0.75 }, { transform: "none", filter: "none" }], { duration: 330 + (gr ? 130 : 0) });
+          AM.sente("colpo", x.n);
           if (gr && navigator.vibrate) navigator.vibrate(18);
         } else {
           const p = centro(c, 0.45);
@@ -999,6 +1004,7 @@
           muovi(c, [{ transform: "translateX(-5px) scale(.9,1.08)", filter: "brightness(2.6)" }, { transform: `translateX(-${12 + x.n * 0.6}px) rotate(-${4 + x.n * 0.2}deg)`, offset: 0.3 }, { transform: "translateX(3px)", offset: 0.75 }, { transform: "none", filter: "none" }], { duration: 340 });
           if (x.n) accende("#050607", 0.5);
           if (x.n > 8) VER.ferma(70), forte(Math.min(1.5, x.n / 12), 1), muovi(SC, [{ transform: "none" }, { transform: "translate(-9px,5px)" }, { transform: "translate(7px,-4px)" }, { transform: "translate(-4px,2px)" }, { transform: "none" }], { duration: 260 });
+          if (x.n) AM.sente("ahi", x.n);
           if (x.n && navigator.vibrate) navigator.vibrate(25);
         }
         V[x.a].vita = Math.max(0, V[x.a].vita - x.n);
@@ -1057,6 +1063,7 @@
         schizza(centro(c, 0.5), K, 46, 1.5);
         e.classList.add("giu");
         scrivi(q(".gx-in", e), "");
+        if (ult) AM.sente("vinta");
         navigator.vibrate && navigator.vibrate([15, 30, 30]);
         await dormi(ult ? 420 : 240);
       } else if (x.t === "meta") {
@@ -1089,6 +1096,7 @@
         mano();
         muovi(c, [{ transform: "translateY(70%) scale(1.25,.1)", opacity: 0 }, { opacity: 1, offset: 0.2 }, { transform: "translateY(0) scale(.86,1.2)", offset: 0.66 }, { transform: "scale(1.08,.94)", offset: 0.82 }, { transform: "none" }], { duration: 720 });
         insegna(fase(n).n, 1, F[x.f].voto);
+        AM.libera(x.f);
         regola(n);
         await dormi(900);
       } else if (x.t === "muto") {
@@ -1515,7 +1523,7 @@
     const boss = '<img class="gx-ub" src="gioco/silenzio.webp?v=2" alt="">';
     scena(
       "fine",
-      `<div class="gx-pr ${p.ok ? "gx-vin" : "gx-per"}"><div class="gx-ult ch-${p.chi}" aria-hidden="true"><i></i>${boss}${figura(p.chi)}</div><h1>${(p.ok ? ["Il Silenzio", "è caduto"] : ["Ti hanno", "zittito"]).map(t => `<span>${t}</span>`).join(" ")}</h1>${p.voto ? `<div class="gx-vt" style="--t:${VOTO[p.voto]}" aria-label="Voto ${p.voto}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${GOC}"/></svg><b>${p.voto}</b></div>` : ""}${p.ok || p.voto ? "" : `<b class="gx-fin">${p.boss ? "Finale" : "Piano " + p.f + " di " + G.PIANI}</b>`}${top.length ? `<h2>I tuoi più suonati</h2><div class="gx-tre q${top.length}">${top.map(id => `<div>${cartaH(id, 0, { tag: "div" })}<button type="button" class="btn k" data-ascolta="${esc(id)}">Ascolta</button></div>`).join("")}</div>` : ""}<div class="gx-bt">${pr ? '<button type="button" class="btn" data-scegli>Apri la tua Gold</button>' : ""}<button type="button" class="btn${pr ? " k" : ""}" data-ancora>${p.ok ? "Rigioca" : "Riprova"}</button></div></div>`
+      `<div class="gx-pr ${p.ok ? "gx-vin" : "gx-per"}"><div class="gx-ult ch-${p.chi}" aria-hidden="true"><i></i>${boss}${figura(p.chi)}${AM.fine(p)}</div><h1>${(p.ok ? ["Di nuovo", "insieme"] : ["Cuore", "spezzato"]).map(t => `<span>${t}</span>`).join(" ")}</h1>${p.voto ? `<div class="gx-vt" style="--t:${VOTO[p.voto]}" aria-label="Voto ${p.voto}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${GOC}"/></svg><b>${p.voto}</b></div>` : ""}${p.ok || p.voto ? "" : `<b class="gx-fin">${p.boss ? "Finale" : "Piano " + p.f + " di " + G.PIANI}</b>`}${top.length ? `<h2>I tuoi più suonati</h2><div class="gx-tre q${top.length}">${top.map(id => `<div>${cartaH(id, 0, { tag: "div" })}<button type="button" class="btn k" data-ascolta="${esc(id)}">Ascolta</button></div>`).join("")}</div>` : ""}<div class="gx-bt">${pr ? '<button type="button" class="btn" data-scegli>Apri la tua Gold</button>' : ""}<button type="button" class="btn${pr ? " k" : ""}" data-ancora>${p.ok ? "Rigioca" : "Riprova"}</button></div></div>`
     );
     pieno();
     SU.fai(p.ok ? "vinta" : "persa");
