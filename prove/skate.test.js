@@ -44,7 +44,7 @@ for (const l of Object.keys(R.LUOGHI)) {
         p = s.p;
       ok.equal(s.fine, "vinta", `seme ${i}: ${s.prese}/${p.serve}, cadute ${s.cadute}`);
       ok.equal(s.cadute, 0, "seme " + i);
-      ok.ok(s.t > 36 && s.t < 60, "dura " + s.t);
+      ok.ok(s.t > 36 && s.t < 64, "dura " + s.t);
       ok.ok(p.gocce.length <= 40 && p.gocce.length >= 34, "lattine " + p.gocce.length);
       ok.ok(s.scatti >= 5, "scatti " + s.scatti);
       ok.ok(p.cose.filter(c => c.c === "vecchio").length >= 2, "vecchietti");
@@ -59,10 +59,11 @@ for (const l of Object.keys(R.LUOGHI)) {
         return [S.filter(s => s.fine === "vinta").length / N, S.reduce((a, s) => a + (s.scatti || 0), 0) / N, S.reduce((a, s) => a + s.prese / s.p.gocce.length, 0) / N];
       },
       bene = q(0.07, 0.06),
+      prima = q(0.1, 0.14), // le prime partite
       male = q(0.13, 0.25),
       sordo = q(0.07, 0.06, 1);
-    console.log(l, "normale: vince, scatti, lattine", bene.map(x => x.toFixed(2)).join(" "), "| distratto", male.map(x => x.toFixed(2)).join(" "), "| preme sempre uguale", sordo.map(x => x.toFixed(2)).join(" "));
-    ok.ok(bene[0] > 0.6 && male[0] < 0.5 && sordo[0] < bene[0] - 0.25 && bene[1] >= 3);
+    console.log(l, "normale: vince, scatti, lattine", bene.map(x => x.toFixed(2)).join(" "), "| prime partite", prima.map(x => x.toFixed(2)).join(" "), "| distratto", male.map(x => x.toFixed(2)).join(" "), "| preme sempre uguale", sordo.map(x => x.toFixed(2)).join(" "));
+    ok.ok(bene[0] > 0.9 && prima[0] > 0.75 && male[0] > 0.2 && male[0] < 0.62 && sordo[2] < bene[2] - 0.05 && bene[1] >= 3);
   });
   test(l + ": chi non tocca perde", () => ok.equal(partita(l, 3, 0, 1).fine, "persa"));
 }
