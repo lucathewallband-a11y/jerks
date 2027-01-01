@@ -1122,6 +1122,11 @@
 .cadp:not(.vivo) .dc :is(.h, .l) {
   display: none;
 }
+/* il battito delle Leggendarie fuori dallo schermo si spegne: erano quattordici strati sempre accesi */
+.cadp:not(.vivo) .lgm::before,
+.cadp:not(.vivo) .lgm::after {
+  animation: none;
+}
 .vivo .su > * {
   animation: ctsu 5s ease-in-out infinite;
 }

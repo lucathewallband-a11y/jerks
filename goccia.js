@@ -184,6 +184,8 @@
     e => {
       const t = e.target === document ? document.scrollingElement : e.target;
       if (!t || gc.contains(t)) return;
+      /* spento non si vede: niente conti mentre scorri */
+      if (!acceso) return void scY.delete(t);
       const y = t.scrollTop,
         d = y - (scY.get(t) ?? y);
       scY.set(t, y);

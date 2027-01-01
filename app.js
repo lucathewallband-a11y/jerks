@@ -5210,7 +5210,7 @@
   // L'app installata resta aperta a lungo: qui si accorge da sola delle novità e toglie subito dal DROP chi non c'è più.
   {
     const o = new IntersectionObserver(L => L.forEach(e => e.target.classList.toggle("fermo", !e.isIntersecting)));
-    document.querySelectorAll(".dropgo,.dropcu,.droppk,.dropin,.droptr").forEach(e => o.observe(e));
+    document.querySelectorAll("#topad,.dropgo,.dropcu,.droppk,.dropin,.droptr").forEach(e => o.observe(e));
   }
   /* Android e computer: l'icona di DRP con un tocco, senza cercarla nel menu di Chrome. Il browser lo permette solo se non c'è già; su iPhone non esiste */ let instA = null;
   addEventListener("beforeinstallprompt", e => {
