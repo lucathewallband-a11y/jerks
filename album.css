@@ -206,6 +206,12 @@
   --c: #ff7a14;
   --n: 7;
 }
+#gdp2 #gdtab [data-t="an"] {
+  --c: #2fe58a;
+}
+#gdp2 #gdtab [data-t="an"] i {
+  background: url("oro/anno/linguetta.webp") 0 0 / 100% 100%;
+}
 #gdp2 #gdtab button[aria-pressed="true"] {
   background: none;
   color: #0b0b0d;
@@ -1318,7 +1324,7 @@
 #gdp2 #gdl .gdt {
   color: #f3d690;
 }
-#gdp2:is([data-t="le"], [data-t="re"]) .alpr {
+#gdp2:is([data-t="le"], [data-t="re"], [data-t="an"]) .alpr {
   display: none;
 }
 #gdl .lgpt {
