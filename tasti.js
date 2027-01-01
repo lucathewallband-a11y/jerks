@@ -16,6 +16,8 @@ out vec4 o;
 uniform float T,H,q; // tempo, altezza della tela, pixel veri per pixel
 uniform vec3 C;      // colore
 uniform float X;     // cromo
+uniform float NERO;  // nero del gioco: luce verde da sinistra, rosa da destra, come addosso al Silenzio
+const vec3 luVE=vec3(.10,.95,.50),luRO=vec3(1.,.16,.56);
 float h1(vec2 p){return fract(sin(dot(p,vec2(41.3,289.1)))*43758.5453);}
 // per le onde: conti interi, uguali su ogni telefono. Con sin() certi Android danno allo stesso punto due valori diversi e la vernice si spezza in quadrati
 precision highp int;
@@ -42,6 +44,8 @@ vec3 vernice(vec3 n,float z,float e){ // n normale, z quanto è pieno, e ombra
   vec3 cr=mix(vec3(.30,.32,.37),vec3(.90,.92,.97),smoothstep(-.34,.10,ry));
   cr=mix(cr,vec3(.56,.59,.66),smoothstep(.12,.60,ry));cr=mix(cr,vec3(.14,.15,.18),smoothstep(-.42,-.62,ry)*.8*smoothstep(.8,.55,n.z));cr=mix(cr,vec3(.6,.64,.72),smoothstep(-.6,-.85,ry));
   l=mix(l,cr,X);
+  float bo=pow(max(0.,1.-n.z),1.4)*2.5;
+  l+=NERO*bo*(luVE*smoothstep(.05,.7,-n.x+.25*n.y)+luRO*smoothstep(.05,.7,n.x-.25*n.y));
   l*=e;
   l*=1.+.16*smoothstep(-.1,.5,-r.y);
   l+=vec3(1.,1.,.98)*studio(r)*(.82+.18*X)*smoothstep(.26,.5,n.z);
@@ -92,19 +96,21 @@ void main(){
   float A=smoothstep(px,-px,d);
   // l'ombra sotto al tasto, col suo colore dentro
   float om=exp(-max(corpo(p-vec2(0,9)),0.)*.13)*.62;
-  vec4 c=vec4(C*.05*om*(1.-X),om*smoothstep(0.,14.,min(min(p.x+M.x,Z.x+M.x-p.x),H/q-M.y-p.y)));
+  vec4 c=vec4(C*.05*om*(1.-X)*(1.-NERO),om*smoothstep(0.,14.,min(min(p.x+M.x,Z.x+M.x-p.x),H/q-M.y-p.y)));
   if(d<1.){
     vec2 e=vec2(1.2,0);
     float a0=alto(p,d,b),
       ax=alto(p+e,corpo(p+e),buco(p+e)),ay=alto(p+e.yx,corpo(p+e.yx),buco(p+e.yx));
     vec3 n=normalize(vec3(-(ax-a0),-(ay-a0),1.2*1.15));
     vec3 l=vernice(n,1.,1.);
+    l=min(l,mix(vec3(1),vec3(.2),NERO*smoothstep(G.x+G.z*.8,G.x+G.z*1.1,p.x)*smoothstep(-10.,-22.,d))); // dietro alle scritte bianche niente riflessi bianchi
     // nel buco: nero lucido, col colore che riverbera dal bordo
     if(b<1.){
       vec2 u=(p-G.xy)/G.z;
       float t=clamp(-b/G.z,0.,1.);
       vec3 v=mix(C*mix(.42,.3,X),vec3(.012),smoothstep(0.,.3,t));
       v+=C*.30*exp(-dot(u-vec2(0,.45),u-vec2(0,.45))*2.6);
+      v+=NERO*(luVE*exp(-dot(u+vec2(.62,.1),u+vec2(.62,.1))*2.4)+luRO*exp(-dot(u-vec2(.62,-.1),u-vec2(.62,-.1))*2.4))*.95;
       v*=mix(.35,1.,smoothstep(-.02,.22,t+u.y*.12));
       l=mix(l,v,smoothstep(px,-px,b));
     }
@@ -183,19 +189,22 @@ void main(){
   /* occhi: gli stessi disegni della Home */
   const OCCHI = {
     lui: [186, "M-23-11Q-16-14-4-14L15-15Q25-15 24-6Q22 6 14 11Q-2 18-15 12Q-25 5-23-11z"],
-    lei: [187, "M-24-1C-21-13-9-19 4-18C16-17 24-12 33-9C28-4 26 0 24 4C19 13 10 17 0 17C-14 17-24 10-24-1z"]
+    lei: [187, "M-24-1C-21-13-9-19 4-18C16-17 24-12 33-9C28-4 26 0 24 4C19 13 10 17 0 17C-14 17-24 10-24-1z"],
+    silenzio: [186, "M-29 9Q-10-9 14-13Q28-15 28-7Q26 8 8 12Q-12 16-29 9z"]
   };
   /* `im` si carica solo quando il tasto si avvicina */
   const TIPI = {
     dropgo: { c: [0.11, 0.87, 0.46], im: "goccia/felpa-verde.webp?v=96", chi: "lui" },
     dropcu: { c: [1, 0.72, 0.05], im: "goccia/droppina.webp?v=1", chi: "lei" },
+    /* DROP THE SILENCE, il gioco di carte: stesso tasto, dentro c'è Il Silenzio (Luca, 1 gen 2027: "farlo diventare integrato proprio come tasto... parte della famiglia Drop") */
+    dropgi: { c: [0.04, 0.042, 0.052], im: "tasti/silenzio.webp?v=1", chi: "silenzio", nero: 1 },
     droptr: { c: [0.72, 0.75, 0.8], im: "tasti/trap.webp?v=1", cromo: 1 },
     droppk: { c: [1, 0.25, 0.56], im: "tasti/punk.webp?v=1" },
     dropin: { c: [0.1, 0.62, 0.97], im: "tasti/lava.webp?v=1" },
     /* piccolo, col nome di un artista: apre il DROP con solo la sua roba (banner di buon anno) */
     dropar: { c: [0.11, 0.87, 0.46], im: "tasti/drop.webp?v=1", mini: 1 },
     /* "Gioca", sulla porta del gioco di carte */
-    giobt: { c: [0.11, 0.87, 0.46], im: "tasti/drop.webp?v=1", mini: 1 }
+    giobt: { c: [0.04, 0.042, 0.052], im: "tasti/silence.webp?v=1", mini: 1, nero: 1 }
   };
   let prontoT, gl, sup, pT, pO, uT, uO, vuota;
   /* Preparare una vernice costa caro alla scheda grafica (secondi, su un telefono non nuovo) e intanto si fermava tutta la pagina. Ora si prepara una vernice alla volta, si aspetta che abbia finito senza bloccare niente, le si fa disegnare un punto, e solo allora si usa. Fino a quel momento restano i disegni del foglio di stile. Vale anche per liquido.js */
@@ -256,7 +265,7 @@ void main(){
     gl.enableVertexAttribArray(0);
     gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
     pT = null;
-    prontoT = programma(gl, TASTO, ["T", "H", "q", "C", "X", "M", "Z", "G", "J", "K", "S", "V", "E", "N", "I", "O"]).then(x => ([pT, uT] = x));
+    prontoT = programma(gl, TASTO, ["T", "H", "q", "C", "X", "NERO", "M", "Z", "G", "J", "K", "S", "V", "E", "N", "I", "O"]).then(x => ([pT, uT] = x));
     prontoT.catch(() => {});
     const v = D.createElement("canvas");
     v.width = v.height = 1;
@@ -336,6 +345,7 @@ void main(){
     gl.uniform1f(u.q, b.q);
     gl.uniform3fv(u.C, k.c);
     gl.uniform1f(u.X, k.cromo || 0);
+    gl.uniform1f(u.NERO, k.nero || 0);
     gl.uniform2f(u.M, MX, MY);
     gl.uniform4f(u.Z, b.w, b.h, b.ang, 0);
     gl.uniform4f(u.G, b.g[0], b.g[1], z, 1);
@@ -449,7 +459,8 @@ void main(){
       const k = TIPI[b.k],
         i = await img(k.im);
       await prontoT;
-      if (!gl || !misura(b)) return;
+      if (!gl) return;
+      if (!misura(b)) return void (b.io = null); // ancora nascosto: si riprova quando si vede
       if (k.chi) {
         const c = D.createElement("canvas"),
           x = c.getContext("2d"),
@@ -502,7 +513,7 @@ void main(){
       return;
     }
     L = [];
-    D.querySelectorAll(".dropgo,.dropcu,.droptr,.droppk,.dropin,.dropar,.giobt").forEach(aggiungi);
+    D.querySelectorAll(".dropgo,.dropcu,.dropgi,.droptr,.droppk,.dropin,.dropar,.giobt").forEach(aggiungi);
     new ResizeObserver(() => {
       L.forEach(b => b.chi && misura(b));
       avanti();
@@ -513,7 +524,7 @@ void main(){
     addEventListener("hashchange", () => setTimeout(avanti, 60));
     /* lo scoppio si prepara con calma, quando il telefono non ha altro da fare */
     (window.requestIdleCallback || (f => setTimeout(f, 1500)))(() => {
-      if (gl) programma(gl, ONDA, ["T", "H", "q", "C", "X", "R", "P", "A", "F", "Y", "B"]).then(x => gl && ([pO, uO] = x), e => console.warn("onda", e));
+      if (gl) programma(gl, ONDA, ["T", "H", "q", "C", "X", "NERO", "R", "P", "A", "F", "Y", "B"]).then(x => gl && ([pO, uO] = x), e => console.warn("onda", e));
     });
   };
   /* ---------- lo scoppio ---------- */
@@ -577,6 +588,7 @@ void main(){
         gl.uniform1f(uO.q, q);
         gl.uniform3fv(uO.C, k.c);
         gl.uniform1f(uO.X, k.cromo || 0);
+        gl.uniform1f(uO.NERO, k.nero || 0);
         gl.uniform2f(uO.R, W, H);
         gl.uniform4f(uO.P, (r.left + r.width / 2) / s, (r.top + r.height / 2) / s, r.width / 2 / s, r.height / 2 / s);
         gl.uniform1f(uO.A, A * A * (0.35 + 0.65 * A));
