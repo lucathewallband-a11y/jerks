@@ -23,6 +23,7 @@ window.DRPSU = zitto => {
     vuole = "",
     giro = 0,
     abb = 1,
+    fra = 0, // secondi: i suoni chiesti in questo momento partono allora, non subito
     chiuso = true;
   const memo = new Map(),
     prendi = n => {
@@ -83,11 +84,23 @@ window.DRPSU = zitto => {
         } catch (_) {}
       });
     },
+    /* TUTTO A TEMPO (Luca, 1 gen 2027: "ogni volta che uno colpisce... sempre sincronizzato alla musica"). La griglia è quella del brano che sta suonando, letta dall'orologio dell'audio: un sedicesimo ogni 107 ms. I campioni attaccano tutti a zero (misurato con onset.js), quindi basta farli partire sulla riga.
+       griglia(min, g) = fra quanti millisecondi cade la prossima riga, da min in poi: g 0 sedicesimi, 1 ottavi se vicini, 2 ottavi, 3 quarti se vicini. null = la musica non suona (spenta, maxischermo, telefono muto): allora niente attese */
+    SED = 60 / 140 / 4,
+    griglia = (min = 0, g = 0) => {
+      if (!A || A.state !== "running" || !ora || ora.T === undefined || !abb || zitto()) return null;
+      const t = A.currentTime - ora.T;
+      if (t < 0) return null;
+      const riga = q => Math.max(0, Math.ceil((t + min / 1000) / (SED * q) - 1e-6) * SED * q - t) * 1000,
+        uno = riga(1),
+        due = riga(2);
+      return g === 3 ? (riga(4) < min + 240 ? riga(4) : due) : g === 2 || (g === 1 && due < min + 145) ? due : uno;
+    },
     /* un suono: v volume, r intonazione, t fra quanto */
     dai = (n, v = 1, r = 1, t = 0) => {
       const d = DOVE[n];
       if (!d) return;
-      const T = A.currentTime + t;
+      const T = A.currentTime + t + fra;
       prendi("suoni").then(b => {
         /* arrivato tardi (prima volta, rete lenta): meglio niente che fuori tempo */
         if (A.currentTime > T + 0.25) return;
@@ -104,7 +117,7 @@ window.DRPSU = zitto => {
     /* la musica si ovatta e poi torna */
     ovatta = (hz, t) => {
       if (!ora) return;
-      const T = A.currentTime,
+      const T = A.currentTime + fra,
         p = FI.frequency;
       p.cancelScheduledValues(T);
       p.setValueAtTime(hz, T);
@@ -114,7 +127,7 @@ window.DRPSU = zitto => {
     fai = {
       tocco: () => dai("tocco", 0.8, vario(0.04)),
       pesca: n => {
-        for (let i = 0; i < Math.min(n || 1, 5); i++) dai("pesca", 1, 0.9 + i * 0.07, i * 0.055);
+        for (let i = 0; i < Math.min(n || 1, 5); i++) dai("pesca", 1, 0.9 + i * 0.07, (i * SED) / 2);
       },
       /* ogni carta è la nota dopo: chi le incatena suona una frase, sopra agli accordi della musica */
       carta: (k, n = 0) => {
@@ -184,7 +197,7 @@ window.DRPSU = zitto => {
         ferma(0.9);
         va(FI.frequency, hz, 0.3);
         const T = A.currentTime + 0.06;
-        ora = { n, g: [], s: [] };
+        ora = { n, g: [], s: [], T };
         L.forEach((b, i) => {
           const s = A.createBufferSource(),
             g = A.createGain();
@@ -201,6 +214,16 @@ window.DRPSU = zitto => {
         });
       }, () => {});
     };
+  const suona = (ms, n, a) => {
+    try {
+      if (!apri()) return;
+      fra = ms / 1000;
+      fai[n](...a);
+    } catch (_) {
+      /* un telefono senza audio gioca lo stesso */
+    }
+    fra = 0;
+  };
   document.addEventListener("visibilitychange", () => A && !chiuso && (document.hidden ? A.suspend() : zitto() || A.resume()).catch?.(() => {}));
   return {
     apri: () => {
@@ -232,12 +255,15 @@ window.DRPSU = zitto => {
       if (A) va(MU.gain, 0.62 * abb, 0.6), va(SF.gain, si ? 0.4 : 0.85, 0.4);
     },
     stato: () => ({ A, ora, vuole, vol: MU && MU.gain.value }),
+    griglia,
+    /* da quanto suona il brano, in ms: chi si muove a tempo parte da qui */
+    fase: () => (griglia() === null ? null : (A.currentTime - ora.T) * 1000),
+    /* da solo, un suono cade sul sedicesimo dopo (se la riga è passata da un soffio, subito) */
     fai: (n, ...a) => {
-      try {
-        apri() && fai[n](...a);
-      } catch (_) {
-        /* un telefono senza audio gioca lo stesso */
-      }
-    }
+      const g = n === "vinta" || n === "persa" ? null : griglia();
+      suona(g === null || g > SED * 1000 - 24 ? 0 : g, n, a);
+    },
+    /* fra ms esatti: lo decide chi muove la scena, così il colpo si vede e si sente insieme */
+    tra: (ms, n, ...a) => suona(ms, n, a)
   };
 };

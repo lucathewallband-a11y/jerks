@@ -173,6 +173,21 @@
   /* musica e suoni stanno in giocosuoni.js. Si spengono dal tasto in alto (S.zi, va nell'account col resto) */
   const SU = window.DRPSU(() => !!S.zi);
   B0.addEventListener("pointerdown", SU.sveglia, true);
+  /* A TEMPO: quanto manca alla riga giusta della musica, da min in poi. La carta risponde subito al dito; è l'impatto che aspetta la riga, mentre la vernice vola. Senza musica vale min */
+  const riga = (min, g = 0) => (piano.matches ? min : SU.griglia(min, g) ?? min),
+    sulTempo = (min, g) => dormi(riga(min, g));
+  /* chi balla, balla col brano: ogni movimento riparte dalla battuta */
+  const balla = () => {
+    const f = SU.fase();
+    if (f === null || piano.matches) return;
+    SC.querySelectorAll(".gx-fi, .gx-cr img, .gx-in, .gx-hy, .gx-ba b").forEach(e =>
+      e.getAnimations().forEach(a => {
+        if (!a.animationName) return;
+        const d = a.effect.getTiming().duration;
+        a.currentTime = d * 4 + (f % d);
+      })
+    );
+  };
   /* il maxischermo (giocoschermo.js): la terza volta che suoni una carta parte il suo videoclip. Uno a battaglia */
   const MAX = window.DRPMAX(B0, SU, { casa: D.casa, pezzo: id => (S.zi ? null : ((p, k) => p && { ...p, c: TINTA[k] })(D.pezzo(id), id.split("|")[0])) }),
     CALDA = 3;
@@ -452,7 +467,9 @@
         /* il Silenzio sale dal nero, e il palco si spegne con lui */
         muovi(c, [{ transform: "translateY(70%) scale(1.25,.1)", opacity: 0 }, { opacity: 1, offset: 0.2 }, { transform: "translateY(0) scale(.86,1.2)", offset: 0.66 }, { transform: "scale(1.08,.94)", offset: 0.82 }, { transform: "none" }], { duration: 1100, delay: 250, fill: "backwards" });
         muovi(BG, [{ filter: "brightness(1.5) saturate(1.3)" }, { filter: "brightness(.1) saturate(0)", offset: 0.25 }, { filter: "brightness(.1) saturate(0)", offset: 0.6 }, { filter: "brightness(1.7)", offset: 0.68 }, { filter: "none" }], { duration: 1500, fill: "backwards" });
-        setTimeout(() => b === B && (schizza(pie, "#050607", 44, 1.7), onda(pie, "#ff3f9d", 190, 12, 0.34), SU.fai("giu"), forte(1.2, 1)), 980);
+        const ms = riga(960, 3);
+        SU.tra(ms, "giu");
+        setTimeout(() => b === B && (schizza(pie, "#050607", 44, 1.7), onda(pie, "#ff3f9d", 190, 12, 0.34), forte(1.2, 1)), ms);
       } else {
         muovi(c, [{ transform: "translateY(-150%) scale(.8,1.25)", opacity: 0 }, { opacity: 1, offset: 0.2 }, { transform: "scale(1.22,.7)", offset: 0.58 }, { transform: "scale(.93,1.1)", offset: 0.78 }, { transform: "none" }], { duration: 520, delay: t, fill: "backwards", easing: "cubic-bezier(.4,0,.5,1)" });
         setTimeout(() => b === B && (schizza(pie, "#050607", 12, 0.8), onda(pie, G.NEMICI[n.t].col, 80, 7, 0.3), navigator.vibrate && navigator.vibrate(6)), t + 300);
@@ -460,6 +477,8 @@
       muovi(q(".gx-pz", el(n.i)), [{ opacity: 0, transform: "translateY(10px)" }, { opacity: 1, transform: "none" }], { duration: 260, delay: t + (boss ? 1000 : 420), fill: "backwards" });
       muovi(q(".gx-in", el(n.i)), [{ opacity: 0, scale: 0.2 }, { opacity: 1, scale: 1.25, offset: 0.7 }, { opacity: 1, scale: 1 }], { duration: 320, delay: t + (boss ? 1100 : 500), fill: "backwards" });
     });
+    setTimeout(() => b === B && balla(), 1500);
+    setTimeout(() => b === B && balla(), 3500); // la prima volta il brano può arrivare dopo
     if (tipo !== "b") insegna(G.NEMICI[B.ne[0].t].n, boss);
   };
   /* il nome di chi conta, grande, di cromo: passa e se ne va */
@@ -732,7 +751,11 @@
     e.style.setProperty("--aw", Math.min(210, r.height * 0.5, innerWidth * 0.42) + "px");
     B0.append(e);
     SU.fai("su");
-    await dormi(470);
+    /* esplode sul quarto: la carta aspetta la battuta gonfiandosi */
+    const ms = riga(piano.matches ? 0 : 400, 3);
+    e.style.setProperty("--ad", ms + 30 + "ms");
+    SU.tra(ms, "colpo", 14);
+    await dormi(ms);
     const p = centro(q("span", e));
     e.remove();
     schizza(p, col, 40, 1.7, 1);
@@ -753,14 +776,16 @@
           const p = centro(c, 0.45),
             gr = x.n > 11,
             k = Math.min(1.6, 0.5 + x.n / 16);
-          if (da && !x.sp) await lancia(da, p, col, volo && volo.f ? 110 : 190, 13 + Math.min(15, x.n * 0.7), 40 + Math.random() * 50);
+          const ms = riga(x.sp ? 50 : volo && volo.f ? 100 : 115, gr ? 2 : 1);
+          SU.tra(ms, x.n ? "colpo" : "parato", x.n);
+          if (!da || x.sp) await dormi(ms);
+          else await lancia(da, p, col, ms, 13 + Math.min(15, x.n * 0.7), 40 + Math.random() * 50);
           if (!aperto || !B) return;
           if (volo) volo.f = 1;
           const K = col || "#ff3f9d";
           schizza(p, K, 12 + Math.min(40, x.n * 1.6), 0.75 + k * 0.5);
           if (x.n > 5) onda(p, K, 60 + x.n * 5, 6 + k * 4);
           macchia(p[0] + (Math.random() - 0.5) * 60, p[1] + (Math.random() - 0.7) * 70, 12 + x.n * 1.3, K, 1);
-          SU.fai(x.n ? "colpo" : "parato", x.n);
           accende(K, gr ? 0.75 : 0.4);
           /* l'istante fermo: più il colpo è grosso, più dura */
           const fe = x.n > 5 ? Math.min(0.3, 0.1 + x.n * 0.01) : 0.06;
@@ -770,11 +795,13 @@
           if (gr && navigator.vibrate) navigator.vibrate(18);
         } else {
           const p = centro(c, 0.45);
-          if (!x.sp && chiC >= 0 && B.ne[chiC]) await lancia(centro(corpo(chiC), 0.45), p, "#050607", 130, 12 + Math.min(12, x.n), 24);
+          const ms = riga(x.sp ? 50 : 110, x.n > 8 ? 2 : 1);
+          SU.tra(ms, x.n ? "subito" : "parato", x.n);
+          if (x.sp || chiC < 0 || !B.ne[chiC]) await dormi(ms);
+          else await lancia(centro(corpo(chiC), 0.45), p, "#050607", ms, 12 + Math.min(12, x.n), 24);
           if (!aperto || !B) return;
           if (!x.sp) schizza(p, x.n ? "#050607" : "#9fd8ff", 14 + x.n, 1 + x.n / 30), x.n > 5 && onda(p, x.n ? "#ff2447" : "#9fd8ff", 60 + x.n * 4, 8);
           muovi(c, [{ transform: "translateX(-5px) scale(.9,1.08)", filter: "brightness(2.6)" }, { transform: `translateX(-${12 + x.n * 0.6}px) rotate(-${4 + x.n * 0.2}deg)`, offset: 0.3 }, { transform: "translateX(3px)", offset: 0.75 }, { transform: "none", filter: "none" }], { duration: 340 });
-          SU.fai(x.n ? "subito" : "parato", x.n);
           if (x.n) accende("#050607", 0.5);
           if (x.n > 8) VER.ferma(70), forte(Math.min(1.5, x.n / 12), 1), muovi(SC, [{ transform: "none" }, { transform: "translate(-9px,5px)" }, { transform: "translate(7px,-4px)" }, { transform: "translate(-4px,2px)" }, { transform: "none" }], { duration: 260 });
           if (x.n && navigator.vibrate) navigator.vibrate(25);
@@ -783,15 +810,22 @@
         V[x.a].s = Math.max(0, V[x.a].s - x.s);
         numero(c, x.n ? "-" + x.n : "Parato", (x.n ? (x.a < 0 ? "ma" : "da") : "pa") + (x.n > 11 ? " gro" : ""));
         barra(x.a);
-        await dormi(x.sp ? 90 : 130);
+        await dormi(x.sp ? 50 : 90);
       } else if (x.t === "cola") {
-        SU.fai("colata");
+        const ms = riga(20, 1);
+        SU.tra(ms, "colata");
+        await dormi(ms);
+        if (!aperto || !B) return;
         schizza(centro(c, 0.6), "#38b8ff", 14, 0.7);
         V[x.a].vita = Math.max(0, V[x.a].vita - x.n);
         numero(c, "-" + x.n, "co");
         barra(x.a);
-        await dormi(240);
+        await dormi(150);
       } else if (x.t === "stato") {
+        const ms = riga(10);
+        SU.tra(ms, x.k === "s" || x.k === "Ps" ? "scudo" : x.k === "k" ? "colata" : "wvqzbm".includes(x.k) ? "male" : "su");
+        await dormi(ms);
+        if (!aperto || !B) return;
         if (x.k === "s") {
           V[x.a].s += x.n;
           barra(x.a);
@@ -803,9 +837,8 @@
         const T = { s: "Scudo ", h: "Hype +", k: "Colata ", w: "Stonato, turni ", v: "Scoperto, turni ", r: "Vita +", b: "Battiti +", Ph: "Hype ogni turno +", Ps: "Scudo ogni turno +", Pp: "Carte ogni turno +", Pb: "Battiti ogni turno +", q: "Carta in meno", bm: "Battito in meno", z: "Silenzio nel mazzo" }[x.k];
         numero(c, "qz".includes(x.k) || x.k === "bm" ? T : T + x.n, "st s-" + x.k);
         muovi(c, x.a < 0 && "wvqzbm".includes(x.k) ? [{ transform: "none" }, { transform: "rotate(-4deg)" }, { transform: "rotate(3deg)" }, { transform: "none" }] : [{ transform: "none" }, { transform: "translateY(-9px) scale(1.04)" }, { transform: "none" }], { duration: 280 });
-        SU.fai(x.k === "s" || x.k === "Ps" ? "scudo" : x.k === "k" ? "colata" : "wvqzbm".includes(x.k) ? "male" : "su");
         stati(x.a);
-        await dormi(110);
+        await dormi(75);
       } else if (x.t === "mossa") {
         const s = q(".gx-in", e);
         chiC = x.a;
@@ -813,9 +846,13 @@
         if (x.o.a) {
           const d = (e.closest(".gx-ar").clientWidth || 300) * 0.16;
           muovi(c, [{ transform: "none" }, { transform: "translateX(14px) scale(.94,1.06)", offset: 0.35 }, { transform: `translateX(-${d}px) scale(1.12,.95)`, offset: 0.6 }, { transform: "none" }], { duration: 430 });
-          await dormi(250);
-        } else await dormi(170);
+          await dormi(180);
+        } else await dormi(120);
       } else if (x.t === "giu") {
+        const ms = riga(10);
+        SU.tra(ms, "giu");
+        await dormi(ms);
+        if (!aperto || !B) return;
         const im = q("img", e),
           K = G.NEMICI[B.ne[x.a].t].col,
           ult = B.ne.every(n => n.vita <= 0);
@@ -823,13 +860,15 @@
         if (ult) VER.rallenta(0.35, 650), forte(1.3, -1), accende(K, 0.9);
         if (VER.sciogli(im, im.getBoundingClientRect(), K)) e.classList.add("sci");
         schizza(centro(c, 0.5), K, 46, 1.5);
-        SU.fai("giu");
         e.classList.add("giu");
         scrivi(q(".gx-in", e), "");
         navigator.vibrate && navigator.vibrate([15, 30, 30]);
         await dormi(ult ? 420 : 240);
       } else if (x.t === "meta") {
-        SU.fai("meta");
+        const ms = riga(30, 3);
+        SU.tra(ms, "meta");
+        await dormi(ms);
+        if (!aperto || !B) return;
         e.classList.add("meta");
         dici("<b>Ora colpisce più forte.</b>");
         const p = centro(c, 0.4);
@@ -848,6 +887,7 @@
         muovi(g, [{ transform: "scale(.7)" }, { transform: "scale(1.3)" }, { transform: "none" }], { duration: 380 });
         SU.calmo();
         SU.fai("pesca", B.mano.length);
+        balla();
         guida();
         mano();
         allinea();
