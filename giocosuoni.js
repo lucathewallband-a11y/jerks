@@ -3,12 +3,12 @@
    DRPSU(zitto): zitto() = l'utente ha spento i suoni. Si carica solo il brano che serve; il primo tocco sblocca l'audio */
 window.DRPSU = zitto => {
   const CASA = "gioco/audio/",
-    VV = () => "?v=4",
+    VV = () => "?v=5",
     PAD = 0.4,
     /* dove sta ogni suono dentro a suoni.mp3: [inizio, durata] */
     DOVE = {"colpo0":[0.1,0.55],"colpo1":[0.8,0.55],"colpo2":[1.5,0.55],"ahi0":[2.2,0.34],"ahi1":[2.69,0.34],"ahi2":[3.18,0.34],"subito":[3.67,0.55],"crollo":[4.37,1.25],"scudo":[5.77,0.7],"parato":[6.62,0.4],"colata":[7.17,0.8],"male":[8.12,0.7],"su":[8.97,0.7],"pesca":[9.8199,0.12],"meta":[10.3599,2.2],"premio":[12.7099,1.5],"sumi":[14.3599,0.7]},
     /* i tocchi e le carte (Luca, 1 gen 2027: "più strong come tipologia di sound, più aggressive", non più alti): chitarra distorta, 808, charleston trap. Li suona tocchi.py, stanno in tocchi.mp3 e si sentono forte quanto quelli di prima */
-    TOC = {"tasto":[0.1,0.15],"presa0":[0.4,0.26],"presa1":[0.81,0.26],"presa2":[1.22,0.26],"mira":[1.63,0.24],"via":[2.02,0.6],"fine":[2.77,0.8],"no":[3.72,0.24],"batte":[4.11,0.9],"spezza":[5.16,1.1],"gold0":[6.41,0.7],"gold1":[7.26,0.7],"trap0":[8.11,0.7],"trap1":[8.9599,0.7],"punk0":[9.8099,0.7],"punk1":[10.6599,0.7],"lava0":[11.5099,0.7],"lava1":[12.3598,0.7],"cur0":[13.2098,0.7],"cur1":[14.0598,0.7],"leg0":[14.9098,0.7],"leg1":[15.7598,0.7],"tastomi":[16.6097,0.15],"presami0":[16.9097,0.26],"presami1":[17.3197,0.26],"presami2":[17.7297,0.26],"viami":[18.1397,0.6],"mel0":[18.8897,1.1],"mel1":[20.1397,1.1]},
+    TOC = {"tasto":[0.1,0.15],"presa0":[0.4,0.26],"presa1":[0.81,0.26],"presa2":[1.22,0.26],"mira":[1.63,0.24],"via":[2.02,0.6],"fine":[2.77,0.8],"no":[3.72,0.24],"batte":[4.11,0.9],"spezza":[5.16,1.1],"gold0":[6.41,0.7],"gold1":[7.26,0.7],"trap0":[8.11,0.7],"trap1":[8.9599,0.7],"punk0":[9.8099,0.7],"punk1":[10.6599,0.7],"lava0":[11.5099,0.7],"lava1":[12.3598,0.7],"cur0":[13.2098,0.7],"cur1":[14.0598,0.7],"leg0":[14.9098,0.7],"leg1":[15.7598,0.7],"tastomi":[16.6097,0.15],"presami0":[16.9097,0.26],"presami1":[17.3197,0.26],"presami2":[17.7297,0.26],"viami":[18.1397,0.6],"mel0":[18.8897,1.1],"mel1":[20.1397,1.1],"piatto":[21.3897,0.1],"cassa":[21.6397,0.36]},
     /* brano: strati, durata del giro, volume di partenza di ogni strato */
     BRANI = {
       mappa: [["mappa"], 32, [1]],
@@ -45,6 +45,7 @@ window.DRPSU = zitto => {
     pesa = false, // vero in Do diesis minore
     bravo = 1, // 0-6: quanto stai giocando bene
     passo = 0, // a che nota della frase siamo
+    corsaT = 0,
     scorsa = -1, // l'ultima suonata
     giro = 0,
     abb = 1,
@@ -249,6 +250,9 @@ window.DRPSU = zitto => {
         if (gara()) corsa(9, 2 + Math.floor(bravo), 0.6);
       },
       /* preso a tempo perfetto */
+      /* la carta caduta sul tempo: una campanella dell'accordo, in alto */
+      atempo: () => gara() && canta(sopra(24, 0), 0.7),
+      turbo: () => (dai(tono("via"), 0.9), gara() && corsa(4, 8, 0.7)),
       perfetto: () => (gara() ? corsa(12, 4, 0.7) : fai.su()),
       meta: () => {
         dai("meta");
@@ -289,6 +293,7 @@ window.DRPSU = zitto => {
     musica = (n, hz = 19000, at = 0) => {
       vuole = n;
       pesa = n !== "mappa";
+      clearInterval(corsaT);
       if (!ACC[n]) bravo = Math.min(bravo, 2);
       atto = at;
       tetto = hz;
@@ -377,6 +382,29 @@ window.DRPSU = zitto => {
       setTimeout(() => chiuso && A.suspend(), 60);
     },
     musica,
+    /* di quanti ms si è lontani dal quarto più vicino, come lo sente chi gioca (le cuffie senza fili arrivano dopo). null = niente musica */
+    battito: () => {
+      if (griglia() === null) return null;
+      const Q = SED * 4000,
+        d = (A.currentTime - (A.outputLatency || 0) - ora.T) * 1000;
+      return d - Math.round(d / Q) * Q;
+    },
+    /* il turbo: stessa canzone e stessa nota, ma cassa su ogni quarto e piatti su ogni sedicesimo. Il giro non si accelera, se no salirebbe anche l'intonazione */
+    corre: si => {
+      clearInterval(corsaT);
+      if (!si || !A) return ora && ora.n === "lotta" && strati(1, 0.9, 0.6);
+      let k = null;
+      corsaT = setInterval(() => {
+        if (chiuso || !gara() || griglia() === null) return;
+        strati(1, 1, 1);
+        const t = A.currentTime - ora.T;
+        k = Math.max(k ?? 0, Math.ceil(t / SED));
+        for (; k * SED < t + 0.3; k++) {
+          dai("piatto", k % 2 ? 0.5 : 0.8, 1, k * SED - t);
+          k % 4 || dai("cassa", 0.8, 1, k * SED - t);
+        }
+      }, 100);
+    },
     /* d > 0 hai giocato bene, < 0 no. La melodia cresce o si spoglia */
     bene: d => (bravo = Math.max(0, Math.min(6, bravo + d))),
     /* comincia un turno: chi gioca bene va avanti con la frase, gli altri ripartono da capo */

@@ -189,7 +189,7 @@
   const balla = () => {
     const f = SU.fase();
     if (f === null || piano.matches) return;
-    SC.querySelectorAll(".gx-fi, .gx-cr img, .gx-in, .gx-hy, .gx-ba b").forEach(e =>
+    SC.querySelectorAll(".gx-fi, .gx-cr img, .gx-in, .gx-hy, .gx-ba b, .gx-tub").forEach(e =>
       e.getAnimations().forEach(a => {
         if (!a.animationName) return;
         const d = a.effect.getTiming().duration;
@@ -405,6 +405,7 @@
         ["s", "Poi tocca Fine turno.", p && p.st ? "Tocca a lui. Le carte che non hai giocato restano, e ne peschi fino a riempire la mano." : "Tocca a lui. Le carte rimaste si scartano e ne peschi 5 nuove."],
         ...(p && p.st ? [["d", "Canta a tempo.", "Il cerchio verde si stringe sul nemico. Tocca quando si chiude: arriva un quarto di note in più, metà se è perfetto."], ["s", "Tieni il tempo.", "Quando tocca a lui, il cerchio rosa si stringe su di te: perdi un quarto di vita in meno, metà se è perfetto. Ogni nemico ha il suo ritmo."], ["h", "Sgancia il Drop.", "Si carica con le carte e con i cerchi presi a tempo, e resta carico da una battaglia all'altra."]] : []),
         p && p.st ? ["h", "Vinci e alza una delle tue.", "Diventa più forte fino in cima, e da lì in poi esce per prima."] : ["h", "Vinci e scegli una carta.", "Più gocce ha sotto al nome, più è forte. Il mazzo resta tuo fino in cima."],
+        ...(p && p.st ? [] : [["b", "Il turbo.", "Gioca le carte a tempo, quando la goccia pulsa: il tubo sul lato si riempie. Pieno, toccalo: per 10 secondi ogni carta costa un battito in meno."]]),
         ["lava", "Hai 25 minuti.", "L'acqua sale una goccia alla volta: quando è piena hai perso. Se esci dal gioco si ferma."],
         ["r", "La vita non torna da sola.", "La recuperi nel Backstage. In cima, al decimo piano, c'è il Silenzio."]
       ]
@@ -756,13 +757,16 @@
       fissa();
     }
     CO.battaglia(p);
+    /* ricominciata da capo: anche il turbo torna com'era all'inizio della battaglia */
+    if (p.rip && p.tb0 !== undefined && p.tb0r === p.sl) p.tb = p.tb0;
+    (p.tb0 = p.tb || 0), (p.tb0r = p.sl);
     B.reg = { t: Date.now(), ms: 0, vita: B.io.vita, carte: 0, persi: 0 };
     sel = 0;
     ferma = false;
     const uno = B.ne.length;
     scena(
       "lotta",
-      `<canvas class="gx-mac" aria-hidden="true"></canvas><i class="gx-la" aria-hidden="true"></i><div class="gx-ar${uno > 2 ? " a3" : ""}">${p.st && p.st.r ? `<button type="button" class="st-rg" data-regola="${p.st.r}">${G.SERATE[p.st.r].n}<i></i></button>` : ""}${AM.lei(p)}<div class="gx-ga ch-${p.chi}" data-a="-1"><i class="gx-hy" aria-hidden="true"></i>${figura(p.chi)}<i class="gx-scu" aria-hidden="true"></i><div class="gx-pz"></div></div><div class="gx-ne q${uno}">${B.ne
+      `<canvas class="gx-mac" aria-hidden="true"></canvas><i class="gx-la" aria-hidden="true"></i><div class="gx-ar${uno > 2 ? " a3" : ""}">${p.st && p.st.r ? `<button type="button" class="st-rg" data-regola="${p.st.r}">${G.SERATE[p.st.r].n}<i></i></button>` : ""}${AM.lei(p)}<div class="gx-ga ch-${p.chi}" data-a="-1"><i class="gx-hy" aria-hidden="true"></i>${figura(p.chi)}<i class="gx-scu" aria-hidden="true"></i><div class="gx-pz"></div></div>${p.st ? "" : `<button type="button" class="gx-tub" data-turbo aria-label="Turbo"><i><u></u></i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13.500 1.500 4.500 13.500h6l-1.500 9 9.500-13h-6.300z"/></svg></button>`}<div class="gx-ne q${uno}">${B.ne
         .map(n => `<div class="gx-nm m-${n.t}" data-a="${n.i}" role="button" tabindex="0" style="--c:${G.NEMICI[n.t].col}"><div class="gx-in"></div><div class="gx-cr"><img src="gioco/${n.t}.webp?v=2" alt="" draggable="false"></div><i class="gx-scu" aria-hidden="true"></i><div class="gx-pz"></div></div>`)
         .join("")}</div></div><p class="gx-di" role="status"></p><div class="gx-cm"><div class="gx-ba" role="img"><svg viewBox="0 0 24 24" aria-hidden="true"><defs><clipPath id="gxg"><path d="${GOC}"/></clipPath></defs><path class="fo" d="${GOC}"/><g clip-path="url(#gxg)"><path class="li" d="M-24 0q3-1.200 6 0t6 0 6 0 6 0 6 0 6 0 6 0 6 0V26H-24z"/></g><path class="bo" d="${GOC}"/></svg><b></b></div><div class="gx-pi2"><span data-pila="mazzo">${ico("p")}<b></b></span><span data-pila="scarti">${ico("p")}<b></b></span></div>${p.st ? `<button type="button" class="dr-op" data-drop><b>DROP</b></button>` : ""}<button type="button" class="btn gx-pa" data-passa>Fine turno</button></div><div class="gx-mn"></div>`
     );
@@ -1044,11 +1048,18 @@
     });
     M.classList.toggle("scelta", !!sel);
     bat();
+    tubo();
     if (B.turno > 1 && !B.visto && B.mano.some(c => G.ePla(c.id))) setTimeout(() => B && aperto && ingresso(), 480);
   };
   /* la prima battaglia si spiega da sola: un passo alla volta, e solo quando serve */
   const guida = () => {
-    if (S.tu || !B || B.fine) return dici("");
+    if (!B || B.fine) return dici("");
+    if (S.tu) {
+      /* il turbo si spiega due volte: quando si carica e quando è pieno */
+      if (P().st || B.turbo || (S.tq || 0) > 4) return dici("");
+      if ((P().tb || 0) >= G.TURBO.n) return dici("Turbo pieno. <b>Toccalo</b>: per 10 secondi le carte costano un battito in meno.");
+      return dici("Gioca la carta quando la goccia <b>pulsa</b>: si carica il turbo.");
+    }
     const n = G.vivi(B)[0],
       o = n && G.piano(B, n),
       usate = B.scarti.length + B.via.length > 0;
@@ -1122,8 +1133,10 @@
       });
       return;
     }
+    const sul = !P().st && !B.turbo && aTempo();
     const L = G.gioca(B, u, a, spinta);
     if (!L) return;
+    if (sul) carica(p0);
     rec(`g${u}.${a}${spinta ? "." + spinta : ""}`);
     CO.gioca(c.id, L);
     tic();
@@ -1152,6 +1165,116 @@
     const solo = (m.c >= 2 || m.n > 5) && !(B.soli ||= {})[c.id] && (B.soli[c.id] = 1);
     racconta(L, [p0[0] + vx * 0.2, p0[1] - 80], TINTA[c.id.split("|")[0]], solo && !piano.matches ? c : 0);
   };
+  /* IL TURBO (Luca, 1 gen 2027: "se lo fai a tempo... una carica che si carica sul lato... hai 10 secondi di vantaggio per fare delle cose"). Le carte giocate sul quarto riempiono il tubo; fuori tempo non si perde niente */
+  const ORA = 95, // ms di margine prima e dopo
+    aTempo = () => {
+      let d = SU.battito();
+      /* musica spenta: si va a occhio, con la goccia che pulsa */
+      if (d === null) {
+        const a = q(".gx-ba b").getAnimations()[0];
+        if (!a) return (B.nota ?? 0) % 2 === 0; // movimento ridotto: una carta sì e una no
+        d = ((a.currentTime + QUARTO / 2) % QUARTO) - QUARTO / 2;
+      }
+      return Math.abs(d) <= ORA;
+    },
+    tubo = () => {
+      const e = q(".gx-tub");
+      if (!e) return;
+      const t = P().tb || 0,
+        pieno = t >= G.TURBO.n && !q(".gx-har", B0);
+      if (!B.turbo && q(".gx-har", B0)) return;
+      e.style.setProperty("--p", B.turbo ? Math.max(0, 1 - turT / G.TURBO.ms) : t / G.TURBO.n);
+      e.classList.toggle("pieno", pieno && !B.turbo);
+      e.classList.toggle("va", !!B.turbo);
+      e.setAttribute("aria-label", B.turbo ? "Turbo acceso" : pieno ? "Turbo pieno: toccalo" : `Turbo, ${t} su ${G.TURBO.n}`);
+    },
+    /* "Harmony" esce dove hai giocato la carta, si legge, poi si sfuma una lettera alla volta dentro al tubo: ogni lettera che arriva lo riempie un po' (Luca, 1 gen 2027) */
+    carica = da => {
+      const e = q(".gx-tub");
+      if (!e) return;
+      const prima = P().tb || 0,
+        t = G.aTempo(B);
+      SU.bene(0.3);
+      SU.fai("atempo");
+      onda(da, "#ffb02e", 90, 7);
+      const b = B,
+        w = document.createElement("b"),
+        arriva = n => {
+          if (b !== B || !aperto || B.turbo || !t) return;
+          e.style.setProperty("--p", Math.min(t, prima + n) / G.TURBO.n);
+          muovi(e, [{ scale: "1" }, { scale: "1.2 1.05" }, { scale: "1" }], { duration: 130 });
+        };
+      w.className = "gx-har";
+      w.setAttribute("aria-hidden", "true");
+      w.innerHTML = [..."Harmony"].map(x => `<i>${x}</i>`).join("");
+      B0.append(w);
+      const L = [...w.children],
+        W = w.offsetWidth,
+        x = Math.max(W / 2 + 10, Math.min(innerWidth - W / 2 - 10, da[0])),
+        y = Math.max(150, da[1] - 130),
+        [ax, ay] = centro(e, 0.45);
+      w.style.left = x - W / 2 + "px";
+      w.style.top = y + "px";
+      if (piano.matches) return tubo(), void setTimeout(() => w.remove(), 700);
+      w.animate([{ scale: "0.5", opacity: 0 }, { scale: "1.18", opacity: 1, offset: 0.6 }, { scale: "1", opacity: 1 }], { duration: 190, easing: "ease-out" });
+      L.forEach((l, i) => {
+        const r = l.getBoundingClientRect(),
+          dx = ax - (r.left + r.width / 2),
+          dy = ay - (r.top + r.height / 2),
+          /* le lettere partono una per sedicesimo, così arrivano a tempo anche loro */
+          f = l.animate([{ transform: "none", opacity: 1 }, { transform: `translate(${dx * 0.35}px, ${dy * 0.35 - 46}px) scale(1.1) rotate(${i % 2 ? 10 : -10}deg)`, opacity: 1, offset: 0.45 }, { transform: `translate(${dx}px, ${dy}px) scale(.25)`, opacity: 0.15 }], { duration: 430, delay: 330 + i * 54, fill: "both", easing: "cubic-bezier(.5,0,.8,.6)" });
+        f.onfinish = () => arriva((i + 1) / L.length);
+      });
+      setTimeout(() => {
+        w.remove();
+        if (b !== B || !aperto) return;
+        tubo();
+        if (t !== G.TURBO.n || B.turbo) return;
+        const a = centro(e);
+        schizza(a, "#ffb02e", 22, 1);
+        onda(a, "#ffb02e", 110, 8);
+        guida();
+      }, 330 + L.length * 54 + 400);
+    },
+    corri = v => {
+      B0.classList.toggle("turbo", v);
+      SU.corre(v);
+      /* la pioggia e chi balla vanno al doppio, sempre sul tempo */
+      [BG, SC].forEach(x => x.getAnimations({ subtree: true }).forEach(a => a.animationName && (a.playbackRate = v ? 2 : 1)));
+      v || balla();
+    },
+    turbo = () => {
+      if (ferma || !B || B.fine) return;
+      if (!G.accendi(B)) return SU.fai("no"), void (B.turbo || dici("Gioca le carte quando la goccia <b>pulsa</b>: il turbo si carica."));
+      rec("t");
+      S.tq = 9;
+      turT = 0;
+      SU.fai("turbo");
+      const p = centro(q(".gx-tub"));
+      onda(p, "#ffb02e", 260, 14);
+      schizza(p, "#ffb02e", 40, 1.6, 1);
+      accende("#ffb02e", 0.8);
+      forte(0.8, 1);
+      navigator.vibrate && navigator.vibrate([12, 20, 30]);
+      corri(true);
+      tubo();
+      mano();
+      dici("");
+    };
+  let turT = 0;
+  /* i dieci secondi corrono solo mentre tocca a te */
+  setInterval(() => {
+    if (!B0.classList.contains("turbo")) return;
+    if (!B) return corri(false);
+    if (aperto && !document.hidden && B.turbo && !B.fine && FO.hidden) {
+      turT += 100;
+      if (turT < G.TURBO.ms) return tubo();
+      B.turbo = false;
+    } else if (B.turbo && !B.fine) return;
+    corri(false);
+    tubo();
+    B.fine || (mano(), sel && scegli(sel));
+  }, 100);
   /* mette in fila quello che è successo e lo anima */
   const racconta = (L, da, col, solo) => {
     inCoda++;
@@ -2165,6 +2288,7 @@
     }
     if (d.n) return sali(d.n);
     if ("drop" in d) return drop();
+    if ("turbo" in d) return turbo();
     if ("passa" in d) return passa();
     if (d.pr) {
       const c = q(`.gx-c[data-pr="${d.pr}"]`);
@@ -2337,6 +2461,7 @@
     if (tocco && FO.hidden && (e.key === " " || e.key === "Enter")) return e.preventDefault(), e.repeat || tocco(performance.now());
     if (!B || ferma || B.fine || !FO.hidden) return;
     if (e.key === "d") return drop();
+    if (e.key === "t") return turbo();
     const c = e.target.closest(".gx-mn .gx-c"),
       n = e.target.closest(".gx-nm");
     if (/^[1-9]$/.test(e.key) && B.mano[e.key - 1]) return presa(B.mano[e.key - 1].u);
