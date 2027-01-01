@@ -4957,6 +4957,7 @@
     if (on) {
       myMode = h === "#myzap";
       pkMode = h === "#punk" ? "Pop-Punk" : h === "#indietano" ? "Indietano" : h === "#trap" ? "Trap" : h === "#curiosity" && "Curiosity";
+      /* in un altro DROP lo stesso pezzo può dare un'altra carta */ if (presto) syncDr();
     }
     /* si rientra da un'altra porta: via la fila scelta con Play */
     if (h === "#curiosity" && czF && !czVia && !$("zap").classList.contains("on")) {
@@ -5294,10 +5295,19 @@
           .map(v => cardF(v))
           .join("") || '<p class="mvno">Apri DRP e droppa i pezzi che ti gasano.</p>';
     };
+  /* vale finché su questo telefono non entra un altro account */
+  let presto = localStorage.getItem("jerks-pre") === "1";
+  window.zapPresto = si => {
+    if (si === presto) return;
+    presto = si;
+    si ? localStorage.setItem("jerks-pre", "1") : localStorage.removeItem("jerks-pre");
+    syncDr();
+  };
   const syncDr = () => {
     const b = $("zdr");
     if (cur < 0 || !order.length) return;
-    const f = dr.includes(drSett() + ":" + DZ[order[cur]][0]);
+    const v = DZ[order[cur]],
+      f = dr.includes(drSett() + ":" + v[0]) && !prende(v);
     b.classList.toggle("on", f);
     b.setAttribute("aria-pressed", f);
     b.lastElementChild.textContent = f ? "Droppata" : "Droppa";
@@ -5428,7 +5438,7 @@
       '<i></i><div><svg viewBox="4 1 16 22"><path d="M12 1.8c3.6 4.6 7.4 8.6 7.4 13a7.4 7.4 0 0 1-14.8 0c0-4.4 3.8-8.4 7.4-13z" fill="currentColor"/><path d="M8 14.800a4 4 0 0 0 3.200 3.900" fill="none" stroke="#0a0a0b" stroke-opacity=".5" stroke-width="1.500" stroke-linecap="round"/></svg><b>DROPPA<em>TA!</em></b></div>';
     if (N.length) {
       o.className = "cb";
-      o.querySelector("svg").outerHTML = `<div class="cbs">${N.slice(0, 2).map(c => `<span>${cuH(c)}</span>`).join("")}</div>`;
+      o.querySelector("svg").outerHTML = `<div class="cbs">${N.slice(0, 2).map(c => `<span>${c.cu ? cuH(c) : oroH(c)}</span>`).join("")}</div>`;
     }
     $("zap").appendChild(o);
     drCade(o, o.querySelector(".cbs"));
@@ -5446,21 +5456,23 @@
     if (cur < 0 || !order.length || Date.now() - drAt < 700) return;
     const v = DZ[order[cur]],
       k = drSett() + ":" + v[0],
-      su = !dr.includes(k);
-    /* le clip non sono musica: non toccano i gusti */ if (!v[21]) bump(v, su ? 1 : 0, DrpGusti.PESI.cuoreODrop);
+      gia = dr.includes(k),
+      P = prende(v),
+      su = !gia || !!P;
+    /* le clip non sono musica: non toccano i gusti */ if (!v[21] && su !== gia) bump(v, su ? 1 : 0, DrpGusti.PESI.cuoreODrop);
     if (visione) visione.salvato = su;
     localStorage.setItem("jerks-drd", "1");
     const H = new Set(cuVinte(1).map(c => c.a));
-    drSalva(su ? [k, ...drDove(v)] : dr.filter(x => x !== k));
+    drSalva(su ? [...new Set([...(P ? [TENS + "!" + JSON.stringify({ [oroK(P)]: [P.id, P.t, P.mi, P.w || 0, 0, P.s, tipo(P.a), 0] })] : []), k, ...drDove(v)])] : dr.filter(x => x !== k));
     /* la carta base è sua da subito, e resta anche se poi toglie il drop */ if (su) tieni();
     window.zapDrPush && window.zapDrPush();
-    window.zapDrNuovo && window.zapDrNuovo(v[0], su);
+    su !== gia && window.zapDrNuovo && window.zapDrNuovo(v[0], su);
     if (su) {
       invita();
       drAt = Date.now();
       navigator.vibrate && navigator.vibrate(12);
       /* Luca le ha già tutte: la rivede a ogni clip che droppa */
-      drAnima((zero && v[21] ? nomiC(v).map(a => ({ a, id: v[0], cu: 1 })) : cuVinte(1).filter(c => !H.has(c.a))).filter(c => !ritirato(c.a)));
+      drAnima(P ? [P] : (zero && v[21] ? nomiC(v).map(a => ({ a, id: v[0], cu: 1 })) : cuVinte(1).filter(c => !H.has(c.a))).filter(c => !ritirato(c.a)));
       if (zero && !v[21])
         setTimeout(() => {
           if ($("zap").classList.contains("on")) oroApri([{ ...daV(v, drSett()), k: kDrop(v[0]) || kRaro(primo(v)) }], 0, true);
@@ -5496,8 +5508,19 @@
         v = byId(i);
       return k && v && kDisp(primo(v)).includes(k) ? k : "";
     },
+    /* la carta del DROP aperto adesso */ kQui = () => ({ "Pop-Punk": "punk", Indietano: "lava", Trap: "trap" })[pkMode] || (pkMode || myMode ? "" : "gold"),
+    /* CHI LE PRENDE SUBITO (Luca, 1 gen 2027: "può prendersi le carte... le deve per forza cliccare tutte quante, ma ogni volta che le prende gli si aggiungono all'album"). Un account scelto da lui (lo riconosce account.js) parte con l'album vuoto come tutti: quando droppa, la carta di quel DROP è sua, senza aspettare il venerdì. Va nella riga "!" di dr, quindi resta nell'account. Le altre persone e Gold Top non la contano: lì valgono solo verdetti e doni.
+       prende(v) = la carta che questo pezzo può dargli adesso, null se ce l'ha già */
+    prende = v => {
+      if (!presto || !v || v[21]) return null;
+      const a = primo(v);
+      if (!kTutte().has(a) || ritirato(a)) return null;
+      const k = kQui(),
+        c = { ...daV(v, drSett()), k: kDisp(a).includes(k) ? k : kRaro(a) };
+      return mieOro(1).some(x => oroK(x) === oroK(c)) ? null : c;
+    },
     /* la riga coi DROP, con dentro quello aperto adesso */ drDove = v => {
-      const k = { "Pop-Punk": "punk", Indietano: "lava", Trap: "trap" }[pkMode] || (pkMode || myMode ? "" : "gold"),
+      const k = kQui(),
         o = { ...CTEN("%") },
         H = new Set(dr.filter(x => x[10] === ":").map(x => x.slice(11)));
       Object.keys(o).forEach(i => H.has(i) || delete o[i]);
@@ -7023,7 +7046,8 @@
     if (!$("tu").classList.contains("on") || !$("oro").hidden) return;
     const v = oroVis(),
       /* le carte viste prima delle versioni erano segnate col solo nome */
-      L = mieOro().filter(c => !v.includes(oroK(c)) && !(v.includes(c.a) && kC(c) === kDi(c.a)));
+      /* quelle prese con un tocco (senza voti e senza dono) le ha già viste nel DROP */
+      L = mieOro().filter(c => (c.x || c.d) && !v.includes(oroK(c)) && !(v.includes(c.a) && kC(c) === kDi(c.a)));
     if (L.length && !zero) oroApri(L, 0, true);
   };
   const drawOro = () => {
