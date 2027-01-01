@@ -727,7 +727,9 @@ body.giocando {
 .gx-pi2 span { display: inline-flex; align-items: center; gap: 3px; color: #b9bec8; font-size: 13px; font-weight: 700; }
 .gx-pi2 span + span { opacity: 0.6; }
 .gx-pi2 svg { width: 16px; height: 16px; }
-.gx-pa { min-height: 44px; }
+.gx-pa { flex: none; min-height: 44px; white-space: nowrap; }
+/* tolto da gioco.js il 1° gennaio 2027: chi ha ancora la pagina di prima non lo deve vedere */
+.gx-clip { display: none !important; }
 .gx-pa { position: relative; }
 .gx-pa::after { content: ""; position: absolute; inset: -6px; border-radius: 99px; border: 5px solid rgba(33, 226, 124, 0.5); opacity: 0; pointer-events: none; }
 .gx-pa.ora::after { animation: gxok 1.2s ease-in-out infinite; }
