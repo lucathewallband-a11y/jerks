@@ -6226,14 +6226,14 @@
   };
   /* CARTE FUSIONE (Luca, 30 dic 2026: "le classi che si pongono insieme e creano un'altra razza", "bianco, grigio bianco"). I colori delle due carte spariscono: ne nasce una bianca, di perla, coi due in bianco e nero e il filo d'argento che li salda. Vale per ogni coppia: nessuna immagine da rifare */
   /* I DUE INSIEME DAVVERO (Luca, 31 dic 2026: "una foto dove stanno tutte e due insieme"). Fotogrammi e copertine di YouTube, dai canali ufficiali, solo quando il video dichiara loro due e si vedono loro due: chi è chi lo dice il video, mai la faccia. Niente immagini salvate qui.
-     "A|B": [video, fotogramma (0 = copertina, 1-3), da sinistra %, dall'alto %, larghezza che si vede %, 1 = verticale, luce se è girato al buio]. Se il video sparisce tornano i due ritratti */
+     "A|B": [video, fotogramma (0 = copertina, 1-3), da sinistra %, dall'alto %, larghezza che si vede %, 1 = verticale, luce se è girato al buio, disegno in oro/imm fatto da quella foto: loro due disegnati (Luca, 1 gen 2027: "quelli veri, ma disegnati in stile cyberpunk")]. Se il video sparisce tornano i due ritratti */
   const INS = {
     "Olly|Juli": ["Bm49rHaltsE", 1, 0, 27, 100, 1],
     "Latrelle|18K": ["0lLJ4Wi6AIo", 0, 34, 24, 40],
     "Naska|Simone Panetti": ["jY-1vpw9Ju0", 3, 2, 8, 52, 0, 1.6],
     "Angelina Mango|Marco Mengoni": ["xnZZYAie-LE", 1, 24, 5, 56, 0, 1.2],
     "LDA|Aka 7even": ["BK6ahmbIBC4", 2, 32, 0, 58],
-    "Kid Yugi|ANNA": ["61Ogxw9YYTE", 0, 13, 0, 58, 0, 1.3],
+    "Kid Yugi|ANNA": ["61Ogxw9YYTE", 0, 13, 0, 58, 0, 1, "due-push"],
     "Ditonellapiaga|TonyPitony": ["MAED20wWmWs", 0, 22, 12, 54],
     "Madame|Marracash": ["wqIHZBj-Kf4", 3, 10, 18, 80, 1],
     "TonyPitony|Tommy Cash": ["RBfd-V_W3ic", 0, 22, 21, 51],
@@ -6255,12 +6255,12 @@
     "MamboLosco|Boro Boro": ["A75v16sUVnE", 0, 5, 0, 58]
   };
   /* nell'album basta l'immagine da 640, quella grande la chiede solo la carta aperta (fotoG). I verticali hanno una misura sola */
-  const insU = ([v, f, , , , o]) => `https://i.ytimg.com/vi/${v}/${o ? "oar" + f : "sd" + (f || "default")}.jpg`,
+  const insU = ([v, f, , , , o, , d]) => d ? `oro/imm/${d}.webp?1` : `https://i.ytimg.com/vi/${v}/${o ? "oar" + f : "sd" + (f || "default")}.jpg`,
     insDi = (a, b) => INS[a + "|" + b] || INS[b + "|" + a],
     insH = c => {
       const w = 91 / (c[4] / 100),
         h = w * (c[5] ? 16 / 9 : 9 / 16);
-      return `<div class="ins"><img alt="" loading="lazy" referrerpolicy="no-referrer" src="${insU(c)}" style="width:${w.toFixed(1)}cqw;height:${h.toFixed(1)}cqw;left:${((-c[2] / 100) * w).toFixed(1)}cqw;top:${((-c[3] / 100) * h).toFixed(1)}cqw${c[6] ? ";--lz:" + c[6] : ""}"></div>`;
+      return `<div class="ins${c[7] ? " dis" : ""}"><img alt="" loading="lazy" referrerpolicy="no-referrer" src="${insU(c)}" style="width:${w.toFixed(1)}cqw;height:${h.toFixed(1)}cqw;left:${((-c[2] / 100) * w).toFixed(1)}cqw;top:${((-c[3] / 100) * h).toFixed(1)}cqw${c[6] ? ";--lz:" + c[6] : ""}"></div>`;
     };
   /* YouTube, quando un'immagine non c'è più, ne manda una grigia da 120 */
   const insGiu = e => {
@@ -6915,7 +6915,7 @@
       const W = mo && window.DRPF && fusMondo(o, n, mo);
       if (W) {
         /* la vernice bianca non si ferma alla carta: riempie lo schermo, e colando scopre il mondo */
-        const L = DRPF.parti(o.querySelector(".fu"), { ...arg, pieno: W.vai });
+        const L = DRPF.parti(o.querySelector(".fu"), { ...arg, neo: W.neo, pieno: W.vai });
         if (L) fusG = { via: () => (L.via(), W.via()), a: t => (L.a(t), t > 3.3 && W.a(t - 3.3)), W, L };
         else W.via();
       }

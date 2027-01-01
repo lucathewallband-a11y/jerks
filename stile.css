@@ -6437,6 +6437,10 @@ nav.tab a[href="#diary"] {
   object-fit: cover;
   filter: grayscale(1) contrast(1.04) brightness(var(--lz, 1.06));
 }
+/* disegnati: i colori restano quelli del disegno */
+.dc .ins.dis img {
+  filter: none;
+}
 .dc.ci .m {
   display: none;
 }
@@ -11158,12 +11162,12 @@ b.von {
   top: 62.7%;
   width: 0;
   height: 0;
-  --c: 56, 143, 255;
+  --c: 20, 255, 130;
 }
 .usc i + i,
 .usc b + b {
   left: 81.3%;
-  --c: 255, 61, 148;
+  --c: 255, 128, 16;
 }
 .usc i::before,
 .usc b::before {
@@ -11179,7 +11183,7 @@ b.von {
   width: 26vmin;
   height: 26vmin;
   margin: -13vmin;
-  background: radial-gradient(closest-side, #fff 26%, rgba(255, 255, 255, 0.55) 36%, rgba(var(--c), 0.35) 56%, transparent);
+  background: radial-gradient(closest-side, #fff0c2 20%, rgba(var(--c), 0.7) 38%, rgba(var(--c), 0.35) 56%, transparent);
 }
 /* i due microfoni di Canto d'amore */
 .usc.mic {
