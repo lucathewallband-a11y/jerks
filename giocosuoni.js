@@ -3,7 +3,7 @@
    DRPSU(zitto): zitto() = l'utente ha spento i suoni. Si carica solo il brano che serve; il primo tocco sblocca l'audio */
 window.DRPSU = zitto => {
   const CASA = "gioco/audio/",
-    VV = () => "?v=3",
+    VV = () => "?v=4",
     PAD = 0.4,
     /* dove sta ogni suono dentro a suoni.mp3: [inizio, durata] */
     DOVE = {"colpo0":[0.1,0.55],"colpo1":[0.8,0.55],"colpo2":[1.5,0.55],"ahi0":[2.2,0.34],"ahi1":[2.69,0.34],"ahi2":[3.18,0.34],"subito":[3.67,0.55],"crollo":[4.37,1.25],"scudo":[5.77,0.7],"parato":[6.62,0.4],"colata":[7.17,0.8],"male":[8.12,0.7],"su":[8.97,0.7],"pesca":[9.8199,0.12],"meta":[10.3599,2.2],"premio":[12.7099,1.5],"sumi":[14.3599,0.7]},
@@ -25,10 +25,13 @@ window.DRPSU = zitto => {
     semi = d => 12 * Math.floor(d / 5) + PENTA[((d % 5) + 5) % 5],
     /* LA MELODIA DELLE MOSSE (Luca, 1 gen 2027: "più giochi bene, più viene una melodia figa, con i suoni dei movimenti che fai"). Una frase scritta: ogni carta suona la nota dopo. Chi gioca bene la tiene accesa e si arricchisce: risposta, seconda voce, arpeggio, coro. Chi gioca male sente solo la nota sua, mai una stonata */
     FRASE = [0, 1, 3, 4, 3, 1, 3, 5, 6, 5, 4, 3, 5, 6, 8, 10, 8, 6, 5, 6, 4, 3, 1, 5],
-    /* gli accordi di sotto, in gradi: quali note della scala ci stanno sopra, e quante battute durano */
+    /* gli accordi che suonano sotto (GIRO e BOSS in musica.py): quante battute dura ciascuno, e le sue note, la prima è la fondamentale. 0 = Do */
     ACC = {
-      lotta: [2, [[0, 1, 3], [0, 1, 3], [0, 1, 5], [1, 3, 4], [0, 1, 3], [2, 4, 7], [0, 2, 5], [1, 3, 4]]],
-      boss: [4, [[0, 1, 3], [0, 1, 3], [2, 4, 7], [1, 3, 4]]]
+      lotta: [2, [[1, 4, 8], [1, 4, 8], [9, 1, 4], [8, 11, 3], [1, 4, 8], [11, 6, 9], [6, 9, 1], [8, 11, 3]]],
+      boss: [4, [[1, 4, 8], [1, 4, 8], [11, 6, 9], [8, 11, 3]]]
+    },
+    /* la nota di ogni effetto: in battaglia si sposta su quella dell'accordo. 1 = corde vuote e tonfi, vanno sulla fondamentale */
+    FISSI = { fine: [9, 1], via: [1, 1], su: [1, 1], scudo: [1, 1], colpo0: [1, 1], colpo1: [11, 1], colpo2: [8, 1], subito: [8, 1], parato: [1, 0], ahi0: [1, 0], ahi1: [8, 0], ahi2: [4, 0], presa0: [1, 0], presa1: [4, 0], presa2: [8, 0]
     };
   let A = null,
     US, // l'uscita di tutto
@@ -42,6 +45,7 @@ window.DRPSU = zitto => {
     pesa = false, // vero in Do diesis minore
     bravo = 1, // 0-6: quanto stai giocando bene
     passo = 0, // a che nota della frase siamo
+    scorsa = -1, // l'ultima suonata
     giro = 0,
     abb = 1,
     fra = 0, // secondi: i suoni chiesti in questo momento partono allora, non subito
@@ -127,14 +131,15 @@ window.DRPSU = zitto => {
     dai = (n, v = 1, r = 1, t = 0) => {
       const d = TOC[n] || DOVE[n];
       if (!d) return;
-      const T = A.currentTime + t + fra;
+      const T = A.currentTime + t + fra,
+        gi = gira(n, t);
       prendi(TOC[n] ? "tocchi" : "suoni").then(b => {
         /* arrivato tardi (prima volta, rete lenta): meglio niente che fuori tempo */
         if (A.currentTime > T + 0.25) return;
         const s = A.createBufferSource(),
           g = A.createGain();
         s.buffer = b;
-        s.playbackRate.value = r;
+        s.playbackRate.value = r * gi;
         g.gain.value = v;
         s.connect(g).connect(SF);
         s.start(Math.max(T, A.currentTime), d[0], d[1]);
@@ -144,19 +149,42 @@ window.DRPSU = zitto => {
     tono = n => (pesa || !(TOC[n + "mi"] || DOVE[n + "mi"]) ? n : n + "mi"),
     presa = i => (pesa ? "presa" : "presami") + i,
     gara = () => ora && ACC[ora.n],
-    /* la nota di accordo numero i, da un grado in su, secondo la battuta in cui siamo */
+    /* le note dell'accordo che sta suonando sotto in quel momento, dal basso in su (Luca, 1 gen 2027: "deve essere in tonalità con il resto della canzone") */
+    sotto = (t = 0) => {
+      const [q, L] = ACC[ora.n];
+      return L[Math.floor(Math.max(0, A.currentTime + fra + t - ora.T + 0.01) / BAR / q) % L.length];
+    },
+    /* in mezzi toni dal Do diesis sotto, tre ottave */
+    accordo = (t = 0) => {
+      const N = sotto(t);
+      return Array.from({ length: 37 }, (_, i) => i).filter(i => N.includes((i + 1) % 12));
+    },
+    /* di quanto spostare un effetto perché stia nell'accordo */
+    gira = (n, t) => {
+      if (!FISSI[n] || !gara()) return 1;
+      const N = sotto(t),
+        D = (FISSI[n][1] ? N.slice(0, 1) : N).map(x => ((x - FISSI[n][0] + 18) % 12) - 6);
+      return 2 ** (D.reduce((m, x) => (Math.abs(x) < Math.abs(m) ? x : m)) / 12);
+    },
     sopra = (d, i, t = 0) => {
-      const [q, L] = ACC[ora.n],
-        b = Math.max(0, A.currentTime + fra + t - ora.T) / BAR,
-        N = L[Math.floor(b / q) % L.length],
-        V = [0, 1, 2, 3].flatMap(o => N.map(x => x + o * 5)).filter((x, j, a) => x > d && a.indexOf(x) === j).sort((a, b) => a - b);
+      const V = accordo(t).filter(x => x > d);
       return V[i % V.length];
+    },
+    /* la nota della frase cade su quella dell'accordo più vicina; se la frase si muove si muove anche lei */
+    posa = (d, t = 0) => accordo(t).reduce((m, x) => (Math.abs(x - d) < Math.abs(m - d) ? x : m)),
+    frase = () => {
+      const i = passo++ % FRASE.length,
+        d = semi(FRASE[i]),
+        v = d - semi(FRASE[(i || FRASE.length) - 1]);
+      let n = posa(d);
+      if (n === scorsa && v) n = (v > 0 ? accordo().find(x => x > n) : accordo().filter(x => x < n).pop()) ?? n;
+      return (scorsa = n);
     },
     /* una nota della melodia: chitarra pulita sotto, carillon sopra */
     canta = (d, v, t = 0) => {
-      while (d > 15) d -= 5; // più su fischia
-      const alto = d >= 10;
-      dai(alto ? "mel1" : "mel0", v * 0.8, 2 ** ((semi(d) - (alto ? 24 : 12)) / 12), t);
+      while (d > 36) d -= 12; // più su fischia
+      const alto = d >= 24;
+      dai(alto ? "mel1" : "mel0", v * 0.8, 2 ** ((d - (alto ? 24 : 12)) / 12), t);
     },
     corsa = (d, n, v) => {
       for (let i = 0; i < n; i++) canta(sopra(d, i, (i + 1) * SED), v * (0.75 + (0.25 * i) / n), (i + 1) * SED);
@@ -187,14 +215,14 @@ window.DRPSU = zitto => {
       /* ogni carta è la nota dopo: chi le incatena suona una frase, sopra agli accordi della musica */
       carta: (k, n = 0) => {
         const g = gara(),
-          d = g ? FRASE[passo++ % FRASE.length] : Math.min(n, 9) + (pesa ? 0 : 1),
-          o = d >= 5 ? 1 : 0;
-        dai((TOC[k + "0"] ? k : "gold") + o, 0.9, 2 ** ((semi(d) - o * 12) / 12));
+          d = g ? frase() : semi(Math.min(n, 9) + (pesa ? 0 : 1)),
+          o = d >= 12 ? 1 : 0;
+        dai((TOC[k + "0"] ? k : "gold") + o, 0.9, 2 ** ((d - o * 12) / 12));
         if (g) {
           const L = Math.floor(bravo);
-          if (L > 1) canta(d + 5, 0.5, 2 * SED);
+          if (L > 1) canta(posa(d + 12, 2 * SED), 0.5, 2 * SED);
           if (L > 2) canta(sopra(d, 0), 0.5);
-          if (L > 3) corsa(d + 5, L > 4 ? 5 : 3, 0.5);
+          if (L > 3) corsa(d + 12, L > 4 ? 5 : 3, 0.5);
         }
         if (ora && ora.n === "lotta") strati(1, 0.9, Math.min(1, Math.max(Math.max(0, n - 1) * 0.5, (bravo - 3) / 3)));
         else if (ora && ora.n === "boss" && !ora.furia) strati(1, 0.55, 0);
@@ -204,13 +232,13 @@ window.DRPSU = zitto => {
         dai("colpo" + i, 0.7 + i * 0.15);
         if (n > 4) dai("ahi" + Math.floor(Math.random() * 3), 0.55 + i * 0.15, 1, 0.04);
         /* la voce che arriva a segno risponde alla carta */
-        if (n && gara() && bravo >= 1) canta(sopra(FRASE[Math.max(0, passo - 1) % FRASE.length], 1), 0.55);
+        if (n && gara() && bravo >= 1) canta(sopra(scorsa, 0), 0.55);
       },
       subito: n => {
         dai("subito", Math.min(1, 0.6 + n * 0.03));
         ovatta(n > 8 ? 260 : 700, n > 8 ? 1.6 : 0.8);
       },
-      parato: () => (dai("parato", 0.8), gara() && canta(sopra(4, 0), 0.5)),
+      parato: () => (dai("parato", 0.8), gara() && canta(sopra(8, 0), 0.5)),
       scudo: () => dai("scudo", 0.8),
       colata: () => dai("colata", 0.9),
       su: () => dai(tono("su")),
@@ -218,10 +246,10 @@ window.DRPSU = zitto => {
       giu: () => {
         dai("crollo");
         /* uno se ne va: la frase si chiude salendo, più lunga se stai giocando bene */
-        if (gara()) corsa(4, 2 + Math.floor(bravo), 0.6);
+        if (gara()) corsa(9, 2 + Math.floor(bravo), 0.6);
       },
       /* preso a tempo perfetto */
-      perfetto: () => (gara() ? corsa(5, 4, 0.7) : fai.su()),
+      perfetto: () => (gara() ? corsa(12, 4, 0.7) : fai.su()),
       meta: () => {
         dai("meta");
         if (!ora) return;
