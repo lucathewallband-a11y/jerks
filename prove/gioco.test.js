@@ -130,6 +130,7 @@ test("il Silenzio in tre fasi: 6, 8, 10", () => {
   let L = abbatti();
   A.ok(L.some(x => x.t === "meta" && x.f === 1));
   A.deepEqual([n.fa, n.vita <= F[1].vita, n.k, B.voto, B.fine], [1, true, 5, 6, 0]);
+  B.io.vita = 40; B.fine = 0;
   /* il genere piu' suonato costa di piu' al turno dopo */
   B.generi = { lava: [2, 2], punk: [1, 3] };
   G.passa(B);
@@ -138,13 +139,19 @@ test("il Silenzio in tre fasi: 6, 8, 10", () => {
   A.deepEqual([G.costo(B, { id: lava }), G.costo(B, { id: punk })], [2, 1]);
   abbatti();
   A.deepEqual([n.fa, B.voto, B.muto], [2, 8, ""]);
-  /* ogni carta toglie cinque danni al colpo */
+  /* ogni carta toglie quattro danni al colpo */
   n.g = 1; B.suonate = 0;
   const a = G.piano(B, n).a[0];
   B.suonate = 3;
-  A.equal(G.piano(B, n).a[0], a - 15);
+  A.equal(G.piano(B, n).a[0], a - 12);
   B.suonate = 99;
   A.equal(G.piano(B, n).a[0], 0);
+  /* il danno non cresce mai: a ogni turno uguale o più basso, e si ferma al fondo */
+  B.suonate = 0;
+  const colpi = [];
+  for (let i = 0; i < 6; i++) { B.io.vita = B.io.max; n.g = 1; n.vita = 80; colpi.push(G.piano(B, n).a[0]); G.passa(B); }
+  A.deepEqual(colpi, [38, 35, 32, 29, 29, 29]);
+  n.g = 1;
   abbatti();
   A.deepEqual([B.voto, B.fine], [10, 1]);
 });
