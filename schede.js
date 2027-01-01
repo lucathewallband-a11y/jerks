@@ -6,7 +6,7 @@
   "use strict";
   const U = window.DRPSTURL || "https://firestore.googleapis.com/v1/projects/jerks-app/databases/(default)/documents",
     MAT = { gold: "Gold", trap: "Trap", punk: "Punk", lava: "Lava", cur: "Base", leg: "Leggendarie" },
-    TAB = { k: "Carte", w: "Combo", chi: "Personaggi", ne: "Nemici", g: "Gadget" },
+    TAB = { f: "Più forti", q: "Quale prendo?", ne: "Come si vince", l: "Leggendarie", k: "Tutte le carte", w: "Combo", chi: "Personaggi", g: "Gadget" },
     PG = ["droppino", "droppina", "skizzo"],
     LIV = { tutti: "Tutti", 6: "Da 6", 8: "Da 8", 10: "Da 10" },
     PEZZO = 18,
@@ -22,6 +22,7 @@
     lumaca = s => semp(s).replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
   /* come si mettono in fila: [nome nel menu, valore, scritta sotto alla carta, 1 = dal più piccolo] */
   const ORD = {
+    f: ["Più forti", c => voto(c.id), c => [vt(c.id), "voto"]],
     u: ["Più usate", c => c.u, c => [pc(c.u), "delle partite"]],
     v: ["Più vincenti", c => c.v, c => [pc(c.v), "vittorie"]],
     s: ["Più scelte", c => c.s, c => [pc(c.s), "quando esce"]],
@@ -55,13 +56,13 @@
     SIM = null,
     finte = false,
     liv = "tutti",
-    tab = "k",
+    tab = "f",
     sfida = null, // si sta scegliendo con chi confrontarla
     su = 0,
     oss = null,
     dove = "",
     alto = 0;
-  const F = { q: "", mat: "", c: "", fa: "", goc: "", chi: "", ord: "u", giu: false };
+  const F = { q: "", mat: "", c: "", fa: "", goc: "", chi: "", ord: "f", giu: false };
 
   const leggi = async () => {
     try {
@@ -176,12 +177,184 @@
       })
       .join("")}</div>${V.length ? `<h2>Contro il Silenzio</h2><div class="gxs-vo">${V.map(([k, n, v]) => `<div class="vo${k}"><b>${n}</b>${bar(v)}<strong>${pc(v)}</strong></div>`).join("")}</div>` : ""}`;
   };
-  const nemici = c => {
-    c.innerHTML = `<div class="gxs-h ne">${DA.ne.filter(r => X.G.NEMICI[r[0]]).map(([n, ko, vita, turni]) => `<div style="--c:${X.G.NEMICI[n].col}"><img src="gioco/${n}.webp?v=2" alt="" loading="lazy"><div><b>${X.G.NEMICI[n].n}</b>${bar(ko)}<dl><div><dt>Ti ferma</dt><dd>${pc(ko)}</dd></div><div><dt>Vita tolta</dt><dd>${vir(vita)}</dd></div><div><dt>Turni</dt><dd>${vir(turni)}</dd></div></dl></div></div>`).join("")}</div>`;
-  };
   const gadget = c => {
     const H = new Map(DA.g.map(r => [r[0], r]));
     c.innerHTML = `<div class="gxs-h ga">${Object.entries(X.G.GADGET).map(([k, g]) => [k, g, ...(H.get(k) || [k, null, null]).slice(1)]).sort((a, b) => (b[2] ?? -1) - (a[2] ?? -1)).map(([, g, u, v]) => `<div><img src="${g.i}" alt="" loading="lazy"><div><b>${g.n}</b><p>${g.d}</p>${bar(u)}<dl><div><dt>Usato</dt><dd>${pc(u)}</dd></div><div><dt>Vince</dt><dd>${pc(v)}</dd></div></dl></div></div>`).join("")}</div>`;
+  };
+
+  /* ---------- LE PIÙ FORTI, QUALE PRENDO?, COME SI VINCE ----------
+     Luca, 1 gen 2027: "essendo un gioco randomized non si riesce a capire come strutturare DRP CARD... per una persona che vuole migliorare", e poi "quali sono oggettivamente le più forti e non le più scelte".
+     La forza non è quanto una carta piace: è la stessa battaglia giocata due volte dal computer, con lo stesso caso, una senza e una con quella carta nel mazzo (stats/forza/forza.js, quasi un milione e mezzo di confronti). giocoforza.json = quanta vita ti resta in più, per personaggio, in una battaglia normale e contro il Silenzio, e quanto cambia col mazzo che hai già. La chiave è quello che la carta fa: se in giocoregole.js cambia un numero, la carta resta senza voto finché non si rifà la misura, mai un voto vecchio.
+     VOTO: 6 = averla o no è lo stesso. Un voto in più ogni 5 di vita a partita. Sotto il 6 allunga il mazzo e basta */
+  let FO = null,
+    eroe = "", // "" = tutti e tre
+    MIA = null, // {chi, mazzo, f, tra, viva} per "Quale prendo?"
+    metti = null; // si sta scegliendo una carta: "tra" o "mazzo"
+  const sig = m => m.k + m.c + JSON.stringify(m.e) + (m.u || 0),
+    VOTI = [10, 9, 8, 7, 6, 5, 4],
+    tratti = m => {
+      const o = k => m.e.some(x => k.includes(x[0])),
+        a = o(["d", "da"]);
+      return [a, o(["s"]) && !a, o(["h", "Ph"]), o(["k", "ka"]), o(["p", "Pp"]), m.c > 1, m.e.some(x => x[0] === "d" && x[2] > 1), m.e.some(x => x[0][0] === "P")].map(Number);
+    },
+    /* com'è fatto il mazzo: che parte è colpi, scudi, Hype, Colata, carte in più, carte care, colpi ripetuti, e quanto è lungo */
+    fatto = L => {
+      const T = L.map(([id, su]) => tratti(X.G.mossa(id, su))),
+        n = T.length || 1,
+        q = i => T.reduce((t, x) => t + x[i], 0) / n;
+      return [q(0), q(1), q(2), q(3), q(4), q(5), q(6), (T.length - 13) / 10];
+    };
+  /* vita in più in una partita intera; M = {mazzo, f}: con quel mazzo, da quel piano in su */
+  const vita = (id, chi, M) => {
+    const m = X.G.mossa(id),
+      r = FO && FO.v[sig(m)];
+    if (!r) return null;
+    if (!M) {
+      const I = chi ? [PG.indexOf(chi)] : [0, 1, 2];
+      return I.reduce((t, i) => t + FO.q * r[i] + r[i + 3], 0) / I.length;
+    }
+    const i = PG.indexOf(chi),
+      resta = Math.max(0, 10 - M.f) * FO.p,
+      P = M.mazzo.length > 5 ? perche(m, M) : [];
+    return resta * r[i] + r[i + 3] + Math.max(-10, Math.min(10, P.reduce((t, x) => t + x[0], 0)));
+  };
+  /* le correzioni del mazzo, una per una: [quanta vita, tratto della carta, tratto del mazzo] */
+  const perche = (m, M) => {
+    const T = tratti(m),
+      D = fatto(M.mazzo).map((x, i) => x - FO.m[i]),
+      resta = Math.max(0, 10 - M.f) * FO.p;
+    return T.flatMap((t, i) => D.map((d, j) => [t * d * (resta * FO.n[i][j] + FO.b[i][j]), i, j])).filter(x => x[0]);
+  };
+  const aVoto = v => (v == null ? null : Math.max(4, Math.min(10, 6 + v / 5))),
+    voto = (id, chi = eroe) => aVoto(vita(id, chi)),
+    vt = (id, chi = eroe) => { const v = voto(id, chi); return v == null ? "–" : Math.round(v); },
+    segno = v => { const n = Math.round(v); return n > 0 ? "+" + n : n < 0 ? "−" + -n : "0"; };
+  const forzaJson = async () => {
+    if (!FO) FO = await X.D.forza().catch(() => null);
+  };
+  const eroi = () => `<div class="gxs-er" role="group" aria-label="Con chi giochi">${["", ...PG].map(k => `<button type="button" data-er="${k}" aria-pressed="${eroe === k}"${k ? ` class="ch-${k}"` : ""}>${k ? figura(k) : ""}<b>${k ? X.G.CHI[k].n : "Tutti"}</b></button>`).join("")}</div>`;
+  const forti = c => {
+    const L = X.tutte.filter(id => !F.mat || id.startsWith(F.mat + "|")).map(id => ({ id, v: vita(id, eroe) })).filter(x => x.v != null).sort((a, b) => b.v - a.v || (sig(X.G.mossa(a.id)) < sig(X.G.mossa(b.id)) ? -1 : 1));
+    c.innerHTML = `${eroi()}<div class="gxs-q" role="group" aria-label="Materiale"><button type="button" data-fm="" aria-pressed="${!F.mat}">Tutte</button>${Object.entries(MAT).map(([k, n]) => `<button type="button" class="c-${k}" data-fm="${k}" aria-pressed="${F.mat === k}"><i></i>${n}</button>`).join("")}</div>
+    <p class="gxs-sp"><b>Simulazione</b> Quanta vita ti salva in una partita. Stesso voto, stessa forza.</p>
+    ${VOTI.map(n => [n, L.filter(x => Math.round(aVoto(x.v)) === n)]).filter(x => x[1].length).map(([n, Q]) => `<section class="gxs-fa v${n}"><h2 aria-label="Voto ${n}">${n}</h2><div>${Q.map(x => `<a class="c-${x.id.split("|")[0]}" href="${link(x.id)}">${mini(x.id)}<b>${segno(x.v)}</b></a>`).join("")}</div></section>`).join("")}`;
+    const s = c.querySelector(".v5, .v4");
+    if (s) s.insertAdjacentHTML("beforebegin", '<p class="gxs-so">Da qui in giù, meglio lasciarle</p>');
+  };
+
+  /* la partita aperta nel gioco: personaggio, mazzo, piano e le carte che ti sta offrendo. Si legge e basta */
+  const leggiMia = () => {
+    let p = null;
+    try {
+      p = (JSON.parse(localStorage.getItem("jerks-gi") || "{}") || {}).p;
+    } catch (_) {}
+    const buone = L => (L || []).filter(id => X.tutte.includes(id)),
+      viva = p && X.G.CHI[p.chi] && p.fase !== "fine" && Array.isArray(p.mazzo);
+    return viva ? { chi: p.chi, mazzo: p.mazzo.filter(c => X.tutte.includes(c[0])).map(c => [c[0], c[1]]), f: p.f || 1, tra: p.fase === "premio" || (p.pr && !p.pr.preso) ? buone(p.pr && p.pr.carte) : [], viva: 1 } : { chi: "droppino", mazzo: [], f: 3, tra: [], viva: 0 };
+  };
+  /* perché, in una riga: prima il tuo mazzo, se conta davvero, altrimenti quello che la carta sa fare */
+  const HAI = ["", "Hai già tanto scudo", "Hai già tanto Hype", "Hai già tanta Colata", "", "Hai già tante carte care"],
+    /* solo i casi che hanno un senso anche per chi legge: [tratto della carta, tratto del mazzo, aiuta o no] */
+    CHIARI = [[0, 1, 1], [1, 1, 0], [2, 2, 0], [3, 3, 0], [0, 3, 0], [5, 5, 0]];
+  const dice = (id, v) => {
+    const m = X.G.mossa(id),
+      t = tratti(m),
+      D = MIA.mazzo.length > 5 ? fatto(MIA.mazzo) : [],
+      p = D.length && perche(m, MIA).filter(([q, i, j]) => Math.abs(q) >= 1.5 && q > 0 === v >= 0 && D[j] > FO.m[j] && CHIARI.some(c => c[0] === i && c[1] === j && !!c[2] === q > 0)).sort((a, b) => Math.abs(b[0]) - Math.abs(a[0]))[0];
+    if (p) return HAI[p[2]] + (p[0] > 0 ? ", servono colpi" : "");
+    if (v < 0.5) return v > -2.5 ? "Averla o no è uguale" : "Allunga il mazzo e basta";
+    return t[7] ? "Vale per tutta la battaglia" : t[2] ? "Alza tutti i colpi dopo" : m.e.some(x => x[0][0] === "w") ? "Chi è Stonato ti fa meno male" : m.e.some(x => x[0][0] === "v") ? "Scoperto, ogni colpo vale di più" : t[1] ? "Ti tiene in vita" : t[6] ? "L'Hype conta a ogni colpo" : t[4] ? "Ne peschi subito un'altra" : m.c === 0 ? "Non costa battiti" : "Fa male subito";
+  };
+  const prendo = c => {
+    MIA = MIA || leggiMia();
+    if (metti) return pesca(c);
+    const L = MIA.tra.map(id => ({ id, v: vita(id, MIA.chi, MIA) })).sort((a, b) => b.v - a.v),
+      ok = L.length > 1,
+      vince = ok && L[0].v > 0.5,
+      pari = ok && L[1] && L[0].v - L[1].v < 1;
+    c.innerHTML = `${MIA.viva ? `<div class="gxs-mi ch-${MIA.chi}">${figura(MIA.chi)}<b>La tua partita</b><button type="button" class="btn k" data-nuova>Un'altra</button></div>` : eroi().replace("gxs-er", "gxs-er tre").replaceAll("data-er", "data-mc").replace(/<button[^>]*data-mc=""[\s\S]*?<\/button>/, "").replace(`data-mc="${MIA.chi}" aria-pressed="false"`, `data-mc="${MIA.chi}" aria-pressed="true"`)}
+    <h2>${ok ? (vince ? (pari ? "Una di queste due" : `Prendi ${nome(L[0].id)}`) : "Nessuna, grazie") : "Tra quali scegli?"}</h2>
+    <div class="gxs-tq${ok ? " ok" : ""}">${(ok ? L : MIA.tra.map(id => ({ id }))).map((x, i) => `<div class="c-${x.id.split("|")[0]}${ok && vince && (!i || (i === 1 && pari)) ? " si" : ""}"><button type="button" data-via="${X.esc(x.id)}" aria-label="Togli ${nome(x.id)}">×</button>${mini(x.id)}${ok ? `<strong>${Math.round(aVoto(x.v))}</strong><small>${dice(x.id, x.v)}</small>` : ""}</div>`).join("")}${MIA.tra.length < 4 && !(ok && MIA.tra.length > 2) ? '<button type="button" class="gxs-bu" data-metti="tra"><i>+</i>Carta offerta</button>' : ""}${MIA.tra.length < 1 ? '<button type="button" class="gxs-bu" data-metti="tra" tabindex="-1"><i>+</i></button><button type="button" class="gxs-bu" data-metti="tra" tabindex="-1"><i>+</i></button>' : ""}</div>
+    <h2>Il tuo mazzo</h2><div class="gxs-mz">${MIA.mazzo.map(([id, s], i) => `<div>${mini(id)}<button type="button" data-viam="${i}" aria-label="Togli ${nome(id)}">×</button></div>`).join("")}<button type="button" class="gxs-bu" data-metti="mazzo"><i>+</i>${MIA.mazzo.length ? "" : "Aggiungi"}</button></div>
+    <p class="gxs-sp"><b>Simulazione</b> ${MIA.mazzo.length > 5 ? "Voto per questo mazzo." : "Con il tuo mazzo il consiglio diventa preciso."}</p>`;
+  };
+  const pesca = c => {
+    c.innerHTML = `<div class="gxs-sf uno"><b>${metti === "tra" ? "Quale ti offre?" : "Cosa hai nel mazzo?"}</b><button type="button" class="btn k" data-fatto>${metti === "mazzo" ? "Fatto" : "Annulla"}</button></div><input class="gxs-ce" type="search" data-pe placeholder="Cerca un artista" aria-label="Cerca un artista" autocomplete="off" enterkeyhint="search"><div class="gxs-in pe"></div>`;
+    pescaFila("");
+  };
+  const pescaFila = q => {
+    const ho = new Set([...MIA.tra, ...MIA.mazzo.map(x => x[0])]),
+      K = X.G.CHI[MIA.chi].k,
+      L = X.tutte.filter(id => !ho.has(id) && semp(id.split("|")[1]).includes(semp(q.trim()))).sort((a, b) => K.includes(b.split("|")[0]) - K.includes(a.split("|")[0]) || a.split("|")[1].localeCompare(b.split("|")[1], "it"));
+    E.querySelector(".pe").innerHTML = L.slice(0, q ? 24 : 36).map(id => `<button type="button" data-presa="${X.esc(id)}" aria-label="${nome(id)}">${mini(id)}</button>`).join("") || '<p class="gxs-nn">Nessuna carta così.</p>';
+  };
+
+  /* COME SI VINCE: cosa fa ogni nemico, coi numeri di giocoregole.js, e chi lo ferma (dalla stessa misura) */
+  const DOVE = { ronzio: [1, 5], skip: [1, 9], muto: [1, 9], fischio: [1, 9], buffering: [3, 9], tacche: [3, 9], pausa: [6, 9], tormentone: [4, 9], playback: [4, 9] },
+    CHEFARE = {
+      ronzio: "Da solo è niente, in tre fa male. Buttane giù uno alla volta.",
+      skip: "Quando si copre, il turno dopo peschi una carta in meno.",
+      muto: "Quando si copre, il turno dopo hai un battito in meno.",
+      buffering: "Due turni fermo, poi colpisce fortissimo. Prima colpisci, al terzo turno lo scudo.",
+      fischio: "Ogni volta che lo colpisci perdi 2 di vita.",
+      tacche: "Parte piano e sale a ogni turno. Chiudila in fretta.",
+      pausa: "Prima ti lascia Scoperto, poi colpisce. Lo scudo tienilo per il secondo turno.",
+      tormentone: "Più dura, più fa male. Hype e Scoperto per chiudere prima.",
+      playback: "Rifà il tuo colpo più forte. Colpi piccoli quando sta per copiarti."
+    },
+    FASI = ["Carica, poi colpisce forte. Guarda cosa arriva e paralo.", "Zittisce il genere che hai suonato di più: al turno dopo costa un battito in più. Mescola.", "Un colpo enorme che cala di 4 a ogni carta che giochi. Tante carte, anche piccole."];
+  const mosse = (g, a, b) =>
+    g
+      .map(o => {
+        const r = n => { const x = Math.round(n * a), y = Math.round(n * b); return x === y ? x : x + "-" + y; },
+          P = [];
+        if (o.a) P.push(`<b>${r(o.a[0])}${o.a[1] > 1 ? "×" + o.a[1] : ""}</b>`);
+        if (o.copia) P.push("<b>Copia</b>");
+        if (o.s) P.push(`Scudo ${r(o.s)}`);
+        if (o.h) P.push("Hype");
+        if (o.v) P.push("Ti scopre");
+        if (o.w) P.push("Ti stona");
+        if (o.q) P.push("Una carta in meno");
+        if (o.b) P.push("Un battito in meno");
+        if (o.z) P.push("Carte Silenzio");
+        if (o.c && !o.h) P.unshift("Carica");
+        return `<li${o.a || o.copia ? ' class="gxs-at"' : ""}>${P.join("<br>")}</li>`;
+      })
+      .join("");
+  const contra = n => ((FO && FO.ne[n]) || []).map(s => X.tutte.find(id => sig(X.G.mossa(id)) === s)).filter(Boolean).slice(0, 5);
+  const vinci = c => {
+    const H = new Map(((VERE && VERE.ne) || []).map(r => [r[0], r]));
+    c.innerHTML = `<div class="gxs-ne">${["silenzio", "playback", "tormentone", "pausa", "tacche", "buffering", "fischio", "muto", "skip", "ronzio"].map(n => {
+      const N = X.G.NEMICI[n],
+        [a, b] = (DOVE[n] || [0, 0]).map(f => (N.boss ? 1 : 1 + f * 0.034)),
+        ko = H.get(n),
+        C5 = contra(n);
+      return `<section style="--c:${N.col}"><div class="gxs-n1"><img src="gioco/${n}.webp?v=2" alt="" loading="lazy"><div><h2>${N.n}</h2>${N.boss ? "" : `<p>${CHEFARE[n]}</p>`}</div></div>${N.fasi ? N.fasi.map((f, i) => `<div class="gxs-fs"><h3><b>${f.voto}</b>${f.n}</h3><p>${FASI[i]}</p><ol>${mosse(f.g, 1, 1)}</ol></div>`).join("") : `<ol>${mosse(N.g, a, b)}</ol>`}${C5.length ? `<h3>Chi lo ferma</h3><div class="gxs-s">${C5.map(id => `<a href="${link(id)}" aria-label="${nome(id)}">${mini(id)}</a>`).join("")}</div>` : ""}</section>`;
+    }).join("")}</div>`;
+  };
+
+  /* ---------- LE LEGGENDARIE ----------
+     Luca, 1 gen 2027: "per chi vuole sbloccare le leggendarie, un piccolo tutorial su come sbloccarle". Sono chiuse nei sette segreti (segreti.js, DRPUOVA). Un indizio a testa, a metà strada (Luca: "né troppo facili, come se fosse un tutorial, né troppo difficili che fai le cose poetiche"): dice dove guardare e cosa aspettarsi, mai il gesto preciso. La misura giusta è quella di ANNA ("è perfetta"). Se cambia un segreto in app.js o droppina.js, cambiare anche qui */
+  const INDIZI = {
+    cade: "Ha vinto Sanremo 2025. In Cerca, il titolo fa effetto.",
+    salta: "Nei DROP c'è chi certi video non li vuole vedere.",
+    theo: "In DROP PUNK c'è chi entra senza bussare.",
+    buio: "In Home c'è una scritta trap che, a furia di toccarla, si spegne.",
+    fiamme: "Nei Concerti c'è un titolo che scotta, se non lo molli.",
+    calma: "In DROP CURIOSITY c'è chi non sopporta la fretta.",
+    scontro: "In Home ci sono due che si guardano e non si sono mai incontrati."
+  };
+  const leggende = c => {
+    const U = window.DRPUOVA,
+      L = U ? U.ID.map(k => [k, "leg|" + U.carta(k)]).filter(([k, id]) => INDIZI[k] && X.tutte.includes(id)).sort((a, b) => U.ha(a[0]) - U.ha(b[0])) : [];
+    if (!L.length) return void (c.innerHTML = '<p class="gxs-nn">Per ora non ce ne sono.</p>');
+    const n = L.filter(([k]) => U.ha(k)).length;
+    c.innerHTML = `<div class="gxs-l0"><strong>${n}<small>/${L.length}</small></strong><ol><li><b>Cerca</b>Ogni carta è chiusa in un segreto, dentro DRP.</li><li><b>Apri</b>Quando lo trovi, il guscio si apre da solo.</li><li><b>Tieni</b>La carta è tua per sempre. Si trovano solo nel ${U.anno()}.</li></ol></div>
+    <div class="gxs-le">${L.map(([k, id]) => {
+      const si = U.ha(k);
+      return `<section class="${si ? "si" : "no"}"><a href="${link(id)}" aria-label="${nome(id)}">${mini(id)}</a><div><h2>${nome(id)}</h2>${si ? "<em>Ce l'hai</em>" : `<p>${INDIZI[k]}</p>`}</div></section>`;
+    }).join("")}</div>
+    <h2>Dentro al gioco</h2><p class="gxs-sp">Lì puoi averle tutte in mano, anche senza averle trovate. A volte te ne offrono una quando batti Tormentone o Playback.</p>`;
   };
 
   /* ---------- una carta ---------- */
@@ -209,8 +382,8 @@
       .filter(([o]) => !["d", "da", "s", "k", "ka"].includes(o))
       .map(([o, n]) => `<div><span>${X.G.PAROLE[o[0] === "P" ? o[1] : o[0]] ? X.G.PAROLE[o[0] === "P" ? o[1] : o[0]][0] : "Vita"}</span><strong>${o === "x" ? "-" : "+"}${n}</strong>${o[0] === "P" ? "<small>a turno</small>" : ""}</div>`)
       .join("")}</div>
-    <div class="gxs-az"><button type="button" class="btn" data-contro>Confronta</button><button type="button" class="btn k" data-ascolta>Ascolta</button></div></div></div>
-    <h2>In partita</h2>${scelta()}<div class="gxs-3">${[["u", "delle partite la usano"], ["v", "di vittorie quando c'è"], ["s", "la sceglie quando esce"]].map(([k, t]) => `<div><strong>${pc(c[k])}</strong>${bar(c[k])}<span>${t}</span></div>`).join("")}</div>
+    <div class="gxs-az"><button type="button" class="btn" data-contro>Confronta</button><button type="button" class="btn k" data-ascolta>Ascolta</button>${c.k === "leg" && window.DRPUOVA ? '<button type="button" class="btn k" data-legg>Come si sblocca</button>' : ""}</div></div></div>
+    ${FO && voto(c.id, "") != null ? `<h2>Forza</h2><div class="gxs-vv">${PG.map(k => `<div class="ch-${k}">${figura(k)}<strong>${vt(c.id, k)}</strong><small>${segno(vita(c.id, k))} vita</small></div>`).join("")}</div>` : ""}<h2>In partita</h2>${scelta()}<div class="gxs-3">${[["u", "delle partite la usano"], ["v", "di vittorie quando c'è"], ["s", "la sceglie quando esce"]].map(([k, t]) => `<div><strong>${pc(c[k])}</strong>${bar(c[k])}<span>${t}</span></div>`).join("")}</div>
     <div class="gxs-pp">${PG.map((k, i) => `<div class="ch-${k}">${figura(k)}<div><b>${P[k].n}</b>${suoi.includes(k) ? "<small>Nel suo mazzo</small>" : ""}</div><span><strong>${pc(c.ch ? c.ch[i] : null)}</strong>la usa</span><span><strong>${pc(c.vc ? c.vc[i] : null)}</strong>vince</span></div>`).join("")}</div>
     ${W.length ? `<h2>Insieme a</h2><div class="gxs-in">${W.map(([a, b, n]) => [a === c.id ? b : a, n]).map(([id, n]) => `<a href="${link(id)}">${mini(id)}<span class="gxs-v1"><b>${pc(n)}</b><small>delle partite</small></span></a>`).join("")}</div>` : ""}
     <h2>Simili</h2><div class="gxs-in">${simili(c).map(x => `<a href="${link(x.id)}" aria-label="${nome(x.id)}">${mini(x.id)}</a>`).join("")}</div>`;
@@ -225,6 +398,7 @@
   /* ---------- una contro l'altra ---------- */
   const contro = (a, b) => {
     const R = [
+      ["Voto", x => voto(x.id, ""), x => (x == null ? "–" : Math.round(x))],
       ["Battiti", x => x.c, x => x, 1],
       ["Gocce", x => x.n, x => (x > 7 ? "Max" : x)],
       ["Danni", x => x.d],
@@ -268,9 +442,11 @@
       acc = E.querySelector('[aria-selected="true"]');
     if (acc) acc.parentNode.scrollLeft = acc.offsetLeft + acc.offsetWidth + 60 - acc.parentNode.clientWidth;
     if (tab === "k" || sfida) return carte(K);
+    const PAG = { f: forti, q: prendo, ne: vinci, l: leggende };
+    if (PAG[tab]) return PAG[tab](K);
     K.innerHTML = scelta() + "<div></div>";
     if (!DA) return void (K.lastChild.innerHTML = '<p class="gxs-nn">Ancora nessuna partita.</p>');
-    ({ w: combo, chi, ne: nemici, g: gadget })[tab](K.lastChild);
+    ({ w: combo, chi, g: gadget })[tab](K.lastChild);
   };
   /* quante partite vere ci sono lo vede solo l'account di DRP */
   const tot = async () => {
@@ -291,7 +467,34 @@
       await numeri();
       mostra();
       BOX.scrollTop = y;
-    } else if (d.gt) (tab = d.gt), mostra();
+    } else if (d.gt) (tab = d.gt), (metti = null), (MIA = MIA && !MIA.viva ? MIA : null), mostra();
+    else if ("legg" in d) {
+      tab = "l";
+      alto = 0;
+      location.hash = "#carte";
+    } else if ("er" in d || "fm" in d) {
+      const y = BOX.scrollTop;
+      "er" in d ? (eroe = d.er) : (F.mat = d.fm);
+      mostra();
+      BOX.scrollTop = y;
+    } else if ("mc" in d || "via" in d || d.viam || d.metti || "fatto" in d || d.presa || "nuova" in d) {
+      const K = E.querySelector(".gxs-c"),
+        y = BOX.scrollTop;
+      if (d.presa && metti === "mazzo") {
+        MIA.mazzo.push([d.presa, 0]);
+        b.remove();
+        return;
+      }
+      if (d.mc) MIA.chi = d.mc;
+      else if ("via" in d) MIA.tra = MIA.tra.filter(x => x !== d.via);
+      else if (d.viam) MIA.mazzo.splice(+d.viam, 1);
+      else if (d.metti) metti = d.metti;
+      else if (d.presa) MIA.tra.push(d.presa), (metti = MIA.tra.length < 3 ? "tra" : null);
+      else if ("nuova" in d) MIA = { chi: MIA.chi, mazzo: [], f: 3, tra: [], viva: 0 };
+      else metti = null;
+      prendo(K);
+      BOX.scrollTop = metti || d.presa ? 0 : y;
+    }
     else if (d.fk) {
       F[d.fk] = F[d.fk] === d.fv ? "" : d.fv;
       filtri();
@@ -320,7 +523,8 @@
   };
   const scrivi = ev => {
     const t = ev.target;
-    if (t.matches(".gxs-ce")) {
+    if ("pe" in t.dataset) pescaFila(t.value);
+    else if (t.matches(".gxs-ce")) {
       F.q = t.value;
       E.classList.toggle("cercando", !!F.q);
       griglia();
@@ -348,6 +552,7 @@
         CV = elenco(VERE);
         await numeri();
       }
+      await forzaJson();
       if (dove !== sub) return; // nel frattempo si è andati altrove
       mostra();
       BOX.scrollTop = sub ? 0 : sfida ? 0 : alto;
