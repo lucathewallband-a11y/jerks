@@ -1,8 +1,8 @@
 /* Le prime schermate della Home, una cosa alla volta (Luca, 1 gen 2027: "come se fosse un sito commerciale, uno che mi interessa a vendere questa cosa").
    Una goccia di vetro e vernice con dentro i pezzi veri: ogni pochi secondi ne cade un altro e allarga la sua onda. Verde la musica, gialla i fatti, stessa misura.
    Usa la vernice di tasti.js (DRPT.BASE). Una scheda grafica sola per tutte le gocce. Ferma fuori schermo, mentre si scorre e con "Riduci movimento". Senza webgl2 resta la copertina ritagliata a goccia (lancio.css).
-   DRPL.monta(tela, { c: colore, voci: [{ id, t, a, src: [indirizzi], z: ingrandimento, alto }], cambia(voce) }) */
-window.DRPL = (() => {
+   DRPLAN.monta(tela, { c: colore, voci: [{ id, t, a, src: [indirizzi], z: ingrandimento, alto }], cambia(voce) }) */
+window.DRPLAN = (() => {
   "use strict";
   const D = document,
     T0 = window.DRPT,

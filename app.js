@@ -959,9 +959,9 @@
   /* le gocce grandi delle prime schermate (lancio.js): partono quando ci sono sia i dati sia il programma */
   const lancia = {},
     lanciaTutte = () => {
-      if (!window.DRPL || !EMBED) return;
+      if (!window.DRPLAN || !EMBED) return;
       for (const k in lancia) {
-        window.DRPL.monta($(k), lancia[k]());
+        window.DRPLAN.monta($(k), lancia[k]());
         delete lancia[k];
       }
     };

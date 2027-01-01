@@ -1484,6 +1484,9 @@ body {
 .masc .ina .gn-f {
   scale: 1.07;
 }
+.masc .skz .gn-f {
+  scale: 1.13;
+}
 /* Premium: riga discreta, stessa materia */
 .ytp {
   border-radius: 30px;

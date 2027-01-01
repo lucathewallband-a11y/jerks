@@ -19,11 +19,16 @@ COPPIE = 6000   # oltre si buttano quelle viste una volta sola
 
 
 def vuoto():
-    return {"gen": 2, "fino": "1970-01-01T00:00:00Z", "n": 0, "nk": 0, "prima": [0, 0], "viste": [], "fin": 0, "v": 0, "chi": {}, "k": {}, "w": {}, "ne": {}, "g": {}, "t": [], "voti": {}, "gg": {}}
+    return {"gen": 3, "fino": "1970-01-01T00:00:00Z", "n": 0, "nk": 0, "prima": [0, 0], "viste": [], "fin": 0, "v": 0, "chi": {}, "k": {}, "w": {}, "ne": {}, "g": {}, "t": [], "voti": {}, "gg": {}}
 
 
 def num(x, alto):
     return x if type(x) is int and 0 <= x <= alto else 0
+
+
+def orma(x):
+    """Il percorso di una partita, piani e nemici: riconosce quelle lette da un video, di cui vita e secondi non si sanno al millesimo."""
+    return "|".join([x["c"], x["e"], *(",".join(r.split(",")[:2]) for r in x["b"].split("/"))])
 
 
 def pulita(testo, carte):
@@ -45,7 +50,8 @@ def pulita(testo, carte):
         return {"c": x["c"], "e": x["e"], "f": x["f"], "o": x.get("o") if x.get("o") in (0, 6, 8, 10) and x["f"] == FINE else None, "g": {g for g in x["g"] if g in GADGET}, "k": {r[0]: r[1:] for r in K if r}, "w": W, "b": B,
                 "t": [num(d, 400), [posto(i) for i in L if posto(i)][:12]],
                 # le partite di prima del conteggio non sanno le carte: valgono per personaggi, esito e nemici
-                "chiave": hashlib.sha1(f"{x['c']}|{x['e']}|{x['b']}".encode()).hexdigest()[:10]} if B and (x.get("r") == 1 or any(r and r[3] for r in K)) else None
+                "chiave": hashlib.sha1(f"{x['c']}|{x['e']}|{x['b']}".encode()).hexdigest()[:10],
+                "orma": orma(x), "vecchia": x.get("r") == 1} if B and (x.get("r") == 1 or any(r and r[3] for r in K)) else None
     except (ValueError, KeyError, TypeError, IndexError, AttributeError):
         return None
 
@@ -97,12 +103,13 @@ def pagina(S):
     return {
         "quando": S["fino"][:16],
         "chi": sorted(([c, p(r[0], S["n"]), V(r), round(r[3] / r[0], 1)] for c, r in S["chi"].items()), key=lambda r: -r[1]),
-        "k": sorted(([id, p(r[0], S["nk"]), V(r), p(r[4], r[3], MINIME), [p(q, r[0]) or 0 for q in r[6:9]]] for id, r in S["k"].items() if r[0]), key=lambda r: -r[1]),
+        "k": sorted(([id, p(r[0], S["nk"]), V(r), p(r[4], r[3], MINIME), [p(q, r[0]) or 0 for q in r[6:9]], round(r[5] / max(1, S["nk"]), 1)] for id, r in S["k"].items() if r[0]), key=lambda r: -r[1]),
         # una combo è tale se torna: in almeno due partite, finché sono poche basta che le due carte siano uscite insieme in due turni
         "w": sorted(([*k.split("\n"), p(r[0], S["nk"]), V(r), r[3] / r[0]] for k, r in S["w"].items() if r[0] > 1 or S["nk"] < 20 and r[3] > 1), key=lambda r: (-r[2], -r[4]))[:300],
         "ne": sorted(([n, p(r[1], max(1, S["fin"] - S["v"])), round(r[2] / r[0], 1), round(r[3] / r[0], 1)] for n, r in S["ne"].items()), key=lambda r: (-r[1], -r[2])),
         "g": sorted(([g, p(r[0], S["nk"]), V(r)] for g, r in S["g"].items()), key=lambda r: -r[1]),
         "t": S["t"],
+        "pochi": int(S["nk"] < 30),   # la pagina avverte che sono ancora le prime partite
         "voti": [p(S["voti"].get(q, 0), sum(S["voti"].values())) for q in ("6", "8", "10", "0")] if S["voti"] else None,
     }
 
@@ -127,7 +134,15 @@ def main():
     S, n, no = json.loads(prima["x"]) if prima else {}, 0, 0
     if S.get("gen") != vuoto()["gen"]:   # somme fatte con i campi di prima: si rileggono tutte le partite. Chi aggiunge un campo a vuoto() alzi "gen"
         S = vuoto()
+    # le partite di prima del conteggio viste in un video (Luca, 1 gen 2027: "vedi le carte che ha usato lui"): contano una volta sola, e se poi arriva la loro riga senza carte è un doppione
+    video = [(g, pulita(json.dumps(x), carte)) for g, x in json.load(open(os.path.join(CASA, "aggiorna", "silence-video.json"), encoding="utf-8"))]
+    orme = {x["orma"] for _, x in video}
     viste, doppie = dict.fromkeys(S["viste"]), 0
+    for g, x in video:
+        if x["chiave"] not in viste:
+            viste[x["chiave"]] = 1
+            somma(S, x, g)
+            n += 1
     for d in nuove(db, S["fino"]):
         S["fino"] = d["t"]
         q = antiche(d.get("x"))
@@ -136,7 +151,7 @@ def main():
             n += 1
             continue
         x = pulita(d.get("x"), carte)
-        if x and x["chiave"] in viste:
+        if x and (x["chiave"] in viste or x["vecchia"] and x["orma"] in orme):
             doppie += 1
         elif x:
             viste[x["chiave"]] = 1

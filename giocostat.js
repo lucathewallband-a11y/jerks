@@ -19,6 +19,7 @@
     finte = false,
     liv = "tutti",
     C = [],
+    CV = [], // le carte delle partite vere: le usa la fila in cima, anche mentre si guarda la simulazione
     tab = "k",
     mat = "",
     voce = "u",
@@ -38,12 +39,12 @@
 
   /* ---------- le carte ---------- */
   const lista = () =>
-    C.filter(c => !mat || c.k === mat).sort((a, b) => (b[voce] ?? -1) - (a[voce] ?? -1) || (b.u ?? -1) - (a.u ?? -1) || b.m.n - a.m.n || (a.id < b.id ? -1 : 1));
+    C.filter(c => !mat || c.k === mat).sort((a, b) => (b[voce] ?? -1) - (a[voce] ?? -1) || (b.u ?? -1) - (a.u ?? -1) || (b.q ?? 0) - (a.q ?? 0) || b.m.n - a.m.n || (a.id < b.id ? -1 : 1));
   const riga = (c, i) => `<button type="button" class="gxs-r c-${c.k}" data-gs="${X.esc(c.id)}"><em>${c[voce] == null ? "" : i + 1}</em>${mini(c.id)}<span class="gxs-n"><b>${nome(c.id)}</b><small>${MAT[c.k]}, ${c.m.c === 1 ? "1 battito" : c.m.c + " battiti"}</small>${bar(c[voce])}</span>${Object.keys(VOCI).map(v => `<strong${v === voce ? ' class="si"' : ""}>${pc(c[v])}</strong>`).join("")}</button>`;
   const carte = () => {
     const L = lista(),
       P = L.slice(0, 3).filter(c => c[voce]),
-      podio = P.length === 3,
+      podio = P.length === 3 && (finte || voce !== "u" || !!mat || !E.querySelector(".gxs-tr")), // le più usate vere sono già in cima
       R = podio ? L.slice(3) : L,
       da = podio ? 3 : 0;
     E.querySelector(".gxs-c").innerHTML = `<div class="gxs-f"><div class="gxs-o" role="group" aria-label="Ordina per">${Object.entries(VOCI).map(([k, [n]]) => `<button type="button" data-gv="${k}" aria-pressed="${k === voce}">${n}</button>`).join("")}</div><div class="gxs-q" role="group" aria-label="Materiale"><button type="button" data-gm="" aria-pressed="${!mat}">Tutte</button>${Object.entries(MAT).filter(([k]) => C.some(c => c.k === k)).map(([k, n]) => `<button type="button" class="c-${k}" data-gm="${k}" aria-pressed="${mat === k}"><i></i>${n}</button>`).join("")}</div></div>${
@@ -85,16 +86,26 @@
   };
   /* LA SIMULAZIONE (Luca, 1 gen 2027: "fai una simulazione... come se ci fossero dei giocatori che giocano da 6, da 8 e da 10"): giocosim.json, 3.000 partite a livello giocate dal computer. Sta a parte e lo dice sempre */
   const LIV = { tutti: "Tutti", 6: "Da 6", 8: "Da 8", 10: "Da 10" };
+  const elenco = D => {
+    const H = new Map(((D && D.k) || []).map(r => [r[0], r]));
+    return X.tutte().map(id => {
+      const r = H.get(id) || [];
+      return { id, k: id.split("|")[0], m: X.G.mossa(id), u: r[1] ?? null, v: r[2] ?? null, s: r[3] ?? null, ch: r[4], q: r[5] ?? null };
+    });
+  };
+  const piu = (a, b) => b.q - a.q || b.u - a.u || (a.id < b.id ? -1 : 1);
+  /* LE PIÙ USATE (Luca, 1 gen 2027: "fammi proprio una sezione in bella vista delle carte più utilizzate"): in cima a tutto, solo partite vere. Conta quante volte si giocano, non solo in quante partite */
+  const prime = () => {
+    const L = CV.filter(c => c.q).sort(piu).slice(0, 9);
+    if (L.length < 3) return;
+    E.querySelector(".gxs-top").innerHTML = `<div class="gxs-th"><h3>Carte più usate</h3>${VERE.pochi ? "<span>Prime partite</span>" : ""}</div><div class="gxs-tr">${L.map((c, i) => `<button type="button" class="c-${c.k}" data-gs="${X.esc(c.id)}" data-vera aria-label="${i + 1}, ${nome(c.id)}, ${vir(c.q)} volte a partita"><span class="gxs-g">${X.D.faccia(c.id)}</span><em>${i + 1}</em><b>${vir(c.q)}</b><small>${c.q === 1 ? "volta" : "volte"} a partita</small></button>`).join("")}</div>`;
+  };
   const prendi = async () => {
     const e = E;
     if (finte && !SIM) SIM = await X.D.sim().catch(() => null);
     if (e !== E || !e.isConnected) return;
     DA = finte ? SIM && SIM[liv] : VERE;
-    const H = new Map(((DA && DA.k) || []).map(r => [r[0], r]));
-    C = X.tutte().map(id => {
-      const r = H.get(id) || [];
-      return { id, k: id.split("|")[0], m: X.G.mossa(id), u: r[1] ?? null, v: r[2] ?? null, s: r[3] ?? null, ch: r[4] };
-    });
+    C = finte ? elenco(DA) : CV;
     e.classList.toggle("sim", finte);
     e.querySelector(".gxs-fi").innerHTML = `<div class="gxs-o gxs-du" role="group" aria-label="Quali partite"><button type="button" data-gf="" aria-pressed="${!finte}">Partite vere</button><button type="button" data-gf="1" aria-pressed="${finte}">Simulazione</button></div>${finte ? `<p>Le ha giocate il computer, non le persone.</p><div class="gxs-o gxs-qu" role="group" aria-label="Bravura">${["tutti", "6", "8", "10"].map(k => `<button type="button" data-gl="${k}" aria-pressed="${liv === k}">${LIV[k]}</button>`).join("")}</div>` : ""}`;
     mostra();
@@ -108,11 +119,13 @@
   };
 
   /* ---------- una carta da vicino ---------- */
-  const scheda = id => {
-    const c = C.find(c => c.id === id);
+  const scheda = (id, vera) => {
+    const D = vera ? VERE : DA,
+      Q = vera ? CV : C,
+      c = Q.find(c => c.id === id);
     if (!c) return;
-    const W = DA ? DA.w.filter(w => (w[0] === id || w[1] === id) && !X.D.fuori(w[0]) && !X.D.fuori(w[1])).slice(0, 3) : [],
-      P = C.filter(x => x.u != null).sort((a, b) => b.u - a.u).findIndex(x => x.id === id) + 1;
+    const W = D ? D.w.filter(w => (w[0] === id || w[1] === id) && !X.D.fuori(w[0]) && !X.D.fuori(w[1])).slice(0, 3) : [],
+      P = Q.filter(x => x.u != null).sort(piu).findIndex(x => x.id === id) + 1;
     X.foglio(
       `<div class="gxs-k c-${c.k}"><div class="gxs-k1">${X.cartaH(id, 0, { tag: "div" })}</div><div class="gxs-k2"><h2>${nome(id)}</h2><p>${X.G.testo(c.m)}</p>${P ? `<p class="gxs-pos"><strong>${P}ª</strong> più usata</p>` : ""}</div></div><div class="gxs-3">${Object.entries(VOCI).map(([k, [, t]]) => `<div><strong>${pc(c[k])}</strong>${bar(c[k])}<span>${{ u: "delle partite la usano", v: "di vittorie quando c'è", s: "la sceglie quando esce" }[k]}</span></div>`).join("")}</div>${
         c.ch ? `<h3>Chi la gioca</h3><div class="gxs-vo">${["droppino", "droppina", "skizzo"].map((k, i) => `<div class="ch-${k}"><b>${X.G.CHI[k].n}</b>${bar(c.ch[i])}<strong>${pc(c.ch[i])}</strong></div>`).join("")}</div>` : ""
@@ -129,13 +142,13 @@
   window.DRPSTAT = {
     apri: async x => {
       X = x;
-      X.scena("stats", `<div class="gxs"><h2 class="gxs-tt">Stats</h2><div class="gxs-fi"></div><div class="gxs-a" role="tablist" aria-label="Classifiche">${Object.entries(TAB).map(([k, n]) => `<button type="button" role="tab" data-gt="${k}">${n}</button>`).join("")}</div><div class="gxs-c"></div></div>`);
+      X.scena("stats", `<div class="gxs"><h2 class="gxs-tt">Stats</h2><section class="gxs-top"></section><div class="gxs-fi"></div><div class="gxs-a" role="tablist" aria-label="Classifiche">${Object.entries(TAB).map(([k, n]) => `<button type="button" role="tab" data-gt="${k}">${n}</button>`).join("")}</div><div class="gxs-c"></div></div>`);
       const e = (E = X.SC.querySelector(".gxs"));
       e.addEventListener("click", ev => {
         const b = ev.target.closest("[data-gt],[data-gv],[data-gm],[data-gs],[data-gf],[data-gl]");
         if (!b) return;
         const d = b.dataset;
-        if (d.gs) return scheda(d.gs);
+        if (d.gs) return scheda(d.gs, "vera" in d);
         if ("gf" in d) return (finte = !!d.gf), void prendi();
         if (d.gl) return (liv = d.gl), void prendi();
         if (d.gt) tab = d.gt;
@@ -146,6 +159,9 @@
       tot();
       VERE = await leggi();
       if (!VERE) finte = true; // finché non ce ne sono di vere
+      if (E !== e || !e.isConnected) return;
+      CV = elenco(VERE);
+      prime();
       await prendi();
     }
   };
