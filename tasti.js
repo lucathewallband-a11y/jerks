@@ -198,7 +198,7 @@ void main(){
     dropgo: { c: [0.11, 0.87, 0.46], im: "goccia/felpa-verde.webp?v=96", chi: "lui" },
     dropcu: { c: [1, 0.72, 0.05], im: "goccia/droppina.webp?v=1", chi: "lei" },
     droptr: { c: [0.72, 0.75, 0.8], im: "tasti/trap.webp?v=1", cromo: 1 },
-    droppk: { c: [1, 0.25, 0.56], im: "tasti/punk.webp?v=1" },
+    droppk: { c: [1.26, 0.44, 0.94], im: "tasti/punk.webp?v=1" }, // rosa chiaro e freddo, staccato dal rosso di MUNDI (Luca, 1 gen 2027). Sopra 1 apposta: la luce da pellicola scalda e scurisce
     dropin: { c: [0.1, 0.62, 0.97], im: "tasti/lava.webp?v=1" },
     droprm: { c: [0.86, 0.1, 0.22], im: "tasti/mundi.webp?v=1" },
     /* piccolo, col nome di un artista: apre il DROP con solo la sua roba (banner di buon anno) */
