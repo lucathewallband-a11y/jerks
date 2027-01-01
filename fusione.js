@@ -64,6 +64,7 @@ void main(){
     vec2 u=p*.012;
     float mu=no(u+vec2(T*.7,-T*.5)+2.2*vec2(no(u*1.3+T*.5),no(u*1.1-T*.6+4.)))-.5;
     float w=smoothstep(-10.,10.,(da_-db_)+mu*F.z*1.7*V.y);
+    if(I<0.)w=mix(w,smoothstep(-.10,.10,(p.x-F.x)/F.z*.55+(no(p*.007+vec2(T*.3,-T*.45))-.5)*1.3),smoothstep(0.,1.,-I));
     vec4 k=mix(A,D,w);
     float z=length((p-F.xy)/F.z)+mu*1.1,bi=smoothstep(z-.45,z+.10,I*3.1-.5);
     vec2 e=vec2(1.4,0);
@@ -83,7 +84,7 @@ void main(){
   const sm = (a, b, x) => ((x = Math.min(1, Math.max(0, (x - a) / (b - a)))), x * x * (3 - 2 * x)),
     mx = (a, b, t) => a + (b - a) * t;
   /* pieno = la bianca non prende la forma della carta: riempie lo schermo e, quando l'ha coperto, chiama pieno() */
-  const parti = (c, { a, b, da, ca, fine, pieno }) => {
+  const parti = (c, { a, b, da, ca, fine, pieno, neo }) => {
     let gl, pr, U;
     try {
       gl = c.getContext("webgl2", { alpha: true, antialias: false, premultipliedAlpha: true });
@@ -126,8 +127,9 @@ void main(){
       gl.viewport(0, 0, c.width, c.height);
     };
     misura();
-    gl.uniform4fv(u.A, CL[a] || CL.gold);
-    gl.uniform4fv(u.D, (a === b ? SC : CL)[b] || CL.gold);
+    /* nel mondo di pioggia sono sempre verde e arancio, e non diventano bianchi */
+    gl.uniform4fv(u.A, neo ? [0.02, 0.86, 0.36, 0] : CL[a] || CL.gold);
+    gl.uniform4fv(u.D, neo ? [1, 0.4, 0.02, 0] : (a === b ? SC : CL)[b] || CL.gold);
     const disegna = t => {
       const cop = sm(1, 1.65, t),
         via = sm(1.62, 2.35, t),
@@ -163,7 +165,7 @@ void main(){
       gl.uniform4fv(u.S, S);
       gl.uniform4f(u.V, cop, via, Math.max(0, forma), sm(3.45, 4.6, t));
       gl.uniform1f(u.G, pieno ? 1 : 0);
-      gl.uniform1f(u.I, sm(2.3, 3.3, t));
+      gl.uniform1f(u.I, neo ? -sm(2.3, 2.75, t) : sm(2.3, 3.3, t));
       gl.clearColor(0, 0, 0, 0);
       gl.clear(gl.COLOR_BUFFER_BIT);
       if (t > 1 && t < 4.62) gl.drawArrays(gl.TRIANGLES, 0, 3);

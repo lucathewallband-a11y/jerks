@@ -1051,8 +1051,25 @@ if (!FB) {
     if ($("dol").dataset.k !== k || !$("dol").querySelector("[data-dona]")) {
       $("dol").innerHTML = window.zapOro.scelta(ha) + '<p class="mvno">Nessuna carta con questo nome.</p>';
       $("dol").dataset.k = k;
+      doRecB();
     }
     $("dol").querySelector(".mvno").hidden = !!window.zapOro.filtra($("dol"), $("doq").value);
+  };
+  /* la carta di Tor Vergata si dona due volte e poi basta, a chiunque sia (Luca, 1 gen 2027: "ho solo 2 doni per quella carta specifica"): finché il conto non è arrivato resta chiusa */
+  const doRecN = async () => (await getDocs(query(collection(db, "doni"), where("i", "==", window.zapOro.rec)))).size;
+  let doRecSi = false;
+  const doRecB = () => {
+    const b = $("dol").querySelector(`[data-dona="${window.zapOro.rec}"]`);
+    if (b && !doRecSi) b.disabled = true;
+    if (b) b.classList.toggle("fin", !doRecSi);
+    return b;
+  };
+  const doRec = async () => {
+    const u = doU,
+      n = await doRecN();
+    doRecSi = n < 2;
+    const b = doRecB();
+    if (b && doU === u && doRecSi) b.disabled = doHa.some(x => x.i === window.zapOro.rec);
   };
   const doCarte = async (u, n) => {
     doU = u;
@@ -1065,6 +1082,7 @@ if (!FB) {
       if (doU !== u) return;
       doHa = D;
       if (!doC) doDraw();
+      await doRec();
     } catch (_) {}
   };
   const doAmici = async () => {
@@ -1097,6 +1115,17 @@ if (!FB) {
     b.disabled = true;
     b.textContent = "Un attimo…";
     try {
+      if (c.i === window.zapOro.rec && (await doRecN()) > 1) {
+        doRecSi = false;
+        doRecB();
+        doC = null;
+        b.textContent = "I due doni sono finiti";
+        setTimeout(() => {
+          b.disabled = false;
+          b.hidden = !doC;
+        }, 1600);
+        return;
+      }
       await setDoc(doc(db, "doni", u + "_" + c.i), { u, a: c.a, i: c.i, t: serverTimestamp() });
       navigator.vibrate && navigator.vibrate([20, 60, 60]);
       if (doU === u) doHa = [...doHa, c];
@@ -1205,15 +1234,32 @@ if (!FB) {
     return true;
   };
   /* ACCOUNT DI PROVA RIPORTATO A ZERO (Luca, 1 gen 2027: "come il primo utente che entra"). aggiorna/azzera.py lo svuota online; quando questo telefono vede che il profilo non c'è più butta anche le copie che ha, prima che risalgano, e DRP riparte dall'iscrizione. Solo per questi account (impronta di "zero:" + codice utente): a chiunque altro non si cancella mai niente */
-  const RIPARTE = ["cc8bdd859453ddb6"];
+  const RIPARTE = ["cc8bdd859453ddb6"],
+    /* chi può essere rimesso com'era in una copia ("riporta" in azzera.py): online c'è un segno, regali.r, che cambia ogni volta. Il telefono che ha ancora le cose di dopo le butta e rilegge quelle online */
+    TORNA = ["c4f0c557511e8e62"];
   const daCapo = async u => {
-    if (localStorage.getItem("jerks-us") !== u.uid || !RIPARTE.includes(await avImp("zero:" + u.uid))) return false;
-    try {
-      if ((await getDocFromServer(doc(db, "profiles", u.uid))).exists()) return false;
-    } catch (_) {
-      return true; // senza rete non si sa: meglio non salvare niente
+    const io = await avImp("zero:" + u.uid),
+      qui = localStorage.getItem("jerks-us") === u.uid;
+    let segno = "";
+    if (TORNA.includes(io)) {
+      try {
+        const g = await getDocFromServer(doc(db, "regali", u.uid));
+        segno = (g.exists() && g.data().r) || "";
+      } catch (_) {
+        return false; // senza rete non si sincronizza niente: si riprova alla prossima apertura
+      }
+      if (segno === (localStorage.getItem("jerks-rip") || "")) return false;
+      if (!qui) return localStorage.setItem("jerks-rip", segno), false;
+    } else {
+      if (!qui || !RIPARTE.includes(io)) return false;
+      try {
+        if ((await getDocFromServer(doc(db, "profiles", u.uid))).exists()) return false;
+      } catch (_) {
+        return true; // senza rete non si sa: meglio non salvare niente
+      }
     }
     [localStorage, sessionStorage].forEach(s => Object.keys(s).forEach(k => k.startsWith("jerks-") && s.removeItem(k)));
+    if (segno) localStorage.setItem("jerks-rip", segno);
     location.reload();
     return true;
   };

@@ -7,7 +7,7 @@ window.DRPLAN = (() => {
   const D = document,
     T0 = window.DRPT,
     fermo = matchMedia("(prefers-reduced-motion:reduce)"),
-    OGNI = 5200, // ogni quanto cade il pezzo dopo
+    OGNI = 4200, // ogni quanto cade il pezzo dopo
     ONDA = 1500, // quanto dura la caduta con la sua onda
     zitto = 0;
   const FS =
@@ -21,9 +21,9 @@ uniform sampler2D t0,t1;
 const float COLPO=.30; // quando la goccia tocca il centro
 float forma(vec2 p){
   float b=exp(-7.*max(U-COLPO,0.))*step(COLPO,U);
-  p.x*=1.+.016*sin(T*1.3+p.y*1.7)+.05*b*sin(U*34.);
-  p.y*=1.+.012*sin(T*1.05+1.)-.05*b*sin(U*34.);
-  p.x+=.022*sin(T*.9+p.y*2.1)*smoothstep(.5,-1.4,p.y);
+  p.x*=1.+.030*sin(T*1.5+p.y*1.7)+.05*b*sin(U*34.);
+  p.y*=1.+.022*sin(T*1.5+2.2)-.05*b*sin(U*34.);
+  p.x+=.046*sin(T*1.1+p.y*2.1)*smoothstep(.5,-1.4,p.y);
   return goccia(p);
 }
 float unisci(float a,float b,float k){float h=max(k-abs(a-b),0.)/k;return min(a,b)-h*h*k*.25;}
@@ -33,15 +33,20 @@ float cola(vec2 p,float x,float y,float l,float r){
   return length(p-vec2(x,y+l*k))-r*mix(.62,1.,smoothstep(.35,1.,k));
 }
 // colate fuori, sotto alla pancia. Una ogni tanto si stacca, cade e svanisce prima del tasto
+// una colata che si gonfia, si allunga, molla la sua goccia e si ritira. Tre fanno a turno: ne cade una ogni due secondi circa
+float molla(float d,vec2 p,float x,float y,float l,float r,float fase){
+  float f=fract(T/5.4+fase),g=smoothstep(0.,.60,f)*(1.-smoothstep(.60,.72,f));
+  d=min(d,cola(p,x+.012*sin(T*1.7+x*9.)*g,y,l+.20*g,r*(1.+.16*g)));
+  if(f>.60&&f<.86){float t=(f-.60)*5.4,c=y+l+.20+1.5*t*t;d=unisci(d,length((p-vec2(x,c))*vec2(1.,.80))-r*.86*smoothstep(1.27,1.10,c),.05*step(c,1.2)+.001);}
+  return d;
+}
 float fuori(vec2 p){
-  float f=fract(T/6.5),g=smoothstep(0.,.62,f)*(1.-smoothstep(.62,.70,f));
-  float d=cola(p,-.45,.53,.20+.02*sin(T*.5),.046);
-  d=min(d,cola(p,-.20,.66,.25+.03*sin(T*.37+1.),.054));
-  d=min(d,cola(p,.01,.69,.09+.02*sin(T*.6+2.),.040));
-  d=min(d,cola(p,.24,.65,.17+.17*g,.056));
-  d=min(d,cola(p,.49,.50,.17+.03*sin(T*.43+4.),.044));
-  d=min(d,cola(p,-.62,.34,.17+.02*sin(T*.4+5.),.034));
-  if(f>.62&&f<.85){float t=(f-.62)*6.5;float y=1.0+2.4*t*t;d=unisci(d,length((p-vec2(.24,y))*vec2(1.,.82))-.046*smoothstep(1.24,1.06,y),.05*step(y,1.2)+.001);}
+  float d=cola(p,-.45,.53,.17+.07*sin(T*.9),.046);
+  d=min(d,cola(p,.01,.69,.09+.05*sin(T*1.1+2.),.040));
+  d=min(d,cola(p,-.62,.34,.16+.05*sin(T*.8+5.),.034));
+  d=molla(d,p,-.20,.66,.17,.052,.36);
+  d=molla(d,p,.24,.65,.15,.056,0.);
+  d=molla(d,p,.49,.50,.13,.044,.70);
   return d;
 }
 vec3 img(sampler2D s,vec4 a,vec2 p){vec2 u=a.xy+p*a.zw;return texture(s,u).rgb*smoothstep(-.10,.03,u.y);} // sopra alla copertina, nella punta, va a buio
@@ -52,15 +57,16 @@ void main(){
   vec4 c=vec4(0);
   for(int i=0;i<3;i++){
     float k=float(i);
-    vec2 o=vec2((k<1.5?1.:-1.)*(G.x<W.x*.5?-1.:1.)*(.62+.2*k-.12*k*k),-1.02+.36*k+.05*sin(T*.7+k*2.));
+    vec2 o=vec2((k<1.5?1.:-1.)*(G.x<W.x*.5?-1.:1.)*(.62+.2*k-.12*k*k),-1.02+.36*k+.11*sin(T*.9+k*2.));o.x+=.05*sin(T*.7+k*1.3);
     float r=.030+.028*fract(k*.618+.2),e=length(p-o)-r;
-    if(e<px){float z=sqrt(max(0.,1.-pow(max(0.,1.+e/r),2.)));vec3 n=normalize(vec3((p-o)/r,z+.25));c=vec4(vernice(n,1.,1.),1.)*smoothstep(px,-px,e);}
+    if(e<px){float z=sqrt(max(0.,1.-pow(max(0.,1.+e/r),2.)));vec3 n=normalize(vec3((p-o)/r,z+.25));c=vec4(vernice(n,1.,1.)+C*.30*(.4+.6*n.z),1.)*smoothstep(px,-px,e);}
   }
-  // alone di luce del colore
-  c+=vec4(C*.26*exp(-3.4*max(d,0.))*smoothstep(0.,W.y*.2,f.y)*smoothstep(0.,W.y*.24,W.y-f.y)*smoothstep(0.,W.x*.16,min(f.x,W.x-f.x)),0.)*(1.-c.a);
+  // alone di luce del colore: respira col tempo delle insegne della città (3,43 secondi)
+  float re=.5+.5*sin(T*1.8318);
+  c+=vec4(C*(.30+.20*re)*exp(-(3.5-.7*re)*max(d,0.))*smoothstep(0.,W.y*.2,f.y)*smoothstep(0.,W.y*.24,W.y-f.y)*smoothstep(0.,W.x*.16,min(f.x,W.x-f.x)),0.)*(1.-c.a);
   if(d<px){
     // bordo di vernice: più grosso in basso, dove pesa
-    float an=atan(p.x,p.y),bo=.036+.062*smoothstep(-.7,.8,p.y)+.016*(no(vec2(an*2.6+4.,T*.16))-.5)+.008*sin(an*5.+T*.5)*smoothstep(-.9,.3,p.y);
+    float an=atan(p.x,p.y),bo=.036+.062*smoothstep(-.7,.8,p.y)+.040*(no(vec2(an*2.6+4.,T*.55))-.5)+.013*sin(an*5.+T*1.4)*smoothstep(-.9,.3,p.y);
     // du: distanza dal filo di fuori, colate comprese; de: dalla goccia e basta
     vec2 e=vec2(.012,0.),P[4]=vec2[4](p+e.xy,p-e.xy,p+e.yx,p-e.yx);
     float du[4],de[4];
@@ -79,36 +85,42 @@ void main(){
     float sp=.15*(1.-s*.72); // spessore del labbro dell'onda
     float ri=s>0.?sin(clamp(-fr*15.,0.,18.))*exp(fr*3.6)*(1.-s)*step(fr,0.):0.;
     w+=normalize(dc+1e-5)*ri*.07;
+    // la foto si muove piano, come ripresa a mano: si avvicina, si allontana, scivola. Mai fuori dal ritaglio
+    w=w*(.84+.11*sin(T*.62))+vec2(.05*sin(T*.53),.045*sin(T*.41+1.));
     vec3 a=img(t0,A0,w),b=s>0.?img(t1,A1,w):a;
     vec3 l0=mix(b,a,s>0.?smoothstep(-px*2.,px*2.,fr):1.);
     l0*=1.+ri*.35;
     // un filo d'ombra in basso, dà peso
     l0*=mix(1.,.62,smoothstep(.1,.74,p.y));
     // e in alto, dove passa il titolo
-    l0*=mix(.03,1.,smoothstep(-1.,-.34,p.y));
+    l0*=mix(.10,1.,smoothstep(-1.05,-.5,p.y));
+    l0+=C*(.16+.12*re)*smoothstep(-.35,-1.3,p.y); // la punta prende il colore, non è un buco nero
     // ombra che il bordo fa sull'immagine
     l0*=.42+.58*smoothstep(.9,2.5,v);
     // labbro di vernice dell'onda
     if(s>0.&&s<1.&&abs(fr)<sp){
       float k=fr/sp,z=sqrt(1.-k*k);vec3 n=normalize(vec3(normalize(dc+1e-5)*k,z*.8+.12));
-      l0=mix(l0,vernice(n,1.,1.),smoothstep(1.,.86,abs(k))*smoothstep(1.,.8,s));
+      l0=mix(l0,vernice(n,1.,1.)+C*.28,smoothstep(1.,.86,abs(k))*smoothstep(1.,.8,s));
     }
     if(U>0.&&s<=0.){
       float r=.115,k=length((p-pc)*vec2(1.+.35*ca,1.-.2*ca))-r;
-      if(k<px){float z=sqrt(max(0.,1.-pow(max(0.,1.+k/r),2.)));vec3 n=normalize(vec3((p-pc)/r,z+.2));l0=mix(l0,vernice(n,1.,1.),smoothstep(px,-px,k));}
+      if(k<px){float z=sqrt(max(0.,1.-pow(max(0.,1.+k/r),2.)));vec3 n=normalize(vec3((p-pc)/r,z+.2));l0=mix(l0,vernice(n,1.,1.)+C*.28,smoothstep(px,-px,k));}
     }
     // luci sul vetro: finestra in alto a sinistra, filo di luce in basso a destra
     vec3 nv=normalize(vec3(g*vec2(smoothstep(0.,.3,abs(p.x)),1.)*(1.-smoothstep(.8,5.,v))*smoothstep(-1.15,-.5,p.y)*.95+p*.16,1.));
     l0+=vec3(.95,1.,.98)*studio(reflect(vec3(0,0,-1),nv))*.16;
     vec2 q1=p-vec2(-.34,-.34);q1=mat2(.82,.57,-.57,.82)*q1;
     l0+=.30*smoothstep(1.,.2,length(q1/vec2(.075,.27)));
-    l0+=C*.55*smoothstep(1.9,1.,v)*smoothstep(-.1,.7,dot(g,normalize(vec2(.5,.8))));
+    // un riflesso morbido attraversa il vetro
+    float ri2=p.x*.82+p.y*.42-mix(-2.2,2.2,fract(T/5.2));l0+=vec3(.85,.95,1.)*.13*exp(-ri2*ri2*26.);
+    l0+=C*(.50+.35*re)*smoothstep(2.3,1.,v)*smoothstep(-.1,.7,dot(g,normalize(vec2(.5,.8))));
     // il bordo
     float mz=bo*.5;
     vec2 k=gu*(1.-clamp(-d/mz,0.,1.))-g*(1.-clamp(ve/mz,0.,1.));
     float z=sqrt(max(0.,1.-dot(k,k)));
     vec3 n=normalize(vec3(k,z*.85+.10));
     vec3 rim=vernice(n,1.,mix(.9,1.,smoothstep(1.,-.6,p.y)));
+    rim=rim*1.12+C*(.26+.16*re)*smoothstep(-.9,.5,n.z-n.y); // accesa anche di notte: la vernice della città è più scura
     l0=mix(rim,l0,smoothstep(1.-.035,1.+.035,v));
     float m=smoothstep(px,-px,d);
     c=mix(c,vec4(l0,1.),m);
@@ -271,9 +283,9 @@ void main(){
     /* solo il nome: il resto lo dice l'immagine. Chi non vede sente anche il titolo */
     g.textContent = v.a0 || v.a;
     b.el.setAttribute("aria-label", v.a + ", " + v.t);
-    /* una parola lunga si stringe, non si taglia */
-    const l = Math.max(...g.textContent.split(/\s/).map(x => x.length));
-    g.style.fontSize = l > 7 ? `calc(var(--nf) * ${(7 / Math.min(l, 14)).toFixed(2)})` : "";
+    /* sta su una riga: un nome lungo si stringe, non si taglia */
+    const l = g.textContent.length;
+    g.style.fontSize = l > 19 ? `calc(var(--nf) * ${(19 / Math.min(l, 30)).toFixed(2)})` : "";
     b.cambia(v, b.el);
   };
   const prepara = async v => {
@@ -287,10 +299,12 @@ void main(){
       try {
         const x = await prepara(b.voci[b.i]);
         /* la stessa di adesso: sono finite le altre */
-        if (b.ora && x.v !== b.ora.v) b.nuovo = x;
-        return;
+        if (b.ora && x.v !== b.ora.v) return void (b.nuovo = x);
+        gl && gl.deleteTexture(x.tr);
       } catch (_) {}
     }
+    /* nessuna è arrivata: si riprova, sennò restava la stessa per sempre */
+    if (gl) setTimeout(() => b.ora && !b.nuovo && !b.poi && carica(b), 8000);
   };
   const occupata = () => D.querySelector(".modal.on,.mvp.on,.dv.on,#zap.on");
   const passo = () => {
@@ -383,7 +397,7 @@ void main(){
   }, OGNI);
   const monta = (el, o) => {
     if (!el || !o.voci.length || L.some(b => b.el === el)) return;
-    el.insertAdjacentHTML("afterbegin", '<i class="lnr"><i class="lnf"></i></i><canvas aria-hidden="true"></canvas>');
+    el.insertAdjacentHTML("afterbegin", '<i class="lnr"><i class="lng" style="--x:60%;--r:0s"></i><i class="lng" style="--x:33%;--r:-1.9s"></i><i class="lng" style="--x:77%;--r:-3.8s"></i><i class="lnf"></i></i><canvas aria-hidden="true"></canvas>');
     const tela = el.querySelector("canvas"),
       b = { el, tela, x2: tela.getContext("2d"), c: o.c, voci: o.voci, cambia: o.cambia, i: -1 };
     scrivi(b, o.voci[0]);

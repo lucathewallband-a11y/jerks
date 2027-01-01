@@ -2085,6 +2085,26 @@ body.zapping .wrap svg * {
   letter-spacing: -1px;
   white-space: nowrap;
 }
+/* DROP MUNDI, gli artisti romani (Luca, 1 gen 2027): porpora, sotto a DROP PUNK e DROP LAVA e largo quanto loro due; sul computer tutti e tre in fila */
+.droprm {
+  position: relative;
+  display: flex;
+  align-items: center;
+  overflow: hidden;
+  isolation: isolate;
+  text-decoration: none;
+}
+.droprm[hidden] {
+  display: none;
+}
+.droprm b {
+  font-weight: 900;
+  font-stretch: 125%;
+  letter-spacing: -1px;
+}
+.droprm .dgt i {
+  width: 190px;
+}
 /* TRAP ZONE (Luca, 28 dic 2026): sezione in Home col tasto TRAP DROP dentro. Nero e cromo; il tondo batte come un 808: un colpo lungo e tre corti */
 .trz {
   margin: 26px 0 32px;
@@ -4168,6 +4188,7 @@ nav.tab a.on .gr {
 #nov-trap .rowh,
 #nov-punk .rowh,
 #nov-lava .rowh,
+#nov-mundi .rowh,
 #u25 .rowh,
 #apd .rowh,
 #apk .rowh,
@@ -4181,6 +4202,7 @@ nav.tab a.on .gr {
 #nov-trap .rowh h2,
 #nov-punk .rowh h2,
 #nov-lava .rowh h2,
+#nov-mundi .rowh h2,
 #u25 .rowh h2,
 #apd .rowh h2,
 #apk .rowh h2,
@@ -6437,6 +6459,10 @@ nav.tab a[href="#diary"] {
   object-fit: cover;
   filter: grayscale(1) contrast(1.04) brightness(var(--lz, 1.06));
 }
+/* disegnati: i colori restano quelli del disegno */
+.dc .ins.dis img {
+  filter: none;
+}
 .dc.ci .m {
   display: none;
 }
@@ -7582,6 +7608,10 @@ nav.tab a[href="#diary"] {
   --fl: 178, 132, 43;
   --fh: 231, 193, 119;
 }
+#oro[data-k="record"] {
+  --fl: 226, 92, 10;
+  --fh: 255, 168, 84;
+}
 #oro[data-k="punk"] {
   --fl: 226, 47, 138;
   --fh: 246, 130, 190;
@@ -8311,7 +8341,7 @@ nav.tab a[href="#diary"] {
     aspect-ratio: 16/9;
   }
 }
-/* Ogni DROP di genere ha la luce del suo tasto dietro al video (idea di Manuele): Punk rosa, Lava azzurro, Trap cromo. La base resta nera: il colore pieno snaturava i DROP (Luca, 28 dic 2026) */
+/* Ogni DROP di genere ha la luce del suo tasto dietro al video: Punk rosa, Lava azzurro, Trap cromo. La base resta nera: il colore pieno snaturava i DROP (Luca, 28 dic 2026) */
 #zap:not([data-z=""]) {
   background: radial-gradient(
       115% 46% at 50% calc(var(--zt) + var(--zh) * 0.45),
@@ -8329,6 +8359,10 @@ nav.tab a[href="#diary"] {
   --zc: 38, 176, 245;
   --za: 0.76;
 }
+#zap[data-z="Mundi"] {
+  --zc: 224, 34, 63;
+  --za: 0.8;
+}
 #zap[data-z="Trap"] {
   --zc: 178, 186, 200;
   --za: 0.64;
@@ -8338,7 +8372,8 @@ nav.tab a[href="#diary"] {
   --za: 0.6;
 }
 /* DROP CURIOSITY: niente cuore. Droppa c'è, coi colori di Droppina, e serve per le carte Curiosity (Luca, 30 dic 2026) */
-#zap[data-z="Curiosity"] #zfav {
+#zap[data-z="Curiosity"] #zfav,
+#zap[data-clip] #zfav {
   display: none;
 }
 /* Pop-Punk Italy e Lava Music come Netflix (Luca, 29 dic 2026): pezzo in evidenza in Home, file in grande per live e documentari */
@@ -10105,7 +10140,8 @@ b.von {
 }
 /* in Curiosity il cuore non c'è: col video largo i commenti prendono il posto del cuore */
 @media (max-aspect-ratio: 3/4) {
-  #zap.lar[data-z="Curiosity"] #zcom {
+  #zap.lar[data-z="Curiosity"] #zcom,
+  #zap.lar[data-clip] #zcom {
     top: auto;
     right: 23px;
     margin: 0;
@@ -11158,12 +11194,12 @@ b.von {
   top: 62.7%;
   width: 0;
   height: 0;
-  --c: 56, 143, 255;
+  --c: 20, 255, 130;
 }
 .usc i + i,
 .usc b + b {
   left: 81.3%;
-  --c: 255, 61, 148;
+  --c: 255, 128, 16;
 }
 .usc i::before,
 .usc b::before {
@@ -11179,7 +11215,7 @@ b.von {
   width: 26vmin;
   height: 26vmin;
   margin: -13vmin;
-  background: radial-gradient(closest-side, #fff 26%, rgba(255, 255, 255, 0.55) 36%, rgba(var(--c), 0.35) 56%, transparent);
+  background: radial-gradient(closest-side, #fff0c2 20%, rgba(var(--c), 0.7) 38%, rgba(var(--c), 0.35) 56%, transparent);
 }
 /* i due microfoni di Canto d'amore */
 .usc.mic {
@@ -11188,11 +11224,11 @@ b.von {
 .usc.mic i {
   left: 29%;
   top: 20%;
-  --c: 255, 70, 74;
+  --c: 20, 255, 130;
 }
 .usc.mic i + i {
   left: 71%;
-  --c: 255, 158, 52;
+  --c: 255, 128, 16;
 }
 /* le poesie clandestine */
 .usc.let {
@@ -11206,11 +11242,11 @@ b.von {
 .usc.let i {
   left: 26%;
   top: 40%;
-  --c: 30, 224, 208;
+  --c: 20, 255, 130;
 }
 .usc.let i + i {
   left: 74%;
-  --c: 156, 84, 255;
+  --c: 255, 128, 16;
 }
 /* la moneta di Volevo capire: esce girando */
 .usc.sol {
@@ -11225,11 +11261,11 @@ b.von {
 .usc.sol i {
   left: 24%;
   top: 46%;
-  --c: 255, 184, 26;
+  --c: 20, 255, 130;
 }
 .usc.sol i + i {
   left: 76%;
-  --c: 38, 92, 255;
+  --c: 255, 128, 16;
 }
 @keyframes uscg {
   0% {
@@ -11257,11 +11293,11 @@ b.von {
 .usc.cuo i {
   left: 30%;
   top: 52%;
-  --c: 64, 210, 255;
+  --c: 20, 255, 130;
 }
 .usc.cuo i + i {
   left: 70%;
-  --c: 255, 32, 42;
+  --c: 255, 128, 16;
 }
 /* il cuore con le ali dell'Ammor, a cubetti: batte a scatti come nel gioco */
 .usc.ali {
@@ -11423,10 +11459,10 @@ b.von {
 }
 /* carta ritirata: l'artista ha chiesto di uscire. Resta il posto, senza volto né nome */
 .lgm.rit {
-  background: linear-gradient(160deg, #fffdf6, #e9e4d8);
+  background: linear-gradient(160deg, #17161c, #050507);
   box-shadow: inset 0 0 0 1.6cqw #c8963c;
   border-radius: 8cqw;
-  color: #7a5310;
+  color: #e3b04b;
   text-align: center;
 }
 .lgm.rit svg {
@@ -11584,7 +11620,7 @@ b.von {
 #gdp2 [data-leg] {
   cursor: pointer;
 }
-#gdp2:not([data-t="le"]) #gdl {
+#gdp2:not([data-t="le"], [data-t="re"], [data-t="an"]) #gdl {
   display: none;
 }
 .gdtab {
@@ -11717,3 +11753,335 @@ html.lgsu body {
   --gi: url(oro/d/gocce-sta.webp?1);
   --gn: url(oro/d/num-sta.webp?1);
 }
+/* GLI ARTISTI DISEGNATI (Luca, 1 gen 2027): il tavolo ha già le sue luci, quindi niente filtri né bagliori sopra. La pioggia passa davanti */
+.dc .dis > img {
+  position: absolute;
+  max-width: none;
+  filter: drop-shadow(0 0 1.6cqw rgba(4, 8, 18, 0.9));
+}
+.nv7 .dis::after {
+  opacity: 0.4;
+}
+.dc .pi9 {
+  position: absolute;
+  inset: 4cqw 2cqw 50cqw;
+  background: url(mondo/pioggia-1.webp) 0 0/62cqw auto;
+  opacity: 0.55;
+}
+/* CARTA DELLA STAGIONE DIPINTA: la figura esce dalla cornice e sopra passa un riflesso di tutti i colori */
+.dc .esce9 {
+  position: absolute;
+  z-index: 3;
+  left: 4.4cqw;
+  top: -4cqw;
+  width: 91.2cqw;
+  height: 96cqw;
+  max-width: none;
+  pointer-events: none;
+  -webkit-mask-image: linear-gradient(#000 17cqw, transparent 19cqw);
+  mask-image: linear-gradient(#000 17cqw, transparent 19cqw);
+}
+.k-sta .dis > img {
+  top: -4cqw !important;
+}
+.dc .foil9 {
+  position: absolute;
+  inset: 5cqw 5cqw 62cqw;
+  border-radius: 7cqw 7cqw 0 0;
+  overflow: hidden;
+  -webkit-mask-image: linear-gradient(#000 70%, transparent);
+  mask-image: linear-gradient(#000 70%, transparent);
+  mix-blend-mode: color-dodge;
+  opacity: 0.42;
+  pointer-events: none;
+}
+.dc .foil9::before {
+  content: "";
+  position: absolute;
+  inset: 0 -100%;
+  background: linear-gradient(115deg, transparent 38%, #ff3f9d66 43%, #ffb23a88 47%, #21e27c88 51%, #38b8ff88 55%, #7c4dff66 60%, transparent 66%);
+  animation: foil9 7s ease-in-out infinite alternate;
+}
+@keyframes foil9 {
+  from {
+    transform: translateX(-22%);
+  }
+  to {
+    transform: translateX(22%);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dc .foil9::before {
+    animation: none;
+  }
+}
+/* il mese della carta della Stagione si scrive solo nel gioco */
+.dc .sta7 {
+  display: none;
+}
+.gx-c .dc .sta7 {
+  display: block;
+}
+/* la carta dell'anno: Ultimo a Tor Vergata, arancione, in tre copie */
+.k-record {
+  --tx: #fff;
+  --mu: #ffb27a;
+  --et: #ffd9b0;
+  --lu: 255, 130, 40;
+  --n1: #fff1dc;
+  --n2: #ff7a14;
+}
+.k-record .t img {
+  position: absolute;
+  background: none;
+  border-radius: 0;
+  max-width: none;
+}
+.k-record .t .rcf {
+  left: 0;
+  top: 3cqw;
+  width: 100cqw;
+  height: 105cqw;
+}
+.k-record .t .rci {
+  left: -1cqw;
+  top: 3.5cqw;
+  width: 102cqw;
+  height: 102cqw;
+  filter: drop-shadow(0 0 3cqw rgba(255, 110, 20, 0.38));
+}
+.k-record .rcn {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 110.5cqw;
+  z-index: 5;
+  text-align: center;
+  font: 900 20.5cqw/1 Archivo;
+  font-stretch: 88%;
+  letter-spacing: -0.045em;
+  color: transparent;
+  background: linear-gradient(#fff3df 6%, #ffb050 40%, #f2600a 52%, #a92d00 60%, #ff8a24 92%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  filter: drop-shadow(0 0 2.6cqw rgba(255, 100, 10, 0.45)) drop-shadow(0 0.5cqw 0.2cqw #000);
+}
+.k-record .v {
+  white-space: nowrap;
+}
+/* Buon 2027: verde a sinistra e arancio a destra, le due luci della città */
+.k-anno {
+  --tx: #fff;
+  --mu: #8df0b8;
+  --et: #c9ffdf;
+  --lu: 60, 220, 130;
+  --n1: #e9fff2;
+  --n2: #2fe58a;
+}
+.k-anno .t img {
+  position: absolute;
+  background: none;
+  border-radius: 0;
+  max-width: none;
+}
+.k-anno .t .rcf {
+  left: 0;
+  top: 3cqw;
+  width: 100cqw;
+  height: 105cqw;
+}
+.k-anno .t .rci {
+  left: -3cqw;
+  top: 2cqw;
+  width: 106cqw;
+  height: 106cqw;
+  filter: drop-shadow(-1.4cqw 0 2.6cqw rgba(40, 230, 130, 0.3)) drop-shadow(1.4cqw 0 2.6cqw rgba(255, 130, 30, 0.3));
+}
+.k-anno .v {
+  top: 112.4cqw;
+  bottom: auto;
+  font-size: 5cqw;
+}
+.k-anno .ann {
+  position: absolute;
+  left: 17cqw;
+  top: 119.5cqw;
+  z-index: 5;
+  width: 66cqw;
+  height: auto;
+  filter: drop-shadow(0 0 2.4cqw rgba(60, 220, 130, 0.35)) drop-shadow(0 0.6cqw 0.3cqw #000);
+}
+#oro[data-k="anno"] {
+  --fl: 30, 160, 90;
+  --fh: 120, 240, 170;
+}
+#gdl .anr {
+  grid-column: 1/-1;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  width: min(100%, 760px);
+  margin: 0 auto;
+}
+#gdl .anr button {
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  container-type: inline-size;
+  cursor: pointer;
+}
+#gdl .anr .anv {
+  align-self: start;
+  aspect-ratio: 100/148;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  border-radius: 12px;
+  color: #9fb3a8;
+  background: #0b0f0d;
+  box-shadow: inset 0 0 0 1px #24352c;
+}
+.anv svg {
+  width: 34%;
+  height: auto;
+  fill: #1d4631;
+}
+.anv b {
+  font-size: 13px;
+}
+/* le gocce di Buon 2027, vedi buonanno.js */
+#bn27 {
+  position: fixed;
+  inset: 0;
+  z-index: 58;
+  overflow: hidden;
+  outline: 0;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  background: #040706 url(mondo/tel.webp?v=3) 50% 78% / cover;
+  animation: ofi 0.25s both;
+}
+@media (min-width: 900px) {
+  #bn27 {
+    background-image: url(mondo/pc.webp?v=3);
+  }
+}
+#bn27.via {
+  opacity: 0;
+  transition: opacity 0.25s;
+}
+#bn27 .bp {
+  position: absolute;
+  inset: -720px 0 0;
+  background: url(mondo/pioggia-1.webp?v=2) 0 0 / 360px 720px;
+  animation: piove 0.95s linear infinite;
+}
+#bn27 .bs {
+  position: absolute;
+  z-index: 2;
+  top: calc(18px + var(--sat));
+  left: 0;
+  right: 0;
+  display: flex;
+  justify-content: center;
+  gap: 6px;
+  pointer-events: none;
+}
+#bn27 .bs img {
+  display: block;
+  width: 24px;
+  height: auto;
+  filter: brightness(0.28) saturate(0.6);
+}
+#bn27 .bs .on img {
+  filter: none;
+  animation: bnsu 0.35s cubic-bezier(0.3, 1.8, 0.5, 1);
+}
+@keyframes bnsu {
+  from {
+    transform: scale(0.3);
+  }
+}
+#bn27 .sx {
+  position: absolute;
+  z-index: 3;
+  top: calc(8px + var(--sat));
+  right: 10px;
+}
+#bn27 .bg {
+  position: absolute;
+  left: -26px;
+  top: -34px;
+  width: 52px;
+  opacity: 0;
+  pointer-events: none;
+  will-change: transform;
+}
+#bn27 .bg img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+/* presa: scoppia in un anello di vernice */
+#bn27 .bg::after {
+  content: "";
+  position: absolute;
+  inset: 8px -2px -2px;
+  border: 5px solid #2fe58a;
+  border-radius: 50%;
+  opacity: 0;
+}
+#bn27 .presa img {
+  animation: bnvia 0.2s ease-out both;
+}
+#bn27 .presa::after {
+  animation: bnan 0.38s ease-out both;
+}
+@keyframes bnvia {
+  to {
+    transform: scale(1.35, 0.5);
+    opacity: 0;
+  }
+}
+@keyframes bnan {
+  from {
+    opacity: 1;
+    transform: scale(0.5);
+  }
+  to {
+    opacity: 0;
+    transform: scale(1.7);
+    border-width: 1px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #bn27 *,
+  #bn27 .presa::after {
+    animation: none;
+  }
+}
+#gdl .rcb {
+  grid-column: 1/-1;
+  justify-self: center;
+  width: min(100%, 400px);
+  padding: 0;
+  border: 0;
+  background: none;
+  container-type: inline-size;
+  cursor: pointer;
+}
+#dol button.fin:disabled::after {
+  content: "Doni finiti";
+}
+
+/* ---------- "Drop in", il gioco degli skater, in Home sotto a DROP PUNK e DROP LAVA (skate.js) ---------- */
+.skt { position: relative; display: block; margin: 0 0 48px; border-radius: var(--fam, 20px); overflow: hidden; background: #05080d; color: #fff; box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.1); isolation: isolate; }
+.skt img { display: block; width: 100%; height: auto; }
+.skt::after { content: ""; position: absolute; inset: 0 0 58%; z-index: 1; background: linear-gradient(rgba(4, 6, 10, 0.86), transparent); }
+.skt b { position: absolute; left: 0; right: 0; top: clamp(12px, 3.6vw, 30px); z-index: 2; text-align: center; font-size: clamp(34px, 9.6vw, 62px); font-weight: 900; line-height: 0.9; letter-spacing: -0.045em; text-shadow: 0 3px 0 #05070a, 0 0 26px rgba(0, 0, 0, 0.8); }
+.skt:active { scale: 0.985; }
+@media (min-width: 900px) { .skt { max-width: 860px; margin-inline: auto; } }

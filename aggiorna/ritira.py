@@ -1,5 +1,5 @@
 # UN ARTISTA CHIEDE DI USCIRE. Lo toglie da tutta DRP in un colpo solo: musica, clip, foto, sagome e tutte le carte (Gold, Trap, Punk, Lava,
-# Curiosity, Fusioni, Leggendarie, album, "Collezionale tutte"). Chi aveva già vinto una sua carta la tiene, ma diventa "Carta ritirata":
+# Curiosity, Fusioni, Leggendarie, Stagione, Tor Vergata, Buon 2027, album, "Collezionale tutte"). Chi aveva già vinto una sua carta la tiene, ma diventa "Carta ritirata":
 # niente volto, niente nome, niente numeri (Luca, 31 dic 2026: "lasciamolo senza volto e basta").
 # Dal telefono: Actions > "DRP: comandi a mano" > "Artista che chiede di uscire". Prova senza scrivere: python3 -B aggiorna/ritira.py --prova "Nome, Altro nome"
 # In fondo dice dove il nome compare ancora, perché lì decide una persona: un articolo del magazine, un prodotto, il segreto della sua Leggendaria.
@@ -38,8 +38,8 @@ def ritira(nome, prova=False):
             return m[0]
         f = re.search(r'"f": "([\w-]+)"', m[3])
         if f:
-            via.extend("oro/leg/" + x for x in os.listdir(os.path.join(REPO, "oro/leg")) if x.startswith(f[1] + "-"))
-            via.extend("oro/via/" + x for x in os.listdir(os.path.join(REPO, "oro/via")) if x.startswith(f[1] + "-"))
+            # il ritratto e la sagoma, grandi e piccoli, e i pezzi della sua scena (juli-su.webp, juli2.mp4)
+            via.extend(f"{c}/{x}" for c in ("oro/leg", "oro/leg/m", "oro/via", "oro/via/notte") for x in os.listdir(os.path.join(REPO, c)) if re.match(re.escape(f[1]) + r"(-|\d*\.)", x))
             note.append(f"**{json.loads(m[2])}** era una Leggendaria: il suo segreto nell'app c'è ancora e va dato a un altro artista (LEG e UOCARTE in app.js)")
         return m[1] + m[2] + ": {}" + m[4]
     codice = re.sub(r'(?m)^(      )("[^"\n]+"): (\{"f": .*\})(,?)$', leg, codice)
@@ -52,6 +52,27 @@ def ritira(nome, prova=False):
     via += [f"oro/{v[2]:03d}.webp" for v in (oro[a] for a in suoi) if len(v) > 3 and v[2] not in usate]
     if suoi:
         scritti["oro.json"] = json.dumps(resta, ensure_ascii=False, separators=(",", ":"))
+
+    # i disegni delle sue carte, anche quelli della Stagione ("sta|Nome")
+    D = leggi("disegni.json")
+    if len(M := {a: v for a, v in D.items() if norm(a.split("|")[-1]) not in nomi}) < len(D):
+        scritti["disegni.json"] = json.dumps(M, ensure_ascii=False)
+        ancora = {v[0] for v in M.values()}
+        via += [f"oro/{c}/{v[0]}.webp" for a, v in D.items() if a not in M and v[0] not in ancora for c in ("c", "c/p")]
+
+    # le Fusioni dipinte: chi è nella coppia porta via tutta la tavola (INS in app.js). L'app mostra già "Carta ritirata"
+    for a, b, f in re.findall(r'(?m)^ +"([^"|\n]+)\|([^"\n]+)": \[.*"(due-[\w-]+)"\]', codice):
+        if {norm(a), norm(b)} & nomi:
+            via.append(f"oro/imm/{f}.webp")
+
+    # le carte speciali con un solo artista dentro: Tor Vergata, Buon 2027
+    for n in sorted(nomi):
+        via += [f.format(n.replace(" ", "-")) for f in ("oro/record/{}.webp", "oro/anno/{}.webp", "oro/anno/fondo-{}.webp", "anno/m-{}.webp")]
+
+    # le carte della Stagione: i posti del mese non si spostano, sennò cambiano le carte degli altri due
+    for m, L in leggi("stagioni.json").items():
+        if {norm(a) for a in L} & nomi:
+            note.append(f"stagioni.json: è tra le tre carte di {m}. Chi vince quel mese vede \"Carta ritirata\": mettere un altro artista nello stesso posto")
 
     # non si segue più, e niente concerti
     for f, k in (("aggiorna/canali.json", "nome"), ("under25.json", "artista")):
