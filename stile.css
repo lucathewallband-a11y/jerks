@@ -6771,6 +6771,89 @@ nav.tab a[href="#diary"] {
     transform: translateX(60%);
   }
 }
+/* LA MOSSA ESCE DALLA CARTA (Luca, 1 gen 2027). Fondo e vernice sono immagini già pronte: luce, raggi e ombre sono lì dentro, così sulla pagina pesano come prima */
+.dc .vv7 {
+  left: -8cqw;
+  top: -8cqw;
+  width: 116cqw;
+  height: 164cqw;
+  max-width: none;
+  pointer-events: none;
+}
+.nv7 .su7 > div {
+  transform: translateY(-10cqw);
+}
+/* la stessa mossa dall'altro lato */
+.sp7 > :is(.f, .vv7) {
+  transform: scaleX(-1);
+}
+/* la luce del colpo addosso all'artista */
+.nv7 .t::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle at var(--pt), #fff, rgba(var(--lu), 0.75) 22cqw, transparent 58cqw);
+  mix-blend-mode: soft-light;
+}
+/* il riflesso della cornice parte dallo stesso punto */
+.nv7 .h {
+  background: repeating-conic-gradient(from 10deg at var(--pt), #000 0 3deg, #7a2b66 5deg, #000 8deg 10deg, #1d5f86 13deg, #000 16deg 19deg, #7d6a1c 22deg, #000 25deg);
+  mix-blend-mode: color-dodge;
+  opacity: 0.5;
+}
+.dc.mo7 .gcc7 {
+  left: 16cqw;
+  width: 68cqw;
+  height: 19.7cqw;
+  top: 108.3cqw;
+}
+.dc .eff7 {
+  left: 7.5cqw;
+  right: 7.5cqw;
+  top: 128.6cqw;
+  height: 13.5cqw;
+  border-radius: 4cqw;
+  background: linear-gradient(rgba(var(--lu), 0.34), rgba(var(--lu), 0.12)), rgba(8, 8, 10, 0.5);
+  box-shadow: inset 0 0.35cqw 0 rgba(255, 255, 255, 0.3), inset 0 0 0 0.35cqw rgba(var(--lu), 0.55);
+  font-size: var(--e);
+  font-weight: 800;
+  line-height: 13.5cqw;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+}
+.eff7 span + span {
+  margin-left: 0.6em;
+}
+.eff7 i {
+  display: inline-block;
+  width: 1.6em;
+  height: 1.6em;
+  margin-right: 0.2em;
+  vertical-align: middle;
+  background: 50% / contain no-repeat;
+}
+.eff7 b {
+  margin-right: 0.2em;
+  font-size: 1.3em;
+  font-weight: 900;
+  vertical-align: middle;
+}
+.eff7 em {
+  font-style: normal;
+  vertical-align: middle;
+}
+/* il costo in battiti, la goccia verde del gioco */
+.dc .cst7 {
+  left: 2cqw;
+  top: 3.5cqw;
+  width: 21cqw;
+  height: 21cqw;
+  background: url(oro/m/batt.webp?1) 50% / contain no-repeat;
+  font-size: 11.5cqw;
+  font-weight: 900;
+  line-height: 26cqw;
+  color: #03160c;
+}
 /* ancora da vincere: la stessa carta a luci spente, con la sagoma nera */
 .dc.co :is(.f, .d) {
   filter: grayscale(0.5) brightness(0.34);
@@ -6859,6 +6942,7 @@ nav.tab a[href="#diary"] {
   padding: 0; /* niente content-visibility sulle carte: su Safari i volti spariscono */
 }
 #gdp2 .dc .h,
+#gdp2 .nv7 .t::after,
 #gdp2 .dc .l {
   display: none;
 }
@@ -7236,6 +7320,23 @@ nav.tab a[href="#diary"] {
 #oro .gi > .dr img {
   width: 100%;
   height: 100%;
+}
+#oro .obt {
+  position: absolute;
+  left: -24px;
+  right: -24px;
+  top: calc(100% + 14px);
+  margin: 0;
+  font-size: 16px;
+  font-weight: 650;
+  line-height: 1.2;
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+#oro.at .obt {
+  visibility: hidden;
 }
 #oro .gt {
   position: absolute;

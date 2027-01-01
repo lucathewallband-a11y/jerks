@@ -383,7 +383,15 @@
   box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.11);
 }
 /* dentro alla tasca la carta è piccola: solo volto, nome, gocce e tipo. Il resto si legge quando la apri. Le gocce invece si vedono sempre */
-.atas .dc :is(.p, .h, .l) {
+.atas .dc :is(.p, .h, .l),
+.atas .nv7 .t::after {
+  display: none;
+}
+/* nella tasca della mossa restano segno e numero, grandi; le parole quando la apri */
+.atas .eff7 {
+  font-size: 9.6cqw;
+}
+.atas .eff7 em {
   display: none;
 }
 /* nella tasca il numero è più grande: si legge senza aprire la carta */
