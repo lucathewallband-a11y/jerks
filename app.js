@@ -2968,7 +2968,7 @@
       rgFai = null;
       $("rgrows").innerHTML = L.map(
         (g, i) =>
-          `<section class="rgs"><h2>${esc(g.nome)}</h2><p>${esc(g.chi || "")}</p><div class="mor">${regCard(g, i, "div")}${g.v.map(v => `<a class="mc" href="${yt(v[0])}" data-id="${v[0]}"><div class="im">${thumb(v[0])}<span class="du">${v[4]}</span></div><h3>${esc(v[1])}</h3><div class="m">${esc(v[2])}</div>${cont(v)}</a>`).join("")}</div></section>`
+          `<section class="rgs" aria-label="${esc(g.nome)}">${g.chi ? `<p>${esc(g.chi)}</p>` : ""}<div class="mor">${regCard(g, i, "div")}${g.v.map(v => `<a class="mc" href="${yt(v[0])}" data-id="${v[0]}"><div class="im">${thumb(v[0])}<span class="du">${v[4]}</span></div><h3>${esc(v[1])}</h3><div class="m">${esc(v[2])}</div>${cont(v)}</a>`).join("")}</div></section>`
       ).join("");
     };
     if ($("rgp").classList.contains("on")) rgFai();
@@ -3004,7 +3004,7 @@
       pdFai = null;
       $("pdrows").innerHTML = L.map(
         (g, i) =>
-          `<section class="rgs"><h2>${esc(g.nome)}</h2><p>${esc(g.chi || "")}</p><div class="mor">${pdCard(g, i, "div")}${g.v
+          `<section class="rgs" aria-label="${esc(g.nome)}">${g.chi ? `<p>${esc(g.chi)}</p>` : ""}<div class="mor">${pdCard(g, i, "div")}${g.v
             .slice(0, FILA)
             .map(
               v =>
@@ -4836,7 +4836,14 @@
       ctGuarda(K);
     }
     /* finché non parte sta in fondo; quando parte sale tra i concerti */
-    if (a) $(a.inizio ? "livm" : "cts").before(K);
+    /* si sposta solo quando cambia posto, e la sua cornice di vernice (.lqo) va con lui: sennò ogni 20 secondi la cornice restava indietro, sopra al riquadro prima */
+    const posto = a && (a.inizio ? "livm" : "cts");
+    if (a && K.dataset.posto !== posto) {
+      const cornice = K.nextElementSibling;
+      K.dataset.posto = posto;
+      $(posto).before(K);
+      if (cornice && cornice.matches(".lqo")) K.after(cornice);
+    }
     if (a) K.querySelector("em").textContent = a.inizio ? "Ancora " + ctManca(a.al - o).replace(/ e .*/, "") : "In arrivo";
     if (k !== ctOra || !$("ctbox").firstChild) {
       ctOra = k;
@@ -4846,6 +4853,8 @@
       ]
         .map(([t, n, vuoto]) => {
           const M = L.filter(c => c.tipo === t);
+          /* un riquadro vuoto accanto a uno pieno non serve a niente (Luca, 1 gen 2027) */
+          if (!M.length && L.length) return "";
           return `<section><h2>${n}</h2>${M.some(c => o < c.al) ? "" : `<p class="ctv">${vuoto}</p>`}${M.map(ctUno).join("")}</section>`;
         })
         .join("");
@@ -5570,7 +5579,7 @@
       $("mdgrid").innerHTML =
         drVid(dr)
           .map(v => cardF(v))
-          .join("") || '<p class="mvno">Apri DRP e droppa i pezzi che ti gasano.</p>';
+          .join("") || '<p class="mvno"><a class="btn" href="#drop">Droppa il primo</a></p>';
     };
   /* vale finché su questo telefono non entra un altro account */
   let presto = localStorage.getItem("jerks-pre") === "1";
