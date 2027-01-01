@@ -6434,7 +6434,7 @@
       ]).then(() => window.DRPALB));
   /* l'album chiuso con le carte che spuntano: k materiale della copertina, U carte. Nel Diary e nel profilo degli altri */
   const albLibro = (k, U) =>
-    `<span class="alib" aria-hidden="true"><span class="aven">${U.map(c => `<span>${c.b ? fusH(c.a, c.b, c.t) : c.cu ? cuH(c) : oroH(c)}</span>`).join("")}</span><span class="acop"><img alt="" src="${kImg(k + "-fondo")}"><b>DRP</b>${GOC}</span></span>`;
+    `<span class="alib" aria-hidden="true"><span class="aven">${U.map(c => `<span>${c.b ? fusH(c.a, c.b, c.t) : c.cu ? cuH(c) : oroH(c)}</span>`).join("")}</span><span class="acop"><i class="abor" style="background-image:url(oro/d/bordo-${k}-3.webp?1)"></i><img alt="" src="oro/d/bordo-${k}-4.webp?1"></span></span>`;
   /* nel Diary sta in alto, subito sotto al nome (Luca, 31 dic 2026: "una delle cose più importanti... è la cosa che ti distingue"): la copertina del capitolo più avanti, e la pagina a cui manca meno */
   const drawAlbC = () => {
     const es = albEs;
