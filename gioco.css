@@ -1582,3 +1582,14 @@ body.gio-on > :not(#gio, .gx-rip2, script, style, link) { display: none !importa
 @media (prefers-reduced-motion: reduce) { .dr-op.pieno { animation: none; } }
 @media (max-width: 430px) { .dr-op { width: 54px; height: 54px; margin-right: 8px; } .gx-cm:has(.dr-op) .gx-pi2 { gap: 7px; margin-left: 8px; } .gx-cm:has(.dr-op) .gx-pa { padding-inline: 16px; } }
 @media (max-width: 370px) { .gx-cm:has(.dr-op) .gx-pi2 span + span { display: none; } }
+
+/* attacco a tempo: lo stesso cerchio, verde, sul nemico */
+.pa-ra.mio u { border-color: #21e27c; box-shadow: 0 0 14px rgba(33, 226, 124, 0.9); }
+.pa-ra.mio.q1 i { border-color: #21e27c; }
+.gx-nm > .pa-ra { top: 58%; }
+.gx-mn .gx-c.in-volo { translate: 0 -26px; z-index: 80 !important; }
+/* fai rumore */
+.ru-mo { position: absolute; z-index: 40; left: 50%; top: 34%; translate: -50% -50%; display: grid; gap: 12px; justify-items: center; width: min(80%, 340px); pointer-events: none; }
+.ru-mo b { font-size: clamp(38px, 12cqw, 76px); font-weight: 900; letter-spacing: -0.04em; line-height: 1; color: #fff; text-shadow: 0 3px 0 #000, 0 0 18px #000; white-space: nowrap; }
+.ru-mo span { width: 100%; height: 12px; border-radius: 99px; background: #15191f; overflow: hidden; }
+.ru-mo i { display: block; height: 100%; background: #ff3f9d; transform-origin: left; }

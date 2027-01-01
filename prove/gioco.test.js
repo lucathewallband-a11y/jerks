@@ -376,3 +376,12 @@ test("Stagione: la parata toglie un quarto o metà del colpo e carica il Drop; l
   let mano, batt; fa("droppina", () => ((mano = B.mano.map(c => c.u)), (batt = B.batt))); A.equal(B.batt, batt + 1); A.equal(B.mano.length, 5); A.ok(!B.mano.some(c => mano.includes(c.u)));
   fa("skizzo", () => (B.ne[0].k = 4)); A.deepEqual([B.ne[0].vita, B.ne[0].k], [493, 7]);
 });
+
+test("Stagione: l'attacco a tempo fa un quarto o metà in più, e il rumore abbassa l'ultimo colpo del Silenzio fino a 12", () => {
+  const M = G.completa([], tutte, "droppino"), id = tutte.find(i => i.startsWith("cur|") && G.mossa(i).e.length === 1 && G.mossa(i).e[0][0] === "d" && !G.mossa(i).e[0][2]), d = G.mossa(id).e[0][1] + 1;
+  const fa = (q, st) => { const P = st ? G.stagione("droppino", M, 7, 1) : G.nuova("droppino", tutte, 7), [B] = G.lotta(P, ["muto"]); B.ne[0].vita = B.ne[0].max = 500; B.ne[0].s = 0; B.mano = [{ u: 900, id, su: 0 }]; G.gioca(B, 900, 0, q); return 500 - B.ne[0].vita; };
+  A.deepEqual([fa(0, 1), fa(1, 1), fa(2, 1), fa(2, 0)], [d, Math.round(d * 1.25), Math.round(d * 1.5), d]);
+  const ru = q => { const [B] = G.lotta(G.stagione("droppino", M, 7, 1), ["silenzio"]), n = B.ne[0]; B.io.vita = B.io.max = 999; n.fa = 2; n.g = 1; let r; const x = G.piano(B, n).a[0]; G.passa(B, y => ((r = y.r), q)); return [r, x - (999 - B.io.vita)]; };
+  A.deepEqual([ru(0), ru(7), ru(40)], [["rumore", 0], ["rumore", 7], ["rumore", 12]]);
+  for (const t in G.NEMICI) if (G.NEMICI[t].ri) A.ok(["salta", "ferma", "buio", "svelto", "tacche"].includes(G.NEMICI[t].ri));
+});

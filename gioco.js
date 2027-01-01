@@ -301,7 +301,7 @@
         ["p", "Tocca una carta e leggi cosa fa.", "Poi tocca il nemico. Se non è per lui, tocca ancora la carta."],
         ["d", "Guarda sopra al nemico.", "Lì c'è cosa sta per farti. Toccalo per leggerlo a parole."],
         ["s", "Poi tocca Fine turno.", p && p.st ? "Tocca a lui. Le carte che non hai giocato restano, e ne peschi fino a riempire la mano." : "Tocca a lui. Le carte rimaste si scartano e ne peschi 5 nuove."],
-        ...(p && p.st ? [["s", "Para a tempo.", "Quando attacca, un cerchio si stringe su di te. Tocca quando si chiude: un quarto di danno in meno, metà se è perfetto."], ["h", "Sgancia il Drop.", "Si carica con le carte e con le parate, e resta carico da una battaglia all'altra."]] : []),
+        ...(p && p.st ? [["d", "Attacca a tempo.", "Il cerchio verde si stringe sul nemico. Tocca quando si chiude: un quarto di danno in più, metà se è perfetto."], ["s", "Para a tempo.", "Quando attacca lui, il cerchio rosa si stringe su di te: un quarto di danno in meno, metà se è perfetto. Ogni nemico ha il suo ritmo."], ["h", "Sgancia il Drop.", "Si carica con le carte e con le parate, e resta carico da una battaglia all'altra."]] : []),
         p && p.st ? ["h", "Vinci e alza una delle tue.", "Diventa più forte fino in cima, e da lì in poi esce per prima."] : ["h", "Vinci e scegli una carta.", "Più gocce ha sotto al nome, più è forte. Il mazzo resta tuo fino in cima."],
         ["r", "La vita non torna da sola.", "La recuperi nel Backstage. In cima, al decimo piano, c'è il Silenzio."]
       ]
@@ -894,7 +894,8 @@
     document.querySelectorAll(".gx-nm").forEach(e => e.classList.toggle("so", +e.dataset.a === a));
     if (!inCoda) B.ne.forEach(n => barra(n.i));
   };
-  const usa = (u, a, da) => {
+  /* L'ATTACCO A TEMPO (Luca, 1 gen 2027: "ancora più interattivo"): lo stesso cerchio della parata, verde, sul nemico. Chi non tocca colpisce come sempre */
+  const usa = (u, a, da, spinta) => {
     if (ferma || !B || B.fine) return;
     const c = B.mano.find(c => c.u === u);
     if (!c) return;
@@ -905,10 +906,26 @@
       return scegli(u);
     }
     const e = q(`.gx-mn [data-u="${u}"]`),
-      p0 = da || centro(e),
-      L = G.gioca(B, u, a);
+      p0 = da || centro(e);
+    if (spinta === undefined && P().st && G.spinge(G.mossa(c.id, c.su))) {
+      const b = B,
+        n = B.ne[a] && B.ne[a].vita > 0 ? B.ne[a] : G.vivi(B)[0];
+      ferma = true;
+      sel = 0;
+      q(".gx-ar").classList.remove("mira");
+      mira(-1);
+      e.classList.add("in-volo");
+      cerchio({ su: n.i, mio: 1 }).then(x => {
+        if (b !== B || !aperto) return;
+        ferma = false;
+        e.classList.remove("in-volo");
+        usa(u, a, p0, x);
+      });
+      return;
+    }
+    const L = G.gioca(B, u, a, spinta);
     if (!L) return;
-    rec(`g${u}.${a}`);
+    rec(`g${u}.${a}${spinta ? "." + spinta : ""}`);
     CO.gioca(c.id, L);
     tic();
     if (B.reg) B.reg.carte++;
@@ -1194,53 +1211,103 @@
   };
   /* LA PARATA (Luca, 1 gen 2027: "meno monotono e più interattivo"): un cerchio si stringe su di te e si chiude sul tempo della musica. Tocchi dove vuoi (o spazio) quando combacia. Un tocco solo a colpo: chi picchia a caso sbaglia. I colpi in fila arrivano uno dietro l'altro */
   let tocco = null;
-  const TEMPO = [150, 62]; // ms dalla riga: a tempo, perfetta
-  const para = x =>
+  const TEMPO = [160, 65]; // ms dalla riga: a tempo, perfetta
+  const para = x => (x.r === "rumore" ? rumore(x) : cerchio({ ...x, su: -1 }));
+  /* OGNI NEMICO HA IL SUO RITMO, preso da quello che è: Skip salta indietro, Buffering e Pausa si bloccano a metà, Fischio è svelto, Zero Tacche scende a scatti, Muto e il Silenzio spengono il cerchio prima della fine. Tutti si chiudono sul tempo */
+  const RITMI = {
+    salta: [{ scale: 2.9, opacity: 0 }, { opacity: 1, offset: 0.12 }, { scale: 1.45, opacity: 1, offset: 0.42 }, { scale: 2.5, opacity: 1, offset: 0.425 }, { scale: 1, opacity: 1 }],
+    ferma: [{ scale: 2.9, opacity: 0 }, { opacity: 1, offset: 0.12 }, { scale: 1.95, opacity: 1, offset: 0.34 }, { scale: 1.95, opacity: 1, offset: 0.7 }, { scale: 1, opacity: 1 }],
+    buio: [{ scale: 2.9, opacity: 0 }, { opacity: 1, offset: 0.12 }, { opacity: 1, offset: 0.5 }, { opacity: 0, offset: 0.64 }, { scale: 1, opacity: 0 }],
+    tacche: [{ scale: 2.9, opacity: 1 }, { scale: 2.9, opacity: 1, offset: 0.332 }, { scale: 2.25, opacity: 1, offset: 0.334 }, { scale: 2.25, opacity: 1, offset: 0.665 }, { scale: 1.6, opacity: 1, offset: 0.667 }, { scale: 1.6, opacity: 1, offset: 0.98 }, { scale: 1, opacity: 1 }]
+  };
+  const QUARTO = 60000 / 140;
+  const COME = { salta: "Skip salta indietro: aspetta che si chiuda.", ferma: "Si blocca a metà, poi riparte.", svelto: "Questo è svelto.", tacche: "Scende a scatti: tocca al terzo.", buio: "Il cerchio sparisce: tieni il tempo." };
+  const cerchio = x =>
     new Promise(fine => {
-      const f = el(-1),
-        n = el(x.a);
-      if (!f || !n) return fine(0);
+      const f = el(x.su);
+      if (!f) return fine(0);
       const b = B,
-        nuovo = (S.tp || 0) < 4,
-        ms = riga(x.g ? 520 : nuovo ? 1350 : 820, 3),
+        k = x.mio ? "ta" : "tp",
+        ri = x.g || x.mio ? "" : x.r || "",
+        nuovo = (S[k] || 0) < 3,
+        mai = ri && !((S.tr ||= {})[ri]),
+        ms = ri === "tacche" ? riga(0, 3) + 3 * QUARTO : riga(x.mio ? (nuovo ? 1100 : 470) : x.g ? 520 : ri === "svelto" ? 480 : nuovo ? 1350 : ri ? 1180 : 820, 3),
         e = document.createElement("div");
       let dato = -1;
       e.className = "pa-ra";
       e.innerHTML = "<i></i><u></u>";
-      q(".gx-ga").append(e);
-      if (nuovo) dici("Il cerchio si stringe: <b>tocca quando si chiude</b>.");
+      if (x.mio) e.classList.add("mio");
+      f.append(e);
+      if (nuovo) dici(x.mio ? "<b>Tocca quando il cerchio si chiude</b>: colpisci più forte." : "Il cerchio si stringe: <b>tocca quando si chiude</b>.");
+      else if (mai) dici(COME[ri]);
+      if (mai) S.tr[ri] = 1;
       const u = q("u", e),
         t0 = performance.now();
-      u.animate([{ scale: 2.9, opacity: 0 }, { opacity: 1, offset: 0.2 }, { scale: 1, opacity: 1 }], { duration: ms, fill: "forwards", easing: "linear" });
-      if (!x.g) muovi(corpo(x.a), [{ transform: "none" }, { transform: "translateX(16px) scale(.92,1.08)" }], { duration: ms, easing: "ease-in" });
+      u.animate(RITMI[ri] || [{ scale: 2.9, opacity: 0 }, { opacity: 1, offset: 0.2 }, { scale: 1, opacity: 1 }], { duration: ms, fill: "forwards", easing: "linear" });
+      if (!x.g && !x.mio) muovi(corpo(x.a), [{ transform: "none" }, { transform: "translateX(16px) scale(.92,1.08)" }], { duration: ms, easing: "ease-in" });
       const chiudi = () => {
         clearTimeout(T);
         tocco = null;
-        if (nuovo) (S.tp = (S.tp || 0) + 1), salva(), dici("");
+        if (nuovo) S[k] = (S[k] || 0) + 1;
+        if (nuovo || mai) salva(), dici("");
         setTimeout(() => e.remove(), 260);
         fine(b === B ? Math.max(0, dato) : 0);
       };
       tocco = quando => {
         const d = quando - t0 - ms;
-        if (dato >= 0 || d < -420) return;
+        if (dato >= 0 || d < (x.mio ? -300 : -420)) return;
         dato = Math.abs(d) <= TEMPO[1] ? 2 : Math.abs(d) <= TEMPO[0] ? 1 : 0;
         const p = centro(q("i", e), 0.5),
-          col = dato > 1 ? "#ffd24a" : dato ? "#9fe8ff" : "#ff5a6e";
+          col = dato > 1 ? "#ffd24a" : dato ? (x.mio ? "#21e27c" : "#9fe8ff") : "#ff5a6e";
         u.getAnimations().forEach(a => a.pause());
         e.classList.add("q" + dato);
-        numero(corpo(-1), ["Fuori tempo", "A tempo", "Perfetto"][dato], "st pa-v q" + dato);
+        numero(corpo(x.su), ["Fuori tempo", "A tempo", "Perfetto"][dato], "st pa-v q" + dato);
         if (dato) {
-          SU.fai("parato", 9);
+          SU.fai(x.mio ? "su" : "parato", 9);
           onda(p, col, dato > 1 ? 170 : 110, dato > 1 ? 13 : 8);
           schizza(p, col, dato > 1 ? 30 : 14, dato > 1 ? 1.5 : 1);
           if (dato > 1) VER.ferma(60), SU.fai("su");
           navigator.vibrate && navigator.vibrate(dato > 1 ? [12, 20, 20] : 12);
-          volaDrop(p, col);
+          x.mio || volaDrop(p, col);
         } else SU.fai("no");
         clearTimeout(T);
         T = setTimeout(chiudi, Math.max(60, -d));
       };
       let T = setTimeout(chiudi, ms + TEMPO[0]);
+    });
+  /* FAI RUMORE: l'ultimo colpo del Silenzio non si para, si copre. Due battute per toccare più in fretta che puoi, e il numero sopra la sua testa scende a ogni tocco */
+  const rumore = x =>
+    new Promise(fine => {
+      const b = B,
+        M = G.RUMORE,
+        ms = riga(4 * QUARTO + 300, 3),
+        e = document.createElement("div");
+      let n = 0;
+      e.className = "ru-mo";
+      e.innerHTML = `<b>Fai rumore!</b><span><i></i></span>`;
+      q(".gx-ar").append(e);
+      dici("Tocca più in fretta che puoi: <b>ogni tocco toglie 1 al colpo</b>.");
+      q("i", e).animate([{ scale: "1 1" }, { scale: "0 1" }], { duration: ms, fill: "forwards" });
+      tocco = () => {
+        if (n >= M) return;
+        n++;
+        const v = q(".gx-in b", el(x.a)),
+          c = ["#21e27c", "#ff3f9d", "#38b8ff", "#f5b23a"][n % 4];
+        if (v) v.textContent = Math.max(0, x.n - n);
+        q("b", e).textContent = n >= M ? "Coperto!" : "-" + n;
+        muovi(q("b", e), [{ scale: 1.35 }, { scale: 1 }], { duration: 120 });
+        muovi(corpo(-1), [{ transform: "scale(1.08,.92)" }, { transform: "none" }], { duration: 110 });
+        schizza(centro(corpo(-1), 0.4), c, 7, 0.9);
+        SU.fai("carta", ["cur", "punk", "lava", "gold"][n % 4], n);
+        navigator.vibrate && navigator.vibrate(8);
+        if (n >= M) onda(centro(corpo(-1), 0.5), c, 260, 15), forte(0.9, 1);
+      };
+      setTimeout(() => {
+        tocco = null;
+        e.remove();
+        dici("");
+        fine(b === B ? n : 0);
+      }, ms);
     });
   /* quello che hai parato va a caricare il Drop: si vede andarci */
   const volaDrop = (p, col) => {
