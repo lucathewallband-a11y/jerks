@@ -909,7 +909,7 @@ vec3 scena(vec2 p){
   }
   const CASA = "oro/imm/",
     /* foto = un indirizzo, o un quadro già composto */
-    prepara = (id, foto) => Promise.all([...MONDI[id].tex.map(n => img(CASA + n + ".webp?1")), MONDI[id].due ? img(CASA + MONDI[id].due + ".webp?1") : typeof foto === "string" ? img(foto, 1) : foto]);
+    prepara = (id, foto) => Promise.all([...MONDI[id].tex.map(n => img(CASA + n + ".webp?1")), MONDI[id].due ? img(CASA + MONDI[id].due + ".webp?2") : typeof foto === "string" ? img(foto, 1) : foto]);
 
   const parti = (c, { id, foto, carta, im, pezzi, fine, ogni }) => {
     const M = MONDI[id];

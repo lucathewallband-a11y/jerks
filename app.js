@@ -6256,7 +6256,7 @@
     "MamboLosco|Boro Boro": ["A75v16sUVnE", 0, 5, 0, 58]
   };
   /* nell'album basta l'immagine da 640, quella grande la chiede solo la carta aperta (fotoG). I verticali hanno una misura sola */
-  const insU = ([v, f, , , , o, , d]) => d ? `oro/imm/${d}.webp?1` : `https://i.ytimg.com/vi/${v}/${o ? "oar" + f : "sd" + (f || "default")}.jpg`,
+  const insU = ([v, f, , , , o, , d]) => d ? `oro/imm/${d}.webp?2` : `https://i.ytimg.com/vi/${v}/${o ? "oar" + f : "sd" + (f || "default")}.jpg`,
     insDi = (a, b) => INS[a + "|" + b] || INS[b + "|" + a],
     insH = c => {
       const w = 91 / (c[4] / 100),
