@@ -135,6 +135,13 @@ def catalogo():
     for n, i in enumerate(P.get("id") or []):
         if i not in ora and i not in usciti:
             usciti[i] = [P["titolo"][n], P["artista"][n], P["sezioni"][P["sezione"][n]], P["generi"][P["genere"][n]], P["quando"][n][:10]]
+    # chi è stato ritirato non resta scritto nei titoli, nemmeno da ospite: il suo nome serve solo come artista, per riconoscere la sua carta
+    fuori = ritirati()
+    for r in usciti.values() if fuori else ():
+        if nominato(r[1], fuori):
+            r[0] = ""
+        elif nominato(r[0], fuori):
+            r[0] = re.sub(r"[\s,(\[]*\b(?:feat|ft|con)\b.*$", "", r[0], flags=re.I)
     return "{\n" + ",\n".join(json.dumps(k) + ":" + json.dumps(v, ensure_ascii=False, separators=(",", ":")) for k, v in C.items()) + "\n}\n"
 
 
