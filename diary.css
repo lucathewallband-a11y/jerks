@@ -23,7 +23,7 @@
   isolation: isolate;
 }
 /* acciaio fumé: lascia vedere la vernice sotto, le scritte restano leggibili su tutti e cinque i colori */
-.dv :is(.acc, .aff, #sor, .dst, .avl, #krf, .dtr, .dgs, .krd.tik),
+.dv :is(.acc, .aff, #sor, #sca, .dst, .avl, #krf, .dtr, .dgs, .krd.tik),
 #vop .krd.tik,
 .dv #kcb:has(.cnl),
 .dv .empty {

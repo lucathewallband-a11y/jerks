@@ -1,0 +1,243 @@
+/* Scambi di carte: il tavolo. Due vasche di vernice, una per lato: il livello sono le gocce. In pari diventano una sola */
+#scx .sbox {
+  display: flex;
+  flex-direction: column;
+  height: 94dvh;
+  max-height: 94dvh;
+  overflow: hidden; /* la bilancia resta sempre in vista: scorrono solo le carte */
+}
+.scv {
+  position: relative;
+  flex: none;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  height: 156px;
+  border-radius: var(--rg);
+  overflow: hidden;
+  background: #0d0d0f;
+  box-shadow: inset 0 0 0 1px var(--filo);
+}
+.scl {
+  --c: #d9dade;
+  position: relative;
+  overflow: hidden;
+}
+.scl + .scl {
+  --c: #8d8f97;
+}
+.pari .scl {
+  --c: #21e27c;
+}
+.scl > i {
+  position: absolute;
+  inset: 0;
+  translate: 0 calc(100% - var(--h, 0%));
+  background: var(--c);
+  transition:
+    translate 0.6s cubic-bezier(0.3, 1.4, 0.5, 1),
+    background-color 0.35s;
+}
+/* il pelo della vernice: due onde per vasca, così in pari i due lati combaciano */
+.scl > i::before {
+  content: "";
+  position: absolute;
+  bottom: calc(100% - 1px);
+  left: 0;
+  width: 200%;
+  height: 11px;
+  background: inherit;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 320 11' preserveAspectRatio='none'%3E%3Cpath d='M0 6C14 6 14 0 27 0s14 9 27 9 13-3 26-3C94 6 94 0 107 0s14 9 27 9 13-3 26-3C174 6 174 0 187 0s14 9 27 9 13-3 26-3C254 6 254 0 267 0s14 9 27 9 13-3 26-3v6H0z'/%3E%3C/svg%3E") 0 0/100% 100% no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 320 11' preserveAspectRatio='none'%3E%3Cpath d='M0 6C14 6 14 0 27 0s14 9 27 9 13-3 26-3C94 6 94 0 107 0s14 9 27 9 13-3 26-3C174 6 174 0 187 0s14 9 27 9 13-3 26-3C254 6 254 0 267 0s14 9 27 9 13-3 26-3v6H0z'/%3E%3C/svg%3E") 0 0/100% 100% no-repeat;
+  animation: sco 5s linear infinite;
+}
+@keyframes sco {
+  to {
+    translate: -25% 0;
+  }
+}
+.scm {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 10px;
+}
+.scm button {
+  flex: 0 1 auto;
+  width: min(84px, 52%);
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  animation: scn 0.35s cubic-bezier(0.3, 1.5, 0.5, 1);
+}
+/* più carte ci sono, più si coprono: restano sempre dentro alla loro vasca */
+.scm button:not(:last-child) {
+  margin-right: calc(-4px - (var(--n) - 2) * 8px);
+}
+.scm .dc {
+  width: 100%;
+  min-width: 58px;
+  filter: drop-shadow(-3px 3px 5px rgba(0, 0, 0, 0.5));
+}
+@keyframes scn {
+  from {
+    translate: 0 26px;
+    opacity: 0;
+  }
+}
+.sci {
+  position: absolute;
+  left: 50%;
+  bottom: 9px;
+  width: 20px;
+  height: 27px;
+  translate: -50% 0;
+  scale: 0;
+  transition: scale 0.4s 0.25s cubic-bezier(0.3, 1.7, 0.5, 1);
+}
+.sci svg {
+  width: 100%;
+  height: 100%;
+  fill: #0d0d0f;
+}
+.pari .sci {
+  scale: 1;
+}
+.scp {
+  flex: none;
+  min-height: 24px;
+  margin: 10px 0 0;
+  color: var(--mut);
+  text-align: center;
+  text-wrap: balance;
+  font-size: 15px;
+  line-height: 1.4;
+}
+.sct {
+  flex: none;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-top: 8px;
+}
+.sct button {
+  min-height: 44px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--s2);
+  color: var(--ink);
+  font-weight: 700;
+  font-size: 14px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.sct [aria-pressed="true"] {
+  background: #f2f2f2;
+  color: #111;
+}
+.gua .scc {
+  display: none;
+}
+/* guardando una proposta sono solo le scritte sotto alle vasche */
+.gua .sct button {
+  background: none;
+  opacity: 1;
+}
+.gua .scb {
+  margin-top: 14px;
+}
+#scx.gua .sbox {
+  height: auto;
+}
+.gua .scv {
+  height: 250px;
+}
+.gua .scm button {
+  width: min(128px, 74%);
+}
+.scc {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  margin-top: 10px;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+  align-content: start;
+  gap: 12px 10px;
+  padding: 6px 4px 24px;
+}
+.scc button {
+  position: relative;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  transition:
+    scale 0.2s,
+    opacity 0.2s;
+}
+.scc [aria-pressed="true"] {
+  scale: 0.92;
+  border-radius: 9px;
+  outline: 3px solid #f2f2f2;
+  outline-offset: 2px;
+}
+.scc.pieno [aria-pressed="false"] {
+  opacity: 0.4;
+}
+.scc button:disabled .dc {
+  filter: grayscale(0.6) brightness(0.45);
+}
+.scc button:disabled::after {
+  content: attr(data-no);
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  translate: -50% -50%;
+  padding: 5px 10px;
+  border-radius: 99px;
+  background: #f2f2f2;
+  color: #111;
+  font-size: 12px;
+  font-weight: 750;
+  white-space: nowrap;
+}
+.scc .mvno {
+  grid-column: 1/-1;
+}
+:is(.scc, .scm) .dc :is(.h, .l) {
+  display: none;
+}
+.scb {
+  flex: none;
+  display: grid;
+  gap: 8px;
+  padding-top: 10px;
+}
+.scb .btn {
+  width: 100%;
+  justify-content: center;
+}
+.scb .btn:disabled {
+  opacity: 0.4;
+}
+@media (min-width: 700px) {
+  .scv {
+    height: 230px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .scl > i,
+  .scl > i::before,
+  .sci,
+  .scm button {
+    transition: none;
+    animation: none;
+  }
+}

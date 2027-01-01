@@ -67,6 +67,9 @@ jobs:
       - name: Settimane chiuse di Gold Drop e Curiosity
         if: ${{ !cancelled() && github.event_name == 'schedule' && !contains(github.event.schedule, ' 12 *') && github.event.schedule != '9 0,2,5,8 1 1 *' && github.event.schedule != '4,24,44 0-6,21-23 * * *' }}
         run: /tmp/py/bin/python -B aggiorna/chiuse.py
+      - name: Registro delle carte, per gli scambi
+        if: ${{ !cancelled() && github.event_name == 'schedule' && !contains(github.event.schedule, ' 12 *') && github.event.schedule != '9 0,2,5,8 1 1 *' && github.event.schedule != '4,24,44 0-6,21-23 * * *' }}
+        run: /tmp/py/bin/python -B aggiorna/carte.py
       - name: Statistiche di Drop the silence
         if: ${{ !cancelled() && (inputs.silence || github.event_name == 'schedule') }}
         run: /tmp/py/bin/python -B aggiorna/silence.py

@@ -125,6 +125,11 @@
       ANNA: { c: 2, e: [["wa", 1], ["va", 1], ["p", 2], ["d", T]] },
       Juli: { c: 3, e: [["Pp", 1], ["Ph", 1], ["s", T]], u: 1 }
     };
+  /* chi ha una mossa tutta sua, fuori dalle sei del suo materiale. Glocky (Luca, 1 gen 2027: "fammi più giocabile Glocky"): freestyle, due barre veloci e già la prossima carta in mano */
+  const SUE = { Glocky: { c: 1, e: [["d", T, 2], ["p", 1]] } },
+    /* chi sale spesso con te fin dal primo piano, e chi invece si incontra solo salendo, la metà delle volte */
+    SPESSO = { Glocky: 0.8 },
+    DIRADO = ["Nancy Coppola"];
   const SIL = "sil|Silenzio";
   let GOCCE = () => 1; // quante gocce ha una carta: lo dice app.js
   const memo = new Map();
@@ -138,6 +143,7 @@
     let m;
     if (k === "sil") m = { c: -1, e: [] };
     else if (k === "leg") m = LEGGENDE[a] || LEGGENDE.Olly;
+    else if (SUE[a]) m = SUE[a];
     else m = n > 4 && h % 5 < 3 ? (GRANDI[k] || GRANDI.gold)[h % 3] : (MOSSE[k] || MOSSE.gold)[h % 6];
     const tot = m.c < 0 ? 0 : BUDGET[m.c] * (1 + CRESCITA * (n - 1)) * (k === "leg" ? 1.1 : 1) * (su ? 1.4 : 1),
       fissi = m.e.filter(x => x[1] !== T),
@@ -327,6 +333,7 @@
         });
       if (!L.length) continue;
       const id = uno(R, L);
+      if (DIRADO.includes(id.split("|")[1]) && caso(R) < 0.5) continue;
       visti.add(id.split("|")[1]);
       fuori.push(id);
     }
@@ -334,9 +341,11 @@
   };
   const partenza = (R, chi, tutte) => {
     const K = CHI[chi].k,
-      base = tutte.filter(id => K.includes(id.split("|")[0]) && mossa(id).n < 3 && mossa(id).c === 1),
-      altre = tutte.filter(id => ["gold", "trap", "punk", "lava", "cur"].includes(id.split("|")[0]) && mossa(id).n < 4 && mossa(id).c === 1),
-      visti = new Set(),
+      dopo = id => DIRADO.includes(id.split("|")[1]),
+      base = tutte.filter(id => K.includes(id.split("|")[0]) && mossa(id).n < 3 && mossa(id).c === 1 && !dopo(id)),
+      altre = tutte.filter(id => ["gold", "trap", "punk", "lava", "cur"].includes(id.split("|")[0]) && mossa(id).n < 4 && mossa(id).c === 1 && !dopo(id)),
+      amici = tutte.filter(id => !id.startsWith("leg") && caso(R) < (SPESSO[id.split("|")[1]] || 0)),
+      visti = new Set(amici.map(id => id.split("|")[1])),
       prendi = (L, q, f) =>
         mesci(R, L.filter(id => !visti.has(id.split("|")[1]) && f(mossa(id))))
           .slice(0, q)
@@ -347,7 +356,8 @@
       },
       ops = m => m.e.map(x => x[0]);
     return [
-      ...serie(4, m => m.att && !ops(m).includes("x")),
+      ...amici,
+      ...serie(4 - amici.length, m => m.att && !ops(m).includes("x")),
       ...serie(4, m => ops(m)[0] === "s"),
       ...serie(2, m => m.e.length > 1 || (!m.att && ops(m)[0] !== "s"))
     ].map(id => [id, 0]);

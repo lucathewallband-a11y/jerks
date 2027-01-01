@@ -5569,7 +5569,7 @@
       if (!kTutte().has(a) || ritirato(a)) return null;
       const k = kQui(),
         c = { ...daV(v, drSett()), k: kDisp(a).includes(k) ? k : kRaro(a) };
-      return mieOro(1).some(x => oroK(x) === oroK(c)) ? null : c;
+      return ceduta(oroK(c)) || mieOro(1).some(x => oroK(x) === oroK(c)) ? null : c;
     },
     /* la riga coi DROP, con dentro quello aperto adesso */ drDove = v => {
       const k = kQui(),
@@ -5794,7 +5794,10 @@
     const via = [],
       ho = new Set(carteT().map(([a, k]) => oroK({ a, k })));
     [
-      ["!", mieOro(1).map(c => [oroK(c), [c.id, c.t || "", c.mi || 0, c.w || 0, c.x || 0, c.s || "", tipo(c.a), c.d ? 1 : 0]])],
+      /* le carte prese con uno scambio stanno solo nel registro: se le ricede non devono tornare */
+      ["!", mieOro(1)
+          .filter(c => !c.sc)
+          .map(c => [oroK(c), [c.id, c.t || "", c.mi || 0, c.w || 0, c.x || 0, c.s || "", tipo(c.a), c.d ? 1 : 0]])],
       ["?", cuVinte(1).reverse().map(c => [c.a, [c.id, "", 0, 0, 0, c.s || "", "", 0]])]
     ].forEach(([k, L]) => {
       const o = CTEN(k),
@@ -5862,8 +5865,35 @@
     gioVinte().forEach(c => c.cu || metti(c));
     carteT().forEach(([a, k, [id, t, mi, w, x, s, , d]]) => metti({ a, k, id, t, mi, w, s, ...(d ? { d: 1 } : { x }) }));
     if (zero && !vere) postiK().forEach(([, v, k]) => metti({ ...daV(v, ""), k }));
-    return [...o.values()].sort((a, b) => (a.s < b.s ? 1 : a.s > b.s ? -1 : 0));
+    return regola(
+      [...o.values()].sort((a, b) => (a.s < b.s ? 1 : a.s > b.s ? -1 : 0)),
+      zero ? null : REG
+    );
   };
+  /* SCAMBI (Luca, 31 dic 2026: "in base a come fanno gli scambi in NBA"). REG = il mio registro su Firestore, "carte/{utente}": c = {carta: video} quelle che ho, h = {carta: quando} quelle vinte o donate già contate.
+     In h e non in c = l'ho ceduta. In c ma non fra le mie = l'ho presa con uno scambio (sc). Una carta è "artista|materiale" */
+  let REG = null;
+  try {
+    REG = JSON.parse(localStorage.getItem("jerks-ct") || "null");
+  } catch (_) {}
+  /* l'ho data in uno scambio: persa davvero. Il gioco e chi le prende con un tocco non la ridanno, tornerebbe invisibile */
+  const ceduta = k => !zero && !!REG && !!(REG.h || {})[k] && !(REG.c || {})[k];
+  const scCarta = (k, i) => {
+      const [a, m] = k.split("|");
+      return { ...daDono({ a, i: i + "__" + m }), a, k: m, d: 0, sc: 1 };
+    },
+    regola = (L, R) => {
+      if (!R || !R.c) return L;
+      const h = R.h || {},
+        mie = L.filter(c => R.c[oroK(c)] || !h[oroK(c)]),
+        ho = new Set(mie.map(oroK));
+      return [
+        ...Object.keys(R.c)
+          .filter(k => !ho.has(k))
+          .map(k => scCarta(k, R.c[k])),
+        ...mie
+      ];
+    };
   const sigil = () => {
     const h = new Set(mieOro().map(oroK));
     return setts()
@@ -6026,7 +6056,7 @@
     /* la Fusione vale quanto i suoi due artisti insieme: la media, arrotondata in su */
     gocceF = (a, b) => gocceN(Math.ceil(((GOCC[a] || 1) + (GOCC[b] || 1)) / 2));
   const oroH = (c, i = 0) =>
-    cartaH(kC(c), c.a, { i, g: 1, v: c.x ? c.x + " CI CREDONO" : "", p: esc(c.t) });
+    cartaH(kC(c), c.a, { i, g: 1, v: c.sc ? "DA UNO SCAMBIO" : c.x ? c.x + " CI CREDONO" : "", p: esc(c.t) });
   const sigH = (c, t) => cartaH(kC(c), c.a, { sg: 1, p: t });
   const chiH = a => cartaH(kDi(a), a, { co: 1 });
   const btnH = (c, i) =>
@@ -6872,7 +6902,7 @@
     premi: () => {
       const ho = new Set(mieOro(1).map(oroK));
       return postiK()
-        .filter(([a, , k]) => k === "gold" && !ho.has(a + "|gold") && !ritirato(a) && !gioNo("gold|" + a))
+        .filter(([a, , k]) => k === "gold" && !ho.has(a + "|gold") && !ceduta(a + "|gold") && !ritirato(a) && !gioNo("gold|" + a))
         .map(([a]) => ({ a, k: "gold" }));
     },
     /* pescata: è scritta subito, prima della festa: chiudere e riaprire non la cambia. Poi "tieni" la mette al sicuro tra le altre */
@@ -7366,6 +7396,7 @@
     $("pog4").hidden = !pubC.length;
     drawAlbP();
   };
+  let scP = null;
   window.zapOro = {
     fusH,
     via: () => {
@@ -7458,9 +7489,52 @@
       });
       return v;
     },
-    mostra: (V, D) => {
-      const L = [...(V || [])];
+    /* il registro degli scambi: r = null quando si esce */
+    registro: r => {
+      const t = r ? JSON.stringify({ c: r.c || {}, h: r.h || {} }) : "";
+      if (t === (localStorage.getItem("jerks-ct") || "")) return;
+      REG = t ? JSON.parse(t) : null;
+      if (t) localStorage.setItem("jerks-ct", t);
+      else localStorage.removeItem("jerks-ct");
+      if ($("gdp2").classList.contains("on")) drawGold();
+      if ($("tu").classList.contains("on")) {
+        drawOro();
+        dvLivello();
+        oroNuove();
+      }
+    },
+    /* ce l'ho nell'album? anche quelle che nel registro non ci sono, vinte al gioco */ scHo: () => mieOro(1).map(oroK),
+    /* le carte di un registro pronte per il tavolo (scambi.js), con le gocce di oggi */
+    scCarte: (r, G) =>
+      Object.keys((r && r.c) || {})
+        .map(k => [k, ...k.split("|")])
+        .filter(([, a]) => !ritirato(a))
+        .map(([k, a, m]) => ({ a: k, h: cartaH(m, a, { g: 1 }).replace(gocceH(a), gocceN(G[a] || 1)) })),
+    scambi: () => {
+      const metti = (e, casa) =>
+        new Promise((si, no) => {
+          e.onload = si;
+          e.onerror = () => (e.remove(), no(Error("scambi")));
+          casa.append(e);
+        });
+      return (scP =
+        scP ||
+        Promise.all([
+          datiP,
+          metti(Object.assign(document.createElement("link"), { rel: "stylesheet", href: con("scambi.css") }), document.head),
+          metti(Object.assign(document.createElement("script"), { src: con("scambi.js") }), document.body)
+        ]).then(
+          () => window.DRPSC,
+          e => {
+            scP = null;
+            throw e;
+          }
+        ));
+    },
+    mostra: (V, D, R) => {
+      let L = [...(V || [])];
       (D || []).map(daDono).forEach(x => L.some(c => oroK(c) === oroK(x)) || L.push(x));
+      L = regola(L, R);
       pubO = L;
       $("pogw").hidden = !pubO.length;
       drawAlbP();
