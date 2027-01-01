@@ -1838,3 +1838,6 @@ body.gio-on > :not(#gio, .gx-rip2, script, style, link) { display: none !importa
 .gx-har { position: absolute; z-index: 60; pointer-events: none; white-space: nowrap; font-size: 38px; font-weight: 900; line-height: 1; letter-spacing: -0.01em; color: #a9e8ff; text-shadow: 0 2px 0 #0a5c94, 0 0 16px rgba(70, 190, 255, 0.7), 0 4px 12px rgba(0, 0, 0, 0.85); }
 .gx-har i { display: inline-block; font-style: normal; will-change: transform, opacity; }
 @media (prefers-reduced-motion: reduce) { .gx-spa, .gx-spa b, .gx-spa b::after, .gx-tub s, .gx-tub em { animation: none !important; } }
+/* il raggio d'acqua: un getto pieno, chiaro dentro e blu sui bordi */
+.gx-getto { position: absolute; z-index: 40; height: 54px; margin-top: -27px; transform-origin: 0 50%; pointer-events: none; border-radius: 30px; background: linear-gradient(transparent, rgba(40, 160, 240, 0.55) 18%, #2fa9ec 32%, #a9e8ff 46%, #c8f1ff 50%, #a9e8ff 54%, #2fa9ec 68%, rgba(40, 160, 240, 0.55) 82%, transparent); filter: drop-shadow(0 0 16px rgba(70, 190, 255, 0.95)); }
+.gx-nu.rag { color: #a9e8ff; font-size: 62px; }

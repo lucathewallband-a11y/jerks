@@ -405,7 +405,7 @@
         ["s", "Poi tocca Fine turno.", p && p.st ? "Tocca a lui. Le carte che non hai giocato restano, e ne peschi fino a riempire la mano." : "Tocca a lui. Le carte rimaste si scartano e ne peschi 5 nuove."],
         ...(p && p.st ? [["d", "Canta a tempo.", "Il cerchio verde si stringe sul nemico. Tocca quando si chiude: arriva un quarto di note in più, metà se è perfetto."], ["s", "Tieni il tempo.", "Quando tocca a lui, il cerchio rosa si stringe su di te: perdi un quarto di vita in meno, metà se è perfetto. Ogni nemico ha il suo ritmo."], ["h", "Sgancia il Drop.", "Si carica con le carte e con i cerchi presi a tempo, e resta carico da una battaglia all'altra."]] : []),
         p && p.st ? ["h", "Vinci e alza una delle tue.", "Diventa più forte fino in cima, e da lì in poi esce per prima."] : ["h", "Vinci e scegli una carta.", "Più gocce ha sotto al nome, più è forte. Il mazzo resta tuo fino in cima."],
-        ...(p && p.st ? [] : [["b", "Attiva DROP.", "Gioca le carte a tempo, quando la goccia pulsa: il canale d'acqua sul lato si riempie. Quando è pieno attivalo: per 10 secondi ogni carta costa un battito in meno."]]),
+        ...(p && p.st ? [] : [["b", "Attiva DROP.", "Gioca le carte a tempo, quando la goccia pulsa: il canale d'acqua sul lato si riempie. Quando è pieno attivalo: parte un raggio da 80 note, e per 10 secondi ogni carta costa un battito in meno."]]),
         ["lava", "Hai 25 minuti.", "L'acqua sale una goccia alla volta: quando è piena hai perso. Se esci dal gioco si ferma."],
         ["r", "La vita non torna da sola.", "La recuperi nel Backstage. In cima, al decimo piano, c'è il Silenzio."]
       ]
@@ -1057,7 +1057,7 @@
     if (S.tu) {
       /* il turbo si spiega due volte: quando si carica e quando è pieno */
       if (P().st || B.turbo || (S.tq || 0) > 4) return dici("");
-      if ((P().tb || 0) >= G.TURBO.n) return dici("<b>Attiva DROP</b>: per 10 secondi le carte costano un battito in meno.");
+      if ((P().tb || 0) >= G.TURBO.n) return dici("<b>Attiva DROP</b>: un raggio da 80 note, e per 10 secondi le carte costano un battito in meno.");
       return dici("Gioca la carta quando la goccia <b>pulsa</b>: si carica il DROP.");
     }
     const n = G.vivi(B)[0],
@@ -1183,7 +1183,7 @@
       const t = P().tb || 0,
         pieno = t >= G.TURBO.n && !q(".gx-har", B0);
       if (!B.turbo && q(".gx-har", B0)) return;
-      e.style.setProperty("--p", B.turbo ? Math.max(0, 1 - turT / G.TURBO.ms) : t / G.TURBO.n);
+      e.style.setProperty("--p", B.turbo ? Math.min(1, 1 - turT / G.TURBO.ms) : t / G.TURBO.n);
       e.classList.toggle("pieno", pieno && !B.turbo);
       e.classList.toggle("va", !!B.turbo);
       /* il tasto bonus, in alto a destra: c'è sempre, si accende quando il canale è pieno */
@@ -1253,31 +1253,18 @@
       if (!B || B.fine) return;
       /* mentre tocca a loro si può già chiamare: parte appena torna il tuo turno */
       if (ferma) return void ((P().tb || 0) >= G.TURBO.n && !chiesto && ((chiesto = B), SU.fai("tocco"), q(".gx-spa").classList.add("chiesto")));
-      if (!G.accendi(B)) return SU.fai("no"), void (B.turbo || dici("Gioca le carte quando la goccia <b>pulsa</b>: il DROP si carica."));
+      const L = G.accendi(B);
+      if (!L) return SU.fai("no"), void (B.turbo || dici("Gioca le carte quando la goccia <b>pulsa</b>: il DROP si carica."));
       rec("t");
       S.tq = 9;
-      turT = 0;
+      turT = -1100; // i dieci secondi partono dopo il raggio
+      SU.bene(1);
       SU.fai("turbo");
-      const p = centro(q(".gx-tub"));
-      /* lo sparo: l'acqua esce dal canale e li prende tutti */
-      onda(p, "#6fd6ff", 260, 14);
-      schizza(centro(q(".gx-spa")), "#6fd6ff", 46, 1.9, 1);
-      G.vivi(B).forEach((n, k) => {
-        const a = centro(corpo(n.i), 0.45);
-        for (let g = 0; g < 3; g++)
-          setTimeout(() => {
-            if (!B || !aperto) return;
-            lancia(p, a, g % 2 ? "#2fa9ec" : "#6fd6ff", 240, 22, 40).then(() => {
-              if (!B || !aperto) return;
-              schizza(a, "#6fd6ff", 26, 1.5);
-              g || (onda(a, "#6fd6ff", 190, 12), muovi(corpo(n.i), [{ transform: "none" }, { transform: "translateX(26px) rotate(7deg) scale(.94,1.05)", offset: 0.3 }, { transform: "none" }], { duration: 420 }));
-            });
-          }, k * 60 + g * 90);
-      });
-      SU.fai("colata");
-      accende("#6fd6ff", 0.8);
-      forte(1.3, 1);
-      navigator.vibrate && navigator.vibrate([12, 20, 40]);
+      const p = centro(q(".gx-spa"));
+      onda(p, "#6fd6ff", 200, 12);
+      schizza(p, "#6fd6ff", 30, 1.5, 1);
+      navigator.vibrate && navigator.vibrate(14);
+      racconta(L, null, "#6fd6ff");
       corri(true);
       tubo();
       mano();
@@ -1414,6 +1401,45 @@
         numero(c, x.n ? (x.a < 0 ? "-" : "+") + x.n + (x.a < 0 ? "" : " ♪") : "Coperto", (x.n ? (x.a < 0 ? "ma" : "da") : "pa") + (x.n > 11 ? " gro" : ""));
         barra(x.a);
         await dormi(x.sp ? 50 : 90);
+      } else if (x.t === "raggio") {
+        /* IL RAGGIO (Luca, 1 gen 2027: "spari un raggio di 80 contro il nemico"): l'acqua del canale entra in chi hai scelto, che si carica, e sul quarto esce tutta in un colpo solo */
+        const io = corpo(-1),
+          da = centro(io, 0.42),
+          a = centro(c, 0.45),
+          ms = riga(piano.matches ? 0 : 360, 3),
+          col = "#6fd6ff";
+        for (let g = 0; g < 3; g++) setTimeout(() => B && aperto && lancia(centro(q(".gx-tub"), 0.4), da, col, 200, 16, 30), g * 70);
+        muovi(io, [{ transform: "none", filter: "none" }, { transform: "scale(1.1,.86)", filter: "drop-shadow(0 0 26px #6fd6ff) brightness(1.3)" }], { duration: ms, easing: "ease-in" });
+        muovi(BG, [{ filter: "none" }, { filter: "brightness(.25)", offset: 0.35 }, { filter: "brightness(.25)", offset: 0.6 }, { filter: "none" }], { duration: ms + 520 });
+        SU.tra(ms, "meta");
+        SU.tra(ms, "colpo", 14);
+        await dormi(ms);
+        if (!aperto || !B) return;
+        const r = document.createElement("i"),
+          dx = a[0] - da[0],
+          dy = a[1] - da[1];
+        r.className = "gx-getto";
+        r.style.left = da[0] + "px";
+        r.style.top = da[1] + "px";
+        r.style.width = Math.hypot(dx, dy) + 30 + "px";
+        r.style.rotate = Math.atan2(dy, dx) + "rad";
+        r.innerHTML = "<u></u>";
+        B0.append(r);
+        muovi(r, [{ transform: "scale(0,.3)", opacity: 1 }, { transform: "scale(1,1.25)", opacity: 1, offset: 0.16 }, { transform: "scale(1,.9)", opacity: 1, offset: 0.34 }, { transform: "scale(1,1.1)", opacity: 1, offset: 0.52 }, { transform: "scale(1,.95)", opacity: 1, offset: 0.72 }, { transform: "scale(1,0)", opacity: 0.6 }], { duration: 620, fill: "forwards" });
+        setTimeout(() => r.remove(), 640);
+        muovi(io, [{ transform: "translateX(-22px) rotate(-7deg)" }, { transform: "translateX(-14px) rotate(-5deg)", offset: 0.7 }, { transform: "none" }], { duration: 620 });
+        muovi(SC, [{ transform: "none" }, { transform: "translate(-9px,5px)" }, { transform: "translate(8px,-5px)" }, { transform: "translate(-5px,3px)" }, { transform: "none" }], { duration: 420 });
+        muovi(c, [{ transform: "none", filter: "none" }, { transform: "translateX(34px) rotate(9deg) scale(1.1,.94)", filter: `drop-shadow(0 0 30px ${col}) saturate(1.5)`, offset: 0.2 }, { transform: "translateX(28px) rotate(6deg) scale(1.06,.97)", offset: 0.7 }, { transform: "none", filter: "none" }], { duration: 700 });
+        forte(1.7, 1);
+        accende(col, 1);
+        navigator.vibrate && navigator.vibrate([40, 20, 60]);
+        for (let g = 0; g < 4; g++) setTimeout(() => B && aperto && (schizza(a, g % 2 ? "#2fa9ec" : col, 30, 1.7), g || onda(a, col, 260, 16)), g * 110);
+        macchia(a[0], a[1], 30, "#2fa9ec", 1);
+        V[x.a].vita = Math.max(0, V[x.a].vita - x.n);
+        V[x.a].s = Math.max(0, V[x.a].s - x.s);
+        numero(c, "+" + G.TURBO.note + " ♪", "da gro rag");
+        barra(x.a);
+        await dormi(560);
       } else if (x.t === "cola") {
         const ms = riga(20, 1);
         SU.tra(ms, "colata");
