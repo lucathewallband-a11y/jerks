@@ -41,7 +41,7 @@ for _, v in json.load(open(os.path.join(casa, "aggiorna", "silence-video.json"),
 S = vuoto()
 somma(S, x, "2027-01-01")
 P = pagina(S)
-assert P["pochi"] == 1 and {r[0]: r[5] for r in P["k"]}["lava|Nancy Coppola"] == 9, P["k"]
+assert P["pochi"] == 1 and {r[0]: r[5] for r in P["k"]}["cur|Alfa"] == 9, P["k"]
 # quanto vince una carta con ogni personaggio: solo da tre partite finite in su
 S = vuoto()
 for e in "vvp":

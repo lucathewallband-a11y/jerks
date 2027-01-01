@@ -102,11 +102,11 @@
 
   /* ---------- le carte ---------- */
   /* LE PIÙ USATE (Luca, 1 gen 2027: "fammi proprio una sezione in bella vista delle carte più utilizzate"): solo partite vere. Conta quante volte si giocano, non solo in quante partite */
-  /* chi è spinto o frenato dalle regole del gioco (SPESSO e DIRADO in giocoregole.js) qui è scritto: se no "più usata" sembra solo merito suo */
+  /* chi è spinto dalle regole del gioco (SPESSO in giocoregole.js) qui è scritto: se no "più usata" sembra solo merito suo */
   const aiuto = id => {
     const a = id.split("|")[1],
       q = id.startsWith("leg") ? 0 : X.G.SPESSO[a];
-    return q ? `Parte con te ${Math.round(q * 10)} volte su 10` : X.G.DIRADO.includes(a) ? "Esce la metà delle altre" : "";
+    return q ? `Parte con te ${Math.round(q * 10)} volte su 10` : "";
   };
   const prime = () => {
     const L = CV.filter(c => c.q).sort(piu).slice(0, 9);
@@ -357,7 +357,7 @@
   const SOLUZIONI = {
       cade: "In Cerca scrivi balorda nostalgia.",
       salta: "Scorri un DROP qualsiasi. Quando Droppina fa di no con la testa, lasciala fare.",
-      theo: "In DROP PUNK passa alla seconda clip, poi resta lì qualche secondo.",
+      theo: "In DROP PUNK passa alla seconda clip.",
       buio: "In Home tocca 18 volte di fila la scritta Novità Trap.",
       fiamme: "In Concerti tieni premuto il titolo in alto.",
       calma: "In DROP CURIOSITY scorri cinque clip in meno di cinque secondi.",

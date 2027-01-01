@@ -356,7 +356,7 @@
   const VIA = /sal da vinci|gigi d.?alessio|brancale|bambole di pezza|santa ?marea|\brob\b|\blevante\b|margherita vicario|la ni[ñn]a\b/i;
   /* Mai più, duetti compresi (Luca, 27 dic 2026). Nome esatto: "Emma" esce, "Emma Nolde" resta. Lo leggono anche gli script in aggiorna/ */
   const MAI = new Set(
-      "achille lauro|aiello|alborosie|alessandra amoroso|alessio bernabei|annalisa|baby k|bella espo|biagio antonacci|clementino|cosmo|cristiano malgioglio|delia|dj gruff|dolcenera|elettra lamborghini|emma|emma marrone|enzo avitabile|ermal meta|fabri fibra|francesco gabbani|fred de palma|fred depalma|gabbani|francesco renga|renga|gianna nannini|gio evan|giordana angi|giorgia|giusy ferreri|ivana spagna|spagna|ivan granatino|j ax|laura pausini|le vibrazioni|leo gassmann|ligabue|luciano ligabue|lina simons|low low|lowlow|lucariello|luk3|malika ayane|mannarino|marco masini|masini|maria antonietta|michele bravi|mina|mina mazzini|myss keta|miss keta|noemi|nu genea|orietta berti|ornella vanoni|paola iezzi|paola turci|patrizio|patrizio esposito|patty pravo|planet funk|raf|rocco hunt|rose villain|subsonica|the kolors|the zen circus|zen circus|tiromancino|tiziano ferro|tommaso paradiso|tropico".split(
+      "achille lauro|aiello|alborosie|alessandra amoroso|alessio bernabei|annalisa|baby k|bella espo|biagio antonacci|clementino|cosmo|cristiano malgioglio|delia|dj gruff|dolcenera|elettra lamborghini|emma|emma marrone|enzo avitabile|ermal meta|fabri fibra|francesco gabbani|fred de palma|fred depalma|gabbani|francesco renga|renga|gianna nannini|gio evan|giordana angi|giorgia|giusy ferreri|ivana spagna|spagna|ivan granatino|j ax|laura pausini|le vibrazioni|leo gassmann|ligabue|luciano ligabue|lina simons|low low|lowlow|lucariello|luk3|malika ayane|mannarino|marco masini|masini|maria antonietta|michele bravi|mina|mina mazzini|myss keta|miss keta|noemi|nu genea|orietta berti|ornella vanoni|paola iezzi|paola turci|patrizio|patrizio esposito|patty pravo|planet funk|raf|rocco hunt|rose villain|subsonica|the kolors|the zen circus|zen circus|tiromancino|tiziano ferro|tommaso paradiso|tropico|nancy coppola".split(
         "|"
       )
     ),
@@ -378,7 +378,7 @@
         .trim()
     ),
     /* CHI HA CHIESTO DI USCIRE (Luca, 31 dic 2026: "lasciamolo senza volto e basta", "carta ritirata"). Sparisce da tutta l'app come gli esclusi. La carta di chi l'ha già vinta resta, perché le carte non scadono mai, ma senza volto, nome e numeri: "Carta ritirata". I nomi li mette il comando "Artista che chiede di uscire" (aggiorna/ritira.py), che toglie anche foto e sagome: mai a mano. Conta solo il nome intero: "ANNA" non tocca "Anna Carol" */
-    TOLTI = new Set(""
+    TOLTI = new Set("nancy coppola"
         .split("|")
         .filter(Boolean)
     ),
@@ -7204,7 +7204,7 @@
   let gioT = new Map(); // i titoli delle Fusioni
   window.DRPGIO = {
     esc,
-    /* LE 151 CARTE DEL GIOCO (Luca, 31 dic 2026: "massimo 150 carte giochiamo... i 151 artisti più forti dell'anno"): stanno in giococarte.json, una per artista, "materiale|nome". Si cambiano a mano lì e basta. Chi è fuori da DRP salta da solo; le altre carte restano nell'album */
+    /* LE CARTE DEL GIOCO (Luca, 31 dic 2026: "massimo 150 carte giochiamo... i 151 artisti più forti dell'anno"): stanno in giococarte.json, una per artista, "materiale|nome". Si cambiano a mano lì e basta. Chi è fuori da DRP salta da solo; le altre carte restano nell'album */
     carte: async () => {
       const [L] = await Promise.all([dati("giococarte"), datiP, czP]);
       window.DRPGR.gocce(id => GOCC[id.split("|")[1]] || 1);
