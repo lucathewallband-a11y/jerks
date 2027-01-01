@@ -209,5 +209,35 @@
    "merch/skizzo-adesivo.webp"
   ],
   "gruppo": "Skizzo"
+ },
+ {
+  "nome": "Tavola blu",
+  "stato": "In arrivo",
+  "colore": "#c3d6ee",
+  "img": [
+   "merch/tavola-blu.webp",
+   "merch/tavola-blu-montata.webp"
+  ],
+  "gruppo": "Skate"
+ },
+ {
+  "nome": "Tavola rosa",
+  "stato": "In arrivo",
+  "colore": "#f3c9dc",
+  "img": [
+   "merch/tavola-rosa.webp",
+   "merch/tavola-rosa-montata.webp"
+  ],
+  "gruppo": "Skate"
+ },
+ {
+  "nome": "Tavola rossa",
+  "stato": "In arrivo",
+  "colore": "#f2cdb4",
+  "img": [
+   "merch/tavola-rossa.webp",
+   "merch/tavola-rossa-montata.webp"
+  ],
+  "gruppo": "Skate"
  }
 ]
