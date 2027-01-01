@@ -53,6 +53,13 @@ def ritira(nome, prova=False):
     if suoi:
         scritti["oro.json"] = json.dumps(resta, ensure_ascii=False, separators=(",", ":"))
 
+    # i disegni delle sue carte, anche quelli della Stagione ("sta|Nome")
+    D = leggi("disegni.json")
+    if len(M := {a: v for a, v in D.items() if norm(a.split("|")[-1]) not in nomi}) < len(D):
+        scritti["disegni.json"] = json.dumps(M, ensure_ascii=False)
+        ancora = {v[0] for v in M.values()}
+        via += [f"oro/{c}/{v[0]}.webp" for a, v in D.items() if a not in M and v[0] not in ancora for c in ("c", "c/p")]
+
     # non si segue più, e niente concerti
     for f, k in (("aggiorna/canali.json", "nome"), ("under25.json", "artista")):
         L = leggi(f)
