@@ -23,6 +23,24 @@
     sel = 0,
     ferma = false,
     aperto = false;
+  /* IL TELEFONO È TUTTO DEL GIOCO: chi anima la Home (vernici, banner, tasti) chiede un fotogramma dopo l'altro anche se non si vede. Finché si gioca le sue richieste restano in attesa, e ripartono all'uscita. Il gioco usa raf, quello vero */
+  const raf = window.requestAnimationFrame.bind(window),
+    caf = window.cancelAnimationFrame.bind(window);
+  let attesa = null,
+    nAt = 0;
+  const addormenta = si => {
+    if (si && !attesa) {
+      attesa = new Map();
+      window.requestAnimationFrame = f => (attesa.set(--nAt, f), nAt);
+      window.cancelAnimationFrame = n => (n < 0 ? attesa && attesa.delete(n) : caf(n));
+    } else if (!si && attesa) {
+      const L = [...attesa.values()];
+      attesa = null;
+      window.requestAnimationFrame = raf;
+      window.cancelAnimationFrame = n => n > 0 && caf(n);
+      L.forEach(f => raf(f));
+    }
+  };
   const P = () => S.p,
     salva = () => {
       S.t = Date.now();
@@ -138,6 +156,9 @@ void main(){
     gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
     gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
   };
+  /* su iPhone, tornando da un'altra app, la scheda grafica può aver buttato tutto: si rifà */
+  VE.addEventListener("webglcontextlost", e => (e.preventDefault(), (gocce = [])));
+  VE.addEventListener("webglcontextrestored", () => ((pr = null), aperto && misura()));
   const misura = () => {
     dpr = Math.min(2, devicePixelRatio || 1);
     VE.width = innerWidth * dpr;
@@ -242,7 +263,7 @@ void main(){
       palla(g.x, g.y, g.r, g.c, Math.atan2(g.vy, g.vx), 1 + Math.min(0.8, v / 1100));
       return g.l > 0 && g.r > 0.6;
     });
-    if (gocce.length && aperto) requestAnimationFrame(disegna);
+    if (gocce.length && aperto) raf(disegna);
     else {
       gocce = [];
       gira = 0;
@@ -254,7 +275,7 @@ void main(){
     if (gira) return;
     gira = 1;
     prima = performance.now();
-    requestAnimationFrame(disegna);
+    raf(disegna);
   };
   const centro = (e, su = 0.5) => {
     const r = e.getBoundingClientRect();
@@ -324,6 +345,7 @@ void main(){
   };
   const scena = (s, h) => {
     B0.dataset.s = s;
+    B0.dataset.p = s === "lotta" ? (P().tipo === "boss" ? "vetta" : P().f > 5 ? "loggia" : "") : s === "fine" ? (P().ok ? "vinta" : "vetta") : "";
     MAX.spegni();
     if (s === "lotta") SU.musica(P().tipo === "boss" ? "boss" : "lotta");
     else if (s !== "fine" && s !== "strappo") SU.musica("mappa", s === "titolo" || s === "mappa" ? 19000 : 1500);
@@ -390,7 +412,8 @@ void main(){
     });
 
   /* ---------- titolo ---------- */
-  let chi = "droppino",
+  let dov = 0,
+    chi = "droppino",
     porta = "",
     mie = [];
   const titolo = () => {
@@ -498,7 +521,7 @@ void main(){
     const uno = B.ne.length;
     scena(
       "lotta",
-      `<i class="gx-la" aria-hidden="true"></i><div class="gx-ar${tipo === "boss" ? " vetta" : p.f > 5 ? " loggia" : ""}"><div class="gx-ga ch-${p.chi}" data-a="-1">${figura(p.chi)}<div class="gx-pz"></div></div><div class="gx-ne q${uno}">${B.ne
+      `<i class="gx-la" aria-hidden="true"></i><div class="gx-ar${uno > 2 ? " a3" : ""}"><div class="gx-ga ch-${p.chi}" data-a="-1">${figura(p.chi)}<div class="gx-pz"></div></div><div class="gx-ne q${uno}">${B.ne
         .map(n => `<div class="gx-nm m-${n.t}" data-a="${n.i}" role="button" tabindex="0" style="--c:${G.NEMICI[n.t].col}"><div class="gx-in"></div><div class="gx-cr"><img src="gioco/${n.t}.webp?v=2" alt="" draggable="false"></div><div class="gx-pz"></div></div>`)
         .join("")}</div></div><p class="gx-di" role="status"></p><div class="gx-cm"><div class="gx-ba" role="img"><svg viewBox="0 0 24 24" aria-hidden="true"><defs><clipPath id="gxg"><path d="${GOC}"/></clipPath></defs><path class="fo" d="${GOC}"/><g clip-path="url(#gxg)"><path class="li" d="M-24 0q3-1.200 6 0t6 0 6 0 6 0 6 0 6 0 6 0 6 0V26H-24z"/></g><path class="bo" d="${GOC}"/></svg><b></b></div><div class="gx-pi2"><span data-pila="mazzo">${ico("p")}<b></b></span><span data-pila="scarti">${ico("p")}<b></b></span></div><button type="button" class="btn gx-pa" data-passa>Fine turno</button></div><div class="gx-mn"></div>`
     );
@@ -654,6 +677,7 @@ void main(){
       e.dataset.u = 0;
       setTimeout(() => e.remove(), 320);
     });
+    M.classList.toggle("scelta", !!sel);
     bat();
   };
   /* la prima battaglia si spiega da sola: un passo alla volta, e solo quando serve */
@@ -677,6 +701,7 @@ void main(){
     mira(-1);
     const c = B.mano.find(c => c.u === u);
     document.querySelectorAll(".gx-mn .gx-c").forEach(e => e.classList.toggle("sel", +e.dataset.u === u));
+    q(".gx-mn").classList.toggle("scelta", !!sel);
     q(".gx-ar").classList.toggle("mira", !!c && G.mossa(c.id, c.su).mira && G.costo(B, c) <= B.batt);
     if (!c) return guida();
     const m = G.mossa(c.id, c.su),
@@ -913,7 +938,7 @@ void main(){
         `<h2>${L.length > 1 ? "Più forti" : "Più forte"} fino alla fine</h2><div class="gx-sal">${L.map(c => `<div>${cartaH(c[0], 1, { tag: "div" })}<p><s>${scritta([c[0], 0])}</s><b>${scritta(c)}</b></p></div>`).join("")}</div><button type="button" class="btn" data-via>Avanti</button>`
       );
       foChiudi = ok;
-      requestAnimationFrame(() => FO.querySelectorAll(".gx-sal > div > :first-child").forEach(e => schizza(centro(e), TINTA[L[0][0].split("|")[0]], 26, 1.2)));
+      raf(() => FO.querySelectorAll(".gx-sal > div > :first-child").forEach(e => schizza(centro(e), TINTA[L[0][0].split("|")[0]], 26, 1.2)));
     });
   };
   const daAlzare = c => !c[1] && c[0] !== G.SIL;
@@ -1142,9 +1167,9 @@ void main(){
             g.arc(x + W / N / 2, y, W / N, 0, 6.2832);
             g.fill();
           });
-          f < 1.15 ? requestAnimationFrame(giro) : ok();
+          f < 1.15 ? raf(giro) : ok();
         };
-        requestAnimationFrame(giro);
+        raf(giro);
       });
       if (!o.isConnected) return;
       cv.remove();
@@ -1437,12 +1462,19 @@ void main(){
     ({ lotta: () => combatti(p.tipo), premio, backstage, incontro, fine: finale })[p.fase] ? { lotta: () => combatti(p.tipo), premio, backstage, incontro, fine: finale }[p.fase]() : mappa();
   };
   /* le immagini della prima battaglia arrivano mentre si sceglie con chi salire */
-  const scalda = () => ["scena-palco" + (innerWidth >= innerHeight ? "-l" : ""), ...Object.keys(G.NEMICI)].forEach(n => (new Image().src = `gioco/${n}.webp?v=${n.startsWith("scena") ? 1 : 2}`));
+  const scalda = () => ["scena-palco" + (innerWidth >= innerHeight ? "-l" : ""), ...Object.keys(G.NEMICI)].forEach(n => {
+      const i = new Image();
+      i.src = `gioco/${n}.webp?v=${n.startsWith("scena") ? 1 : 2}`;
+      i.decode && i.decode().catch(() => {}); // già aperta: la battaglia non aspetta
+    });
   window.DRPGV = {
     apri: async () => {
       aperto = true;
       SU.apri();
       B0.hidden = false;
+      if (!document.body.classList.contains("gio-on")) dov = scrollY;
+      document.body.classList.add("gio-on");
+      addormenta(true);
       misura();
       B0.dataset.s = "attesa";
       SC.innerHTML = '<p class="gx-de gx-att">Carico il gioco</p>';
@@ -1465,6 +1497,9 @@ void main(){
       viaFoglio();
       B0.hidden = true;
       SC.innerHTML = "";
+      document.body.classList.remove("gio-on");
+      addormenta(false);
+      scrollTo(0, dov); // la Home si ritrova dov'era
     },
   };
   /* le prove girano sul computer di chi sviluppa: online questo non c'è */
