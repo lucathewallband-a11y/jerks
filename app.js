@@ -7472,7 +7472,7 @@
         c.rel = "stylesheet";
         c.href = con("gioco.css");
         /* partono insieme e si eseguono in quest'ordine */
-        [con("giocosuoni.js"), con("giocoschermo.js"), con("giocovernice.js"), con("giocovideo.js"), con("giocoamore.js"), con("giococonta.js"), con("giocostagione.js"), con("gioco.js")].forEach(f =>
+        [con("giocosuoni.js"), con("giocoschermo.js"), con("giocovernice.js"), con("giocovideo.js"), con("giocoamore.js"), con("giocogoccia.js"), con("giocoacqua.js"), con("giococonta.js"), con("giocostagione.js"), con("gioco.js")].forEach(f =>
           tutto.push(regole().then(() => pezzoJs(f)))
         );
         Promise.all(tutto).then(() => si(window.DRPGV), no);

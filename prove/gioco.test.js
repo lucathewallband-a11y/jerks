@@ -10,11 +10,17 @@ const G = window.DRPGR,
   tutte = JSON.parse(fs.readFileSync(path.join(__dirname, "../giococarte.json"), "utf8"));
 G.gocce(id => gocce[id.split("|")[1]] || 1);
 G.stagioni(JSON.parse(fs.readFileSync(path.join(__dirname, "../stagioni.json"), "utf8")));
+/* quante carte su dieci cadono a tempo: chi tocca a caso ne prende circa 4 */
+const ATEMPO = +(process.env.ATEMPO ?? 0.4);
+/* sempre le stesse partite: un dado suo, non quello del caso */
+let lancio = 7;
+const dado = () => (lancio = (lancio * 48271) % 2147483647) / 2147483647;
 /* un giocatore qualunque: para se stanno per fargli male, sennò colpisce */
 const lotta = (P, tipo) => {
   const [B] = G.lotta(P, G.chiC(P, tipo));
   while (!B.fine) {
     A.ok(B.turno < 60, "battaglia infinita");
+    if (B.mano.length > 3) G.accendi(B);
     for (;;) {
       const V = G.vivi(B),
         arriva = V.reduce((t, n) => { B.forteV = B.forte; const o = G.piano(B, n); return t + (o.a ? o.a[0] * o.a[1] : 0); }, 0),
@@ -28,6 +34,7 @@ const lotta = (P, tipo) => {
         c = C.sort((a, b) => voto(b) - voto(a))[0];
       const L = G.gioca(B, c.u, n.i);
       A.ok(Array.isArray(L));
+      if (dado() < ATEMPO) G.aTempo(B);
       if (B.fine) break;
     }
     if (!B.fine) G.passa(B);
@@ -118,6 +125,17 @@ test("vita nuova anche nelle partite aperte, una volta sola", () => {
   P.vita = 20;
   for (let i = 0; i < 2; i++) G.cambia(P, tutte, () => false);
   A.deepEqual([P.vita, P.max], [30, 68]);
+});
+test("il turbo: si riempie a tempo, costa un battito in meno, finisce col turno", () => {
+  const P = G.nuova("droppino", tutte, 3), [B] = G.lotta(P, ["pausa"]), c = B.mano.find(c => G.costo(B, c) > 0), prima = G.costo(B, c);
+  A.ok(!G.accendi(B));
+  for (let i = 0; i < G.TURBO.n + 3; i++) G.aTempo(B);
+  A.equal(P.tb, G.TURBO.n);
+  A.ok(G.accendi(B));
+  A.deepEqual([P.tb, G.costo(B, c)], [0, prima - 1]);
+  A.equal(G.aTempo(B), 0);
+  G.passa(B);
+  A.equal(G.costo(B, c), prima);
 });
 test("Skizzo schizza a ogni turno", () => {
   const P = G.nuova("skizzo", tutte, 3), [B] = G.lotta(P, ["pausa"]);
