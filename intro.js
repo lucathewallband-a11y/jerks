@@ -67,16 +67,16 @@
     /* per formato: cartella, larghezza e altezza del film, dov'è la goccia del punto esclamativo, dov'è e quanto è larga la scritta */
     FILM = {
       tel: { l: 900, a: 1950, gx: 824, gy: 1358, tx: 450, ty: 1570, tl: 437 },
-      pc: { l: 1280, a: 720, gx: 866, gy: 498, tx: 640, ty: 590, tl: 250 }
+      pc: { l: 1600, a: 900, gx: 1095, gy: 632, tx: 800, ty: 772, tl: 312 }
     },
     /* impronte dei file (prime 8 cifre dello sha256): con queste sw.js li tiene sul telefono e non li riscarica. Le scrive chi rifà il film */
     IMPR = {
       "tel.mp4": "ce404687",
       "tel-inizio.webp": "49619f0e",
       "tel-fine.webp": "c2f56f8b",
-      "pc.mp4": "06bbbb08",
-      "pc-inizio.webp": "346c5eca",
-      "pc-fine.webp": "77683784"
+      "pc.mp4": "2c2855a5",
+      "pc-inizio.webp": "60807a72",
+      "pc-fine.webp": "4782442d"
     };
   const accendi = () => {
     const nome = W > HH ? "pc" : "tel",
