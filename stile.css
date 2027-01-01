@@ -10807,6 +10807,7 @@ b.von {
 /* la luce passa sul bianco: si muove solo lo strato, niente da ridisegnare */
 .fub.ok::before {
   content: "";
+  z-index: -1; /* sotto alla scritta */
   position: absolute;
   inset: 0 auto 0 0;
   width: 46%;
