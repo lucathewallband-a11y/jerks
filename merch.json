@@ -145,5 +145,69 @@
    "merch/adesivi-pc-quadro.webp"
   ],
   "gruppo": "Gadget"
+ },
+ {
+  "nome": "Peluche",
+  "stato": "In arrivo",
+  "colore": "#bfe3cb",
+  "img": [
+   "merch/skizzo-peluche.webp"
+  ],
+  "gruppo": "Skizzo"
+ },
+ {
+  "nome": "Peluche da zaino",
+  "stato": "In arrivo",
+  "colore": "#e4e6e1",
+  "img": [
+   "merch/skizzo-zaino.webp"
+  ],
+  "gruppo": "Skizzo"
+ },
+ {
+  "nome": "Felpa",
+  "stato": "In arrivo",
+  "colore": "#e4e6e1",
+  "img": [
+   "merch/skizzo-felpa-retro.webp",
+   "merch/skizzo-felpa-fronte.webp"
+  ],
+  "gruppo": "Skizzo"
+ },
+ {
+  "nome": "Maglietta",
+  "stato": "In arrivo",
+  "colore": "#cdd1cb",
+  "img": [
+   "merch/skizzo-maglietta.webp"
+  ],
+  "gruppo": "Skizzo"
+ },
+ {
+  "nome": "Borsa",
+  "stato": "In arrivo",
+  "colore": "#f8e6b4",
+  "img": [
+   "merch/skizzo-borsa.webp"
+  ],
+  "gruppo": "Skizzo"
+ },
+ {
+  "nome": "Tazza",
+  "stato": "In arrivo",
+  "colore": "#bfe3cb",
+  "img": [
+   "merch/skizzo-tazza.webp"
+  ],
+  "gruppo": "Skizzo"
+ },
+ {
+  "nome": "Adesivo",
+  "stato": "In arrivo",
+  "colore": "#cdd1cb",
+  "img": [
+   "merch/skizzo-adesivo.webp"
+  ],
+  "gruppo": "Skizzo"
  }
 ]
