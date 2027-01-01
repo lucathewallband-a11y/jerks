@@ -86,7 +86,7 @@ window.DRPST = X => {
   /* IN ORDINE DI RARITÀ (Luca, 1 gen 2027: "il modo di scegliere le carte è confuso... mettimelo anche in ordine di rarità"): una sezione a testa, la stessa scala dell'album (kRaro in app.js); dentro, da chi ha più gocce. Sopra, due righe: la rarità porta alla sezione, cosa fanno le filtra */
   const RARE = [["pla", "Platinum"], ["sta", "Stagione"], ["leg", "Leggendarie"], ["fus", "Fusioni"], ["lava", "Lava"], ["punk", "Punk"], ["trap", "Trap"], ["gold", "Gold"], ["cur", "Base"]],
     materia = id => id.split("|")[0];
-  const FIL = [["", "Tutte"], ["si", "Nel mazzo"], ["mie", "Le mie"], ["d", "Colpi"], ["k", "Colata"], ["s", "Scudi"], ["h", "Altre"]],
+  const FIL = [["", "Tutte"], ["si", "Nel mazzo"], ["mie", "Le mie"], ["d", "Note"], ["k", "Colata"], ["s", "Scudi"], ["h", "Altre"]],
     barra = () => {
       const L = M(),
         g = G.pesa(L),

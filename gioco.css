@@ -654,7 +654,8 @@ body.giocando {
 .gx-nm.so .gx-cr { filter: drop-shadow(0 0 5px #fff) drop-shadow(0 0 16px var(--c)); scale: 1.05; }
 .gx-nm.giu { pointer-events: none; }
 .gx-nm.sci .gx-cr { opacity: 0 !important; transition: none !important; }
-.gx-nm.giu .gx-cr { opacity: 0; transform: scale(1.35, 0.05); transition: 0.34s cubic-bezier(0.5, 0, 0.9, 0.4); }
+/* pieno di musica, se ne va ballando */
+.gx-nm.giu .gx-cr { opacity: 0; transform: translate(70px, -14px) rotate(9deg) scale(0.72); transition: 0.5s cubic-bezier(0.5, 0, 0.8, 0.5); }
 .gx-nm.giu .gx-pz { opacity: 0; transition: opacity 0.3s; }
 .gx-nu {
   position: absolute;
@@ -1616,3 +1617,11 @@ body.gio-on > :not(#gio, .gx-rip2, script, style, link) { display: none !importa
 .pa-di { position: absolute; z-index: 60; translate: -50% -50%; color: #fff; font-size: clamp(30px, 9vw, 54px); font-weight: 900; font-style: normal; letter-spacing: -0.04em; line-height: 1; white-space: nowrap; pointer-events: none; -webkit-text-stroke: 9px #050607; paint-order: stroke fill; color: var(--c); animation: pa-pa 0.26s cubic-bezier(0.3, 1.6, 0.5, 1) both; }
 @keyframes pa-pa { from { scale: 0.3; rotate: -14deg; } to { rotate: -5deg; } }
 @media (min-width: 700px) { .st-rg { top: 6px; } }
+
+/* ---------- gli artisti cantano: la voce che arriva e la musica che riempie il nemico ---------- */
+.gx-voc,
+.gx-can { position: fixed; left: 0; top: 0; z-index: 70; pointer-events: none; will-change: transform, opacity; }
+.gx-voc { width: 46px; height: 104px; border: solid var(--c); border-width: 0 9px 0 0; border-radius: 50%; filter: drop-shadow(0 0 8px var(--c)); }
+.gx-can { font: 900 50px/1 var(--f, sans-serif); color: var(--c); text-shadow: 0 0 0 #000, 0 2px 0 #07080a, 0 0 12px var(--c); }
+.gx-nm .gx-bv i { background: linear-gradient(90deg, #1fd077, #ffd023 55%, #ff3f9d); transition: width 0.45s 0.12s cubic-bezier(0.5, 0, 0.3, 1); }
+.gx-nm .gx-bv u { background: #fff; transition: width 0.12s; }

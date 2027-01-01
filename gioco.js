@@ -53,7 +53,7 @@
 
   /* ---------- segni ---------- */
   /* piccoli oggetti di vernice in 3D (gioco/segni/, rifatti da segni.py): colpo, scudo, Hype, Colata... Sfondo di un svg vuoto, così ogni misura del foglio di stile resta quella */
-  const SEGNO = { x: "r", sp: "d", bm: "b", Ph: "h", Ps: "s", Pp: "p", Pb: "b" },
+  const SEGNO = { d: "canto", togli: "d", x: "r", sp: "d", bm: "b", Ph: "h", Ps: "s", Pp: "p", Pb: "b" },
     segno = (n, c = "") => `<svg class="${c}" viewBox="0 0 24 24" aria-hidden="true" style="background:url(gioco/segni/${n}.webp?v=1) 50%/contain no-repeat"></svg>`;
   const ico = (k, c = "") => segno(SEGNO[k] || k, `i-${k} ${c}`),
     GOC = "M12 1.500c3.900 4.900 7.700 9 7.700 13.500a7.700 7.700 0 0 1-15.400 0C4.300 10.500 8.100 6.400 12 1.500z";
@@ -70,7 +70,7 @@
   const vera = (m, n) => (B && !B.fine ? { ...m, e: m.e.map(([o, q, t]) => (o[0] === "d" ? [o, G.colpo(q, B.io, n), t] : [o, q, t])) } : m);
   const effetti = m => {
     const v = vera(m),
-      /* la Platinum scrive anche cosa aggiunge a ogni altra carta: "Ogni Trap, 4 danni" */
+      /* la Platinum scrive anche cosa aggiunge a ogni altra carta: "Ogni Trap, 4 note" */
       og = m.og && vera({ e: m.og.e });
     return m.k === "sil" ? "<i>Non si gioca</i>" : righe(v.e, m.e) + (og ? `<span class="e-og"><em>${m.og.n}</em>${og.e.map(([o, n]) => `<b>${ico(o[0])}${"bp".includes(o[0]) ? "+" : ""}${n}</b>`).join("")}</span>` : "") + (m.fu ? `<span class="e-og e-fu"><em>${m.di.n}</em><b>${ico(m.di.i)}</b></span>` : "") + (m.cr ? `<span class="e-og e-cr"><em>Ogni volta</em><b>${ico(m.e[0][0][0])}+${m.cr}</b></span>` : "");
   };
@@ -82,7 +82,7 @@
               d = n - E0[j][1],
               uno = n === 1;
             /* scritto come si dice: "+1 carta, ogni turno" (Luca, 31 dic 2026: "banalmente fai 1 più una carta") */
-            const F = { d: uno ? "danno" : "danni", s: "scudo", h: "Hype", k: "Colata", w: "Stonato", v: "Scoperto", p: uno ? "carta" : "carte", b: uno ? "battito" : "battiti", x: "vita", r: "vita" }[k];
+            const F = { d: uno ? "nota" : "note", s: "scudo", h: "Hype", k: "Colata", w: "Stonato", v: "Scoperto", p: uno ? "carta" : "carte", b: uno ? "battito" : "battiti", x: "vita", r: "vita" }[k];
             return `<span class="e-${s}${d > 0 ? " su" : d < 0 ? " giu" : ""}">${ico(s)}${"wv".includes(k) ? "" : `<b${t && n > 9 ? ' class="st"' : ""}>${o === "x" ? "-" : "hpbr".includes(k) || (o[0] === "P" && k === "s") ? "+" : ""}${n}${t ? "×" + t : ""}</b>`}<em>${F}${"wv".includes(k) ? `<u>${o.length > 1 ? "tutti, " : ""}${n} ${uno ? "turno" : "turni"}</u>` : o.length > 1 && o[1] === "a" ? "<u>a tutti</u>" : o[0] === "P" ? "<u>ogni turno</u>" : ""}</em></span>`;
           })
           .join("");
@@ -298,10 +298,10 @@
     foglio(
       `<h2>Come si gioca</h2><ul class="gx-pa2">${[
         ["b", "Hai 3 battiti a turno.", "La goccia verde sulla carta dice quanti ne costa."],
-        ["p", "Tocca una carta e leggi cosa fa.", "Poi tocca il nemico. Se non è per lui, tocca ancora la carta."],
-        ["d", "Guarda sopra al nemico.", "Lì c'è cosa sta per farti. Toccalo per leggerlo a parole."],
+        ["p", "Tocca una carta e leggi cosa canta.", "Poi tocca il nemico a cui cantarla. Quando è pieno di musica se ne va. Se non è per lui, tocca ancora la carta."],
+        ["togli", "Guarda sopra al nemico.", "Lì c'è cosa sta per farti. Toccalo per leggerlo a parole."],
         ["s", "Poi tocca Fine turno.", p && p.st ? "Tocca a lui. Le carte che non hai giocato restano, e ne peschi fino a riempire la mano." : "Tocca a lui. Le carte rimaste si scartano e ne peschi 5 nuove."],
-        ...(p && p.st ? [["d", "Attacca a tempo.", "Il cerchio verde si stringe sul nemico. Tocca quando si chiude: un quarto di danno in più, metà se è perfetto."], ["s", "Para a tempo.", "Quando attacca lui, il cerchio rosa si stringe su di te: un quarto di danno in meno, metà se è perfetto. Ogni nemico ha il suo ritmo."], ["h", "Sgancia il Drop.", "Si carica con le carte e con le parate, e resta carico da una battaglia all'altra."]] : []),
+        ...(p && p.st ? [["d", "Canta a tempo.", "Il cerchio verde si stringe sul nemico. Tocca quando si chiude: arriva un quarto di note in più, metà se è perfetto."], ["s", "Tieni il tempo.", "Quando tocca a lui, il cerchio rosa si stringe su di te: perdi un quarto di vita in meno, metà se è perfetto. Ogni nemico ha il suo ritmo."], ["h", "Sgancia il Drop.", "Si carica con le carte e con i cerchi presi a tempo, e resta carico da una battaglia all'altra."]] : []),
         p && p.st ? ["h", "Vinci e alza una delle tue.", "Diventa più forte fino in cima, e da lì in poi esce per prima."] : ["h", "Vinci e scegli una carta.", "Più gocce ha sotto al nome, più è forte. Il mazzo resta tuo fino in cima."],
         ["r", "La vita non torna da sola.", "La recuperi nel Backstage. In cima, al decimo piano, c'è il Silenzio."]
       ]
@@ -345,7 +345,7 @@
     if (!mie.length) mie = D.mie().filter(id => !id.startsWith("leg")).sort(() => Math.random() - 0.5).slice(0, 3);
     scena(
       "titolo",
-      `<div class="gx-ti"><h1 class="gx-sg"><img src="gioco/porta-m.webp?v=1" alt=""><img class="gx-sc2" src="gioco/titolo-m.webp?v=1" alt="Drop the silence"></h1>${ST.scelta(0)}${daPrendere() ? '<button type="button" class="btn gx-pre" data-scegli>Hai vinto una Gold: aprila</button>' : vivo ? "" : "<p>Sali dieci piani e batti il Silenzio. Vinci una Gold che non hai.</p>"}${
+      `<div class="gx-ti"><h1 class="gx-sg"><img src="gioco/porta-m.webp?v=1" alt=""><img class="gx-sc2" src="gioco/titolo-m.webp?v=1" alt="Drop the silence"></h1>${ST.scelta(0)}${daPrendere() ? '<button type="button" class="btn gx-pre" data-scegli>Hai vinto una Gold: aprila</button>' : vivo ? "" : "<p>Sali dieci piani e riempi di musica il Silenzio. Vinci una Gold che non hai.</p>"}${
         vivo
           ? `${cartello()}<div class="gx-rip">${figura(p.chi)}<button type="button" class="btn" data-riprendi>Riprendi dal piano ${Math.max(1, Math.min(G.PIANI, p.f + (p.fase === "mappa" ? 1 : 0)))}</button><button type="button" class="btn k" data-abbandona>Ricomincia da capo</button></div>`
           : `${cartello()}<h2>Con chi sali?</h2><div class="gx-chi">${Object.entries(G.CHI)
@@ -353,7 +353,7 @@
               .join("")}</div><p class="gx-de">${G.CHI[chi].d}</p>${
               mie.length ? `<h2>Portane una delle tue</h2><div class="gx-po">${mie.map(id => cartaH(id, 0, { at: `data-porta="${esc(id)}"`, cl: id === porta ? "sel" : "" })).join("")}</div><p class="gx-de" data-pde>${porta ? esc(D.nome(porta)) + ". " + G.testo(G.mossa(porta)) : ""}</p>` : ""
             }<button type="button" class="btn gx-via" data-comincia>Sali</button>`
-      }${S.v ? `<p class="gx-re">Silenzio abbattuto ${S.v === 1 ? "una volta" : S.v + " volte"}</p>` : S.vo ? `<p class="gx-re">Il tuo voto più alto: ${S.vo}</p>` : S.m ? `<p class="gx-re">Il tuo piano più alto: ${S.m}</p>` : ""}</div>`
+      }${S.v ? `<p class="gx-re">Silenzio riempito di musica ${S.v === 1 ? "una volta" : S.v + " volte"}</p>` : S.vo ? `<p class="gx-re">Il tuo voto più alto: ${S.vo}</p>` : S.m ? `<p class="gx-re">Il tuo piano più alto: ${S.m}</p>` : ""}</div>`
     );
   };
 
@@ -580,7 +580,7 @@
     if (S.g || S.v || p.f > 1) S.tu = 1;
     if (!S.tu) guida();
     else if (tipo === "boss") regola(B.ne[0]);
-    else dici(tipo === "e" ? "Se lo batti prendi un <b>gadget</b>." : "");
+    else dici(tipo === "e" ? "Se lo riempi di musica prendi un <b>gadget</b>." : "");
   };
   /* si entra in scena: loro cadono dall'alto e fanno schizzare l'acqua nera, tu salti dentro. Si può già giocare */
   const arrivano = tipo => {
@@ -665,8 +665,10 @@
     const x = a < 0 ? B.io : B.ne[a],
       v = V[a],
       M = v.max || x.max, // la vita della fase che si vede, non di quella che arriva
-      w = Math.max(0, (v.vita / M) * 100),
-      p = Math.min(w, (Math.max(0, via - v.s) / M) * 100);
+      /* la tua scende, la sua è la musica che sale: piena, se ne va */
+      ha = a < 0 ? v.vita : M - v.vita,
+      w = Math.max(0, (ha / M) * 100),
+      p = a < 0 ? 0 : Math.min(100 - w, (Math.max(0, via - v.s) / M) * 100);
     let b = q(".gx-bv", e);
     if (!b) {
       q(".gx-pz", e).innerHTML = '<div class="gx-bv"><u></u><i></i><s></s><b></b></div><div class="gx-st"></div>';
@@ -676,12 +678,12 @@
     const bo = q(".gx-scu", e);
     if (bo && bo.classList.contains("su") && !v.s && v.vita > 0) schizza(centro(bo), "#9fd8ff", 16, 1.1);
     bo && bo.classList.toggle("su", v.s > 0);
-    q("u", b).style.width = w + "%";
-    q("i", b).style.width = w - p + "%";
+    q("u", b).style.width = w + p + "%";
+    q("i", b).style.width = w + "%";
     const sc = q("s", b);
     scrivi(sc, v.s > 0 ? ico("s") + "<em></em>" : "");
     if (v.s > 0) q("em", sc).textContent = v.s;
-    q("b", b).textContent = v.vita + "/" + M;
+    q("b", b).textContent = ha + "/" + M;
   };
   const stati = a => {
     const e = el(a);
@@ -694,16 +696,16 @@
       .map(k => `<span class="i-${k}" data-k="${k}">${ico(k)}${k[0] === "P" ? "+" : ""}${x[k]}${k[0] === "P" ? "<u>/turno</u>" : ""}</span>`)
       .join("") + (a < 0 && x === B.io && B.og ? `<span class="i-og" data-k="og"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${GOC}"/></svg>${esc(D.nome(B.ogId))}${B.og.q.n ? `<u>${B.suonate % B.og.q.n}/${B.og.q.n}</u>` : ""}</span>` : "") + (a < 0 && x === B.io && B.bis ? `<span class="i-og i-fu">Prossima ×2</span>` : "") + (a < 0 && x === B.io && B.resta ? `<span class="i-og i-fu">Lo scudo resta</span>` : ""));
   };
-  const DICE = { q: "Al prossimo turno peschi una carta in meno", b: "Al prossimo turno hai un battito in meno", z: "Ti infila nel mazzo carte Silenzio, che non si giocano", w: "Ti rende Stonato: i tuoi colpi fanno un quarto di danni in meno", v: "Ti lascia Scoperto: subisci metà danni in più", h: "Si carica di Hype: da ora colpisce più forte", s: "Si mette lo scudo", c: "Sta caricando. Il colpo grosso arriva dopo" };
+  const DICE = { q: "Al prossimo turno peschi una carta in meno", b: "Al prossimo turno hai un battito in meno", z: "Ti infila nel mazzo carte Silenzio, che non si giocano", w: "Ti rende Stonato: quando canti arriva un quarto di note in meno", v: "Ti lascia Scoperto: perdi metà vita in più", h: "Si carica di Hype: da ora ti toglie più vita", s: "Si mette lo scudo", c: "Sta caricando. Il silenzio grosso arriva dopo" };
   /* si riscrive solo se cambia: Safari ricarica le immagini a ogni riscrittura e i segni sfarfallano */
   const scrivi = (e, h) => e._h !== h && ((e._h = h), (e.innerHTML = h));
   /* le tre fasi del Silenzio: il voto è quella che hai battuto (Luca, 1 gen 2027: "voto 6, voto 8 e voto 10 a livello di gameplay") */
   const GENERE = { gold: "Gold", trap: "Trap", punk: "Punk", lava: "Lava", cur: "Base", leg: "Leggendarie", fus: "Fusioni", sta: "Stagione" },
     VOTO = { 6: "#21e27c", 8: "#ffd023", 10: "#ff3f9d" },
     REGOLA = {
-      6: "Quando carica, dopo arriva il colpo grosso. Tieni lo scudo per quello.",
+      6: "Quando carica, dopo ti toglie tanta vita. Tieni lo scudo per quello.",
       8: "Il genere che suoni di più, al turno dopo costa <b>1 battito in più</b>.",
-      10: "Ogni carta che giochi gli toglie <b>4 danni</b>, e a ogni turno colpisce più piano."
+      10: "Ogni carta che giochi lo indebolisce di <b>4</b>, e a ogni turno ti toglie meno vita."
     },
     fase = n => G.faseDi(n),
     muta = n => n.vita > 0 && fase(n) && fase(n).muta,
@@ -735,7 +737,7 @@
       n.vita <= 0
         ? ""
         : (o.a && o.tace ? `<span class="i-ta">${ico("p")}<b>-${o.tace}</b></span>` : "") +
-          (o.a ? `<span class="i-d${o.a[0] * o.a[1] >= 15 ? " gr" : ""}">${ico(o.copia ? "copia" : "d")}<b>${o.a[0]}${o.a[1] > 1 ? "×" + o.a[1] : ""}</b></span>` : "") +
+          (o.a ? `<span class="i-d${o.a[0] * o.a[1] >= 15 ? " gr" : ""}">${ico(o.copia ? "copia" : "togli")}<b>${o.a[0]}${o.a[1] > 1 ? "×" + o.a[1] : ""}</b></span>` : "") +
           ["s", "h", "w", "v", "q", "b", "z", "c"].filter(k => o[k]).map(k => `<span class="i-${k}">${ico(k)}${k === "s" ? "<b>" + o.s + "</b>" : ""}</span>`).join("") +
           (muta(n) ? `<span class="i-mu" style="--t:${TINTA[G.sente(B)] || "#8a939f"}">${ico("z")}<b>${GENERE[G.sente(B)] || "?"}</b></span>` : "")
     );
@@ -745,13 +747,13 @@
     const o = G.piano(B, n),
       N = G.NEMICI[n.t],
       f = [];
-    if (o.a) f.push(o.copia ? `Rifà il tuo colpo più forte di questo turno: per ora ${o.a[0]}` : `Sta per colpirti: ${o.a[0]}${o.a[1] > 1 ? " per " + o.a[1] + " volte" : ""}`);
+    if (o.a) f.push(o.copia ? `Ti rifà contro la tua voce più forte di questo turno: per ora ${o.a[0]}` : `Sta per toglierti vita: ${o.a[0]}${o.a[1] > 1 ? " per " + o.a[1] + " volte" : ""}`);
     for (const k in DICE) if (o[k]) f.push(DICE[k]);
     if (fase(n)) f.push(fase(n).n + ": " + REGOLA[fase(n).voto].replace(/\.$/, ""));
     if (muta(n)) f.push(B.muto ? `Adesso è muto: ${GENERE[B.muto]}` : "Adesso nessun genere è muto");
-    if (N.cresce) f.push(`A ogni turno colpisce più forte di ${N.cresce}, fino a ${N.tetto} in più`);
+    if (N.cresce) f.push(`A ogni turno ti toglie più vita, di ${N.cresce}, fino a ${N.tetto} in più`);
     else if (N.tetto) f.push(`Il suo Hype si ferma a ${N.tetto}`);
-    if (N.sp) f.push(`Punge: ogni volta che lo colpisci perdi ${N.sp} di vita`);
+    if (N.sp) f.push(`Punge: ogni volta che canti per lui perdi ${N.sp} di vita`);
     return `<b>${N.n}.</b> ${f.join(". ")}.`;
   };
   const allinea = () => {
@@ -860,7 +862,7 @@
         dici("");
       }
     } else if (!B.mano.some(c => G.costo(B, c) <= B.batt)) dici("Battiti finiti. Tocca <b>Fine turno</b>: ora tocca a lui.");
-    else if (usate) dici(o && o.a ? `Quello sopra la sua testa è il prossimo colpo: <b>${o.a[0] * o.a[1]}</b>. Lo scudo lo para.` : "Sopra la sua testa c'è cosa sta per farti. Toccalo per leggerla.");
+    else if (usate) dici(o && o.a ? `Il numero sopra la sua testa è la vita che sta per toglierti: <b>${o.a[0] * o.a[1]}</b>. Lo scudo ti copre.` : "Sopra la sua testa c'è cosa sta per farti. Toccalo per leggerla.");
     else dici(`La goccia sulla carta dice quanti battiti costa. Ne hai ${B.batt}. <b>Tocca una carta.</b>`);
   };
   const scegli = u => {
@@ -874,15 +876,15 @@
     if (!c) return guida();
     const m = G.mossa(c.id, c.su),
       no = G.costo(B, c) > B.batt;
-    const T = { k: "La Colata toglie vita a ogni turno.", h: "Con l'Hype ogni colpo fa più danni.", w: "Chi è Stonato colpisce più piano.", v: "Chi è Scoperto subisce più danni." }[G.termini(m).find(k => "khwv".includes(k))] || "";
-    dici(`<b>${esc(D.nome(c.id))}.</b> ${G.testo(vera(m))} ${T}${m.k === "sil" ? "" : no ? " <em>Non hai abbastanza battiti.</em>" : S.tu ? "" : m.mira && G.vivi(B).length > 1 ? " <em>Ora tocca chi vuoi colpire.</em>" : m.mira ? " <em>Ora tocca il nemico.</em>" : " <em>Toccala ancora per usarla.</em>"}`);
+    const T = { k: "La Colata continua a suonare a ogni turno.", h: "Con l'Hype arrivano più note.", w: "Chi è Stonato si sente meno.", v: "Chi è Scoperto sente tutto di più." }[G.termini(m).find(k => "khwv".includes(k))] || "";
+    dici(`<b>${esc(D.nome(c.id))}.</b> ${G.testo(vera(m))} ${T}${m.k === "sil" ? "" : no ? " <em>Non hai abbastanza battiti.</em>" : S.tu ? "" : m.mira && G.vivi(B).length > 1 ? " <em>Ora tocca il nemico a cui cantarla.</em>" : m.mira ? " <em>Ora tocca il nemico.</em>" : " <em>Toccala ancora per usarla.</em>"}`);
     if (!no) anteprima(m);
   };
   const presa = u => {
     SU.fai("presa", B.mano.findIndex(c => c.u === u));
     scegli(u);
   };
-  /* quanto toglieresti, già scritto sulla barra prima di giocare */
+  /* quanta musica gli arriverebbe, già scritta sulla barra prima di giocare */
   const anteprima = (m, solo = -1) => {
     B.ne.forEach(n => {
       if (n.vita <= 0) return;
@@ -987,6 +989,27 @@
     onda(p, col, 150, 8);
     return p;
   };
+  /* la voce: cerchi che partono da chi canta, e note che li seguono. Più note, più cerchi (Luca, 1 gen 2027: "da adesso in poi cantano verso qualcuno") */
+  const voce = (da, a, col, ms, n) => {
+    if (piano.matches) return dormi(ms);
+    const an = (Math.atan2(a[1] - da[1], a[0] - da[0]) * 180) / Math.PI,
+      N = Math.min(5, 2 + Math.floor(n / 5)),
+      T = Math.max(ms, 170),
+      tr = ([x, y]) => `translate(${x}px, ${y}px) translate(-50%, -50%)`;
+    for (let i = 0; i < N; i++) {
+      const e = document.createElement("i"),
+        nota = i % 2;
+      e.className = nota ? "gx-can" : "gx-voc";
+      e.style.setProperty("--c", col);
+      if (nota) e.textContent = i % 4 > 1 ? "♫" : "♪";
+      B0.append(e);
+      const su = [(da[0] + a[0]) / 2, (da[1] + a[1]) / 2 - (nota ? 50 + Math.random() * 40 : 0)],
+        g = nota ? 0 : an;
+      const f = e.animate([{ transform: `${tr(da)} rotate(${g}deg) scale(.5)`, opacity: 0.6 }, { transform: `${tr(su)} rotate(${g + (nota ? 14 : 0)}deg) scale(1.1)`, opacity: 1, offset: 0.5 }, { transform: `${tr(a)} rotate(${g}deg) scale(${1.1 + Math.min(0.9, n / 22)})`, opacity: 0.15 }], { duration: T + 160, delay: i * 45, easing: "cubic-bezier(.3,.2,.6,1)", fill: "both" });
+      f.onfinish = f.oncancel = () => e.remove();
+    }
+    return dormi(ms);
+  };
   const anima = async (L, da, col, solo) => {
     let volo = null,
       chiC = -1; // chi sta colpendo
@@ -1004,19 +1027,19 @@
           const ms = riga(x.sp ? 50 : volo && volo.f ? 100 : 115, gr ? 2 : 1);
           SU.tra(ms, x.n ? "colpo" : "parato", x.n);
           if (!da || x.sp) await dormi(ms);
-          else await lancia(da, p, col, ms, 13 + Math.min(15, x.n * 0.7), 40 + Math.random() * 50);
+          else await voce(da, p, col || "#ff3f9d", ms, x.n);
           if (!aperto || !B) return;
           if (volo) volo.f = 1;
           const K = col || "#ff3f9d";
-          schizza(p, K, 12 + Math.min(40, x.n * 1.6), 0.75 + k * 0.5);
+          schizza(p, K, 8 + Math.min(16, x.n * 0.8), 0.6 + k * 0.3);
           if (x.n > 5) onda(p, K, 60 + x.n * 5, 6 + k * 4);
           macchia(p[0] + (Math.random() - 0.5) * 60, p[1] + (Math.random() - 0.7) * 70, 12 + x.n * 1.3, K, 1);
           accende(K, gr ? 0.75 : 0.4);
-          /* l'istante fermo: più il colpo è grosso, più dura */
-          const fe = x.n > 5 ? Math.min(0.3, 0.1 + x.n * 0.01) : 0.06;
-          if (gr) VER.ferma(50 + Math.min(60, x.n * 2)), forte(k, -1);
-          const d = 8 + Math.min(26, x.n * 1.3);
-          muovi(c, [{ transform: `translateX(${d * 0.5}px) scale(.86,1.1)`, filter: "brightness(3) saturate(0)" }, { transform: `translateX(${d * 0.6}px) scale(.86,1.1)`, filter: "brightness(2.2)", offset: fe }, { transform: `translateX(${d}px) rotate(${3 + k * 3}deg) scale(1.12,.88)`, filter: "brightness(1.2)", offset: fe + 0.2 }, { transform: `translateX(${-d * 0.2}px) scale(.97,1.03)`, offset: 0.75 }, { transform: "none", filter: "none" }], { duration: 330 + (gr ? 130 : 0) });
+          if (gr) forte(k, -1);
+          /* non prende una botta: la musica gli entra, si gonfia, si colora e si tira indietro a tempo */
+          const d = 5 + Math.min(20, x.n),
+            lu = `drop-shadow(0 0 ${8 + d}px ${K})`;
+          muovi(c, [{ transform: "none", filter: "none" }, { transform: "scale(1.09,1.05) translateY(-3px)", filter: `${lu} saturate(1.5)`, offset: 0.25 }, { transform: `translateX(${d}px) rotate(${2 + k * 2}deg)`, filter: lu, offset: 0.5 }, { transform: `translateX(${d * 0.4}px) rotate(-${1 + k}deg)`, offset: 0.75 }, { transform: "none", filter: "none" }], { duration: 420 + (gr ? 130 : 0) });
           AM.sente("colpo", x.n);
           if (gr && navigator.vibrate) navigator.vibrate(18);
         } else {
@@ -1035,7 +1058,7 @@
         }
         V[x.a].vita = Math.max(0, V[x.a].vita - x.n);
         V[x.a].s = Math.max(0, V[x.a].s - x.s);
-        numero(c, x.n ? "-" + x.n : "Parato", (x.n ? (x.a < 0 ? "ma" : "da") : "pa") + (x.n > 11 ? " gro" : ""));
+        numero(c, x.n ? (x.a < 0 ? "-" : "+") + x.n + (x.a < 0 ? "" : " ♪") : "Coperto", (x.n ? (x.a < 0 ? "ma" : "da") : "pa") + (x.n > 11 ? " gro" : ""));
         barra(x.a);
         await dormi(x.sp ? 50 : 90);
       } else if (x.t === "cola") {
@@ -1045,7 +1068,7 @@
         if (!aperto || !B) return;
         schizza(centro(c, 0.6), "#38b8ff", 14, 0.7);
         V[x.a].vita = Math.max(0, V[x.a].vita - x.n);
-        numero(c, "-" + x.n, "co");
+        numero(c, x.a < 0 ? "-" + x.n : "+" + x.n + " ♪", "co");
         barra(x.a);
         await dormi(150);
       } else if (x.t === "stato") {
@@ -1131,10 +1154,13 @@
         const im = q("img", e),
           K = G.NEMICI[B.ne[x.a].t].col,
           ult = B.ne.every(n => n.vita <= 0);
-        /* l'ultimo cade al rallentatore */
+        /* l'ultimo se ne va al rallentatore */
         if (ult) VER.rallenta(0.35, 650), forte(1.3, -1), accende(K, 0.9);
-        if (VER.sciogli(im, im.getBoundingClientRect(), K)) e.classList.add("sci");
-        schizza(centro(c, 0.5), K, 46, 1.5);
+        /* il Silenzio si scioglie nei colori, gli altri se ne vanno ballando con le note dietro */
+        if (G.NEMICI[B.ne[x.a].t].boss && VER.sciogli(im, im.getBoundingClientRect(), K)) e.classList.add("sci");
+        const p = centro(c, 0.5);
+        schizza(p, K, 26, 1.2);
+        voce(p, [p[0] + 130, p[1] - 120], K, 0, 20);
         e.classList.add("giu");
         scrivi(q(".gx-in", e), "");
         if (ult) AM.sente("vinta");
@@ -1316,7 +1342,7 @@
       f.append(e);
       if (ri) trucco(ri, x.a, e, ms);
       if (mai) dici(`${COME[ri]} <b>Tocca quando si chiude.</b>`);
-      else if (nuovo) dici(x.mio ? "<b>Tocca quando il cerchio si chiude</b>: colpisci più forte." : "Il cerchio si stringe: <b>tocca quando si chiude</b>.");
+      else if (nuovo) dici(x.mio ? "<b>Tocca quando il cerchio si chiude</b>: la voce arriva più forte." : "Il cerchio si stringe: <b>tocca quando si chiude</b>.");
       if (mai) S.tr[ri] = 1;
       const u = q("u", e),
         t0 = performance.now();
@@ -1363,7 +1389,7 @@
       e.className = "ru-mo";
       e.innerHTML = `<b>Fai rumore!</b><span><i></i></span>`;
       q(".gx-ar").append(e);
-      dici("Tocca più in fretta che puoi: <b>ogni tocco toglie 1 al colpo</b>.");
+      dici("Tocca più in fretta che puoi: <b>ogni tocco ti salva 1 di vita</b>.");
       q("i", e).animate([{ scale: "1 1" }, { scale: "0 1" }], { duration: ms, fill: "forwards" });
       tocco = () => {
         if (n >= M) return;
@@ -1396,7 +1422,7 @@
     if (!p || !p.st) return;
     const D1 = G.DROP[p.chi];
     if ((p.dr || 0) < G.DROP.pieno)
-      return foglio(`<h2>${D1.n}</h2><p class="st-rd">${D1.d}</p><p class="st-rd">Si carica con le carte che giochi e coi colpi che pari a tempo. Quando è pieno lo sganci tu, una volta, senza spendere battiti.</p><div class="gx-bt"><button type="button" class="btn" data-via>Ok</button></div>`);
+      return foglio(`<h2>${D1.n}</h2><p class="st-rd">${D1.d}</p><p class="st-rd">Si carica con le carte che giochi e coi cerchi che prendi a tempo. Quando è pieno lo sganci tu, una volta, senza spendere battiti.</p><div class="gx-bt"><button type="button" class="btn" data-via>Ok</button></div>`);
     if (ferma || !B || B.fine || (p.chi === "droppino" && !B.suonate && !confermo())) return;
     const L = G.sgancia(B);
     if (!L) return;
@@ -1407,7 +1433,7 @@
     racconta(L, null, "#ff3f9d").then(() => B && !B.fine && mano());
   };
   /* Cassa dritta conta le carte del turno: prima di giocarne una sarebbe buttata */
-  const confermo = () => (dici("Prima gioca qualche carta: fa <b>8 danni per ognuna</b>."), SU.fai("no"), false);
+  const confermo = () => (dici("Prima gioca qualche carta: arrivano <b>8 note per ognuna</b>."), SU.fai("no"), false);
   const passa = () => {
     if (ferma || !B || B.fine) return;
     ferma = true;
@@ -2000,7 +2026,7 @@
   };
   const leggi = k => {
     if (k === "og") return B.og && dici(`<b>${esc(D.nome(B.ogId))}.</b> ${B.og.d[0].toUpperCase() + B.og.d.slice(1)}.`);
-    if (k === "sp") return dici("<b>Punge.</b> Chi lo colpisce perde vita.");
+    if (k === "sp") return dici("<b>Punge.</b> Chi canta per lui perde vita.");
     const [n, t] = G.PAROLE[k[0] === "P" ? k[1] : k];
     dici(`<b>${n}${k[0] === "P" ? " a ogni turno" : ""}.</b> ${t}`);
   };

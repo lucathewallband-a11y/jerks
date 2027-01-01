@@ -129,11 +129,11 @@
      Ognuna cambia la battaglia da quando la giochi: og = ogni carta fatta in un certo modo ne scatena un'altra. Il mazzo si costruisce attorno a lei.
      og = {q quali carte (k materiale · c almeno tanti battiti · o con quell'effetto · n ogni tante carte del turno), e cosa fa, d a parole, s il segno} */
   const PLATINO = {
-      Olly: { q: { k: "cur" }, e: [["da", 5]], n: "Ogni Base", d: "ogni Carta base che giochi fa anche 5 danni a tutti" },
-      "22simba": { q: { k: "trap" }, e: [["d", 3]], n: "Ogni Trap", d: "ogni Trap che giochi fa anche 3 danni" },
-      Macello: { q: { c: 2 }, e: [["d", 12]], n: "Da 2 battiti", d: "ogni carta da 2 battiti in su fa anche 12 danni" },
+      Olly: { q: { k: "cur" }, e: [["da", 5]], n: "Ogni Base", d: "ogni Carta base che giochi canta anche 5 note a tutti" },
+      "22simba": { q: { k: "trap" }, e: [["d", 3]], n: "Ogni Trap", d: "ogni Trap che giochi canta anche 3 note" },
+      Macello: { q: { c: 2 }, e: [["d", 12]], n: "Da 2 battiti", d: "ogni carta da 2 battiti in su canta anche 12 note" },
       "18K": { q: { k: "gold" }, e: [["s", 2]], n: "Ogni Gold", d: "ogni Gold che giochi ti dà anche Scudo 2" },
-      Ultimo: { q: { o: "s" }, e: [["d", 2]], n: "Ogni scudo", d: "ogni carta con lo Scudo fa anche 2 danni" },
+      Ultimo: { q: { o: "s" }, e: [["d", 2]], n: "Ogni scudo", d: "ogni carta con lo Scudo canta anche 2 note" },
       ANNA: { q: { o: "k" }, e: [["ka", 1], ["s", 3]], n: "Ogni Colata", d: "ogni carta con la Colata ne mette 1 in più a tutti e ti dà Scudo 3" },
       Juli: { q: { n: 4 }, e: [["b", 1], ["p", 1]], n: "Ogni 4 carte", d: "ogni quattro carte giocate in un turno hai un battito e una carta in più" }
     };
@@ -164,12 +164,12 @@
   const DUETTI = [
     { c: 1, e: [["d", T]], fu: "giro", q: 2.6, n: "Per ogni carta", i: "p", d: "Lo rifai per ogni altra carta già giocata in questo turno" },
     { c: 1, e: [["k", T]], fu: "scatta", q: 2.1, n: "Scatta subito", i: "k", d: "Tutta la Colata che ha addosso scatta subito, e resta lì" },
-    { c: 1, e: [["d", T]], fu: "sete", q: 1.9, n: "Metà torna vita", i: "r", d: "Recuperi metà della vita che gli togli" },
+    { c: 1, e: [["d", T]], fu: "sete", q: 1.9, n: "Metà torna vita", i: "r", d: "Recuperi vita: metà delle note che gli arrivano" },
     { c: 1, e: [["s", T]], fu: "resta", q: 1.35, n: "Lo scudo resta", i: "s", d: "Il tuo scudo resta anche al prossimo turno" },
     { c: 1, e: [["s", T]], fu: "bis", f: 7, n: "La prossima ×2", i: "copia", d: "La prossima carta che giochi in questo turno fa tutto due volte" },
-    { c: 2, e: [["d", T]], fu: "grazia", q: 1.3, n: "×2 sotto metà", i: "d", d: "Se ha meno di metà vita, due volte" },
-    { c: 1, e: [["d", T]], fu: "ultima", f: 0.7, n: "Se cade, +1", i: "b", d: "Se lo butti giù hai un battito e una carta in più" },
-    { c: 2, e: [["da", T]], fu: "eco", q: 1.9, n: "Scudo uguale", i: "s", d: "Ti dà Scudo quanto i danni che fai" }
+    { c: 2, e: [["d", T]], fu: "grazia", q: 1.3, n: "×2 oltre metà", i: "d", d: "Se è già pieno di musica oltre la metà, due volte" },
+    { c: 1, e: [["d", T]], fu: "ultima", f: 0.7, n: "Se va via, +1", i: "b", d: "Se con questa se ne va hai un battito e una carta in più" },
+    { c: 2, e: [["da", T]], fu: "eco", q: 1.9, n: "Scudo uguale", i: "s", d: "Ti dà Scudo quante sono le note che arrivano" }
   ];
   /* chi ha una mossa tutta sua, fuori dalle sei del suo materiale. Glocky (Luca, 1 gen 2027: "fammi più giocabile Glocky"): freestyle, due barre veloci e già la prossima carta in mano */
   const SUE = { Glocky: { c: 1, e: [["d", T, 2], ["p", 1]] } },
@@ -223,8 +223,9 @@
   /* A PAROLE, per chi apre il gioco la prima volta (Luca, 31 dic 2026, giocando: "cosa significa sempre uno?") */
   const turni = n => (n > 1 ? `per ${n} turni` : "per un turno");
   const TESTO = {
-    d: (n, t) => (t ? `Fai ${n} danni per ${t} volte` : `Fai ${n} danni`),
-    da: n => `Fai ${n} danni a tutti`,
+    /* gli artisti cantano, non fanno danni (Luca, 1 gen 2027: "loro non fanno danni, da adesso in poi cantano verso qualcuno"). Il nemico si riempie di musica e quando è pieno se ne va */
+    d: (n, t) => `Canta ${n} ${n === 1 ? "nota" : "note"}${t ? ` per ${t} volte` : ""}`,
+    da: n => `Canta ${n} ${n === 1 ? "nota" : "note"} a tutti`,
     s: n => `Scudo ${n}`,
     h: n => `Hype +${n}`,
     k: n => `Colata ${n}`,
@@ -245,12 +246,12 @@
   const testo = m => (m.k === "sil" ? "Non si gioca. Occupa la mano e basta." : m.e.map(([o, n, t]) => TESTO[o](n, t)).join(". ") + "." + (m.fu ? ` ${m.di.d}.` : "") + (m.cr ? ` Ogni volta che la giochi ne fa ${m.cr} in più, fino a fine data.` : "") + (m.og ? " Da lì a fine battaglia, " + m.og.d + "." : "") + (!m.og && m.e.some(x => x[0][0] === "P") ? " Dura tutta la battaglia." : m.u ? " Una volta a battaglia." : ""));
   /* le parole nostre: [nome, cosa vuol dire] */
   const PAROLE = {
-    d: ["Colpo", "Toglie vita al nemico. ×2 vuol dire due volte."],
-    s: ["Scudo", "Para i danni al posto tuo. Dura fino al tuo prossimo turno."],
-    h: ["Hype", "Ogni tuo colpo fa più danni: +1 per ogni punto, per tutta la battaglia."],
-    k: ["Colata", "Vernice addosso: Colata 5 toglie 5 di vita al prossimo turno, poi 4, poi 3, fino a zero."],
-    w: ["Stonato", "Chi è Stonato colpisce più piano: un quarto di danni in meno."],
-    v: ["Scoperto", "Chi è Scoperto si fa più male: metà danni in più."],
+    d: ["Note", "La voce che gli arriva. Quando il nemico è pieno di musica se ne va. ×2 vuol dire due volte."],
+    s: ["Scudo", "Ti copre: finché ce l'hai non perdi vita. Dura fino al tuo prossimo turno."],
+    h: ["Hype", "Ogni volta che canti arrivano più note: +1 per ogni punto, per tutta la battaglia."],
+    k: ["Colata", "Vernice che continua a suonare: Colata 5 vale 5 note al prossimo turno, poi 4, poi 3, fino a zero."],
+    w: ["Stonato", "Chi è Stonato si sente meno: un quarto in meno."],
+    v: ["Scoperto", "Chi è Scoperto sente tutto di più: metà in più."],
     p: ["Carte", "Carte che peschi in più."],
     b: ["Battiti", "Servono per giocare le carte. Ne hai 3 nuovi a ogni turno."]
   };
@@ -259,20 +260,20 @@
 
   /* ---------- chi gioca ---------- */
   const CHI = {
-    droppino: { n: "Droppino", vita: 86, k: ["gold", "trap"], d: "Parte con 1 Hype: ogni colpo fa 1 danno in più." },
+    droppino: { n: "Droppino", vita: 86, k: ["gold", "trap"], d: "Parte con 1 Hype: ogni volta che canti c'è 1 nota in più." },
     droppina: { n: "Droppina", vita: 68, k: ["cur", "gold"], d: "La prima Carta base di ogni turno costa un battito in meno." },
     skizzo: { n: "Skizzo", vita: 73, k: ["lava", "punk"], d: "I nemici partono con Colata 2 e Stonati. Poi Colata 1 su tutti a ogni turno." }
   };
   const GADGET = {
-    microfono: { n: "Microfono", d: "Ogni battaglia parte con 1 Hype in più: ogni colpo fa 1 danno in più.", i: "goccia/microfono.webp" },
+    microfono: { n: "Microfono", d: "Ogni battaglia parte con 1 Hype in più: ogni volta che canti c'è 1 nota in più.", i: "goccia/microfono.webp" },
     cappello: { n: "Cappello", d: "Al primo turno peschi 2 carte in più.", i: "merch/m/cappello-3.webp" },
     felpa: { n: "Felpa", d: "10 di vita in più, per tutta la salita.", i: "merch/m/felpa-fronte-3.webp" },
-    adesivo: { n: "Adesivo", d: "Chi ti colpisce perde 2 di vita.", i: "merch/m/adesivo-goccia-drp.webp" },
+    adesivo: { n: "Adesivo", d: "Chi se la prende con te sente 2 note.", i: "merch/m/adesivo-goccia-drp.webp" },
     calzini: { n: "Calzini", d: "Al primo turno hai un battito in più.", i: "merch/m/calzini-3.webp" },
-    maglietta: { n: "Maglietta", d: "Ogni battaglia parte con Scudo 7: i primi 7 danni li para lui.", i: "merch/m/maglietta-fronte-3.webp" },
+    maglietta: { n: "Maglietta", d: "Ogni battaglia parte con Scudo 7: la prima vita che perdi la mette lui.", i: "merch/m/maglietta-fronte-3.webp" },
     peluche: { n: "Peluche", d: "Dopo ogni battaglia recuperi 5 di vita.", i: "merch/m/peluche.webp" },
     borsa: { n: "Borsa", d: "Scegli tra 4 carte invece di 3.", i: "merch/m/borsa-goccia.webp" },
-    sporta: { n: "Sporta", d: "Ogni battaglia parte con Colata 3 su tutti i nemici: perdono vita a ogni turno.", i: "merch/m/sporta.webp" }
+    sporta: { n: "Sporta", d: "Ogni battaglia parte con Colata 3 su tutti i nemici: si riempiono di musica a ogni turno.", i: "merch/m/sporta.webp" }
   };
 
   /* ---------- i nemici ----------
@@ -829,7 +830,7 @@
   /* IL DROP: si carica con le carte (1) e con le parate (1, perfetta 2), resta da una battaglia all'altra, e lo sganci quando vuoi tu. Non costa battiti. Ognuno ha il suo, e tutti e tre valgono di più al momento giusto */
   const DROP = {
     pieno: 14,
-    droppino: { n: "Cassa dritta", d: "8 danni a tutti per ogni carta che hai giocato in questo turno." },
+    droppino: { n: "Cassa dritta", d: "Canta 8 note a tutti per ogni carta che hai giocato in questo turno." },
     droppina: { n: "Remix", d: "Cambi tutta la mano e hai un battito in più." },
     skizzo: { n: "Alluvione", d: "Colata 3 su tutti, poi scatta subito tutta la loro Colata, senza calare." }
   };
@@ -883,7 +884,7 @@
   const SERATE = {
     prima: { n: "Primo pezzo", d: "La prima carta di ogni turno è gratis. Hai due battiti invece di tre.", t: 1.28 },
     piena: { n: "Mano piena", d: "Torni a sette carte. Ogni carta che ti resta in mano a fine turno ti toglie 1 vita.", t: 1.03 },
-    pogo: { n: "Pogo", d: "Ogni carta che giochi fa 2 danni a tutti e ti toglie 1 vita.", t: 1.08 },
+    pogo: { n: "Pogo", d: "Ogni carta che giochi canta 2 note a tutti e ti toglie 1 vita.", t: 1.08 },
     bis: { n: "Bis", d: "La terza carta di ogni turno vale due volte. I nemici partono con 1 Hype.", t: 1.25 },
     muro: { n: "Muro di casse", d: "Il tuo scudo non sparisce mai. Sei sempre Stonato.", t: 1.18 },
     colata: { n: "Colata lavica", d: "La Colata sui nemici non cala. A ogni turno prendono 5 scudo.", t: 1.16 },

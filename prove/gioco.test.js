@@ -391,3 +391,11 @@ test("Stagione: chi perde una data ritrova i nemici più deboli del 3% a volta, 
   A.deepEqual([0, 1, 5, 9].map(k => +G.spinte(k).toFixed(2)), [0, 0.03, 0.15, 0.15]);
   A.ok(v(0) > v(1) && v(1) > v(5)); A.equal(v(5), v(9));
 });
+
+/* gli artisti cantano, non fanno danni (Luca, 1 gen 2027) */
+test("nei testi del gioco nessuno fa danni", () => {
+  const NO = /\b(dann[oi]|colp(o|i|isce|isci|irti|ire)|attacc(a|hi|are) a tempo|abbattut\w+|butti giù)\b/i,
+    fogli = JSON.stringify([G.PAROLE, G.CHI, G.GADGET, G.DROP, G.SERATE, G.PLATINO, G.DUETTI]);
+  A.equal((fogli.replace(/"(t|fu)":"[^"]*"/g, "").match(NO) || [""])[0], "");
+  for (const [o, n, t] of [["d", 1], ["d", 7], ["d", 3, 2], ["da", 5]]) A.match(G.testo({ k: "gold", e: [[o, n, t]] }), /^Canta \d+ not[ae]/);
+});

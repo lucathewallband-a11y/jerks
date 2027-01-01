@@ -6189,8 +6189,8 @@
   const MOF = { gold: "colpo scudo", trap: "colpo raffica scudo hype", punk: "colpo tutti scudo", lava: "colpo scudo colata", cur: "colpo scudo carte cerchi", sta: "colpo scudo colata" },
     /* da dove nasce la luce, in centesimi di carta */
     MOP = { colpo: [76, 62], raffica: [79, 58], tutti: [56, 76], scudo: [82, 56], colata: [72, 78], carte: [56, 76], cerchi: [50, 74], hype: [50, 86], schizzo: [88, 70] },
-    MON = { d: "danni", s: "scudo", h: "Hype", k: "Colata", w: "Stonato", v: "Scoperto", p: "carte", b: "battiti", x: "vita", r: "vita" },
-    MOU = { d: "danno", w: "Stonati", v: "Scoperti", p: "carta", b: "battito" },
+    MON = { d: "note", s: "scudo", h: "Hype", k: "Colata", w: "Stonato", v: "Scoperto", p: "carte", b: "battiti", x: "vita", r: "vita" },
+    MOU = { d: "nota", w: "Stonati", v: "Scoperti", p: "carta", b: "battito" },
     mosF = (k, m) => {
       const [o, , t] = m.e.find(x => x[0] !== "x" && x[0] !== "b") || m.e[0],
         f = o === "d" ? (t ? "raffica" : "colpo") : { da: "tutti", s: "scudo", Ps: "scudo", r: "scudo", k: "colata", ka: "colata", h: "hype", Ph: "hype", p: "carte", Pp: "carte", wa: "cerchi", va: "cerchi" }[o];
@@ -6209,7 +6209,7 @@
             nu = "wv".includes(k) ? (n > 1 ? "" + n : "") : (k === "x" ? "-" : P || "hpbr".includes(k) ? "+" : "") + n + (t ? "×" + t : ""),
             di = P ? " a turno" : tt && !"wv".includes(k) ? " a tutti" : "";
           q += 2 + nu.length * 0.8 + (pa + di).length * 0.56 + (nu ? 0.25 : 0);
-          return `<span><i style="background-image:url(gioco/segni/${{ x: "r" }[k] || k}.webp?v=1)"></i>${nu ? `<b>${nu}</b>` : ""}<em>${pa}${di}</em></span>`;
+          return `<span><i style="background-image:url(gioco/segni/${{ x: "r", d: "canto" }[k] || k}.webp?v=1)"></i>${nu ? `<b>${nu}</b>` : ""}<em>${pa}${di}</em></span>`;
         })
         .join("");
       q += (m.e.length - 1) * 0.6;
