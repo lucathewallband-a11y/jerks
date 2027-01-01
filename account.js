@@ -1961,7 +1961,45 @@ if (!FB) {
     scM.a.clear();
     scM.b.clear();
     scOk = false;
+    clearTimeout(scBT);
     scDraw();
+  };
+  /* Carte base e Fusioni: si prendono senza limite, quindi nel registro ce le mette l'app. Solo quelle che esistono ("pubblico/basi", lo scrive GitHub) */
+  let scBT = 0,
+    scBL = null;
+  const scBasi = async () => {
+    const u = me;
+    if (!scOk || !u || u.uid === FOND) return;
+    try {
+      const { n, rip } = await window.zapOro.scNuove();
+      if (me !== u || !Object.keys(n).length) return;
+      if (!scBL || !scBL.size) scBL = new Set(((await getDoc(doc(db, "pubblico", "basi"))).data() || {}).n || []);
+      const K = Object.keys(n).filter(k => scBL.has(k));
+      if (!K.length || me !== u) return;
+      await runTransaction(db, async T => {
+        const r = doc(db, "carte", u.uid),
+          s = await T.get(r),
+          d = s.data() || {},
+          c = { ...d.c },
+          h = { ...d.h },
+          t = serverTimestamp();
+        let q = 0;
+        K.forEach(k => {
+          if (c[k] || (h[k] && !rip[k])) return;
+          c[k] = n[k];
+          h[k] = Date.now();
+          q++;
+        });
+        if (q) s.exists() ? T.update(r, { c, h, t }) : T.set(r, { c, h, t });
+      });
+      window.zapOro.scFatte(rip);
+    } catch (e) {
+      console.warn("jerks scambi", e);
+    }
+  };
+  window.zapScBasi = () => {
+    clearTimeout(scBT);
+    scBT = setTimeout(scBasi, 1500);
   };
   const scEntra = u => {
     if (u.uid === FOND) return;
@@ -1973,6 +2011,7 @@ if (!FB) {
         vivo(s => {
           scOk = true;
           window.zapOro.registro(s.exists() ? s.data() : null);
+          window.zapScBasi();
           if ($("pub").classList.contains("on")) soPub();
         }),
         no
