@@ -58,6 +58,15 @@
 .lan.altra {
   --gx: 0.33;
 }
+/* l'alone non deve mai allargare la pagina: sul telefono diventava più larga dello schermo */
+.lno {
+  overflow-x: clip;
+}
+@supports not (overflow-x: clip) {
+  .lnr::before {
+    display: none;
+  }
+}
 /* la goccia ferma, finché la vernice viva non è pronta: stessa misura, stesso ritaglio. Cornice, colate e vetro: sfondi/goccia-riserva-*.webp */
 .lnr {
   position: absolute;
@@ -77,11 +86,11 @@
 .lnr::after {
   content: "";
   position: absolute;
-  left: -58.11%;
+  left: -24.32%;
   top: -29.91%;
-  width: 216.22%;
+  width: 148.65%;
   height: 143.32%;
-  background: url("sfondi/goccia-riserva-verde.webp?v=1") 50% / 100% 100% no-repeat;
+  background: url("sfondi/goccia-riserva-verde.webp?v=1") 50% / 145.45% 100% no-repeat;
 }
 .altra .lnr::before {
   background: radial-gradient(closest-side, rgba(255, 184, 13, 0.3) 45%, rgba(255, 184, 13, 0.08) 75%, transparent);
