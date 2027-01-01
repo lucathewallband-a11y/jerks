@@ -1558,3 +1558,27 @@ body.gio-on > :not(#gio, .gx-rip2, script, style, link) { display: none !importa
 .st-ser b { font-size: 18px; font-weight: 850; }
 .st-ser span { font-size: 15px; line-height: 1.35; color: #d3d7de; }
 .st-rd { max-width: 420px; margin: 0 auto 18px; font-size: 18px; line-height: 1.4; text-align: center; }
+
+/* LA PARATA: il cerchio fermo su di te e quello che si stringe */
+.pa-ra { position: absolute; z-index: 30; left: 50%; top: 52%; width: min(64%, 118px); aspect-ratio: 1; translate: -50% -50%; pointer-events: none; }
+.pa-ra i, .pa-ra u { position: absolute; inset: 0; border-radius: 50%; }
+.pa-ra i { border: 6px solid #fff; box-shadow: 0 0 0 3px #050607, inset 0 0 0 3px #050607; }
+.pa-ra u { border: 5px solid #ff3f9d; box-shadow: 0 0 14px rgba(255, 63, 157, 0.9); opacity: 0; }
+.pa-ra.q1 i { border-color: #9fe8ff; }
+.pa-ra.q2 i { border-color: #ffd24a; background: rgba(255, 210, 74, 0.35); }
+.pa-ra.q0 i { border-color: #ff5a6e; }
+.pa-ra[class*=" q"] u { opacity: 0.35; }
+.pa-v.q1 { color: #9fe8ff !important; }
+.pa-v.q2 { color: #ffd24a !important; }
+.pa-v.q0 { color: #ff8b99 !important; }
+/* IL DROP: il disco che si riempie, accanto a Fine turno */
+.dr-op { --p: 0; flex: none; position: relative; display: grid; place-items: center; width: 60px; height: 60px; margin-right: 10px; padding: 0; border: 0; border-radius: 50%; background: conic-gradient(#ff3f9d calc(var(--p) * 1turn), #2b303a 0); color: #fff; transition: --p 0.3s; }
+.dr-op::before { content: ""; position: absolute; inset: 6px; border-radius: 50%; background: #0b0d11; }
+.dr-op b { position: relative; font-size: 13px; font-weight: 900; letter-spacing: 0; color: #c9ced6; }
+.dr-op.pieno::before { background: #ff3f9d; }
+.dr-op.pieno b { color: #fff; font-size: 14px; }
+.dr-op.pieno { background: #fff; animation: drop-op 0.8571s ease-in-out infinite; }
+@keyframes drop-op { 0% { scale: 1.12; } 60% { scale: 1; } }
+@media (prefers-reduced-motion: reduce) { .dr-op.pieno { animation: none; } }
+@media (max-width: 430px) { .dr-op { width: 54px; height: 54px; margin-right: 8px; } .gx-cm:has(.dr-op) .gx-pi2 { gap: 7px; margin-left: 8px; } .gx-cm:has(.dr-op) .gx-pa { padding-inline: 16px; } }
+@media (max-width: 370px) { .gx-cm:has(.dr-op) .gx-pi2 span + span { display: none; } }

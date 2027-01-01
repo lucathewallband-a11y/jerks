@@ -301,6 +301,7 @@
         ["p", "Tocca una carta e leggi cosa fa.", "Poi tocca il nemico. Se non è per lui, tocca ancora la carta."],
         ["d", "Guarda sopra al nemico.", "Lì c'è cosa sta per farti. Toccalo per leggerlo a parole."],
         ["s", "Poi tocca Fine turno.", p && p.st ? "Tocca a lui. Le carte che non hai giocato restano, e ne peschi fino a riempire la mano." : "Tocca a lui. Le carte rimaste si scartano e ne peschi 5 nuove."],
+        ...(p && p.st ? [["s", "Para a tempo.", "Quando attacca, un cerchio si stringe su di te. Tocca quando si chiude: un quarto di danno in meno, metà se è perfetto."], ["h", "Sgancia il Drop.", "Si carica con le carte e con le parate, e resta carico da una battaglia all'altra."]] : []),
         p && p.st ? ["h", "Vinci e alza una delle tue.", "Diventa più forte fino in cima, e da lì in poi esce per prima."] : ["h", "Vinci e scegli una carta.", "Più gocce ha sotto al nome, più è forte. Il mazzo resta tuo fino in cima."],
         ["r", "La vita non torna da sola.", "La recuperi nel Backstage. In cima, al decimo piano, c'è il Silenzio."]
       ]
@@ -566,7 +567,7 @@
       "lotta",
       `<canvas class="gx-mac" aria-hidden="true"></canvas><i class="gx-la" aria-hidden="true"></i><div class="gx-ar${uno > 2 ? " a3" : ""}">${p.st && p.st.r ? `<button type="button" class="st-rg" data-regola="${p.st.r}">${G.SERATE[p.st.r].n}<i></i></button>` : ""}${AM.lei(p)}<div class="gx-ga ch-${p.chi}" data-a="-1"><i class="gx-hy" aria-hidden="true"></i>${figura(p.chi)}<i class="gx-scu" aria-hidden="true"></i><div class="gx-pz"></div></div><div class="gx-ne q${uno}">${B.ne
         .map(n => `<div class="gx-nm m-${n.t}" data-a="${n.i}" role="button" tabindex="0" style="--c:${G.NEMICI[n.t].col}"><div class="gx-in"></div><div class="gx-cr"><img src="gioco/${n.t}.webp?v=2" alt="" draggable="false"></div><i class="gx-scu" aria-hidden="true"></i><div class="gx-pz"></div></div>`)
-        .join("")}</div></div><p class="gx-di" role="status"></p><div class="gx-cm"><div class="gx-ba" role="img"><svg viewBox="0 0 24 24" aria-hidden="true"><defs><clipPath id="gxg"><path d="${GOC}"/></clipPath></defs><path class="fo" d="${GOC}"/><g clip-path="url(#gxg)"><path class="li" d="M-24 0q3-1.200 6 0t6 0 6 0 6 0 6 0 6 0 6 0 6 0V26H-24z"/></g><path class="bo" d="${GOC}"/></svg><b></b></div><div class="gx-pi2"><span data-pila="mazzo">${ico("p")}<b></b></span><span data-pila="scarti">${ico("p")}<b></b></span></div><button type="button" class="btn gx-pa" data-passa>Fine turno</button></div><div class="gx-mn"></div>`
+        .join("")}</div></div><p class="gx-di" role="status"></p><div class="gx-cm"><div class="gx-ba" role="img"><svg viewBox="0 0 24 24" aria-hidden="true"><defs><clipPath id="gxg"><path d="${GOC}"/></clipPath></defs><path class="fo" d="${GOC}"/><g clip-path="url(#gxg)"><path class="li" d="M-24 0q3-1.200 6 0t6 0 6 0 6 0 6 0 6 0 6 0 6 0V26H-24z"/></g><path class="bo" d="${GOC}"/></svg><b></b></div><div class="gx-pi2"><span data-pila="mazzo">${ico("p")}<b></b></span><span data-pila="scarti">${ico("p")}<b></b></span></div>${p.st ? `<button type="button" class="dr-op" data-drop><b>DROP</b></button>` : ""}<button type="button" class="btn gx-pa" data-passa>Fine turno</button></div><div class="gx-mn"></div>`
     );
     V = { "-1": { vita: B.io.vita, s: 0 } };
     B.ne.forEach(n => (V[n.i] = { vita: n.vita, s: n.s, max: n.max }));
@@ -771,6 +772,15 @@
     e.classList.toggle("zero", !B.batt);
     q('[data-pila="mazzo"] b').textContent = B.mazzo.length;
     q('[data-pila="scarti"] b').textContent = B.scarti.length;
+    const dr = q(".dr-op");
+    if (dr) {
+      const v = Math.min(1, (P().dr || 0) / G.DROP.pieno);
+      dr.style.setProperty("--p", v);
+      if (v === 1 && !dr.classList.contains("pieno") && dr.dataset.v) SU.fai("su"), onda(centro(dr), "#ff3f9d", 120, 9);
+      dr.dataset.v = v;
+      dr.classList.toggle("pieno", v === 1);
+      dr.setAttribute("aria-label", `Drop, ${G.DROP[P().chi].n}: ${v === 1 ? "pronto" : Math.round(v * 100) + " per cento"}`);
+    }
     if (B.sera === "bis") q(".st-rg i").innerHTML = [1, 2, 3].map(n => `<u${n <= B.suonate ? " class=\"si\"" : ""}></u>`).join("");
     q(".gx-pa").classList.toggle("ora", !B.mano.some(c => G.costo(B, c) <= B.batt));
   };
@@ -1039,6 +1049,24 @@
         muovi(c, x.a < 0 && "wvqzbm".includes(x.k) ? [{ transform: "none" }, { transform: "rotate(-4deg)" }, { transform: "rotate(3deg)" }, { transform: "none" }] : [{ transform: "none" }, { transform: "translateY(-9px) scale(1.04)" }, { transform: "none" }], { duration: 280 });
         stati(x.a);
         await dormi(75);
+      } else if (x.t === "drop") {
+        /* il pezzo si ferma, buio, e poi cade tutto insieme */
+        const f = corpo(-1),
+          ms = riga(piano.matches ? 0 : 520, 3);
+        bat();
+        muovi(BG, [{ filter: "none" }, { filter: "brightness(.04)", offset: 0.25 }, { filter: "brightness(.04)", offset: 0.58 }, { filter: "brightness(1.9) saturate(1.6)", offset: 0.66 }, { filter: "none" }], { duration: ms * 1.6 });
+        muovi(f, [{ transform: "none" }, { transform: "scale(1.2,.74)", offset: 0.7 }, { transform: "scale(1.22,.72)" }], { duration: ms });
+        SU.tra(ms, "meta");
+        await dormi(ms);
+        if (!aperto || !B) return;
+        insegna(G.DROP[P().chi].n, 1);
+        ["#21e27c", "#ff3f9d", "#38b8ff", "#f5b23a"].forEach((c, i) => schizza(centro(f, 0.45), c, 34, 1.5 + i * 0.25));
+        onda(centro(f, 0.5), "#ff3f9d", 330, 18);
+        forte(1.7, 1);
+        accende("#ff3f9d", 1);
+        muovi(f, [{ transform: "translateY(-54px) scale(.9,1.16)" }, { transform: "scale(1.15,.86)", offset: 0.6 }, { transform: "none" }], { duration: 520 });
+        navigator.vibrate && navigator.vibrate([30, 40, 50]);
+        await dormi(300);
       } else if (x.t === "bis") {
         /* la Fusione di prima: questa carta rifà tutto */
         const f = corpo(-1);
@@ -1164,6 +1192,78 @@
     }
     if (da && volo && !volo.f && volo.x.a < 0) schizza(da, col, 12, 0.8);
   };
+  /* LA PARATA (Luca, 1 gen 2027: "meno monotono e più interattivo"): un cerchio si stringe su di te e si chiude sul tempo della musica. Tocchi dove vuoi (o spazio) quando combacia. Un tocco solo a colpo: chi picchia a caso sbaglia. I colpi in fila arrivano uno dietro l'altro */
+  let tocco = null;
+  const TEMPO = [150, 62]; // ms dalla riga: a tempo, perfetta
+  const para = x =>
+    new Promise(fine => {
+      const f = el(-1),
+        n = el(x.a);
+      if (!f || !n) return fine(0);
+      const b = B,
+        nuovo = (S.tp || 0) < 4,
+        ms = riga(x.g ? 520 : nuovo ? 1350 : 820, 3),
+        e = document.createElement("div");
+      let dato = -1;
+      e.className = "pa-ra";
+      e.innerHTML = "<i></i><u></u>";
+      q(".gx-ga").append(e);
+      if (nuovo) dici("Il cerchio si stringe: <b>tocca quando si chiude</b>.");
+      const u = q("u", e),
+        t0 = performance.now();
+      u.animate([{ scale: 2.9, opacity: 0 }, { opacity: 1, offset: 0.2 }, { scale: 1, opacity: 1 }], { duration: ms, fill: "forwards", easing: "linear" });
+      if (!x.g) muovi(corpo(x.a), [{ transform: "none" }, { transform: "translateX(16px) scale(.92,1.08)" }], { duration: ms, easing: "ease-in" });
+      const chiudi = () => {
+        clearTimeout(T);
+        tocco = null;
+        if (nuovo) (S.tp = (S.tp || 0) + 1), salva(), dici("");
+        setTimeout(() => e.remove(), 260);
+        fine(b === B ? Math.max(0, dato) : 0);
+      };
+      tocco = quando => {
+        const d = quando - t0 - ms;
+        if (dato >= 0 || d < -420) return;
+        dato = Math.abs(d) <= TEMPO[1] ? 2 : Math.abs(d) <= TEMPO[0] ? 1 : 0;
+        const p = centro(q("i", e), 0.5),
+          col = dato > 1 ? "#ffd24a" : dato ? "#9fe8ff" : "#ff5a6e";
+        u.getAnimations().forEach(a => a.pause());
+        e.classList.add("q" + dato);
+        numero(corpo(-1), ["Fuori tempo", "A tempo", "Perfetto"][dato], "st pa-v q" + dato);
+        if (dato) {
+          SU.fai("parato", 9);
+          onda(p, col, dato > 1 ? 170 : 110, dato > 1 ? 13 : 8);
+          schizza(p, col, dato > 1 ? 30 : 14, dato > 1 ? 1.5 : 1);
+          if (dato > 1) VER.ferma(60), SU.fai("su");
+          navigator.vibrate && navigator.vibrate(dato > 1 ? [12, 20, 20] : 12);
+          volaDrop(p, col);
+        } else SU.fai("no");
+        clearTimeout(T);
+        T = setTimeout(chiudi, Math.max(60, -d));
+      };
+      let T = setTimeout(chiudi, ms + TEMPO[0]);
+    });
+  /* quello che hai parato va a caricare il Drop: si vede andarci */
+  const volaDrop = (p, col) => {
+    const d = q(".dr-op");
+    if (d && !piano.matches) lancia(p, centro(d), col, 320, 9, 60).then(() => B && bat());
+  };
+  const drop = () => {
+    const p = P();
+    if (!p || !p.st) return;
+    const D1 = G.DROP[p.chi];
+    if ((p.dr || 0) < G.DROP.pieno)
+      return foglio(`<h2>${D1.n}</h2><p class="st-rd">${D1.d}</p><p class="st-rd">Si carica con le carte che giochi e coi colpi che pari a tempo. Quando è pieno lo sganci tu, una volta, senza spendere battiti.</p><div class="gx-bt"><button type="button" class="btn" data-via>Ok</button></div>`);
+    if (ferma || !B || B.fine || (p.chi === "droppino" && !B.suonate && !confermo())) return;
+    const L = G.sgancia(B);
+    if (!L) return;
+    rec("d");
+    tic();
+    scegli(0);
+    if (p.chi === "droppina") q(".gx-mn").querySelectorAll(".gx-c").forEach((e, i) => ((e.dataset.u = 0), muovi(e, [{ opacity: 1 }, { opacity: 0, translate: "0 -90px", rotate: (i - 2) * 14 + "deg" }], { duration: 260, delay: i * 22, fill: "forwards" }), setTimeout(() => e.remove(), 300 + i * 22)));
+    racconta(L, null, "#ff3f9d").then(() => B && !B.fine && mano());
+  };
+  /* Cassa dritta conta le carte del turno: prima di giocarne una sarebbe buttata */
+  const confermo = () => (dici("Prima gioca qualche carta: fa <b>8 danni per ognuna</b>."), SU.fai("no"), false);
   const passa = () => {
     if (ferma || !B || B.fine) return;
     ferma = true;
@@ -1181,9 +1281,12 @@
       if (!B || B.fine) return;
       const b = B,
         M = q(".gx-mn"),
-        L = G.passa(B);
-      CO.turno(L);
-      [...M.children].forEach((e, i) => {
+        L = [],
+        T = G.turno(B, L);
+      /* in stagione le carte restano in mano, e a ogni colpo il turno si ferma ad aspettare la tua parata */
+      let fatti = 0,
+        r = T.next();
+      if (!P().st) [...M.children].forEach((e, i) => {
         e.style.transitionDelay = i * 25 + "ms";
         e.style.setProperty("--x", M.clientWidth + "px");
         e.style.setProperty("--r", "25deg");
@@ -1191,7 +1294,17 @@
         e.dataset.u = 0;
         setTimeout(() => e.remove(), 380);
       });
-      await racconta(L);
+      while (!r.done) {
+        await racconta(L.slice(fatti));
+        fatti = L.length;
+        if (b !== B || !aperto) return;
+        const x = await para(r.value);
+        if (b !== B || !aperto) return;
+        rec("p" + x);
+        r = T.next(x);
+      }
+      CO.turno(L);
+      await racconta(L.slice(fatti));
       if (b !== B || B.fine) return;
       ferma = false;
       const p = q(".gx-pa");
@@ -1671,6 +1784,7 @@
       return titolo();
     }
     if (d.n) return sali(d.n);
+    if ("drop" in d) return drop();
     if ("passa" in d) return passa();
     if (d.pr) {
       const c = q(`.gx-c[data-pr="${d.pr}"]`);
@@ -1759,6 +1873,7 @@
   };
   /* il dito sulla carta: toccata si sceglie, trascinata si gioca */
   let dito = null;
+  B0.addEventListener("pointerdown", e => tocco && FO.hidden && !e.target.closest(".gx-top") && (e.preventDefault(), tocco(performance.now())), true);
   B0.addEventListener("pointerdown", e => {
     const c = e.target.closest(".gx-mn .gx-c");
     if (!c || ferma || !B || B.fine || e.button || !+c.dataset.u) return;
@@ -1839,7 +1954,9 @@
   addEventListener("keydown", e => {
     if (!aperto || e.target.matches("input,textarea")) return;
     if (e.key === "Escape") return !FO.hidden ? viaFoglio() : sel ? scegli(0) : void (location.hash = "#home");
+    if (tocco && FO.hidden && (e.key === " " || e.key === "Enter")) return e.preventDefault(), e.repeat || tocco(performance.now());
     if (!B || ferma || B.fine || !FO.hidden) return;
+    if (e.key === "d") return drop();
     const c = e.target.closest(".gx-mn .gx-c"),
       n = e.target.closest(".gx-nm");
     if (/^[1-9]$/.test(e.key) && B.mano[e.key - 1]) return presa(B.mano[e.key - 1].u);

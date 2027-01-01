@@ -11177,6 +11177,115 @@ b.von {
   margin: -13vmin;
   background: radial-gradient(closest-side, #fff 26%, rgba(255, 255, 255, 0.55) 36%, rgba(var(--c), 0.35) 56%, transparent);
 }
+/* i due microfoni di Canto d'amore */
+.usc.mic {
+  bottom: -19%;
+}
+.usc.mic i {
+  left: 29%;
+  top: 20%;
+  --c: 255, 70, 74;
+}
+.usc.mic i + i {
+  left: 71%;
+  --c: 255, 158, 52;
+}
+/* le poesie clandestine */
+.usc.let {
+  bottom: -20%;
+  width: 120%;
+  margin-left: -60%;
+}
+.usc.let img {
+  filter: brightness(1.06) drop-shadow(0 18px 22px rgba(0, 0, 0, 0.75));
+}
+.usc.let i {
+  left: 26%;
+  top: 40%;
+  --c: 30, 224, 208;
+}
+.usc.let i + i {
+  left: 74%;
+  --c: 156, 84, 255;
+}
+/* la moneta di Volevo capire: esce girando */
+.usc.sol {
+  bottom: -15%;
+  width: 92%;
+  margin-left: -46%;
+}
+.usc.sol img {
+  filter: brightness(1.12) drop-shadow(0 18px 22px rgba(0, 0, 0, 0.75));
+  animation: uscg 3.1s both;
+}
+.usc.sol i {
+  left: 24%;
+  top: 46%;
+  --c: 255, 184, 26;
+}
+.usc.sol i + i {
+  left: 76%;
+  --c: 38, 92, 255;
+}
+@keyframes uscg {
+  0% {
+    transform: rotateX(-1080deg);
+    animation-timing-function: cubic-bezier(0.15, 0.7, 0.3, 1);
+  }
+  34%,
+  60% {
+    transform: none;
+    animation-timing-function: cubic-bezier(0.6, 0, 0.9, 0.5);
+  }
+  100% {
+    transform: rotateX(360deg);
+  }
+}
+/* il cuore di Bad Bad Bad, con le crepe saldate */
+.usc.cuo {
+  bottom: -16%;
+  width: 112%;
+  margin-left: -56%;
+}
+.usc.cuo img {
+  filter: brightness(1.08) drop-shadow(0 18px 22px rgba(0, 0, 0, 0.75));
+}
+.usc.cuo i {
+  left: 30%;
+  top: 52%;
+  --c: 64, 210, 255;
+}
+.usc.cuo i + i {
+  left: 70%;
+  --c: 255, 32, 42;
+}
+/* il cuore con le ali dell'Ammor, a cubetti: batte a scatti come nel gioco */
+.usc.ali {
+  bottom: -15%;
+  width: 92%;
+  margin-left: -46%;
+}
+.usc.ali img {
+  filter: brightness(1.05) drop-shadow(0 18px 22px rgba(0, 0, 0, 0.75));
+  animation: uscp 0.46s steps(2) 7;
+}
+.usc.ali i {
+  left: 26%;
+  top: 46%;
+  --c: 128, 255, 51;
+}
+.usc.ali i + i {
+  left: 74%;
+  --c: 255, 102, 13;
+}
+@keyframes uscp {
+  0% {
+    transform: none;
+  }
+  50% {
+    transform: translateY(-5%) scale(1.05);
+  }
+}
 @keyframes usc {
   0% {
     opacity: 0;

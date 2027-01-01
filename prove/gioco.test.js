@@ -359,3 +359,20 @@ test("Stagione: dieci regole per dieci date, ogni mese tutte e in un ordine suo,
   B = apri("pogo"); B.ne[0].s = 0; mano(B, col[0]); let v = B.ne[0].vita; G.gioca(B, B.mano[0].u, 0); A.equal(v - B.ne[0].vita, G.mossa(col[0]).e[0][1] + 1 + 2); A.equal(B.io.vita, 998);
   B = apri("bis"); B.ne[0].s = 0; B.batt = 9; mano(B, ...col); G.gioca(B, B.mano[0].u, 0); G.gioca(B, B.mano[0].u, 0); v = B.ne[0].vita; G.gioca(B, B.mano[0].u, 0); A.equal(v - B.ne[0].vita, 2 * (G.mossa(col[2]).e[0][1] + 1));
 });
+
+test("Stagione: la parata toglie un quarto o metà del colpo e carica il Drop; la Salita non si ferma mai", () => {
+  const M = G.completa([], tutte, "droppino"),
+    apri = (chi, st = 1) => { const P = st ? G.stagione(chi, M, 7, 1) : G.nuova(chi, tutte, 7), [B] = G.lotta(P, ["muto"]); B.ne[0].g = 0; B.io.vita = B.io.max = 999; return [P, B]; },
+    dopo = (q, st) => { const [P, B] = apri("droppino", st); let n = 0; const d = G.piano(B, B.ne[0]).a[0]; G.passa(B, () => (n++, q)); return [999 - B.io.vita, n, P.dr || 0, d]; };
+  const [v0, n0, , d] = dopo(0);
+  A.deepEqual([v0, n0], [d, 1]);
+  A.deepEqual(dopo(1).slice(0, 3), [Math.ceil(d * 0.75), 1, 1]);
+  A.deepEqual(dopo(2).slice(0, 3), [Math.ceil(d * 0.5), 1, 2]);
+  A.equal(dopo(2, 0)[1], 0);
+  let [P, B] = apri("droppino");
+  A.equal(G.sgancia(B), null, "vuoto non parte");
+  const fa = (chi, f) => { [P, B] = apri(chi); P.dr = G.DROP.pieno; B.ne[0].vita = B.ne[0].max = 500; B.ne[0].s = 0; f(); const L = G.sgancia(B); A.ok(L); A.equal(P.dr, 0); };
+  fa("droppino", () => (B.suonate = 3)); A.equal(B.ne[0].vita, 500 - 24);
+  let mano, batt; fa("droppina", () => ((mano = B.mano.map(c => c.u)), (batt = B.batt))); A.equal(B.batt, batt + 1); A.equal(B.mano.length, 5); A.ok(!B.mano.some(c => mano.includes(c.u)));
+  fa("skizzo", () => (B.ne[0].k = 4)); A.deepEqual([B.ne[0].vita, B.ne[0].k], [493, 7]);
+});

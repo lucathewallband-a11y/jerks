@@ -612,6 +612,7 @@
     if (m.k === "cur") B.gratis = 0;
     B.mano.splice(i, 1);
     B.suonate++;
+    carica(B, 1);
     const ge = genere(m.k);
     B.generi[ge] = [((B.generi[ge] || [0])[0] || 0) + 1, B.suonate];
     const nuovo = B.generi[ge][0] === 1;
@@ -732,9 +733,9 @@
     if (o.h && (n.su || 0) >= NEMICI[n.t].tetto) delete o.h;
     return o;
   };
-  const passa = B => {
-    const L = [],
-      io = B.io;
+  /* IL TURNO LORO, UN COLPO ALLA VOLTA (Luca, 1 gen 2027: "meno monotono e più interattivo"). In stagione prima di ogni colpo si ferma e chiede com'è andata la parata: 0 mancata, 1 a tempo (un quarto in meno), 2 perfetta (metà danno). Chi non chiede niente (la Salita, le prove) usa passa() e va dritto */
+  function* turno(B, L) {
+    const io = B.io;
     if (B.fine) return L;
     L.push({ t: "scarta" });
     /* STAGIONE, LA MANO RESTA (Luca, 1 gen 2027: "invece di scartarmi la mano mi fai ritornare al numero di carte iniziale, me le aggiungi solo senza scartare le restanti"). Solo il Silenzio se ne va: non si gioca, e in mano per sempre la chiuderebbe */
@@ -759,11 +760,15 @@
         if (n.vita <= 0) continue;
       }
       B.forteV = B.forte;
-      const o = piano(B, n);
+      const o = piano(B, n),
+        chiede = B.R.st && o.a && o.a[0] > 0;
+      let q = chiede ? yield { a: n.i, g: 0, n: o.a[0] } : 0;
       L.push({ t: "mossa", a: n.i, o });
       if (o.a)
         for (let g = 0; g < o.a[1] && io.vita > 0 && n.vita > 0; g++) {
-          const [v, s] = togli(io, o.a[0]);
+          if (g && chiede) q = yield { a: n.i, g, n: o.a[0] };
+          if (q) carica(B, q);
+          const [v, s] = togli(io, Math.ceil(o.a[0] * [1, 0.75, 0.5][q]));
           L.push({ t: "colpo", a: -1, da: n.i, n: v, s });
           if (io.sp) {
             const [v2, s2] = togli(n, io.sp);
@@ -806,6 +811,51 @@
     B.forteV = 0;
     inizio(B, L);
     return L;
+  }
+  const passa = (B, para) => {
+    const L = [],
+      T = turno(B, L);
+    for (let r = T.next(); !r.done; ) r = T.next(para ? para(r.value) : 0);
+    return L;
+  };
+  /* IL DROP: si carica con le carte (1) e con le parate (1, perfetta 2), resta da una battaglia all'altra, e lo sganci quando vuoi tu. Non costa battiti. Ognuno ha il suo, e tutti e tre valgono di più al momento giusto */
+  const DROP = {
+    pieno: 14,
+    droppino: { n: "Cassa dritta", d: "8 danni a tutti per ogni carta che hai giocato in questo turno." },
+    droppina: { n: "Remix", d: "Cambi tutta la mano e hai un battito in più." },
+    skizzo: { n: "Alluvione", d: "Colata 3 su tutti, poi scatta subito tutta la loro Colata, senza calare." }
+  };
+  const carica = (B, n) => {
+    if (B.R.st) B.R.dr = Math.min(DROP.pieno, (B.R.dr || 0) + n);
+  };
+  const sgancia = B => {
+    if (B.fine || !B.R.st || (B.R.dr || 0) < DROP.pieno) return null;
+    const L = [{ t: "drop" }];
+    B.R.dr = 0;
+    if (B.R.chi === "droppino")
+      for (let g = 0; g < B.suonate; g++)
+        vivi(B).forEach(n => {
+          const [v, s] = togli(n, 8);
+          L.push({ t: "colpo", a: n.i, n: v, s });
+          giu(B, n, L);
+        });
+    else if (B.R.chi === "droppina") {
+      const q = Math.max(5, B.mano.length);
+      B.scarti.push(...B.mano);
+      B.mano = [];
+      B.batt += 1;
+      L.push({ t: "stato", a: -1, k: "b", n: 1 });
+      pesca(B, q, L);
+    } else
+      vivi(B).forEach(n => {
+        n.k += 3;
+        const q = Math.min(n.vita, n.k);
+        n.vita -= q;
+        L.push({ t: "cola", a: n.i, n: q });
+        giu(B, n, L);
+      });
+    finita(B, L);
+    return L;
   };
   /* finita bene: vita, conto delle battaglie, carte da scegliere */
   const vinta = (P, B, tipo, tutte) => {
@@ -820,19 +870,19 @@
   /* ---------- LA STAGIONE (Luca, 1 gen 2027: "seasonal, con un deck personalizzabile... un limite di 50 carte... dal comune fino al platinum, senza la platinum e la leggendaria dello stesso artista") ----------
      Il mazzo lo costruisci tu prima di salire: 50 carte, una per artista, e un tetto di gocce in tutto. Salendo non entrano carte nuove: ogni battaglia vinta ne potenzia una tua, e le potenziate escono per prime.
      La Platinum è la carta dell'anno: una per mazzo, in testa, con una mossa che hanno solo loro (PLATINO). Dieci date, una più dura dell'altra */
-  const STAG = { carte: 50, gocce: 130, date: 10, passo: 0.013, primo: 0.94, presto: 12, strada: 1.2, vita: { droppina: 54 } };
+  const STAG = { carte: 50, gocce: 130, date: 10, passo: 0.016, primo: 1.12, presto: 12, strada: 1.2, vita: { droppina: 50 } };
   /* OGNI DATA HA LA SUA REGOLA (Luca, 1 gen 2027: "abbassare a una soglia del 30%" e "renderlo più interessante"). Una cosa a favore e una contro, la leggi prima di fare il mazzo. Dieci regole per dieci date, in un ordine nuovo ogni mese. t = quanto la regola aiuta o pesa, compensato sui nemici: così la difficoltà la fa il numero della data. Tarate con stagione/wr.js */
   const SERATE = {
-    prima: { n: "Primo pezzo", d: "La prima carta di ogni turno è gratis. Hai due battiti invece di tre.", t: 1.26 },
+    prima: { n: "Primo pezzo", d: "La prima carta di ogni turno è gratis. Hai due battiti invece di tre.", t: 1.28 },
     piena: { n: "Mano piena", d: "Torni a sette carte. Ogni carta che ti resta in mano a fine turno ti toglie 1 vita.", t: 1.03 },
-    pogo: { n: "Pogo", d: "Ogni carta che giochi fa 2 danni a tutti e ti toglie 1 vita.", t: 1.13 },
-    bis: { n: "Bis", d: "La terza carta di ogni turno vale due volte. I nemici partono con 1 Hype.", t: 1.3 },
-    muro: { n: "Muro di casse", d: "Il tuo scudo non sparisce mai. Sei sempre Stonato.", t: 1.15 },
-    colata: { n: "Colata lavica", d: "La Colata sui nemici non cala. A ogni turno prendono 5 scudo.", t: 1.13 },
+    pogo: { n: "Pogo", d: "Ogni carta che giochi fa 2 danni a tutti e ti toglie 1 vita.", t: 1.08 },
+    bis: { n: "Bis", d: "La terza carta di ogni turno vale due volte. I nemici partono con 1 Hype.", t: 1.25 },
+    muro: { n: "Muro di casse", d: "Il tuo scudo non sparisce mai. Sei sempre Stonato.", t: 1.18 },
+    colata: { n: "Colata lavica", d: "La Colata sui nemici non cala. A ogni turno prendono 5 scudo.", t: 1.16 },
     grosse: { n: "Headliner", d: "Le carte da due battiti in su costano uno in meno. Torni a quattro carte.", t: 1.3 },
-    nudi: { n: "Senza rete", d: "Tutti Scoperti, sempre: tu e loro.", t: 0.98 },
-    misto: { n: "Playlist mista", d: "Ogni genere nuovo nel turno ti fa pescare. Due di fila dello stesso genere: la seconda costa un battito in più.", t: 1.17 },
-    fretta: { n: "Coprifuoco", d: "Hai quattro battiti. Dal quarto turno i nemici prendono 3 Hype a turno.", t: 1.28 }
+    nudi: { n: "Senza rete", d: "Tutti Scoperti, sempre: tu e loro.", t: 0.97 },
+    misto: { n: "Playlist mista", d: "Ogni genere nuovo nel turno ti fa pescare. Due di fila dello stesso genere: la seconda costa un battito in più.", t: 1.18 },
+    fretta: { n: "Coprifuoco", d: "Hai quattro battiti. Dal quarto turno i nemici prendono 3 Hype a turno.", t: 1.31 }
   };
   const serataDi = (m, g) => mesci({ s: +m.replace("-", "") * 7 }, Object.keys(SERATE))[(g - 1) % 10];
   const durezza = (g, r) => (STAG.primo + STAG.passo * ((g || 1) - 1)) * (r ? SERATE[r].t : 1);
@@ -915,7 +965,7 @@
     if (g === "felpa") (P.max += 10), (P.vita += 10);
   };
   window.DRPGR = {
-    MOSSE, CHI, SPESSO, GADGET, NEMICI, PIANI, SIL, caso, tra, uno, mesci, mossa, valore, testo, PAROLE, termini, nuova, cambia, aperti, chiC, lotta, gioca, passa, piano, faseDi, sente, colpo, costo, vivi, vinta, offri, STAG, SERATE, serataDi, STAGIONI, DUETTI, artisti, meseDi, ePla, fa, mestiere, prestito, completa, peso, pesa, regolare, stagione, salgono, durezza, artista, gadget, metti, fascia,
+    MOSSE, CHI, SPESSO, GADGET, NEMICI, PIANI, SIL, caso, tra, uno, mesci, mossa, valore, testo, PAROLE, termini, nuova, cambia, aperti, chiC, lotta, gioca, passa, turno, sgancia, DROP, piano, faseDi, sente, colpo, costo, vivi, vinta, offri, STAG, SERATE, serataDi, STAGIONI, DUETTI, artisti, meseDi, ePla, fa, mestiere, prestito, completa, peso, pesa, regolare, stagione, salgono, durezza, artista, gadget, metti, fascia,
     gocce: f => {
       GOCCE = id => (id.startsWith("fus|") ? Math.ceil(artisti(id).reduce((t, a) => t + (f("gold|" + a) || 1), 0) / 2) : f(id));
       memo.clear();

@@ -6733,20 +6733,88 @@
   /* L'IMMERSIVA (fusimm.js): il mondo del pezzo. Le sue immagini si chiedono quando il tasto compare o quando si tiene premuta la carta */
   const fusImP = [],
     fusImM = new Map(),
+    /* chi non ha una foto insieme: i due ritratti della carta, uniti come sulla carta, in un quadro largo quanto lei. I posti si leggono dalla carta vera, disegnata fuori dallo schermo */
+    fusDue = async c => {
+      const L = 1400,
+        k = L / 350,
+        d = document.createElement("div"),
+        q = () => {
+          const t = document.createElement("canvas");
+          t.width = t.height = L;
+          return [t, t.getContext("2d")];
+        },
+        foto = (u, x) =>
+          new Promise((ok, no) => {
+            const i = new Image();
+            if (x) {
+              i.crossOrigin = "anonymous";
+              i.referrerPolicy = "no-referrer";
+            }
+            i.onload = () => ok(i);
+            i.onerror = no;
+            i.src = u;
+          });
+      d.style.cssText = "position:fixed;left:-999px;top:0;width:350px;visibility:hidden;pointer-events:none";
+      d.innerHTML = fusH(c.a, c.b, c.t);
+      document.body.append(d);
+      const P = [...d.querySelectorAll(".m")].map(m => {
+        const o = m.getBoundingClientRect(),
+          im = m.querySelector(".r img, .r2 img"),
+          r = e => ((e = e.getBoundingClientRect()), [(e.left - o.left) * k, (e.top - o.top) * k, e.width * k, e.height * k]),
+          R = im && im.closest(".r");
+        return im && { u: im.src.replace(/=s\d+/, "=s1600"), i: r(im), p: getComputedStyle(im).objectPosition.split(" ").map(parseFloat), r: r(R || im), m: R && R.style.getPropertyValue("--m").replace(/^\s*url\(["']?|["']?\)\s*$|\\/g, "") /* Safari ci mette delle barre */, v: m.classList.contains("ff") ? (m.classList.contains("ma") ? 1 : 2) : 0 };
+      });
+      d.remove();
+      if (!P[0] || !P[1]) throw Error("ritratti");
+      const [t, g] = q(),
+        l = g.createLinearGradient(0, 0, L, L);
+      l.addColorStop(0, "#6a707c");
+      l.addColorStop(0.5, "#b9bfca");
+      l.addColorStop(1, "#7d8390");
+      g.fillStyle = l;
+      g.fillRect(0, 0, L, L);
+      for (const e of P) {
+        const [im, ma] = await Promise.all([foto(e.u, 1), e.m && foto(e.m)]),
+          [b, h] = q(),
+          [x, y, w, a] = e.i,
+          s = Math.max(w / im.naturalWidth, a / im.naturalHeight),
+          W = im.naturalWidth * s,
+          H = im.naturalHeight * s;
+        h.save();
+        h.beginPath();
+        h.rect(...e.r);
+        h.clip();
+        h.drawImage(im, x + ((w - W) * e.p[0]) / 100, y + ((a - H) * e.p[1]) / 100, W, H);
+        h.restore();
+        h.globalCompositeOperation = "destination-in";
+        if (ma) h.drawImage(ma, ...e.r);
+        if (e.v) {
+          const z = h.createLinearGradient(e.v === 1 ? 0 : L, 0, e.v === 1 ? L : 0, 0);
+          z.addColorStop(0.42, "#000");
+          z.addColorStop(0.62, "transparent");
+          h.fillStyle = z;
+          h.fillRect(0, 0, L, L);
+        }
+        g.drawImage(b, 0, 0);
+      }
+      return t;
+    },
     fusIm = c => {
-      const F = EMBED && !ritirato(c.a) && !ritirato(c.b) && insDi(c.a, c.b);
-      if (!F) return null;
+      if (!EMBED || ritirato(c.a) || ritirato(c.b)) return null;
+      const F = insDi(c.a, c.b);
       if (!window.DRPIM) return fusImP.push(c), null;
-      if (!DRPIM.ha(F[0])) return null;
-      if (!fusImM.has(F[0]))
+      const id = [c.a, c.b].sort().join("|");
+      if (!DRPIM.ha(id)) return null;
+      if (!fusImM.has(id))
         fusImM.set(
-          F[0],
-          DRPIM.prepara(F[0], `https://i.ytimg.com/vi/${F[0]}/maxresdefault.jpg`).then(
-            p => ({ id: F[0], pezzi: p }),
-            () => (fusImM.delete(F[0]), null)
+          id,
+          /* la stessa foto della carta, nella misura più grande */
+          DRPIM.prepara(id, F ? insU(F).replace(/\/sd(default)?(\d?)/, (_, d, n) => "/maxres" + (d || n)) : fusDue(c)).then(
+            p => ({ id, pezzi: p }),
+            () => (fusImM.delete(id), null)
           )
         );
-      return fusImM.get(F[0]);
+      return fusImM.get(id);
     };
   const fusJs = () => {
     if (window.DRPF !== undefined) return;
@@ -6863,9 +6931,10 @@
     fusMondo = (o, n, mo) => {
       const ins = n.querySelector(".ins"),
         im = ins && ins.firstChild,
-        r0 = ins && { img: im.getBoundingClientRect(), fin: ins.getBoundingClientRect() },
-        N = n.getBoundingClientRect();
-      if (!r0 || !r0.img.width) return null;
+        N = n.getBoundingClientRect(),
+        z = (x, y, w, h) => ({ left: N.left + x * N.width, bottom: N.top + (y + h) * N.width, width: w * N.width, height: h * N.width }),
+        r0 = ins ? { img: im.getBoundingClientRect(), fin: ins.getBoundingClientRect() } : { img: z(0, 0, 1, 1), fin: z(0.072, 0.07, 0.856, 0.86) };
+      if (!r0.img.width) return null;
       n.style.visibility = "hidden";
       n.style.transformOrigin = "0 0";
       let uscita = 0;
