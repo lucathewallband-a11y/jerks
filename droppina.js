@@ -803,7 +803,7 @@
     tem = null;
   const irrompi = () => {
     const v = C.chi();
-    if (!v || irr || location.hash !== "#punk" || !puo() || occupato() || pE || piace(v) || performance.now() - toccato > 45e3 || !C.va() || suoi() || !tutto()) return;
+    if (!v || irr || location.hash !== "#punk" || !puo() || occupato() || pE || (piace(v) && !nuovo("theo")) || performance.now() - toccato > 45e3 || !C.va() || suoi() || !tutto()) return;
     /* prima quelli girati davvero, poi il resto; mai interviste */
     const L = C.pezzi(x => THEO.test(x[2]) && x[5] === "mv" && !x[0].includes(":"))
       .map(x => [x[0], (x[16] ? 0 : 1) + Math.random() * 0.9])
@@ -817,20 +817,36 @@
     Promise.race([Promise.all(F.map(f => f.decode().then(() => f, () => null))), new Promise(z => setTimeout(z, 4000))]).then(R => {
       R = (R || F.map(f => (f.complete && f.naturalWidth ? f : null))).filter(Boolean);
       const ora = C.chi();
-      if (R.length < 3 || !ora || ora[0] !== qui || location.hash !== "#punk" || !puo() || occupato() || pE || !C.va()) return (irr = false);
+      if (R.length < 3 || !ora || ora[0] !== qui || location.hash !== "#punk" || !puo() || occupato() || pE || !C.va()) {
+        irr = false;
+        if (nuovo("theo") && ++vani < 8) insisti(2500);
+        return;
+      }
       const n = C.infila(L.slice(0, 4));
-      if (!n) return;
+      if (!n && !(nuovo("theo") && C.ce(C.dove() + 1))) return;
       fatte.add(qui);
       uPunk = performance.now();
-      tem = { da: C.dove() + 1, a: C.dove() + n, t: 0, corsa: 0 };
+      if (n) tem = { da: C.dove() + 1, a: C.dove() + n, t: 0, corsa: 0 };
       C.ferma();
       keep(true, R);
       uovo("theo");
     });
   };
+  /* chi non l'ha ancora trovata: se in quel momento c'è la pubblicità, il video carica o è aperto qualcosa, non si rinuncia, si riprova finché la clip è quella */
+  let iT = 0,
+    vani = 0;
+  const insisti = ms => {
+    clearTimeout(iT);
+    iT = setTimeout(() => {
+      if (location.hash !== "#punk" || irr || !nuovo("theo")) return;
+      irrompi();
+      if (!irr) insisti(1000);
+    }, ms);
+  };
   /* la chiama app.js a ogni clip nuova di DROP PUNK. Al massimo tre dispetti per visita, uno ogni cento secondi */
   window.DRPINApunk = () => {
     clearTimeout(pT);
+    clearTimeout(iT);
     const v = C.chi(),
       n = performance.now();
     if (tem) {
@@ -843,10 +859,16 @@
         setTimeout(() => puo() && C.dove() === d && C.libera(), 400);
       }
     }
-    if (!v || !puo()) return;
-    /* chi non l'ha ancora trovata la incontra subito, gli altri a caso */
-    if (!irr && !piace(v) && (++nClip > 1 && nuovo("theo") ? true : nClip > 3 && Math.random() < 0.22)) {
-      pT = setTimeout(irrompi, 3500 + Math.random() * (nuovo("theo") ? 1500 : 6000));
+    if (!v) return;
+    /* chi non l'ha ancora trovata la incontra alla seconda clip. Conta il posto nella fila: la prima clip passa quando questo file non è ancora arrivato. A chi scorre di corsa basta poco, a chi resta sulla prima un po' di più */
+    if (!irr && nuovo("theo")) {
+      const d = C.dove();
+      insisti(d < 1 ? 15e3 : d < 4 ? 3500 : 1200);
+      if (d > 0) return;
+    }
+    if (!puo()) return;
+    if (!irr && !piace(v) && !nuovo("theo") && ++nClip > 3 && Math.random() < 0.22) {
+      pT = setTimeout(irrompi, 3500 + Math.random() * 6000);
       return;
     }
     if (!inPunk()) return;
@@ -856,16 +878,16 @@
   };
   addEventListener("hashchange", () => {
     clearTimeout(pT);
+    clearTimeout(iT);
     tem = null;
-    nClip = 0;
+    nClip = vani = 0;
   });
   /* QUESTO NO (Luca, 31 dic 2026): certi video, in qualunque DROP, non li vuole vedere: fa di no con la testa e passa oltre. Muta, il perché non si dice da nessuna parte, nemmeno qui. Tornando su, lo lascia stare. Al massimo tre per visita, uno al minuto. */
   let NO = ["Ditonellapiaga", "DrefGold", "Mecna"],
     sT = 0,
     nNo = 0,
     uNo = -1e9,
-    passati = 0,
-    portato = false;
+    portato = -1;
   const suNo = v => NO.length && !v[0].startsWith("tt:") && String(v[2]).split(/, | & | x /i).some(a => NO.includes(a.trim())),
     salta = () => {
       const v = C.chi();
@@ -883,21 +905,26 @@
   window.DRPINAsalta = () => {
     clearTimeout(sT);
     const v = C.chi();
-    if (!v || !NO.length || !puo()) return;
-    passati++;
+    if (!v || !NO.length) return;
     if (suNo(v)) {
-      if (nNo < 3 && performance.now() - uNo > 60e3 && !fatte.has(v[0])) sT = setTimeout(salta, 3500 + Math.random() * 2500);
+      /* chi non l'ha ancora trovato: se c'è la pubblicità o il video carica si riprova, finché la clip è questa */
+      const prova = () => {
+        salta();
+        if (nuovo("salta") && !fatte.has(v[0]) && C.chi() === v && $("zap").classList.contains("on")) sT = setTimeout(prova, 1000);
+      };
+      if (nuovo("salta")) sT = setTimeout(prova, 2500);
+      else if (puo() && nNo < 3 && performance.now() - uNo > 60e3 && !fatte.has(v[0])) sT = setTimeout(salta, 3500 + Math.random() * 2500);
       return;
     }
-    /* chi non l'ha ancora trovato se ne vede arrivare uno presto, una volta per visita */
-    if (portato || passati < 2 || tem || !nuovo("salta") || !tutto()) return;
+    /* chi non l'ha ancora trovato se ne vede arrivare uno presto. Se lo passa di corsa, dopo qualche clip ne arriva un altro */
+    const d = C.dove();
+    if (!puo() || d < 1 || (portato >= 0 && d < portato + 6) || tem || !nuovo("salta") || !tutto()) return;
     const L = C.pezzi(suNo).map(x => x[0]);
-    if (L.length) portato = !!C.infila([uno(L)]);
+    if (L.length && C.infila([uno(L)])) portato = d;
   };
   addEventListener("hashchange", () => {
     clearTimeout(sT);
-    passati = 0;
-    portato = false;
+    portato = -1;
   });
   window.DRPINAno = L => (L && (NO = L), salta);
   window.DRPINApunkProva = { irrompi, gioia, dispetto, piace };
