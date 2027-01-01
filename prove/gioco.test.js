@@ -348,7 +348,7 @@ test("Stagione: dieci regole per dieci date, ogni mese tutte e in un ordine suo,
   A.deepEqual([apri("").batt, apri("prima").batt, apri("fretta").batt, apri("piena").mano.length, apri("grosse").mano.length], [3, 2, 4, 7, 4]);
   let B = apri("prima");
   A.ok(B.mano.every(c => G.costo(B, c) === 0));
-  B = apri("piena"); G.passa(B); const con = B.io.vita; B = apri(""); G.passa(B); A.equal(B.io.vita - con, 7);
+  B = apri("piena"); B.ne[0].g = 1; G.passa(B); A.equal(999 - B.io.vita, 7); B = apri(""); B.ne[0].g = 1; G.passa(B); A.equal(B.io.vita, 999);
   B = apri("muro"); B.io.s = 500; G.passa(B); A.ok(B.io.s > 400); A.equal(B.io.w, 1);
   B = apri("colata"); B.ne[0].k = 5; G.passa(B); A.equal(B.ne[0].k, 5);
   B = apri("nudi"); G.passa(B); A.deepEqual([B.io.v, B.ne[0].v], [1, 1]);
