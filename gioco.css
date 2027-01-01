@@ -1188,9 +1188,9 @@ body.giocando {
   background: var(--verde);
   color: #04150c;
 }
-/* telefoni stretti (360): la vita viene prima del piano, che si legge sulla mappa */
-.gx-vi svg { flex: none; }
-@media (max-width: 380px) {
+/* telefoni in piedi, col tasto Registra: la vita viene prima del piano, che si legge sulla mappa */
+.gx-vi, .gx-vi svg { flex: none; }
+@media (max-width: 430px) {
   .gx-pn { display: none; }
 }
 /* CARTE CON LA FOTO INTERA (senza volto ritagliato): attorno alla persona il buio prende il colore della carta, così stanno insieme alle altre. Al centro la foto resta com'è */
