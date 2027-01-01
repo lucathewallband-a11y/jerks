@@ -35,7 +35,7 @@ float studio(vec3 r){
 // di notte, sotto la pioggia (Luca, 1 gen 2027): il corpo resta scuro e carico, e ci si specchiano le insegne, verdi da una parte e arancio dall'altra
 vec3 insegne(vec3 r){
   float y=smoothstep(.75,.1,abs(r.y+.05)),s=.6+.4*sin(r.y*23.+1.);
-  return vec3(.10,1.,.45)*smoothstep(.07,.0,abs(r.x+.74))*y*s+vec3(1.,.48,.08)*smoothstep(.07,.0,abs(r.x-.76))*y*s;
+  return vec3(.30,.95,.36)*smoothstep(.09,.0,abs(r.x+.74))*y*s+vec3(1.,.62,.16)*smoothstep(.11,.0,abs(r.x-.72))*y*s;
 }
 vec3 vernice(vec3 n,float z,float e){ // n normale, z quanto è pieno, e ombra
   vec3 r=reflect(vec3(0,0,-1),n);
@@ -44,14 +44,15 @@ vec3 vernice(vec3 n,float z,float e){ // n normale, z quanto è pieno, e ombra
   l=mix(l,C*C*.12,smoothstep(.45,1.,-su)*.9);
   l+=C*.45*pow(max(0.,1.-n.z),2.);
   float ry=-r.y+.10*r.x;
-  vec3 cr=mix(vec3(.035,.05,.07),vec3(.52,.62,.72),smoothstep(-.34,.10,ry));
-  cr=mix(cr,vec3(.13,.18,.25),smoothstep(.12,.60,ry));cr=mix(cr,vec3(.02,.03,.04),smoothstep(-.42,-.62,ry)*.8*smoothstep(.8,.55,n.z));cr=mix(cr,vec3(.10,.34,.26),smoothstep(-.6,-.85,ry));
+  vec3 cr=mix(vec3(.035,.05,.07),vec3(.70,.68,.55),smoothstep(-.34,.10,ry));
+  cr=mix(cr,vec3(.19,.20,.14),smoothstep(.12,.60,ry));cr=mix(cr,vec3(.02,.03,.04),smoothstep(-.42,-.62,ry)*.8*smoothstep(.8,.55,n.z));cr=mix(cr,vec3(.30,.31,.12),smoothstep(-.6,-.85,ry));
   cr*=mix(vec3(.72,1.10,.92),vec3(1.22,.92,.66),smoothstep(-.5,.5,r.x));
   l=mix(l,cr,X);
   l*=e;
   l*=1.+.16*smoothstep(-.1,.5,-r.y);
-  l+=vec3(.90,.97,1.)*studio(r)*(.78+.14*X)*smoothstep(.26,.5,n.z);
-  l+=insegne(r)*(.30+.55*X);
+  l+=vec3(1.,.95,.76)*studio(r)*(.60+.18*X)*smoothstep(.26,.5,n.z);
+  float lu=dot(l,vec3(.3,.6,.1));l=mix(vec3(lu),l,.90)*mix(vec3(.92,.98,.70),vec3(1.10,.99,.84),smoothstep(.05,.5,lu)); // la pellicola: ombre sporche, luci calde
+  l+=insegne(r)*(.44+.45*X);
   return l;
 }
 vec3 fine(vec3 c){return c+(h1(gl_FragCoord.xy+T)-.5)*.014;}
