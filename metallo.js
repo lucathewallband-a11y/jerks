@@ -13,6 +13,26 @@
     i.style.setProperty("--m", c);
     fondo.append((L[c] = i));
   }
+  /* il mondo di pioggia (pioggia.css): la città sta qui dietro, le lastre diventano la luce che prende il colore della sezione */
+  if (D.documentElement.classList.contains("notte")) {
+    const c = D.createElement("div"),
+      p = D.createElement("div");
+    c.id = "citta";
+    c.append(...fondo.children);
+    p.className = "pgg";
+    p.innerHTML = "<i></i><i></i>";
+    fondo.append(c, p);
+    /* scorrendo si scende dai tetti alla strada: si sposta un'immagine già pronta, non si ridisegna */
+    let g = 0;
+    const scendi = () => {
+      g = 0;
+      const h = D.documentElement.scrollHeight - innerHeight;
+      c.style.transform = `translate3d(0,${(-33.333 * Math.min(1, Math.max(0, h > 0 ? 0.28 + (0.72 * scrollY) / h : 1))).toFixed(3)}%,0)`;
+    };
+    addEventListener("scroll", () => g || (g = requestAnimationFrame(scendi)), { passive: true });
+    addEventListener("resize", scendi);
+    scendi();
+  }
   D.body.prepend(fondo);
   const dentro = new Set();
   const vedi = () => {
