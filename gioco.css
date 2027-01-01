@@ -1806,8 +1806,8 @@ body.gio-on > :not(#gio, .gx-rip2, script, style, link) { display: none !importa
 @media (prefers-reduced-motion: reduce) { .am-su i, .gx-ann u, #gio .gx-ann .gx-fi { animation: none !important; } }
 
 /* IL CANALE D'ACQUA del DROP: un'ampolla di vetro sul lato, senza tacche, con l'acqua dentro che sale (Luca, 1 gen 2027) */
-.gx-tub { --p: 0; position: absolute; z-index: 6; left: 3px; top: 4px; height: min(47%, 260px); min-width: 44px; padding: 0 0 0 3px; border: 0; background: none; display: flex; align-items: flex-start; gap: 9px; text-align: left; }
-.gx-tub i { position: relative; display: block; flex: none; width: 25px; height: 100%; border-radius: 9px 9px 14px 14px; overflow: hidden; isolation: isolate; background: linear-gradient(90deg, rgba(150, 215, 255, 0.2), rgba(8, 16, 26, 0.72) 26%, rgba(8, 16, 26, 0.72) 72%, rgba(150, 215, 255, 0.16)); box-shadow: 0 0 0 1.500px rgba(190, 230, 255, 0.5), 0 5px 14px rgba(0, 0, 0, 0.55); }
+.gx-tub { --p: 0; --z: min(66px, 21cqh); --h: min(33cqh, 200px); position: absolute; z-index: 6; left: 8px; top: 4px; height: calc(var(--h) - 4px); width: var(--z); padding: 0; border: 0; background: none; display: flex; justify-content: center; }
+.gx-tub i { position: relative; display: block; flex: none; width: 25px; height: 100%; border-radius: 9px 9px 14px 14px; overflow: hidden; isolation: isolate; transform-origin: 50% 100%; transition: transform 0.4s cubic-bezier(0.3, 1.9, 0.5, 1); background: linear-gradient(90deg, rgba(150, 215, 255, 0.2), rgba(8, 16, 26, 0.72) 26%, rgba(8, 16, 26, 0.72) 72%, rgba(150, 215, 255, 0.16)); box-shadow: 0 0 0 1.500px rgba(190, 230, 255, 0.5), 0 5px 14px rgba(0, 0, 0, 0.55); }
 /* il riflesso del vetro, sopra all'acqua */
 .gx-tub i::after { content: ""; position: absolute; z-index: 3; left: 4px; top: 7px; bottom: 12px; width: 4px; border-radius: 9px; background: linear-gradient(rgba(255, 255, 255, 0.75), rgba(255, 255, 255, 0.12) 55%, rgba(255, 255, 255, 0.4)); }
 .gx-tub u { position: absolute; inset: 0; background: linear-gradient(90deg, #0a6fb4, #45c3ff 42%, #8fe3ff 56%, #1487d0); transform: translateY(calc((1 - var(--p)) * 103%)); transition: transform 0.45s cubic-bezier(0.3, 1.35, 0.5, 1); }
@@ -1818,23 +1818,38 @@ body.gio-on > :not(#gio, .gx-rip2, script, style, link) { display: none !importa
 .gx-tub em:nth-of-type(2) { left: 15px; width: 3px; height: 3px; animation-delay: 0.9s !important; }
 .gx-tub em:nth-of-type(3) { left: 12px; width: 4px; height: 4px; animation-delay: 1.7s !important; }
 .gx-tub.pieno em, .gx-tub.va em { animation: gxbol 2.3s ease-in infinite; }
-/* IL BONUS (Luca: "un tasto bonus in alto a destra, bello attenzionato"): c'è sempre, spento finché l'acqua sale. Pieno pulsa sulla mezza battuta, poco più di una volta al secondo, mai bianco */
-.gx-spa { --z: min(82px, 25cqh); position: absolute; z-index: 30; right: 8px; top: 12px; width: var(--z); height: var(--z); padding: 0; border: 0; background: none; }
-.gx-spa b { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; width: 100%; height: 100%; border-radius: 50%; overflow: hidden; font-size: calc(var(--z) * 0.245); line-height: 1; font-weight: 900; letter-spacing: -0.01em; color: #7f97a8; background: radial-gradient(circle at 50% 30%, #1d2b38, #0a1119 72%); box-shadow: inset 0 0 0 2px #33475a, 0 5px 14px rgba(0, 0, 0, 0.5); transform: scale(0.72); transform-origin: 88% 12%; transition: transform 0.35s cubic-bezier(0.3, 1.7, 0.5, 1); }
+/* IL BONUS (Luca: "il tasto sotto il caricamento dell'acqua sulla sinistra, che nel momento in cui si attiva fa come se fosse un punto esclamativo"): il canale è l'asta, il tasto a goccia è il puntino, come nel logo DRP!. Pieno, l'asta si svasa e i due rimbalzano insieme sulla mezza battuta, mai bianco */
+.gx-spa { --z: min(66px, 21cqh); --h: min(33cqh, 200px); position: absolute; z-index: 30; left: 8px; top: calc(var(--h) + 4px + var(--z) * 0.2); width: var(--z); height: var(--z); padding: 0; border: 0; background: none; }
+/* si tocca anche un po' fuori dalla goccia */
+.gx-spa::before { content: ""; position: absolute; inset: -6px -14px -12px -8px; }
+.gx-spa b { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; width: 100%; height: 100%; isolation: isolate; font-size: calc(var(--z) * 0.27); line-height: 1; font-weight: 900; letter-spacing: -0.01em; color: #7f97a8; transform: scale(0.8); transform-origin: 50% 10%; transition: transform 0.35s cubic-bezier(0.3, 1.7, 0.5, 1); }
+.gx-spa b::before, .gx-spa b::after { content: ""; position: absolute; z-index: -1; inset: 0; rotate: 45deg; border-radius: 3px 50% 50% 50%; background: radial-gradient(circle at 36% 36%, #1d2b38, #0a1119 72%); box-shadow: inset 0 0 0 2px #33475a, 0 5px 14px rgba(0, 0, 0, 0.5); }
+.gx-spa b::after { background: #0a4f86; box-shadow: none; opacity: 0; }
 .gx-spa small { font-size: 0.62em; font-weight: 800; margin-bottom: 0.18em; }
-.gx-spa.pieno b { color: #03233a; background: radial-gradient(circle at 50% 24%, #b4ecff, #4cc3ff 48%, #1683cf); box-shadow: inset 0 0 0 3px #b4ecff, 0 0 0 4px rgba(76, 195, 255, 0.35), 0 0 34px 8px rgba(60, 190, 255, 0.85), 0 8px 18px rgba(0, 0, 0, 0.55); transform: none; transform-origin: 50% 50%; animation: gxspa 0.8571s ease-out infinite; }
-.gx-spa.pieno b::after { content: ""; position: absolute; inset: 0; border-radius: 50%; background: #0a4f86; opacity: 0; mix-blend-mode: multiply; animation: gxspb 0.8571s ease-in-out infinite; }
-.gx-spa.va b { color: #b4ecff; background: radial-gradient(circle at 50% 30%, #14608f, #08263c 75%); box-shadow: inset 0 0 0 3px #6fd6ff, 0 0 24px rgba(60, 190, 255, 0.7); transform: scale(0.86); }
+.gx-spa.pieno b { color: #03233a; transform: none; transform-origin: 50% 0; animation: gxspa 0.8571s ease-out infinite; }
+.gx-spa.pieno b::before { background: radial-gradient(circle at 34% 34%, #b4ecff, #4cc3ff 48%, #1683cf); box-shadow: inset 0 0 0 3px #b4ecff, 0 0 0 4px rgba(76, 195, 255, 0.35), 0 0 34px 8px rgba(60, 190, 255, 0.85); }
+.gx-spa.pieno b::after { mix-blend-mode: multiply; animation: gxspb 0.8571s ease-in-out infinite; }
+.gx-spa.va b { color: #b4ecff; transform: scale(0.9); }
+.gx-spa.va b::before { background: radial-gradient(circle at 36% 36%, #14608f, #08263c 75%); box-shadow: inset 0 0 0 3px #6fd6ff, 0 0 24px rgba(60, 190, 255, 0.7); }
 .gx-spa.va small { display: none; }
 .gx-spa.chiesto b { animation: none; transform: scale(0.9); }
 @keyframes gxspa { 0% { transform: scale(1.12); } 70%, 100% { transform: scale(0.96); } }
-@keyframes gxspb { 0%, 25% { opacity: 0; } 75% { opacity: 0.65; } 100% { opacity: 0; } }
+@keyframes gxspb { 0%, 25% { opacity: 0; } 75% { opacity: 0.35; } 100% { opacity: 0; } }
 .gx-tub.pieno i, .gx-tub.va i { box-shadow: 0 0 0 2px #bdeeff, 0 0 20px rgba(80, 200, 255, 0.8); }
+/* l'asta del "!": larga sopra, stretta verso il puntino */
+.gx-tub.pieno i, .gx-tub.va i { transform: perspective(150px) rotateX(-36deg) scale(1.2, 0.7); }
+.gx-tub.pieno i { animation: gxasta 0.8571s ease-out infinite; }
+@keyframes gxasta { 0% { transform: perspective(150px) rotateX(-36deg) scale(1.42, 0.74); } 70%, 100% { transform: perspective(150px) rotateX(-36deg) scale(1.16, 0.7); } }
 .gx-tub.va u { transition: transform 0.1s linear; }
 @keyframes gxpelo { to { transform: rotate(1turn); } }
-@keyframes gxbol { 0% { transform: none; opacity: 0; } 15% { opacity: 1; } 100% { transform: translate(-2px, -190px); opacity: 0; } }
+@keyframes gxbol { 0% { transform: none; opacity: 0; } 15% { opacity: 1; } 100% { transform: translate(-2px, -130px); opacity: 0; } }
 #gio::after { content: ""; position: absolute; inset: 0; z-index: 3; pointer-events: none; opacity: 0; transition: opacity 0.35s; background: linear-gradient(90deg, rgba(60, 185, 255, 0.42), transparent 16%, transparent 84%, rgba(60, 185, 255, 0.42)); }
 #gio.turbo::after { opacity: 1; }
 .gx-har { position: absolute; z-index: 60; pointer-events: none; white-space: nowrap; font-size: 38px; font-weight: 900; line-height: 1; letter-spacing: -0.01em; color: #a9e8ff; text-shadow: 0 2px 0 #0a5c94, 0 0 16px rgba(70, 190, 255, 0.7), 0 4px 12px rgba(0, 0, 0, 0.85); }
 .gx-har i { display: inline-block; font-style: normal; will-change: transform, opacity; }
-@media (prefers-reduced-motion: reduce) { .gx-spa, .gx-spa b, .gx-spa b::after, .gx-tub s, .gx-tub em { animation: none !important; } }
+@media (prefers-reduced-motion: reduce) { .gx-spa, .gx-spa b, .gx-spa b::after, .gx-tub i, .gx-tub s, .gx-tub em { animation: none !important; } }
+/* il raggio d'acqua: un getto pieno, chiaro dentro e blu sui bordi */
+.gx-getto { position: absolute; z-index: 40; height: 54px; margin-top: -27px; transform-origin: 0 50%; pointer-events: none; border-radius: 30px; background: linear-gradient(transparent, rgba(40, 160, 240, 0.55) 18%, #2fa9ec 32%, #a9e8ff 46%, #c8f1ff 50%, #a9e8ff 54%, #2fa9ec 68%, rgba(40, 160, 240, 0.55) 82%, transparent); filter: drop-shadow(0 0 16px rgba(70, 190, 255, 0.95)); }
+.gx-nu.rag { color: #a9e8ff; font-size: 62px; }
+/* sul computer il "!" sta accanto a chi canta, non davanti */
+@media (min-width: 1000px) { .gx-tub, .gx-spa { translate: -46px 0; } }

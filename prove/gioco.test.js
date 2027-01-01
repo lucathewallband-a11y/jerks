@@ -21,6 +21,7 @@ const lotta = (P, tipo) => {
   while (!B.fine) {
     A.ok(B.turno < 60, "battaglia infinita");
     if (B.mano.length > 3) G.accendi(B);
+    if (B.fine) break;
     for (;;) {
       const V = G.vivi(B),
         arriva = V.reduce((t, n) => { B.forteV = B.forte; const o = G.piano(B, n); return t + (o.a ? o.a[0] * o.a[1] : 0); }, 0),
@@ -131,7 +132,11 @@ test("il turbo: si riempie a tempo, costa un battito in meno, finisce col turno"
   A.ok(!G.accendi(B));
   for (let i = 0; i < G.TURBO.n + 3; i++) G.aTempo(B);
   A.equal(P.tb, G.TURBO.n);
-  A.ok(G.accendi(B));
+  /* il raggio: 80 note subito, lo scudo ne ferma la sua parte */
+  B.ne[0].vita = B.ne[0].max = 100;
+  B.ne[0].s = 5;
+  const L = G.accendi(B);
+  A.deepEqual([L[0].t, L[0].n, L[0].s, B.ne[0].vita], ["raggio", 75, 5, 25]);
   A.deepEqual([P.tb, G.costo(B, c)], [0, prima - 1]);
   A.equal(G.aTempo(B), 0);
   G.passa(B);
