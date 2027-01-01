@@ -334,17 +334,16 @@
   };
 
   /* ---------- LE LEGGENDARIE ----------
-     Luca, 1 gen 2027: "per chi vuole sbloccare le leggendarie, un piccolo tutorial su come sbloccarle". Sono chiuse nei sette segreti (segreti.js, DRPUOVA). Tre indizi a testa, dal più coperto al più chiaro, uno alla volta: aiutano senza chiudere la caccia. Se cambia un segreto in app.js o droppina.js, cambiare anche qui */
+     Luca, 1 gen 2027: "per chi vuole sbloccare le leggendarie, un piccolo tutorial su come sbloccarle". Sono chiuse nei sette segreti (segreti.js, DRPUOVA). Un indizio a testa, a metà strada (Luca: "né troppo facili, come se fosse un tutorial, né troppo difficili che fai le cose poetiche"): dice dove guardare e cosa aspettarsi, mai il gesto preciso. Se cambia un segreto in app.js o droppina.js, cambiare anche qui */
   const INDIZI = {
-      cade: ["Ha vinto Sanremo 2025.", "Si parte da Cerca.", "Scrivi il titolo intero del pezzo che ha vinto."],
-      salta: ["A qualcuno certi video non vanno giù.", "Succede in qualunque DROP.", "Scorri e aspetta: prima o poi Droppina dice di no."],
-      theo: ["Qualcuno fa irruzione dove suona il punk.", "Entra in DROP PUNK.", "Scorri di una clip, poi fermati e aspetta."],
-      buio: ["L'oro puro ne ha 24. A lui ne bastano meno.", "In Home, cerca la scritta Novità Trap.", "Toccala tante volte di fila quante dice il suo nome."],
-      fiamme: ["Ai suoi concerti si accendono le luci.", "Vai nei Concerti e guarda il titolo.", "Tienilo premuto, come un accendino."],
-      calma: ["C'è chi non sopporta la fretta.", "Succede in DROP CURIOSITY.", "Scorri veloce, come se non ti fregasse niente."],
-      scontro: ["Fa incontrare le voci degli altri.", "In Home ci sono due che si guardano e basta.", "Trascina uno addosso all'altro."]
-    },
-    visti = {};
+    cade: "Ha vinto Sanremo 2025. Cercalo, ma per titolo.",
+    salta: "In ogni DROP ci sono video che Droppina non sopporta. Aspettala.",
+    theo: "Resta un po' in DROP PUNK. Prima o poi arriva qualcuno.",
+    buio: "In Home c'è una scritta sulla trap che perde luce se la tocchi.",
+    fiamme: "Nei Concerti il titolo prende fuoco, se non lo molli subito.",
+    calma: "In DROP CURIOSITY c'è chi perde la pazienza, se corri troppo.",
+    scontro: "In Home ci sono due assistenti vicini che non si sono mai toccati."
+  };
   const leggende = c => {
     const U = window.DRPUOVA,
       L = U ? U.ID.map(k => [k, "leg|" + U.carta(k)]).filter(([k, id]) => INDIZI[k] && X.tutte.includes(id)).sort((a, b) => U.ha(a[0]) - U.ha(b[0])) : [];
@@ -352,9 +351,8 @@
     const n = L.filter(([k]) => U.ha(k)).length;
     c.innerHTML = `<div class="gxs-l0"><strong>${n}<small>/${L.length}</small></strong><ol><li><b>Cerca</b>Ogni carta è chiusa in un segreto, dentro DRP.</li><li><b>Apri</b>Quando lo trovi, il guscio si apre da solo.</li><li><b>Tieni</b>La carta è tua per sempre. Si trovano solo nel ${U.anno()}.</li></ol></div>
     <div class="gxs-le">${L.map(([k, id]) => {
-      const si = U.ha(k),
-        q = visti[k] || 1;
-      return `<section class="${si ? "si" : "no"}"><a href="${link(id)}" aria-label="${nome(id)}">${mini(id)}</a><div><h2>${nome(id)}</h2>${si ? "<em>Ce l'hai</em>" : `<ul>${INDIZI[k].slice(0, q).map(t => `<li>${t}</li>`).join("")}</ul>${q < 3 ? `<button type="button" class="btn k" data-ind="${k}">${q < 2 ? "Un altro indizio" : "L'ultimo indizio"}</button>` : ""}`}</div></section>`;
+      const si = U.ha(k);
+      return `<section class="${si ? "si" : "no"}"><a href="${link(id)}" aria-label="${nome(id)}">${mini(id)}</a><div><h2>${nome(id)}</h2>${si ? "<em>Ce l'hai</em>" : `<p>${INDIZI[k]}</p>`}</div></section>`;
     }).join("")}</div>
     <h2>Dentro al gioco</h2><p class="gxs-sp">Lì puoi averle tutte in mano, anche senza averle trovate. A volte te ne offrono una quando batti Tormentone o Playback.</p>`;
   };
@@ -470,12 +468,7 @@
       mostra();
       BOX.scrollTop = y;
     } else if (d.gt) (tab = d.gt), (metti = null), (MIA = MIA && !MIA.viva ? MIA : null), mostra();
-    else if (d.ind) {
-      const y = BOX.scrollTop;
-      visti[d.ind] = (visti[d.ind] || 1) + 1;
-      leggende(E.querySelector(".gxs-c"));
-      BOX.scrollTop = y;
-    } else if ("legg" in d) {
+    else if ("legg" in d) {
       tab = "l";
       alto = 0;
       location.hash = "#carte";
