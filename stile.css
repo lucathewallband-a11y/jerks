@@ -10789,10 +10789,6 @@ b.von {
     transform: scaleX(0.96);
   }
 }
-/* nella scena resta solo lui: anche Chiudi si fa da parte */
-#leg.lgfa .lgch {
-  opacity: 0.55;
-}
 #gdl .gdt {
   grid-column: 1/-1;
 }
@@ -10880,11 +10876,14 @@ html.lgsu body {
   min-height: 44px;
   padding: 0 18px;
   border: 0;
-  border-radius: 4px;
-  background: rgba(109, 109, 110, 0.5);
-  color: #fff;
+  /* gli stessi tasti del resto dell'app: pillola d'acciaio, piena, così si legge anche sull'oro della scena */
+  border-radius: 999px;
+  background: var(--su2);
+  box-shadow: var(--luce), var(--om1), 0 0 0 1px rgba(0, 0, 0, 0.35);
+  color: var(--ink);
   font: inherit;
-  font-weight: 750;
+  font-size: 15px;
+  font-weight: 700;
   cursor: pointer;
 }
 #leg .lgpr {
