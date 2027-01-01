@@ -26,8 +26,8 @@
     u: ["Più usate", c => c.u, c => [pc(c.u), "delle partite"]],
     v: ["Più vincenti", c => c.v, c => [pc(c.v), "vittorie"]],
     s: ["Più scelte", c => c.s, c => [pc(c.s), "quando esce"]],
-    d: ["Danni", c => c.d, c => [c.d || "–", c.tt ? "danni a tutti" : "danni"]],
-    b: ["Danni per battito", c => c.db, c => [vir(c.db), "danni a battito"]],
+    d: ["Note", c => c.d, c => [c.d || "–", c.tt ? "note a tutti" : "note"]],
+    b: ["Note per battito", c => c.db, c => [vir(c.db), "note a battito"]],
     sc: ["Scudo", c => c.sc, c => [c.sc || "–", "scudo"]],
     k: ["Colata", c => c.co, c => [c.co || "–", "Colata"]],
     n: ["Gocce", c => c.n, c => [c.n, c.n === 1 ? "goccia" : "gocce"]],
@@ -35,7 +35,7 @@
     a: ["Dalla A alla Z", null, c => [pc(c.u), "delle partite"]]
   };
   const FA = {
-    d: ["Danni", o => o === "d" || o === "da"],
+    d: ["Note", o => o === "d" || o === "da"],
     da: ["A tutti", o => o.length > 1 && o[1] === "a"],
     s: ["Scudo", o => o === "s" || o === "Ps"],
     k: ["Colata", o => o === "k" || o === "ka"],
@@ -169,7 +169,7 @@
   const combo = c => {
     const W = coppie().slice(0, 24),
       T = DA.t.map(([d, L, p]) => [d, L.filter(dentro), p]).filter(t => t[1].length).slice(0, 3);
-    c.innerHTML = `${T.length ? `<h2>I turni più forti</h2><div class="gxs-tu">${T.map(([d, L, p]) => `<div class="ch-${p}">${figura(p)}<p><strong>${d}</strong>danni</p><span class="gxs-s">${L.slice(0, 6).map(id => `<a href="${link(id)}" aria-label="${nome(id)}">${mini(id)}</a>`).join("")}</span></div>`).join("")}</div>` : ""}${W.length ? `<h2>Giocate nello stesso turno</h2><div class="gxs-ww">${W.map(w => coppia(...w)).join("")}</div>` : ""}`;
+    c.innerHTML = `${T.length ? `<h2>I turni più forti</h2><div class="gxs-tu">${T.map(([d, L, p]) => `<div class="ch-${p}">${figura(p)}<p><strong>${d}</strong>note</p><span class="gxs-s">${L.slice(0, 6).map(id => `<a href="${link(id)}" aria-label="${nome(id)}">${mini(id)}</a>`).join("")}</span></div>`).join("")}</div>` : ""}${W.length ? `<h2>Giocate nello stesso turno</h2><div class="gxs-ww">${W.map(w => coppia(...w)).join("")}</div>` : ""}`;
   };
   const chi = c => {
     const H = new Map(DA.chi.map(r => [r[0], r])),
@@ -267,9 +267,9 @@
       t = tratti(m),
       D = MIA.mazzo.length > 5 ? fatto(MIA.mazzo) : [],
       p = D.length && perche(m, MIA).filter(([q, i, j]) => Math.abs(q) >= 1.5 && q > 0 === v >= 0 && D[j] > FO.m[j] && CHIARI.some(c => c[0] === i && c[1] === j && !!c[2] === q > 0)).sort((a, b) => Math.abs(b[0]) - Math.abs(a[0]))[0];
-    if (p) return HAI[p[2]] + (p[0] > 0 ? ", servono colpi" : "");
+    if (p) return HAI[p[2]] + (p[0] > 0 ? ", servono note" : "");
     if (v < 0.5) return v > -2.5 ? "Averla o no è uguale" : "Allunga il mazzo e basta";
-    return t[7] ? "Vale per tutta la battaglia" : t[2] ? "Alza tutti i colpi dopo" : m.e.some(x => x[0][0] === "w") ? "Chi è Stonato ti fa meno male" : m.e.some(x => x[0][0] === "v") ? "Scoperto, ogni colpo vale di più" : t[1] ? "Ti tiene in vita" : t[6] ? "L'Hype conta a ogni colpo" : t[4] ? "Ne peschi subito un'altra" : m.c === 0 ? "Non costa battiti" : "Fa male subito";
+    return t[7] ? "Vale per tutta la battaglia" : t[2] ? "Poi canti sempre più forte" : m.e.some(x => x[0][0] === "w") ? "Chi è Stonato ti toglie meno vita" : m.e.some(x => x[0][0] === "v") ? "Scoperto, ogni nota vale di più" : t[1] ? "Ti tiene in vita" : t[6] ? "L'Hype conta ogni volta che canta" : t[4] ? "Ne peschi subito un'altra" : m.c === 0 ? "Non costa battiti" : "Si sente subito";
   };
   const prendo = c => {
     MIA = MIA || leggiMia();
@@ -298,17 +298,17 @@
   /* COME SI VINCE: cosa fa ogni nemico, coi numeri di giocoregole.js, e chi lo ferma (dalla stessa misura) */
   const DOVE = { ronzio: [1, 5], skip: [1, 9], muto: [1, 9], fischio: [1, 9], buffering: [3, 9], tacche: [3, 9], pausa: [6, 9], tormentone: [4, 9], playback: [4, 9] },
     CHEFARE = {
-      ronzio: "Da solo è niente, in tre fa male. Buttane giù uno alla volta.",
+      ronzio: "Da solo è niente, in tre pesa. Riempine uno alla volta.",
       skip: "Quando si copre, il turno dopo peschi una carta in meno.",
       muto: "Quando si copre, il turno dopo hai un battito in meno.",
-      buffering: "Due turni fermo, poi colpisce fortissimo. Prima colpisci, al terzo turno lo scudo.",
-      fischio: "Ogni volta che lo colpisci perdi 2 di vita.",
+      buffering: "Due turni fermo, poi ti toglie tantissima vita. Prima canta, al terzo turno lo scudo.",
+      fischio: "Ogni volta che canti per lui perdi 2 di vita.",
       tacche: "Parte piano e sale a ogni turno. Chiudila in fretta.",
-      pausa: "Prima ti lascia Scoperto, poi colpisce. Lo scudo tienilo per il secondo turno.",
-      tormentone: "Più dura, più fa male. Hype e Scoperto per chiudere prima.",
-      playback: "Rifà il tuo colpo più forte. Colpi piccoli quando sta per copiarti."
+      pausa: "Prima ti lascia Scoperto, poi ti toglie vita. Lo scudo tienilo per il secondo turno.",
+      tormentone: "Più dura, più vita ti toglie. Hype e Scoperto per chiudere prima.",
+      playback: "Ti rifà contro la tua voce più forte. Poche note quando sta per copiarti."
     },
-    FASI = ["Carica, poi colpisce forte. Guarda cosa arriva e paralo.", "Zittisce il genere che hai suonato di più: al turno dopo costa un battito in più. Mescola.", "Un colpo enorme che cala di 4 a ogni carta che giochi. Tante carte, anche piccole."];
+    FASI = ["Carica, poi ti toglie tanta vita. Guarda cosa arriva e copriti.", "Zittisce il genere che hai suonato di più: al turno dopo costa un battito in più. Mescola.", "Un silenzio enorme che cala di 4 a ogni carta che giochi. Tante carte, anche piccole."];
   const mosse = (g, a, b) =>
     g
       .map(o => {
@@ -412,7 +412,7 @@
       const si = U.ha(k);
       return `<section class="${si ? "si" : "no"}"><a href="${link(id)}" aria-label="${nome(id)}">${mini(id)}</a><div><h2>${nome(id)}</h2>${si ? "<em>Ce l'hai</em>" : `<p>${INDIZI[k]}</p>`}</div></section>`;
     }).join("")}</div>
-    <h2>Dentro al gioco</h2><p class="gxs-sp">Lì puoi averle tutte in mano, anche senza averle trovate. A volte te ne offrono una quando batti Tormentone o Playback.</p>
+    <h2>Dentro al gioco</h2><p class="gxs-sp">Lì puoi averle tutte in mano, anche senza averle trovate. A volte te ne offrono una quando vinci con Tormentone o Playback.</p>
     <button type="button" class="gxs-fil" data-file aria-label="tu.txt, un file"><i aria-hidden="true"></i>tu.txt</button>`;
   };
 
@@ -437,7 +437,7 @@
       tt = (k, v) => Math.max(1, ...C.map(v)),
       max = { d: tt("d", x => x.d), b: tt("b", x => x.db), sc: tt("sc", x => x.sc), co: tt("co", x => x.co) };
     E.innerHTML = `<div class="gxs-k c-${c.k}"><div class="gxs-k1">${X.D.faccia(c.id)}</div><div class="gxs-k2"><h1>${nome(c.id)}</h1><p class="gxs-tx">${X.G.testo(m)}</p><div class="gxs-o gxs-du" role="group" aria-label="Versione"><button type="button" data-su="0" aria-pressed="${!su}">Base</button><button type="button" data-su="1" aria-pressed="${!!su}">Potenziata</button></div>
-    <div class="gxs-4">${numero("Battiti", m.c)}${numero("Gocce", c.k === "leg" ? "Max" : c.n)}${S.d ? numero("Danni", S.d, (S.d / max.d) * 100, su ? 0 : posto(c, x => x.d)) + numero("A battito", vir(S.db), (S.db / max.b) * 100, su ? 0 : posto(c, x => x.db)) : ""}${S.sc ? numero("Scudo", S.sc, (S.sc / max.sc) * 100, su ? 0 : posto(c, x => x.sc)) : ""}${S.co ? numero("Colata", S.co, (S.co / max.co) * 100, su ? 0 : posto(c, x => x.co)) + numero("Danni in tutto", (S.co * (S.co + 1)) / 2) : ""}${m.e
+    <div class="gxs-4">${numero("Battiti", m.c)}${numero("Gocce", c.k === "leg" ? "Max" : c.n)}${S.d ? numero("Note", S.d, (S.d / max.d) * 100, su ? 0 : posto(c, x => x.d)) + numero("A battito", vir(S.db), (S.db / max.b) * 100, su ? 0 : posto(c, x => x.db)) : ""}${S.sc ? numero("Scudo", S.sc, (S.sc / max.sc) * 100, su ? 0 : posto(c, x => x.sc)) : ""}${S.co ? numero("Colata", S.co, (S.co / max.co) * 100, su ? 0 : posto(c, x => x.co)) + numero("Note in tutto", (S.co * (S.co + 1)) / 2) : ""}${m.e
       .filter(([o]) => !["d", "da", "s", "k", "ka"].includes(o))
       .map(([o, n]) => `<div><span>${X.G.PAROLE[o[0] === "P" ? o[1] : o[0]] ? X.G.PAROLE[o[0] === "P" ? o[1] : o[0]][0] : "Vita"}</span><strong>${o === "x" ? "-" : "+"}${n}</strong>${o[0] === "P" ? "<small>a turno</small>" : ""}</div>`)
       .join("")}</div>
@@ -460,8 +460,8 @@
       ["Voto", x => voto(x.id, ""), x => (x == null ? "–" : Math.round(x))],
       ["Battiti", x => x.c, x => x, 1],
       ["Gocce", x => x.n, x => (x > 7 ? "Max" : x)],
-      ["Danni", x => x.d],
-      ["Danni a battito", x => x.db, vir],
+      ["Note", x => x.d],
+      ["Note a battito", x => x.db, vir],
       ["Scudo", x => x.sc],
       ["Colata", x => x.co],
       ["Usata", x => x.u, pc],

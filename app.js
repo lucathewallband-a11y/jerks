@@ -6183,7 +6183,7 @@
       z = Math.min(max, w / l);
     return z < 0.76 * max ? [Math.min(0.88 * max, z / 0.86), 78] : [z, 92];
   };
-  /* LA MOSSA ESCE DALLA CARTA (Luca, 1 gen 2027: "come spunto in generale per la carta", "sempre in base a quello che fa il gioco", "Sì, su tutte"). Dalla cornice esce quello che l'artista fa in Drop the silence: palla = danni, scudo, colata, carte... In alto il costo in battiti, in basso l'effetto: gli stessi di giocoregole.js, mai scritti a mano.
+  /* LA MOSSA ESCE DALLA CARTA (Luca, 1 gen 2027: "come spunto in generale per la carta", "sempre in base a quello che fa il gioco", "Sì, su tutte"). Dalla cornice esce quello che l'artista fa in Drop the silence: palla = note, scudo, colata, carte... In alto il costo in battiti, in basso l'effetto: gli stessi di giocoregole.js, mai scritti a mano.
      Costo ed effetto solo per chi è tra le 151 carte del gioco, e solo col materiale che ha lì: gli altri hanno uno schizzo che non promette niente, e sotto il titolo del brano. Immagini in oro/m/ (f dietro all'artista, v davanti) e oro/m/p/ piccole, fatte da jerks/oro/famiglia/mosse/ */
   let MOS = new Set();
   const MOF = { gold: "colpo scudo", trap: "colpo raffica scudo hype", punk: "colpo tutti scudo", lava: "colpo scudo colata", cur: "colpo scudo carte cerchi", sta: "colpo scudo colata" },
@@ -7301,6 +7301,8 @@
     si ? localStorage.setItem("jerks-gia", "1") : localStorage.removeItem("jerks-gia");
     gioPorta();
   };
+  /* LA STAGIONE IN BETA (Luca, 1 gen 2027: "un beta test con l'account di..."): la vedono solo gli account qui sopra. true = aperta a tutti, e si scoprono i versi 5-37...5-45 di regole.html */
+  const STAGTUTTI = false;
   const gioPuo = () => GIOTUTTI || zero || gioInv || gioAcc,
     gioInvita = () => {
       gioInv = true;
@@ -7497,6 +7499,7 @@
     });
   };
   window.DRPGIO = {
+    stag: () => STAGTUTTI || gioAcc,
     esc,
     /* LE CARTE DEL GIOCO (Luca, 31 dic 2026: "massimo 150 carte giochiamo... i 151 artisti più forti dell'anno"): stanno in giococarte.json, una per artista, "materiale|nome". Si cambiano a mano lì e basta. Chi è fuori da DRP salta da solo; le altre carte restano nell'album */
     carte: async () => {

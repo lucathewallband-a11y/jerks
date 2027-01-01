@@ -341,11 +341,11 @@
     B = null;
     const p = P(),
       vivo = p && p.fase !== "fine";
-    if (S.mo) return scena("titolo", ST.casa(vivo ? p : null));
+    if (S.mo && D.stag()) return scena("titolo", ST.casa(vivo ? p : null));
     if (!mie.length) mie = D.mie().filter(id => !id.startsWith("leg")).sort(() => Math.random() - 0.5).slice(0, 3);
     scena(
       "titolo",
-      `<div class="gx-ti"><h1 class="gx-sg"><img src="gioco/porta-m.webp?v=1" alt=""><img class="gx-sc2" src="gioco/titolo-m.webp?v=1" alt="Drop the silence"></h1>${ST.scelta(0)}${daPrendere() ? '<button type="button" class="btn gx-pre" data-scegli>Hai vinto una Gold: aprila</button>' : vivo ? "" : "<p>Sali dieci piani e riempi di musica il Silenzio. Vinci una Gold che non hai.</p>"}${
+      `<div class="gx-ti"><h1 class="gx-sg"><img src="gioco/porta-m.webp?v=1" alt=""><img class="gx-sc2" src="gioco/titolo-m.webp?v=1" alt="Drop the silence"></h1>${D.stag() ? ST.scelta(0) : ""}${daPrendere() ? '<button type="button" class="btn gx-pre" data-scegli>Hai vinto una Gold: aprila</button>' : vivo ? "" : "<p>Sali dieci piani e riempi di musica il Silenzio. Vinci una Gold che non hai.</p>"}${
         vivo
           ? `${cartello()}<div class="gx-rip">${figura(p.chi)}<button type="button" class="btn" data-riprendi>Riprendi dal piano ${Math.max(1, Math.min(G.PIANI, p.f + (p.fase === "mappa" ? 1 : 0)))}</button><button type="button" class="btn k" data-abbandona>Ricomincia da capo</button></div>`
           : `${cartello()}<h2>Con chi sali?</h2><div class="gx-chi">${Object.entries(G.CHI)
@@ -1929,7 +1929,7 @@
       return void (q("[data-pde]").textContent = porta ? D.nome(porta) + ". " + G.testo(G.mossa(porta)) : "Entra nel mazzo insieme alle altre dieci.");
     }
     if ("comincia" in d) {
-      if (S.mo) {
+      if (S.mo && D.stag()) {
         const p = ST.parti(chi);
         if (!p) return;
         S.p = p;

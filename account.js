@@ -1225,7 +1225,7 @@ if (!FB) {
       if (!d.vecchie && !d.mio && !d.altri) await setDoc(nomeR(n), { u, t: serverTimestamp() });
       if (me && me.uid === u && prof && prof.n === n) $("pmsg").textContent = d.altri ? PRESO : "";
       /* a chi Luca ha dato il gioco prima degli altri: solo se il nickname è davvero suo. Qui c'è l'impronta, mai il nome */
-      if (!d.vecchie && !d.altri && me && me.uid === u && GIOCO.includes(await avImp("gioco:" + nomeK(n)))) window.zapGioco(true);
+      if (!d.vecchie && !d.altri && me && me.uid === u && (u === FOND || GIOCO.includes(await avImp("gioco:" + nomeK(n))))) window.zapGioco(true);
       if (!d.vecchie && !d.altri && me && me.uid === u && PRESTO.includes(await avImp("carte:" + nomeK(n)))) window.zapPresto(true);
     } catch (e) {
       console.warn("jerks nome", e);
