@@ -55,27 +55,87 @@ window.DRPST = X => {
   const M = () => X.S().mz;
   const goccia = (n, c = "") => `<span class="st-g ${c}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${GOC}"/></svg><b>${n}</b></span>`;
   const scelta = st => `<div class="st-sc" role="group">${["Salita", "Stagione"].map((t, i) => `<button type="button" data-modo="${i}" aria-pressed="${i === st}">${t}</button>`).join("")}</div>`;
+  /* L'INGRESSO (Luca, 1 gen 2027: "la season deve essere la cosa più figa del mondo"). Un luogo solo: il viale della città di casse sotto la pioggia, dieci porte d'acciaio grandi come palazzi, una per data, e in fondo il Silenzio.
+     Le porte fatte restano verdi, quella di stasera batte in rosa, le altre sono spente. Immagini in gioco/season/ (pioggia/season.py e posa.py della cartella del progetto): la città, e per ogni porta la sola luce, in grigio, da colorare qui */
   const casa = p => {
     if (!p) prepara();
     const s = se(),
-      g = Math.min(s.g, T.date),
+      g = p ? p.st.g : Math.min(s.g, T.date),
       L = M(),
       ok = G.regolare(L),
-      r = restano(),
-      forti = [...L].sort((a, b) => b.startsWith("sta|") - a.startsWith("sta|") || G.peso(b) - G.peso(a)),
-      /* la Platinum in mezzo e davanti a tutte: è la carta dell'anno */
+      tutte = s.g > T.date && !p,
       anno = L.find(G.ePla),
-      altre = forti.filter(id => id !== anno).slice(0, anno ? 4 : 5),
-      belle = anno ? [...altre.slice(0, 2), anno, ...altre.slice(2)] : altre;
-    const reg = G.SERATE[p ? p.st.r : G.serataDi(s.m, g)];
-    return `<div class="gx-ti st-ca"><h1 class="st-h"><span>Stagione di</span> ${nome(s.m)}</h1>${scelta(1)}<ol class="st-da" aria-label="Data ${g} di ${T.date}">${Array.from({ length: T.date }, (_, i) => `<li class="${i + 1 < s.g ? "fa" : i + 1 === s.g ? "ora" : ""}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${GOC}"/></svg><b>${i + 1}</b></li>`).join("")}</ol><p class="st-fr">${s.g > T.date ? "Tutte e dieci fatte" : r === 1 ? "Ultimo giorno" : `Ancora ${r} giorni`}</p>${reg ? `<button type="button" class="st-se" data-serate><b>${reg.n}</b><span>${reg.d}</span></button>` : ""}${G.spinte(p ? p.st.k : s.k) ? `<p class="st-fr">Il pubblico ti spinge: nemici più deboli del ${Math.round(G.spinte(p ? p.st.k : s.k) * 100)}%</p>` : ""}${attesa() ? `<button type="button" class="btn" data-scelgo>Scegli la tua carta di ${nome(attesa())}</button>` : ""}${
-      p
-        ? `<div class="gx-rip">${X.figura(p.chi)}<button type="button" class="btn" data-riprendi>Riprendi la data ${p.st.g}</button><button type="button" class="btn k" data-abbandona>Ricomincia la data</button></div>`
-        : `<button type="button" class="st-mz" data-costruisci aria-label="Cambia il tuo mazzo"><span class="st-ve${anno ? " st-re" : ""}">${belle.map(id => X.cartaH(id, id === anno ? 1 : 0, { tag: "span", cl: id === anno ? "st-re1" : "" })).join("")}</span><span class="st-no"><b>Il tuo mazzo</b>${ok ? goccia(G.pesa(L)) : `<em>${stato(L)}</em>`}</span></button><div class="gx-chi">${Object.entries(G.CHI)
-            .map(([k, c]) => `<button type="button" data-chi="${k}" class="ch-${k}" aria-pressed="${k === X.chi()}">${X.figura(k)}<b>${c.n}</b><i>${ico("r")}${T.vita[k] || c.vita}</i></button>`)
-            .join("")}</div><p class="gx-de">${G.CHI[X.chi()].d}</p><button type="button" class="btn gx-via" data-comincia${ok ? "" : " disabled"}>Sali alla data ${g}</button>`
-    }</div>`.replace('<div class="gx-chi">', bando(s.m) + '<div class="gx-chi">');
+      forti = [...L].sort((a, b) => b.startsWith("sta|") - a.startsWith("sta|") || G.peso(b) - G.peso(a)).filter(id => id !== anno),
+      tre = [forti[0], anno || forti[1], forti[anno ? 1 : 2]].filter(Boolean),
+      vinta = (X.S().vs || {})[s.m],
+      pr = premio(s.m),
+      reg = G.SERATE[p ? p.st.r : G.serataDi(s.m, g)],
+      f = G.spinte(p ? p.st.k : s.k),
+      c = L.length && !ok ? stato(L) : "";
+    setTimeout(accendi, 0, Math.min(s.g, T.date + 1), g);
+    return `<div class="sea"><div class="sea-w" aria-hidden="true"><canvas></canvas><canvas class="sea-l"></canvas><i></i><i></i></div>
+      <div class="sea-a">${scelta(1)}<h1>${nome(s.m)}</h1><p>${tutte ? "Tutte e dieci fatte" : restano() === 1 ? "Ultimo giorno" : `Ancora ${restano()} giorni`}</p></div>
+      <div class="sea-b"><div class="sea-chi">${
+        p ? `<span class="ch-${p.chi}">${X.figura(p.chi)}</span>` : Object.entries(G.CHI).map(([k, x]) => `<button type="button" data-chi="${k}" class="ch-${k}" aria-label="${x.n}, ${T.vita[k] || x.vita} di vita. ${esc(x.d)}" aria-pressed="${k === X.chi()}">${X.figura(k)}</button>`).join("")
+      }</div>
+      <button type="button" class="sea-r" data-serate><b>${reg.n}</b><span>${reg.d}</span></button>
+      ${p ? "" : `<p class="sea-d"><b>${G.CHI[X.chi()].n}.</b> ${G.CHI[X.chi()].d}${f ? ` Il pubblico ti spinge: nemici più deboli del ${Math.round(f * 100)}%.` : ""}</p>`}
+      <div class="sea-t">${p ? '<button type="button" class="sea-x" data-abbandona>Ricomincia</button>' : `<button type="button" class="sea-c" data-costruisci aria-label="Il tuo mazzo, ${G.pesa(L)} gocce su ${T.gocce}"><span>${tre.map(id => X.cartaH(id, 0, { tag: "span" })).join("")}</span><b>${c || "Mazzo"}</b></button>`}<button type="button" class="btn" ${p ? "data-riprendi" : "data-comincia" + (ok ? "" : " disabled")}>${p ? "Riprendi" : "Data " + g}</button>${pr.length ? `<button type="button" class="sea-c" data-bando="${s.m}"><span>${(vinta ? ["sta|" + vinta] : pr).map(id => X.cartaH(id, 0, { tag: "span" })).join("")}</span><b>${vinta ? "Tua" : "Premio"}</b></button>` : ""}</div></div></div>`;
   };
+  const foto = {},
+    prendi = n => (foto[n] = foto[n] || new Promise(f => { const i = new Image(); i.onload = () => f(i); i.onerror = () => f(null); i.src = `gioco/season/${n}.webp?v=1`; }));
+  /* la luce di una porta: il grigio diventa trasparenza, il colore è uno solo. [r, g, b] e quanto è bianca al centro */
+  const tinta = (im, [r, g, b], bi = 0.75) => {
+    const c = document.createElement("canvas"),
+      x = ((c.width = im.width), (c.height = im.height), c.getContext("2d", { willReadFrequently: true }));
+    x.drawImage(im, 0, 0);
+    const D = x.getImageData(0, 0, c.width, c.height),
+      d = D.data;
+    for (let i = 0; i < d.length; i += 4) {
+      const a = d[i] / 255,
+        w = a * a * a * bi;
+      d[i] = r + (255 - r) * w;
+      d[i + 1] = g + (255 - g) * w;
+      d[i + 2] = b + (255 - b) * w;
+      d[i + 3] = Math.min(255, a * 290);
+    }
+    x.putImageData(D, 0, 0);
+    return c;
+  };
+  const accendi = async (fatte, ora) => {
+    const W = q(".sea-w", SC);
+    if (!W) return;
+    const [A, B] = W.querySelectorAll("canvas"),
+      v = innerWidth > innerHeight ? "pc" : "tel",
+      base = await prendi(v);
+    if (!base || !W.isConnected) return;
+    for (const c of [A, B]) (c.width = base.width), (c.height = base.height);
+    const a = A.getContext("2d"),
+      b = B.getContext("2d");
+    a.drawImage(base, 0, 0);
+    W.classList.add("su");
+    const luci = await Promise.all(Array.from({ length: Math.min(T.date, Math.max(fatte - 1, ora)) }, (_, i) => prendi(v + "-" + i)));
+    if (!W.isConnected) return;
+    a.globalCompositeOperation = "lighter";
+    a.globalAlpha = Math.min(0.26, 0.9 / fatte);
+    luci.forEach((im, i) => im && i + 1 < fatte && i + 1 !== ora && a.drawImage(tinta(im, [20, 226, 112], 0.1), 0, 0, A.width, A.height));
+    if (luci[ora - 1]) {
+      a.globalAlpha = 1;
+      a.drawImage(tinta(luci[ora - 1], [255, 24, 128], 0.12), 0, 0, A.width, A.height);
+      b.globalAlpha = 0.6;
+      b.drawImage(tinta(luci[ora - 1], [255, 50, 150], 0.5), 0, 0, B.width, B.height);
+    }
+    W.classList.add("ac");
+  };
+  /* si parte: si passa attraverso la porta */
+  const entra = () =>
+    new Promise(f => {
+      const E = q(".sea", SC);
+      if (!E || matchMedia("(prefers-reduced-motion: reduce)").matches) return f();
+      E.classList.add("via");
+      X.SU.fai("su");
+      setTimeout(f, 820);
+    });
   /* cosa manca perché il mazzo valga */
   const stato = L => {
     const c = T.carte - L.length,
@@ -181,6 +241,7 @@ window.DRPST = X => {
   return {
     scelta,
     casa,
+    entra,
     attesa,
     scegli,
     /* data fatta: si passa alla prossima. Solo nella stagione in cui è cominciata */

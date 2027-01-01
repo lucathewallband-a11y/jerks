@@ -1625,3 +1625,55 @@ body.gio-on > :not(#gio, .gx-rip2, script, style, link) { display: none !importa
 .gx-can { font: 900 50px/1 var(--f, sans-serif); color: var(--c); text-shadow: 0 0 0 #000, 0 2px 0 #07080a, 0 0 12px var(--c); }
 .gx-nm .gx-bv i { background: linear-gradient(90deg, #1fd077, #ffd023 55%, #ff3f9d); transition: width 0.45s 0.12s cubic-bezier(0.5, 0, 0.3, 1); }
 .gx-nm .gx-bv u { background: #fff; transition: width 0.12s; }
+
+/* ---------- L'INGRESSO DELLA STAGIONE: il viale sotto la pioggia, dieci porte, il Silenzio in fondo ---------- */
+.sea { position: relative; display: flex; flex-direction: column; justify-content: space-between; align-items: center; width: 100%; min-height: max(100dvh, 620px); padding: calc(env(safe-area-inset-top) + 54px) 16px calc(env(safe-area-inset-bottom) + 16px); overflow: hidden; isolation: isolate; text-align: center; }
+.sea-w { position: absolute; z-index: -1; inset: 0; background: #05080d; transform-origin: 50% 51%; animation: seavia 26s ease-in-out infinite alternate; }
+.sea-w canvas { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 10%; opacity: 0; transition: opacity 0.7s; }
+.sea-w.su canvas:first-child { opacity: 1; }
+.sea-w.ac .sea-l { opacity: 1; animation: sealuce 1.714s ease-out infinite; }
+.sea-w i { position: absolute; inset: -60% 0 0; opacity: 0.5; background: url(gioco/season/pioggia-1.webp) 0 0/320px; animation: seapio 0.62s linear infinite; --pz: 320px; }
+.sea-w i + i { opacity: 0.32; background-image: url(gioco/season/pioggia-2.webp); background-size: 210px; --pz: 210px; animation-duration: 0.8s; }
+.sea-r, .sea-d { text-shadow: 0 1px 10px #030509, 0 0 3px #030509; }
+.sea::after { content: ""; position: absolute; z-index: -1; inset: 56% 0 0; background: linear-gradient(transparent, rgba(3, 5, 9, 0.84) 48%); pointer-events: none; }
+@keyframes seavia { to { transform: scale(1.06); } }
+@keyframes sealuce { 0% { opacity: 1; } 70% { opacity: 0.2; } }
+@keyframes seapio { to { transform: translateY(var(--pz)); } }
+.sea-a { display: grid; justify-items: center; }
+.sea .st-sc { display: flex; gap: 22px; width: auto; padding: 0; background: none; box-shadow: none; }
+.sea .st-sc button { padding: 0 4px; color: #c9d3de; font-size: 16px; }
+.sea .st-sc [aria-pressed="true"] { background: none; color: #fff; box-shadow: inset 0 -3px 0 #ff3f9d; border-radius: 0; }
+#gio .sea h1 { margin: 10px 0 0; font-size: clamp(44px, 15vw, 120px); font-weight: 900; line-height: 0.9; letter-spacing: -0.05em; text-transform: uppercase; color: #fff; text-shadow: 0 2px 22px rgba(3, 6, 10, 0.75); }
+.sea-a p { margin: 6px 0 0; font-size: 15px; font-weight: 750; color: #e3eaf2; text-shadow: 0 1px 8px #04070b; }
+.sea-b { display: grid; justify-items: center; gap: 8px; width: min(100%, 460px); }
+.sea-chi { display: flex; align-items: flex-end; justify-content: center; gap: 4px; height: clamp(104px, 17dvh, 170px); }
+.sea-chi > * { position: relative; flex: none; width: auto; height: 62%; padding: 0; border: 0; background: none; filter: brightness(0.42) saturate(0.75); transition: height 0.35s cubic-bezier(0.2, 1.7, 0.4, 1), filter 0.25s; }
+.sea-chi > [aria-pressed="true"], .sea-chi > span { height: 100%; z-index: 1; filter: drop-shadow(0 0 16px rgba(255, 63, 157, 0.45)); }
+.sea-chi .gx-fi { display: block; width: auto; height: 100%; aspect-ratio: 460/552; margin: 0; }
+.sea-chi .gx-fi > * { max-width: none; width: 100%; height: 100%; object-fit: contain; }
+.sea-r { display: grid; gap: 2px; width: 100%; padding: 4px 0; border: 0; background: none; color: #fff; font: inherit; text-wrap: balance; }
+.sea-r b { font-size: 24px; font-weight: 900; letter-spacing: -0.03em; }
+.sea-r span, .sea-d { font-size: 15px; font-weight: 650; line-height: 1.32; }
+.sea-d { margin: 0; color: #d5dde6; text-wrap: balance; }
+.sea-t { display: grid; grid-template-columns: 84px 1fr 84px; gap: 12px; align-items: end; width: 100%; margin-top: 6px; }
+.sea-t .btn { min-height: 58px; font-size: 21px; }
+.sea-c { display: grid; gap: 5px; justify-items: center; padding: 0; border: 0; background: none; color: #fff; font: inherit; }
+.sea-c > span { display: flex; justify-content: center; pointer-events: none; }
+.sea-c > span > * { flex: none; width: 38px; margin: 0 -7px; }
+.sea-c > span > :first-child:not(:only-child) { rotate: -9deg; translate: 0 3px; }
+.sea-c > span > :last-child:not(:only-child) { rotate: 9deg; translate: 0 3px; }
+.sea-c > span > :nth-child(2) { z-index: 1; }
+.sea-c .gx-lv::before, .sea-c .gx-ef, .sea-c .gx-co { display: none; }
+.sea-c > b { font-size: 14px; font-weight: 800; }
+.sea-x { min-height: 58px; padding: 0; border: 0; background: none; color: #e3eaf2; font: inherit; font-size: 14px; font-weight: 750; }
+.sea.via .sea-a, .sea.via .sea-b { opacity: 0; transition: opacity 0.25s; }
+.sea.via .sea-w { animation: seaentra 0.85s cubic-bezier(0.6, 0, 0.9, 0.5) forwards; }
+@keyframes seaentra { to { transform: scale(7); opacity: 0; } }
+/* da largo il nome sta a sinistra sui palazzi, così il Silenzio si vede intero */
+@media (min-aspect-ratio: 1/1) {
+  .sea { justify-content: flex-end; }
+  .sea-a { position: absolute; left: max(4vw, 24px); top: 50%; translate: 0 -62%; justify-items: start; text-align: left; }
+  #gio .sea h1 { margin: 14px 0 0 -0.04em; font-size: clamp(48px, 7.4vw, 128px); }
+  .sea-chi { height: clamp(96px, 19dvh, 200px); }
+}
+@media (prefers-reduced-motion: reduce) { .sea-w, .sea-w i, .sea-w .sea-l { animation: none !important; } }

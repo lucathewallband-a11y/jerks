@@ -1933,6 +1933,7 @@
         const p = ST.parti(chi);
         if (!p) return;
         S.p = p;
+        await ST.entra();
         return mappa();
       }
       S.p = G.nuova(chi, tutte, (Math.random() * 2 ** 31) | 0, porta);
