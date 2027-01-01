@@ -1024,3 +1024,39 @@ main > .at:not(.gr) {
 main > .trz {
   margin-top: 42px;
 }
+
+/* DROP MUNDI: una riga intera sotto ai due gemelli; dal computer in su tre uguali in fila */
+.ud2 > .droprm {
+  grid-column: 1 / -1;
+  flex-direction: row;
+  justify-content: center;
+  gap: 18px;
+  min-height: 104px;
+  margin-top: 24px; /* le gocce dei due sopra non lo toccano */
+}
+.ud2 > .droprm b {
+  width: auto;
+  white-space: nowrap;
+  font-size: clamp(21px, 6vw, 36px);
+}
+.vivo.droprm b {
+  color: #ffcb2e; /* "giallo rossa come la magica" (Luca, 1 gen 2027): solo i due colori, mai stemmi */
+  text-shadow: 0 1px 2px rgba(50, 0, 12, 0.6);
+}
+@media (min-width: 1000px) {
+  .ud2 {
+    grid-template-columns: repeat(3, 1fr);
+  }
+  .ud2:has(> .droprm[hidden]) {
+    grid-template-columns: 1fr 1fr;
+  }
+  .ud2 > .droprm {
+    grid-column: auto;
+    min-height: 130px;
+    margin-top: 0;
+  }
+  .ud2 > a b,
+  .ud2 > .droprm b {
+    font-size: clamp(20px, 2.2vw, 30px);
+  }
+}
