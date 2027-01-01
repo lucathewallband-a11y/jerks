@@ -9,6 +9,7 @@ const G = window.DRPGR,
   gocce = JSON.parse(fs.readFileSync(path.join(__dirname, "../gocce.json"), "utf8")),
   tutte = JSON.parse(fs.readFileSync(path.join(__dirname, "../giococarte.json"), "utf8"));
 G.gocce(id => gocce[id.split("|")[1]] || 1);
+G.stagioni(JSON.parse(fs.readFileSync(path.join(__dirname, "../stagioni.json"), "utf8")));
 /* un giocatore qualunque: para se stanno per fargli male, sennò colpisce */
 const lotta = (P, tipo) => {
   const [B] = G.lotta(P, G.chiC(P, tipo));
@@ -249,8 +250,9 @@ test("stagione: la Platinum esce a caso, non sempre nella prima mano", () => {
 });
 test("carte della stagione: tre a mese, tutte diverse, e crescono solo giocandole", () => {
   const L = Object.values(G.STAGIONI).flat(), nomi = new Set(tutte.filter(x => !x.startsWith("leg|")).map(G.artista));
-  A.equal(L.length, 36);
-  A.equal(new Set(L).size, 36);
+  for (const m in G.STAGIONI) A.equal(G.STAGIONI[m].length, 3, m);
+  A.ok(L.length >= 3);
+  A.equal(new Set(L).size, L.length);
   for (const a of L) {
     A.ok(nomi.has(a), a + " non è nel gioco");
     A.ok(!/undefined|NaN/.test(G.testo(G.mossa("sta|" + a, 1))), a);

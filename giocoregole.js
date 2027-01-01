@@ -139,20 +139,8 @@
     };
   /* LE CARTE DELLA STAGIONE (Luca, 1 gen 2027: "delle carte che posso prendere solo se vinco il mese di gioco"). Tre a mese, chi vince la decima data ne sceglie una e la tiene per sempre; si usano nel mazzo della stagione.
      La loro mossa è di chi sale: cresce. Ogni volta che la giochi diventa più forte, fino alla fine della data. Sempre in quest'ordine: colpo, scudo, Colata */
-  const STAGIONI = {
-      "2027-01": ["Sfera Ebbasta", "Geolier", "Sayf"],
-      "2027-02": ["Shiva", "Tedua", "Angelina Mango"],
-      "2027-03": ["Marracash", "Luchè", "Madame"],
-      "2027-04": ["Guè", "Capo Plaza", "Arisa"],
-      "2027-05": ["Blanco", "Salmo", "Ditonellapiaga"],
-      "2027-06": ["Tananai", "Rkomi", "Federica Abbate"],
-      "2027-07": ["Lazza", "Irama", "Sarah Toscano"],
-      "2027-08": ["Tony Effe", "Samurai Jay", "Fabiana"],
-      "2027-09": ["Kid Yugi", "Artie 5ive", "Joan Thiele"],
-      "2027-10": ["Bresh", "Gazzelle", "Ariete"],
-      "2027-11": ["Nayt", "Coez", "Angelica Bove"],
-      "2027-12": ["Marco Mengoni", "Cesare Cremonini", "Naska"]
-    },
+  /* le sceglie ogni giorno aggiorna/stagioni.py tra chi ha un album ufficiale dell'ultimo anno (Luca, 1 gen 2027: "in base ai release degli album"): stagioni.json = {mese: [note, scudo, Colata]}. app.js le mette qui prima che il gioco parta */
+  const STAGIONI = {},
     CRESCE = [
       { c: 2, e: [["d", T]], cr: 15 },
       { c: 2, e: [["s", T]], cr: 12 },
@@ -976,6 +964,11 @@
     if (g === "felpa") (P.max += 10), (P.vita += 10);
   };
   window.DRPGR = {
+    stagioni: S => {
+      for (const m in STAGIONI) delete STAGIONI[m];
+      Object.assign(STAGIONI, S);
+      memo.clear();
+    },
     MOSSE, CHI, SPESSO, GADGET, NEMICI, PIANI, SIL, caso, tra, uno, mesci, mossa, valore, testo, PAROLE, termini, nuova, cambia, aperti, chiC, lotta, gioca, passa, turno, sgancia, DROP, RUMORE, spinge, piano, faseDi, sente, colpo, costo, vivi, vinta, offri, STAG, spinte, SERATE, serataDi, STAGIONI, DUETTI, artisti, meseDi, ePla, fa, mestiere, prestito, completa, peso, pesa, regolare, stagione, salgono, durezza, artista, gadget, metti, fascia,
     gocce: f => {
       GOCCE = id => (id.startsWith("fus|") ? Math.ceil(artisti(id).reduce((t, a) => t + (f("gold|" + a) || 1), 0) / 2) : f(id));

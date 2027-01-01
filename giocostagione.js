@@ -189,7 +189,7 @@ window.DRPST = X => {
       if (p.st.m === s.m && p.st.g === s.g) p.ok ? (s.g++, (s.k = 0)) : (s.k = (s.k || 0) + 1);
       /* vinta la decima: il mese è tuo. Vale anche se il mese è finito mentre giocavi */
       const S = X.S();
-      if (p.ok && p.st.g >= T.date && G.STAGIONI[p.st.m] && !(p.st.m in (S.vs ||= {}))) S.vs[p.st.m] = 0;
+      if (p.ok && p.st.g >= T.date && !(p.st.m in (S.vs ||= {}))) S.vs[p.st.m] = 0;
     },
     parti: chi => {
       const S = X.S();
