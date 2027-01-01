@@ -41,7 +41,9 @@
     /* punk: sbadiglia, e intanto si sistema i capelli */
     gesto1: t => ({ b: [0, -57], s: 0, c: 0, pd: [-21, 0], pa: [21, 0], md: [-9, 31], ma: [25, -30 + Math.sin(t * 5) * 5], t: [0, 0, 0] }),
     /* romano: saluta di lato */
-    gesto2: t => ({ b: [-1, -57], s: 0, c: 0, pd: [-21, 0], pa: [21, 0], md: [-24 + Math.sin(t * 9) * 5, -26], ma: [13, 30], t: [0, 0, 0] })
+    gesto2: t => ({ b: [-1, -57], s: 0, c: 0, pd: [-21, 0], pa: [21, 0], md: [-24 + Math.sin(t * 9) * 5, -26], ma: [13, 30], t: [0, 0, 0] }),
+    /* bologna: due dita alla tempia, e via */
+    gesto3: t => ({ b: [0, -57], s: 0, c: 0, pd: [-21, 0], pa: [21, 0], md: [-11, 30], ma: [23, -24 + Math.sin(t * 8) * 4], t: [0, 0, 0] })
   };
   const mescola = (a, b, k) => {
     const m = (x, y) => (Array.isArray(x) ? x.map((v, i) => m(v, y[i])) : x + (y - x) * k),
@@ -50,6 +52,31 @@
     return o;
   };
   /* il foglio di uno skater, e la sua copia scura per braccio e gamba dietro */
+  /* IL CONTROLUCE: un filo di luce dei lampioni sul bordo in alto di testa e capelli, sennò i capelli neri spariscono sulla strada nera */
+  const controluce = (chi, im) => {
+    const o = document.createElement("canvas"),
+      z = o.getContext("2d");
+    o.width = im.width;
+    o.height = im.height;
+    z.drawImage(im, 0, 0);
+    for (const n in PEZZI[chi]) {
+      if (!/^(testa|chioma)/.test(n)) continue;
+      const [x, y, w, h] = PEZZI[chi][n],
+        f = document.createElement("canvas"),
+        q = f.getContext("2d");
+      f.width = w;
+      f.height = h;
+      q.drawImage(im, x, y, w, h, 0, 0, w, h);
+      q.globalCompositeOperation = "source-in";
+      q.fillStyle = "#cfe9ff";
+      q.fillRect(0, 0, w, h);
+      q.globalCompositeOperation = "destination-out";
+      for (const [a, b] of [[3, 5], [5, 3], [0, 6]]) q.drawImage(im, x, y, w, h, a, b, w, h);
+      z.globalAlpha = 0.85;
+      z.drawImage(f, x, y);
+    }
+    return o;
+  };
   const metti = (chi, im) => {
     const c = document.createElement("canvas"),
       q = c.getContext("2d");
@@ -59,7 +86,7 @@
     q.globalCompositeOperation = "source-atop";
     q.fillStyle = "rgba(8,10,22,.42)";
     q.fillRect(0, 0, c.width, c.height);
-    fogli[chi] = [im, c];
+    fogli[chi] = [controluce(chi, im), c];
     /* la tavola d'oro di chi sta tra i primi dieci record: le stesse dodici tavole, tinte */
     if (PEZZI[chi].tavola0) {
       const o = document.createElement("canvas"),
