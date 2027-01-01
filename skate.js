@@ -442,7 +442,7 @@
     }
   };
 
-  /* ---------- la scelta (Luca, 1 gen 2027: "opzionabili come se fosse una partita di Street Fighter... Con quale vuoi skateare?") ----------
+  /* ---------- la scelta (Luca, 1 gen 2027: "opzionabili come se fosse un picchiaduro... Con quale vuoi skateare?") ----------
      Lo skater scelto sta grande al suo posto, sotto le tre facce: si tocca una faccia per cambiare, ancora o "Skatea" per partire */
   const scelta = (t, dt) => {
     const l = scena.l,

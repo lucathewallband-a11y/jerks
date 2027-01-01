@@ -1,4 +1,4 @@
-/* DROP IN, GLI SKATER (Luca, 1 gen 2027: "più Funko Pop", "in stile diario" di scuola: testa grande, contorno nero, facce storte). Personaggi nostri, mai persone vere.
+/* DROP IN, GLI SKATER (Luca, 1 gen 2027: "testoni", "in stile diario" di scuola: testa grande, contorno nero, facce storte). Personaggi nostri, mai persone vere.
    Sono pupazzi a pezzi: testa, busto, braccio, gamba, scarpa e la tavola in dodici giri. Li modella /mnt/project-files/jerks/skate/tizi.py, li inchiostra inchiostro.py, foglio.py li mette in un'immagine sola per skater e scrive qui PEZZI: [x, y, largo, alto, perno x, perno y].
    DRPTIZI.disegna(g, chi, posa, t): l'origine è tra le ruote, y verso il basso, 60 = un metro */
 (() => {
