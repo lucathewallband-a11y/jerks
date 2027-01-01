@@ -14,6 +14,8 @@
 if(st>.01){for(int i=0;i<2;i++){float f=float(i),n=11.+9.*f;vec2 p=P.xy*n+vec2(3.7*f,gl*n*(.10+.05*f)),g=floor(p),q=fract(p)-.5;float r=h1(g+f*17.);vec2 o=(vec2(h1(g+3.1),h1(g+7.7))-.5)*.6;float d=length(q-o),b=.55+.45*sin(T*(1.+3.*r)+r*40.);c+=step(.62,r)*st*b*(smoothstep(.10,.02,d)*(.35+.65*r)+.10*smoothstep(.35,.0,d))*vec3(.85,.9,1.);}}
 if(so.w>.003){vec2 q=P.xy-so.xy;float d=length(q),R=so.z,a=atan(q.y,q.x);c=mix(c,vec3(1.,.92,.74),so.w*.5*exp(-max(d-R,0.)/R*1.3));float ra=smoothstep(.90,.965,sin(a*18.+T*.12));ra*=smoothstep(R*1.09,R*1.14,d)*smoothstep(R*3.4,R*1.5,d);c=mix(c,vec3(.86,.62,.26),ra*.8*so.w);float an=smoothstep(.006,.0,abs(d-R*1.045)-.0035);c=mix(c,vec3(1.,.90,.62),an*so.w);float di=smoothstep(.003,-.003,d-R);vec2 n=q/R;float lu2=.5+.5*dot(n,normalize(vec2(.5,.8)));vec3 s=mix(vec3(.66,.42,.13),vec3(.99,.83,.45),smoothstep(.1,1.,lu2));s=mix(s,vec3(1.,.97,.80),.5*smoothstep(.02,.0,abs(fract(d/R*4.-.06*sin(a*3.+T*.4))-.5)-.44)*.5);c=mix(c,s,di*so.w);}
 c+=(h1(floor(gl_FragCoord.xy*.7))-.5)*.022;float orlo=smoothstep(.05,.0,abs(m-.012));c=mix(c,vec3(1.,.80,.36)*(1.05-.4*smoothstep(.0,.03,m)),orlo*step(m,.05));float A=smoothstep(-.012,.0,m);gl_FragColor=vec4(c*A,A);}`,
+    /* un film dipinto, a tutta finestra */
+    vfilm: MACCHIA + `uniform sampler2D t;void main(){float m=mac();if(m<-.03)discard;vec3 c=texture2D(t,vec2(u.x,-u.y)*.5+.5).rgb;float orlo=smoothstep(.05,.0,abs(m-.012));c=mix(c,vec3(1.,.80,.36)*(1.05-.4*smoothstep(.0,.03,m)),orlo*step(m,.05));float A=smoothstep(-.012,.0,m);gl_FragColor=vec4(c*A,A);}`,
     /* una quinta dipinta. ne = nebbia (colore e quanta), sf = quanto è mossa dalla corsa, tr = finestre che tremano */
     vquinta: MACCHIA + `uniform sampler2D t;uniform vec4 ne;uniform vec3 tn;uniform float sf,sp,tr,fo2;uniform vec2 pd;uniform float lu3,svela;uniform vec4 sve;float rn(){return fract(sin(dot(gl_FragCoord.xy,vec2(12.9,78.2)))*43758.5);}void main(){float m=mac();if(m<0.)discard;vec2 k=vec2(u.x*sp,-u.y)*.5+.5;k.y=min(k.y*lu3,.998);vec4 c;if(sf>.004){c=vec4(0.);for(int i=0;i<9;i++){c+=texture2D(t,k+vec2(0.,sf*((float(i)+rn())/9.-.5)));}c/=9.;}else c=texture2D(t,k);c.rgb/=max(c.a,.001);float A=c.a*al*smoothstep(0.,.02,m);if(svela<.999){float d=length((k-vec2(sve.x,sve.y))*vec2(1.,sve.z));A*=smoothstep(svela*sve.w+.02,svela*sve.w-.06,d);}if(A<.004)discard;if(tr>.5){float w=smoothstep(.10,.35,c.r-c.b)*smoothstep(.6,.9,c.r);float n=fract(sin(dot(floor(k*vec2(5.,14.)),vec2(12.9,78.2)))*437.5);c.rgb*=1.+w*(.10*sin(T*(1.+n*3.)+n*30.)+.06);}c.rgb*=tn;float b=ne.w+(1.-ne.w)*fo2*smoothstep(pd.x,pd.y,P.y);c.rgb=mix(c.rgb,ne.rgb,b);gl_FragColor=vec4(clamp(c.rgb,0.,1.)*A,A);}`,
     /* una nuvola: rosso luce, verde orlo; i tre colori li dà l'ora. sc = quanto si è sciolta */
@@ -268,6 +270,19 @@ c*=exp(-z*.10)*1.15;c=mix(c,vec3(1.,.80,.88),smoothstep(7.,0.,z1-z)*(terra?.3:.7
     };
   }
 /*anna>*/
+/*<Juli*/
+  /* JULI, realistico (Luca, 1 gen 2027: "molto più realistiche", "una cosa un po' più seria"). È un film girato in 3D: la stanza coi mobili scansionati nei musei (CC0), la valle vera di Gignod e il Cervino con le quote SRTM e i colori del satellite (contains modified Copernicus Sentinel data 2026). La fisarmonica sulla sedia, si entra nel mantice, le pieghe diventano le montagne, poi la festa di paese. Lui è la foto ufficiale, con la luce del posto e il volto mai ridisegnato: alla fine il film combacia con la foto della carta */
+  {
+    const DA = 0.35, DUR = DA + 15;
+    VIAGGI.juli = {
+      DUR, chiude: DUR - 2.6, luogo: "juli-", quinte: [], nuvole: [], sole: [0, 0.1], film: { f: "juli.mp4", da: DA, dura: 15 },
+      disegna(q, V) {
+        V.dis("vfilm", { t: V.X.film, c: [0, 0, 0], s: [0.705, 1.085] });
+        if (q < 2) { const k = ss(0.75, 1.75, q); V.lui(0, -2.2 * k * k, 1 + 0.2 * k); } else if (q > DUR - 2.5) V.lui(0, 0, 1, ss(DUR - 2.5, DUR - 1.7, q));
+      }
+    };
+  }
+/*Juli>*/
   SHADER.vsfera = MACCHIA + `void main(){float m=mac();if(m<0.)discard;float r=length(u);float A=smoothstep(1.,.965,r)*al;if(A<.004)discard;vec3 c=mix(vec3(.93,.94,1.),vec3(.72,.76,.98),smoothstep(-.3,1.,dot(u,vec2(-.6,-.7))));for(int i=0;i<5;i++){float f=float(i);vec2 o=vec2(sin(f*2.4+.5),cos(f*3.7+1.))*.55;float z=.10+.07*sin(f*5.);c=mix(c,vec3(.68,.72,.95),.7*smoothstep(z+.03,z-.03,length(u-o)));}gl_FragColor=vec4(c*A,A);}`;
   window.DRPVIA = { VIAGGI, SHADER, ss, mix, corsa, scala, rgb };
 })();
