@@ -215,7 +215,7 @@
   const prepara = async l => {
     const ch = l + W + "x" + H;
     if (strati[l] && strati[l].ch === ch) return strati[l];
-    const [lo, vi, ...co] = await Promise.all([carica(l + "-lontano"), carica(l + "-vicino"), ...LU[l].cose.map(c => carica(l + "-" + c))]),
+    const [lo, vi, ti, ...co] = await Promise.all([carica(l + "-lontano"), carica(l + "-vicino"), carica("tizio-" + l), ...LU[l].cose.map(c => carica(l + "-" + c))]),
       fa = (im, met, pxm) => {
         const s = (met * K * DP) / pxm,
           c = foglio(im.width * s, im.height * s);
@@ -241,6 +241,7 @@
         z.fillRect(0, 0, r.width, h);
         return { c, r, w: c.width, h: c.height };
       };
+    T.metti(l, ti);
     const o = { ch, lo: fa(lo, 30, 36), vi: fa(vi, 48, 50), co: {} };
     /* il cielo sopra all'immagine ha il colore della sua riga più alta */
     const u = foglio(1, 1),
@@ -441,115 +442,83 @@
     }
   };
 
-  /* ---------- la scelta ---------- */
-  const fette = L => {
-    const lar = W > H;
-    return L.map((l, i) => (lar ? [(W / L.length) * i, 0, W / L.length, H] : [0, (H / L.length) * i, W, H / L.length]));
-  };
+  /* ---------- la scelta (Luca, 1 gen 2027: "opzionabili come se fosse una partita di Street Fighter... Con quale vuoi skateare?") ----------
+     Lo skater scelto sta grande al suo posto, sotto le tre facce: si tocca una faccia per cambiare, ancora o "Skatea" per partire */
   const scelta = (t, dt) => {
-    const L = scena.L,
-      F = fette(L),
-      lar = W > H,
-      in_ = piano.matches ? 1 : liscio(clamp(scena.t / 0.7, 0, 1)),
-      mar = 0.085;
-    L.forEach((l, i) => {
-      const [x, y, w, h] = F[i],
-        o = strati[l],
-        va = scena.va === l ? liscio(clamp((scena.t - scena.tv) / 0.42, 0, 1)) : 0,
-        nn = scena.va && scena.va !== l;
-      if (!o) return;
-      const d = lar ? w * mar : h * mar,
-        p = new Path2D();
-      const su = i ? 1 : 0,
-        gi = i < L.length - 1 ? 1 : 0;
-      lar
-        ? (p.moveTo(x + su * d, 0), p.lineTo(x + w + gi * d, 0), p.lineTo(x + w - gi * d, H), p.lineTo(x - su * d, H))
-        : (p.moveTo(0, y + su * d), p.lineTo(W, y - su * d), p.lineTo(W, y + h - gi * d), p.lineTo(0, y + h + gi * d));
-      p.closePath();
-      g.setTransform(DP, 0, 0, DP, 0, 0);
-      g.save();
-      g.clip(p);
-      const te = Math.min(lar ? H * 0.5 : h * 0.84, 430), // quanto è alto lo skater
-        k = te / 128,
-        ya = y + h - (lar ? H * 0.16 : h * 0.13),
-        zz = clamp((te / 118 / K) * 0.66, 0.5, 2);
-      /* lo sfondo, ingrandito verso lo skater */
-      g.fillStyle = o.cielo;
-      g.fillRect(x - 60, y - 60, w + 120, h + 120);
-      const sf = (s, v, al) => {
-        const kw = (s.w / DP) * zz,
-          kh = (s.h / DP) * zz;
-        let a = x - 40 - (((t * v + i * 310) % kw) + kw) % kw;
-        for (; a < x + w + 60; a += kw) g.drawImage(s.c, a, ya - kh + 2, kw + 0.5, kh);
-      };
-      sf(o.lo, 5);
-      sf(o.vi, 12);
-      const s = g.createLinearGradient(0, ya, 0, y + h);
-      s.addColorStop(0, LU[l].terra[0]);
-      s.addColorStop(1, "#05070b");
-      g.fillStyle = s;
-      g.fillRect(x - 60, ya, w + 120, h);
-      g.globalAlpha = 0.5;
-      g.drawImage(o.lo.r, 0, 0, o.lo.r.width, o.lo.r.height, x - 60, ya, w + 160, h * 0.3);
-      g.globalAlpha = 1;
-      /* il buio dove va il nome */
-      const b = lar ? g.createLinearGradient(0, 0, 0, H * 0.4) : g.createLinearGradient(0, 0, W * 0.72, 0);
-      b.addColorStop(0, "rgba(4,6,10,.84)");
-      b.addColorStop(1, "rgba(4,6,10,0)");
-      g.fillStyle = b;
-      g.fillRect(x - 60, y - 60, w + 120, h + 120);
-      const fx = lar ? x + w * 0.5 : W * (i ? 0.71 : 0.66),
-        px = fx + (1 - in_) * -W * 0.5 * (1 + i * 0.25) + va * W * 0.9;
-      const lu = g.createRadialGradient(px, ya, 0, px, ya, te * 0.7);
-      lu.addColorStop(0, LU[l].k + "66");
-      lu.addColorStop(1, LU[l].k + "00");
-      g.save();
-      g.translate(0, ya * 0.8);
-      g.scale(1, 0.2);
-      g.fillStyle = lu;
-      g.fillRect(px - te, -H * 9, te * 2, H * 18);
-      g.restore();
-      g.save();
-      g.translate(px, ya + 4);
-      g.scale(k, k);
-      const P = T.pose,
-        re = (Math.sin(t * 2.1 + i * 2) + 1) / 2;
-      T.disegna(g, l, va ? P.spinge : in_ < 1 ? P.corre : T.mescola(P.fermo, { ...P.fermo, b: [-4, -58], s: 8, c: -2 }, re), t + i * 3.1);
-      g.restore();
-      if (nn) {
-        g.fillStyle = `rgba(4,6,10,${0.75 * liscio(clamp((scena.t - scena.tv) / 0.3, 0, 1))})`;
-        g.fillRect(x - 60, y - 60, w + 120, h + 120);
-      }
-      g.restore();
-      /* il taglio tra un posto e l'altro: una colata nera col suo filo di luce */
-      if (i) {
-        g.lineCap = "butt";
-        for (const [wi, c] of [[9, "#05070a"], [2, LU[l].k]]) {
-          g.lineWidth = wi;
-          g.strokeStyle = c;
-          g.beginPath();
-          lar ? (g.moveTo(x + d, 0), g.lineTo(x - d, H)) : (g.moveTo(0, y + d), g.lineTo(W, y - d));
-          g.stroke();
-        }
-      }
-    });
-    piove(t, H * 0.9, t * 30);
+    const l = scena.l,
+      o = strati[l];
+    if (!o) return;
+    const q = piano.matches ? 1 : clamp((scena.t - scena.tc) / 0.3, 0, 1),
+      e = 1 - (1 - q) ** 3,
+      via = scena.va ? liscio(clamp((scena.t - scena.tv) / 0.42, 0, 1)) : 0,
+      y0 = mondo(l, 900 + ORD.indexOf(l) * 700 + t * 26, t),
+      k = (W > H ? H * 0.5 : Math.min(H * 0.36, W * 0.82)) / 122,
+      x = W / 2 + (1 - e) * -W * 0.7 + via * via * W * 0.9,
+      P = T.pose;
+    /* il buio in alto per il titolo, e il colore dietro alla figura */
+    let a = g.createLinearGradient(0, 0, 0, H * 0.42);
+    a.addColorStop(0, "rgba(4,6,10,.9)");
+    a.addColorStop(1, "rgba(4,6,10,0)");
+    g.fillStyle = a;
+    g.fillRect(0, 0, W, H);
+    a = g.createLinearGradient(0, y0, 0, H);
+    a.addColorStop(0, "rgba(4,6,10,.1)");
+    a.addColorStop(0.4, "rgba(4,6,10,.86)");
+    g.fillStyle = a;
+    g.fillRect(0, y0, W, H - y0);
+    a = g.createRadialGradient(W / 2, y0 - 60 * k, 0, W / 2, y0 - 60 * k, 130 * k);
+    a.addColorStop(0, LU[l].k + "8c");
+    a.addColorStop(1, LU[l].k + "00");
+    g.fillStyle = a;
+    g.fillRect(0, 0, W, H);
+    g.fillStyle = "rgba(2,3,6,.6)";
+    g.beginPath();
+    g.ellipse(x, y0 + 4, 42 * k, 5 * k, 0, 0, 7);
+    g.fill();
+    if (q >= 1 && !scena.bo) (scena.bo = 1), schizza(x, y0, LU[l].k, 26, 300);
+    const re = (Math.sin(t * 3.2) + 1) / 2,
+      po = via ? P.spinge : q < 1 ? P.grinda : T.mescola(P.fermo, { ...P.fermo, b: [-4, -54], s: 9, c: -3, md: [-16, 28], ma: [19, 27] }, re);
+    g.save();
+    g.translate(x, y0 + 3);
+    g.scale(k, k);
+    T.disegna(g, l, po, t);
+    g.restore();
+    disSch(dt, y0 + 4);
+    piove(t, y0, t * 26);
+  };
+  const scegli = (l, zitto) => {
+    scena.l = l;
+    scena.tc = scena.t;
+    scena.bo = 0;
+    sch = [];
+    el.style.setProperty("--k", LU[l].k);
+    const n = el.querySelector(".sk-no");
+    n.innerHTML = `<b style="--tx:${LU[l].tx || "#fff"}">DROP ${LU[l].n}</b>`;
+    el.querySelectorAll(".sk-fa button").forEach(b => b.setAttribute("aria-pressed", b.dataset.fa === l));
+    zitto || fai("sale");
+    prepara(l).catch(() => 0);
   };
   const apriScelta = async () => {
     musica("");
     const L = chi();
     if (A) str && (str.gain.value = 0);
     el.dataset.s = "scelta";
-    scena = { k: "scelta", L, t: 0, v: 0, va: "" };
-    const F = fette(L),
-      lar = W > H;
-    el.querySelector(".sk-ui").innerHTML = L.map((l, i) => {
-      const [x, y, w, h] = F[i];
-      return `<button type="button" class="sk-sc" data-va="${l}" style="left:${x}px;top:${y}px;width:${w}px;height:${h}px;--k:${LU[l].k};--tx:${LU[l].tx || "#fff"}"><b>DROP<br>${LU[l].n}</b>${
-        presa(l) ? '<i class="ok" aria-label="Carta presa"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.6 4.6L19 7.4"/></svg></i>' : '<i aria-label="C\'è una carta"></i>'
-      }</button>`;
-    }).join("");
-    await Promise.all(L.map(l => prepara(l).catch(() => 0)));
+    scena = { k: "scelta", L, t: 0, tc: 0, v: 0, va: "" };
+    el.querySelector(".sk-ui").innerHTML = `<div class="sk-ti"><h2>Con quale vuoi skateare?</h2><div class="sk-no" aria-live="polite"></div></div><div class="sk-gi"><div class="sk-fa">${L.map(
+      l =>
+        `<button type="button" data-fa="${l}" aria-label="DROP ${LU[l].n}" style="--k:${LU[l].k};--sc:${LU[l].sc}"><canvas width="220" height="220"></canvas>${
+          presa(l) ? '<i class="ok" aria-label="Carta presa"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.6 4.6L19 7.4"/></svg></i>' : '<i aria-label="C\'è una carta"></i>'
+        }</button>`
+    ).join("")}</div><button type="button" class="btn" data-va>Skatea</button></div>`;
+    scegli(L.includes(ultimo) ? ultimo : L[0], 1);
+    const S = scena;
+    await Promise.all(
+      L.map(async l => {
+        await prepara(l).catch(() => 0);
+        const c = el.querySelector(`[data-fa=${l}] canvas`);
+        if (c && scena === S) T.faccia(c.getContext("2d"), l, 108, { napoli: 138, modena: 150, roma: 122 }[l], { napoli: 156, modena: 128, roma: 170 }[l]);
+      })
+    );
   };
 
   /* ---------- la corsa ---------- */
@@ -805,6 +774,7 @@
     }
     if (e === "volo") (Z.lento = 0.62), musica(""), str && va(str.gain, 0, 0.05);
     if (e === "vinta" || e === "persa") {
+      window.DRPGARA && window.DRPGARA.skate(s); // il voto per Gold Top (gara.js)
       Z.lento = e === "vinta" ? 0.34 : 0.8;
       const [bx, by] = [sx + 30 * K, sy - 70 * K];
       if (e === "vinta") {
@@ -919,7 +889,7 @@
     if (b) {
       /* il pezzo si scarica mentre si sceglie: quando si parte è già pronto */
       suoni();
-      const l = b.dataset.va || ("ancora" in b.dataset && ultimo);
+      const l = b.dataset.fa || ("va" in b.dataset && scena.l) || ("ancora" in b.dataset && ultimo);
       l && A && ["a", "b", "c"].forEach(x => prendiS(l + "-" + x).catch(() => 0));
       return;
     }
@@ -947,14 +917,15 @@
     }
     suoni();
     fai("tasto");
-    if (d.va && scena.k === "scelta" && !scena.va) {
-      const S = scena;
-      S.va = d.va;
+    if (scena.k === "scelta" && !scena.va && d.fa && d.fa !== scena.l) return scegli(d.fa);
+    if (scena.k === "scelta" && !scena.va && ("va" in d || d.fa)) {
+      const S = scena,
+        l = (S.va = S.l);
       S.tv = S.t;
       el.querySelector(".sk-ui").classList.add("via");
       setTimeout(() => {
         el.querySelector(".sk-ui").classList.remove("via");
-        vivo && scena === S && corri(d.va).catch(() => apriScelta());
+        vivo && scena === S && corri(l).catch(() => apriScelta());
       }, 460);
     }
     if ("ancora" in d) el.querySelector(".sk-co").className = "sk-co", corri(ultimo);
@@ -981,6 +952,7 @@
   };
   const tasti = e => {
     if (e.key === "Escape") location.hash = "#home";
+    if (scena && scena.k === "scelta" && !scena.va && (e.key === "ArrowLeft" || e.key === "ArrowRight")) scegli(scena.L[(scena.L.indexOf(scena.l) + (e.key === "ArrowRight" ? 1 : scena.L.length - 1)) % scena.L.length]);
     if ((e.key === " " || e.key === "ArrowUp") && scena && scena.k === "corsa" && !scena.ferma) {
       e.preventDefault();
       if (!e.repeat) scena.tocco = true;
@@ -1026,6 +998,7 @@
       if (!vivo) return;
       vivo = false;
       cancelAnimationFrame(giro);
+      window.DRPGARA && scena && scena.k === "corsa" && window.DRPGARA.skate(scena.s); // chi molla a metà ha perso
       musica("");
       if (A) {
         str && (str.gain.value = 0);
