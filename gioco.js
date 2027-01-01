@@ -226,6 +226,12 @@
   };
   /* la storia d'amore (giocoamore.js): riga arriva dopo, per questo passa da una funzione */
   const AM = window.DRPAM({ q, figura, muovi, schizza, onda, centro, SU, riga: (...a) => riga(...a), B0, piano, P });
+  /* che musica fa una scena: Mi maggiore dove è tranquillo, Do diesis minore in battaglia e quando l'acqua è quasi in cima */
+  const letto = s => {
+    const p = P();
+    if (s === "lotta") SU.musica(p.tipo === "boss" ? "boss" : "lotta", 19000, AM.atto(p));
+    else if (s !== "fine" && s !== "strappo") SU.musica(p && s !== "titolo" && pieno25(p) >= 0.8 ? "marea" : "mappa", s === "titolo" || s === "mappa" ? 19000 : 1500);
+  };
   const scena = (s, h) => {
     B0.dataset.s = s;
     if (s !== "lotta") delete B0.dataset.fa;
@@ -235,8 +241,7 @@
     VER.mira(null);
     B0.classList.remove("loro");
     if (s !== "lotta") VER.suolo(0), (MAC = null);
-    if (s === "lotta") SU.musica(P().tipo === "boss" ? "boss" : "lotta", 19000, AM.atto(P()));
-    else if (s !== "fine" && s !== "strappo") SU.musica("mappa", s === "titolo" || s === "mappa" ? 19000 : 1500);
+    letto(s);
     SC.innerHTML = h;
     SC.scrollTop = 0;
     mare(s);
@@ -270,6 +275,7 @@
     /* negli ultimi cinque minuti cade più fitta e la musica va sott'acqua; nell'ultimo ancora di più */
     segni = p => {
       const v = pieno25(p);
+      if (v >= 0.8 && !p.an && !AQ.el.classList.contains("poco") && B0.dataset.s !== "lotta") letto(B0.dataset.s);
       AQ.el.classList.toggle("poco", v >= 0.8 && !p.an);
       AQ.el.classList.toggle("pochissimo", v >= 0.96 && !p.an);
       SU.sotto(p.an ? 0.8 : Math.max(0, (v - 0.8) / 0.2));
@@ -1122,7 +1128,10 @@
     tic();
     if (B.reg) B.reg.carte++;
     navigator.vibrate && navigator.vibrate(8);
-    SU.fai("carta", c.id.split("|")[0], (B.nota = (B.nota ?? -1) + 1));
+    B.nota = (B.nota ?? -1) + 1;
+    /* due carte in fila, poi tre, poi quattro: la melodia delle mosse cresce */
+    if (B.nota) SU.bene(0.35);
+    SU.fai("carta", c.id.split("|")[0], B.nota);
     sel = 0;
     q(".gx-ar").classList.remove("mira");
     mira(-1);
@@ -1235,6 +1244,7 @@
         } else {
           const p = centro(c, 0.45);
           const ms = riga(x.sp ? 50 : 110, x.n > 8 ? 2 : 1);
+          SU.bene(x.n ? (x.n > 8 ? -1.5 : -0.8) : 0.7);
           SU.tra(ms, x.n ? "subito" : "parato", x.n);
           if (x.sp || chiC < 0 || !B.ne[chiC]) await dormi(ms);
           else await lancia(centro(corpo(chiC), 0.45), p, "#050607", ms, 12 + Math.min(12, x.n), 24);
@@ -1338,6 +1348,7 @@
         } else await dormi(120);
       } else if (x.t === "giu") {
         const ms = riga(10);
+        SU.bene(1);
         SU.tra(ms, "giu");
         await dormi(ms);
         if (!aperto || !B) return;
@@ -1398,6 +1409,7 @@
         await dormi(260);
       } else if (x.t === "turno" && x.n > 1) {
         B.nota = -1;
+        SU.capo();
         B0.classList.remove("loro");
         const g = q(".gx-ba");
         schizza(centro(g, 0.6), "#21e27c", 10, 0.6);
@@ -1556,10 +1568,11 @@
         e.classList.add("q" + dato, "preso");
         numero(corpo(x.su), ["Fuori tempo", "A tempo", "Perfetto"][dato], "st pa-v q" + dato);
         if (dato) {
+          SU.bene(dato);
           SU.fai(x.mio ? "su" : "parato", 9);
           onda(p, col, dato > 1 ? 170 : 110, dato > 1 ? 13 : 8);
           schizza(p, col, dato > 1 ? 30 : 14, dato > 1 ? 1.5 : 1);
-          if (dato > 1) VER.ferma(60), SU.fai("su");
+          if (dato > 1) VER.ferma(60), SU.fai("perfetto");
           navigator.vibrate && navigator.vibrate(dato > 1 ? [12, 20, 20] : 12);
           x.mio || volaDrop(p, col);
         } else SU.fai("no");
@@ -1632,7 +1645,10 @@
     fissa();
     tic();
     /* buttati solo se c'era ancora una carta da giocarci */
-    if (B.reg && B.mano.some(c => G.costo(B, c) <= B.batt)) B.reg.persi += B.batt;
+    if (B.mano.some(c => G.costo(B, c) <= B.batt)) {
+      SU.bene(-1);
+      if (B.reg) B.reg.persi += B.batt;
+    }
     scegli(0);
     q(".gx-pa").disabled = true;
     B0.classList.add("loro");
