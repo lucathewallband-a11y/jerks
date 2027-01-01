@@ -23,11 +23,11 @@
   background: #05080d;
 }
 .notte #mtl::after {
-  background: linear-gradient(rgba(5, 8, 13, 0.2), rgba(5, 8, 13, 0.52));
+  background: linear-gradient(rgba(5, 8, 13, 0.1), rgba(5, 8, 13, 0.36));
 }
 #citta {
-  --im: url(mondo/tel.webp?v=1);
-  --lu: url(mondo/tel-luci.webp?v=1);
+  --im: url(mondo/tel.webp?v=2);
+  --lu: url(mondo/tel-luci.webp?v=2);
   position: absolute;
   inset: 0 -2% auto;
   height: 150%;
@@ -43,9 +43,16 @@
 }
 @media (min-aspect-ratio: 1/1) {
   #citta {
-    --im: url(mondo/pc.webp?v=1);
-    --lu: url(mondo/pc-luci.webp?v=1);
+    --im: url(mondo/pc.webp?v=2);
+    --lu: url(mondo/pc-luci.webp?v=2);
   }
+}
+.velo {
+  position: absolute;
+  inset: 0;
+  background: rgba(5, 8, 13, 0.36);
+  opacity: 0;
+  will-change: opacity;
 }
 /* la pioggia: due strati, uno lontano e uno vicino */
 .pgg {
@@ -55,15 +62,15 @@
   rotate: 5deg;
   pointer-events: none;
 }
-.pgg i {
+.notte #mtl .pgg i { /* l'id serve: #mtl i di metallo.css la cancellava */
   position: absolute;
   inset: -720px 0 0;
-  background: url(mondo/pioggia-1.webp?v=1) 0 0 / 360px 720px;
+  background: url(mondo/pioggia-1.webp?v=2) 0 0 / 360px 720px;
   animation: piove 0.95s linear infinite;
 }
-.pgg i + i {
+.notte #mtl .pgg i + i {
   inset: -960px 0 0;
-  background: url(mondo/pioggia-2.webp?v=1) 0 0 / 480px 960px;
+  background: url(mondo/pioggia-2.webp?v=2) 0 0 / 480px 960px;
   animation: piove2 0.7s linear infinite;
 }
 .notte #mtl .pgg i {
@@ -85,7 +92,7 @@
   animation-play-state: paused;
 }
 @media (prefers-reduced-motion: reduce) {
-  .pgg i {
+  .notte #mtl .pgg i {
     animation: none !important;
   }
 }
@@ -118,7 +125,7 @@
   position: absolute;
   inset: 100% 0 auto;
   height: 46%;
-  background: linear-gradient(transparent, rgba(214, 240, 255, 0.95) 46%, transparent);
+  background: linear-gradient(transparent, rgba(214, 240, 255, 0.4) 46%, transparent);
   animation: sale 6.86s linear infinite;
 }
 @keyframes sale {
@@ -133,8 +140,8 @@
   bottom: 4%;
   width: 300%;
   height: 46%;
-  background: url(mondo/nebbia.webp?v=1) 0 0 / 33.3334% 100%;
-  opacity: 0.55;
+  background: url(mondo/nebbia.webp?v=2) 0 0 / 33.3334% 100%;
+  opacity: 0.2;
   animation: passa 46s linear infinite;
 }
 @keyframes passa {
@@ -199,14 +206,14 @@
   --pl: 33, 226, 124;
   background:
     linear-gradient(rgba(5, 8, 13, 0.5), rgba(5, 8, 13, 0.8) 46%, rgba(5, 8, 13, 0.88)),
-    url(mondo/tel.webp?v=1) 50% 78% / cover no-repeat,
+    url(mondo/tel.webp?v=2) 50% 78% / cover no-repeat,
     #05080d;
 }
 @media (min-aspect-ratio: 1/1) {
   .notte .mvp:not(#mgp) {
     background:
       linear-gradient(rgba(5, 8, 13, 0.5), rgba(5, 8, 13, 0.8) 46%, rgba(5, 8, 13, 0.88)),
-      url(mondo/pc.webp?v=1) 50% 78% / cover no-repeat,
+      url(mondo/pc.webp?v=2) 50% 78% / cover no-repeat,
       #05080d;
   }
 }
@@ -295,7 +302,7 @@
   background:
     radial-gradient(100% 40% at 50% 46%, rgba(4, 7, 11, 0.5), rgba(4, 7, 11, 0.1) 70%, transparent),
     linear-gradient(rgba(4, 7, 11, 0.35), transparent 24%, transparent 60%, rgba(4, 7, 11, 0.55) 84%, rgba(4, 7, 11, 0.8)),
-    url(mondo/tel.webp?v=1) 50% 84% / cover no-repeat,
+    url(mondo/tel.webp?v=2) 50% 84% / cover no-repeat,
     #05080d !important;
 }
 .notte #zap::after {
@@ -306,20 +313,20 @@
   pointer-events: none;
   background: rgb(var(--zc));
   opacity: 0.66;
-  -webkit-mask: url(mondo/tel-luci.webp?v=1) 50% 84% / cover no-repeat;
-  mask: url(mondo/tel-luci.webp?v=1) 50% 84% / cover no-repeat;
+  -webkit-mask: url(mondo/tel-luci.webp?v=2) 50% 84% / cover no-repeat;
+  mask: url(mondo/tel-luci.webp?v=2) 50% 84% / cover no-repeat;
 }
 @media (min-aspect-ratio: 1/1) {
   .notte #zap {
     background:
       radial-gradient(70% 60% at 50% 46%, rgba(4, 7, 11, 0.5), transparent),
       linear-gradient(transparent 60%, rgba(4, 7, 11, 0.7)),
-      url(mondo/pc.webp?v=1) 50% 82% / cover no-repeat,
+      url(mondo/pc.webp?v=2) 50% 82% / cover no-repeat,
       #05080d !important;
   }
   .notte #zap::after {
-    -webkit-mask: url(mondo/pc-luci.webp?v=1) 50% 82% / cover no-repeat;
-    mask: url(mondo/pc-luci.webp?v=1) 50% 82% / cover no-repeat;
+    -webkit-mask: url(mondo/pc-luci.webp?v=2) 50% 82% / cover no-repeat;
+    mask: url(mondo/pc-luci.webp?v=2) 50% 82% / cover no-repeat;
   }
 }
 .notte #zap #feed {
@@ -330,14 +337,14 @@
 .notte #maura {
   background:
     linear-gradient(rgba(5, 8, 13, 0.45), rgba(5, 8, 13, 0.8)),
-    url(mondo/tel.webp?v=1) 50% 90% / cover no-repeat,
+    url(mondo/tel.webp?v=2) 50% 90% / cover no-repeat,
     #05080d;
 }
 @media (min-aspect-ratio: 1/1) {
   .notte #maura {
     background:
       linear-gradient(rgba(5, 8, 13, 0.45), rgba(5, 8, 13, 0.8)),
-      url(mondo/pc.webp?v=1) 50% 90% / cover no-repeat,
+      url(mondo/pc.webp?v=2) 50% 90% / cover no-repeat,
       #05080d;
   }
 }
@@ -350,7 +357,7 @@
 
 /* Diary: la stessa città, tutta nel colore che ha scelto chi ce l'ha */
 .notte .dv {
-  --ct: url(mondo/tel.webp?v=1);
+  --ct: url(mondo/tel.webp?v=2);
   background:
     linear-gradient(rgba(4, 7, 11, 0.12), rgba(4, 7, 11, 0.5)),
     var(--ct) 50% 80% / cover no-repeat,
@@ -360,7 +367,7 @@
 }
 @media (min-aspect-ratio: 1/1) {
   .notte .dv {
-    --ct: url(mondo/pc.webp?v=1);
+    --ct: url(mondo/pc.webp?v=2);
   }
 }
 .notte .dv :is(.acc, .aff, #sor, #sca, .dst, .avl, #krf, .dtr, .dgs, .krd.tik),
@@ -393,8 +400,8 @@
 
 /* ---------- Drop the silence: la battaglia è in mezzo alla stessa strada. Salendo cambia la luce della città ---------- */
 .notte #gio .gx-bg {
-  --im: url(mondo/lotta.webp?v=1);
-  --lu: url(mondo/lotta-luci.webp?v=1);
+  --im: url(mondo/lotta.webp?v=2);
+  --lu: url(mondo/lotta-luci.webp?v=2);
   --po: 50% 100% / auto 110% no-repeat;
   overflow: hidden;
   filter: none;
@@ -405,8 +412,8 @@
 }
 @media (min-aspect-ratio: 1/1) {
   .notte #gio .gx-bg {
-    --im: url(mondo/pc.webp?v=1);
-    --lu: url(mondo/pc-luci.webp?v=1);
+    --im: url(mondo/pc.webp?v=2);
+    --lu: url(mondo/pc-luci.webp?v=2);
     --po: 50% 96% / cover no-repeat;
   }
 }
@@ -438,7 +445,7 @@
   position: absolute;
   inset: -960px -12% -4%;
   rotate: 5deg;
-  background: url(mondo/pioggia-2.webp?v=1) 0 0 / 480px 960px;
+  background: url(mondo/pioggia-2.webp?v=2) 0 0 / 480px 960px;
   animation: piove2 0.7s linear infinite;
 }
 #gio.lento .gx-bg::before {
@@ -448,15 +455,15 @@
 .notte .gx-to {
   background:
     linear-gradient(rgba(4, 7, 11, 0.5), rgba(4, 7, 11, 0.5)),
-    url(mondo/tel.webp?v=1) 50% 100% / cover no-repeat;
+    url(mondo/tel.webp?v=2) 50% 100% / cover no-repeat;
 }
 .notte .gx-to::before {
   top: 0;
   height: 100%;
   background: #9a4dff;
   opacity: 0.42;
-  -webkit-mask: url(mondo/tel-luci.webp?v=1) 50% 100% / cover no-repeat;
-  mask: url(mondo/tel-luci.webp?v=1) 50% 100% / cover no-repeat;
+  -webkit-mask: url(mondo/tel-luci.webp?v=2) 50% 100% / cover no-repeat;
+  mask: url(mondo/tel-luci.webp?v=2) 50% 100% / cover no-repeat;
 }
 .notte .gx-to::after {
   display: none;
@@ -467,7 +474,7 @@
 .notte #gio[data-s="titolo"] {
   background:
     linear-gradient(rgba(4, 7, 11, 0.3), rgba(4, 7, 11, 0.8) 56%),
-    url(mondo/lotta.webp?v=1) 50% 100% / cover no-repeat,
+    url(mondo/lotta.webp?v=2) 50% 100% / cover no-repeat,
     #05080d;
 }
 /* i finali più raccolti: figure, titolo, carte e tasti stanno in una schermata, senza coprirsi */
@@ -503,4 +510,14 @@
 }
 .notte .gx-vin .gx-ult .gx-cuf {
   top: -19%; /* sopra alle due punte, senza toccarle */
+}
+
+/* ---------- buon anno: il 27 sta nella stessa strada (auguri.js), più raccolto, e sotto si vede già la prima schermata. Via insieme ad auguri.css ---------- */
+.notte .ngy {
+  height: min(130vw, 66svh, 620px);
+  min-height: 440px;
+  background: #05080d;
+}
+.notte .topad:has(.ngy) {
+  margin-bottom: 10px;
 }
