@@ -49,3 +49,17 @@ for (const l of Object.keys(R.LUOGHI)) {
   });
   test(l + ": chi non tocca perde", () => ok.equal(partita(l, 3, 0, 1).fine, "persa"));
 }
+/* dall'iPhone di chi ha giocato: un salto tenuto proprio prima della rampa la scavalcava e si andava dritti per sempre */
+test("il finale arriva sempre, anche premendo a caso e saltando sulla rampa", () => {
+  for (const l of Object.keys(R.LUOGHI))
+    for (let k = 1; k <= N; k++) {
+      const s = R.nuovo(R.pista(l, k * 97));
+      let giu = 0;
+      for (let i = 0; i < 120 * 60 && !s.fine; i++) {
+        const tocco = Math.random() < 0.02 || (!s.saltato && s.x > s.p.fine - 42 - (k % 90) && (s.saltato = true));
+        if (tocco) giu = Math.random() * 40;
+        R.passo(s, { tocco, giu: giu-- > 0 });
+      }
+      ok.ok(s.fine, l + " " + k);
+    }
+});

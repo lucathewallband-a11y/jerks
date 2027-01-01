@@ -138,7 +138,6 @@
     if (s.cad > 0) s.cad -= DT;
     else if (s.inv > 0) s.inv -= DT;
     s.attesa = d.tocco ? 0.13 : s.attesa - DT;
-    const x0 = s.x;
     s.x += s.v * DT;
     const [h, pend] = terra(p, s.x);
     if (s.terra) {
@@ -152,18 +151,19 @@
         } else suolo = s.su.h;
       }
       if (s.terra) {
-        if (x0 < p.fine + RAMPA && s.x >= p.fine + RAMPA) {
-          /* la rampa: si vola da soli verso la goccia grande */
-          s.terra = false;
-          s.vy = 900;
-          s.volo = true;
-          s.ev.push("volo");
-        } else {
-          s.y = suolo;
-          s.vy = s.su ? 0 : pend * s.v;
-        }
+        s.y = suolo;
+        s.vy = s.su ? 0 : pend * s.v;
       }
     } else s.aria += DT;
+    /* la rampa: si vola da soli verso la goccia grande. Vale anche per chi ci arriva già in aria o mentre cade: il finale c'è sempre */
+    if (!s.volo && s.x >= p.fine + RAMPA) {
+      s.vy = s.terra ? 900 : Math.max(s.vy, 640);
+      s.terra = false;
+      s.su = null;
+      s.cad = 0;
+      s.volo = true;
+      s.ev.push("volo");
+    }
     /* salto: vale anche un attimo prima di toccare terra, o appena finita la ringhiera */
     if (s.attesa > 0 && s.cad <= 0 && !s.volo && s.x < p.fine - 40) {
       if (s.terra || (s.aria < 0.07 && s.vy <= 0)) {
