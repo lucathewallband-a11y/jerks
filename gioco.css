@@ -1748,3 +1748,26 @@ body.gio-on > :not(#gio, .gx-rip2, script, style, link) { display: none !importa
 .sea-c.pronta { animation: gxno 1.2s ease-in-out infinite; }
 .sea-c.pronta > b { color: #ff7cbb; }
 #gio .gx-top .gx-rb + .gx-ai + .gx-vo { margin-left: 0; }
+
+/* la mappa a goccia (giocogoccia.js): si sale dallo schizzo */
+.ma-go .gx-to { inset: 0 50% -76px; }
+.ma-go ~ .gx-le { background: linear-gradient(transparent, rgba(5, 8, 12, 0.9) 50%); }
+.gx-acq { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; }
+.gx-acq.si { opacity: 1; transition: opacity 0.2s; }
+.gx-riv, .gx-goc, .gx-sale, .gx-onde { position: absolute; pointer-events: none; }
+.gx-goc { top: 0; width: 64px; height: 92px; z-index: 2; }
+.gx-sale { left: -5px; top: -5px; width: 10px; height: 10px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff, #bfe9ff 45%, #5c87a3); box-shadow: 0 0 8px rgba(190, 235, 255, 0.8); }
+/* i cerchi sull'acqua attorno alla corona */
+.gx-onde { left: 50%; top: var(--by); }
+.gx-onde i { position: absolute; left: -150px; top: -32px; width: 300px; height: 84px; border-radius: 50%; box-shadow: inset 0 -5px 9px -3px rgba(150, 230, 225, 0.5), inset 0 3px 7px -3px rgba(150, 230, 225, 0.25), 0 3px 7px rgba(0, 0, 0, 0.5); opacity: 0; animation: gxcerchio 4.2s linear infinite; }
+.gx-onde i + i { animation-delay: 1.5s; }
+.cade:not(.toccata) .gx-onde i { animation: none; }
+@keyframes gxcerchio { from { transform: scale(0.42); opacity: 0; } 15% { opacity: 0.9; } to { transform: scale(1.25); opacity: 0; } }
+/* le tappe spuntano quando ci arriva l'acqua */
+.cade { pointer-events: none; }
+.cade .gx-n, .cade .gx-nb, .cade .gx-lei2, .cade ~ .gx-gu { opacity: 0; }
+.cade.toccata .gx-n { animation: gxspunta 0.38s calc(0.07s + var(--r) * 0.075s) cubic-bezier(0.2, 1.6, 0.4, 1) both; }
+.cade.toccata .gx-nb { animation: gxspunta 0.38s 1s both; }
+.cade.toccata .gx-lei2, .cade.toccata ~ .gx-gu { opacity: 1; transition: opacity 0.3s 0.9s; }
+@keyframes gxspunta { from { transform: scale(0); opacity: 0; } 40% { opacity: 1; } to { transform: none; opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .gx-onde i { animation: none; } }

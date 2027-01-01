@@ -373,8 +373,10 @@
       boss = A === "boss",
       ok = (r, c) => !boss && A.some(a => a[0] === r && a[1] === c),
       H = 74,
-      alt = (G.PIANI + 2) * H + 40,
-      y = r => alt - 60 - r * H,
+      goc = !p.st, // la partita normale è uno schizzo d'acqua (giocogoccia.js); la stagione tiene il suo viale
+      BASE = goc ? 200 : 0, // l'acqua sotto al primo piano, dove cade la goccia
+      alt = (G.PIANI + 2) * H + 40 + BASE,
+      y = r => alt - 60 - BASE - r * H,
       x = v => 8 + v * 84,
       fatti = p.via || [];
     let L = "";
@@ -391,17 +393,106 @@
     );
     scena(
       "mappa",
-      `<div class="gx-ma ch-${p.chi}${p.st ? " ma-st" : ""}" style="height:${alt}px"><i class="gx-to" aria-hidden="true"></i>${p.st ? '<i class="ma-pi" aria-hidden="true"><i></i><i></i></i>' : ""}<svg viewBox="0 0 100 ${alt}" preserveAspectRatio="none" aria-hidden="true"><g class="so">${L}</g><g class="tu">${L}</g><g class="lu">${L}</g></svg><button type="button" class="gx-nb${boss ? " ok" : ""}" data-n="boss" ${boss ? "" : "disabled"} style="top:${y(G.PIANI) - 44}px" aria-label="Il Silenzio"><img src="gioco/silenzio.webp?v=2" alt=""></button>${p.mappa
+      `<div class="gx-ma ch-${p.chi}${p.st ? " ma-st" : ` ma-go${p.qui ? "" : " cade"}`}" style="height:${alt}px"><i class="gx-to" aria-hidden="true"></i>${p.st ? '<i class="ma-pi" aria-hidden="true"><i></i><i></i></i>' : ""}${goc ? '<i class="gx-onde" aria-hidden="true"><i></i><i></i></i><canvas class="gx-acq" aria-hidden="true"></canvas>' : `<svg viewBox="0 0 100 ${alt}" preserveAspectRatio="none" aria-hidden="true"><g class="so">${L}</g><g class="tu">${L}</g><g class="lu">${L}</g></svg>`}<button type="button" class="gx-nb${boss ? " ok" : ""}" data-n="boss" ${boss ? "" : "disabled"} style="top:${y(G.PIANI) - 44}px" aria-label="Il Silenzio"><img src="gioco/silenzio.webp?v=2" alt=""></button>${p.mappa
         .map((R, r) =>
           R.map((n, c) =>
             n
-              ? `<button type="button" class="gx-n n-${{ "?": "q" }[n.t] || n.t}${ok(r, c) ? " ok" : ""}${fatti.includes(r + "." + c) ? " fa" : ""}${p.qui && p.qui[0] === r && p.qui[1] === c ? " qui" : ""}" ${ok(r, c) ? "" : "disabled"} data-n="${r}.${c}" style="left:${x(n.x)}%;top:${y(r)}px" aria-label="Piano ${r + 1}: ${NOMI[n.t]}">${NODO[n.t]}</button>`
+              ? `<button type="button" class="gx-n n-${{ "?": "q" }[n.t] || n.t}${ok(r, c) ? " ok" : ""}${fatti.includes(r + "." + c) ? " fa" : ""}${p.qui && p.qui[0] === r && p.qui[1] === c ? " qui" : ""}" ${ok(r, c) ? "" : "disabled"} data-n="${r}.${c}" style="left:${x(n.x)}%;top:${y(r)}px;--r:${r}" aria-label="Piano ${r + 1}: ${NOMI[n.t]}">${NODO[n.t]}</button>`
               : ""
           ).join("")
         )
         .join("")}${p.qui ? `<span class="gx-io" style="left:${x(p.mappa[p.qui[0]][p.qui[1]].x)}%;top:${y(p.qui[0])}px">${figura(p.chi)}</span>` : ""}${AM.mappa(p, p.qui && x(p.mappa[p.qui[0]][p.qui[1]].x), y(p.qui ? p.qui[0] : 0), boss, H, y(G.PIANI) - 44)}</div>${p.qui ? "" : '<p class="gx-gu">Scegli da dove salire</p>'}<div class="gx-le"><span class="n-b">${NODO.b}Nemici</span><span class="n-e">${NODO.e}Tosti</span><span class="n-q">${NODO["?"]}Incontro</span><span class="n-r">${NODO.r}Backstage</span><span class="n-g">${NODO.g}Gadget</span></div>`
     );
     SC.scrollTop = Math.max(0, y(p.qui ? p.qui[0] + 1 : 0) - SC.clientHeight * 0.55);
+    if (goc && !p.qui) SC.scrollTop = SC.scrollHeight; // si parte dall'acqua
+    if (goc) acqua(p, { A, boss, ok, H, alt, x, y, fatti, BASE });
+  };
+  /* le strade come rivoli: stesse tappe e stessi bivi della mappa, più i rivoli che dalla corona portano al primo piano */
+  const GC = window.DRPGC({ raf });
+  const COLG = { droppino: "#21e27c", droppina: "#ffb01f", skizzo: "#21e27c" };
+  const acqua = (p, { boss, ok, H, alt, x, y, fatti, BASE }) => {
+    const ma = q(".gx-ma", SC),
+      W = ma.clientWidth,
+      X = v => (x(v) * W) / 100,
+      Y = r => Math.round(y(r)),
+      base = { x: W / 2, y: Y(0) + 156 },
+      fili = [],
+      nodi = [],
+      qui = (r, c) => p.qui && p.qui[0] === r && p.qui[1] === c,
+      filo = (da, a, x0, y0, x1, y1, s, r, r0 = 9, r1 = 9) => {
+        const d = x1 - x0,
+          h = y0 - y1;
+        fili.push({ da, a, b: [x0, y0, x0 + d * 0.12, y0 - h * 0.48, x1 - d * 0.22, y1 + h * 0.42, x1, y1], s, r0, r1, t0: r, t1: r + 1 });
+      };
+    p.mappa.forEach((R, r) =>
+      R.forEach((n, c) => {
+        if (!n) return;
+        const fa = fatti.includes(r + "." + c);
+        nodi.push({ n: r + "." + c, x: X(n.x), y: Y(r), r: 21, s: fa ? "fa" : ok(r, c) ? "ora" : "", t: r + 1 });
+        if (r === 0) filo("giu", "0." + c, base.x + (X(n.x) - base.x) * 0.34, base.y - 4, X(n.x), Y(0), fa ? "fa" : ok(0, c) ? "ora" : "", 0, 11, 9);
+        if (r === G.PIANI - 1) filo(r + "." + c, "boss", X(n.x), Y(r), W / 2, Y(G.PIANI) - 10, fa && p.boss ? "fa" : boss && qui(r, c) ? "ora" : "", r + 1);
+        else n.v.forEach(d => filo(r + "." + c, r + 1 + "." + d, X(n.x), Y(r), X(p.mappa[r + 1][d].x), Y(r + 1), fa && fatti.includes(r + 1 + "." + d) ? "fa" : qui(r, c) ? "ora" : "", r + 1));
+      })
+    );
+    const { clientWidth: LW, clientHeight: LH } = q(".gx-to", ma),
+      M = { W, H: alt, LW, LH, src: "mondo/tel.webp?v=2", col: COLG[p.chi] },
+      v = SC.scrollTop - ma.offsetTop;
+    ma.style.setProperty("--by", base.y + "px");
+    RIV = { M, fili, nodi, base };
+    ACQ = GC.disegna(q(".gx-acq", ma), { ...M, fili, nodi, base, vista: [v, v + SC.clientHeight], seme: 7 + Math.round(p.mappa[0].reduce((a, n) => a + (n ? n.x * 1e4 : 0), 0)), dura: 1150, cade: p.qui || piano.matches ? null : () => cade(ma, M, base) });
+    if (piano.matches) return ma.classList.remove("cade");
+    setTimeout(() => ma.classList.remove("cade"), 6000); // qualunque cosa succeda, le tappe si toccano
+    /* sulle strade aperte sale ogni tanto una goccia chiara: dice da che parte si va */
+    if (p.qui)
+      fili.filter(f => f.s === "ora").forEach((f, i) => {
+        const e = document.createElement("i"),
+          [a, b, c, d, g, h, k, l] = f.b;
+        e.className = "gx-sale";
+        ma.append(e);
+        e.animate(
+          Array.from({ length: 13 }, (_, j) => {
+            const t = j / 12,
+              u = 1 - t;
+            return { transform: `translate(${u * u * u * a + 3 * u * u * t * c + 3 * u * t * t * g + t * t * t * k}px,${u * u * u * b + 3 * u * u * t * d + 3 * u * t * t * h + t * t * t * l}px)`, opacity: t < 0.2 || t > 0.75 ? 0 : 1 };
+          }),
+          { duration: 1700, delay: 500 + i * 340, iterations: Infinity, fill: "backwards" }
+        );
+      });
+  };
+  let RIV = null,
+    ACQ = null;
+  /* la prima volta: la goccia cade, tocca l'acqua, e gli schizzi diventano le strade. Le tappe arrivano con l'acqua */
+  const cade = async (ma, M, base) => {
+    const g = document.createElement("canvas");
+    g.className = "gx-goc";
+    g.style.left = base.x - 32 + "px";
+    GC.goccia(g, M);
+    ma.append(g);
+    const su = Math.max(0, SC.scrollTop - ma.offsetTop) - 92,
+      giu = base.y - 74;
+    SU.fai("via");
+    await g.animate([{ transform: `translateY(${su}px) scale(1.1,.9)` }, { transform: `translateY(${giu}px) scale(.86,1.16)` }], { duration: 560, easing: "cubic-bezier(.5,0,.9,.6)", fill: "both" }).finished;
+    g.remove();
+    if (!ma.isConnected) return;
+    SU.fai("colata");
+    const r = ma.getBoundingClientRect(),
+      c = [r.left + base.x, r.top + base.y - 8];
+    schizza(c, M.col, 26, 1.25);
+    ma.classList.add("toccata");
+    setTimeout(() => ma.classList.remove("cade"), 1500);
+  };
+  /* la strada scelta si riempie del colore di chi gioca */
+  const colora = n => {
+    if (P().st || !RIV || !q(".ma-go", SC)) return 0;
+    const { M, fili, nodi } = RIV,
+      t = n === "boss" ? null : nodi.find(z => z.n === n),
+      f = fili.find(f => f.a === n && f.da === (P().qui ? P().qui.join(".") : "giu"));
+    if (!f) return 0;
+    const c = document.createElement("canvas");
+    c.className = "gx-riv";
+    q(".gx-acq", SC).after(c);
+    GC.rivolo(c, f, t, { ...M, dura: P().qui ? 300 : 380 });
+    return 1;
   };
   /* il personaggio salta sul nodo, poi la vernice copre tutto */
   const sali = n => {
@@ -415,7 +506,8 @@
       va = () => aperto && passaggio(() => entra(n), lotta ? (t === "b" && n !== "boss" ? "#ff2447" : "#ff3f9d") : "");
     schizza(centro(a), lotta ? "#ff3f9d" : "#21e27c", 14, 0.8);
     muovi(a, [{ transform: "none" }, { transform: "scale(.8)" }, { transform: "scale(1.25)" }, { transform: "none" }], { duration: 300 });
-    if (!io) return void setTimeout(va, 140);
+    if (!io) return void setTimeout(va, colora(n) ? 430 : 140);
+    colora(n);
     const p = centro(io),
       z = centro(a, 0.2),
       dx = z[0] - p[0],
