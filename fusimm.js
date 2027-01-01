@@ -3,7 +3,8 @@
    PUSH IT, Kid Yugi e ANNA: l'hangar di notte del video, le ponteggiature piene di statue bianche (gli eroi del suo disco). Due luci lontane corrono ognuna per conto suo, si incrociano e si scopre che sono i fari della stessa macchina.
    CANTO D'AMORE, Angelina Mango e Marco Mengoni: il regista del video dice che li ha messi in una gabbia di aspettative. Qui è una parete di celle tutte uguali, con dentro figure tutte uguali. Le due voci salgono, e chi viene toccato si sveglia e fiorisce. Quando si intrecciano la gabbia va in pezzi.
    POESIE CLANDESTINE, Aka 7even e LDA: il teatro buio e l'altalena di stoffa bianca del video. Due altalene, due luci, e poesie scritte a mano che passano di nascosto da una all'altra. A ogni giro arrivano un po' più vicini, finché si prendono per mano e si accende tutto.
-   VOLEVO CAPIRE, Madame e Marracash: lei racconta di averlo interrogato come un oracolo, e il pezzo chiede se vali per quello che hai. Si guarda in su dal cortile dei palazzi del video: una finestra chiede, quella davanti risponde, e piovono monete. Quella grande si ferma sulla domanda, si gira e dà la risposta. */
+   VOLEVO CAPIRE, Madame e Marracash: lei racconta di averlo interrogato come un oracolo, e il pezzo chiede se vali per quello che hai. Si guarda in su dal cortile dei palazzi del video: una finestra chiede, quella davanti risponde, e piovono monete. Quella grande si ferma sulla domanda, si gira e dà la risposta.
+   BAD BAD BAD, Geolier e Shiva: una storia finita, la neve, il mare d'inverno, la luna. Si scende con la neve lungo due catene, una luce per uno, fino a un cuore di metallo. Tre volte bad, tre colpi: al terzo va in pezzi, e i pezzi si risaldano con dentro la luce di tutti e due. */
 window.DRPIM = (() => {
   "use strict";
   const ss = (a, b, x) => ((x = Math.min(1, Math.max(0, (x - a) / (b - a)))), x * x * (3 - 2 * x)),
@@ -525,8 +526,117 @@ vec3 scena(vec2 p0){
       chi: [[0.27, 0.3, 2.15], [0.585, 0.295, 2.12]]
     };
   }
+  {
+    const GH = [0.25, 0.82, 1.0],
+      RS = [1.0, 0.1, 0.14];
+    /* si scende con la neve lungo le due catene, dalla luna al mare. Tre colpi: 3,4 il primo, 4,75 il secondo, 6,1 tutti e due insieme */
+    const COL = [3.4, 4.75, 6.1],
+      cy = corsa([[0, 5.9], [0.5, 5.5], [3.3, 0.86], [3.45, 0.84], [4.7, 0.76], [6.1, 0.72], [7.6, 0.74], [8.4, 0.72]]),
+      zo = corsa([[0, 0.8], [2.4, 0.86], [3.4, 1.12], [3.5, 1.0], [4.75, 1.16], [4.9, 1.02], [6.1, 1.22], [6.3, 0.74], [7.1, 0.72], [7.7, 1.0], [8.4, 2.3]]),
+      la = corsa([[0, 6.3], [0.4, 5.9], [3.4, 1.1]]),
+      lb = corsa([[0, 7.2], [0.9, 6.4], [3.4, 2.0], [4.75, 1.1]]);
+    MONDI["Geolier|Shiva"] = {
+      tex: ["cuore", "catena"],
+      luci: [RS, GH],
+      bt: 0.675,
+      lf: 0.5,
+      alta: 0.93,
+      esce: '<div class="usc cuo" aria-hidden="true"><i></i><i></i><img alt="" src="oro/imm/cuorex.webp?1"></div>',
+      passo(t, u, bat) {
+        const k = COL.map(c => Math.exp(-Math.max(0, t - c) * 3.4) * ss(c - 0.03, c + 0.01, t)),
+          ex = t < 6.1 ? 0 : (1 - Math.exp(-(t - 6.1) * 2.6)) * (1 - ss(7.0, 7.62, t)),
+          tr = 0.014 * (k[0] + k[1] + 1.6 * k[2]),
+          ri = Math.exp(-Math.max(0, t - 7.6) * 3) * ss(7.57, 7.61, t);
+        u("bui", 0);
+        u("cam", 0.1 * Math.sin(t * 0.9) * (1 - ss(5, 6, t)) + tr * Math.sin(t * 83), cy(t) + tr * Math.sin(t * 97), ex, 0.07 * Math.sin(t * 0.8 + 1) * (1 - ss(5.4, 6.1, t)) + 0.05 * k[0] - 0.05 * k[1]);
+        u("fog", k[2]);
+        u("mira", 0.07, ri, zo(t) * (1 + 0.03 * (k[0] + k[1])));
+        u("pa", la(t), t < 3.4 ? 1 : 0, k[0]);
+        u("pb", lb(t), t < 4.75 ? 1 : 0, k[1]);
+        u("au", t < 3.4 ? 0 : 0.35 + 0.9 * k[0] + 0.25 * bat, t < 4.75 ? 0 : 0.35 + 0.9 * k[1] + 0.25 * bat, t < 6.1 ? 0 : 0.5 + 0.9 * k[2] + 0.3 * bat);
+        u("ca", ...GH);
+        u("cb", ...RS);
+        const f = 1 + 0.2 * bat + 2.5 * ss(7.6, 8.4, t);
+        u("inten", ss(0.1, 0.8, t) * f, ss(0.3, 1.1, t) * f);
+        u("su", ss(7.0, 7.65, t));
+        u("onda", t > 6.1 && t < 7.3 ? (t - 6.1) * 1.4 : t > 3.4 && t < 4.2 ? (t - 3.4) * 1.6 : t > 4.75 && t < 5.5 ? (t - 4.75) * 1.6 : 0);
+      },
+      glsl: `
+const float CU=.66,CY=.74; // grandezza e altezza del cuore
+/* dove sta la catena a quell'altezza, e dove sono le luci che ci scendono */
+float cate(float y,float s){float h=max(y-1.0,0.);return s*(.155+.16*h-.012*h*h)+.03*sin(T*1.1+s+h*.7)*min(h,1.5)*(1.-.0*h);}
+vec2 lu(int i){float y=i==0?pa.x:pb.x;return vec2(cate(y,i==0?-1.:1.),y);}
+vec3 ld(vec2 w,vec3 n,float lus){vec3 s=vec3(0);for(int i=0;i<2;i++){float a=i==0?pa.y:pb.y;vec2 P=a>.5?lu(i):vec2(i==0?-.42:.42,CY+.12);vec3 L=vec3(P-w,a>.5?.12:.34);float d=dot(L,L);L/=sqrt(d);
+  s+=(i==0?ca*inten.x:cb*inten.y)*(max(dot(n,L),0.)+lus*pow(max(dot(n,normalize(L+vec3(0,0,1))),0.),30.)*1.5)*(a>.5?.075/(d+.05):.16/(d+.12));}return s;}
+float nubi(vec2 p){return no(p)*.5+no(p*2.1+7.)*.28+no(p*4.3+3.)*.15+no(p*9.)*.07;}
+vec3 ferro(vec2 n,vec2 q){float y=n.y*1.25+q.y*.35,x=n.x*1.25+q.x*.35;float e=.03+.62*pow(clamp(y*.9+.25,0.,1.),2.4)+.85*exp(-pow((y-.12-x*.3)/.10,2.))+.5*exp(-pow((y+.45+x*.25)/.16,2.));return vec3(.94,.98,1.06)*e;}
+vec3 fondo(vec2 w,float px){
+  /* cielo d'inverno, la luna lassù e sulla riga del mare il Vesuvio da una parte e i palazzi dall'altra */
+  vec2 q=vec2(w.x-cam.x*.6,w.y);float n=nubi(vec2(q.x*1.6+T*.05,q.y*2.3));
+  vec3 c=mix(vec3(.075,.088,.11),vec3(.014,.017,.024),smoothstep(0.,2.6,q.y))*(.45+1.1*n);
+  vec2 m=q-vec2(.06,5.35+(cam.y-5.35)*.35);float r=length(m),R0=.46;
+  c+=vec3(.50,.56,.66)*(.055/(r*r+.16))*(.35+.9*n)*.55;
+  if(r<R0+px){vec3 N=vec3(m/R0,sqrt(max(0.,1.-r*r/R0/R0)));float cr=nubi(m*5.+3.),c2=no(m*13.+1.);float z=(.62+.5*smoothstep(.62,.38,cr))*(.86+.2*c2)*(.35+.75*max(0.,dot(N,normalize(vec3(-.45,.3,.8)))));c=mix(c,vec3(1.02,1.03,1.05)*z,smoothstep(R0+px,R0-px,r));}
+  c=mix(c,c*.35+vec3(.10,.11,.13)*n,smoothstep(.50,.72,nubi(vec2(q.x*1.1-T*.09+9.,q.y*3.4)))*smoothstep(R0*2.6,0.,r)*.8);
+  float mo=q.x+.18,v=.245*exp(-pow(abs(mo+.14)/.155,1.25))+.175*exp(-pow(abs(mo-.07)/.13,1.3))-.035*exp(-pow((mo+.14)/.028,2.))+.008*no(vec2(mo*40.,1.));v*=step(mo,.55);
+  float ic=floor(q.x*26.),pal=q.x>.16?(.035+.13*pow(h1(ic),2.)*smoothstep(.16,.5,q.x)+.05*h1(ic+9.)):0.;float pr=max(v,pal);
+  if(q.y<pr+px&&q.y>-.02){vec3 k=vec3(.018,.021,.028)+vec3(.05,.056,.07)*smoothstep(.0,.25,pr-q.y)*0.;if(v>=pal)k+=vec3(.13,.14,.16)*smoothstep(.10,.26,q.y+.05*(no(vec2(mo*60.,q.y*9.))-.5))*(.45+.55*no(vec2(mo*70.+q.y*40.*sign(mo+.14),q.y*12.)));
+    vec2 g=vec2(q.x*130.,q.y*120.),gi=floor(g);if(q.y<.05+.0*pr||pal>v){float on=step(pal>v?.80:.90,h2(gi));k+=vec3(1.,.86,.62)*on*.32*(.6+.4*sin(T*3.+h2(gi)*40.));}c=mix(c,k,smoothstep(pr+px,pr-px,q.y));}
+  c+=vec3(.10,.11,.13)*exp(-abs(q.y)*9.);
+  return c;}
+/* le tre scritte si accendono una per colpo */
+float riga(float v){return v<.455?au.x:v<.60?au.y:au.z;}
+const vec2 SE[12]=vec2[12](vec2(.2,.25),vec2(.42,.16),vec2(.33,.42),vec2(.6,.2),vec2(.82,.24),vec2(.52,.4),vec2(.74,.44),vec2(.2,.5),vec2(.42,.6),vec2(.62,.62),vec2(.5,.78),vec2(.84,.56));
+vec3 tinta(float x){return mix(ca,cb,smoothstep(.36,.64,x));}
+/* il cuore, intero o in un pezzo solo. uv da 0 a 1, y in giù */
+vec4 cuore(vec2 uv,vec2 w,float ro,float px){
+  if(uv.x<0.||uv.x>1.||uv.y<0.||uv.y>1.)return vec4(0);vec4 t=textureLod(st,uv,log2(max(1.,768.*px/CU)));if(t.a<.01)return vec4(0);
+  vec2 n=t.rg*2.-1.;float c0=cos(ro),s0=sin(ro);n=mat2(c0,s0,-s0,c0)*n;vec3 N=vec3(n,sqrt(max(.03,1.-dot(n,n))));
+  vec3 c=ferro(n,(uv-.5)*vec2(2.,-2.)+.25*vec2(sin(T*.9),cos(T*.7)))*(.30+.35*smoothstep(3.,1.,cam.y)+.9*su)+ld(w,N,1.)*.75;
+  c*=1.-.8*t.b;c+=tinta(uv.x)*t.b*riga(uv.y)*1.25+vec3(1)*t.b*max(0.,riga(uv.y)-.8)*.8;
+  /* le crepe: partono da dove ha colpito ogni luce */
+  float d1=9.,d2=9.;vec2 wu=uv+.010*(vec2(no(uv*31.),no(uv*29.+5.))-.5);for(int i=0;i<12;i++){float d=distance(wu,SE[i]);if(d<d1){d2=d1;d1=d;}else d2=min(d2,d);}
+  float e=d2-d1,rg=max(step(distance(uv,vec2(.16,.2)),pa.y<.5?.34+.05*sin(uv.y*40.):0.),step(distance(uv,vec2(.84,.2)),pb.y<.5?.36+.05*sin(uv.y*37.):0.));if(T>6.1)rg=1.;
+  float fo=1.5*(pa.z+pb.z)+2.*fog+mira.y*3.+.95+.3*bat;c=mix(c,vec3(.0),rg*smoothstep(.016,.004,e)*.8*(1.-su));c+=(tinta(uv.x)*.9+.35)*rg*(exp(-e/.006)+.22*exp(-e/.035))*fo*(T>6.1?1.2:.8);
+  return vec4(c*t.a,t.a);}
+vec4 catena(vec2 w,float s,float px){
+  if(w.y<CY+.20)return vec4(0);float x=cate(w.y,s),dx=(cate(w.y+.02,s)-x)/.02;float L=.050,l=(w.x-x)/sqrt(1.+dx*dx)/L;if(abs(l)>.5)return vec4(0);
+  /* dopo il terzo colpo le catene si spezzano e salgono via */
+  float v=w.y+(T>6.1?-(T-6.1)*(T-6.1)*2.6-(T-6.1)*.8:0.);if(v<CY+.255+.012*s)return vec4(0);v=(v-CY-.255)/(L*2.);
+  vec4 t=textureGrad(mac,vec2(l+.5,1.-fract(v)),vec2(px/L,0.),vec2(0.,px/L/2.));vec2 n=t.rg*2.-1.;vec3 N=vec3(n,sqrt(max(.03,1.-dot(n,n))));
+  vec3 c=(ferro(n,vec2(l,0.))*(.30+.30*smoothstep(3.,1.,cam.y)+.5*smoothstep(1.6,0.,abs(w.y-5.3)))+ld(w,N,1.)*1.1)*(.2+.9*t.b);return vec4(c*t.a,t.a);}
+float neve(vec2 w,float px){float s=0.;for(int k=0;k<5;k++){float f=float(k),g=.16+.10*f,par=.55+.28*f;vec2 q=vec2(w.x*1.+cam.x*(par-1.)+.05*sin(w.y*2.+T*.8+f*2.)+T*.035*(1.+f),w.y+cam.y*(par-1.)*.6+min(T,6.1)*(.16+.07*f)-max(0.,T-6.95)*max(0.,T-6.95)*(1.5+.5*f));vec2 i=floor(q/g),l=q/g-i;float h=h2(i+f*19.),h3=h2(i*1.7+f*7.);
+    vec2 c=vec2(.2+.6*h,.2+.6*h3);float r=(.018+.022*h3)*(1.+.25*f)*.16/g*(1.+f*.5),d=length((l-c));float bl=k>3?.9:.35;s+=smoothstep(r*(1.+bl)+px/g,r*(1.-bl),d)*step(.35,fract(h*17.))*(k>3?.28:.55+.12*f);}return s;}
+vec3 mondo(vec2 w,float px){
+  vec3 c=fondo(w,px);
+  for(int s=0;s<2;s++){vec4 a=catena(w,s==0?-1.:1.,px);c=c*(1.-a.a)+a.rgb;}
+  vec2 uv=(w-vec2(0.,CY))/CU*vec2(1.,-1.)+.5;
+  if(cam.z<.002){float ro=.05*sin(T*1.3)*(1.-su)+.10*(pa.z*sin(T*26.)-pb.z*sin(T*26.))*.4;float c0=cos(ro),s0=sin(ro);vec2 k=uv-vec2(.5,.0);k=mat2(c0,-s0,s0,c0)*k+vec2(.5,.0);vec4 a=cuore(k,w,ro,px);c=c*(1.-a.a)+a.rgb;}
+  else if(length(uv-.5)<1.5){
+    for(int i=0;i<12;i++){vec2 d=SE[i]-vec2(.5,.47);float h=h1(float(i)*5.1+1.),ro=cam.z*(h-.5)*2.6;vec2 P=SE[i]+d*cam.z*(1.25+1.1*h)+vec2(0.,.10*sin(T*1.5+h*9.))*cam.z;vec2 q=uv-P;if(dot(q,q)>.16)continue;float c0=cos(ro),s0=sin(ro);q=mat2(c0,-s0,s0,c0)*q;vec2 k=SE[i]+q;
+      vec2 wu=k+.010*(vec2(no(k*31.),no(k*29.+5.))-.5);float d1=distance(wu,SE[i]),d2=9.;for(int j=0;j<12;j++)if(j!=i)d2=min(d2,distance(wu,SE[j]));if(d2<d1)continue;
+      vec4 a=cuore(k,w,ro,px);c=c*(1.-a.a)+a.rgb;}}
+  /* quello che c'era dentro */
+  {vec2 d=w-vec2(0.,CY);float r=length(d);vec3 k=mix(ca,cb,smoothstep(-.3,.3,d.x));c+=(k*.5+.5)*(fog*1.6+cam.z*.55+mira.y*1.5+.12*su)*(.020/(r*r+.02))*.8;}
+  for(int i=0;i<2;i++){float a=i==0?pa.y:pb.y;vec3 k=i==0?ca*inten.x:cb*inten.y;if(a>.5){vec2 d=w-lu(i);float r=dot(d,d);c+=mix(k,vec3(1),.6)*.00050/(r+.00018)+k*.0052/(r+.022);float co=d.y;if(co>0.)c+=k*exp(-abs(d.x-(cate(w.y,i==0?-1.:1.)-lu(i).x))*70.)*exp(-co*2.2)*.5;}}
+  c+=ca*pa.z*.05/(dot(w-vec2(-.24,CY+.2),w-vec2(-.24,CY+.2))+.03)+cb*pb.z*.05/(dot(w-vec2(.24,CY+.2),w-vec2(.24,CY+.2))+.03);
+  return c;}
+vec3 scena(vec2 p){
+  float c0=cos(cam.w),s0=sin(cam.w);vec2 w=mat2(c0,-s0,s0,c0)*p/mira.z+cam.xy;float px=1.2/(min(R.x,R.y*.62)*mira.z);vec3 c;
+  if(w.y>0.)c=mondo(w,px);
+  else{ /* il mare d'inverno */
+    float d=-w.y,z=1./(d+.07);vec2 o=vec2(no(vec2(w.x*z*2.2+T*.35,z*7.-T*.9)),no(vec2(w.x*z*5.-T*.5,z*15.+T*1.3)))-.5;float on=o.x*.65+o.y*.35;
+    vec2 r=vec2(w.x+on*.30*min(d*3.,1.),d*1.05+on*.42*min(d*3.5,1.)+.01);c=mondo(r,px*3.)*mix(.75,.38,smoothstep(0.,.6,d))+vec3(.010,.013,.018);
+    float cr=smoothstep(.20,.34,o.x+.35*o.y);c+=cr*(vec3(.05,.056,.066)+ld(vec2(w.x,.02),vec3(0.,.7,.7),0.)*.16)*smoothstep(0.,.1,d);}
+  c+=neve(w,px)*(vec3(.42,.45,.50)+ld(w,vec3(0,0,1),0.)*.8+vec3(.6)*su);
+  return c;}
+`,
+      chi: [[0.318, 0.315, 2.6], [0.715, 0.53, 1.9]]
+    };
+  }
   const CASA = "oro/imm/",
-    prepara = (id, foto) => Promise.all([...MONDI[id].tex.map(n => img(CASA + n + ".webp?1")), img(foto, 1)]);
+    /* foto = un indirizzo, o un quadro già composto */
+    prepara = (id, foto) => Promise.all([...MONDI[id].tex.map(n => img(CASA + n + ".webp?1")), typeof foto === "string" ? img(foto, 1) : foto]);
 
   const parti = (c, { id, foto, carta, im, pezzi, fine, ogni }) => {
     const M = MONDI[id];
