@@ -14,7 +14,7 @@ ARCHIVIO, CARTE = "aggiorna/album-uscite.json", "stagioni.json"
 GIORNI, BRANI, FERMO = 365, 6, 3
 NUOVI = 15   # quanti artisti cercare in un giorno: le ricerche di Apple sono poche al minuto
 ETA = 48   # Luca, 25 dic 2026: chi compie 48 anni esce dall'app
-NO = re.compile(r"\b(live|dal vivo|unplugged|mtv|remaster\w*|anniversar\w*|anniversario|greatest hits|best of|the best|il meglio|raccolta|collection|essentials?|instrumentals?|strumentali|karaoke|remix\w*|sped up|slowed|commentary|soundtrack|colonna sonora)\b", re.I)
+NO = re.compile(r"\b(live\d*|dal vivo|top tracks|unplugged|mtv|remaster\w*|anniversar\w*|anniversario|greatest hits|best of|the best|il meglio|raccolta|collection|essentials?|instrumentals?|strumentali|karaoke|remix\w*|sped up|slowed|commentary|soundtrack|colonna sonora)\b", re.I)
 RIEDIZIONE = re.compile(r"\s+(deluxe|gold|platinum|special|extended|expanded|bonus|complete|new|repack|edition|edizione|speciale|version|versione|atto|parte|vol|volume|reloaded|ii|iii|2)\b.*$", re.I)
 
 
@@ -23,16 +23,19 @@ def apple(dove, **q):
     return json.loads(urllib.request.urlopen(urllib.request.Request(u, headers={"User-Agent": "Mozilla/5.0"}), timeout=30).read())["results"]
 
 
-def trova(nome, titoli):
-    """Il numero dell'artista su Apple Music, o 0. Gli omonimi sono tanti (Alfa, Blanco, Olly): vale solo se ha firmato un brano che su DRP è suo."""
-    for t in titoli[:3]:
-        t = re.sub(r"\s*[(\[].*", "", t)
-        r = apple("search", term=f"{nome} {t}", entity="song", limit=15)
-        time.sleep(3.3)
-        for x in r:
-            if attacca(x["artistName"]) == attacca(nome) and attacca(t) and attacca(x["trackName"]).startswith(attacca(t)[:14]):
-                return x["artistId"]
-    return 0
+PRIMO = re.compile(r"\s*(?:,|&|\bfeat\b\.?|\bx\b)\s*", re.I)
+
+
+def riconosci(nome, righe, titoli):
+    """Il numero dell'artista su Apple Music, o 0. Gli omonimi sono tanti (Alfa, Blanco, Olly): vale chi ha un brano che su DRP è suo; se nessuno ce l'ha, vale solo se con quel nome ce n'è uno solo e ha almeno 5 brani."""
+    suoi, noti = {}, {attacca(re.sub(r"\s*[(\[,].*", "", t))[:16] for t in titoli} - {""}
+    for x in righe:
+        if attacca(nome) in (attacca(x["artistName"]), attacca(PRIMO.split(x["artistName"])[0])):
+            suoi.setdefault(x["artistId"], []).append(attacca(x["trackName"]))
+    giusti = {n: sum(any(b.startswith(t) for t in noti if len(t) > 2) for b in B) for n, B in suoi.items()}
+    if any(giusti.values()):
+        return max(giusti, key=giusti.get)
+    return next((n for n, B in suoi.items() if len(suoi) == 1 and len(B) >= 5), 0)
 
 
 def radice(titolo):
@@ -108,14 +111,16 @@ def main():
     titoli = {}
     for x in leggi("contenuti.json"):
         if x["sezione"] in ("mv", "sanremo", "live"):
-            titoli.setdefault(attacca(re.split(r"\s*(?:,|&|\bfeat\b\.?)\s*", x["artista"])[0]), []).append(x["titolo"])
+            for n in {attacca(n) for n in PRIMO.split(x["artista"]) + [x["artista"]]}:
+                titoli.setdefault(n, []).append(x["titolo"])
     vecchio = str(oggi - datetime.timedelta(30))
-    cerca = [a for a in gioco if a not in numeri or not numeri[a][0] and numeri[a][1] < vecchio]
+    cerca = [a for a in gioco if a not in numeri or not numeri[a][0] and (numeri[a][1] < vecchio or "--tutti" in sys.argv)]
     no = 0
     for a in cerca if "--tutti" in sys.argv else cerca[:NUOVI]:
         try:
-            numeri[a] = [trova(a, titoli.get(attacca(a), [])), str(oggi)]
+            numeri[a] = [riconosci(a, apple("search", term=a, entity="song", limit=200), titoli.get(attacca(a), [])), str(oggi)]
             no = 0
+            time.sleep(3.3)
         except (urllib.error.URLError, OSError, ValueError, KeyError) as e:
             print("::warning::Apple Music non risponde per", a, e)
             no += 1
