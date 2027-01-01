@@ -339,7 +339,7 @@
       cade: ["Ha vinto Sanremo 2025.", "Si parte da Cerca.", "Scrivi il titolo intero del pezzo che ha vinto."],
       salta: ["A qualcuno certi video non vanno giù.", "Succede in qualunque DROP.", "Scorri e aspetta: prima o poi Droppina dice di no."],
       theo: ["Qualcuno fa irruzione dove suona il punk.", "Entra in DROP PUNK.", "Scorri di una clip, poi fermati e aspetta."],
-      buio: ["L'oro puro ne ha 24. A lui ne bastano meno.", "L'insegna è quella di Trap Zone, in Home.", "Toccala tante volte di fila quante dice il suo nome."],
+      buio: ["L'oro puro ne ha 24. A lui ne bastano meno.", "In Home, cerca la scritta Novità Trap.", "Toccala tante volte di fila quante dice il suo nome."],
       fiamme: ["Ai suoi concerti si accendono le luci.", "Vai nei Concerti e guarda il titolo.", "Tienilo premuto, come un accendino."],
       calma: ["C'è chi non sopporta la fretta.", "Succede in DROP CURIOSITY.", "Scorri veloce, come se non ti fregasse niente."],
       scontro: ["Fa incontrare le voci degli altri.", "In Home ci sono due che si guardano e basta.", "Trascina uno addosso all'altro."]
