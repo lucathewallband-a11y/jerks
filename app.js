@@ -5943,6 +5943,7 @@
         c = kTutte().get(a);
       return !c || c[k] ? k : KK.find(k => c[k]);
     };
+  const SU7 = new Set(["Raffaello"]); // la foto sale un po', sennò la vernice copre la bocca
   const cartaF = (a, vuota) => {
     const A = CA[a];
     if (A && A.length > 3 && EMBED) {
@@ -5954,7 +5955,7 @@
       return `<div class="t">${vuota ? t.replace(/<img[^>]*>/, "") : t + t.replace(/^<div class="r"/, '<div class="o"').replace(/<img[^>]*>/, "<i></i><i></i>")}</div>`;
     }
     const f = !vuota && fotoC(a);
-    return `<div class="r2${f ? "" : " go"}">${f ? `<div>${f}</div>` : GOC}</div>`;
+    return `<div class="r2${f ? "" : " go"}${SU7.has(a) ? " su7" : ""}">${f ? `<div>${f}</div>` : GOC}</div>`;
   };
   /* CON POCA RETE (Luca, 30 dic 2026, "Dona una carta" su 4G: di Plant si vedevano solo le scritte): fondi e cornici sono dieci file in tutto, si scaricano una volta e prima che servano. Finché non ci sono, sotto c'è già la carta disegnata col suo colore (.dc::before) e la sagoma dell'artista */
   let preso = 0;
@@ -5975,11 +5976,45 @@
       z = Math.min(max, w / l);
     return z < 0.76 * max ? [Math.min(0.88 * max, z / 0.86), 78] : [z, 92];
   };
+  /* LA MOSSA ESCE DALLA CARTA (Luca, 1 gen 2027: "come spunto in generale per la carta", "sempre in base a quello che fa il gioco", "Sì, su tutte"). Dalla cornice esce quello che l'artista fa in Drop the silence: palla = danni, scudo, colata, carte... In alto il costo in battiti, in basso l'effetto: gli stessi di giocoregole.js, mai scritti a mano.
+     Costo ed effetto solo per chi è tra le 151 carte del gioco, e solo col materiale che ha lì: gli altri hanno uno schizzo che non promette niente, e sotto il titolo del brano. Immagini in oro/m/ (f dietro all'artista, v davanti) e oro/m/p/ piccole, fatte da jerks/oro/famiglia/mosse/ */
+  let MOS = new Set();
+  const MOF = { gold: "colpo scudo", trap: "colpo raffica scudo hype", punk: "colpo tutti scudo", lava: "colpo scudo colata", cur: "colpo scudo carte cerchi" },
+    /* da dove nasce la luce, in centesimi di carta */
+    MOP = { colpo: [76, 62], raffica: [79, 58], tutti: [56, 76], scudo: [82, 56], colata: [72, 78], carte: [56, 76], cerchi: [50, 74], hype: [50, 86], schizzo: [88, 70] },
+    MON = { d: "danni", s: "scudo", h: "Hype", k: "Colata", w: "Stonato", v: "Scoperto", p: "carte", b: "battiti", x: "vita", r: "vita" },
+    MOU = { d: "danno", w: "Stonati", v: "Scoperti", p: "carta", b: "battito" },
+    mosF = (k, m) => {
+      const [o, , t] = m.e.find(x => x[0] !== "x" && x[0] !== "b") || m.e[0],
+        f = o === "d" ? (t ? "raffica" : "colpo") : { da: "tutti", s: "scudo", Ps: "scudo", r: "scudo", k: "colata", ka: "colata", h: "hype", Ph: "hype", p: "carte", Pp: "carte", wa: "cerchi", va: "cerchi" }[o];
+      return MOF[k].includes(f) ? f : "colpo";
+    },
+    /* metà a destra e metà a sinistra, sempre la stessa per lo stesso artista */
+    mosS = a => [...a].reduce((t, c) => (t * 31 + c.codePointAt(0)) >>> 0, 7) % 7 < 3,
+    mosE = m => {
+      let q = 0;
+      const h = m.e
+        .map(([o, n, t]) => {
+          const P = o[0] === "P",
+            k = P ? o[1] : o[0],
+            tt = o[1] === "a",
+            pa = ("wv".includes(k) ? tt : n === 1) ? MOU[k] || MON[k] : MON[k],
+            nu = "wv".includes(k) ? (n > 1 ? "" + n : "") : (k === "x" ? "-" : P || "hpbr".includes(k) ? "+" : "") + n + (t ? "×" + t : ""),
+            di = P ? " a turno" : tt && !"wv".includes(k) ? " a tutti" : "";
+          q += 2 + nu.length * 0.8 + (pa + di).length * 0.56 + (nu ? 0.25 : 0);
+          return `<span><i style="background-image:url(gioco/segni/${{ x: "r" }[k] || k}.webp?v=1)"></i>${nu ? `<b>${nu}</b>` : ""}<em>${pa}${di}</em></span>`;
+        })
+        .join("");
+      q += (m.e.length - 1) * 0.6;
+      return `<div class="eff7" role="img" aria-label="${window.DRPGR.testo(m)}" style="--e:${Math.min(7.2, 78 / q).toFixed(2)}cqw">${h}</div>`;
+    };
   const cartaH = (k, a, x = {}) => {
     if (ritirato(a)) [a, x] = [RITI, { i: x.i }];
     else if (x.p && tolto("", x.p)) x = { ...x, p: "" };
     const [z, st] = nomeZ(a, 15.5, 73.5);
-    return `<div class="dc k-${k}${x.co ? " co" : ""}${x.sg ? " sg" : ""}" style="--z:${z.toFixed(1)}cqw;--s:${st}%;--d:${-(x.i || 0) * 1.3}s"><img class="f" alt="" fetchpriority="high" loading="lazy" src="oro/d/${k}-fondo.webp?2">${cartaF(a, x.co || x.sg)}<img class="d" alt="" fetchpriority="high" loading="lazy" src="oro/d/${k}-cornice.webp?2"><div class="h"></div><div class="n">${esc(a)}</div>${x.g && a !== RITI ? gocceH(a) : ""}${x.p ? `<div class="p">${x.p}</div>` : ""}<div class="v">${KN[k]}${x.v ? " · " + x.v : ""}</div><div class="l"></div></div>`;
+    const M = x.g && MOS.has(k + "|" + a) ? window.DRPGR.mossa(k + "|" + a) : 0,
+      F = M ? mosF(k, M) : x.g && a !== RITI && "schizzo";
+    return `<div class="dc k-${k}${x.co ? " co" : ""}${x.sg ? " sg" : ""}${F ? (mosS(a) ? " nv7 sp7" : " nv7") : ""}${M ? " mo7" : ""}"${M && (x.p || x.v) ? ` data-t="${[x.p, x.v && x.v.toLowerCase()].filter(Boolean).join(" · ")}"` : ""} style="${F ? `--pt:${mosS(a) ? 100 - MOP[F][0] : MOP[F][0]}cqw ${MOP[F][1]}cqw;` : ""}--z:${z.toFixed(1)}cqw;--s:${st}%;--d:${-(x.i || 0) * 1.3}s"><img class="f" alt="" fetchpriority="high" loading="lazy" src="${F ? `oro/m/p/${k}-${F}-f.webp?1` : `oro/d/${k}-fondo.webp?2`}">${cartaF(a, x.co || x.sg)}<img class="d" alt="" fetchpriority="high" loading="lazy" src="oro/d/${k}-cornice.webp?2"><div class="h"></div>${F ? `<img class="vv7" alt="" loading="lazy" src="oro/m/p/${k}-${F}-v.webp?1">` : ""}<div class="n">${esc(a)}</div>${x.g && a !== RITI ? gocceH(a) : ""}${M ? mosE(M) + `<div class="cst7" role="img" aria-label="Costa ${M.c} ${M.c === 1 ? "battito" : "battiti"}">${M.c}</div>` : `${x.p ? '<div class="p">' + x.p + '</div>' : ""}<div class="v">${KN[k]}${x.v ? " · " + x.v : ""}</div>`}<div class="l"></div></div>`;
   };
   /* CARTE FUSIONE (Luca, 30 dic 2026: "le classi che si pongono insieme e creano un'altra razza", "bianco, grigio bianco"). I colori delle due carte spariscono: ne nasce una bianca, di perla, coi due in bianco e nero e il filo d'argento che li salda. Vale per ogni coppia: nessuna immagine da rifare */
   /* I DUE INSIEME DAVVERO (Luca, 31 dic 2026: "una foto dove stanno tutte e due insieme"). Fotogrammi e copertine di YouTube, dai canali ufficiali, solo quando il video dichiara loro due e si vedono loro due: chi è chi lo dice il video, mai la faccia. Niente immagini salvate qui.
@@ -6668,6 +6703,11 @@
     };
   /* in grande la foto piena: si cambia solo quando è arrivata, intanto resta quella piccola. 1600: su uno schermo a 3 pixel per punto il volto ne occupa 1300 (Luca, 31 dic 2026: "alza la qualità della carta") */
   function fotoG(o) {
+    o.querySelectorAll(".nv7 > :is(.f, .vv7)").forEach(m => {
+      const g = new Image();
+      g.onload = () => (m.src = g.src);
+      g.src = m.src.replace("/m/p/", "/m/");
+    });
     /* i due insieme (insH): dalla copertina da 640 a quella da 1280 */
     o.querySelectorAll(".ins img").forEach(m => {
       const g = new Image(),
@@ -6704,6 +6744,16 @@
     o.dataset.k = tipoC;
     o.innerHTML = `<div class="rg"></div>${ap ? Array.from({ length: 26 }, (_, k) => `<i class="sc" style="--a:${k * 13.8 + Math.random() * 9}deg;--q:${28 + Math.random() * 50}vmax"></i>`).join("") : ""}<div class="gi"><div class="dv0"><div class="gt"><i class="al"></i>${c.cu ? cuH(c) : oroH(c)}</div></div>${ap ? '<div class="dr"><img alt="" src="oro/d/retro.webp"></div>' : ""}${film ? `<video class="ofv" src="oro/top/film/${tipoC}.mp4?2" muted playsinline preload="auto" disableremoteplayback aria-hidden="true"></video><canvas class="ofc" aria-hidden="true"></canvas>` : ""}</div><div class="lu"></div><div class="ob">${zero ? '<button type="button" class="btn riv">Rivedi l\'apertura</button>' : ""}<button type="button" class="btn vai">${ap && i < L.length - 1 ? "La prossima" : "Chiudi"}</button></div>`;
     fotoG(o);
+    {
+      /* il titolo del brano, che sulla carta ha lasciato il posto alla mossa */
+      const t = (o.querySelector(".nv7") || { dataset: {} }).dataset.t;
+      if (t) {
+        const p = document.createElement("p");
+        p.className = "obt";
+        p.textContent = t;
+        o.querySelector(".gi").append(p);
+      }
+    }
     o.hidden = false;
     void o.offsetWidth;
     /* NIENTE SPOILER (Luca, 30 dic 2026: "non si deve vedere che carta sta uscendo"): il dorso è uno solo per tutte, anche rosa, azzurre e Curiosity, e gira da tutti e due i lati. La carta vera compare solo sotto al lampo (.dv0 in stile.css), quindi non dipende da come il telefono nasconde le facce in 3D. */ if (ap) {
@@ -6808,6 +6858,24 @@
     };
   let gioP = null,
     gioOn = false;
+  const pezzoJs = f =>
+    new Promise((ok, ko) => {
+      const s = document.createElement("script");
+      s.src = f;
+      s.async = false;
+      s.onload = ok;
+      s.onerror = () => (s.remove(), ko(Error(f)));
+      document.body.append(s);
+    });
+  /* le regole del gioco servono anche alle carte (costo ed effetto): si caricano una volta sola */
+  let regP = null;
+  const regole = () =>
+    (regP =
+      regP ||
+      pezzoJs(con("giocoregole.js")).catch(e => {
+        regP = null;
+        throw e;
+      }));
   const gioRotta = on => {
     if (on === gioOn) return;
     gioOn = on;
@@ -6827,17 +6895,8 @@
         c.rel = "stylesheet";
         c.href = con("gioco.css");
         /* partono insieme e si eseguono in quest'ordine */
-        [con("giocoregole.js"), con("giocosuoni.js"), con("giocoschermo.js"), con("giocovernice.js"), con("giocovideo.js"), con("giocoamore.js"), con("giococonta.js"), con("giocostat.js"), con("gioco.js")].forEach(f =>
-          tutto.push(
-            new Promise((ok, ko) => {
-              const s = document.createElement("script");
-              s.src = f;
-              s.async = false;
-              s.onload = ok;
-              s.onerror = () => (s.remove(), ko(Error(f)));
-              document.body.append(s);
-            })
-          )
+        [con("giocosuoni.js"), con("giocoschermo.js"), con("giocovernice.js"), con("giocovideo.js"), con("giocoamore.js"), con("giococonta.js"), con("giocostat.js"), con("gioco.js")].forEach(f =>
+          tutto.push(regole().then(() => pezzoJs(f)))
         );
         Promise.all(tutto).then(() => si(window.DRPGV), no);
         document.head.append(c);
@@ -7962,8 +8021,12 @@
     gioPorta();
     drawOro();
   };
-  const oroP = Promise.all([dati("oro"), dati("gocce")]).then(([o, g]) => {
+  const oroP = Promise.all([dati("oro"), dati("gocce"), dati("giococarte"), regole().catch(() => 0)]).then(([o, g, l]) => {
     GOCC = g || {};
+    if (window.DRPGR) {
+      window.DRPGR.gocce(id => GOCC[id.split("|")[1]] || 1);
+      MOS = new Set(l || []);
+    }
     return o || {};
   });
   /* chi aveva già droppato clip prima della carta base se le ritrova al primo avvio */ Promise.all([datiP, czP]).then(tieniOra);

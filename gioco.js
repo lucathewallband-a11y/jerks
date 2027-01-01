@@ -191,10 +191,9 @@
       })
     );
   };
-  /* il maxischermo (giocoschermo.js): la terza volta che suoni una carta puoi accendere il suo videoclip. Uno a battaglia.
-     Mai da solo (Luca, 1 gen 2027: "leva queste pubblicità"): YouTube ci mette le sue, e toglierle dal suo player non si può. Chi non tocca il tasto tiene la musica del gioco senza interruzioni */
-  const MAX = window.DRPMAX(B0, SU, { casa: D.casa, pezzo: id => (S.zi ? null : ((p, k) => p && { ...p, c: TINTA[k] })(D.pezzo(id), id.split("|")[0])) }),
-    CALDA = 3;
+  /* il maxischermo (giocoschermo.js) è SPENTO: Luca, 1 gen 2027, sul tasto play accanto a "Fine turno": "completamente inutile". Niente lo accende più, il codice resta se lo rivuole.
+     Mai da solo ("leva queste pubblicità"): YouTube ci mette le sue, e toglierle dal suo player non si può */
+  const MAX = window.DRPMAX(B0, SU, { casa: D.casa, pezzo: id => (S.zi ? null : ((p, k) => p && { ...p, c: TINTA[k] })(D.pezzo(id), id.split("|")[0])) });
   /* la partita in video, solo da computer (giocovideo.js) */
   const RIP = window.DRPRIP(B0, SU, () => {
     RIP.acceso() && MAX.spegni();
@@ -756,24 +755,7 @@
     q(".gx-pa").classList.toggle("ora", !B.mano.some(c => G.costo(B, c) <= B.batt));
   };
   /* le carte in mano a ventaglio: ognuna si riconosce dal suo numero, così chi resta scivola e chi arriva entra dal mazzo */
-  const offri = () => {
-    const pa = q(".gx-pa"),
-      si = B && B.clip && !B.schermo && !B.fine && !S.zi && !RIP.acceso();
-    let b = q(".gx-clip");
-    if (!si || !pa) return b && b.remove();
-    if (!b) {
-      b = document.createElement("button");
-      b.type = "button";
-      b.className = "gx-clip";
-      b.dataset.clip = "";
-      b.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.500v13l10.500-6.500z"/></svg><span>Videoclip</span>';
-      pa.before(b);
-    }
-    b.setAttribute("aria-label", "Accendi il videoclip di " + B.clip.split("|")[1]);
-    b.style.setProperty("--t", TINTA[B.clip.split("|")[0]]);
-  };
   const mano = nuova => {
-    offri();
     const M = q(".gx-mn");
     if (!M) return;
     const W = Math.min(M.clientWidth, 940),
@@ -821,7 +803,6 @@
       e.classList.toggle("no", co > B.batt);
       e.classList.toggle("zit", !!B.muto && c.id.startsWith(B.muto + "|"));
       e.classList.toggle("sel", c.u === sel);
-      e.classList.toggle("calda", !B.schermo && !S.zi && !RIP.acceso() && ((P().cal || {})[c.id] || 0) >= CALDA - 1 && !!D.pezzo(c.id));
     });
     vecchie.forEach(e => {
       e.style.setProperty("--x", M.clientWidth + "px");
@@ -902,12 +883,6 @@
     if (B.reg) B.reg.carte++;
     navigator.vibrate && navigator.vibrate(8);
     SU.fai("carta", c.id.split("|")[0], (B.nota = (B.nota ?? -1) + 1));
-    const cal = (P().cal ||= {});
-    cal[c.id] = (cal[c.id] || 0) + 1;
-    if (cal[c.id] >= CALDA && !B.fine && !B.schermo && !RIP.acceso() && !S.zi && D.pezzo(c.id)) {
-      B.clip = c.id;
-      offri();
-    }
     sel = 0;
     q(".gx-ar").classList.remove("mira");
     mira(-1);
@@ -1561,7 +1536,6 @@
       S.zi = S.zi ? 0 : 1;
       S.zi ? (MAX.spegni(), SU.zitti()) : (SU.accendi(), SU.fai("su"));
       salva();
-      offri();
       const v = q(".gx-sv", FO);
       if (v) v.textContent = S.zi ? "Accendi i suoni" : "Spegni i suoni";
       return alto();
@@ -1643,14 +1617,6 @@
     }
     if (d.ascolta) return D.ascolta(d.ascolta);
     if ("schermo" in d) return MAX.spegni(true);
-    if ("clip" in d) {
-      const id = B && B.clip;
-      if (!id || B.fine) return;
-      B.schermo = 1;
-      offri();
-      MAX.accendi(id) && (P().cal[id] = 0);
-      return mano();
-    }
     if ("scegli" in d) return strappa();
     if ("colpo" in d) return colpo(e);
     if ("entra" in d) return D.entra();
