@@ -1150,3 +1150,251 @@
     animation: none !important;
   }
 }
+
+/* ---- LE LEGGENDARIE in testa al Diary: l'album speciale dell'anno, perla e filo d'oro (oro/leg/perla.webp) ---- */
+#orlw {
+  margin: 20px 0 10px;
+}
+#orlw[hidden] {
+  display: none;
+}
+.lga {
+  position: relative;
+  margin-bottom: 26px;
+  padding: 0 10px 10px;
+  border-radius: 20px;
+  background:
+    radial-gradient(70% 90px at 24% 34px, rgba(250, 246, 238, 0.94) 45%, transparent),
+    url("oro/leg/perla.webp?v=1") 50% 0 / cover;
+  box-shadow:
+    inset 0 0 0 1.5px #fff3cf,
+    inset 0 0 0 3.5px #c8912f,
+    inset 0 0 0 4.5px rgba(90, 54, 6, 0.55),
+    0 3px 0 #a8741d,
+    0 5px 0 #f1ead9,
+    0 7px 0 #8d5f14,
+    0 22px 44px rgba(0, 0, 0, 0.6),
+    0 0 60px rgba(255, 196, 92, 0.22);
+}
+.lgn {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 10px;
+  padding: 16px 10px 12px;
+  color: #241704;
+}
+.lgn h3 {
+  margin: 0;
+  color: inherit;
+  font-size: clamp(25px, 7.6vw, 34px);
+  font-weight: 880;
+  font-stretch: 78%;
+  line-height: 1;
+}
+.lgn strong {
+  font-size: clamp(25px, 7.6vw, 34px);
+  font-weight: 880;
+  font-stretch: 78%;
+  line-height: 1;
+  background: linear-gradient(177deg, #d99a25, #8a560a 52%, #b97a18);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+@media (max-width: 359px) {
+  .lgn :is(h3, strong) {
+    font-size: 21px;
+  }
+}
+.lgn a {
+  margin: -12px 0 -12px auto;
+  padding: 12px 0;
+  color: #241704;
+  font-size: 15px;
+  font-weight: 750;
+  text-decoration: none;
+}
+/* il velluto coi sette posti: quattro sopra, tre sotto */
+.lgs {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px 7px;
+  padding: 14px 8px;
+  border-radius: 13px;
+  background: radial-gradient(120% 90% at 50% 0, #2a2419, #100e0b 70%);
+  box-shadow:
+    inset 0 3px 12px rgba(0, 0, 0, 0.9),
+    inset 0 0 0 1px rgba(0, 0, 0, 0.6),
+    0 1px 0 rgba(255, 255, 255, 0.9);
+}
+.lgs > * {
+  flex: none;
+  width: calc((100% - 21px) / 4);
+  cursor: pointer;
+}
+.lgs [data-leg] {
+  padding: 0;
+  border: 0;
+  background: none;
+}
+.lgo {
+  position: relative;
+  display: block;
+  aspect-ratio: 800/1184;
+  container-type: inline-size;
+  color: #e9c988;
+  text-align: center;
+  text-decoration: none;
+}
+.lgo span {
+  position: absolute;
+  inset: 4cqw 3cqw 3cqw;
+  overflow: hidden;
+  border-radius: 8cqw;
+  background: radial-gradient(90% 60% at 50% 30%, #a57c36, #57401a 60%, #2a1f0e);
+  box-shadow:
+    inset 0 0 0 1px rgba(240, 200, 120, 0.55),
+    inset 0 2px 9px rgba(0, 0, 0, 0.75);
+}
+.lgo span::after {
+  content: "";
+  position: absolute;
+  inset: 45% 0 0;
+  background: linear-gradient(transparent, #1a1309 62%);
+}
+/* solo la forma: certe sagome sono bianche */
+.lgo img {
+  position: absolute;
+  filter: brightness(0);
+  aspect-ratio: 1;
+}
+.lgo svg {
+  position: absolute;
+  left: 27%;
+  top: 16%;
+  width: 46%;
+  fill: #120d06;
+}
+.lgo b {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 11cqw;
+  font-size: clamp(12px, 15cqw, 20px);
+  font-weight: 850;
+  font-stretch: 80%;
+  line-height: 1.1;
+}
+@media (min-width: 1100px) {
+  /* sul computer sta accanto al nome, grande; "Il mio album" scende sotto al nome */
+  #orlw:not([hidden]) {
+    position: absolute;
+    z-index: 1;
+    top: 132px;
+    left: min(52%, 640px);
+    right: 16px;
+    margin: 0;
+  }
+  .lgs {
+    gap: 14px 10px;
+    padding: 20px 14px;
+  }
+  .lgs > * {
+    width: calc((100% - 30px) / 4);
+  }
+  #orlw:not([hidden]) ~ #albc {
+    position: relative;
+    top: auto;
+    left: auto;
+    right: auto;
+    width: min(50%, 610px);
+    margin: 14px 0 34px;
+  }
+}
+
+/* l'ottavo posto, scuro e cromato: la Platinum scelta. Quando c'è, l'album è completo */
+.lgpv {
+  color: #d7dde6;
+}
+.lgpv span {
+  background: radial-gradient(90% 60% at 50% 30%, #7d8794, #353b44 60%, #15181c);
+  box-shadow:
+    inset 0 0 0 1px rgba(226, 233, 244, 0.7),
+    inset 0 2px 9px rgba(0, 0, 0, 0.75);
+}
+.lgpv span::after {
+  background: linear-gradient(transparent, #0f1114 62%);
+}
+.lgpv svg {
+  fill: #0b0d10;
+}
+.lgpv b {
+  font-size: clamp(12px, 14cqw, 19px);
+}
+.lgpv.ora {
+  animation: lgora 1.8s ease-in-out infinite alternate;
+}
+@keyframes lgora {
+  to {
+    filter: brightness(1.55);
+  }
+}
+.lga.tutta {
+  box-shadow:
+    inset 0 0 0 1.5px #fff,
+    inset 0 0 0 3.5px #d9a13a,
+    inset 0 0 0 5px rgba(222, 230, 242, 0.95),
+    0 3px 0 #a8741d,
+    0 5px 0 #f1ead9,
+    0 7px 0 #8d5f14,
+    0 22px 44px rgba(0, 0, 0, 0.6),
+    0 0 70px rgba(214, 226, 255, 0.38);
+}
+.lgvo {
+  position: fixed;
+  z-index: 99;
+  transform-origin: 0 0;
+  pointer-events: none;
+  will-change: transform;
+}
+.lgsp {
+  position: fixed;
+  z-index: 99;
+  margin: -5px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 34% 28%, #fffbe6, #f0b83c 45%, #8a5608);
+  pointer-events: none;
+}
+.lgsp.cr {
+  background: radial-gradient(circle at 34% 28%, #fff, #b9c3d0 45%, #3d444e);
+}
+.lgs .posa {
+  animation: lgposa 0.62s cubic-bezier(0.2, 1.4, 0.4, 1);
+}
+@keyframes lgposa {
+  0% {
+    transform: scale(1.12);
+    filter: brightness(2.4);
+  }
+  40% {
+    transform: scale(0.95);
+  }
+}
+.lga.colpo {
+  animation: lgcolpo 0.5s ease-out;
+}
+@keyframes lgcolpo {
+  25% {
+    transform: translateY(5px) scale(0.992);
+  }
+  60% {
+    transform: translateY(-2px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lgpv.ora {
+    animation: none;
+  }
+}

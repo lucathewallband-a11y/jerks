@@ -10816,21 +10816,6 @@ b.von {
 .fusi #gdin {
   display: none;
 }
-/* nel Diary: la luce attorno alla carta non va tagliata */
-#orl {
-  gap: 16px;
-  padding-block: 16px 22px;
-}
-#orl > * {
-  cursor: pointer;
-}
-.hand.leh {
-  background: linear-gradient(177deg, #fff 25%, #f6dfa6 60%, #dca744);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-  width: fit-content;
-}
 /* tenere premuto non apre il menu delle immagini di Safari */
 [data-leg],
 #leg {
@@ -10904,10 +10889,6 @@ b.von {
   to {
     transform: scaleX(0.96);
   }
-}
-/* nella scena resta solo lui: anche Chiudi si fa da parte */
-#leg.lgfa .lgch {
-  opacity: 0.55;
 }
 #gdl .gdt {
   grid-column: 1/-1;
@@ -10996,11 +10977,14 @@ html.lgsu body {
   min-height: 44px;
   padding: 0 18px;
   border: 0;
-  border-radius: 4px;
-  background: rgba(109, 109, 110, 0.5);
-  color: #fff;
+  /* gli stessi tasti del resto dell'app: pillola d'acciaio, piena, così si legge anche sull'oro della scena */
+  border-radius: 999px;
+  background: var(--su2);
+  box-shadow: var(--luce), var(--om1), 0 0 0 1px rgba(0, 0, 0, 0.35);
+  color: var(--ink);
   font: inherit;
-  font-weight: 750;
+  font-size: 15px;
+  font-weight: 700;
   cursor: pointer;
 }
 #leg .lgpr {

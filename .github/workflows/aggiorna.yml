@@ -49,6 +49,9 @@ jobs:
       - name: Bande nere delle copertine
         if: always()
         run: aggiorna/salva.sh "Copertine senza bande nere" "/tmp/py/bin/python -B aggiorna/nere.py"
+      - name: Volti per la goccia in cima alla Home
+        if: always()
+        run: /tmp/py/bin/pip install -q opencv-python-headless==4.10.0.84 && aggiorna/salva.sh "Volti al centro della goccia" "/tmp/py/bin/python -B aggiorna/volti.py"
       - name: Curiosity
         if: always()
         run: aggiorna/salva.sh "Curiosity aggiornata" "/tmp/py/bin/python -B aggiorna/curiosity.py"
