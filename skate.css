@@ -1,4 +1,4 @@
-/* DROP IN, il gioco degli skater (skate.js). Tutto il resto è disegnato sulla tela */
+/* SKATE DROP, il gioco degli skater (skate.js). Tutto il resto è disegnato sulla tela */
 #skp { position: fixed; inset: 0; z-index: 8000; overflow: hidden; background: #05080d; color: #fff; padding-top: env(safe-area-inset-top, 0px); touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
 body.sk-on { overflow: hidden; }
 body.sk-on.gio-on > #skp { display: block !important; } /* gioco.css nasconde tutto tranne il suo */
