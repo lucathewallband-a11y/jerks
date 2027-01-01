@@ -436,7 +436,7 @@ void main(){
       if (t > 2.3 || (calmo && t0)) n.classList.add("su");
     };
     const carica = () => {
-      const nn = ["anno/l-20.webp?v=1", "anno/l-27.webp?v=1", "anno/l-buon.webp?v=1", "anno/n-20.webp?v=1", "anno/n-27.webp?v=1", "mondo/lotta.webp?v=2"].map(x => tenace(x));
+      const nn = ["anno/l-20.webp?v=1", "anno/l-27.webp?v=1", "anno/l-buon.webp?v=1", "anno/n-20.webp?v=1", "anno/n-27.webp?v=1", "mondo/lotta.webp?v=3"].map(x => tenace(x));
       const ff = CHI.map((a, i) =>
         Promise.all([tenace(a.foto || yt(a.yt)), tenace("anno/m-" + a.f + ".webp?v=2")]).then(([f, m]) => {
           if (!vivo) return;

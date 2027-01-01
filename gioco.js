@@ -540,7 +540,7 @@
       })
     );
     const { clientWidth: LW, clientHeight: LH } = q(".gx-to", ma),
-      M = { W, H: alt, LW, LH, src: "mondo/tel.webp?v=2", col: COLG[p.chi] },
+      M = { W, H: alt, LW, LH, src: "mondo/tel.webp?v=3", col: COLG[p.chi] },
       v = SC.scrollTop - ma.offsetTop;
     ma.style.setProperty("--by", base.y + "px");
     RIV = { M, fili, nodi, base };
