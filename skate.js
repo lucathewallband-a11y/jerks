@@ -6,11 +6,11 @@
   const R = window.DRPSKR,
     T = window.DRPTIZI,
     D = window.DRPGIO,
-    IMG = window.DRPSKIMG || (f => "skate/" + f + "?v=4"),
+    IMG = window.DRPSKIMG || (f => "skate/" + f + "?v=5"),
     LU = {
-      napoli: { n: "LAVA", m: "lava", k: "#2aa9f5", sc: "#0b3c63", terra: ["#1c2634", "#0b1018"], filo: "#9fdcff", dice: "Uè, guagliò!", cose: ["panchina", "ringhiera", "fioriera", "scooter", "coni", "ampli"] },
-      modena: { n: "PUNK", m: "punk", k: "#ff4f9a", sc: "#5c1235", terra: ["#3a3442", "#15121b"], filo: "#ffc2dc", dice: "Ma va' là!", cose: ["box", "rail", "ampli", "bidone", "gomme"] },
-      roma: { n: "MUNDI", m: "mundi", k: "#e0223f", sc: "#4d0b17", tx: "#ffcb2e", terra: ["#35262a", "#140c0f"], filo: "#ffd977", dice: "Aò, 'ndo corri?", cose: ["blocco", "rail", "rocchio", "capitello", "scooter", "ampli"] }
+      napoli: { n: "LAVA", m: "lava", k: "#2aa9f5", sc: "#0b3c63", terra: ["#1c2634", "#0b1018"], filo: "#9fdcff", dice: "Uè, guagliò!", cose: ["scooter", "coni"] },
+      modena: { n: "PUNK", m: "punk", k: "#ff4f9a", sc: "#5c1235", terra: ["#3a3442", "#15121b"], filo: "#ffc2dc", dice: "Ma va' là!", cose: ["bidone", "gomme"] },
+      roma: { n: "MUNDI", m: "mundi", k: "#e0223f", sc: "#4d0b17", tx: "#ffcb2e", terra: ["#35262a", "#140c0f"], filo: "#ffd977", dice: "Aò, 'ndo corri?", cose: ["rocchio", "scooter"] }
     },
     ORD = ["napoli", "modena", "roma"],
     FUGA = 3, // quanto dura la fuga all'inizio
@@ -585,12 +585,12 @@
   };
 
   /* ---------- il mondo ---------- */
-  const FX = () => (W < 700 ? 0.23 : 0.24) * W, // dove sta lo skater
+  const FX = () => (W < 700 ? 0.19 : 0.22) * W, // dove sta lo skater
     /* z: quanto è vicina l'inquadratura. Tutto si allarga o si stringe attorno al punto (px, strada) */
     mondo = (l, cx, t, z = 1, px = 0, luci = 0, fin = 0) => {
       const o = strati[l],
         L = LU[l],
-        y0 = Math.round(H * (W > H ? 0.82 : 0.715)),
+        y0 = Math.round(H * (W > H ? 0.82 : 0.715 + 0.08 * ((scena && scena.bassa) || 0))),
         q = y0 * DP,
         ox = px * DP * (1 - z),
         oy = q * (1 - z),
@@ -678,7 +678,7 @@
     g.globalAlpha = 0.85;
     g.stroke(S);
     g.globalAlpha = 1;
-    if (legno) {
+    if (legno === 1) {
       g.fillStyle = "#dfe6ef";
       g.fillRect(X(x1) - 7, y0 - R.ALTA * K - 4, 8, 7);
     }
@@ -692,7 +692,7 @@
   };
 
   const VIA = 0.95, // quanto dura la girata, dal tocco alla corsa
-    GR = 1.2, // quanto sono grandi gli skater nella corsa
+    GR = 1.5, // quanto sono grandi gli skater nella corsa
     ZF = () => 1 + (W > H ? 0.25 : 0.38); // quanto è vicina l'inquadratura nella fuga
 
   /* ---------- la scelta (Luca, 1 gen 2027: "opzionabili come se fosse un picchiaduro... Con quale vuoi skateare?") ----------
@@ -892,8 +892,10 @@
     const turbo = s.turbo > 0,
       ff = liscio(clamp((Z.tf - FUGA * 0.62) / (FUGA * 0.38), 0, 1)),
       fe = 1 - (1 - clamp(Z.tf / 0.9, 0, 1)) ** 3,
-      zv = piano.matches ? 1 : turbo ? 0.84 : s.spi > 0 ? 0.92 : 1;
+      zv = piano.matches ? 1 : turbo ? 0.78 : s.spi > 0 ? 0.81 : 0.95 - 0.1 * clamp((s.v - 320) / 130, 0, 1); // più si corre, più strada si vede
     Z.zt = (Z.zt || 1) + (zv - (Z.zt || 1)) * (1 - Math.exp(-dt * 4));
+    /* in corsa la strada scende: meno asfalto vuoto sotto, lo skater più vicino al pollice */
+    Z.bassa = liscio(clamp(Z.tf / 1.6, 0, 1));
     const zoom = fuga ? 1 + (ZF() - 1) * (1 - ff) : Z.zt,
       f0 = Z.da ?? -0.25 * W,
       fx = fuga ? (f0 + (W * (W > H ? 0.66 : 0.74) - f0) * fe) * (1 - ff) + FX() * ff : FX();
@@ -926,6 +928,9 @@
     Z.acc += ((s.prese >= p.serve ? 1 : 0) - Z.acc) * (1 - Math.exp(-dt * 3));
     if (X(gx) < Wz + 260 * K) casa(Z.o, X(gx), y0, Z.acc, L);
     for (const q of p.gobbe) X(q.x) < Wz + 20 && X(q.x + q.w) > W0 - 20 && rilievo(p, q.x, q.x + q.w, X, y0, L);
+    for (const b of p.buche) X(b.x) < Wz + 20 && X(b.x + b.w) > W0 - 20 && disBuca(b, X, Y, y0, L, t);
+    for (const q of p.rampe) X(q.x) < Wz + 20 && X(q.x + q.w) > W0 - 20 && rilievo(p, q.x, q.x + q.w - 0.02, X, y0, L, 2);
+    for (const c of p.vie) disVia(Z, c, X, Y, y0, W0, Wz, t, dt, L, 1);
     if (X(p.fine) < Wz + 20) rilievo(p, p.fine, p.fine + R.RAMPA, X, y0, L, 1);
     /* il bordo bagnato della strada */
     g.fillStyle = L.filo;
@@ -936,13 +941,17 @@
     if (fuga) inseguono(t, Z, fx, y0);
     for (const c of p.cose) {
       const x = X(c.x);
-      if (x > Wz + 60 || x + c.w * K < W0 - 60) continue;
+      if (x > Wz + 90 || x + c.w * K < W0 - 90) continue;
       if (c.c === "vecchio") {
         nonno(c, x + (c.w * K) / 2, y0, t, Z, s);
         continue;
       }
-      if (c.c === "casse") {
-        pila(Z, c, x + (c.w * K) / 2, y0, t, L);
+      if (c.c === "onda") {
+        disOnda(Z, c, X, y0, t);
+        continue;
+      }
+      if (c.su) {
+        disBinario(c, X, Y, y0, W0, Wz, L);
         continue;
       }
       const im = Z.o.co[c.c],
@@ -1006,7 +1015,8 @@
     const P = T.pose;
     scia(Z, s, L, X, Y, dt, turbo, cx);
     Z.spi -= dt;
-    if (Z.spi < -0.5) Z.spi = 1.7 + Math.random();
+    /* SKATEA SEMPRE (Luca: "devono skateare proprio tanto"): per terra non sta mai fermo, spinge col piede, va sulle ruote dietro, su quelle davanti */
+    if (Z.spi < -0.5) (Z.spi = 0.45 + Math.random() * 0.5), (Z.gioca = ((Z.gioca || 0) + 1 + Math.floor(Math.random() * 2)) % 3);
     let m = P.corre,
       vel = 14;
     if (!s.terra) Z.vg = Math.max(0, -s.vy);
@@ -1021,9 +1031,11 @@
     else if (s.fine) m = P.fermo;
     else if (!s.terra) (m = Z.tr ? (trucco(Z).presa ? P.presa : P.gira) : s.vy > 380 ? P.stacca : P.aria), (vel = s.vy > 380 ? 30 : 15);
     else if (Z.atte > 0) (m = P.atterra), (vel = 30);
-    else if (s.su) m = [P.grinda, P.punta, P.coda][p.cose.indexOf(s.su) % 3];
+    else if (s.su && s.su.tipo === "tubo") (m = Z.tr ? P.presa : P.atterra), (vel = 9);
+    else if (s.su) m = [P.grinda, P.punta, P.coda][Math.floor(s.su.x) % 3];
+    else if (s.man > 0) m = P.coda;
     else if (s.spi > 0) (m = P.spinge), (vel = 24);
-    else if (Z.spi < 0 && s.x < p.fine) m = P.spinge;
+    else if (Z.spi < 0 && s.x < p.fine) m = [P.spinge, P.coda, P.punta][Z.gioca || 0];
     Z.atte = Math.max(0, (Z.atte || 0) - dt);
     Z.P = T.mescola(Z.P, m, 1 - Math.exp(-dt * vel));
     /* quello che alza lo skate: polvere alla spinta, scintille sui bordi, acqua nelle pozzanghere */
@@ -1031,7 +1043,7 @@
       const xs = fx - 20 * GR * K;
       if (m === P.spinge && Math.random() < dt * (s.spi > 0 ? 60 : 26)) alza("polvere", xs - 14 * K, y0 + 4, 1, 90, -40);
       if (turbo && s.terra && Math.random() < dt * 30) alza("polvere", xs, y0 + 4, 1, 130, -60);
-      if (s.su && Math.random() < dt * 70) alza("scintille", fx - 10 * K, Y(s.y) + 2, 2, 260, -120);
+      if (s.su && s.su.tipo !== "tubo" && Math.random() < dt * 70) alza("scintille", fx - 10 * K, Y(s.y) + 2, 2, 260, -120);
       if (s.terra && !s.su && inPozza(Z.xp ?? s.x, s.x)) alza("acqua", fx, y0 + 4, turbo ? 22 : 15, 250, -60), fai("pozza");
       Z.xp = s.x;
       Z.netta = (Z.netta || 0) + (s.fine ? 0 : dt);
@@ -1045,16 +1057,18 @@
     Z.gode = Math.max(0, (Z.gode || 0) - dt);
     const sx = fx,
       [hh, pend] = R.terra(p, s.x),
-      inc = s.cad > 0 ? 0 : s.terra && !s.su ? -Math.atan(pend) : 0;
+      inc = s.cad > 0 ? 0 : s.su ? -Math.atan((R.quota(s.su, s.x + 9) - R.quota(s.su, s.x - 9)) / 18) : s.man > 0 ? -0.2 : m === P.coda && s.terra ? -0.17 : m === P.punta && s.terra ? 0.13 : s.terra ? -Math.atan(pend) : 0;
     Z.inc = (Z.inc || 0) + (inc - (Z.inc || 0)) * (1 - Math.exp(-dt * 16));
     const om = clamp(1 - (s.y - hh) / 260, 0.15, 1),
-      sug = s.su ? s.su.h : hh;
+      sug = s.su ? s.y : hh;
     g.fillStyle = `rgba(2,3,6,${0.55 * om})`;
     g.beginPath();
     g.ellipse(sx, Y(s.y > sug ? sug : hh) + 3 * K, 40 * K * (0.6 + om * 0.4), 5 * K, 0, 0, 7);
     g.fill();
     const fig = al => {
       g.globalAlpha = al;
+      /* lo schianto: una capriola per terra e via, già in piedi che corre */
+      if (s.cad > 0) g.translate(0, -64 * K), g.rotate((1 - s.cad / 0.5) ** 0.8 * 6.283), g.translate(0, 64 * K);
       g.rotate(Z.inc + Math.sin(t * 5.2) * 0.17 * Math.min(1, s.birra));
       /* la tavola si piega sotto al peso quando si atterra, e per terra vibra appena */
       const pg = Z.atte > 0 ? Math.sin((Z.atte / 0.1) * Math.PI) * 0.07 : 0;
@@ -1066,7 +1080,7 @@
       tk && tk.giro && capriola(Z.tr);
       T.disegna(g, Z.l, Z.P, t, { gira: tk ? (tk.tavola * Z.tr) % 1 : 0, specchio: tk && tk.volta ? Math.cos(Z.tr * 6.283) || 0.01 : 0, ruote: s.x / 4.2, faccia, vento: Z.vento, alza: Z.alza });
     };
-    if (!Z.leggero && hh < 2) {
+    if (!Z.leggero && hh < 2 && hh > -1) {
       /* lo specchio per terra */
       g.save();
       g.beginPath();
@@ -1098,6 +1112,7 @@
     fig(s.cad <= 0 && s.inv > 0 ? 0.62 : 1);
     g.restore();
     disPol(dt, y0);
+    for (const c of p.vie) c.tipo === "tubo" && disVia(Z, c, X, Y, y0, W0, Wz, t, dt, L, 0);
     /* il cono dei lampioni passa davanti: la luce gli cade addosso */
     g.globalCompositeOperation = "lighter";
     if (!Z.leggero) for (const x of LA) {
@@ -1135,7 +1150,7 @@
     for (const q of Z.su) {
       /* le gocce prese volano nella goccia in alto */
       q.t += dt / 0.45;
-      const k = liscio(Math.min(1, q.t)),
+      const k = liscio(clamp(q.t, 0, 1)),
         [bx, by] = QUI();
       g.globalAlpha = 1 - k * 0.3;
       const im = Z.o.la,
@@ -1155,6 +1170,7 @@
     piove(t, y0, cx * K * 0.7);
     g.globalAlpha = fuga ? ff : 1;
     ff > 0 && misura(Z, L, dt, t);
+    fuga || disCombo(Z, dt, y0);
     g.globalAlpha = 1;
     if (Z.fine) {
       Z.fine -= dt;
@@ -1233,34 +1249,234 @@
     }
   };
   /* LE CASSE: una = poco, due = medio, tre = tanto. Si legge da lontano quanto premere */
-  const pila = (Z, c, x, y0, t, L) => {
-    const im = Z.o.co.ampli,
-      w = im.width / DP,
-      h = im.height / DP,
-      al = g.createRadialGradient(x, y0 - c.h * 0.5 * K, 0, x, y0 - c.h * 0.5 * K, (c.h * 0.6 + 50) * K);
-    al.addColorStop(0, L.k + "66");
-    al.addColorStop(1, L.k + "00");
+  /* LE ONDE (Luca: "come se fossero delle sinusoidi"): vernice arancione che si alza dalla strada, in tre altezze. Una cresta, due, tre: quanto premere si legge anche da lì */
+  const ondaV = (c, X, y0, t) => {
+    const P = new Path2D(),
+      n = 22,
+      b = 1 + Math.sin(t * 3.2 + c.x) * 0.035,
+      pt = (u, k) => [X(c.x + c.w * u) + Math.sin(u * Math.PI) ** 2 * Math.sin(t * 2.3 + c.x + k) * 3 * K, y0 + 3 - c.h * K * b * k * Math.sin(Math.PI * u) ** 1.2];
+    P.moveTo(X(c.x - 16), y0 + 5);
+    for (let i = 0; i <= n; i++) P.lineTo(...pt(i / n, 1));
+    P.lineTo(X(c.x + c.w + 16), y0 + 5);
+    P.closePath();
+    return [P, pt];
+  };
+  const disOnda = (Z, c, X, y0, t) => {
+    const x = X(c.x + c.w / 2),
+      [P, pt] = ondaV(c, X, y0, t),
+      al = g.createRadialGradient(x, y0 - c.h * 0.45 * K, 0, x, y0 - c.h * 0.45 * K, (c.h * 0.6 + 60) * K),
+      s = g.createLinearGradient(0, y0 - c.h * K, 0, y0);
+    al.addColorStop(0, "rgba(255,120,30,.34)");
+    al.addColorStop(1, "rgba(255,120,30,0)");
     g.fillStyle = al;
-    g.fillRect(x - 160 * K, y0 - (c.h + 90) * K, 320 * K, (c.h + 90) * K);
-    g.fillStyle = "rgba(2,3,6,.5)";
-    g.beginPath();
-    g.ellipse(x, y0 + 5 * K, c.w * K * 0.62, 5 * K, 0, 0, 7);
-    g.fill();
+    g.fillRect(x - 190 * K, y0 - (c.h + 100) * K, 380 * K, (c.h + 100) * K);
+    s.addColorStop(0, "#ffb04a");
+    s.addColorStop(0.35, "#f0701c");
+    s.addColorStop(1, "#6a1f0a");
     g.save();
     g.globalAlpha = 0.22;
-    g.translate(0, 2 * y0 + 12 * K);
-    g.scale(1, -1);
-    for (let i = 0; i < c.k; i++) g.drawImage(im, x - w / 2, y0 + 21 * K - h - i * 53 * K, w, h);
+    g.translate(0, 2 * y0 + 6);
+    g.scale(1, -0.8);
+    g.translate(0, y0 * 0.25 * 0 );
+    g.fillStyle = s;
+    g.fill(P);
     g.restore();
-    /* pulsano appena, come casse accese */
-    for (let i = 0; i < c.k; i++) {
-      const b = 1 + Math.max(0, Math.sin(t * 9 + i * 0.6)) * 0.025;
-      g.save();
-      g.translate(x + (i % 2 ? 2 : -1) * K * (c.k > 1 ? 1 : 0), y0 + 6 * K - i * 53 * K);
-      g.scale(b, b);
-      g.drawImage(im, -w / 2, 15 * K - h, w, h);
-      g.restore();
+    g.fillStyle = s;
+    g.fill(P);
+    g.lineCap = g.lineJoin = "round";
+    /* le creste dentro: una per altezza */
+    for (let i = 1; i <= c.k; i++) {
+      const k = 1 - (i - 0.45) * (c.k === 1 ? 0.42 : 0.26);
+      g.beginPath();
+      for (let u = 0.2; u <= 0.801; u += 0.05) g[u === 0.2 ? "moveTo" : "lineTo"](...pt(u, k));
+      g.strokeStyle = "rgba(70,16,4,.55)";
+      g.lineWidth = 5 * K;
+      g.stroke();
+      g.strokeStyle = "rgba(255,214,150,.75)";
+      g.lineWidth = 1.8 * K;
+      g.stroke();
     }
+    /* il filo di luce sul bordo davanti */
+    g.beginPath();
+    for (let u = 0.1; u <= 0.56; u += 0.046) g[u === 0.1 ? "moveTo" : "lineTo"](...pt(u, 0.965));
+    g.strokeStyle = "rgba(255,240,214,.8)";
+    g.lineWidth = 2.6 * K;
+    g.stroke();
+    /* due gocce che si staccano dalla cima */
+    for (let i = 0; i < 2; i++) {
+      const q = (t * 0.9 + i * 0.5 + c.x * 0.01) % 1;
+      g.fillStyle = "#ff9a3a";
+      g.globalAlpha = 1 - q;
+      g.beginPath();
+      g.arc(x + (i ? 1 : -1) * (8 + q * 22) * K, y0 - (c.h * (1 + q * 0.28 - q * q * 0.5) + 4) * K, (3.4 - q * 1.6) * K, 0, 7);
+      g.fill();
+    }
+    g.globalAlpha = 1;
+  };
+  /* una linea lungo una via, da u0 a u1; d = quanto sopra */
+  const lungo = (c, X, Y, d = 0, W0 = -1e9, W1 = 1e9) => {
+    const P = new Path2D();
+    let giu = 0;
+    for (let i = 0; i <= 64; i++) {
+      const wx = c.x + (c.w * i) / 64,
+        x = X(wx);
+      if (x < W0 - 40 || x > W1 + 40) continue;
+      P[giu ? "lineTo" : "moveTo"](x, Y(R.quota(c, wx) + d));
+      giu = 1;
+    }
+    return P;
+  };
+  const tira = (P, L) => {
+    for (const [w, c] of L) {
+      g.lineWidth = w * K;
+      g.strokeStyle = c;
+      g.stroke(P);
+    }
+  };
+  /* i binari curvi per terra */
+  const disBinario = (c, X, Y, y0, W0, Wz, L) => {
+    g.lineCap = g.lineJoin = "round";
+    for (let i = 0; i < 5; i++) {
+      const wx = c.x + 14 + ((c.w - 28) * i) / 4,
+        x = X(wx);
+      g.fillStyle = "#0b0e14";
+      g.fillRect(x - 3 * K, Y(R.quota(c, wx)), 6 * K, R.quota(c, wx) * K + 4);
+      g.fillStyle = "rgba(255,255,255,.16)";
+      g.fillRect(x - 3 * K, Y(R.quota(c, wx)), 1.6 * K, R.quota(c, wx) * K + 4);
+    }
+    const al = g.createLinearGradient(0, Y(c.h * 1.5), 0, y0);
+    al.addColorStop(0, L.k + "00");
+    al.addColorStop(1, L.k + "3a");
+    g.fillStyle = al;
+    g.fillRect(X(c.x), Y(c.h * 1.5), c.w * K, c.h * 1.5 * K);
+    tira(lungo(c, X, Y, -3, W0, Wz), [[11, "#06080c"], [7, misto(L.k, "#0a0d14", 0.35)], [2.4, L.filo]]);
+  };
+  /* le vie: spente finché non bastano le lattine, poi si accendono. prima = quello che sta dietro allo skater */
+  const disVia = (Z, c, X, Y, y0, W0, Wz, t, dt, L, prima) => {
+    if (X(c.x) > Wz + 80 || X(c.x + c.w) < W0 - 80) return;
+    const ap = c.chiusa ? 0 : c.presa || R.aperta(Z.s) ? 1 : 0;
+    if (prima) c.ac = (c.ac || 0) + (ap - (c.ac || 0)) * (1 - Math.exp(-dt * 7));
+    const a = c.ac,
+      k = misto("#3a4250", L.k, a);
+    g.lineCap = g.lineJoin = "round";
+    if (c.tipo === "cavo") {
+      if (!prima) return;
+      for (const q of [0, 1]) {
+        const wx = c.x + c.w * q,
+          x = X(wx);
+        g.fillStyle = "#090c11";
+        g.fillRect(x - 5 * K, Y(R.quota(c, wx) + 16), 10 * K, (R.quota(c, wx) + 16) * K + 4);
+        g.fillStyle = k;
+        g.beginPath();
+        g.arc(x, Y(R.quota(c, wx) + 18), 8 * K, 0, 7);
+        g.fill();
+      }
+      const P = lungo(c, X, Y, -3, W0, Wz);
+      g.globalAlpha = 0.3 * a;
+      tira(P, [[26, L.k]]);
+      g.globalAlpha = 1;
+      tira(P, [[11, "#06080c"], [6, k], [2, misto("#59616e", "#ffffff", a * 0.85)]]);
+      if (a > 0.3 && !piano.matches) {
+        /* la corrente che passa */
+        g.setLineDash([26 * K, 74 * K]);
+        g.lineDashOffset = -t * 260 * K;
+        tira(P, [[3.4, "#eafff3"]]);
+        g.setLineDash([]);
+      }
+      return;
+    }
+    /* il tunnel: anelli, mezzi dietro e mezzi davanti */
+    const ry = 62 * K,
+      rx = 15 * K;
+    if (prima) {
+      const P = lungo(c, X, Y, -6, W0, Wz),
+        F = new Path2D();
+      let giu = 0;
+      for (let i = 0; i <= 64; i++) {
+        const wx = c.x + (c.w * i) / 64;
+        F[giu ? "lineTo" : "moveTo"](X(wx), Y(R.quota(c, wx) - 8));
+        giu = 1;
+      }
+      for (let i = 64; i >= 0; i--) {
+        const wx = c.x + (c.w * i) / 64;
+        F.lineTo(X(wx), Y(R.quota(c, wx) + 116));
+      }
+      F.closePath();
+      g.fillStyle = "rgba(6,9,14,.55)";
+      g.fill(F);
+      g.globalAlpha = 0.1 + 0.2 * a;
+      g.fillStyle = k;
+      g.fill(F);
+      g.globalAlpha = 1;
+      tira(P, [[10, "#06080c"], [5, k]]);
+      /* i piedi che lo reggono */
+      for (const u of [0.24, 0.5, 0.76]) {
+        const wx = c.x + c.w * u;
+        g.fillStyle = "#090c11";
+        g.fillRect(X(wx) - 5 * K, Y(R.quota(c, wx) - 10), 10 * K, Math.max(0, (R.quota(c, wx) - 10) * K) + 4);
+      }
+    }
+    for (let i = 0; i <= 16; i++) {
+      const wx = c.x + (c.w * i) / 16,
+        x = X(wx),
+        y = Y(R.quota(c, wx) + 54),
+        bocca = i === 0 || i === 16,
+        on = a * (0.45 + 0.55 * Math.max(0, Math.sin(t * 6 - i * 0.8)) * !piano.matches);
+      if (x < W0 - 40 || x > Wz + 40) continue;
+      g.beginPath();
+      g.ellipse(x, y, rx, ry, 0, prima ? Math.PI / 2 : -Math.PI / 2, prima ? Math.PI * 1.5 : Math.PI / 2);
+      g.lineWidth = (bocca ? 9 : 5) * K;
+      g.strokeStyle = "#06080c";
+      g.stroke();
+      g.lineWidth = (bocca ? 5 : 2.4) * K;
+      g.strokeStyle = bocca ? k : misto("#39414e", misto(L.k, "#ffffff", 0.3), on);
+      g.stroke();
+    }
+    if (!prima) {
+      /* chiuso: la grata davanti alla bocca */
+      if (a < 0.95) {
+        const x = X(c.x),
+          y = Y(54);
+        g.globalAlpha = 1 - a;
+        g.strokeStyle = "#8d96a5";
+        g.lineWidth = 2.6 * K;
+        for (const d of [-0.6, 0, 0.6]) {
+          g.beginPath();
+          g.moveTo(x + rx * d, y - ry * Math.sqrt(1 - d * d));
+          g.lineTo(x + rx * d, y + ry * Math.sqrt(1 - d * d));
+          g.stroke();
+        }
+        g.globalAlpha = 1;
+      }
+      /* il bordo alto, lucido */
+      tira(lungo(c, X, Y, 116, W0, Wz), [[8, "#06080c"], [3.4, k]]);
+    }
+  };
+  /* il vuoto di un gap: la strada manca, in fondo c'è acqua */
+  const disBuca = (b, X, Y, y0, L, t) => {
+    const x0 = X(b.x),
+      x1 = X(b.x + b.w),
+      f = y0 + R.FONDO * K + 16 * K,
+      s = g.createLinearGradient(0, y0, 0, f);
+    s.addColorStop(0, "#020305");
+    s.addColorStop(1, misto(L.k, "#020305", 0.72));
+    g.fillStyle = s;
+    g.beginPath();
+    g.moveTo(x0, y0 - 2);
+    g.bezierCurveTo(x0 + 6 * K, f, x0 + 26 * K, f, x0 + 44 * K, f);
+    g.lineTo(x1 - 44 * K, f);
+    g.bezierCurveTo(x1 - 26 * K, f, x1 - 6 * K, f, x1, y0 - 2);
+    g.closePath();
+    g.fill();
+    g.strokeStyle = L.filo;
+    g.globalAlpha = 0.5;
+    g.lineWidth = 1.4;
+    for (let i = 0; i < 3; i++) {
+      g.beginPath();
+      for (let x = x0 + 34 * K; x <= x1 - 34 * K; x += 6) g[x === x0 + 34 * K ? "moveTo" : "lineTo"](x, f - (8 + i * 9) * K + Math.sin(x * 0.05 + t * (2 + i) + i) * 2.4 * K);
+      g.stroke();
+    }
+    g.globalAlpha = 1;
   };
   /* i panni stesi: pendono sopra ai salti bassi, chi preme troppo ci finisce dentro */
   const stesi = (q, X, Y, t, L) => {
@@ -1573,6 +1789,58 @@
         g.fillRect(lx + 1.5, ly - 2.5, 6, 2);
       }
     };
+  /* LA COMBO: un numero solo, che cresce a ogni cosa fatta senza perdere il filo. E il nome del gap, spruzzato per terra */
+  const disCombo = (Z, dt, y0) => {
+    const n = Z.s.combo,
+      L = LU[Z.l];
+    Z.cb = Math.max(0, (Z.cb || 0) - dt * 4);
+    Z.ca = (Z.ca || 0) + ((n > 1 ? 1 : 0) - (Z.ca || 0)) * (1 - Math.exp(-dt * 12));
+    if (n > 1) Z.cn = n;
+    g.textAlign = "center";
+    g.textBaseline = "middle";
+    if (Z.ca > 0.03) {
+      const x = W / 2 - Math.min(190, W * 0.4) / 2 - 20,
+        y = 122 + sicuro(),
+        k = (1 + Z.cb * 0.4) * (1 + Math.min(12, Z.cn) * 0.025);
+      g.save();
+      g.globalAlpha = Z.ca;
+      g.translate(x, y);
+      g.rotate(-0.1);
+      g.scale(k, k);
+      g.font = "italic 900 27px Archivo,sans-serif";
+      g.lineJoin = "round";
+      g.lineWidth = 7;
+      g.strokeStyle = "rgba(5,7,10,.9)";
+      g.strokeText("x" + Z.cn, 0, 0);
+      g.fillStyle = Z.cn >= 12 ? "#ffcb2e" : Z.cn >= 7 ? "#22e07a" : Z.cn >= 4 ? misto(L.k, "#ffffff", 0.2) : "#fff";
+      g.fillText("x" + Z.cn, 0, 0);
+      /* quanto filo resta */
+      if (Z.s.terra && !Z.s.su && Z.s.man <= 0) {
+        g.fillStyle = "rgba(255,255,255,.9)";
+        g.fillRect(-15, 18, 30 * clamp(Z.s.filo / R.FILO, 0, 1), 3);
+      }
+      g.restore();
+    }
+    if (Z.nome && (Z.nome.t += dt) < 1.9) {
+      const q = Z.nome.t,
+        k = 1 - (1 - clamp(q / 0.25, 0, 1)) ** 3;
+      g.save();
+      g.globalAlpha = k * clamp((1.9 - q) / 0.5, 0, 1);
+      g.translate(W / 2, y0 + (H - y0) * (W > H ? 0.55 : 0.42));
+      g.rotate(-0.05);
+      g.scale(0.7 + 0.3 * k, 0.7 + 0.3 * k);
+      g.font = `900 ${Math.min(34, W * 0.078)}px Archivo,sans-serif`;
+      g.lineJoin = "round";
+      g.lineWidth = 8;
+      g.strokeStyle = "rgba(5,7,10,.85)";
+      g.strokeText(Z.nome.n, 0, 0);
+      g.fillStyle = L.tx || L.k;
+      g.fillText(Z.nome.n, 0, 0);
+      g.restore();
+    }
+    g.textAlign = "start";
+    g.textBaseline = "alphabetic";
+  };
   let sic = 0;
   const sicuro = () => sic;
   /* I TRICK (Luca, 1 gen 2027: "quando fai un po' di cose che non becchi malus, fai qualche trick"): la corsa pulita li sblocca, a tre gradini.
@@ -1617,6 +1885,28 @@
       return fai("birra");
     }
     if (e === "calma") return;
+    if (e.startsWith("lega")) return void (Z.cb = 1);
+    if (e.startsWith("gap")) {
+      Z.nome = { n: Z.p.buche[+e.slice(3)].nome, t: 0 };
+      Z.gode = 1;
+      onda(Z, s.x, s.y, L.k, 170, 1);
+      alza("polvere", sx, sy + 4, 14, 260, -60);
+      return fai("presa");
+    }
+    if (e === "entra" || e === "aggancia") {
+      Z.gode = 0.8;
+      onda(Z, s.x, s.y + 40, L.k, 120);
+      schizza(sx, sy - 30 * K, L.k, 22, 320);
+      navigator.vibrate && navigator.vibrate(16);
+      return fai("sale");
+    }
+    if (e.startsWith("combo")) {
+      /* combo chiusa bene: le lattine guadagnate volano nella goccia */
+      const b = +e.split("_")[1];
+      for (let i = 0; i < b; i++) Z.su.push({ x: sx + i * 22 * K, y: sy - 90 * K, t: -i * 0.25 });
+      if (b > 0) onda(Z, s.x, s.y + 60, "#22e07a", 110), fai("goccia", 6);
+      return;
+    }
     if (e === "spinta") {
       fai("sale");
       Z.sapeva = true;
@@ -1643,7 +1933,7 @@
       alza("polvere", sx - 24 * K, sy + 4, 5, 110, -50);
       /* quattro secondi puliti valgono il primo trick, poi sempre più grossi */
       const n = Z.netta || 0;
-      if (n > 4 && !Z.tr && (Z.sal = (Z.sal || 0) + 1) % 2) (Z.gr = n > 18 ? 2 : n > 10 ? 1 : 0), (Z.tt = 0.1);
+      if (n > 2 && !Z.tr) (Z.gr = ((Z.sal = (Z.sal || 0) + 1), n > 12 && Z.sal % 3 === 0) ? 2 : n > 6 && Z.sal % 2 ? 1 : 0), (Z.tt = 0.1);
     }
     if (e === "salto" && navigator.vibrate) navigator.vibrate(8);
     if (e === "salto") schizza(sx - 16 * K, sy + 4, L.k, 6, 110, -s.v * 0.4);
