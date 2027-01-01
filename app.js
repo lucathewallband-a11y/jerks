@@ -6657,6 +6657,10 @@
       o = { ...n };
     c.size ? (o.c = [...c.values()].slice(-400)) : delete o.c;
     r.size ? (o.r = [...r.values()].slice(-6)) : delete o.r;
+    /* il registro delle partite: quelle di tutti i telefoni, dalla più vecchia. Corto: nell'account lo spazio è contato (20.000 caratteri per tutto) */
+    const d = [...per("di").values()].sort((a, b) => (a[0] < b[0] ? -1 : 1));
+    for (let q = d.reduce((t, x) => t + String(x[1]).length + 20, 0); q > 2400; ) q -= String(d.shift()[1]).length + 20;
+    d.length ? (o.di = d) : delete o.di;
     return o;
   };
   const giMetti = o => {

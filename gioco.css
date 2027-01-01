@@ -1223,3 +1223,6 @@ body.gio-on > :not(#gio, script, style, link) { display: none !important; }
 @keyframes gxbat { 0% { transform: scale(1.16); } 60%, 100% { transform: none; } }
 .gx-in { animation-duration: 0.857s; }
 @media (prefers-reduced-motion: reduce) { .gx-ba b { animation: none; } }
+/* sotto ai tasti fissi del foglio le righe sfumano */
+.gx-fo.come .gx-bt { width: 100%; }
+.gx-fo.come .gx-bt::before { content: ""; position: absolute; z-index: -1; inset: -34px -16px -40px; background: linear-gradient(transparent, #090b0e 42%); pointer-events: none; }
