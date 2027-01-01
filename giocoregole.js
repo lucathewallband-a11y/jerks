@@ -314,6 +314,7 @@
   /* ---------- la mappa: dieci piani e in cima il Silenzio ----------
      righe[r][c] = {t tipo, x posto 0-1, v [colonne dove porta]}. b battaglia · e tosta · ? incontro · r backstage · g gadget */
   const FIATO = 12; // quanto recuperi a ogni voto battuto
+  const TEMPO = 25 * 60000; // quanto dura al massimo una partita (Luca, 1 gen 2027)
   const PIANI = 10,
     COL = 4;
   const mappa = R => {
@@ -442,10 +443,12 @@
 
   /* ---------- la battaglia ----------
      B = {io, ne[], mano, mazzo, scarti, via, turno, batt}. Ogni gesto restituisce quello che è successo, in ordine: la scena lo anima. */
+  /* col turbo si vince un po' di più: chi sale trova nemici un filo più duri, così la difficoltà resta quella di prima */
+  const DURA = 1.07;
   const lotta = (P, chi) => {
     const G = new Set(P.gad),
       dura = P.st ? durezza(P.st.g, P.st.r) * (1 - spinte(P.st.k)) : 1,
-      q = (1 + P.f * 0.034) * dura * (P.st ? STAG.strada : 1);
+      q = (1 + P.f * 0.034) * dura * (P.st ? STAG.strada : DURA);
     let u = 0;
     const B = {
       R: P,
@@ -550,8 +553,19 @@
     const m = mossa(c.id, c.su);
     if (m.c < 0) return 99;
     if (B.sera === "prima" && !B.suonate) return 0;
-    return Math.max(0, m.c - (B.gratis && m.k === "cur" ? 1 : 0) - (B.sera === "grosse" && m.c > 1 ? 1 : 0)) + (B.muto === genere(m.k) ? 1 : 0) + (B.sera === "misto" && B.ultimo === genere(m.k) ? 1 : 0);
+    return Math.max(0, m.c - (B.turbo ? 1 : 0) - (B.gratis && m.k === "cur" ? 1 : 0) - (B.sera === "grosse" && m.c > 1 ? 1 : 0)) + (B.muto === genere(m.k) ? 1 : 0) + (B.sera === "misto" && B.ultimo === genere(m.k) ? 1 : 0);
   };
+  /* IL TURBO (Luca, 1 gen 2027: "una carica che si carica sul lato... hai 10 secondi di vantaggio"): ogni carta giocata a tempo ne riempie un pezzo, e resta pieno da una battaglia all'altra. Acceso, per dieci secondi le carte costano un battito in meno. In stagione c'è già il DROP */
+  const TURBO = { n: 8, ms: 10000 },
+    aTempo = B => {
+      if (B.R.st || B.turbo || B.fine || (B.R.tb || 0) >= TURBO.n) return 0;
+      return (B.R.tb = (B.R.tb || 0) + 1);
+    },
+    accendi = B => {
+      if (B.R.st || B.turbo || B.fine || (B.R.tb || 0) < TURBO.n) return false;
+      B.R.tb = 0;
+      return (B.turbo = true);
+    };
   /* quanto fa davvero un colpo, contando Hype, Stonato e Scoperto */
   const colpo = (n, da, a) => Math.max(0, Math.floor((n + da.h) * (da.w ? 0.75 : 1) * (a && a.v ? 1.5 : 1)));
   const togli = (chi, n) => {
@@ -731,6 +745,7 @@
   const RUMORE = 12;
   function* turno(B, L) {
     const io = B.io;
+    B.turbo = false;
     if (B.fine) return L;
     L.push({ t: "scarta" });
     /* STAGIONE, LA MANO RESTA (Luca, 1 gen 2027: "invece di scartarmi la mano mi fai ritornare al numero di carte iniziale, me le aggiungi solo senza scartare le restanti"). Solo il Silenzio se ne va: non si gioca, e in mano per sempre la chiuderebbe */
@@ -969,7 +984,7 @@
       Object.assign(STAGIONI, S);
       memo.clear();
     },
-    MOSSE, CHI, SPESSO, GADGET, NEMICI, PIANI, SIL, caso, tra, uno, mesci, mossa, valore, testo, PAROLE, termini, nuova, cambia, aperti, chiC, lotta, gioca, passa, turno, sgancia, DROP, RUMORE, spinge, piano, faseDi, sente, colpo, costo, vivi, vinta, offri, STAG, spinte, SERATE, serataDi, STAGIONI, DUETTI, artisti, meseDi, ePla, fa, mestiere, prestito, completa, peso, pesa, regolare, stagione, salgono, durezza, artista, gadget, metti, fascia,
+    MOSSE, CHI, SPESSO, GADGET, NEMICI, TEMPO, PIANI, SIL, caso, tra, uno, mesci, mossa, valore, testo, PAROLE, termini, nuova, cambia, aperti, chiC, lotta, gioca, TURBO, aTempo, accendi, passa, turno, sgancia, DROP, RUMORE, spinge, piano, faseDi, sente, colpo, costo, vivi, vinta, offri, STAG, spinte, SERATE, serataDi, STAGIONI, DUETTI, artisti, meseDi, ePla, fa, mestiere, prestito, completa, peso, pesa, regolare, stagione, salgono, durezza, artista, gadget, metti, fascia,
     gocce: f => {
       GOCCE = id => (id.startsWith("fus|") ? Math.ceil(artisti(id).reduce((t, a) => t + (f("gold|" + a) || 1), 0) / 2) : f(id));
       memo.clear();

@@ -180,7 +180,8 @@
   /* ---------- i suoni ---------- */
   /* musica e suoni stanno in giocosuoni.js. Si spengono dal tasto in alto (S.zi, va nell'account col resto) */
   const SU = window.DRPSU(() => !!S.zi);
-  B0.addEventListener("pointerdown", SU.sveglia, true);
+  /* Safari sblocca l'audio solo a dito alzato, gli altri già quando si appoggia */
+  ["pointerdown", "touchend", "click"].forEach(t => B0.addEventListener(t, SU.sveglia, true));
   /* A TEMPO: quanto manca alla riga giusta della musica, da min in poi. La carta risponde subito al dito; è l'impatto che aspetta la riga, mentre la vernice vola. Senza musica vale min */
   const riga = (min, g = 0) => (piano.matches ? min : SU.griglia(min, g) ?? min),
     sulTempo = (min, g) => dormi(riga(min, g));
@@ -188,7 +189,7 @@
   const balla = () => {
     const f = SU.fase();
     if (f === null || piano.matches) return;
-    SC.querySelectorAll(".gx-fi, .gx-cr img, .gx-in, .gx-hy, .gx-ba b").forEach(e =>
+    SC.querySelectorAll(".gx-fi, .gx-cr img, .gx-in, .gx-hy, .gx-ba b, .gx-spa b").forEach(e =>
       e.getAnimations().forEach(a => {
         if (!a.animationName) return;
         const d = a.effect.getTiming().duration;
@@ -226,6 +227,12 @@
   };
   /* la storia d'amore (giocoamore.js): riga arriva dopo, per questo passa da una funzione */
   const AM = window.DRPAM({ q, figura, muovi, schizza, onda, centro, SU, riga: (...a) => riga(...a), B0, piano, P });
+  /* che musica fa una scena: Mi maggiore dove è tranquillo, Do diesis minore in battaglia e quando l'acqua è quasi in cima */
+  const letto = s => {
+    const p = P();
+    if (s === "lotta") SU.musica(p.tipo === "boss" ? "boss" : "lotta", 19000, AM.atto(p));
+    else if (s !== "fine" && s !== "strappo") SU.musica(p && s !== "titolo" && pieno25(p) >= 0.8 ? "marea" : "mappa", s === "titolo" || s === "mappa" ? 19000 : 1500);
+  };
   const scena = (s, h) => {
     B0.dataset.s = s;
     if (s !== "lotta") delete B0.dataset.fa;
@@ -235,12 +242,107 @@
     VER.mira(null);
     B0.classList.remove("loro");
     if (s !== "lotta") VER.suolo(0), (MAC = null);
-    if (s === "lotta") SU.musica(P().tipo === "boss" ? "boss" : "lotta", 19000, AM.atto(P()));
-    else if (s !== "fine" && s !== "strappo") SU.musica("mappa", s === "titolo" || s === "mappa" ? 19000 : 1500);
+    letto(s);
     SC.innerHTML = h;
     SC.scrollTop = 0;
+    mare(s);
     alto();
     muovi(SC, [{ opacity: 0 }, { opacity: 1 }], { duration: 260 });
+  };
+  /* ---------- il tempo: venticinque minuti d'acqua (giocoacqua.js) ---------- */
+  /* p.te = millisecondi giocati. Il conto va solo col gioco aperto davanti: chiamata, schermo spento, titolo e app chiusa lo fermano. Il tempo passato dentro a una battaglia si scrive a parte ("jerks-gite"), così chiudere non lo riavvolge */
+  const AQ = window.DRPAQ({ piano }),
+    VEL = () => window.DRPACQUA || 1; // solo nella partita di prova: l'acqua veloce
+  let oraT = 0,
+    gocT = 0,
+    scrT = 0,
+    affoga = false;
+  const inGioco = () => aperto && !document.hidden && P() && !["fine", undefined].includes(P().fase) && ["mappa", "lotta", "premio", "backstage", "incontro"].includes(B0.dataset.s),
+    pieno25 = p => Math.min(1, (p.te || 0) / G.TEMPO),
+    mare = s => {
+      const p = P(),
+        M = q(".ma-mare", SC);
+      AQ.el.classList.remove("sopra");
+      AQ.el.hidden = !p || (s === "fine" ? !p.an : !["mappa", "lotta", "premio", "backstage", "incontro"].includes(s));
+      if (M) {
+        M.style.height = SC.clientHeight + "px";
+        M.parentNode.style.bottom = M.closest(".gx-ma").getBoundingClientRect().bottom - SC.getBoundingClientRect().top + SC.scrollTop - SC.scrollHeight + "px"; // fino in fondo, sotto alla legenda
+      }
+      M ? M.append(AQ.el) : BG.after(AQ.el);
+      if (!p || AQ.el.hidden) return SU.sotto(0);
+      AQ.livello(s === "fine" ? 1.12 : pieno25(p), 0);
+      segni(p);
+    },
+    /* negli ultimi cinque minuti cade più fitta e la musica va sott'acqua; nell'ultimo ancora di più */
+    segni = p => {
+      const v = pieno25(p);
+      if (v >= 0.8 && !p.an && !AQ.el.classList.contains("poco") && B0.dataset.s !== "lotta") letto(B0.dataset.s);
+      AQ.el.classList.toggle("poco", v >= 0.8 && !p.an);
+      AQ.el.classList.toggle("pochissimo", v >= 0.96 && !p.an);
+      SU.sotto(p.an ? 0.8 : Math.max(0, (v - 0.8) / 0.2));
+    },
+    scriviT = p => {
+      try {
+        localStorage.setItem("jerks-gite", JSON.stringify([p.tid, Math.round(p.te)]));
+      } catch (_) {}
+    },
+    leggiT = p => {
+      try {
+        const [id, t] = JSON.parse(localStorage.getItem("jerks-gite") || "[]");
+        if (p && p.tid && id === p.tid) p.te = Math.max(p.te || 0, t || 0);
+      } catch (_) {}
+    };
+  setInterval(() => {
+    const t = performance.now(),
+      d = Math.min(1500, t - oraT);
+    oraT = t;
+    if (!inGioco() || affoga) return;
+    const p = P();
+    if (!p.tid) (p.tid = Date.now().toString(36)), salva(); // subito nella partita salvata: è da qui che si ritrova il suo tempo
+    p.te = (p.te || 0) + d * VEL();
+    const v = pieno25(p);
+    if (t - scrT > 5000) (scrT = t), scriviT(p);
+    /* una battaglia già vinta o persa finisce prima lei */
+    if (v >= 1 && !(B && B.fine) && !B0.classList.contains("cambio")) return annega();
+    if (t - gocT > (v < 0.8 ? 6000 : v < 0.96 ? 2400 : 900) / Math.min(8, VEL())) {
+      gocT = t;
+      AQ.goccia(v);
+      segni(p);
+    }
+  }, 250);
+  document.addEventListener("visibilitychange", () => document.hidden && P() && P().te && scriviT(P()));
+  addEventListener("pagehide", () => P() && P().te && scriviT(P()));
+  const annega = async () => {
+    const p = P();
+    affoga = true;
+    ferma = true;
+    MAX.spegni();
+    if (B) segnaB(B);
+    rec("Ep");
+    fissa();
+    if (!p.st) S.g = (S.g || 0) + 1;
+    p.fase = "fine";
+    p.ok = 0;
+    p.an = 1;
+    p.te = G.TEMPO;
+    if (p.st) ST.fatta(p);
+    segnaP(p, "p");
+    B = null;
+    foChiudi = null;
+    viaFoglio();
+    salva();
+    B0.classList.add("cambio");
+    SU.fai("giu");
+    SU.sotto(1);
+    /* dalla mappa l'acqua torna davanti a tutta la scena */
+    BG.after(AQ.el);
+    AQ.livello(0.97, 0);
+    AQ.el.offsetHeight;
+    AQ.sale(1100);
+    await new Promise(f => setTimeout(f, piano.matches ? 60 : 1500));
+    affoga = false;
+    B0.classList.remove("cambio");
+    if (aperto && P() === p) finale();
   };
   /* il fascio di un faro, disegnato una volta: la scheda grafica poi lo gira e basta */
   const faro = (c => {
@@ -303,6 +405,8 @@
         ["s", "Poi tocca Fine turno.", p && p.st ? "Tocca a lui. Le carte che non hai giocato restano, e ne peschi fino a riempire la mano." : "Tocca a lui. Le carte rimaste si scartano e ne peschi 5 nuove."],
         ...(p && p.st ? [["d", "Canta a tempo.", "Il cerchio verde si stringe sul nemico. Tocca quando si chiude: arriva un quarto di note in più, metà se è perfetto."], ["s", "Tieni il tempo.", "Quando tocca a lui, il cerchio rosa si stringe su di te: perdi un quarto di vita in meno, metà se è perfetto. Ogni nemico ha il suo ritmo."], ["h", "Sgancia il Drop.", "Si carica con le carte e con i cerchi presi a tempo, e resta carico da una battaglia all'altra."]] : []),
         p && p.st ? ["h", "Vinci e alza una delle tue.", "Diventa più forte fino in cima, e da lì in poi esce per prima."] : ["h", "Vinci e scegli una carta.", "Più gocce ha sotto al nome, più è forte. Il mazzo resta tuo fino in cima."],
+        ...(p && p.st ? [] : [["b", "Attiva DROP.", "Gioca le carte a tempo, quando la goccia pulsa: il canale d'acqua sul lato si riempie. Quando è pieno attivalo: per 10 secondi ogni carta costa un battito in meno."]]),
+        ["lava", "Hai 25 minuti.", "L'acqua sale una goccia alla volta: quando è piena hai perso. Se esci dal gioco si ferma."],
         ["r", "La vita non torna da sola.", "La recuperi nel Backstage. In cima, al decimo piano, c'è il Silenzio."]
       ]
         .map(([k, b, t]) => riga(ico(k), b, t))
@@ -365,6 +469,7 @@
   const NOMI = { b: "Battaglia", e: "Battaglia tosta, con un gadget in palio", "?": "Incontro", r: "Backstage", g: "Gadget" };
   const mappa = () => {
     const p = P();
+    if (!p || p.an) return;
     B = null;
     p.fase = "mappa";
     p.boss = 0;
@@ -373,8 +478,10 @@
       boss = A === "boss",
       ok = (r, c) => !boss && A.some(a => a[0] === r && a[1] === c),
       H = 74,
-      alt = (G.PIANI + 2) * H + 40,
-      y = r => alt - 60 - r * H,
+      goc = !p.st, // la partita normale è uno schizzo d'acqua (giocogoccia.js); la stagione tiene il suo viale
+      BASE = goc ? 200 : 0, // l'acqua sotto al primo piano, dove cade la goccia
+      alt = (G.PIANI + 2) * H + 40 + BASE,
+      y = r => alt - 60 - BASE - r * H,
       x = v => 8 + v * 84,
       fatti = p.via || [];
     let L = "";
@@ -391,17 +498,106 @@
     );
     scena(
       "mappa",
-      `<div class="gx-ma ch-${p.chi}${p.st ? " ma-st" : ""}" style="height:${alt}px"><i class="gx-to" aria-hidden="true"></i>${p.st ? '<i class="ma-pi" aria-hidden="true"><i></i><i></i></i>' : ""}<svg viewBox="0 0 100 ${alt}" preserveAspectRatio="none" aria-hidden="true"><g class="so">${L}</g><g class="tu">${L}</g><g class="lu">${L}</g></svg><button type="button" class="gx-nb${boss ? " ok" : ""}" data-n="boss" ${boss ? "" : "disabled"} style="top:${y(G.PIANI) - 44}px" aria-label="Il Silenzio"><img src="gioco/silenzio.webp?v=2" alt=""></button>${p.mappa
+      `<div class="gx-ma ch-${p.chi}${p.st ? " ma-st" : ` ma-go${p.qui ? "" : " cade"}`}" style="height:${alt}px"><i class="gx-to" aria-hidden="true"></i><div class="ma-tanica" aria-hidden="true"><div class="ma-mare"></div></div>${p.st ? '<i class="ma-pi" aria-hidden="true"><i></i><i></i></i>' : ""}${goc ? '<i class="gx-onde" aria-hidden="true"><i></i><i></i></i><canvas class="gx-acq" aria-hidden="true"></canvas>' : `<svg viewBox="0 0 100 ${alt}" preserveAspectRatio="none" aria-hidden="true"><g class="so">${L}</g><g class="tu">${L}</g><g class="lu">${L}</g></svg>`}<button type="button" class="gx-nb${boss ? " ok" : ""}" data-n="boss" ${boss ? "" : "disabled"} style="top:${y(G.PIANI) - 44}px" aria-label="Il Silenzio"><img src="gioco/silenzio.webp?v=2" alt=""></button>${p.mappa
         .map((R, r) =>
           R.map((n, c) =>
             n
-              ? `<button type="button" class="gx-n n-${{ "?": "q" }[n.t] || n.t}${ok(r, c) ? " ok" : ""}${fatti.includes(r + "." + c) ? " fa" : ""}${p.qui && p.qui[0] === r && p.qui[1] === c ? " qui" : ""}" ${ok(r, c) ? "" : "disabled"} data-n="${r}.${c}" style="left:${x(n.x)}%;top:${y(r)}px" aria-label="Piano ${r + 1}: ${NOMI[n.t]}">${NODO[n.t]}</button>`
+              ? `<button type="button" class="gx-n n-${{ "?": "q" }[n.t] || n.t}${ok(r, c) ? " ok" : ""}${fatti.includes(r + "." + c) ? " fa" : ""}${p.qui && p.qui[0] === r && p.qui[1] === c ? " qui" : ""}" ${ok(r, c) ? "" : "disabled"} data-n="${r}.${c}" style="left:${x(n.x)}%;top:${y(r)}px;--r:${r}" aria-label="Piano ${r + 1}: ${NOMI[n.t]}">${NODO[n.t]}</button>`
               : ""
           ).join("")
         )
         .join("")}${p.qui ? `<span class="gx-io" style="left:${x(p.mappa[p.qui[0]][p.qui[1]].x)}%;top:${y(p.qui[0])}px">${figura(p.chi)}</span>` : ""}${AM.mappa(p, p.qui && x(p.mappa[p.qui[0]][p.qui[1]].x), y(p.qui ? p.qui[0] : 0), boss, H, y(G.PIANI) - 44)}</div>${p.qui ? "" : '<p class="gx-gu">Scegli da dove salire</p>'}<div class="gx-le"><span class="n-b">${NODO.b}Nemici</span><span class="n-e">${NODO.e}Tosti</span><span class="n-q">${NODO["?"]}Incontro</span><span class="n-r">${NODO.r}Backstage</span><span class="n-g">${NODO.g}Gadget</span></div>`
     );
     SC.scrollTop = Math.max(0, y(p.qui ? p.qui[0] + 1 : 0) - SC.clientHeight * 0.55);
+    if (goc && !p.qui) SC.scrollTop = SC.scrollHeight; // si parte dall'acqua
+    if (goc) acqua(p, { A, boss, ok, H, alt, x, y, fatti, BASE });
+  };
+  /* le strade come rivoli: stesse tappe e stessi bivi della mappa, più i rivoli che dalla corona portano al primo piano */
+  const GC = window.DRPGC({ raf });
+  const COLG = { droppino: "#21e27c", droppina: "#ffb01f", skizzo: "#21e27c" };
+  const acqua = (p, { boss, ok, H, alt, x, y, fatti, BASE }) => {
+    const ma = q(".gx-ma", SC),
+      W = ma.clientWidth,
+      X = v => (x(v) * W) / 100,
+      Y = r => Math.round(y(r)),
+      base = { x: W / 2, y: Y(0) + 156 },
+      fili = [],
+      nodi = [],
+      qui = (r, c) => p.qui && p.qui[0] === r && p.qui[1] === c,
+      filo = (da, a, x0, y0, x1, y1, s, r, r0 = 9, r1 = 9) => {
+        const d = x1 - x0,
+          h = y0 - y1;
+        fili.push({ da, a, b: [x0, y0, x0 + d * 0.12, y0 - h * 0.48, x1 - d * 0.22, y1 + h * 0.42, x1, y1], s, r0, r1, t0: r, t1: r + 1 });
+      };
+    p.mappa.forEach((R, r) =>
+      R.forEach((n, c) => {
+        if (!n) return;
+        const fa = fatti.includes(r + "." + c);
+        nodi.push({ n: r + "." + c, x: X(n.x), y: Y(r), r: 21, s: fa ? "fa" : ok(r, c) ? "ora" : "", t: r + 1 });
+        if (r === 0) filo("giu", "0." + c, base.x + (X(n.x) - base.x) * 0.34, base.y - 4, X(n.x), Y(0), fa ? "fa" : ok(0, c) ? "ora" : "", 0, 11, 9);
+        if (r === G.PIANI - 1) filo(r + "." + c, "boss", X(n.x), Y(r), W / 2, Y(G.PIANI) - 10, fa && p.boss ? "fa" : boss && qui(r, c) ? "ora" : "", r + 1);
+        else n.v.forEach(d => filo(r + "." + c, r + 1 + "." + d, X(n.x), Y(r), X(p.mappa[r + 1][d].x), Y(r + 1), fa && fatti.includes(r + 1 + "." + d) ? "fa" : qui(r, c) ? "ora" : "", r + 1));
+      })
+    );
+    const { clientWidth: LW, clientHeight: LH } = q(".gx-to", ma),
+      M = { W, H: alt, LW, LH, src: "mondo/tel.webp?v=2", col: COLG[p.chi] },
+      v = SC.scrollTop - ma.offsetTop;
+    ma.style.setProperty("--by", base.y + "px");
+    RIV = { M, fili, nodi, base };
+    ACQ = GC.disegna(q(".gx-acq", ma), { ...M, fili, nodi, base, vista: [v, v + SC.clientHeight], seme: 7 + Math.round(p.mappa[0].reduce((a, n) => a + (n ? n.x * 1e4 : 0), 0)), dura: 1150, cade: p.qui || piano.matches ? null : () => cade(ma, M, base) });
+    if (piano.matches) return ma.classList.remove("cade");
+    setTimeout(() => ma.classList.remove("cade"), 6000); // qualunque cosa succeda, le tappe si toccano
+    /* sulle strade aperte sale ogni tanto una goccia chiara: dice da che parte si va */
+    if (p.qui)
+      fili.filter(f => f.s === "ora").forEach((f, i) => {
+        const e = document.createElement("i"),
+          [a, b, c, d, g, h, k, l] = f.b;
+        e.className = "gx-sale";
+        ma.append(e);
+        e.animate(
+          Array.from({ length: 13 }, (_, j) => {
+            const t = j / 12,
+              u = 1 - t;
+            return { transform: `translate(${u * u * u * a + 3 * u * u * t * c + 3 * u * t * t * g + t * t * t * k}px,${u * u * u * b + 3 * u * u * t * d + 3 * u * t * t * h + t * t * t * l}px)`, opacity: t < 0.2 || t > 0.75 ? 0 : 1 };
+          }),
+          { duration: 1700, delay: 500 + i * 340, iterations: Infinity, fill: "backwards" }
+        );
+      });
+  };
+  let RIV = null,
+    ACQ = null;
+  /* la prima volta: la goccia cade, tocca l'acqua, e gli schizzi diventano le strade. Le tappe arrivano con l'acqua */
+  const cade = async (ma, M, base) => {
+    const g = document.createElement("canvas");
+    g.className = "gx-goc";
+    g.style.left = base.x - 32 + "px";
+    GC.goccia(g, M);
+    ma.append(g);
+    const su = Math.max(0, SC.scrollTop - ma.offsetTop) - 92,
+      giu = base.y - 74;
+    SU.fai("via");
+    await g.animate([{ transform: `translateY(${su}px) scale(1.1,.9)` }, { transform: `translateY(${giu}px) scale(.86,1.16)` }], { duration: 560, easing: "cubic-bezier(.5,0,.9,.6)", fill: "both" }).finished;
+    g.remove();
+    if (!ma.isConnected) return;
+    SU.fai("colata");
+    const r = ma.getBoundingClientRect(),
+      c = [r.left + base.x, r.top + base.y - 8];
+    schizza(c, M.col, 26, 1.25);
+    ma.classList.add("toccata");
+    setTimeout(() => ma.classList.remove("cade"), 1500);
+  };
+  /* la strada scelta si riempie del colore di chi gioca */
+  const colora = n => {
+    if (P().st || !RIV || !q(".ma-go", SC)) return 0;
+    const { M, fili, nodi } = RIV,
+      t = n === "boss" ? null : nodi.find(z => z.n === n),
+      f = fili.find(f => f.a === n && f.da === (P().qui ? P().qui.join(".") : "giu"));
+    if (!f) return 0;
+    const c = document.createElement("canvas");
+    c.className = "gx-riv";
+    q(".gx-acq", SC).after(c);
+    GC.rivolo(c, f, t, { ...M, dura: P().qui ? 300 : 380 });
+    return 1;
   };
   /* il personaggio salta sul nodo, poi la vernice copre tutto */
   const sali = n => {
@@ -412,10 +608,11 @@
     B0.classList.add("cambio");
     const t = n === "boss" ? "b" : P().mappa[+n.split(".")[0]][+n.split(".")[1]].t,
       lotta = "be".includes(t) || n === "boss",
-      va = () => aperto && passaggio(() => entra(n), lotta ? (t === "b" && n !== "boss" ? "#ff2447" : "#ff3f9d") : "");
+      va = () => aperto && !affoga && passaggio(() => entra(n), lotta ? (t === "b" && n !== "boss" ? "#ff2447" : "#ff3f9d") : "");
     schizza(centro(a), lotta ? "#ff3f9d" : "#21e27c", 14, 0.8);
     muovi(a, [{ transform: "none" }, { transform: "scale(.8)" }, { transform: "scale(1.25)" }, { transform: "none" }], { duration: 300 });
-    if (!io) return void setTimeout(va, 140);
+    if (!io) return void setTimeout(va, colora(n) ? 430 : 140);
+    colora(n);
     const p = centro(io),
       z = centro(a, 0.2),
       dx = z[0] - p[0],
@@ -425,6 +622,7 @@
   };
   const entra = n => {
     const p = P();
+    if (!p || p.an) return;
     rec("n" + n);
     p.via = p.via || [];
     if (n === "boss") {
@@ -559,13 +757,16 @@
       fissa();
     }
     CO.battaglia(p);
+    /* ricominciata da capo: anche il turbo torna com'era all'inizio della battaglia */
+    if (p.rip && p.tb0 !== undefined && p.tb0r === p.sl) p.tb = p.tb0;
+    (p.tb0 = p.tb || 0), (p.tb0r = p.sl);
     B.reg = { t: Date.now(), ms: 0, vita: B.io.vita, carte: 0, persi: 0 };
     sel = 0;
     ferma = false;
     const uno = B.ne.length;
     scena(
       "lotta",
-      `<canvas class="gx-mac" aria-hidden="true"></canvas><i class="gx-la" aria-hidden="true"></i><div class="gx-ar${uno > 2 ? " a3" : ""}">${p.st && p.st.r ? `<button type="button" class="st-rg" data-regola="${p.st.r}">${G.SERATE[p.st.r].n}<i></i></button>` : ""}${AM.lei(p)}<div class="gx-ga ch-${p.chi}" data-a="-1"><i class="gx-hy" aria-hidden="true"></i>${figura(p.chi)}<i class="gx-scu" aria-hidden="true"></i><div class="gx-pz"></div></div><div class="gx-ne q${uno}">${B.ne
+      `<canvas class="gx-mac" aria-hidden="true"></canvas><i class="gx-la" aria-hidden="true"></i><div class="gx-ar${uno > 2 ? " a3" : ""}">${p.st && p.st.r ? `<button type="button" class="st-rg" data-regola="${p.st.r}">${G.SERATE[p.st.r].n}<i></i></button>` : ""}${AM.lei(p)}<div class="gx-ga ch-${p.chi}" data-a="-1"><i class="gx-hy" aria-hidden="true"></i>${figura(p.chi)}<i class="gx-scu" aria-hidden="true"></i><div class="gx-pz"></div></div>${p.st ? "" : `<button type="button" class="gx-tub" data-turbo aria-label="DROP"><i><u><s></s></u><em></em><em></em><em></em></i></button><button type="button" class="gx-spa" data-turbo><b><small>Attiva</small>DROP</b></button>`}<div class="gx-ne q${uno}">${B.ne
         .map(n => `<div class="gx-nm m-${n.t}" data-a="${n.i}" role="button" tabindex="0" style="--c:${G.NEMICI[n.t].col}"><div class="gx-in"></div><div class="gx-cr"><img src="gioco/${n.t}.webp?v=2" alt="" draggable="false"></div><i class="gx-scu" aria-hidden="true"></i><div class="gx-pz"></div></div>`)
         .join("")}</div></div><p class="gx-di" role="status"></p><div class="gx-cm"><div class="gx-ba" role="img"><svg viewBox="0 0 24 24" aria-hidden="true"><defs><clipPath id="gxg"><path d="${GOC}"/></clipPath></defs><path class="fo" d="${GOC}"/><g clip-path="url(#gxg)"><path class="li" d="M-24 0q3-1.200 6 0t6 0 6 0 6 0 6 0 6 0 6 0 6 0V26H-24z"/></g><path class="bo" d="${GOC}"/></svg><b></b></div><div class="gx-pi2"><span data-pila="mazzo">${ico("p")}<b></b></span><span data-pila="scarti">${ico("p")}<b></b></span></div>${p.st ? `<button type="button" class="dr-op" data-drop><b>DROP</b></button>` : ""}<button type="button" class="btn gx-pa" data-passa>Fine turno</button></div><div class="gx-mn"></div>`
     );
@@ -847,11 +1048,18 @@
     });
     M.classList.toggle("scelta", !!sel);
     bat();
+    tubo();
     if (B.turno > 1 && !B.visto && B.mano.some(c => G.ePla(c.id))) setTimeout(() => B && aperto && ingresso(), 480);
   };
   /* la prima battaglia si spiega da sola: un passo alla volta, e solo quando serve */
   const guida = () => {
-    if (S.tu || !B || B.fine) return dici("");
+    if (!B || B.fine) return dici("");
+    if (S.tu) {
+      /* il turbo si spiega due volte: quando si carica e quando è pieno */
+      if (P().st || B.turbo || (S.tq || 0) > 4) return dici("");
+      if ((P().tb || 0) >= G.TURBO.n) return dici("<b>Attiva DROP</b>: per 10 secondi le carte costano un battito in meno.");
+      return dici("Gioca la carta quando la goccia <b>pulsa</b>: si carica il DROP.");
+    }
     const n = G.vivi(B)[0],
       o = n && G.piano(B, n),
       usate = B.scarti.length + B.via.length > 0;
@@ -925,14 +1133,19 @@
       });
       return;
     }
+    const sul = !P().st && !B.turbo && aTempo();
     const L = G.gioca(B, u, a, spinta);
     if (!L) return;
+    if (sul) carica(p0);
     rec(`g${u}.${a}${spinta ? "." + spinta : ""}`);
     CO.gioca(c.id, L);
     tic();
     if (B.reg) B.reg.carte++;
     navigator.vibrate && navigator.vibrate(8);
-    SU.fai("carta", c.id.split("|")[0], (B.nota = (B.nota ?? -1) + 1));
+    B.nota = (B.nota ?? -1) + 1;
+    /* due carte in fila, poi tre, poi quattro: la melodia delle mosse cresce */
+    if (B.nota) SU.bene(0.35);
+    SU.fai("carta", c.id.split("|")[0], B.nota);
     sel = 0;
     q(".gx-ar").classList.remove("mira");
     mira(-1);
@@ -952,6 +1165,145 @@
     const solo = (m.c >= 2 || m.n > 5) && !(B.soli ||= {})[c.id] && (B.soli[c.id] = 1);
     racconta(L, [p0[0] + vx * 0.2, p0[1] - 80], TINTA[c.id.split("|")[0]], solo && !piano.matches ? c : 0);
   };
+  /* IL TURBO (Luca, 1 gen 2027: "se lo fai a tempo... una carica che si carica sul lato... hai 10 secondi di vantaggio per fare delle cose"). Le carte giocate sul quarto riempiono il tubo; fuori tempo non si perde niente */
+  const ORA = 95, // ms di margine prima e dopo
+    aTempo = () => {
+      let d = SU.battito();
+      /* musica spenta: si va a occhio, con la goccia che pulsa */
+      if (d === null) {
+        const a = q(".gx-ba b").getAnimations()[0];
+        if (!a) return (B.nota ?? 0) % 2 === 0; // movimento ridotto: una carta sì e una no
+        d = ((a.currentTime + QUARTO / 2) % QUARTO) - QUARTO / 2;
+      }
+      return Math.abs(d) <= ORA;
+    },
+    tubo = () => {
+      const e = q(".gx-tub");
+      if (!e) return;
+      const t = P().tb || 0,
+        pieno = t >= G.TURBO.n && !q(".gx-har", B0);
+      if (!B.turbo && q(".gx-har", B0)) return;
+      e.style.setProperty("--p", B.turbo ? Math.max(0, 1 - turT / G.TURBO.ms) : t / G.TURBO.n);
+      e.classList.toggle("pieno", pieno && !B.turbo);
+      e.classList.toggle("va", !!B.turbo);
+      /* il tasto bonus, in alto a destra: c'è sempre, si accende quando il canale è pieno */
+      const s = q(".gx-spa"),
+        si = pieno && !B.turbo;
+      s.classList.toggle("va", !!B.turbo);
+      if (s.classList.toggle("pieno", si) && !s.dataset.si) balla();
+      s.dataset.si = si ? 1 : "";
+      e.setAttribute("aria-label", B.turbo ? "DROP acceso" : pieno ? "Attiva DROP" : `DROP, ${t} su ${G.TURBO.n}`);
+    },
+    /* "Harmony" esce dove hai giocato la carta, si legge, poi si sfuma una lettera alla volta dentro al tubo: ogni lettera che arriva lo riempie un po' (Luca, 1 gen 2027) */
+    carica = da => {
+      const e = q(".gx-tub");
+      if (!e) return;
+      const prima = P().tb || 0,
+        t = G.aTempo(B);
+      SU.bene(0.3);
+      SU.fai("atempo");
+      onda(da, "#6fd6ff", 90, 7);
+      const b = B,
+        w = document.createElement("b"),
+        arriva = n => {
+          if (b !== B || !aperto || B.turbo || !t) return;
+          e.style.setProperty("--p", Math.min(t, prima + n) / G.TURBO.n);
+          muovi(e, [{ scale: "1" }, { scale: "1.2 1.05" }, { scale: "1" }], { duration: 130 });
+        };
+      w.className = "gx-har";
+      w.setAttribute("aria-hidden", "true");
+      w.innerHTML = [..."Harmony"].map(x => `<i>${x}</i>`).join("");
+      B0.append(w);
+      const L = [...w.children],
+        W = w.offsetWidth,
+        x = Math.max(W / 2 + 10, Math.min(innerWidth - W / 2 - 10, da[0])),
+        y = Math.max(150, da[1] - 130),
+        [ax, ay] = centro(e, 0.45);
+      w.style.left = x - W / 2 + "px";
+      w.style.top = y + "px";
+      if (piano.matches) return tubo(), void setTimeout(() => w.remove(), 700);
+      w.animate([{ scale: "0.5", opacity: 0 }, { scale: "1.18", opacity: 1, offset: 0.6 }, { scale: "1", opacity: 1 }], { duration: 190, easing: "ease-out" });
+      L.forEach((l, i) => {
+        const r = l.getBoundingClientRect(),
+          dx = ax - (r.left + r.width / 2),
+          dy = ay - (r.top + r.height / 2),
+          /* le lettere partono una per sedicesimo, così arrivano a tempo anche loro */
+          f = l.animate([{ transform: "none", opacity: 1 }, { transform: `translate(${dx * 0.35}px, ${dy * 0.35 - 46}px) scale(1.1) rotate(${i % 2 ? 10 : -10}deg)`, opacity: 1, offset: 0.45 }, { transform: `translate(${dx}px, ${dy}px) scale(.25)`, opacity: 0.15 }], { duration: 430, delay: 330 + i * 54, fill: "both", easing: "cubic-bezier(.5,0,.8,.6)" });
+        f.onfinish = () => arriva((i + 1) / L.length);
+      });
+      setTimeout(() => {
+        w.remove();
+        if (b !== B || !aperto) return;
+        tubo();
+        if (t !== G.TURBO.n || B.turbo) return;
+        const a = centro(e);
+        schizza(a, "#6fd6ff", 22, 1);
+        onda(a, "#6fd6ff", 110, 8);
+        guida();
+      }, 330 + L.length * 54 + 400);
+    },
+    corri = v => {
+      B0.classList.toggle("turbo", v);
+      SU.corre(v);
+      /* la pioggia e chi balla vanno al doppio, sempre sul tempo */
+      [BG, SC].forEach(x => x.getAnimations({ subtree: true }).forEach(a => a.animationName && (a.playbackRate = v ? 2 : 1)));
+      v || balla();
+    },
+    turbo = () => {
+      if (!B || B.fine) return;
+      /* mentre tocca a loro si può già chiamare: parte appena torna il tuo turno */
+      if (ferma) return void ((P().tb || 0) >= G.TURBO.n && !chiesto && ((chiesto = B), SU.fai("tocco"), q(".gx-spa").classList.add("chiesto")));
+      if (!G.accendi(B)) return SU.fai("no"), void (B.turbo || dici("Gioca le carte quando la goccia <b>pulsa</b>: il DROP si carica."));
+      rec("t");
+      S.tq = 9;
+      turT = 0;
+      SU.fai("turbo");
+      const p = centro(q(".gx-tub"));
+      /* lo sparo: l'acqua esce dal canale e li prende tutti */
+      onda(p, "#6fd6ff", 260, 14);
+      schizza(centro(q(".gx-spa")), "#6fd6ff", 46, 1.9, 1);
+      G.vivi(B).forEach((n, k) => {
+        const a = centro(corpo(n.i), 0.45);
+        for (let g = 0; g < 3; g++)
+          setTimeout(() => {
+            if (!B || !aperto) return;
+            lancia(p, a, g % 2 ? "#2fa9ec" : "#6fd6ff", 240, 22, 40).then(() => {
+              if (!B || !aperto) return;
+              schizza(a, "#6fd6ff", 26, 1.5);
+              g || (onda(a, "#6fd6ff", 190, 12), muovi(corpo(n.i), [{ transform: "none" }, { transform: "translateX(26px) rotate(7deg) scale(.94,1.05)", offset: 0.3 }, { transform: "none" }], { duration: 420 }));
+            });
+          }, k * 60 + g * 90);
+      });
+      SU.fai("colata");
+      accende("#6fd6ff", 0.8);
+      forte(1.3, 1);
+      navigator.vibrate && navigator.vibrate([12, 20, 40]);
+      corri(true);
+      tubo();
+      mano();
+      dici("");
+    };
+  let turT = 0,
+    chiesto = null;
+  /* i dieci secondi corrono solo mentre tocca a te */
+  setInterval(() => {
+    if (chiesto && (chiesto !== B || !ferma)) {
+      const si = chiesto === B;
+      chiesto = null;
+      q(".gx-spa") && q(".gx-spa").classList.remove("chiesto");
+      si && turbo();
+    }
+    if (!B0.classList.contains("turbo")) return;
+    if (!B) return corri(false);
+    if (aperto && !document.hidden && B.turbo && !B.fine && FO.hidden) {
+      turT += 100;
+      if (turT < G.TURBO.ms) return tubo();
+      B.turbo = false;
+    } else if (B.turbo && !B.fine) return;
+    corri(false);
+    tubo();
+    B.fine || (mano(), sel && scegli(sel));
+  }, 100);
   /* mette in fila quello che è successo e lo anima */
   const racconta = (L, da, col, solo) => {
     inCoda++;
@@ -1045,6 +1397,7 @@
         } else {
           const p = centro(c, 0.45);
           const ms = riga(x.sp ? 50 : 110, x.n > 8 ? 2 : 1);
+          SU.bene(x.n ? (x.n > 8 ? -1.5 : -0.8) : 0.7);
           SU.tra(ms, x.n ? "subito" : "parato", x.n);
           if (x.sp || chiC < 0 || !B.ne[chiC]) await dormi(ms);
           else await lancia(centro(corpo(chiC), 0.45), p, "#050607", ms, 12 + Math.min(12, x.n), 24);
@@ -1148,6 +1501,7 @@
         } else await dormi(120);
       } else if (x.t === "giu") {
         const ms = riga(10);
+        SU.bene(1);
         SU.tra(ms, "giu");
         await dormi(ms);
         if (!aperto || !B) return;
@@ -1208,6 +1562,7 @@
         await dormi(260);
       } else if (x.t === "turno" && x.n > 1) {
         B.nota = -1;
+        SU.capo();
         B0.classList.remove("loro");
         const g = q(".gx-ba");
         schizza(centro(g, 0.6), "#21e27c", 10, 0.6);
@@ -1366,10 +1721,11 @@
         e.classList.add("q" + dato, "preso");
         numero(corpo(x.su), ["Fuori tempo", "A tempo", "Perfetto"][dato], "st pa-v q" + dato);
         if (dato) {
+          SU.bene(dato);
           SU.fai(x.mio ? "su" : "parato", 9);
           onda(p, col, dato > 1 ? 170 : 110, dato > 1 ? 13 : 8);
           schizza(p, col, dato > 1 ? 30 : 14, dato > 1 ? 1.5 : 1);
-          if (dato > 1) VER.ferma(60), SU.fai("su");
+          if (dato > 1) VER.ferma(60), SU.fai("perfetto");
           navigator.vibrate && navigator.vibrate(dato > 1 ? [12, 20, 20] : 12);
           x.mio || volaDrop(p, col);
         } else SU.fai("no");
@@ -1442,7 +1798,10 @@
     fissa();
     tic();
     /* buttati solo se c'era ancora una carta da giocarci */
-    if (B.reg && B.mano.some(c => G.costo(B, c) <= B.batt)) B.reg.persi += B.batt;
+    if (B.mano.some(c => G.costo(B, c) <= B.batt)) {
+      SU.bene(-1);
+      if (B.reg) B.reg.persi += B.batt;
+    }
     scegli(0);
     q(".gx-pa").disabled = true;
     B0.classList.add("loro");
@@ -1510,6 +1869,7 @@
   const premio = () => {
     const p = P(),
       O = p.pr;
+    if (p.an) return;
     p.fase = "premio";
     if (O.gad && !O.preso) {
       G.metti(p, O.gad);
@@ -1862,7 +2222,7 @@
     const boss = '<img class="gx-ub" src="gioco/silenzio.webp?v=2" alt="">';
     scena(
       "fine",
-      `<div class="gx-pr ${p.ok ? "gx-vin" : "gx-per"}${p.st ? " fi-st" : ""}"><div class="gx-ult ch-${p.chi}${p.chi === "skizzo" ? " tre" : ""}" aria-hidden="true"><i></i>${boss}${figura(p.chi)}${AM.fine(p)}</div>${p.st ? `<div class="st-ri"><b class="gx-fin st-fi">Data ${p.st.g} di ${G.STAG.date}</b>${p.ok || p.voto ? voto : `<b class="gx-fin">${p.boss ? "Finale" : "Piano " + p.f}</b>`}</div>` : ""}<h1>${(p.ok ? ["Di nuovo", "insieme"] : ["Cuore", "spezzato"]).map(t => `<span>${t}</span>`).join(" ")}</h1>${p.st ? "" : voto}${p.ok || p.voto || p.st ? "" : `<b class="gx-fin">${p.boss ? "Finale" : "Piano " + p.f + " di " + G.PIANI}</b>`}${top.length ? `<h2>I tuoi più suonati</h2><div class="gx-tre q${top.length}">${top.map(id => `<div>${cartaH(id, 0, { tag: "div" })}<button type="button" class="btn k" data-ascolta="${esc(id)}">Ascolta</button></div>`).join("")}</div>` : ""}<div class="gx-bt">${pr ? '<button type="button" class="btn" data-scegli>Apri la tua Gold</button>' : ""}<button type="button" class="btn${pr ? " k" : ""}" data-ancora>${p.ok ? (p.st ? ST.attesa() ? "Scegli la tua carta" : "Avanti" : "Rigioca") : "Riprova"}</button></div></div>`
+      `<div class="gx-pr ${p.ok ? "gx-vin" : "gx-per"}${p.an ? " gx-ann" : ""}${p.st ? " fi-st" : ""}"><div class="gx-ult ch-${p.chi}${p.chi === "skizzo" ? " tre" : ""}" aria-hidden="true"><i></i>${p.an ? figura(p.chi) + "<u></u><u></u><u></u><u></u><u></u>" : boss + figura(p.chi) + AM.fine(p)}</div>${p.st ? `<div class="st-ri"><b class="gx-fin st-fi">Data ${p.st.g} di ${G.STAG.date}</b>${p.ok || p.voto ? voto : `<b class="gx-fin">${p.boss ? "Finale" : "Piano " + p.f}</b>`}</div>` : ""}<h1>${(p.an ? ["Sei", "drownato."] : p.ok ? ["Di nuovo", "insieme"] : ["Cuore", "spezzato"]).map(t => `<span>${t}</span>`).join(" ")}</h1>${p.st ? "" : voto}${p.ok || p.voto || p.st ? "" : `<b class="gx-fin">${p.boss ? "Finale" : "Piano " + p.f + " di " + G.PIANI}</b>`}${top.length ? `<h2>I tuoi più suonati</h2><div class="gx-tre q${top.length}">${top.map(id => `<div>${cartaH(id, 0, { tag: "div" })}<button type="button" class="btn k" data-ascolta="${esc(id)}">Ascolta</button></div>`).join("")}</div>` : ""}<div class="gx-bt">${pr ? '<button type="button" class="btn" data-scegli>Apri la tua Gold</button>' : ""}<button type="button" class="btn${pr ? " k" : ""}" data-ancora>${p.ok ? (p.st ? ST.attesa() ? "Scegli la tua carta" : "Avanti" : "Rigioca") : "Riprova"}</button></div></div>`
     );
     pieno();
     SU.fai(p.ok ? "vinta" : "persa");
@@ -1957,6 +2317,7 @@
     }
     if (d.n) return sali(d.n);
     if ("drop" in d) return drop();
+    if ("turbo" in d) return turbo();
     if ("passa" in d) return passa();
     if (d.pr) {
       const c = q(`.gx-c[data-pr="${d.pr}"]`);
@@ -2129,6 +2490,7 @@
     if (tocco && FO.hidden && (e.key === " " || e.key === "Enter")) return e.preventDefault(), e.repeat || tocco(performance.now());
     if (!B || ferma || B.fine || !FO.hidden) return;
     if (e.key === "d") return drop();
+    if (e.key === "t") return turbo();
     const c = e.target.closest(".gx-mn .gx-c"),
       n = e.target.closest(".gx-nm");
     if (/^[1-9]$/.test(e.key) && B.mano[e.key - 1]) return presa(B.mano[e.key - 1].u);
@@ -2175,6 +2537,7 @@
       CO.vecchie(S, D.salva);
       /* una partita di un'altra versione delle regole non si riprende */
       if (S.p && S.p.v !== 1) S.p = null;
+      leggiT(S.p);
       if (S.p) G.cambia(S.p, tutte, S.p.st ? D.fuoriS : D.fuori);
       if (S.pa) G.cambia(S.pa, tutte, S.pa.st ? D.fuoriS : D.fuori);
       if (biglietti()) salva();
@@ -2183,6 +2546,7 @@
     },
     riprende: () => RIP.acceso(),
     chiudi: () => {
+      if (P() && P().te) scriviT(P());
       aperto = false;
       B = null;
       RIP.ferma();
