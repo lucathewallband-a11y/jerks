@@ -100,7 +100,7 @@ window.DRPST = X => {
       <div class="sea-t">${p ? '<button type="button" class="sea-x" data-abbandona>Ricomincia</button>' : `<button type="button" class="sea-c" data-costruisci aria-label="Il tuo mazzo, ${G.pesa(L)} gocce su ${T.gocce}"><span>${tre.map(id => X.cartaH(id, 0, { tag: "span" })).join("")}</span><b>${c || "Mazzo"}</b></button>`}<button type="button" class="btn" ${p ? "data-riprendi" : "data-comincia" + (ok ? "" : " disabled")}>${p ? "Riprendi" : "Data " + g}</button>${pr.length ? `<button type="button" class="sea-c${attesa() ? " pronta" : ""}" ${attesa() ? "data-scelgo" : `data-bando="${s.m}"`}><span>${(vinta ? ["sta|" + vinta] : pr).map(id => X.cartaH(id, 0, { tag: "span" })).join("")}</span><b>${attesa() ? "Scegli" : vinta ? "Tua" : "Premio"}</b></button>` : ""}</div></div></div>`;
   };
   const foto = {},
-    prendi = n => (foto[n] = foto[n] || new Promise(f => { const i = new Image(); i.onload = () => f(i); i.onerror = () => f(null); i.src = `gioco/season/${n}.webp?v=1`; }));
+    prendi = n => (foto[n] = foto[n] || new Promise(f => { const i = new Image(); i.onload = () => f(i); i.onerror = () => f(null); i.src = `gioco/season/${n}.webp?v=2`; }));
   /* la luce di una porta: il grigio diventa trasparenza, il colore è uno solo. [r, g, b] e quanto è bianca al centro */
   const tinta = (im, [r, g, b], bi = 0.75) => {
     const c = document.createElement("canvas"),

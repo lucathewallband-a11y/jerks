@@ -1444,7 +1444,19 @@ body.gio-on > :not(#gio, .gx-rip2, script, style, link) { display: none !importa
 .st-no em { font-style: normal; font-size: 15px; font-weight: 800; color: #ff8a8a; }
 .st-g { display: inline-flex; align-items: center; gap: 4px; font-size: 17px; font-weight: 850; }
 .st-g svg { width: 18px; height: 18px; fill: #21e27c; }
-#gio .st-fi { margin: 0 0 14px; }
+#gio .st-fi { margin: 0; }
+/* il finale di una data: data e voto sulla stessa riga, così figure, carte e tasto stanno in una schermata */
+.st-ri { position: relative; z-index: 2; display: flex; align-items: center; justify-content: center; gap: 12px; margin-bottom: 20px; }
+.st-ri .gx-vt { width: 46px; height: 54px; margin: -8px 0 0; }
+.st-ri .gx-vt b { font-size: 22px; }
+.notte #gio[data-s="fine"] .gx-vin.fi-st { padding-top: 48px; }
+.notte #gio[data-s="fine"] .fi-st .gx-tre { width: min(100%, 40vh, 420px); }
+@media (max-height: 690px) {
+  .notte #gio[data-s="fine"] .fi-st .gx-ult { height: 21vh; }
+  .notte #gio[data-s="fine"] .fi-st .gx-tre { width: min(100%, 36vh, 420px); }
+  .notte #gio[data-s="fine"] .fi-st { gap: 6px; }
+  .notte #gio[data-s="fine"] .fi-st .gx-tre .btn { min-width: 0; padding: 0 9px; font-size: 13px; }
+}
 /* dove si fa il mazzo */
 .st-co { display: flex; flex-direction: column; align-items: center; gap: 16px; width: 100%; max-width: 1080px; margin: 0 auto; padding: 0 14px; }
 .st-su { position: sticky; top: 0; z-index: 8; display: grid; gap: 10px; width: 100%; padding: 6px 0 12px; }
@@ -1672,7 +1684,7 @@ body.gio-on > :not(#gio, .gx-rip2, script, style, link) { display: none !importa
 @media (prefers-reduced-motion: reduce) { .sea-w, .sea-w i, .sea-w .sea-l { animation: none !important; } }
 
 /* la mappa della stagione: si sale dall'asfalto al Silenzio, in mezzo alle torri */
-.ma-st .gx-to { inset: 0 50% -44px; width: 100vw; background: url(gioco/season/mtel.webp?v=1) 50% 100% / cover no-repeat; -webkit-mask: none; mask: none; }
+.ma-st .gx-to { inset: 0 50% -44px; width: 100vw; background: url(gioco/season/mtel.webp?v=2) 50% 100% / cover no-repeat; -webkit-mask: none; mask: none; }
 .ma-st .gx-to::before { inset: 0; height: auto; background: linear-gradient(transparent 60%, rgba(4, 7, 11, 0.55)), radial-gradient(70% 60% at 50% 55%, rgba(4, 7, 11, 0.42), transparent); -webkit-mask-image: none; mask-image: none; }
 .ma-st .gx-to::after { display: none; }
 .ma-pi { position: absolute; inset: 0 50%; width: 100vw; translate: -50% 0; overflow: hidden; pointer-events: none; }
@@ -1698,7 +1710,7 @@ body.gio-on > :not(#gio, .gx-rip2, script, style, link) { display: none !importa
 .ma-st:has(~ .gx-gu) .gx-lei2 { display: none; }
 .ma-st ~ .gx-le { background: linear-gradient(transparent, rgba(5, 8, 12, 0.94) 45%); }
 /* il mazzo sta nella stessa città, al buio */
-#gio[data-s="mazzo"]:has(.st-co) .gx-bg, #gio[data-s="carte"]:has(.st-co) .gx-bg { opacity: 1; filter: none; background: linear-gradient(rgba(5, 8, 12, 0.72), rgba(5, 8, 12, 0.84)), url(gioco/season/mtel.webp?v=1) 50% 62% / cover no-repeat; }
+#gio[data-s="mazzo"]:has(.st-co) .gx-bg, #gio[data-s="carte"]:has(.st-co) .gx-bg { opacity: 1; filter: none; background: linear-gradient(rgba(5, 8, 12, 0.72), rgba(5, 8, 12, 0.84)), url(gioco/season/mtel.webp?v=2) 50% 62% / cover no-repeat; }
 .st-su::before, .st-bt::before { background: none; }
 .st-su { margin: 0; background: none; }
 #gio:has(.st-co) .gx-top { background: #070b11; }
@@ -1729,8 +1741,8 @@ body.gio-on > :not(#gio, .gx-rip2, script, style, link) { display: none !importa
 @media (min-aspect-ratio: 1/1) {
   .pre-c [data-po="-1"] { transform: translateX(-88%) scale(0.78) rotate(-7deg); }
   .pre-c [data-po="1"] { transform: translateX(88%) scale(0.78) rotate(7deg); }
-  .ma-st .gx-to { background-image: url(gioco/season/mpc.webp?v=1); background-size: cover; }
-  #gio[data-s]:has(.st-co) .gx-bg { background-image: linear-gradient(rgba(5, 8, 12, 0.66), rgba(5, 8, 12, 0.8)), url(gioco/season/mpc.webp?v=1); background-position: 0 0, 50% 60%; }
+  .ma-st .gx-to { background-image: url(gioco/season/mpc.webp?v=2); background-size: cover; }
+  #gio[data-s]:has(.st-co) .gx-bg { background-image: linear-gradient(rgba(5, 8, 12, 0.66), rgba(5, 8, 12, 0.8)), url(gioco/season/mpc.webp?v=2); background-position: 0 0, 50% 60%; }
 }
 @media (prefers-reduced-motion: reduce) { .ma-pi i, .ma-st .gx-nb::after { animation: none !important; } }
 .sea-c.pronta { animation: gxno 1.2s ease-in-out infinite; }
