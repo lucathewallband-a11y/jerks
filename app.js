@@ -1317,7 +1317,7 @@
       const soloC = a => `<div class="cgo solo"><span><i>${viso(a)}</i></span><div><b>${esc(a)}</b>${V.some(v => !v[20] && nomiV(v).includes(a)) ? `<button type="button" class="btn" data-solo="${esc(a)}">Droppa</button>` : ""}</div></div>`;
       const GENC = { Pop: "#f0288a", Rap: "#9aa6b8", Indie: "#ffc21a", Rock: "#ff4a3d", "Pop-Punk": "#ff4f9a", Cantautori: "#9a6bff", Dance: "#21e27c", Indietano: "#35b6f7" };
       const vuotaC = () =>
-        `<div class="cgr">${arts.filter(viso).slice(0, 12).map(a => gocciaA(a)).join("")}</div><div class="cge">${GEN.filter(g => DV.some(v => v[10] === g))
+        `<div class="cgr">${arts.filter(a => (CA[a] || []).length > 2).slice(0, 12).map(a => gocciaA(a)).join("")}</div><div class="cge">${GEN.filter(g => DV.some(v => v[10] === g))
           .map(g => `<button type="button" data-sq="${esc(gT(g))}" style="--c:${GENC[g]}">${esc(gT(g))}</button>`)
           .join("")}</div>`;
       /* le facce arrivano dopo i video: se Cerca è già aperta e vuota si ridisegna */
