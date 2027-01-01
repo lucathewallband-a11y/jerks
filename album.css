@@ -64,43 +64,122 @@
 .alpr[hidden] {
   display: none;
 }
-/* le linguette dei capitoli escono da dietro al libro, ognuna del suo colore */
+/* i capitoli: una goccia 3D per materiale; quella scelta scoppia in una colata viva (linguette.js). Sotto restano 28 px dove la vernice cola sul libro */
 #gdp2 #gdtab {
   position: relative;
-  gap: 5px;
-  padding: 10px 16px 0;
-  align-items: flex-end;
+  z-index: 3;
+  gap: 2px;
+  margin-bottom: -26px;
+  padding: 11px 12px 28px;
+  justify-content: safe center;
+  pointer-events: none;
+}
+#gdp2 #gdtab .lgt {
+  position: absolute;
+  top: 0;
+  left: 0;
 }
 #gdp2 #gdtab button {
   --c: #e0a63a;
-  min-height: 44px;
+  --n: 1;
+  position: relative;
   flex: none;
-  padding: 0 15px;
-  border-radius: 11px 11px 0 0;
-  background: linear-gradient(180deg, color-mix(in srgb, var(--c) 34%, #17181b), #101113);
-  box-shadow: inset 0 2px 0 var(--c);
-  color: #e9ebef;
-  font-size: 15px;
-  text-shadow: none;
+  min-width: 62px;
+  height: 62px;
+  padding: 39px 11px 0;
+  border-radius: 20px;
+  background: none;
+  box-shadow: none;
+  color: #e4e7ec;
+  font-size: 14px;
+  font-weight: 750;
+  line-height: 20px;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.7);
+  cursor: pointer;
+  pointer-events: auto;
+}
+#gdp2 #gdtab button i {
+  position: absolute;
+  top: 2px;
+  left: 50%;
+  width: 35px;
+  height: 35px;
+  margin-left: -17.5px;
+  background: url("oro/d/linguette.webp?v=1") calc(var(--n) * 100% / 6) 0 / 700% 100%;
+  transform-origin: 50% 90%;
+  transition:
+    transform 0.42s cubic-bezier(0.3, 1.5, 0.5, 1) 0.12s,
+    opacity 0.16s 0.12s;
+}
+#gdp2 #gdtab button span {
+  position: relative;
+  display: block;
+  white-space: nowrap;
+  transition:
+    transform 0.34s cubic-bezier(0.3, 1.35, 0.5, 1),
+    color 0.2s 0.06s;
+}
+@media (hover: hover) {
+  #gdp2 #gdtab button:not([aria-pressed="true"]):hover i {
+    transform: translateY(-3px) scale(1.1);
+    transition-delay: 0s;
+  }
+}
+#gdp2 #gdtab button:not([aria-pressed="true"]):active i {
+  transform: scale(1.12, 0.82);
+  transition-delay: 0s;
 }
 #gdp2 #gdtab [data-t="trap"] {
-  --c: #aab2bd;
+  --c: #b9c0ca;
+  --n: 2;
 }
 #gdp2 #gdtab [data-t="punk"] {
-  --c: #ff3f9c;
+  --c: #ff4f9f;
+  --n: 3;
 }
 #gdp2 #gdtab [data-t="lava"] {
   --c: #3aa9f5;
+  --n: 4;
 }
 #gdp2 #gdtab [data-t="cu"] {
   --c: #ffc814;
+  --n: 0;
 }
-#gdp2 #gdtab :is([data-t="fu"], [data-t="le"]) {
+#gdp2 #gdtab [data-t="fu"] {
   --c: #f2f4f8;
+  --n: 5;
+}
+#gdp2 #gdtab [data-t="le"] {
+  --c: #d9c8f5;
+  --n: 6;
 }
 #gdp2 #gdtab button[aria-pressed="true"] {
-  background: linear-gradient(180deg, color-mix(in srgb, var(--c) 72%, #fff), var(--c));
+  background: none;
   color: #0b0b0d;
+  text-shadow: none;
+}
+#gdp2 #gdtab button[aria-pressed="true"] i {
+  opacity: 0;
+  transform: translateY(16px) scale(1.7, 0.4);
+  transition:
+    transform 0.2s ease-in,
+    opacity 0.1s 0.1s;
+}
+#gdp2 #gdtab button[aria-pressed="true"] span {
+  transform: translateY(-16px) scale(1.1);
+}
+/* senza la vernice viva */
+#gdp2 #gdtab:not(.viva) button[aria-pressed="true"]::before {
+  content: "";
+  position: absolute;
+  inset: 13px 0 9px;
+  border-radius: 20px;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--c) 60%, #fff), var(--c) 55%, color-mix(in srgb, var(--c) 78%, #000));
+}
+@media (prefers-reduced-motion: reduce) {
+  #gdp2 #gdtab button :is(i, span) {
+    transition: none;
+  }
 }
 
 /* ---- il libro ---- */
