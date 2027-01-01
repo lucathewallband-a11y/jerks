@@ -1156,7 +1156,7 @@ body.giocando {
 .mx .gx-mn .gx-c.sel { transform: translate3d(calc(var(--x) + var(--dx, 0px)), calc(-2px + var(--dy, 0px)), 0) scale(1.1); }
 #gio.bas .gx-sc { padding-top: env(safe-area-inset-top); }
 /* mentre si gioca il resto dell'app non c'è: niente vernici, film e animazioni della Home che girano sotto (era metà del lavoro del telefono) */
-body.gio-on > :not(#gio, script, style, link) { display: none !important; }
+body.gio-on > :not(#gio, .gx-rip2, script, style, link) { display: none !important; }
 
 /* ---------- DA INDIE A PRO (Luca, 1 gen 2027) ---------- */
 /* il fondo è un pezzo vero: si muove meno di chi sta davanti, e ha i suoi fari */
@@ -1237,3 +1237,26 @@ body.gio-on > :not(#gio, script, style, link) { display: none !important; }
 .gx-rtx b::before { content: ""; display: inline-block; width: 11px; height: 11px; margin-right: 8px; border-radius: 50%; background: #ff2447; }
 .gx-rtx span { font-size: 15px; font-weight: 600; }
 .gx-rtx .btn { margin-top: 8px; }
+/* la partita in video, solo da computer (giocovideo.js) */
+.gx-top .gx-vo.gx-rb { width: auto; padding: 0 15px 0 12px; gap: 8px; font-variant-numeric: tabular-nums; }
+.gx-rb i { width: 12px; height: 12px; border-radius: 50%; background: #ff2447; }
+.ripresa .gx-rb i { border-radius: 3px; background: #fff; }
+.gx-top .ripresa .gx-rb, .ripresa .gx-top .gx-rb { background: #e0173a; color: #fff; }
+.gx-rb b { min-width: 2.6em; text-align: right; }
+.gx-top .gx-rb + .gx-ai, #gio .gx-top .gx-rb + .gx-ai { margin-left: 0; }
+#gio:is([data-s="titolo"], [data-s="fine"], [data-s="strappo"]) .gx-rb { margin-left: auto; }
+@media (max-width: 520px) {
+  .gx-top .gx-vo.gx-rb { font-size: 0; gap: 0; padding: 0 13px; }
+  .ripresa .gx-top .gx-vo.gx-rb b { font-size: 14px; margin-left: 8px; }
+}
+.gx-rip2 { position: fixed; inset: 0; z-index: 9000; display: grid; place-items: center; padding: 20px; background: rgba(9, 11, 14, 0.94); color: #fff; text-align: center; }
+.gx-rip2 > div { display: grid; gap: 16px; justify-items: center; width: min(100%, 720px); }
+.gx-rip2 h2 { margin: 0; font-size: clamp(22px, 3vw, 32px); font-weight: 900; text-wrap: balance; }
+.gx-rip2 video { width: 100%; max-height: 62vh; border-radius: 18px; background: #000; }
+/* il videoclip lo accende chi gioca */
+.gx-clip { flex: none; display: flex; align-items: center; gap: 6px; height: 44px; margin: 0 8px 0 auto; padding: 0 16px 0 11px; border: 2px solid var(--t); border-radius: 99px; background: #14181d; color: #fff; font: inherit; font-size: 14px; font-weight: 800; box-shadow: 0 0 16px -2px var(--t); cursor: pointer; }
+.gx-clip svg { width: 22px; height: 22px; fill: var(--t); }
+.gx-clip + .gx-pa { margin-left: 0; }
+@media (max-width: 520px) { .gx-clip { width: 44px; padding: 0; justify-content: center; } .gx-clip span { display: none; } }
+/* col maxischermo chi combatte è più basso: la bolla resta tonda */
+.mx .gx-scu { width: min(104%, calc(var(--fh) * 1.12)); }

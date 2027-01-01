@@ -188,9 +188,18 @@
       })
     );
   };
-  /* il maxischermo (giocoschermo.js): la terza volta che suoni una carta parte il suo videoclip. Uno a battaglia */
+  /* il maxischermo (giocoschermo.js): la terza volta che suoni una carta puoi accendere il suo videoclip. Uno a battaglia.
+     Mai da solo (Luca, 1 gen 2027: "leva queste pubblicità"): YouTube ci mette le sue, e toglierle dal suo player non si può. Chi non tocca il tasto tiene la musica del gioco senza interruzioni */
   const MAX = window.DRPMAX(B0, SU, { casa: D.casa, pezzo: id => (S.zi ? null : ((p, k) => p && { ...p, c: TINTA[k] })(D.pezzo(id), id.split("|")[0])) }),
     CALDA = 3;
+  /* la partita in video, solo da computer (giocovideo.js) */
+  const RIP = window.DRPRIP(B0, SU, () => {
+    RIP.acceso() && MAX.spegni();
+    B0.classList.toggle("ripresa", RIP.acceso());
+    if (!aperto) return;
+    alto();
+    if (B && B0.dataset.s === "lotta") mano();
+  });
   const VOCE = { 1: '<path d="M3 9h4l5-4.500v15L7 15H3z"/><path d="M15 8.500c2 1.800 2 5.200 0 7M17.600 6c3.400 3.200 3.400 8.800 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>', 0: '<path d="M3 9h4l5-4.500v15L7 15H3z"/><path d="M15.500 9.500l5 5m0-5l-5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>' };
 
   /* ---------- in alto ---------- */
@@ -200,7 +209,7 @@
       p && p.fase !== "fine" && B0.dataset.s !== "titolo"
         ? `<span class="gx-vi" >${ico("r")}<b></b></span><span class="gx-pn">${p.boss && p.fase !== "mappa" ? "Finale" : "Piano " + (p.qui && p.fase !== "mappa" ? p.qui[0] + 1 : Math.min(G.PIANI, p.f) || "terra")}</span><span class="gx-gd">${p.gad.map(g => `<button type="button" data-gad="${g}" aria-label="${esc(G.GADGET[g].n + ": " + G.GADGET[g].d)}"><img src="${G.GADGET[g].i}" alt=""></button>`).join("")}</span><button type="button" class="hbtn gx-mz" data-mazzo aria-label="Il tuo mazzo, ${p.mazzo.length} carte">${ico("p")}${p.mazzo.length}</button>`
         : ""
-    }<button type="button" class="hbtn gx-vo gx-ai" data-come aria-label="Come si gioca">?</button><button type="button" class="hbtn gx-vo" data-voce aria-pressed="${!S.zi}" aria-label="Suoni"><svg viewBox="0 0 24 24" aria-hidden="true">${VOCE[S.zi ? 0 : 1]}</svg></button>`);
+    }${RIP.puo ? `<button type="button" class="hbtn gx-vo gx-rb" data-ripresa aria-label="${RIP.acceso() ? "Ferma la registrazione" : "Registra la partita in video"}">${RIP.acceso() ? `<i></i>Ferma <b>${RIP.tempo()}</b>` : "<i></i>Registra"}</button>` : ""}<button type="button" class="hbtn gx-vo gx-ai" data-come aria-label="Come si gioca">?</button><button type="button" class="hbtn gx-vo" data-voce aria-pressed="${!S.zi}" aria-label="Suoni"><svg viewBox="0 0 24 24" aria-hidden="true">${VOCE[S.zi ? 0 : 1]}</svg></button>`);
     const v = q(".gx-vi b", TOP);
     if (v) {
       v.textContent = B ? Math.max(0, B.io.vita) : p.vita;
@@ -699,7 +708,24 @@
     q(".gx-pa").classList.toggle("ora", !B.mano.some(c => G.costo(B, c) <= B.batt));
   };
   /* le carte in mano a ventaglio: ognuna si riconosce dal suo numero, così chi resta scivola e chi arriva entra dal mazzo */
+  const offri = () => {
+    const pa = q(".gx-pa"),
+      si = B && B.clip && !B.schermo && !B.fine && !S.zi && !RIP.acceso();
+    let b = q(".gx-clip");
+    if (!si || !pa) return b && b.remove();
+    if (!b) {
+      b = document.createElement("button");
+      b.type = "button";
+      b.className = "gx-clip";
+      b.dataset.clip = "";
+      b.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.500v13l10.500-6.500z"/></svg><span>Videoclip</span>';
+      pa.before(b);
+    }
+    b.setAttribute("aria-label", "Accendi il videoclip di " + B.clip.split("|")[1]);
+    b.style.setProperty("--t", TINTA[B.clip.split("|")[0]]);
+  };
   const mano = nuova => {
+    offri();
     const M = q(".gx-mn");
     if (!M) return;
     const W = Math.min(M.clientWidth, 940),
@@ -746,7 +772,7 @@
       e.style.zIndex = i + 1;
       e.classList.toggle("no", co > B.batt);
       e.classList.toggle("sel", c.u === sel);
-      e.classList.toggle("calda", !B.schermo && !S.zi && ((P().cal || {})[c.id] || 0) >= CALDA - 1 && !!D.pezzo(c.id));
+      e.classList.toggle("calda", !B.schermo && !S.zi && !RIP.acceso() && ((P().cal || {})[c.id] || 0) >= CALDA - 1 && !!D.pezzo(c.id));
     });
     vecchie.forEach(e => {
       e.style.setProperty("--x", M.clientWidth + "px");
@@ -823,9 +849,9 @@
     SU.fai("carta", c.id.split("|")[0], (B.nota = (B.nota ?? -1) + 1));
     const cal = (P().cal ||= {});
     cal[c.id] = (cal[c.id] || 0) + 1;
-    if (cal[c.id] >= CALDA && !B.fine && !B.schermo && MAX.accendi(c.id)) {
-      B.schermo = 1;
-      cal[c.id] = 0;
+    if (cal[c.id] >= CALDA && !B.fine && !B.schermo && !RIP.acceso() && !S.zi && D.pezzo(c.id)) {
+      B.clip = c.id;
+      offri();
     }
     sel = 0;
     q(".gx-ar").classList.remove("mira");
@@ -1446,12 +1472,14 @@
       S.zi = S.zi ? 0 : 1;
       S.zi ? (MAX.spegni(), SU.zitti()) : (SU.accendi(), SU.fai("su"));
       salva();
+      offri();
       const v = q(".gx-sv", FO);
       if (v) v.textContent = S.zi ? "Accendi i suoni" : "Spegni i suoni";
       return alto();
     }
     if (!d.a && !("passa" in d)) SU.fai("tocco");
     if ("via" in d) return viaFoglio();
+    if ("ripresa" in d) return RIP.tocca();
     if ("copia" in d) return void (b.textContent = (await copia(registro())) ? "Copiate, ora incollale" : "Non riesco a copiarle");
     if (d.gad) return foglio(`<div class="gx-ga2"><img src="${G.GADGET[d.gad].i}" alt=""><div><b>${G.GADGET[d.gad].n}</b><span>${G.GADGET[d.gad].d}</span></div></div><button type="button" class="btn k" data-via>Chiudi</button>`, "pic");
     if ("mazzo" in d) return rec("m"), vediMazzo();
@@ -1520,6 +1548,14 @@
     }
     if (d.ascolta) return D.ascolta(d.ascolta);
     if ("schermo" in d) return MAX.spegni(true);
+    if ("clip" in d) {
+      const id = B && B.clip;
+      if (!id || B.fine) return;
+      B.schermo = 1;
+      offri();
+      MAX.accendi(id) && (P().cal[id] = 0);
+      return mano();
+    }
     if ("scegli" in d) return strappa();
     if ("colpo" in d) return colpo(e);
     if ("entra" in d) return D.entra();
@@ -1701,9 +1737,11 @@
       titolo();
       scalda();
     },
+    riprende: () => RIP.acceso(),
     chiudi: () => {
       aperto = false;
       B = null;
+      RIP.ferma();
       MAX.spegni();
       VER.chiudi();
       B0.classList.remove("cambio", "loro");
