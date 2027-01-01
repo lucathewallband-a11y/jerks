@@ -22,7 +22,8 @@
   const leggi = async () => {
     try {
       const r = await fetch(U + "/pubblico/silence", { cache: "no-store" });
-      return r.ok ? JSON.parse((await r.json()).fields.x.stringValue) : null;
+      const x = r.ok && JSON.parse((await r.json()).fields.x.stringValue);
+      return x && x.k.length ? x : null; // c'è già la riga ma ancora nessuna partita
     } catch (_) {
       return null;
     }
