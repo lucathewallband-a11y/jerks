@@ -11259,6 +11259,33 @@ b.von {
   left: 70%;
   --c: 255, 32, 42;
 }
+/* il cuore con le ali dell'Ammor, a cubetti: batte a scatti come nel gioco */
+.usc.ali {
+  bottom: -15%;
+  width: 92%;
+  margin-left: -46%;
+}
+.usc.ali img {
+  filter: brightness(1.05) drop-shadow(0 18px 22px rgba(0, 0, 0, 0.75));
+  animation: uscp 0.46s steps(2) 7;
+}
+.usc.ali i {
+  left: 26%;
+  top: 46%;
+  --c: 128, 255, 51;
+}
+.usc.ali i + i {
+  left: 74%;
+  --c: 255, 102, 13;
+}
+@keyframes uscp {
+  0% {
+    transform: none;
+  }
+  50% {
+    transform: translateY(-5%) scale(1.05);
+  }
+}
 @keyframes usc {
   0% {
     opacity: 0;

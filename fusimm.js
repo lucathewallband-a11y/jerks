@@ -4,7 +4,8 @@
    CANTO D'AMORE, Angelina Mango e Marco Mengoni: il regista del video dice che li ha messi in una gabbia di aspettative. Qui è una parete di celle tutte uguali, con dentro figure tutte uguali. Le due voci salgono, e chi viene toccato si sveglia e fiorisce. Quando si intrecciano la gabbia va in pezzi.
    POESIE CLANDESTINE, Aka 7even e LDA: il teatro buio e l'altalena di stoffa bianca del video. Due altalene, due luci, e poesie scritte a mano che passano di nascosto da una all'altra. A ogni giro arrivano un po' più vicini, finché si prendono per mano e si accende tutto.
    VOLEVO CAPIRE, Madame e Marracash: lei racconta di averlo interrogato come un oracolo, e il pezzo chiede se vali per quello che hai. Si guarda in su dal cortile dei palazzi del video: una finestra chiede, quella davanti risponde, e piovono monete. Quella grande si ferma sulla domanda, si gira e dà la risposta.
-   BAD BAD BAD, Geolier e Shiva: una storia finita, la neve, il mare d'inverno, la luna. Si scende con la neve lungo due catene, una luce per uno, fino a un cuore di metallo. Tre volte bad, tre colpi: al terzo va in pezzi, e i pezzi si risaldano con dentro la luce di tutti e due. */
+   BAD BAD BAD, Geolier e Shiva: una storia finita, la neve, il mare d'inverno, la luna. Si scende con la neve lungo due catene, una luce per uno, fino a un cuore di metallo. Tre volte bad, tre colpi: al terzo va in pezzi, e i pezzi si risaldano con dentro la luce di tutti e due.
+   L'AMMOR, Tommy Cash e TonyPitony: il videogioco del video, un borgo del Sud a cubetti. Uno corre da una parte e uno dall'altra, prendono i cuori con le ali e si scontrano davanti alla chiesa (il loro finto matrimonio): nasce il cuore grande, si fa giorno e si apre il portone. */
 window.DRPIM = (() => {
   "use strict";
   const ss = (a, b, x) => ((x = Math.min(1, Math.max(0, (x - a) / (b - a)))), x * x * (3 - 2 * x)),
@@ -632,6 +633,118 @@ vec3 scena(vec2 p){
   return c;}
 `,
       chi: [[0.318, 0.315, 2.6], [0.715, 0.53, 1.9]]
+    };
+  }
+  {
+    const AR = [1.0, 0.4, 0.05],
+      LI = [0.5, 1.0, 0.2];
+    /* i due corrono da una parte e dall'altra del borgo, un salto ogni due colpi; a 6,1 si incontrano in aria davanti alla chiesa */
+    const BE = 0.46,
+      xa = t => (t < 6.1 ? -14 - (6.1 - t) * 92 - 26 * Math.max(0, 1 - t) : -14 + 3 * ss(6.1, 6.7, t)),
+      salto = (t, f) => {
+        const q = (((t - 6.1) / BE + f) % 3 + 3) % 3;
+        return q > 1.15 ? 0 : 4 * (q / 1.15) * (1 - q / 1.15);
+      },
+      ya = (t, f) => (t < 5.55 ? 24 * salto(t, f) : t < 6.1 ? 46 * Math.sin(((t - 5.55) / 0.55) * 1.5708) : 46 * (1 - ss(6.35, 6.8, t))),
+      cz = corsa([[0, 1.5], [2.1, 1.32], [2.5, 1.0], [3, 1.34], [4.1, 1.28], [4.9, 0.6], [5.6, 0.66], [6.1, 1.2], [6.25, 1.14], [6.95, 0.62], [7.5, 0.74], [8.4, 5]]),
+      cam = corsa([[0, 0], [2.15, 0], [2.85, 1], [4.1, 1], [4.9, 2]]),
+      cy = corsa([[0, 34], [2.1, 40], [2.5, 62], [3, 38], [4.1, 40], [4.9, 84], [5.6, 80], [6.1, 62], [6.25, 64], [6.95, 92], [7.5, 62], [8.1, 34]]);
+    MONDI["Tommy Cash|TonyPitony"] = {
+      tex: ["borgo", "borgo"],
+      luci: [LI, AR],
+      bt: BE,
+      lf: 0.7,
+      esce: '<div class="usc ali" aria-hidden="true"><i></i><i></i><img alt="" src="oro/imm/ali.webp?1"></div>',
+      passo(t, u, bat) {
+        const A = [xa(t), ya(t, 0)],
+          B = [-xa(t), ya(t, 1.5)],
+          k = cam(t),
+          X = k <= 1 ? mx(A[0] + 14, B[0] - 14, k) : mx(B[0] - 14, 0, k - 1),
+          c = Math.exp(-Math.max(0, t - 6.1) * 3) * ss(6.08, 6.11, t),
+          tr = 1.6 * c,
+          passi = q => (q[1] > 1 ? 4 : t > 6.75 ? 1 : Math.floor(t * 11) % 4);
+        u("bui", 0);
+        u("cam", X + tr * Math.sin(t * 83), cy(t) + tr * Math.sin(t * 97), ss(6.95, 7.55, t), 0);
+        u("mira", 0.07, t < 6.1 ? 0 : (t - 6.1) * 150, cz(t) * (1 + 0.015 * bat));
+        u("pa", A[0], A[1], passi(A));
+        u("pb", B[0], B[1], passi(B));
+        u("au", t < 6.1 ? 0 : ss(6.1, 6.3, t) * (1 + 0.16 * bat) + 0.35 * c, c, 0);
+        u("ca", ...LI);
+        u("cb", ...AR);
+        const f = 1 + 0.25 * bat + 1.2 * c;
+        u("inten", ss(0.05, 0.5, t) * f, ss(0.05, 0.5, t) * f);
+        u("su", ss(6.1, 7.2, t));
+        u("onda", t > 6.1 && t < 7.4 ? (t - 6.1) * 1.3 : 0);
+      },
+      glsl: `
+const float NP=110.; // cubetti per unità
+vec4 tx(vec2 q){return texelFetch(st,ivec2(q),0);}
+float bay(vec2 c){ivec2 i=ivec2(mod(c,4.));int v=i.x+i.y*4;const float B[16]=float[16](0.,8.,2.,10.,12.,4.,14.,6.,3.,11.,1.,9.,15.,7.,13.,5.);return (B[v]+.5)/16.;}
+float scal(float v,vec2 c,float n){return floor(v*n+bay(c))/n;} // pochi grigi, mescolati a puntini
+/* un cubetto: x tono, y quanto è acceso da sé, z 1 = prende la luce dei due, w di chi è la luce (0 lei di sinistra, 1 destra) */
+struct Cub{float t,g,l,w;};
+bool spr(inout Cub o,vec2 c,vec2 org,vec2 dim,vec2 at,float sc,float gi,float lu,float w){vec2 q=floor((c-org)/sc);if(q.x<0.||q.y<0.||q.x>=dim.x||q.y>=dim.y)return false;if(gi<0.)q.x=dim.x-1.-q.x;vec4 v=tx(vec2(at.x+q.x,at.y+dim.y-1.-q.y));if(v.a<.5)return false;o=Cub(v.r,v.g*lu,1.,w);return true;}
+/* una fila di case: base, di quanto si sposta con la camera, tono */
+bool fila(inout Cub o,vec2 c,float base,float par,float sf,float to,float pass){float y=c.y-base;if(y<0.||y>=100.)return false;float x=c.x-floor(cam.x*(1.-par))+sf;vec2 q=vec2(mod(x,288.),127.-y);vec4 v=tx(q);if(v.a<.5)return false;
+  float wx=c.x,ac=0.;if(par>.99)ac=wx<0.?step(wx,pa.x+6.):step(pb.x-6.,wx);else ac=step(.45,h2(floor(vec2(x/24.,y/22.))+par));ac=max(ac,step(length(c-vec2(0.,58.)),mira.y));
+  o=Cub(v.r*to,v.g*ac*(par>.99?1.:.5*to+.15),par>.99?1.:.35*to,wx<0.?0.:1.);if(v.g>.3&&ac<.5)o.t=.12*to;return true;}
+Cub borgo(vec2 c){
+  Cub o;float s=step(c.x,0.);
+  /* chi corre */
+  {vec2 P=vec2(floor(pa.x),floor(pa.y)+1.);float f=pa.z;if(spr(o,c,P-vec2(12.,0.),vec2(24.,32.),vec2(400.+mod(f,4.)*26.,2.+floor(f/4.)*34.),1.,1.,1.,0.)){o.t=o.t*1.15+.04;return o;}
+   P=vec2(floor(pb.x),floor(pb.y)+1.);f=pb.z;if(spr(o,c,P-vec2(12.,0.),vec2(24.,32.),vec2(400.+mod(f,4.)*26.,72.+floor(f/4.)*34.),1.,-1.,1.,1.)){o.t=o.t*1.15+.04;return o;}}
+  /* il cuore grande, nato dal salto */
+  if(au.x>.01){float sc=au.x*(1.25);vec2 P=vec2(-21.*sc,76.-20.*sc+2.*sin(T*3.));if(spr(o,c,P,vec2(42.,40.),vec2(300.,160.),sc,1.,1.,c.x<0.?0.:1.)){o.g*=1.1+au.y;return o;}
+    for(int k=0;k<2;k++){float e=k==0?-1.:1.;vec2 q=floor(vec2(e*c.x-17.*sc,c.y-(80.+2.*sin(T*3.)))/sc);float al=.5+.5*sin(T*13.);if(q.x>=0.&&q.x<22.){float y=q.y-floor(q.x*mix(-.25,.62,al)),h=9.-q.x*.34;if(y<h&&y>-h+4.*step(.5,mod(floor(q.x/4.),2.))){o=Cub(.95-.14*mod(floor(q.x/4.+y/5.),2.),.25,1.,k==0?0.:1.);return o;}}}}
+  /* i cuori con le ali da prendere al volo */
+  {float i=floor(c.x/56.+.5),x0=i*56.;if(abs(x0)>60.){bool via=x0<0.?pa.x>x0-6.:pb.x<x0+6.;float y0=36.+14.*h1(i*3.1)+floor(3.*sin(T*4.+i*2.)+.5);float d=x0<0.?pa.x-x0+6.:x0+6.-pb.x;
+    if(!via){if(spr(o,c,vec2(x0-20.,y0),vec2(40.,20.),vec2(400.+44.*step(.5,fract(T*3.5+i*.3)),150.),1.,1.,1.,x0<0.?0.:1.))return o;}
+    else if(d<46.){vec2 q=c-vec2(x0,y0+10.);float r=length(q),a=atan(q.y,q.x);if(abs(r-d*.62)<1.6&&fract(a*1.273)<.42){o=Cub(1.,1.,1.,x0<0.?0.:1.);return o;}}}}
+  /* il riso */
+  if(T>6.1){float yy=floor(c.y+(T-6.1)*58.*(.7+.6*h1(c.x*1.3)));if(h2(vec2(c.x,yy))>.988&&c.y<250.-0.*T&&length(c-vec2(0.,58.))<mira.y){o=Cub(1.,.55,1.,h1(c.x+yy)>.5?1.:0.);return o;}}
+  /* la terra sotto: sassi e chi ci dorme */
+  if(c.y<0.){float y=-c.y;if(y<=7.){vec2 g=vec2(c.x+3.*mod(floor(y/4.),2.),y);float e=step(1.,mod(g.x,7.))*step(1.,mod(y,4.));o=Cub(mix(.20,.50+.22*h2(floor(vec2(g.x/7.,y/4.))),e)*(y<1.5?1.3:1.),0.,1.,0.);return o;}
+    if(y<=10.){o=Cub(.30,0.,.8,0.);return o;}
+    float x=mod(c.x+70.,190.);if(spr(o,vec2(x,c.y),vec2(20.,-64.+floor(2.*sin(T*5.))),vec2(32.,50.),vec2(359.,161.),1.,1.,0.,0.)){o.t*=.75;o.l=.8;return o;}
+    vec2 g=c/vec2(15.,11.),i=floor(g),l=fract(g)-.5;float h=h2(i);vec2 d=(l-vec2(h-.5,h2(i+4.)-.5)*.5)*vec2(15.,11.);float r=1.5+4.*fract(h*13.);if(h>.35&&length(d*vec2(.8,1.1))<r){o=Cub(.26+.16*step(d.x*.5,d.y-.5),0.,.8,0.);return o;}
+    o=Cub(.075+.03*step(.8,h2(c)),0.,.6,0.);return o;}
+  /* la chiesa, in mezzo al borgo */
+  if(abs(c.x)<50.){vec2 q=vec2(c.x+48.,145.-c.y);if(q.y>=0.&&q.x>=0.&&q.x<96.){vec4 v=tx(vec2(300.+q.x,q.y));if(v.a>.5){bool po=v.b<.25&&v.r<.25&&q.y>90.&&abs(c.x)<14.;float ac=step(length(c-vec2(0.,58.)),mira.y);o=Cub(v.r,v.g*max(ac,.18),1.,c.x<0.?0.:1.);
+      if(po&&abs(c.x+.5)<13.5*cam.z)o=Cub(1.,3.,0.,2.);return o;}}}
+  if(abs(c.x)>=50.&&fila(o,c,0.,1.,20.,1.,1.))return o;
+  if(fila(o,c,46.,.72,130.,.62,0.))return o;
+  if(fila(o,c,92.,.5,40.,.40,0.))return o;
+  /* il mare con le barche, il cielo a puntini, il sole */
+  float y=c.y-142.,x=c.x-floor(cam.x*.72);
+  if(y<14.){if(y<0.){o=Cub(.16,0.,.2,0.);return o;}float bx=mod(x+floor(T*4.),90.)-40.,by=y-7.;if(by>=0.&&by<3.&&abs(bx)<7.-(2.-by)*1.5){o=Cub(.75,0.,.2,0.);return o;}if(by>=3.&&by<11.&&bx>-1.&&bx<7.-(by-3.)){o=Cub(.9,0.,.2,0.);return o;}
+    o=Cub(scal(.20+.16*step(.72,h2(vec2(floor((x+floor(T*6.)*(mod(y,2.)*2.-1.))/5.),y)))+.25*su,c,6.),0.,.2,0.);return o;}
+  vec2 m=vec2(c.x-floor(cam.x*.9),c.y-172.);float r=length(m+.5),an=atan(m.y,m.x);
+  if(r<30.){o=Cub(scal(.72+.28*smoothstep(-30.,26.,m.y+m.x*-.3)+.2*su,c,5.),.12+.5*su,0.,2.);return o;}
+  float v=.30*exp(-(r-30.)*.022)+.07+su*(.30+.28*step(.5,fract(an*3.82+T*.12)));float nu=no(vec2(x*.028+T*.15,c.y*.075))*.6+no(vec2(x*.07-T*.1,c.y*.16))*.4;v+=.26*smoothstep(.55,.72,nu)*(1.+su);
+  if(su<.5&&h2(c+7.)>.9965&&nu<.5)v=.8;
+  o=Cub(scal(v,c,7.),0.,0.,0.);return o;}
+vec3 scena(vec2 p){
+  vec2 w=p/mira.z*NP+cam.xy,c=floor(w),f=fract(w)-.5;float px=NP/(min(R.x,R.y*.62)*mira.z);
+  /* l'onda del cuore: ogni cubetto fa un giro su se stesso */
+  float d0=length(c-vec2(0.,58.)),on=mira.y>0.?exp(-pow((d0-mira.y)/9.,2.)):0.;
+  Cub k=borgo(c);
+  float bev=smoothstep(.40,.17,px); // da lontano lo smusso non si legge
+  vec2 a=abs(f);float e=max(a.x,a.y);vec2 nn=step(.34,a)*sign(f)*step(vec2(a.y,a.x)-.001,a);vec3 n=normalize(vec3(nn*.85*bev,1.));
+  vec3 alb=vec3(.97,.985,1.03)*k.t*k.t*.95+.006;
+  vec3 L0=normalize(vec3(-.35,.75,.65));vec3 col=alb*(.30+.62*max(dot(n,L0),0.))*mix(.95,1.55,su);
+  for(int i=0;i<2;i++){vec3 P=vec3((i==0?pa.xy:pb.xy)+vec2(0.,16.),17.);vec3 L=P-vec3(c+.5+f*.9,0.);float d=dot(L,L);L/=sqrt(d);vec3 q=i==0?ca*inten.x:cb*inten.y;
+    col+=q*k.l*(alb*1.6+.02)*(max(dot(n,L),0.)*900./(d+260.))+q*k.l*pow(max(dot(n,normalize(L+vec3(0,0,1))),0.),26.)*bev*(.10+k.t)*240./(d+200.);
+    col+=q*.10*exp(-sqrt(d)*.045);}
+  vec3 pr=k.w<.5?ca:k.w<1.5?cb:vec3(1.,.97,.9);col=mix(col,(mix(pr,vec3(1),.03+.35*step(.97,k.t))*(.5+.75*k.t))*(.85+.35*max(dot(n,L0),0.)+.25*bat),clamp(k.g,0.,1.));col+=max(0.,k.g-1.)*vec3(1.1);
+  /* gli spigoli tra un cubetto e l'altro */
+  col*=1.-bev*.55*smoothstep(.42,.5,e);
+  col+=on*(mix(ca,cb,step(0.,c.x))*.6+.5)*.8;
+  /* la luce che esce dal portone */
+  col+=vec3(1.,.95,.86)*cam.z*.55*exp(-length((w-vec2(0.,30.))*vec2(1.,.7))*.045);
+  col+=(mix(ca,cb,smoothstep(-20.,20.,w.x))*.5+.06)*min(au.x,1.)*exp(-length(w-vec2(0.,80.))*.045)*(.5+au.y*1.5);
+  return col;}
+`,
+      chi: [[0.297, 0.475, 3.0], [0.667, 0.475, 3.0]]
     };
   }
   const CASA = "oro/imm/",
