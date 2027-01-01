@@ -5211,7 +5211,7 @@
   // L'app installata resta aperta a lungo: qui si accorge da sola delle novità e toglie subito dal DROP chi non c'è più.
   {
     const o = new IntersectionObserver(L => L.forEach(e => e.target.classList.toggle("fermo", !e.isIntersecting)));
-    document.querySelectorAll(".dropgo,.dropcu,.droppk,.dropin,.droptr").forEach(e => o.observe(e));
+    document.querySelectorAll("#topad,.dropgo,.dropcu,.droppk,.dropin,.droptr").forEach(e => o.observe(e));
   }
   /* Android e computer: l'icona di DRP con un tocco, senza cercarla nel menu di Chrome. Il browser lo permette solo se non c'è già; su iPhone non esiste */ let instA = null;
   addEventListener("beforeinstallprompt", e => {
@@ -7077,7 +7077,7 @@
       const e = $("schd");
       if (e.hidden || e.dataset.a) return;
       e.dataset.a = 1;
-      e.innerHTML = capo(`<a href="#carte"><img src="oro/drpcard-p.webp" width="560" height="152" loading="lazy" alt="${NOMESEZ}"></a>`, "#carte").replace(' class="lu"', "") + '<div class="schr"></div>';
+      e.innerHTML = capo(`<a href="#carte"><img src="oro/drpcard-p.webp?2" width="560" height="179" loading="lazy" alt="${NOMESEZ}"></a>`, "#carte").replace(' class="lu"', "") + '<div class="schr"></div>';
       const o = new IntersectionObserver(
         ([x]) => {
           if (!x.isIntersecting) return;

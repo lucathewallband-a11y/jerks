@@ -1,7 +1,8 @@
 /* La vernice dell'intro in tutta l'app (Luca, 30 dic 2026: "coerenza grafica a tutta l'applicazione partendo dall'intro").
    Tre superfici, stessa luce dei tasti DROP (BASE di tasti.js): il fondo (metallo liquido che scorre e prende il colore della sezione), le carte di Drop Magazine (una colata a testa, col buco a goccia attorno alla foto) e "più droppati" (vernice scura, il numero affiora e cola dietro all'artista). Più i pannelli pieni (registi, I vostri concerti).
    Una scheda grafica sola, poi si copia nella tela di ogni pezzo. Disegna solo quello che si vede, trenta volte al secondo; se il telefono fatica scende la nitidezza. Con "Riduci movimento" sta ferma, senza webgl2 resta metallo.css. MAI sopra al player: finestra del video e DROP non hanno niente di questo. */
-(() => {
+/* aspetta il suo turno (calma in tasti.js): prima la Home piena, poi la vernice */
+(f => window.DRPT && DRPT.calma(f))(() => {
   "use strict";
   const D = document,
     B0 = window.DRPT;
@@ -257,7 +258,7 @@ void main(){
   };
   const scelto = () => {
     if (pagina) return hex(PAG[pagina.id]) || ACC;
-    const i = D.querySelector("#mtl i.si");
+    const i = D.querySelector("#mtl i.qui");
     return (i && hex(i.style.getPropertyValue("--m"))) || ACC;
   };
   const fondo = t => {
@@ -290,10 +291,13 @@ void main(){
     copia(fx, W, A);
   };
   /* ---------- il numero come rilievo: distanza dal bordo di ogni cifra ---------- */
+  let v, z, g; // gli stessi fogli per tutte le righe: crearne di nuovi a ogni riga costava più dei conti
   const passata = (f, n, da, k) => {
-    const v = new Int32Array(n),
-      z = new Float64Array(n + 1),
+    if (!v || v.length < n) {
+      v = new Int32Array(n);
+      z = new Float64Array(n + 1);
       g = new Float64Array(n);
+    }
     let j = 0;
     v[0] = 0;
     z[0] = -1e20;
@@ -467,7 +471,10 @@ void main(){
     } else b.g = [0, 0, 1, 1];
     if (b.num) Object.assign(b.tela.style, { left: b.p.offsetLeft + "px", top: b.p.offsetTop + "px", width: r.width + "px", height: r.height + "px" });
     b.c = b.num ? b.fisso : hex(getComputedStyle(b.a).getPropertyValue(b.var)) || b.fisso || [0.11, 0.55, 0.34];
-    if (b.tipo & 1) rilievo(b);
+    /* il rilievo non dipende dalla nitidezza: si rifà solo se il pezzo ha cambiato misura */
+    const mis = [r.width, r.height, s].map(x => x.toFixed(2)).join();
+    if (b.tipo & 1 && !(b.n && b.mis === mis)) rilievo(b);
+    b.mis = mis;
     return true;
   };
   const scossa = { y: 0, v: 0 };
@@ -525,6 +532,21 @@ void main(){
   const zitto = () => !gl || D.hidden || D.body.classList.contains("zapping") || D.body.classList.contains("gio-on") || (modale && (modale.classList.contains("on") || modale.classList.contains("open"))) || onde.length || D.getElementById("in") || D.getElementById("leg");
   /* cambiare misura svuota la tela: si ridisegna subito, sennò lampeggia */
   const rifai = () => L.forEach(b => b.pronto && (b.pronto = misura(b)) && b.si && disegna(b, performance.now() / 1e3));
+  /* la nitidezza scende un pezzo per fotogramma: tutti insieme fermavano il telefono per più di un secondo, proprio a quello che già faticava */
+  let daRifare = [];
+  const rifaiUno = () => {
+    let b;
+    while ((b = daRifare.shift())) if (gl && b.pronto && b.si) break;
+    if (b && (b.pronto = misura(b))) disegna(b, performance.now() / 1e3);
+    if (daRifare.length) requestAnimationFrame(rifaiUno);
+  };
+  const rifaiPiano = () => {
+    const ferma = daRifare.length;
+    daRifare = [...L.values()].filter(b => b.pronto);
+    /* chi è fuori vista non si ridisegna: prende la misura nuova quando torna */
+    daRifare.forEach(b => b.si || (b.pronto = false));
+    if (!ferma && daRifare.length) requestAnimationFrame(rifaiUno);
+  };
   const giro = ora => {
     gira = 0;
     if (!gl) return;
@@ -538,7 +560,7 @@ void main(){
       if (++lenti > 14 && nitido > 0.5) {
         lenti = 0;
         nitido *= 0.8;
-        rifai();
+        rifaiPiano();
       } else if (lenti > 45 && dt > 90 && ora > 15e3) return quieto();
     } else if (lenti) lenti--;
     prima = ora;
@@ -819,4 +841,4 @@ void main(){
     avanti();
   });
   window.DRPQ = { prova, quieto, L: () => L, nitido: v => (v && ((nitido = v), rifai()), nitido) };
-})();
+});

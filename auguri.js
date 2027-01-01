@@ -509,7 +509,7 @@ void main(){
         n.querySelector(".ngc").replaceWith(t);
         vai();
       };
-      vai();
+      setTimeout(() => n.isConnected && vai(), 50); // prima la Home piena: accendere la scheda grafica la ferma
       /* chi si tocca si illumina, gli altri due vanno in ombra */
       const su = e => {
         const b = e.target.closest && e.target.closest("[data-a]");
