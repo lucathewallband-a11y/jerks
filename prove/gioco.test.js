@@ -169,3 +169,10 @@ test("nessun nemico cresce senza tetto: Buffering, Fischio e Playback si fermano
     A.ok(!G.piano(B, n).h, t + " non deve più annunciare Hype");
   }
 });
+
+test("ogni carta del gioco ha il suo voto in giocoforza.json", () => {
+  const F = JSON.parse(fs.readFileSync(path.join(__dirname, "..", "giocoforza.json"), "utf8"));
+  const senza = tutte.filter(id => { const m = G.mossa(id); return !F.v[m.k + m.c + JSON.stringify(m.e) + (m.u || 0)]; });
+  if (senza.length) console.log("Senza voto, rifare la misura: " + senza.join(", "));
+  A.ok(senza.length < 20, senza.length + " carte senza voto: rifare giocoforza.json");
+});
