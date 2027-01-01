@@ -24,6 +24,10 @@ on:
         description: "Solo le richieste di seguirsi, subito"
         type: boolean
         default: false
+      gioco:
+        description: "Solo le partite registrate di Drop the silence dell'account di DRP, cifrate"
+        type: boolean
+        default: false
       nomi:
         description: "Solo i nickname: prenota quelli già in uso e conta i doppioni, senza mandare avvisi"
         type: boolean
@@ -47,7 +51,10 @@ jobs:
           ref: main
           persist-credentials: false
       - run: python3 -m venv /tmp/py && /tmp/py/bin/pip install -q --only-binary=cryptography,cffi cryptography==50.0.1
-      - if: ${{ !(inputs.regalo || contains(fromJSON('["50 22 31 12 *","1,6,13,24,43 23 31 12 *","9 0,2,5,8 1 1 *"]'), github.event.schedule)) }}
+      - name: Partite registrate di Drop the silence
+        if: ${{ inputs.gioco }}
+        run: /tmp/py/bin/python -B aggiorna/partita.py
+      - if: ${{ !(inputs.regalo || inputs.gioco || contains(fromJSON('["50 22 31 12 *","1,6,13,24,43 23 31 12 *","9 0,2,5,8 1 1 *"]'), github.event.schedule)) }}
         run: /tmp/py/bin/python -B aggiorna/avvisi.py ${{ inputs.nomi && '--nomi' || inputs.prova && '--prova' || (inputs.segui || github.event.schedule == '2-57/5 7-20 * * *') && '--segui' || '' }}
       - name: Schizzo, dati degli account eliminati da 7 giorni
         if: ${{ !cancelled() && github.event_name == 'schedule' && github.event.schedule != '2-57/5 7-20 * * *' && github.event.schedule != '11,26,41,56 1-3 * * 5' && !contains(github.event.schedule, ' 12 *') && github.event.schedule != '9 0,2,5,8 1 1 *' }}
