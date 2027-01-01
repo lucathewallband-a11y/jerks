@@ -86,7 +86,7 @@
   const cartaH = (id, su = 0, x = {}) => {
     const m = G.mossa(id, su),
       c = x.c ?? m.c;
-    return `<${x.tag || "button type=button"} class="gx-c c-${m.k}${su ? " pot" : ""}${x.cl ? " " + x.cl : ""}" ${x.at || ""} aria-label="${esc(D.nome(id))}, costa ${Math.max(0, c)}. ${esc(G.testo(vera(m)))}"><span class="gx-fa">${m.k === "sil" ? '<span class="gx-sil"><img src="gioco/silenzio.webp?v=2" alt=""><b>SILENZIO</b></span>' : D.faccia(id)}</span><span class="gx-ef">${effetti(m)}</span>${m.c >= 0 ? `<span class="gx-co${c < m.c ? " meno" : c > m.c ? " piu" : ""}">${segno("batt")}<b>${c}</b></span>` : ""}${su ? '<span class="gx-pi" aria-hidden="true">+</span>' : ""}</${(x.tag || "button").split(" ")[0]}>`;
+    return `<${x.tag || "button type=button"} class="gx-c c-${m.k}${su ? " pot" : ""}${x.cl ? " " + x.cl : ""}" ${x.at || ""} aria-label="${esc(D.nome(id))}, costa ${Math.max(0, c)}. ${esc(G.testo(vera(m)))}"><span class="gx-fa">${m.k === "sil" ? '<span class="gx-sil"><img src="gioco/silenzio.webp?v=2" alt=""><b>SILENZIO</b></span>' : D.faccia(id)}</span><span class="gx-ef">${effetti(m)}</span><i class="gx-lv" aria-hidden="true"></i>${m.c >= 0 ? `<span class="gx-co${c < m.c ? " meno" : c > m.c ? " piu" : ""}">${segno("batt")}<b>${c}</b></span>` : ""}${su ? '<span class="gx-pi" aria-hidden="true">+</span>' : ""}</${(x.tag || "button").split(" ")[0]}>`;
   };
 
   /* sotto alla carta, cosa fa, a parole e subito */
@@ -128,6 +128,8 @@
       MAC.x.scale(z, z);
     }
     Object.assign(MAC, { l: r.left, t: r.top, y });
+    /* sotto ai piedi la vernice si spegne: lì si leggono le scritte e i contatori (Luca, 1 gen 2027, dalla foto: non si leggevano) */
+    MAC.giu = q(".gx-di").getBoundingClientRect().top;
     VER.suolo(y, (X, Y, R, k) => macchia(X, Y, R, k, 0.36));
   };
   /* piatta = quanto è schiacciata: a terra 0.36, sulla parete 1 */
@@ -139,7 +141,7 @@
     x.translate(X - MAC.l, Y - MAC.t);
     x.scale(1, piatta);
     x.rotate(Math.random() * 6.28);
-    x.globalAlpha = piatta < 1 ? 0.8 : 0.5;
+    x.globalAlpha = (piatta < 1 ? 0.8 : 0.5) * (Y + R * piatta > MAC.giu ? 0.14 : 1);
     x.drawImage(t, -R * 2, -R * 2, R * 4, R * 4);
     x.restore();
   };
@@ -731,6 +733,7 @@
     if (fase(n)) f.push(fase(n).n + ": " + REGOLA[fase(n).voto].replace(/\.$/, ""));
     if (muta(n)) f.push(B.muto ? `Adesso è muto: ${GENERE[B.muto]}` : "Adesso nessun genere è muto");
     if (N.cresce) f.push(`A ogni turno colpisce più forte di ${N.cresce}, fino a ${N.tetto} in più`);
+    else if (N.tetto) f.push(`Il suo Hype si ferma a ${N.tetto}`);
     if (N.sp) f.push(`Punge: ogni volta che lo colpisci perdi ${N.sp} di vita`);
     return `<b>${N.n}.</b> ${f.join(". ")}.`;
   };
@@ -1772,9 +1775,9 @@
     ({ lotta: () => combatti(p.tipo), premio, backstage, incontro, fine: finale })[p.fase] ? { lotta: () => combatti(p.tipo), premio, backstage, incontro, fine: finale }[p.fase]() : mappa();
   };
   /* le immagini della prima battaglia arrivano mentre si sceglie con chi salire */
-  const scalda = () => ["scena-palco" + (innerWidth >= innerHeight ? "-l" : ""), ...Object.keys(G.NEMICI)].forEach(n => {
+  const scalda = () => ["scena-palco" + (innerWidth >= innerHeight ? "-l" : ""), ...Object.keys(G.NEMICI), ...["gold", "trap", "punk", "lava", "cur", "leg", "sil"].flatMap(k => ["lava/orlo-" + k, "lava/cola-" + k])].forEach(n => {
       const i = new Image();
-      i.src = `gioco/${n}.webp?v=${n.startsWith("scena") ? 1 : 2}`;
+      i.src = `gioco/${n}.webp?v=${/^(scena|lava)/.test(n) ? 1 : 2}`;
       i.decode && i.decode().catch(() => {}); // già aperta: la battaglia non aspetta
     });
   window.DRPGV = {
@@ -1819,5 +1822,5 @@
     },
   };
   /* le prove girano sul computer di chi sviluppa: online questo non c'è */
-  if (location.hostname === "localhost") Object.assign(window.DRPGV, { stato: () => ({ S, B }), SU, MAX, VER, registro, finale: () => ((S = D.leggi()), finale()) });
+  if (location.hostname === "localhost") Object.assign(window.DRPGV, { stato: () => ({ S, B }), macchia, SU, MAX, VER, registro, finale: () => ((S = D.leggi()), finale()) });
 })();
