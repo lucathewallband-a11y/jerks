@@ -300,7 +300,7 @@
         ["b", "Hai 3 battiti a turno.", "La goccia verde sulla carta dice quanti ne costa."],
         ["p", "Tocca una carta e leggi cosa fa.", "Poi tocca il nemico. Se non è per lui, tocca ancora la carta."],
         ["d", "Guarda sopra al nemico.", "Lì c'è cosa sta per farti. Toccalo per leggerlo a parole."],
-        ["s", "Poi tocca Fine turno.", p && p.st ? "Tocca a lui. Le carte che non hai giocato restano, e torni a 5." : "Tocca a lui. Le carte rimaste si scartano e ne peschi 5 nuove."],
+        ["s", "Poi tocca Fine turno.", p && p.st ? "Tocca a lui. Le carte che non hai giocato restano, e ne peschi fino a riempire la mano." : "Tocca a lui. Le carte rimaste si scartano e ne peschi 5 nuove."],
         p && p.st ? ["h", "Vinci e alza una delle tue.", "Diventa più forte fino in cima, e da lì in poi esce per prima."] : ["h", "Vinci e scegli una carta.", "Più gocce ha sotto al nome, più è forte. Il mazzo resta tuo fino in cima."],
         ["r", "La vita non torna da sola.", "La recuperi nel Backstage. In cima, al decimo piano, c'è il Silenzio."]
       ]
@@ -564,7 +564,7 @@
     const uno = B.ne.length;
     scena(
       "lotta",
-      `<canvas class="gx-mac" aria-hidden="true"></canvas><i class="gx-la" aria-hidden="true"></i><div class="gx-ar${uno > 2 ? " a3" : ""}">${AM.lei(p)}<div class="gx-ga ch-${p.chi}" data-a="-1"><i class="gx-hy" aria-hidden="true"></i>${figura(p.chi)}<i class="gx-scu" aria-hidden="true"></i><div class="gx-pz"></div></div><div class="gx-ne q${uno}">${B.ne
+      `<canvas class="gx-mac" aria-hidden="true"></canvas><i class="gx-la" aria-hidden="true"></i><div class="gx-ar${uno > 2 ? " a3" : ""}">${p.st && p.st.r ? `<button type="button" class="st-rg" data-regola="${p.st.r}">${G.SERATE[p.st.r].n}<i></i></button>` : ""}${AM.lei(p)}<div class="gx-ga ch-${p.chi}" data-a="-1"><i class="gx-hy" aria-hidden="true"></i>${figura(p.chi)}<i class="gx-scu" aria-hidden="true"></i><div class="gx-pz"></div></div><div class="gx-ne q${uno}">${B.ne
         .map(n => `<div class="gx-nm m-${n.t}" data-a="${n.i}" role="button" tabindex="0" style="--c:${G.NEMICI[n.t].col}"><div class="gx-in"></div><div class="gx-cr"><img src="gioco/${n.t}.webp?v=2" alt="" draggable="false"></div><i class="gx-scu" aria-hidden="true"></i><div class="gx-pz"></div></div>`)
         .join("")}</div></div><p class="gx-di" role="status"></p><div class="gx-cm"><div class="gx-ba" role="img"><svg viewBox="0 0 24 24" aria-hidden="true"><defs><clipPath id="gxg"><path d="${GOC}"/></clipPath></defs><path class="fo" d="${GOC}"/><g clip-path="url(#gxg)"><path class="li" d="M-24 0q3-1.200 6 0t6 0 6 0 6 0 6 0 6 0 6 0 6 0V26H-24z"/></g><path class="bo" d="${GOC}"/></svg><b></b></div><div class="gx-pi2"><span data-pila="mazzo">${ico("p")}<b></b></span><span data-pila="scarti">${ico("p")}<b></b></span></div><button type="button" class="btn gx-pa" data-passa>Fine turno</button></div><div class="gx-mn"></div>`
     );
@@ -771,6 +771,7 @@
     e.classList.toggle("zero", !B.batt);
     q('[data-pila="mazzo"] b').textContent = B.mazzo.length;
     q('[data-pila="scarti"] b').textContent = B.scarti.length;
+    if (B.sera === "bis") q(".st-rg i").innerHTML = [1, 2, 3].map(n => `<u${n <= B.suonate ? " class=\"si\"" : ""}></u>`).join("");
     q(".gx-pa").classList.toggle("ora", !B.mano.some(c => G.costo(B, c) <= B.batt));
   };
   /* le carte in mano a ventaglio: ognuna si riconosce dal suo numero, così chi resta scivola e chi arriva entra dal mazzo */
@@ -843,14 +844,14 @@
       o = n && G.piano(B, n),
       usate = B.scarti.length + B.via.length > 0;
     if (B.turno > 1) {
-      dici(usate && B.batt < 3 ? "" : "Ogni turno hai tre battiti e carte nuove. Lo scudo invece dura un turno solo.");
+      dici(usate && B.batt < 3 ? "" : `Ogni turno hai ${["", "un battito", "due battiti", "tre battiti", "quattro battiti"][Math.min(4, B.batt)]} e carte nuove. Lo scudo invece dura un turno solo.`);
       if (B.batt < 3) {
         S.tu = 1;
         dici("");
       }
     } else if (!B.mano.some(c => G.costo(B, c) <= B.batt)) dici("Battiti finiti. Tocca <b>Fine turno</b>: ora tocca a lui.");
     else if (usate) dici(o && o.a ? `Quello sopra la sua testa è il prossimo colpo: <b>${o.a[0] * o.a[1]}</b>. Lo scudo lo para.` : "Sopra la sua testa c'è cosa sta per farti. Toccalo per leggerla.");
-    else dici("La goccia sulla carta dice quanti battiti costa. Ne hai tre. <b>Tocca una carta.</b>");
+    else dici(`La goccia sulla carta dice quanti battiti costa. Ne hai ${B.batt}. <b>Tocca una carta.</b>`);
   };
   const scegli = u => {
     if (u && u !== sel) rec("c" + u);

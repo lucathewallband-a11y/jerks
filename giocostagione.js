@@ -67,11 +67,12 @@ window.DRPST = X => {
       anno = L.find(G.ePla),
       altre = forti.filter(id => id !== anno).slice(0, anno ? 4 : 5),
       belle = anno ? [...altre.slice(0, 2), anno, ...altre.slice(2)] : altre;
-    return `<div class="gx-ti st-ca"><h1 class="st-h"><span>Stagione di</span> ${nome(s.m)}</h1>${scelta(1)}<ol class="st-da" aria-label="Data ${g} di ${T.date}">${Array.from({ length: T.date }, (_, i) => `<li class="${i + 1 < s.g ? "fa" : i + 1 === s.g ? "ora" : ""}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${GOC}"/></svg><b>${i + 1}</b></li>`).join("")}</ol><p class="st-fr">${s.g > T.date ? "Tutte e dieci fatte" : r === 1 ? "Ultimo giorno" : `Ancora ${r} giorni`}</p>${attesa() ? `<button type="button" class="btn" data-scelgo>Scegli la tua carta di ${nome(attesa())}</button>` : ""}${
+    const reg = G.SERATE[p ? p.st.r : G.serataDi(s.m, g)];
+    return `<div class="gx-ti st-ca"><h1 class="st-h"><span>Stagione di</span> ${nome(s.m)}</h1>${scelta(1)}<ol class="st-da" aria-label="Data ${g} di ${T.date}">${Array.from({ length: T.date }, (_, i) => `<li class="${i + 1 < s.g ? "fa" : i + 1 === s.g ? "ora" : ""}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${GOC}"/></svg><b>${i + 1}</b></li>`).join("")}</ol><p class="st-fr">${s.g > T.date ? "Tutte e dieci fatte" : r === 1 ? "Ultimo giorno" : `Ancora ${r} giorni`}</p>${reg ? `<button type="button" class="st-se" data-serate><b>${reg.n}</b><span>${reg.d}</span></button>` : ""}${attesa() ? `<button type="button" class="btn" data-scelgo>Scegli la tua carta di ${nome(attesa())}</button>` : ""}${
       p
         ? `<div class="gx-rip">${X.figura(p.chi)}<button type="button" class="btn" data-riprendi>Riprendi la data ${p.st.g}</button><button type="button" class="btn k" data-abbandona>Ricomincia la data</button></div>`
         : `<button type="button" class="st-mz" data-costruisci aria-label="Cambia il tuo mazzo"><span class="st-ve${anno ? " st-re" : ""}">${belle.map(id => X.cartaH(id, id === anno ? 1 : 0, { tag: "span", cl: id === anno ? "st-re1" : "" })).join("")}</span><span class="st-no"><b>Il tuo mazzo</b>${ok ? goccia(G.pesa(L)) : `<em>${stato(L)}</em>`}</span></button><div class="gx-chi">${Object.entries(G.CHI)
-            .map(([k, c]) => `<button type="button" data-chi="${k}" class="ch-${k}" aria-pressed="${k === X.chi()}">${X.figura(k)}<b>${c.n}</b><i>${ico("r")}${c.vita}</i></button>`)
+            .map(([k, c]) => `<button type="button" data-chi="${k}" class="ch-${k}" aria-pressed="${k === X.chi()}">${X.figura(k)}<b>${c.n}</b><i>${ico("r")}${T.vita[k] || c.vita}</i></button>`)
             .join("")}</div><p class="gx-de">${G.CHI[X.chi()].d}</p><button type="button" class="btn gx-via" data-comincia${ok ? "" : " disabled"}>Sali alla data ${g}</button>`
     }</div>`.replace('<div class="gx-chi">', bando(s.m) + '<div class="gx-chi">');
   };
@@ -193,8 +194,7 @@ window.DRPST = X => {
     parti: chi => {
       const S = X.S();
       if (!G.regolare(S.mz || [])) return null;
-      const p = G.stagione(chi, S.mz, (Math.random() * 2 ** 31) | 0, Math.min(se().g, T.date));
-      p.st.m = se().m;
+      const p = G.stagione(chi, S.mz, (Math.random() * 2 ** 31) | 0, Math.min(se().g, T.date), se().m);
       return p;
     },
     /* i tocchi che sono della stagione: true = ci ha pensato lei */
@@ -207,7 +207,11 @@ window.DRPST = X => {
           X.salva();
         }
         X.titolo();
-      } else if ("scelgo" in d) scegli();
+      } else if ("serate" in d) {
+        const s = se();
+        X.foglio(`<h2>Una regola per ogni data</h2><ol class="st-ser">${Array.from({ length: T.date }, (_, i) => [i + 1, G.SERATE[G.serataDi(s.m, i + 1)]]).map(([n, r]) => `<li${n === Math.min(s.g, T.date) ? ' class="ora"' : ""}><i>${n}</i><b>${r.n}</b><span>${r.d}</span></li>`).join("")}</ol><div class="gx-bt"><button type="button" class="btn" data-via>Ok</button></div>`);
+      } else if (d.regola) X.foglio(`<h2>${G.SERATE[d.regola].n}</h2><p class="st-rd">${G.SERATE[d.regola].d}</p><div class="gx-bt"><button type="button" class="btn" data-via>Ok</button></div>`);
+      else if ("scelgo" in d) scegli();
       else if (d.bando) X.foglio(`<h2>Carte di ${nome(d.bando)}</h2><div class="gx-tre q3">${premio(d.bando).map(id => X.conTesto(id, 0)).join("")}</div><div class="gx-bt"><button type="button" class="btn" data-via>Ok</button></div>`);
       else if (d.stella) {
         presa = d.stella;

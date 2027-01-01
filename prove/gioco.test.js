@@ -224,7 +224,8 @@ test("stagione: le potenziate escono per prime, le date sono sempre più dure, i
   const [B] = G.lotta(P, ["skip"]);
   A.equal(B.mano.filter(c => c.su).length, 4);
   let prima = 0;
-  for (let g = 1; g <= G.STAG.date; g++) { const [X] = G.lotta(G.stagione("droppino", L, 7, g), ["silenzio"]); A.ok(X.ne[0].vita > prima); prima = X.ne[0].vita; }
+  for (let g = 1; g <= G.STAG.date; g++) { const [X] = G.lotta(G.stagione("droppino", L, 7, g), ["silenzio"]); A.ok(X.ne[0].vita >= prima); prima = X.ne[0].vita; if (g > 1) A.ok(G.durezza(g) > G.durezza(g - 1)); }
+  A.ok(prima > G.lotta(G.stagione("droppino", L, 7, 1), ["silenzio"])[0].ne[0].vita + 4);
   const Q = G.stagione("droppina", L, 7, 1), [X] = G.lotta(Q, ["silenzio"]);
   G.passa(X);
   A.ok([...X.mano, ...X.mazzo.slice(-10)].some(c => c.id === G.SIL));
@@ -334,4 +335,27 @@ test("Stagione: le carte non giocate restano in mano e si torna a cinque; nella 
     A.equal(restano.every(u => B.mano.some(c => c.u === u)), !!st);
     A.ok(!B.mano.some(c => c.u === 999));
   }
+});
+
+test("Stagione: dieci regole per dieci date, ogni mese tutte e in un ordine suo, e ognuna fa quello che dice", () => {
+  const ord = m => Array.from({ length: 10 }, (_, i) => G.serataDi(m, i + 1));
+  A.equal(new Set(ord("2027-01")).size, 10);
+  A.notDeepEqual(ord("2027-01"), ord("2027-02"));
+  A.equal(G.stagione("droppino", [], 1, 3, "2027-01").st.r, ord("2027-01")[2]);
+  const M = G.completa([], tutte, "droppino"),
+    apri = r => { const P = G.stagione("droppino", M, 7, 1); P.st.r = r; const [B] = G.lotta(P, ["muto"]); B.io.vita = B.io.max = 999; B.ne[0].vita = B.ne[0].max = 999; return B; },
+    mano = (B, ...ids) => (B.mano = ids.map(id => ({ u: B.u(), id, su: 0 })));
+  A.deepEqual([apri("").batt, apri("prima").batt, apri("fretta").batt, apri("piena").mano.length, apri("grosse").mano.length], [3, 2, 4, 7, 4]);
+  let B = apri("prima");
+  A.ok(B.mano.every(c => G.costo(B, c) === 0));
+  B = apri("piena"); G.passa(B); const con = B.io.vita; B = apri(""); G.passa(B); A.equal(B.io.vita - con, 7);
+  B = apri("muro"); B.io.s = 500; G.passa(B); A.ok(B.io.s > 400); A.equal(B.io.w, 1);
+  B = apri("colata"); B.ne[0].k = 5; G.passa(B); A.equal(B.ne[0].k, 5);
+  B = apri("nudi"); G.passa(B); A.deepEqual([B.io.v, B.ne[0].v], [1, 1]);
+  B = apri("fretta"); B.ne[0].g = 0; const h = B.ne[0].h; for (let i = 0; i < 3; i++) G.passa(B); A.equal(B.ne[0].h, h + 3);
+  const col = tutte.filter(i => i.startsWith("cur|") && G.mossa(i).e.length === 1 && G.mossa(i).e[0][0] === "d" && !G.mossa(i).e[0][2]).slice(0, 3);
+  A.equal(col.length, 3);
+  B = apri("misto"); mano(B, ...col); G.gioca(B, B.mano[0].u, 0); A.equal(G.costo(B, B.mano[0]), G.mossa(col[1]).c + 1);
+  B = apri("pogo"); B.ne[0].s = 0; mano(B, col[0]); let v = B.ne[0].vita; G.gioca(B, B.mano[0].u, 0); A.equal(v - B.ne[0].vita, G.mossa(col[0]).e[0][1] + 1 + 2); A.equal(B.io.vita, 998);
+  B = apri("bis"); B.ne[0].s = 0; B.batt = 9; mano(B, ...col); G.gioca(B, B.mano[0].u, 0); G.gioca(B, B.mano[0].u, 0); v = B.ne[0].vita; G.gioca(B, B.mano[0].u, 0); A.equal(v - B.ne[0].vita, 2 * (G.mossa(col[2]).e[0][1] + 1));
 });
