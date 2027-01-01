@@ -62,9 +62,9 @@
     ONDE = [0, [140, 48], [158, 98], [176, 150]];
   /* I POSTI (Luca, 1 gen 2027: "roma e napoli salite e discese, invece Pavia tutta quanta piatta, difficilissima da fare"): onda = quanto sale e scende la strada, duro = quanto parte già difficile, vale = quanto contano lì i punti */
   const LUOGHI = {
-    napoli: { no: ["scooter", "coni", "onda"], onda: 1, duro: 0, vale: 1, gap: ["Gap dei Vicoli", "Gap della Scalinata", "Gap del Molo", "Gap della Funicolare"] },
-    roma: { no: ["rocchio", "scooter", "onda"], onda: 0.9, duro: 0, vale: 1, gap: ["Gap dei Sampietrini", "Gap del Lungotevere", "Gap dei Fori", "Gap del Gianicolo"] },
-    pavia: { no: ["bidone", "gomme", "onda"], onda: 0, duro: 0.55, piena: 1.16, vale: 1.1, gap: ["Gap del Ticino", "Gap del Ponte", "Gap delle Torri", "Gap della Nebbia"] }
+    napoli: { no: ["scooter", "coni", "onda"], onda: 1, duro: 0, vale: 1, passo: 1, gap: ["Gap dei Vicoli", "Gap della Scalinata", "Gap del Molo", "Gap della Funicolare"] },
+    roma: { no: ["rocchio", "scooter", "onda"], onda: 0.9, duro: 0, vale: 1, passo: 1, gap: ["Gap dei Sampietrini", "Gap del Lungotevere", "Gap dei Fori", "Gap del Gianicolo"] },
+    pavia: { no: ["bidone", "gomme", "onda"], onda: 0, duro: 0.55, piena: 1.16, vale: 1.1, passo: 1.5, gap: ["Gap del Ticino", "Gap del Ponte", "Gap delle Torri", "Gap della Nebbia"] }
   };
   /* LE SKILL ("ogni skater ha una skill diversa"): LAVA con lo scatto acceso spacca gli ostacoli; PUNK salta due volte e le sue combo valgono di più; MUNDI corre più di tutti e plana col dito giù */
   const SKILL = { napoli: { forza: 1, v: 1, combo: 1 }, modena: { doppio: 1, v: 1, combo: 1.2 }, roma: { plana: 1, v: 1.06, combo: 1 } };
@@ -87,7 +87,10 @@
   /* il percorso: ogni pezzo fa vedere con le gocce dove si salta, senza spiegarlo */
   /* I LIVELLI (Luca: "a mano a mano che vinci il livello è sempre più alto"): da 1 in su. duro va da 0 verso 1 senza arrivarci mai: più veloce, cose più vicine, più malus, goccia più grande, guardie che non si stancano */
   const livelli = liv => 1 - Math.exp(-(Math.max(1, liv || 1) - 1) / 7);
-  const pista = (luogo, seme, liv, chi, carta) => {
+  /* OGNI CITTÀ HA 7 PROVE (Luca, 2 gen 2027: "sette repliche di ambienti per sette skill gap"), e finite tutte è platinata. passo = quanto sale la difficoltà da una all'altra */
+  const PROVE = 7;
+  const pista = (luogo, seme, prova, chi, carta) => {
+    const liv = 1 + (Math.max(1, prova || 1) - 1) * (LUOGHI[luogo].passo || 1);
     let conCarta = null;
     const D = LUOGHI[luogo].duro,
       q = D + (1 - D) * livelli(liv),
@@ -273,7 +276,7 @@
       x += lungo;
     }
     const fine = x + 320;
-    return { luogo, chi, sk, carta: conCarta, liv: liv || 1, q, vk, cose, panni, birre, acque, gobbe, rampe, buche, bagni, vie, evo, fine, gocce: gocce.sort((a, b) => a.x - b.x), serve: Math.ceil(gocce.length * PIENA * (LUOGHI[luogo].piena || 1) * (1 + SERVE * livelli(liv))) };
+    return { luogo, chi, sk, carta: conCarta, liv, prova: prova || 1, q, vk, cose, panni, birre, acque, gobbe, rampe, buche, bagni, vie, evo, fine, gocce: gocce.sort((a, b) => a.x - b.x), serve: Math.ceil(gocce.length * PIENA * (LUOGHI[luogo].piena || 1) * (1 + SERVE * livelli(liv))) };
   };
   const VOLA = 900, // quanto lancia la rampa grande
     GV = 1500, // e quanto pesa il volo: piano, c'è tempo per i giri
@@ -300,7 +303,7 @@
     }
     return [0, 0];
   };
-  const nuovo = p => ({ p, liv: p.liv || 1, carta: false, t: 0, x: 0, y: 0, vy: 0, v: V0, terra: true, su: null, prese: 0, di: 0, cad: 0, inv: 0, tiene: false, attesa: 0, aria: 0, gira: 0, giri: 0, alto: false, lat: 0, turbo: 0, birra: 0, spi: 0, ric: 0, spinte: 0, bevute: p.birre.map(() => 0), sorsi: (p.acque || []).map(() => 0), fresco: 0, guai: 0.3, preso: 0, punti: 0, presi: 0, fine: "", ev: [], via: p.gocce.map(() => 0), cadute: 0, lan: 1, combo: 0, filo: 0, man: 0, mani: 0, meglio: 0, puliti: 0, sup: false, evo: 0, evoluzioni: 0 });
+  const nuovo = p => ({ p, liv: p.prova || 1, carta: false, t: 0, x: 0, y: 0, vy: 0, v: V0, terra: true, su: null, prese: 0, di: 0, cad: 0, inv: 0, tiene: false, attesa: 0, aria: 0, gira: 0, giri: 0, alto: false, lat: 0, turbo: 0, birra: 0, spi: 0, ric: 0, spinte: 0, bevute: p.birre.map(() => 0), sorsi: (p.acque || []).map(() => 0), fresco: 0, guai: 0.3, preso: 0, punti: 0, presi: 0, fine: "", ev: [], via: p.gocce.map(() => 0), cadute: 0, lan: 1, combo: 0, filo: 0, man: 0, mani: 0, meglio: 0, puliti: 0, sup: false, evo: 0, evoluzioni: 0 });
   /* una lattina in più nella carica: a cinque parte lo scatto */
   const energia = s => {
     if (++s.lat < SERVONO) return;
@@ -531,11 +534,11 @@
       if (b && !b.fatta) {
         b.fatta = 1;
         s.v *= 0.58;
-        s.lan = Math.min(s.lan, 0.9);
+        s.lan = Math.min(s.lan, 0.94 - 0.06 * (p.q || 0));
         s.man = s.combo = 0;
         s.bagnate = (s.bagnate || 0) + 1;
         s.ev.push("bagno");
-        guaio(s, 0.08);
+        guaio(s, 0.03 + 0.09 * (p.q || 0));
       }
     }
     /* il vuoto: chi ci finisce dentro cade e risale */
@@ -630,7 +633,7 @@
     }
     return s;
   };
-  const R = { DT, LUNGA, arcoA, cima, volo, POCO, MEDIO, TANTO, pista, nuovo, passo, terra, COSE, LUOGHI, RAMPA, ALTA, SERVONO, TURBO, BIRRA, RICARICA, APRE, FONDO, FILO, quota, aperta, pendio, SKILL, MILIONE };
+  const R = { DT, LUNGA, arcoA, cima, volo, POCO, MEDIO, TANTO, pista, nuovo, passo, terra, COSE, LUOGHI, RAMPA, ALTA, SERVONO, TURBO, BIRRA, RICARICA, APRE, FONDO, FILO, quota, aperta, pendio, SKILL, MILIONE, PROVE };
   if (typeof module !== "undefined") module.exports = R;
   else window.DRPSKR = R;
 })();
