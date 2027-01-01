@@ -6120,7 +6120,9 @@
     return `<div class="r" style="--m:url(oro/${String(m).padStart(3, "0")}.webp?2);--b:${b};--k:${c[12] || 1};left:${(sx - l / 2).toFixed(1)}cqw;top:${top.toFixed(1)}cqw;width:${l.toFixed(1)}cqw;height:${k.toFixed(1)}cqw"><img alt="" ${lazy ? 'loading="lazy" ' : ""}referrerpolicy="no-referrer" src="${fotoU(c, lazy === 2 && 720)}" style="${fotoP(c)}width:${iw.toFixed(1)}cqw;height:${iw.toFixed(1)}cqw;left:${(-x * iw).toFixed(1)}cqw;top:${(-y * iw).toFixed(1)}cqw" onerror="${lazy === 2 ? "this.remove()" : "this.parentNode.style.display='none'"}"></div>`;
   };
   /* chi non ha un canale suo (pubblica solo dall'etichetta) o è appena arrivato: l'immagine del suo video, come nel resto dell'app. Così nessuna carta resta vuota */
-  const fotoC = a => (CA[a] && CA[a].length ? fotoI(CA[a], 640) : EMBED ? figImg(a, DV.concat(VN).filter(v => primo(v) === a)) : "");
+  /* DI QUESTI NON SI VEDEVA IL VOLTO: Melons sul suo canale è coperto dal velo, Fashion Forty aveva un fotogramma senza nessuno. Qui un fotogramma dei loro video ufficiali col volto in chiaro: [video/fotogramma, punto al centro] */
+  const VOLTI = { Melons: ["RBNl5gTN8Ds/sd2", "50% 50%"], "Fashion Forty": ["CSNI1rvaZtU/sd3", "50% 50%"] };
+  const fotoC = a => (EMBED && VOLTI[a] ? `<img alt="" loading="lazy" src="https://i.ytimg.com/vi/${VOLTI[a][0]}.jpg" style="inset:0;width:100%;height:100%;object-fit:cover;object-position:${VOLTI[a][1]};transform:scale(1.36)">` : CA[a] && CA[a].length ? fotoI(CA[a], 640) : EMBED ? figImg(a, DV.concat(VN).filter(v => primo(v) === a)) : "");
   const taglio = (a, W, H, giu, su, lazy) => {
     const c = CA[a];
     if (!c || c.length < 4) return "";
@@ -6431,7 +6433,7 @@
       ]).then(() => window.DRPALB));
   /* l'album chiuso con le carte che spuntano: k materiale della copertina, U carte. Nel Diary e nel profilo degli altri */
   const albLibro = (k, U) =>
-    `<span class="alib" aria-hidden="true"><span class="aven">${U.map(c => `<span>${c.b ? fusH(c.a, c.b, c.t) : c.cu ? cuH(c) : oroH(c)}</span>`).join("")}</span><span class="acop"><img alt="" src="${kImg(k + "-fondo")}"><b>DRP</b>${GOC}</span></span>`;
+    `<span class="alib" aria-hidden="true"><span class="aven">${U.map(c => `<span>${c.b ? fusH(c.a, c.b, c.t) : c.cu ? cuH(c) : oroH(c)}</span>`).join("")}</span><span class="acop"><i class="abor" style="background-image:url(oro/d/bordo-${k}-3.webp?1)"></i><img alt="" src="oro/d/bordo-${k}-4.webp?1"></span></span>`;
   /* nel Diary sta in alto, subito sotto al nome (Luca, 31 dic 2026: "una delle cose più importanti... è la cosa che ti distingue"): la copertina del capitolo più avanti, e la pagina a cui manca meno */
   const drawAlbC = () => {
     const es = albEs;
@@ -7209,6 +7211,7 @@
       gioL = L.filter(id => ci.has(id) && !gioNo(id));
       return gioL;
     },
+    forza: () => dati("giocoforza"), // la forza vera delle carte (schede.js)
     sim: () => dati("giocosim"), // le partite simulate, per la sezione delle carte (schede.js)
     /* gli artisti del gioco che hai già nel tuo album, con la carta che hanno qui */
     mie: () => {
@@ -10659,16 +10662,18 @@
       uoScena("cade");
     })
   );
-  /* 2, 18K: diciotto tocchi sull'insegna di Trap Zone, che a ogni tocco perde luce. Dopo tre secondi senza tocchi si riaccende */ {
-    const h = document.querySelector("#trz h2");
+  /* 2, 18K: diciotto tocchi sulla scritta "Novità Trap", in Home (l'insegna "Trap Zone" è nascosta da lancio.css dalla v733: lì non si poteva più trovare), che a ogni tocco perde luce. Dopo tre secondi senza tocchi si riaccende */ {
+    const box = $("nov-trap");
     let n = 0,
-      t = 0;
+      t = 0,
+      h = null;
     const su = () => {
       n = 0;
-      h.style.opacity = "";
+      if (h) h.style.opacity = "";
     };
-    h.addEventListener("click", () => {
-      if (!uoDa("buio")) return;
+    /* la fila si ridisegna: si ascolta il riquadro, non la scritta */ box.addEventListener("click", e => {
+      h = e.target.closest("h2");
+      if (!h || !uoDa("buio")) return;
       clearTimeout(t);
       n++;
       if (n === 3) uova().catch(() => {});

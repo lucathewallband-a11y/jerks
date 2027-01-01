@@ -57,7 +57,7 @@
     segno = (n, c = "") => `<svg class="${c}" viewBox="0 0 24 24" aria-hidden="true" style="background:url(gioco/segni/${n}.webp?v=1) 50%/contain no-repeat"></svg>`;
   const ico = (k, c = "") => segno(SEGNO[k] || k, `i-${k} ${c}`),
     GOC = "M12 1.500c3.900 4.900 7.700 9 7.700 13.500a7.700 7.700 0 0 1-15.400 0C4.300 10.500 8.100 6.400 12 1.500z";
-  const TINTA = { gold: "#f5b23a", trap: "#d5dde6", punk: "#ff3f9d", lava: "#38b8ff", cur: "#21e27c", fus: "#ffffff", leg: "#ffe9b0", sil: "#050607" };
+  const TINTA = { gold: "#f5b23a", trap: "#d5dde6", punk: "#ff3f9d", lava: "#38b8ff", cur: "#21e27c", fus: "#ffffff", leg: "#ffe9b0", pla: "#bfe9ff", sil: "#050607" };
   const OCCHI = "M-23-11Q-16-14-4-14L15-15Q25-15 24-6Q22 6 14 11Q-2 18-15 12Q-25 5-23-11z",
     OCCHIA = "M-24-1C-21-13-9-19 4-18C16-17 24-12 33-9C28-4 26 0 24 4C19 13 10 17 0 17C-14 17-24 10-24-1z";
   const figura = c =>
@@ -69,21 +69,23 @@
   /* i numeri sono quelli veri: se hai Hype o sei Stonato la carta lo sa già */
   const vera = (m, n) => (B && !B.fine ? { ...m, e: m.e.map(([o, q, t]) => (o[0] === "d" ? [o, G.colpo(q, B.io, n), t] : [o, q, t])) } : m);
   const effetti = m => {
-    const v = vera(m);
-    return m.k === "sil"
-      ? "<i>Non si gioca</i>"
-      : v.e
+    const v = vera(m),
+      /* la Platinum scrive anche cosa aggiunge a ogni altra carta: "Ogni Trap, 4 danni" */
+      og = m.og && vera({ e: m.og.e });
+    return m.k === "sil" ? "<i>Non si gioca</i>" : righe(v.e, m.e) + (og ? `<span class="e-og"><em>${m.og.n}</em>${og.e.map(([o, n]) => `<b>${ico(o[0])}${"bp".includes(o[0]) ? "+" : ""}${n}</b>`).join("")}</span>` : "");
+  };
+  const righe = (E, E0) =>
+        E
           .map(([o, n, t], j) => {
             const s = o.length > 1 && o[1] === "a" ? o[0] : o,
               k = o[0] === "P" ? o[1] : s,
-              d = n - m.e[j][1],
+              d = n - E0[j][1],
               uno = n === 1;
             /* scritto come si dice: "+1 carta, ogni turno" (Luca, 31 dic 2026: "banalmente fai 1 più una carta") */
             const F = { d: uno ? "danno" : "danni", s: "scudo", h: "Hype", k: "Colata", w: "Stonato", v: "Scoperto", p: uno ? "carta" : "carte", b: uno ? "battito" : "battiti", x: "vita", r: "vita" }[k];
             return `<span class="e-${s}${d > 0 ? " su" : d < 0 ? " giu" : ""}">${ico(s)}${"wv".includes(k) ? "" : `<b${t && n > 9 ? ' class="st"' : ""}>${o === "x" ? "-" : "hpbr".includes(k) || (o[0] === "P" && k === "s") ? "+" : ""}${n}${t ? "×" + t : ""}</b>`}<em>${F}${"wv".includes(k) ? `<u>${o.length > 1 ? "tutti, " : ""}${n} ${uno ? "turno" : "turni"}</u>` : o.length > 1 && o[1] === "a" ? "<u>a tutti</u>" : o[0] === "P" ? "<u>ogni turno</u>" : ""}</em></span>`;
           })
           .join("");
-  };
   const cartaH = (id, su = 0, x = {}) => {
     const m = G.mossa(id, su),
       c = x.c ?? m.c;
@@ -607,6 +609,33 @@
     setTimeout(() => b === B && balla(), 1500);
     setTimeout(() => b === B && balla(), 3500); // la prima volta il brano può arrivare dopo
     if (tipo !== "b") insegna(G.NEMICI[B.ne[0].t].n, boss);
+    setTimeout(() => b === B && aperto && ingresso(), tipo === "b" ? 750 : boss ? 2000 : 1350);
+  };
+  /* LA CARTA DELL'ANNO (Luca, 1 gen 2027: "la Platinum, mettila in testa... la carta fondamentale"): a ogni battaglia si presenta al centro del palco, poi va in mano. Non ferma niente: si può già giocare */
+  const ingresso = () => {
+    const c = B.mano.find(c => G.ePla(c.id)),
+      m = c && q(`.gx-mn [data-u="${c.u}"]`);
+    if (!m || sel || B.suonate) return;
+    const e = document.createElement("div"),
+      r = q(".gx-ar").getBoundingClientRect(),
+      w = Math.min(230, r.height * 0.52, innerWidth * 0.46),
+      y = r.top + r.height * 0.5,
+      [x1, y1] = centro(m, 0.4),
+      b = B,
+      col = TINTA.pla;
+    e.className = "gx-aso gx-re";
+    e.setAttribute("aria-hidden", "true");
+    e.style.cssText = `--t:${col};--aw:${w}px;--ad:1.15s;--x:${x1 - innerWidth / 2}px;--y:${y1 - y}px;top:${y}px`;
+    e.innerHTML = `<i></i><span>${D.faccia(c.id)}</span>`;
+    B0.append(e);
+    m.style.visibility = "hidden";
+    SU.fai("su");
+    setTimeout(() => b === B && (schizza([innerWidth / 2, y], col, 30, 1.5), onda([innerWidth / 2, y], col, 170, 9), accende(col, 0.7)), 330);
+    setTimeout(() => {
+      e.remove();
+      m.style.visibility = "";
+      if (b === B && aperto) schizza([x1, y1], col, 18, 0.9), muovi(m, [{ scale: "1.16" }, { scale: "1" }], { duration: 260 });
+    }, 1150);
   };
   /* il nome di chi conta, grande, di cromo: passa e se ne va */
   const insegna = (t, boss, voto) => {
@@ -661,7 +690,7 @@
     scrivi(q(".gx-st", e), ["h", "k", "w", "v", "sp", "Ph", "Ps", "Pp", "Pb"]
       .filter(k => x[k] > 0)
       .map(k => `<span class="i-${k}" data-k="${k}">${ico(k)}${k[0] === "P" ? "+" : ""}${x[k]}${k[0] === "P" ? "<u>/turno</u>" : ""}</span>`)
-      .join(""));
+      .join("") + (a < 0 && x === B.io && B.og ? `<span class="i-og" data-k="og"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${GOC}"/></svg>${esc(D.nome(B.ogId))}${B.og.q.n ? `<u>${B.suonate % B.og.q.n}/${B.og.q.n}</u>` : ""}</span>` : ""));
   };
   const DICE = { q: "Al prossimo turno peschi una carta in meno", b: "Al prossimo turno hai un battito in meno", z: "Ti infila nel mazzo carte Silenzio, che non si giocano", w: "Ti rende Stonato: i tuoi colpi fanno un quarto di danni in meno", v: "Ti lascia Scoperto: subisci metà danni in più", h: "Si carica di Hype: da ora colpisce più forte", s: "Si mette lo scudo", c: "Sta caricando. Il colpo grosso arriva dopo" };
   /* si riscrive solo se cambia: Safari ricarica le immagini a ogni riscrittura e i segni sfarfallano */
@@ -1007,6 +1036,24 @@
         muovi(c, x.a < 0 && "wvqzbm".includes(x.k) ? [{ transform: "none" }, { transform: "rotate(-4deg)" }, { transform: "rotate(3deg)" }, { transform: "none" }] : [{ transform: "none" }, { transform: "translateY(-9px) scale(1.04)" }, { transform: "none" }], { duration: 280 });
         stati(x.a);
         await dormi(75);
+      } else if (x.t === "onore") {
+        /* entra la Platinum, e da lì ogni carta sua ne fa partire un pezzo: il colpo parte dal suo nome */
+        col = TINTA.pla;
+        stati(-1);
+        const f = q(".gx-st .i-og", el(-1));
+        if (!f) continue;
+        const p = centro(f);
+        da = p;
+        if (volo) volo.f = 0;
+        muovi(f, [{ scale: "1" }, { scale: x.su ? "1.9" : "1.45", offset: 0.35 }, { scale: "1" }], { duration: x.su ? 620 : 300 });
+        if (x.su) {
+          onda(centro(corpo(-1), 0.5), col, 230, 13);
+          schizza(centro(corpo(-1), 0.5), col, 46, 1.8);
+          accende(col, 1);
+          muovi(corpo(-1), [{ transform: "none" }, { transform: "scale(1.16,.84)", offset: 0.2 }, { transform: "translateY(-34px) scale(.94,1.1)", offset: 0.5 }, { transform: "none" }], { duration: 560 });
+          da = null;
+          await dormi(360);
+        } else await dormi(70);
       } else if (x.t === "mossa") {
         const s = q(".gx-in", e);
         chiC = x.a;
@@ -1678,6 +1725,7 @@
     setTimeout(mappa, piano.matches ? 0 : 380);
   };
   const leggi = k => {
+    if (k === "og") return B.og && dici(`<b>${esc(D.nome(B.ogId))}.</b> ${B.og.d}.`);
     if (k === "sp") return dici("<b>Punge.</b> Chi lo colpisce perde vita.");
     const [n, t] = G.PAROLE[k[0] === "P" ? k[1] : k];
     dici(`<b>${n}${k[0] === "P" ? " a ogni turno" : ""}.</b> ${t}`);

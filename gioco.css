@@ -1456,10 +1456,6 @@ body.gio-on > :not(#gio, .gx-rip2, script, style, link) { display: none !importa
 .st-b.go i::after { background: #38b8ff; }
 .st-b.no i::after { background: #ff3b4e; }
 .st-b.no span b { color: #ff6b7a; }
-.st-mi { grid-column: 1/-1; display: flex; justify-content: space-between; margin: 0; padding: 0; list-style: none; font-size: 14px; font-weight: 700; color: #c9ced6; }
-.st-mi li { display: flex; align-items: center; gap: 4px; }
-.st-mi b { color: #fff; font-weight: 850; }
-.st-mi svg { width: 20px; height: 20px; }
 .st-fl { display: flex; gap: 7px; margin: 0 -14px; padding: 2px 14px; overflow-x: auto; scrollbar-width: none; }
 .st-fl button { flex: none; min-height: 40px; padding: 0 15px; border: 0; border-radius: 99px; background: #1d222a; color: #e4e7ec; font: inherit; font-size: 14px; font-weight: 750; }
 .st-fl [aria-pressed="true"] { background: #fff; color: #0b0d10; }
@@ -1467,10 +1463,15 @@ body.gio-on > :not(#gio, .gx-rip2, script, style, link) { display: none !importa
 .st-c { position: relative; content-visibility: auto; contain-intrinsic-size: auto 260px; padding: 9px 7px 0; margin: -9px -7px 0; }
 .st-c[hidden] { display: none; }
 .st-c .gx-c { transition: opacity 0.18s; }
-.st-c:not(.si) .gx-c { opacity: 0.42; }
+.st-c:not(.si) .gx-c { opacity: 0.66; }
 .st-c .gx-lv::before, .st-c .gx-tx { display: none; } /* la carta dice già tutto: qui se ne vedono di più */
-.st-c > .st-g { position: absolute; z-index: 4; right: 4px; top: 5px; padding: 3px 8px 3px 5px; border-radius: 99px; background: #07090b; font-size: 15px; pointer-events: none; }
-.st-c:not(.si) > .st-g svg { fill: #6c7580; }
+/* dentro o fuori: la spunta verde o il più */
+.st-ok { position: absolute; z-index: 4; right: 1px; top: 1px; width: 32px; height: 32px; border-radius: 50%; background: #07090b; box-shadow: inset 0 0 0 2px #8a939f; pointer-events: none; }
+.st-ok::before, .st-ok::after { content: ""; position: absolute; left: 9px; top: 14.5px; width: 14px; height: 3px; border-radius: 3px; background: #fff; }
+.st-ok::after { rotate: 90deg; }
+.si > .st-ok { background: #21e27c; box-shadow: 0 0 0 3px #07090b; }
+.si > .st-ok::before { left: 7px; top: 17px; width: 9px; rotate: 45deg; background: #04150b; }
+.si > .st-ok::after { left: 11px; top: 14.5px; width: 15px; rotate: -50deg; background: #04150b; }
 .st-c small { display: block; margin-top: 4px; font-size: 13px; font-weight: 700; color: #98a0ab; text-align: center; }
 .st-c small:empty { display: none; }
 .st-bt { position: sticky; bottom: calc(env(safe-area-inset-bottom) + 12px); z-index: 8; width: 100%; }
@@ -1482,3 +1483,46 @@ body.gio-on > :not(#gio, .gx-rip2, script, style, link) { display: none !importa
   .gx-gr.st-gr { grid-template-columns: repeat(auto-fill, minmax(124px, 1fr)); }
   .st-mz { width: 520px; }
 }
+/* la Platinum, la carta dell'anno */
+.gx-ef .e-og { display: flex; flex-wrap: wrap; justify-content: center; gap: 1cqw 4cqw; width: 100%; margin-top: 1cqw; padding: 2cqw 1cqw; border-radius: 4cqw; background: #bfe9ff; color: #06131b; }
+.gx-ef .e-og em { width: 100%; font-size: 10.5cqw; font-weight: 850; line-height: 1.05; text-align: center; white-space: nowrap; }
+.gx-ef .e-og b { display: flex; align-items: center; gap: 1cqw; font-size: 15cqw; color: #06131b; }
+.gx-ef .e-og svg { width: 13cqw; height: 13cqw; }
+.gx-st .i-og { padding: 1px 8px 1px 5px; border-radius: 99px; background: #bfe9ff; color: #06131b; font-weight: 850; }
+.gx-st .i-og svg { width: 14px; height: 14px; fill: #06131b; }
+.gx-st .i-og u { padding-left: 2px; font-size: 12px; font-weight: 800; }
+.gx-aso.gx-re span { animation: gxanno var(--ad) both; }
+@keyframes gxanno {
+  0% { transform: translateY(-60vh) rotate(14deg) scale(0.7); opacity: 0; animation-timing-function: cubic-bezier(0.3, 0, 0.7, 1); }
+  12% { opacity: 1; }
+  28% { transform: scale(1.14, 1.02); filter: brightness(2.2); }
+  36% { transform: scale(0.98); filter: none; }
+  74% { transform: scale(1.03); filter: none; opacity: 1; animation-timing-function: cubic-bezier(0.5, 0, 0.9, 0.6); }
+  100% { transform: translate(var(--x), var(--y)) rotate(-5deg) scale(0.42); filter: brightness(1.6); }
+}
+.st-ve.st-re { grid-template-columns: 1fr 1fr 1.5fr 1fr 1fr; align-items: end; }
+.st-ve .st-re1 { z-index: 2; }
+.st-an { width: 100%; }
+.st-an[hidden] { display: none; }
+.st-an h3 { margin: 0 0 12px; font-size: 21px; font-weight: 900; letter-spacing: -0.02em; text-align: center; }
+.st-pl { display: flex; gap: 16px; margin: 0 -14px; padding: 12px 22px 6px; overflow-x: auto; scrollbar-width: none; }
+.st-pl .st-c { flex: 0 0 138px; }
+.st-pl.po { justify-content: center; }
+.st-pl .gx-lv::before { display: none; }
+.st-di { max-width: 520px; margin: 10px auto 0; min-height: 2.9em; font-size: 16px; font-weight: 650; line-height: 1.4; text-align: center; text-wrap: balance; }
+.st-nn { display: flex; align-items: center; justify-content: center; gap: 16px; }
+.st-nn span { display: grid; place-items: center; width: 74px; aspect-ratio: 0.7; border-radius: 12px; box-shadow: inset 0 0 0 2px rgba(191, 233, 255, 0.5); background: rgba(191, 233, 255, 0.07); }
+.st-nn svg { width: 30px; fill: #bfe9ff; }
+.st-nn p { max-width: 190px; margin: 0; font-size: 16px; font-weight: 700; line-height: 1.35; }
+@media (min-width: 900px) { .st-pl { justify-content: center; } }
+/* il mazzo in ordine di rarità */
+.st-fl button { display: inline-flex; align-items: center; gap: 5px; }
+.st-fl svg { width: 20px; height: 20px; }
+.st-fl b { font-weight: 900; }
+.st-ra button { background: none; box-shadow: inset 0 0 0 2px var(--t); color: #fff; }
+.st-ra button:disabled { opacity: 0.3; }
+.st-se { width: 100%; }
+.st-se[hidden] { display: none; }
+.st-se h3 { display: flex; align-items: baseline; gap: 10px; margin: 8px 0 14px; padding-top: 12px; border-top: 3px solid var(--t); font-size: 27px; font-weight: 900; letter-spacing: -0.03em; line-height: 1; }
+.st-se h3 small { font-size: 15px; font-weight: 700; letter-spacing: 0; color: #c9ced6; }
+.st-c:has(.c-pla) small { display: none; }

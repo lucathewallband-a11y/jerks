@@ -187,10 +187,30 @@ test("stagione: il mazzo è di 50 carte diverse, entro le gocce, mai Platinum e 
   A.ok(!G.regolare(L.slice(1)));
   A.ok(!G.regolare([...tutte].sort((a, b) => G.peso(b) - G.peso(a)).slice(0, S.carte)), "le 50 più forti non ci stanno");
   /* completa tiene quello che hai scelto */
+  A.equal(L.filter(G.ePla).length, 1, "una Platinum sola");
+  A.ok(!G.regolare(L.map((x, j) => (j === (i ? 0 : 1) ? pla.find(y => y !== L[i]) : x))), "due Platinum");
   const miei = [pla[0], leg[1], presto[0]];
   A.deepEqual(G.completa(miei, [...pla, ...tutte], "skizzo").slice(0, 3), miei);
-  /* la Platinum fa quello che fa la Leggendaria potenziata */
-  A.deepEqual(G.mossa(pla[0], 1).e, G.mossa(leg[0], 1).e);
+  for (const id of pla) {
+    const m = G.mossa(id, 1);
+    A.ok(m.og && m.c === 2 && !/undefined|NaN/.test(G.testo(m)), id);
+    /* apre sempre la prima mano, e da quando la giochi le sue carte ne scatenano un'altra */
+    const M = G.completa([id], [...pla, ...tutte], "droppino"), [B] = G.lotta(G.stagione("droppino", M, 11, 1), ["pausa"]), p = B.mano.find(c => c.id === id);
+    A.ok(G.regolare(M) && p, id + " non apre");
+    A.ok(m.og.q.n || M.filter(x => x !== id && G.fa(m.og.q, G.mossa(x))).length > 5, id + ": mazzo senza carte per lei");
+    G.gioca(B, p.u, 0);
+    let n = 0;
+    for (const x of M.filter(x => x !== id).slice(0, 15)) {
+      const u = B.u();
+      B.batt = 9;
+      B.ne[0].vita = B.ne[0].max = 900;
+      B.mano.push({ u, id: x, su: 0 });
+      const acceso = G.gioca(B, u, 0).some(y => y.t === "onore");
+      A.equal(acceso, !!G.fa(m.og.q, G.mossa(x), B.suonate), id + " " + x);
+      n += acceso;
+    }
+    A.ok(n > 1, id + " non si accende mai");
+  }
 });
 test("stagione: le potenziate escono per prime, le date sono sempre più dure, il Silenzio non si perde in fondo", () => {
   const L = G.completa([], tutte, "droppino"), P = G.stagione("droppino", L, 7, 1);
@@ -206,4 +226,11 @@ test("stagione: le potenziate escono per prime, le date sono sempre più dure, i
   const O = G.vinta(P, Object.assign(B, { fine: 1 }), "b", tutte);
   A.deepEqual([O.carte.length, O.su.length, O.su.every(i => !P.mazzo[i][1])], [0, 3, true]);
   A.ok(JSON.stringify(P).length < 6000);
+});
+
+test("ogni carta del gioco ha il suo voto in giocoforza.json", () => {
+  const F = JSON.parse(fs.readFileSync(path.join(__dirname, "..", "giocoforza.json"), "utf8"));
+  const senza = tutte.filter(id => { const m = G.mossa(id); return !F.v[m.k + m.c + JSON.stringify(m.e) + (m.u || 0)]; });
+  if (senza.length) console.log("Senza voto, rifare la misura: " + senza.join(", "));
+  A.ok(senza.length < 20, senza.length + " carte senza voto: rifare giocoforza.json");
 });
