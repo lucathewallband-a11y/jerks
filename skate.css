@@ -19,8 +19,8 @@ body.sk-on > :not(#skp, script, style, link) { display: none !important; }
 @keyframes sknome { from { transform: scale(1.7) rotate(-5deg); opacity: 0; } }
 .sk-gi { position: absolute; left: 0; right: 0; bottom: calc(18px + env(safe-area-inset-bottom, 0px)); display: flex; flex-direction: column; align-items: center; gap: 16px; transition: opacity 0.2s; }
 .sk-gi .btn { justify-content: center; width: min(78vw, 300px); min-height: 50px; margin: 0; }
-.sk-fa { display: flex; gap: 12px; }
-.sk-fa button { position: relative; width: clamp(84px, 27vw, 112px); aspect-ratio: 1; padding: 0; border: 3px solid #05070a; border-radius: 16px; background: linear-gradient(160deg, var(--k), var(--sc)); box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.16); transition: transform 0.16s, box-shadow 0.16s, filter 0.16s; filter: brightness(0.55); }
+.sk-fa { display: flex; gap: 9px; }
+.sk-fa button { position: relative; width: clamp(68px, 21.4vw, 112px); aspect-ratio: 1; padding: 0; border: 3px solid #05070a; border-radius: 16px; background: linear-gradient(160deg, var(--k), var(--sc)); box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.16); transition: transform 0.16s, box-shadow 0.16s, filter 0.16s; filter: brightness(0.55); }
 .sk-fa button[aria-pressed="true"] { filter: none; transform: translateY(-6px) scale(1.08); box-shadow: 0 0 0 3px #fff, 0 0 26px var(--k); z-index: 1; }
 .sk-fa canvas { display: block; width: 100%; height: 100%; border-radius: 13px; }
 .sk-ui.via .sk-ti, .sk-ui.via .sk-gi { opacity: 0; }
@@ -37,13 +37,13 @@ body.sk-on > :not(#skp, script, style, link) { display: none !important; }
 .sk-co.giu { visibility: visible; animation: skgiu 1.35s cubic-bezier(0.5, 0, 0.4, 1) both; }
 @keyframes skgiu { 0% { transform: translate3d(0, -160%, 0); } 32%, 44% { transform: none; } 100% { transform: translate3d(0, 105%, 0); } }
 .sk-vi, .sk-pe { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 26px; padding: 64px 16px calc(18px + env(safe-area-inset-bottom, 0px)); }
-.sk-ca { width: min(64vw, 40vh, 340px); animation: skcarta 1s 1.25s cubic-bezier(0.2, 0.8, 0.25, 1) both; }
+.sk-ca { width: min(64vw, 40vh, 340px); animation: skcarta 1s var(--q, 1.25s) cubic-bezier(0.2, 0.8, 0.25, 1) both; }
 .sk-ca.vuota { flex: 1; }
 /* la carta esce dalla porta di casa */
-@keyframes skcarta { from { opacity: 0; transform: perspective(900px) translateY(var(--dy, 20vh)) rotateY(-360deg) scale(0.12); } 12% { opacity: 1; } 75% { transform: perspective(900px) translateY(12px) rotateY(0) scale(1.05); } to { opacity: 1; transform: none; } }
-.sk-bt { display: flex; flex-direction: column; align-items: stretch; gap: 10px; width: min(78vw, 300px); animation: sksale 0.35s 2.15s both; }
+@keyframes skcarta { from { opacity: 0; transform: perspective(900px) translate(var(--dx, 0), var(--dy, 20vh)) rotateY(-360deg) scale(0.08); } 12% { opacity: 1; } 75% { transform: perspective(900px) translateY(12px) rotateY(0) scale(1.05); } to { opacity: 1; transform: none; } }
+.sk-bt { display: flex; flex-direction: column; align-items: stretch; gap: 10px; width: min(78vw, 300px); animation: sksale 0.35s calc(var(--q, 1.25s) + 0.8s) both; }
 .sk-bt .btn, .sk-pe .btn { justify-content: center; min-height: 50px; margin: 0; }
-.sk-pe { justify-content: center; gap: 12px; padding-top: 26vh; animation: sksale 0.3s both; }
+.sk-pe { justify-content: flex-end; gap: 12px; padding-bottom: calc(9vh + env(safe-area-inset-bottom, 0px)); animation: sksale 0.3s 0.35s both; }
 .sk-pe .btn { width: min(78vw, 300px); }
 @keyframes sksale { from { opacity: 0; transform: translateY(16px); } }
 @media (max-height: 520px) {
@@ -53,8 +53,57 @@ body.sk-on > :not(#skp, script, style, link) { display: none !important; }
   .sk-vi { flex-direction: row; gap: 34px; padding-top: 20px; }
   .sk-ca { width: min(30vw, 50vh); }
   .sk-bt { width: 230px; }
-  .sk-pe { padding-top: 18vh; }
+  .sk-pe { align-items: flex-end; justify-content: center; padding: 60px 8vw 16px; }
+  .sk-pe .btn { width: 230px; }
 }
 @media (prefers-reduced-motion: reduce) { .sk-co { display: none; } .sk-ca, .sk-bt, .sk-pe, .sk-no b { animation: none; } }
+/* dove: tre posti, a incastro con chi skatea */
+.sk-no span { display: block; margin-top: 10px; font-size: clamp(16px, 4.6vw, 24px); font-weight: 700; letter-spacing: -0.02em; color: #fff; text-shadow: 0 2px 10px #05070a; }
+.sk-fa button > span { position: absolute; left: 0; right: 0; bottom: 0; padding: 14px 2px 6px; border-radius: 0 0 13px 13px; background: linear-gradient(transparent, rgba(4, 6, 10, 0.92) 55%); color: #fff; font-size: 14px; font-weight: 800; letter-spacing: -0.02em; line-height: 1; }
+.sk-fa button.no svg { display: block; width: 72%; margin: 6% auto 0; overflow: visible; fill: #07090f; stroke: var(--k); stroke-width: 2.4; filter: drop-shadow(0 0 7px var(--k)); }
+.sk-fa button.no .l { fill: #fff; stroke: none; fill-rule: evenodd; }
+.sk-po button { background-size: cover; background-position: center; aspect-ratio: 0.86; }
+.sk-po button.no[aria-pressed="true"] { filter: none; }
+.sk-av { display: flex; align-items: center; justify-content: center; gap: 10px; width: min(78vw, 300px); }
+.sk-av .btn { flex: 1; width: auto; }
+.sk-av .btn:disabled { opacity: 0.35; }
+.sk-ind { flex: none; width: 50px; height: 50px; padding: 0; border: 2px solid rgba(255, 255, 255, 0.28); border-radius: 50%; background: rgba(6, 9, 14, 0.8); }
+.sk-ind svg { display: block; width: 24px; margin: auto; fill: none; stroke: #fff; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.sk-sal { display: block; margin: 8px auto 0; min-height: 44px; padding: 0 20px; border: 0; background: none; color: #fff; font-size: 16px; font-weight: 700; }
+.sk-rc { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: space-between; gap: 14px; padding: calc(66px + env(safe-area-inset-top, 0px)) 12px calc(20px + env(safe-area-inset-bottom, 0px)); }
+.sk-led { position: relative; width: min(94vw, 480px); padding: 14px 14px 16px; border: 7px solid #10151d; border-radius: 14px; background: radial-gradient(rgba(255, 255, 255, 0.055) 1px, transparent 1.4px) 0 0 / 5px 5px, linear-gradient(180deg, #0a0f1a, #05070c); box-shadow: 0 0 0 2px #2a3442, 0 0 60px color-mix(in srgb, var(--k) 55%, transparent), inset 0 0 40px rgba(0, 0, 0, 0.7); text-align: center; animation: sksale 0.4s both; }
+.sk-led h2 { margin: 0 0 8px; font-size: clamp(30px, 10vw, 46px); font-weight: 900; font-stretch: 112%; line-height: 1; letter-spacing: -0.04em; color: #fff; text-shadow: 0 0 22px var(--k); }
+.sk-led ol { margin: 0; padding: 0; list-style: none; }
+.sk-led li { display: grid; grid-template-columns: 30px 36px 1fr auto; align-items: center; gap: 8px; height: clamp(32px, 4.9vh, 44px); padding: 0 8px; border-radius: 8px; font-size: clamp(17px, 5vw, 23px); font-weight: 900; line-height: 1; font-variant-numeric: tabular-nums; text-align: left; }
+.sk-led li + li { border-top: 1px solid rgba(255, 255, 255, 0.07); }
+.sk-led li b { color: #ffd257; text-align: right; }
+.sk-led li canvas { width: 32px; height: 32px; border-radius: 8px; background: color-mix(in srgb, var(--k) 70%, #06080c); }
+.sk-led li span { letter-spacing: 0.08em; }
+.sk-led li em { font-style: normal; color: color-mix(in srgb, var(--k) 45%, #fff); }
+.sk-led li.mio { background: var(--k); color: #fff; }
+.sk-led li.mio b, .sk-led li.mio em { color: #fff; }
+.sk-led li.vuota b { color: rgba(255, 255, 255, 0.24); }
+.sk-led p { margin: 0; font-size: 26px; font-weight: 900; color: #ffd257; }
+.sk-led p.tu { margin-top: 10px; color: #fff; }
+.sk-nm { display: flex; justify-content: center; gap: 8px; margin: 12px 0 14px; }
+.sk-nm i { display: grid; place-items: center; width: clamp(44px, 14vw, 62px); height: clamp(54px, 17vw, 74px); border-radius: 10px; background: #0d1420; box-shadow: inset 0 0 0 2px #2d3a4c; font-style: normal; font-size: clamp(30px, 10vw, 46px); font-weight: 900; line-height: 1; color: #fff; }
+.sk-nm i.ora { box-shadow: inset 0 0 0 3px var(--k); }
+.sk-nm.no { animation: skno 0.35s; }
+@keyframes skno { 25%, 75% { transform: translateX(-9px); } 50% { transform: translateX(9px); } }
+.sk-ab { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; margin-bottom: 14px; }
+.sk-ab button { min-height: 44px; padding: 0; border: 0; border-radius: 9px; background: #182232; color: #fff; font-size: 20px; font-weight: 800; }
+.sk-ab button:active { background: var(--k); }
+.sk-led .btn { justify-content: center; width: 100%; min-height: 50px; margin: 0; }
+.sk-rb { display: flex; flex-direction: column; gap: 10px; width: min(78vw, 300px); }
+.sk-rb .btn { justify-content: center; min-height: 50px; margin: 0; }
+@media (max-height: 520px) {
+  .sk-av { width: 210px; } .sk-no span { margin-top: 4px; font-size: 15px; } .sk-sal { margin: 0 auto; min-height: 36px; }
+  .sk-rc { flex-direction: row; justify-content: center; align-items: center; gap: 26px; padding-top: 14px; padding-bottom: 12px; }
+  .sk-led { padding: 8px 12px; } .sk-led h2 { font-size: 26px; margin-bottom: 4px; } .sk-led li { height: 34px; font-size: 18px; } .sk-rb { width: 210px; }
+  .sk-rc.nome .sk-led { width: min(70vw, 560px); } .sk-nm { margin: 4px 0 8px; } .sk-nm i { width: 44px; height: 44px; font-size: 28px; } .sk-led p { display: none; } .sk-ab { grid-template-columns: repeat(14, 1fr); gap: 4px; margin-bottom: 8px; } .sk-ab button { min-height: 38px; font-size: 16px; } .sk-led .btn { min-height: 40px; }
+}
+.sk-re { margin-left: auto; margin-right: 8px; }
+#skp:not([data-s="scelta"]) .sk-re { visibility: hidden; }
+@media (min-aspect-ratio: 1/1) { .sk-fa button > span { font-size: 12px; padding: 12px 1px 5px; } .sk-fa button.no svg { width: 58%; } }
 /* la porta in Home sta in stile.css: qui si arriva solo aprendo il gioco */
 html:has(body.sk-on), body.sk-on { overscroll-behavior: none; }
