@@ -780,13 +780,9 @@
   const adTop = () => {
     /* buon anno: solo fino al 1° gennaio 2027 compreso (auguri.js) */
     if (window.auguri && auguri.ora(ritirato)) return auguri.html();
-    const b = inPosto("top")[0],
-      d = b ? null : demo();
-    return b
-      ? adA(b, "pad")
-      : d
-        ? adDemo(d, "dm")
-        : `<a class="pad empty" href="#sponsor"><em>SPAZIO PREMIUM</em><span>Il tuo banner qui</span></a>`;
+    /* il posto premium resta il primo di tutti, ma si vede solo quando c'è uno sponsor vero: se no la Home si apre con la musica (Luca, 1 gen 2027) */
+    const b = inPosto("top")[0];
+    return b ? adA(b, "pad") : "";
   };
   let adHome = null;
   const ad = i => {
@@ -1131,14 +1127,14 @@
       return {
         c: [0.11, 0.87, 0.46],
         voci: K.sort(piu)
-          .slice(0, 12)
+          .slice(0, 24)
           .sort(() => Math.random() - 0.5)
           .map(v => ({ id: v[0], t: v[1], a: v[2], z: NERE[v[0]], src: ["maxresdefault", "sddefault", "hqdefault"].map(x => `https://i.ytimg.com/vi/${v[0]}/${x}.jpg`) })),
         cambia: (v, el) => {
           el.href = yt(v.id);
           el.dataset.id = v.id;
           el.setAttribute("aria-label", `${v.t}, ${v.a}`);
-          if (!document.querySelector("#topad .dma[data-id]")) aura("haura", v.id);
+          if (!$("topad").firstElementChild) aura("haura", v.id);
         }
       };
     };

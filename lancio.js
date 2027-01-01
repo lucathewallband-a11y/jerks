@@ -9,7 +9,7 @@ window.DRPLAN = (() => {
     fermo = matchMedia("(prefers-reduced-motion:reduce)"),
     OGNI = 5200, // ogni quanto cade il pezzo dopo
     ONDA = 1500, // quanto dura la caduta con la sua onda
-    dormi = ms => new Promise(z => setTimeout(z, ms));
+    zitto = 0;
   const FS =
     T0 &&
     T0.BASE +
@@ -39,7 +39,7 @@ void main(){
     if(e<px){float z=sqrt(max(0.,1.-pow(max(0.,1.+e/r),2.)));vec3 n=normalize(vec3((p-o)/r,z+.25));c=vec4(vernice(n,1.,1.),1.)*smoothstep(px,-px,e);}
   }
   // alone di luce del colore
-  c+=vec4(C*.34*exp(-3.4*max(d,0.)),0.)*(1.-c.a);
+  c+=vec4(C*.34*exp(-4.2*max(d,0.))*smoothstep(0.,W.y*.2,f.y)*smoothstep(0.,W.y*.24,W.y-f.y)*smoothstep(0.,W.x*.16,min(f.x,W.x-f.x)),0.)*(1.-c.a);
   if(d<px){
     vec2 e=vec2(.012,0.);
     vec2 g=normalize(vec2(forma(p+e.xy)-forma(p-e.xy),forma(p+e.yx)-forma(p-e.yx))+1e-5);
@@ -75,7 +75,7 @@ void main(){
       if(k<px){float z=sqrt(max(0.,1.-pow(max(0.,1.+k/r),2.)));vec3 n=normalize(vec3((p-pc)/r,z+.2));l0=mix(l0,vernice(n,1.,1.),smoothstep(px,-px,k));}
     }
     // luci sul vetro: finestra in alto a sinistra, filo di luce in basso a destra
-    vec3 nv=normalize(vec3(g*(1.-smoothstep(.8,5.,v))*.95+p*.16,1.));
+    vec3 nv=normalize(vec3(g*vec2(smoothstep(0.,.3,abs(p.x)),1.)*(1.-smoothstep(.8,5.,v))*smoothstep(-1.15,-.5,p.y)*.95+p*.16,1.));
     l0+=vec3(.95,1.,.98)*studio(reflect(vec3(0,0,-1),nv))*.42;
     vec2 q1=p-vec2(-.34,-.34);q1=mat2(.82,.57,-.57,.82)*q1;
     l0+=.30*smoothstep(1.,.2,length(q1/vec2(.075,.27)));
@@ -133,20 +133,42 @@ void main(){
     return t;
   };
   /* la copertina riempie la goccia in altezza. Le 4:3 di riserva hanno le bande nere: si taglia dentro. Il volto sta di solito un po' sopra al centro: la goccia lo mette nella pancia */
-  const ritaglio = (i, v) => {
+  /* dov'è la gente nella copertina: conta i colori della pelle, in piccolo. Serve a mettere il volto in mezzo alla goccia e a saltare le copertine buie o senza nessuno, che da sole non fanno venire voglia di niente */
+  const P = D.createElement("canvas");
+  P.width = 64;
+  P.height = 36;
+  const Px = P.getContext("2d", { willReadFrequently: true });
+  const gente = i => {
+    const h = Math.min(i.naturalHeight, (i.naturalWidth * 9) / 16);
+    Px.drawImage(i, 0, (i.naturalHeight - h) / 2, i.naturalWidth, h, 0, 0, 64, 36);
+    const d = Px.getImageData(0, 0, 64, 36).data;
+    let n = 0,
+      sx = 0,
+      l = 0;
+    for (let k = 0; k < 2304; k++) {
+      const r = d[k * 4],
+        g = d[k * 4 + 1],
+        b = d[k * 4 + 2];
+      l += (r + g + b) / 3;
+      if (r > 90 && g > 38 && b > 20 && r > g + 12 && g > b - 4 && r - b > r * 0.2 && r - b < 130) n++, (sx += (k % 64) + 0.5);
+    }
+    return { buona: l / 2304 > 44 && n > 90 && n < 1100, x: n > 60 ? sx / n / 64 : 0.5 };
+  };
+  const ritaglio = (i, v, x) => {
     const l = i.naturalWidth,
       h = i.naturalHeight,
       z = (v.z || 1) * (Math.abs(l / h - 4 / 3) < 0.02 ? 1.34 : 1),
       alto = h / z / 2.24, // pixel dell'immagine per ogni misura della goccia
       largo = l / z / 1.56,
       s = Math.min(alto, largo);
-    return [0.5, v.alto ? 0.42 : 0.5 + (0.34 * alto) / h, s / l, s / h];
+    return [v.alto ? 0.5 : Math.max((0.74 * s) / l + 0.02, Math.min(1 - (0.74 * s) / l - 0.02, x)), v.alto ? 0.42 : 0.5 + (0.34 * alto) / h, s / l, s / h];
   };
   const misura = b => {
     const r = b.tela.parentNode.getBoundingClientRect();
     if (!r.width) return;
     b.w = r.width;
     b.h = r.height;
+    b.el.style.setProperty("--h", Math.round(b.h) + "px");
     b.q = Math.min(devicePixelRatio || 1, r.height > 560 ? 1.4 : 2) * nitido;
     b.tela.width = Math.round(b.w * b.q);
     b.tela.height = Math.round(b.h * b.q);
@@ -204,9 +226,11 @@ void main(){
     b.el.querySelector("small").textContent = v.a;
     b.cambia(v, b.el);
   };
-  const prepara = async v => {
-    const i = await foto(v);
-    return { v, rit: ritaglio(i, v), tr: trama(i) };
+  const prepara = async (v, tutte) => {
+    const i = await foto(v),
+      c = gente(i);
+    if (!c.buona && !v.alto && !tutte) throw Error("copertina senza nessuno");
+    return { v, rit: ritaglio(i, v, c.x), tr: trama(i) };
   };
   /* il pezzo dopo si prepara mentre guardi questo */
   const carica = async b => {
@@ -269,10 +293,8 @@ void main(){
       for (let n = 0; n < b.voci.length && !b.ora; n++)
         try {
           b.ora = await prepara(b.voci[(b.i = n)]);
-        } catch (_) {
-          await dormi(200);
-        }
-      if (!b.ora) return;
+        } catch (_) {}
+      if (!b.ora) b.ora = await prepara(b.voci[(b.i = 0)], 1);
       scrivi(b, b.ora.v);
       misura(b);
       b.prossimo = performance.now() + OGNI * 0.7;
@@ -285,11 +307,12 @@ void main(){
   };
   const monta = (el, o) => {
     if (!el || !o.voci.length || L.some(b => b.el === el)) return;
-    el.insertAdjacentHTML("afterbegin", `<i class="lgf"><img alt="" src="${o.voci[0].src[o.voci[0].src.length - 1]}"></i><canvas aria-hidden="true"></canvas>`);
+    el.insertAdjacentHTML("afterbegin", `<i class="lnf"><img alt="" src="${o.voci[0].src[o.voci[0].src.length - 1]}"></i><canvas aria-hidden="true"></canvas>`);
     const tela = el.querySelector("canvas"),
       b = { el, tela, x2: tela.getContext("2d"), c: o.c, voci: o.voci, cambia: o.cambia, i: 0 };
     scrivi(b, o.voci[0]);
     L.push(b);
+    misura(b);
     new ResizeObserver(() => (misura(b), avanti())).observe(el);
     occhio.observe(el);
   };
