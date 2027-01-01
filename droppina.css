@@ -756,6 +756,12 @@
   rotate: -5deg;
   translate: 0 var(--giu, 0);
 }
+#dpkeep b small {
+  display: block;
+  margin-bottom: 0.16em;
+  font-size: 0.5em;
+  letter-spacing: 0;
+}
 /* spunta dall'angolo, storta, e stringe gli occhi */
 .dpm {
   position: absolute;
@@ -782,6 +788,38 @@
 }
 .dpm .m2 {
   transform: translate(273px, 280px);
+}
+/* chi insiste: non sta più nell'angolo, ti viene in faccia, e pesta i piedi */
+#dpkeep.l3 b {
+  color: #ffc21a;
+  font-size: min(29vw, 25vh);
+}
+#dpkeep.forte:not(.piano) {
+  animation: dpforte 0.42s 0.5s ease-out 3;
+}
+@keyframes dpforte {
+  15% {
+    transform: translate(-9px, 12px) rotate(-1.2deg);
+  }
+  40% {
+    transform: translate(8px, -7px) rotate(0.9deg);
+  }
+  70% {
+    transform: translate(-4px, 3px);
+  }
+}
+@media (max-aspect-ratio: 1/1) {
+  #dpkeep.forte b {
+    margin-bottom: 44vh;
+    font-size: min(29vw, 17vh);
+  }
+  .forte .dpm {
+    right: 50%;
+    bottom: -7vh;
+    width: min(104vw, 52vh);
+    margin-right: calc(min(104vw, 52vh) / -2);
+    rotate: 0deg;
+  }
 }
 #dpkeep:not(.piano) .dpm {
   animation: dpm 0.5s 0.72s cubic-bezier(0.2, 1.5, 0.4, 1) backwards;

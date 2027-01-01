@@ -2489,7 +2489,11 @@
     fine: n => {
       if (!calma) return;
       calma = false;
-      if (n > cur && slEl(n) && $("zap").classList.contains("on")) return tune(n);
+      /* avanti di una, o indietro a dove era cominciata la corsa */
+      if (n !== undefined && n !== cur && slEl(n) && $("zap").classList.contains("on")) {
+        $("feed").scrollTo({ top: slEl(n).offsetTop, behavior: "instant" });
+        return tune(n);
+      }
       if (cur < 0 || !$("zap").classList.contains("on")) return;
       const el = slEl(cur);
       if (el) $("feed").scrollTo({ top: el.offsetTop, behavior: "instant" });
@@ -2639,6 +2643,8 @@
     chiuso: () => nasManca() > 0,
     capo: () => zero,
     chiede: false,
+    /* quanti KEEP CALM! negli ultimi cinque minuti: più sono, meno pazienza ha lei */
+    quanti: () => nasK.t.filter(x => x <= Date.now() && Date.now() - x < NASG[1]).length,
     /* un KEEP CALM! in più. true = era il terzo, si chiude */
     segna: () => {
       const n = Date.now();
