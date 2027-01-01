@@ -129,6 +129,7 @@ I pesi sono tutti in cima a [`gusti.js`](gusti.js), in `PESI`. L'ispirazione è 
 | `nastro.js`, `nastro.css` | DROP CURIOSITY chiuso per 15 minuti dopo tre KEEP CALM! in 5 minuti: il nastro sul tasto in Home, la pagina con lei che spiega e il conto. Il conto sta in app.js (`DRPNAS`, `jerks-kc`) |
 | `auguri.js`, `auguri.css`, `anno/` | Banner di buon anno 2027 in cima alla Home: scena WebGL coi numeri in 3D (`anno/l-*` immagini, `anno/n-*` normali, `anno/m-*` sagome delle foto); toccare un artista apre il DROP con solo la sua roba (`soloDrop` in app.js): si spegne da solo il 2 gennaio, poi si può togliere |
 | `droppina.js`, `droppina.css` | Droppina, l'assistente di DROP CURIOSITY. Risponde solo con le clip di `curiosity.json`: non afferma niente di suo sugli artisti. Dalla Home entra con la scena di liquido (`goccia-liquido.js`, `TUFFO`) che si apre su DROP CURIOSITY, poi le sue gocce spiegano audio, scorri e Droppa |
+| `linguette.js` | I capitoli dell'album: gocce 3D e colata viva su quello scelto. La carica `app.js` alla prima apertura dell'album |
 | `inviato.js` | La conferma dipinta di ogni invio (commento, recensione, carta donata...). La chiama `account.js` con `inviato("...")` solo dopo il sì di Firestore. Mai sopra a un player |
 | `inchiostro.js` | Le animazioni di Drop Magazine: l'entrata con la goccia e quelle di Ultimo, Olly e 22simba |
 | `sw.js` | Copia sul telefono e notifiche |

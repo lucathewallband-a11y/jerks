@@ -5988,8 +5988,19 @@
     `<button type="button" data-oro="${i}" data-oa="${esc(oroK(c))}" aria-label="Carta ${KN[kC(c)]}: ${esc(nomeC(c.a))}">${oroH(c, i)}</button>`;
   /* una scheda alla volta (31 dic 2026): tutte insieme erano 10.000 pezzi e 1.900 immagini, troppo per un telefono. Le altre si disegnano quando le tocchi */
   let gdFatte = null;
+  /* i capitoli di vernice: la loro tela arriva la prima volta che si apre l'album, quando i tasti DROP hanno già la loro */
+  let lgtF = 0;
+  const lgt = () => {
+    if (lgtF) return;
+    lgtF = 1;
+    if (!window.DRPT) return void setTimeout(() => ((lgtF = 0), lgt()), 700);
+    const s = document.createElement("script");
+    s.src = con("linguette.js");
+    document.head.append(s);
+  };
   const gdDisegna = t => {
     gdFatte.add(t);
+    lgt();
     $("alb").hidden = t === "le";
     if (t === "le") drawLeg();
     else albJs().then(A => A.apri(t), () => {});
