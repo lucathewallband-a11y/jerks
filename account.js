@@ -38,7 +38,7 @@ if (!FB) {
     throw e;
   });
   const { initializeApp } = mApp;
-  const { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, onAuthStateChanged, signOut } = mAuth;
+  const { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, onAuthStateChanged, signOut, reauthenticateWithPopup, deleteUser } = mAuth;
   const {
     getFirestore,
     doc,
@@ -2805,7 +2805,7 @@ if (!FB) {
       szO = false;
     }
   }
-  /* via subito tutto quello che vedono gli altri; il resto lo fa GitHub */ const szElimina = async (u, perche) => {
+  /* via subito tutto quello che vedono gli altri; il resto lo fa GitHub. Torna gli errori */ const viaPubblico = async u => {
     const n = prof && prof.n;
     prof = null;
     clearTimeout(pt);
@@ -2821,7 +2821,6 @@ if (!FB) {
         await b.commit();
       }
     };
-    szFoglio(2, "", perche);
     const p = async () => {
       const b = writeBatch(db);
       b.delete(doc(db, "profiles", u.uid));
@@ -2829,14 +2828,52 @@ if (!FB) {
       await b.commit();
       if (n) await deleteDoc(nomeR(n));
     };
-    (await Promise.allSettled([p(), via("commenti"), via("vostri"), via("articoli"), Promise.race([avSpegni(), new Promise(r => setTimeout(r, 2500))])])).forEach(
-      x => x.reason && console.warn("jerks schizzo", x.reason)
-    );
+    const no = (
+      await Promise.allSettled([p(), via("commenti"), via("vostri"), via("articoli"), Promise.race([avSpegni(), new Promise(r => setTimeout(r, 2500))])])
+    ).filter(x => x.reason);
+    no.forEach(x => console.warn("jerks via", x.reason));
+    return no;
+  };
+  const szElimina = async (u, perche) => {
+    szFoglio(2, "", perche);
+    await viaPubblico(u);
     ["jerks-us", "jerks-dirty", "jerks-drd", "jerks-pd", "jerks-mood"].forEach(k => localStorage.removeItem(k));
     memVia();
     if (auth.currentUser === u) await signOut(auth);
   };
   $("szo").addEventListener("click", () => ($("schizzo").hidden = true));
+  /* CANCELLA L'ACCOUNT, da soli. Prima Google conferma chi è, poi la richiesta ("addii/{utente}"), poi sparisce quello che vedono gli altri e infine l'accesso.
+     Il resto dei dati lo toglie aggiorna/schizzo.py al primo giro. Se la richiesta non si riesce a scrivere non si tocca niente. */
+  $("addb").addEventListener("click", () => {
+    $("addk").disabled = false;
+    $("addm").textContent = "Google ti chiede di confermare che sei tu.";
+    $("addf").hidden = false;
+  });
+  $("addk").addEventListener("click", async () => {
+    const u = auth.currentUser;
+    if (!u || u.uid === FOND) return;
+    const M = $("addm");
+    $("addk").disabled = true;
+    let chiesto = false;
+    try {
+      await reauthenticateWithPopup(u, G);
+      M.textContent = "Un attimo…";
+      await setDoc(doc(db, "addii", u.uid), { t: serverTimestamp() });
+      chiesto = true;
+      await viaPubblico(u);
+      await deleteUser(u);
+    } catch (e) {
+      console.warn("jerks addio", e);
+      if (!chiesto) {
+        $("addk").disabled = false;
+        M.textContent = /closed-by-user|cancelled/.test(e.code || "") ? "Non hai confermato. È tutto come prima." : "Non è andata. Scrivi a drp.italia.app@gmail.com e lo facciamo noi.";
+        return;
+      }
+      await signOut(auth).catch(() => {});
+    }
+    [localStorage, sessionStorage].forEach(s => Object.keys(s).forEach(k => k.startsWith("jerks-") && s.removeItem(k)));
+    location.replace("./");
+  });
   // Codice di condotta (Luca, 30 dic 2026: "quando ti iscrivi"): chi non ha ancora un profilo lo accetta prima che l'account nasca. Chi dice no esce, e non resta niente.
   // Il profilo che esiste è la prova del sì. Torna true = dentro, false = fuori, null = non si sa (senza rete).
   let paSi = null;
@@ -3160,6 +3197,7 @@ if (!FB) {
     $("acc").hidden = !!u;
     $("gdin").hidden = !!u;
     $("gout").hidden = !u;
+    $("addb").hidden = !u || u.uid === FOND;
     $("pedit").hidden = !u;
     $("avb").disabled = true;
     if (!u) $("fpick").hidden = true;

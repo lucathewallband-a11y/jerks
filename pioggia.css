@@ -1,0 +1,458 @@
+/* Il mondo di pioggia (Luca, 1 gen 2027: "drop un mondo con la pioggia", "rifarmi tutta l'app, tutto il gioco con questa aesthetic").
+   Una città di casse acustiche, di notte: pioggia fitta, luci verdi e arancio sull'asfalto bagnato, tutto enorme. Le immagini stanno in mondo/ (jerks/pioggia/citta.py).
+   Si carica per ultimo e vale con .notte su <html>. Scorrendo la Home si scende dai tetti alla strada; una luce della città prende il colore della sezione.
+   La pioggia si muove solo con transform: non ridisegna niente. Ferma durante video e DROP, con "Riduci movimento" e quando il telefono fatica (.piano). MAI sopra al player. */
+.notte {
+  --bg: #05080d;
+  --s1: #0c121a;
+  --s2: #16202b;
+  --mut: #a3b0bf;
+  --filo: rgba(170, 215, 255, 0.14);
+  /* cromo di notte: in alto il cielo, in basso la strada verde */
+  --cromo: linear-gradient(176deg, #f4f9ff 3%, #c9d8e6 34%, #8397ab 49%, #bfe9d6 56%, #d9fbe9 82%, #f3fff8);
+  --acciaio: linear-gradient(172deg, #223040 0%, #101823 30%, #080d14 52%, #0c1a1c 74%, #12312a);
+  --su2: var(--acciaio);
+  --sup: linear-gradient(172deg, rgba(28, 42, 58, 0.82), rgba(10, 15, 22, 0.86) 46%, rgba(10, 26, 26, 0.86));
+  --smusso: inset 0 1px 0 rgba(205, 232, 255, 0.34), inset 0 -1px 0 rgba(64, 255, 160, 0.2), inset 0 0 0 1px rgba(160, 205, 245, 0.07);
+  --luce: var(--smusso);
+  --scritta: #f3f8ff;
+}
+
+/* ---------- la città ---------- */
+.notte #mtl {
+  background: #05080d;
+}
+.notte #mtl::after {
+  background: linear-gradient(rgba(5, 8, 13, 0.2), rgba(5, 8, 13, 0.52));
+}
+#citta {
+  --im: url(mondo/tel.webp?v=1);
+  --lu: url(mondo/tel-luci.webp?v=1);
+  position: absolute;
+  inset: 0 -2% auto;
+  height: 150%;
+  background: var(--im) 50% 100% / cover no-repeat;
+  will-change: transform;
+}
+.notte #mtl #citta i {
+  display: block;
+  background: var(--m);
+  -webkit-mask: var(--lu) 50% 100% / cover no-repeat;
+  mask: var(--lu) 50% 100% / cover no-repeat;
+  transition: opacity 1.4s ease;
+}
+@media (min-aspect-ratio: 1/1) {
+  #citta {
+    --im: url(mondo/pc.webp?v=1);
+    --lu: url(mondo/pc-luci.webp?v=1);
+  }
+}
+/* la pioggia: due strati, uno lontano e uno vicino */
+.pgg {
+  position: absolute;
+  inset: -4% -12%;
+  overflow: hidden;
+  rotate: 5deg;
+  pointer-events: none;
+}
+.pgg i {
+  position: absolute;
+  inset: -720px 0 0;
+  background: url(mondo/pioggia-1.webp?v=1) 0 0 / 360px 720px;
+  animation: piove 0.95s linear infinite;
+}
+.pgg i + i {
+  inset: -960px 0 0;
+  background: url(mondo/pioggia-2.webp?v=1) 0 0 / 480px 960px;
+  animation: piove2 0.7s linear infinite;
+}
+.notte #mtl .pgg i {
+  display: block;
+  opacity: 1;
+  transition: none;
+}
+@keyframes piove {
+  to {
+    transform: translate3d(0, 720px, 0);
+  }
+}
+@keyframes piove2 {
+  to {
+    transform: translate3d(0, 960px, 0);
+  }
+}
+:is(body.zapping, body.gio-on, body:has(.modal.on)) #mtl .pgg i {
+  animation-play-state: paused;
+}
+@media (prefers-reduced-motion: reduce) {
+  .pgg i {
+    animation: none !important;
+  }
+}
+/* le insegne respirano a tempo, la nebbia passa, ogni tanto un bagliore lontano. Solo trasparenza e spostamento. Mai lampeggi rapidi, mai lo schermo che sbianca */
+.luci {
+  position: absolute;
+  inset: 0;
+  animation: batte 3.43s ease-in-out infinite;
+}
+@keyframes batte {
+  0%,
+  50%,
+  100% {
+    opacity: 0.5;
+  }
+  12%,
+  62% {
+    opacity: 1;
+  }
+}
+.onda {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  -webkit-mask: var(--lu) 50% 100% / cover no-repeat;
+  mask: var(--lu) 50% 100% / cover no-repeat;
+}
+.onda::before {
+  content: "";
+  position: absolute;
+  inset: 100% 0 auto;
+  height: 46%;
+  background: linear-gradient(transparent, rgba(214, 240, 255, 0.95) 46%, transparent);
+  animation: sale 6.86s linear infinite;
+}
+@keyframes sale {
+  60%,
+  100% {
+    transform: translate3d(0, -330%, 0);
+  }
+}
+.nebbia {
+  position: absolute;
+  left: 0;
+  bottom: 4%;
+  width: 300%;
+  height: 46%;
+  background: url(mondo/nebbia.webp?v=1) 0 0 / 33.3334% 100%;
+  opacity: 0.55;
+  animation: passa 46s linear infinite;
+}
+@keyframes passa {
+  to {
+    transform: translate3d(-33.3334%, 0, 0);
+  }
+}
+.bagliore {
+  position: absolute;
+  inset: -10% 10% 45% 20%;
+  background: radial-gradient(closest-side, rgba(126, 168, 232, 0.55), transparent);
+  opacity: 0;
+  animation: tuona 23s ease-in-out 6s infinite;
+}
+@keyframes tuona {
+  0%,
+  9%,
+  100% {
+    opacity: 0;
+  }
+  3% {
+    opacity: 0.85;
+  }
+}
+.cerchi b {
+  position: absolute;
+  width: 15%;
+  aspect-ratio: 3.4;
+  border: 1.5px solid rgba(190, 232, 255, 0.6);
+  border-radius: 50%;
+  opacity: 0;
+  animation: cerchio 2.6s cubic-bezier(0.1, 0.6, 0.4, 1) infinite;
+}
+@keyframes cerchio {
+  from {
+    transform: scale(0.05);
+    opacity: 0.9;
+  }
+  70%,
+  to {
+    transform: scale(1);
+    opacity: 0;
+  }
+}
+:is(body.zapping, body.gio-on, body:has(.modal.on)) #mtl :is(.luci, .onda::before, .nebbia, .bagliore, .cerchi b),
+#mtl:is(.piano, .sotto) :is(.pgg i, .luci, .onda::before, .nebbia, .bagliore, .cerchi b) {
+  animation-play-state: paused;
+}
+#mtl.piano .onda {
+  display: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  :is(.luci, .onda::before, .nebbia, .bagliore, .cerchi b) {
+    animation: none !important;
+  }
+  .onda {
+    display: none;
+  }
+}
+/* le altre pagine: la stessa città, ferma e più scura, perché lì si legge */
+.notte .mvp:not(#mgp, #gtpg) {
+  --pl: 33, 226, 124;
+  background:
+    linear-gradient(rgba(5, 8, 13, 0.5), rgba(5, 8, 13, 0.8) 46%, rgba(5, 8, 13, 0.88)),
+    url(mondo/tel.webp?v=1) 50% 78% / cover no-repeat,
+    #05080d;
+}
+@media (min-aspect-ratio: 1/1) {
+  .notte .mvp:not(#mgp, #gtpg) {
+    background:
+      linear-gradient(rgba(5, 8, 13, 0.5), rgba(5, 8, 13, 0.8) 46%, rgba(5, 8, 13, 0.88)),
+      url(mondo/pc.webp?v=1) 50% 78% / cover no-repeat,
+      #05080d;
+  }
+}
+
+/* ---------- titoli: insegne accese. Bianchi e pieni, così si leggono; il colore è solo la luce attorno ---------- */
+.notte :is(.rowh h2, .rowh h3, .t10 h2, .mo h2, .zappers h2, .sug h2, .pro h2, .masc h2, .at, .udg > h2, .mvtop h1, .hx h4, .ctp h2, .vov h2, .vov h3, .mtt, .dnw h2, .rgs h2, .dmg h2, .topad .dma b),
+.notte #ctp h2,
+.notte :is(#pkz, #lvz) .rowh h3 {
+  color: var(--scritta);
+  background: none;
+  -webkit-text-fill-color: currentColor;
+}
+.notte .at.at.at {
+  text-shadow:
+    0 1px 2px rgba(2, 5, 9, 0.85),
+    0 0 0.05em color-mix(in srgb, var(--c, #21e27c) 70%, #fff),
+    0 0 0.34em color-mix(in srgb, var(--c, #21e27c) 62%, transparent),
+    0 0.06em 1em color-mix(in srgb, var(--c, #21e27c) 50%, transparent);
+}
+
+/* ---------- barre: vetro nero bagnato ---------- */
+.notte .bar:not(.cima) {
+  background:
+    url(mondo/vetro.webp?v=1) 0 0 / 220px,
+    linear-gradient(rgba(9, 14, 21, 0.9), rgba(6, 10, 15, 0.86));
+  box-shadow:
+    inset 0 -1px 0 rgba(90, 255, 176, 0.28),
+    0 14px 30px -12px #000;
+}
+.notte .dock {
+  background:
+    url(mondo/vetro.webp?v=1) 40px 10px / 220px,
+    linear-gradient(#131d28, #080c12 46%, #071310);
+  box-shadow:
+    inset 0 1px 0 rgba(200, 230, 255, 0.3),
+    0 -18px 34px -8px rgba(0, 0, 0, 0.72);
+}
+.notte .hs,
+.notte .bar.cima .hs {
+  background: rgba(3, 6, 10, 0.66);
+  box-shadow:
+    inset 0 1px 3px #000,
+    inset 0 0 0 1px rgba(170, 215, 255, 0.16);
+}
+.notte .mvtop {
+  background:
+    url(mondo/vetro.webp?v=1) 0 0 / 220px,
+    linear-gradient(rgba(9, 14, 21, 0.96), rgba(6, 10, 15, 0.94));
+  box-shadow: inset 0 -1px 0 rgba(90, 255, 176, 0.28);
+}
+@media (min-width: 1000px) and (min-height: 560px) {
+  .notte .dock {
+    background:
+      url(mondo/vetro.webp?v=1) 0 0 / 220px,
+      linear-gradient(94deg, #05080d, #0d1620 70%, #0c2420);
+    box-shadow:
+      inset -1px 0 0 rgba(90, 255, 176, 0.28),
+      16px 0 34px -14px #000;
+  }
+}
+.notte :is(.yrs, .schips, .cnf) :is(button, a):not(.on):not([aria-pressed="true"]) {
+  background: linear-gradient(172deg, #1c2836, #0b1119 50%, #0d1f1e);
+  box-shadow: var(--smusso);
+}
+.notte :is(.ago, .du, .c .lg) {
+  background: rgba(5, 9, 14, 0.84);
+  box-shadow: inset 0 0 0 1px rgba(170, 215, 255, 0.18);
+}
+.notte #haura {
+  display: none; /* la luce in cima ora la fa la città */
+}
+.notte main :is(h3, h2, .m, .art, .vw, .num, .seeall, .lnf) {
+  text-shadow: 0 1px 3px rgba(2, 5, 9, 0.9);
+}
+
+/* ---------- DROP: la stessa strada, ferma dietro al video ---------- */
+.notte #zap {
+  --zc: 33, 226, 124;
+  background:
+    radial-gradient(100% 40% at 50% 46%, rgba(4, 7, 11, 0.5), rgba(4, 7, 11, 0.1) 70%, transparent),
+    linear-gradient(rgba(4, 7, 11, 0.35), transparent 24%, transparent 60%, rgba(4, 7, 11, 0.55) 84%, rgba(4, 7, 11, 0.8)),
+    url(mondo/tel.webp?v=1) 50% 84% / cover no-repeat,
+    #05080d !important;
+}
+.notte #zap::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background: rgb(var(--zc));
+  opacity: 0.66;
+  -webkit-mask: url(mondo/tel-luci.webp?v=1) 50% 84% / cover no-repeat;
+  mask: url(mondo/tel-luci.webp?v=1) 50% 84% / cover no-repeat;
+}
+@media (min-aspect-ratio: 1/1) {
+  .notte #zap {
+    background:
+      radial-gradient(70% 60% at 50% 46%, rgba(4, 7, 11, 0.5), transparent),
+      linear-gradient(transparent 60%, rgba(4, 7, 11, 0.7)),
+      url(mondo/pc.webp?v=1) 50% 82% / cover no-repeat,
+      #05080d !important;
+  }
+  .notte #zap::after {
+    -webkit-mask: url(mondo/pc-luci.webp?v=1) 50% 82% / cover no-repeat;
+    mask: url(mondo/pc-luci.webp?v=1) 50% 82% / cover no-repeat;
+  }
+}
+.notte #zap #feed {
+  z-index: 1;
+}
+
+/* finestra del video: la città dietro alla luce della copertina */
+.notte #maura {
+  background:
+    linear-gradient(rgba(5, 8, 13, 0.45), rgba(5, 8, 13, 0.8)),
+    url(mondo/tel.webp?v=1) 50% 90% / cover no-repeat,
+    #05080d;
+}
+@media (min-aspect-ratio: 1/1) {
+  .notte #maura {
+    background:
+      linear-gradient(rgba(5, 8, 13, 0.45), rgba(5, 8, 13, 0.8)),
+      url(mondo/pc.webp?v=1) 50% 90% / cover no-repeat,
+      #05080d;
+  }
+}
+.notte #maura canvas {
+  opacity: 0.42;
+}
+.notte #maura::after {
+  background: linear-gradient(transparent 30%, rgba(5, 8, 13, 0.6));
+}
+
+/* Diary: la stessa città, tutta nel colore che ha scelto chi ce l'ha */
+.notte .dv {
+  --ct: url(mondo/tel.webp?v=1);
+  background:
+    linear-gradient(rgba(4, 7, 11, 0.12), rgba(4, 7, 11, 0.5)),
+    var(--ct) 50% 80% / cover no-repeat,
+    var(--sf) 50% 50% / cover no-repeat,
+    var(--bg);
+  background-blend-mode: normal, luminosity, normal, normal;
+}
+@media (min-aspect-ratio: 1/1) {
+  .notte .dv {
+    --ct: url(mondo/pc.webp?v=1);
+  }
+}
+.notte .dv :is(.acc, .aff, #sor, #sca, .dst, .avl, #krf, .dtr, .dgs, .krd.tik),
+.notte #vop .krd.tik,
+.notte .dv #kcb:has(.cnl),
+.notte .dv .empty {
+  background: var(--sup);
+}
+/* finestre e campi */
+.notte .sbox {
+  background:
+    url(mondo/vetro.webp?v=1) 0 0 / 260px no-repeat,
+    linear-gradient(#101a25, #070b11 40%, #06100f);
+  box-shadow: inset 0 1px 0 rgba(200, 230, 255, 0.3);
+}
+.notte .sqbox input,
+.notte #srp .sqbox input {
+  background: rgba(4, 8, 13, 0.78);
+  box-shadow:
+    inset 0 1px 4px #000,
+    inset 0 0 0 1px rgba(170, 215, 255, 0.2);
+}
+.notte footer {
+  background: linear-gradient(transparent, rgba(5, 8, 13, 0.8) 20%);
+  box-shadow: 0 140px 0 140px rgba(5, 8, 13, 0.8);
+  clip-path: inset(0 -100vw -140px);
+}
+.notte .alsc {
+  background: var(--cromo);
+}
+
+/* ---------- Drop the silence: la battaglia è in mezzo alla stessa strada. Salendo cambia la luce della città ---------- */
+.notte #gio .gx-bg {
+  --im: url(mondo/lotta.webp?v=1);
+  --lu: url(mondo/lotta-luci.webp?v=1);
+  --po: 50% 100% / auto 110% no-repeat;
+  overflow: hidden;
+  filter: none;
+  background:
+    linear-gradient(transparent 52%, rgba(4, 7, 11, 0.66) 74%),
+    radial-gradient(90% 30% at 50% 44%, rgba(4, 7, 11, 0.4), transparent),
+    var(--im) var(--po);
+}
+@media (min-aspect-ratio: 1/1) {
+  .notte #gio .gx-bg {
+    --im: url(mondo/pc.webp?v=1);
+    --lu: url(mondo/pc-luci.webp?v=1);
+    --po: 50% 96% / cover no-repeat;
+  }
+}
+.notte #gio .gx-bg::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: #b45cff;
+  opacity: 0.72;
+  -webkit-mask: var(--lu) var(--po);
+  mask: var(--lu) var(--po);
+}
+.notte #gio[data-p="loggia"] .gx-bg::after {
+  background: #2fa8ff;
+}
+.notte #gio[data-p="vetta"] .gx-bg::after {
+  background: #ff3048;
+}
+.notte #gio .gx-bg::before {
+  content: "";
+  position: absolute;
+  inset: -960px -12% -4%;
+  rotate: 5deg;
+  background: url(mondo/pioggia-2.webp?v=1) 0 0 / 480px 960px;
+  animation: piove2 0.7s linear infinite;
+}
+#gio.lento .gx-bg::before {
+  animation: none;
+}
+/* mappa: si sale dalla strada ai tetti */
+.notte .gx-to {
+  background:
+    linear-gradient(rgba(4, 7, 11, 0.5), rgba(4, 7, 11, 0.5)),
+    url(mondo/tel.webp?v=1) 50% 100% / cover no-repeat;
+}
+.notte .gx-to::before {
+  top: 0;
+  height: 100%;
+  background: #9a4dff;
+  opacity: 0.42;
+  -webkit-mask: url(mondo/tel-luci.webp?v=1) 50% 100% / cover no-repeat;
+  mask: url(mondo/tel-luci.webp?v=1) 50% 100% / cover no-repeat;
+}
+.notte .gx-to::after {
+  display: none;
+}
+.notte #gio .gx-bg > i {
+  opacity: 0.35;
+}
+.notte #gio[data-s="titolo"] {
+  background:
+    linear-gradient(rgba(4, 7, 11, 0.3), rgba(4, 7, 11, 0.8) 56%),
+    url(mondo/lotta.webp?v=1) 50% 100% / cover no-repeat,
+    #05080d;
+}
