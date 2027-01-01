@@ -391,7 +391,7 @@
     );
     scena(
       "mappa",
-      `<div class="gx-ma ch-${p.chi}" style="height:${alt}px"><i class="gx-to" aria-hidden="true"></i><svg viewBox="0 0 100 ${alt}" preserveAspectRatio="none" aria-hidden="true"><g class="so">${L}</g><g class="tu">${L}</g><g class="lu">${L}</g></svg><button type="button" class="gx-nb${boss ? " ok" : ""}" data-n="boss" ${boss ? "" : "disabled"} style="top:${y(G.PIANI) - 44}px" aria-label="Il Silenzio"><img src="gioco/silenzio.webp?v=2" alt=""></button>${p.mappa
+      `<div class="gx-ma ch-${p.chi}${p.st ? " ma-st" : ""}" style="height:${alt}px"><i class="gx-to" aria-hidden="true"></i>${p.st ? '<i class="ma-pi" aria-hidden="true"><i></i><i></i></i>' : ""}<svg viewBox="0 0 100 ${alt}" preserveAspectRatio="none" aria-hidden="true"><g class="so">${L}</g><g class="tu">${L}</g><g class="lu">${L}</g></svg><button type="button" class="gx-nb${boss ? " ok" : ""}" data-n="boss" ${boss ? "" : "disabled"} style="top:${y(G.PIANI) - 44}px" aria-label="Il Silenzio"><img src="gioco/silenzio.webp?v=2" alt=""></button>${p.mappa
         .map((R, r) =>
           R.map((n, c) =>
             n
@@ -1933,6 +1933,7 @@
         const p = ST.parti(chi);
         if (!p) return;
         S.p = p;
+        await ST.entra();
         return mappa();
       }
       S.p = G.nuova(chi, tutte, (Math.random() * 2 ** 31) | 0, porta);
@@ -2148,10 +2149,10 @@
     const p = P();
     ({ lotta: () => combatti(p.tipo), premio, backstage, incontro, fine: finale })[p.fase] ? { lotta: () => combatti(p.tipo), premio, backstage, incontro, fine: finale }[p.fase]() : mappa();
   };
-  /* le immagini della prima battaglia arrivano mentre si sceglie con chi salire */
-  const scalda = () => ["scena-palco" + (innerWidth >= innerHeight ? "-l" : ""), ...Object.keys(G.NEMICI), ...["gold", "trap", "punk", "lava", "cur", "leg", "sil"].flatMap(k => ["lava/orlo-" + k, "lava/cola-" + k])].forEach(n => {
+  /* le immagini della mappa e poi della prima battaglia arrivano mentre si sceglie con chi salire: la mappa si vede prima, quindi passa avanti */
+  const scalda = () => [...(D.stag() ? ["season/m" + (innerWidth >= innerHeight ? "pc" : "tel")] : []), ..."beqrg".split("").map(k => "segni/n-" + k), "segni/v", "segni/z", "scena-palco" + (innerWidth >= innerHeight ? "-l" : ""), ...Object.keys(G.NEMICI), ...["gold", "trap", "punk", "lava", "cur", "leg", "sil"].flatMap(k => ["lava/orlo-" + k, "lava/cola-" + k])].forEach(n => {
       const i = new Image();
-      i.src = `gioco/${n}.webp?v=${/^(scena|lava)/.test(n) && !n.endsWith("-cur") ? 1 : 2}`;
+      i.src = `gioco/${n}.webp?v=${/^(scena|lava|segni|season)/.test(n) && !n.endsWith("-cur") ? 1 : 2}`;
       i.decode && i.decode().catch(() => {}); // già aperta: la battaglia non aspetta
     });
   window.DRPGV = {
