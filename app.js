@@ -4836,7 +4836,14 @@
       ctGuarda(K);
     }
     /* finché non parte sta in fondo; quando parte sale tra i concerti */
-    if (a) $(a.inizio ? "livm" : "cts").before(K);
+    /* si sposta solo quando cambia posto, e la sua cornice di vernice (.lqo) va con lui: sennò ogni 20 secondi la cornice restava indietro, sopra al riquadro prima */
+    const posto = a && (a.inizio ? "livm" : "cts");
+    if (a && K.dataset.posto !== posto) {
+      const cornice = K.nextElementSibling;
+      K.dataset.posto = posto;
+      $(posto).before(K);
+      if (cornice && cornice.matches(".lqo")) K.after(cornice);
+    }
     if (a) K.querySelector("em").textContent = a.inizio ? "Ancora " + ctManca(a.al - o).replace(/ e .*/, "") : "In arrivo";
     if (k !== ctOra || !$("ctbox").firstChild) {
       ctOra = k;
