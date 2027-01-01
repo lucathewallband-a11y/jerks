@@ -193,11 +193,15 @@ test("stagione: il mazzo è di 50 carte diverse, entro le gocce, mai Platinum e 
   A.deepEqual(G.completa(miei, [...pla, ...tutte], "skizzo").slice(0, 3), miei);
   for (const id of pla) {
     const m = G.mossa(id, 1);
-    A.ok(m.og && m.c === 2 && !/undefined|NaN/.test(G.testo(m)), id);
+    /* LUCA, 1 gen 2027: "la Platinum deve essere più forte della leggendaria": fa tutto quello che fa lei, potenziata, e in più la sua mossa */
+    const g = G.mossa("leg" + id.slice(3), 1);
+    A.ok(m.og && !/undefined|NaN/.test(G.testo(m)), id);
+    A.deepEqual([m.c, m.e, m.u], [g.c, g.e, g.u], id);
     /* apre sempre la prima mano, e da quando la giochi le sue carte ne scatenano un'altra */
     const M = G.completa([id], [...pla, ...tutte], "droppino"), [B] = G.lotta(G.stagione("droppino", M, 11, 1), ["pausa"]), p = B.mano.find(c => c.id === id);
     A.ok(G.regolare(M) && p, id + " non apre");
     A.ok(m.og.q.n || M.filter(x => x !== id && G.fa(m.og.q, G.mossa(x))).length > 5, id + ": mazzo senza carte per lei");
+    B.ne[0].vita = B.ne[0].max = 900;
     G.gioca(B, p.u, 0);
     let n = 0;
     for (const x of M.filter(x => x !== id).slice(0, 15)) {

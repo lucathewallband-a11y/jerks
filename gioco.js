@@ -1725,7 +1725,7 @@
     setTimeout(mappa, piano.matches ? 0 : 380);
   };
   const leggi = k => {
-    if (k === "og") return B.og && dici(`<b>${esc(D.nome(B.ogId))}.</b> ${B.og.d}.`);
+    if (k === "og") return B.og && dici(`<b>${esc(D.nome(B.ogId))}.</b> ${B.og.d[0].toUpperCase() + B.og.d.slice(1)}.`);
     if (k === "sp") return dici("<b>Punge.</b> Chi lo colpisce perde vita.");
     const [n, t] = G.PAROLE[k[0] === "P" ? k[1] : k];
     dici(`<b>${n}${k[0] === "P" ? " a ogni turno" : ""}.</b> ${t}`);

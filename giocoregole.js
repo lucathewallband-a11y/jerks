@@ -128,15 +128,14 @@
   /* LE PLATINUM, LA CARTA DELL'ANNO (Luca, 1 gen 2027: "la Platinum mettila in testa... è la carta fondamentale anche per quanto riguarda il gioco"). Solo in stagione, una per mazzo, apre sempre la prima mano.
      Ognuna cambia la battaglia da quando la giochi: og = ogni carta fatta in un certo modo ne scatena un'altra. Il mazzo si costruisce attorno a lei.
      og = {q quali carte (k materiale · c almeno tanti battiti · o con quell'effetto · n ogni tante carte del turno), e cosa fa, d a parole, s il segno} */
-  const ONORE = 24, // quanto vale og: si toglie da quello che la carta può spendere subito
-    PLATINO = {
-      Olly: { c: 2, e: [["s", T]], og: { q: { k: "cur" }, e: [["da", 3]], n: "Ogni Base", d: "Ogni Carta base che giochi fa anche 3 danni a tutti" } },
-      "22simba": { c: 2, e: [["s", T]], og: { q: { k: "trap" }, e: [["d", 4]], n: "Ogni Trap", d: "Ogni Trap che giochi fa anche 4 danni" } },
-      Macello: { c: 2, e: [["d", T, 2]], og: { q: { c: 2 }, e: [["d", 12]], n: "Da 2 battiti", d: "Ogni carta da 2 battiti in su fa anche 12 danni" } },
-      "18K": { c: 2, e: [["d", T]], og: { q: { k: "gold" }, e: [["s", 4]], n: "Ogni Gold", d: "Ogni Gold che giochi ti dà anche Scudo 4" } },
-      Ultimo: { c: 2, e: [["s", T]], og: { q: { o: "s" }, e: [["d", 2]], n: "Ogni scudo", d: "Ogni carta con lo Scudo fa anche 2 danni" } },
-      ANNA: { c: 2, e: [["ka", T]], og: { q: { o: "k" }, e: [["ka", 1], ["s", 3]], n: "Ogni Colata", d: "Ogni carta con la Colata ne mette 1 in più a tutti e ti dà Scudo 3" } },
-      Juli: { c: 2, e: [["s", T]], og: { q: { n: 3 }, e: [["b", 1], ["p", 1]], n: "Ogni 3 carte", d: "Ogni tre carte giocate in un turno hai un battito e una carta in più" } }
+  const PLATINO = {
+      Olly: { q: { k: "cur" }, e: [["da", 3]], n: "Ogni Base", d: "ogni Carta base che giochi fa anche 3 danni a tutti" },
+      "22simba": { q: { k: "trap" }, e: [["d", 3]], n: "Ogni Trap", d: "ogni Trap che giochi fa anche 3 danni" },
+      Macello: { q: { c: 2 }, e: [["d", 12]], n: "Da 2 battiti", d: "ogni carta da 2 battiti in su fa anche 12 danni" },
+      "18K": { q: { k: "gold" }, e: [["s", 2]], n: "Ogni Gold", d: "ogni Gold che giochi ti dà anche Scudo 2" },
+      Ultimo: { q: { o: "s" }, e: [["d", 2]], n: "Ogni scudo", d: "ogni carta con lo Scudo fa anche 2 danni" },
+      ANNA: { q: { o: "k" }, e: [["ka", 1], ["s", 3]], n: "Ogni Colata", d: "ogni carta con la Colata ne mette 1 in più a tutti e ti dà Scudo 3" },
+      Juli: { q: { n: 4 }, e: [["b", 1], ["p", 1]], n: "Ogni 4 carte", d: "ogni quattro carte giocate in un turno hai un battito e una carta in più" }
     };
   /* chi ha una mossa tutta sua, fuori dalle sei del suo materiale. Glocky (Luca, 1 gen 2027: "fammi più giocabile Glocky"): freestyle, due barre veloci e già la prossima carta in mano */
   const SUE = { Glocky: { c: 1, e: [["d", T, 2], ["p", 1]] } },
@@ -155,14 +154,14 @@
       h = impronta(id);
     let m;
     if (k === "sil") m = { c: -1, e: [] };
-    else if (k === "pla") m = PLATINO[a] || PLATINO.Olly;
+    else if (k === "pla") m = { ...(LEGGENDE[a] || LEGGENDE.Olly), og: PLATINO[a] || PLATINO.Olly };
     else if (k === "leg") m = LEGGENDE[a] || LEGGENDE.Olly;
     else if (SUE[a]) m = SUE[a];
     else m = n > 4 && h % 5 < 3 ? (GRANDI[k] || GRANDI.gold)[h % 3] : (MOSSE[k] || MOSSE.gold)[h % 6];
     const tot = m.c < 0 ? 0 : BUDGET[m.c] * (1 + CRESCITA * (n - 1)) * (k === "leg" || k === "pla" ? 1.1 : 1) * (su ? 1.4 : 1),
       fissi = m.e.filter(x => x[1] !== T),
       liberi = m.e.length - fissi.length,
-      parte = (tot - (m.og ? ONORE : 0) - fissi.reduce((t, x) => t + valore(x), 0)) / (liberi || 1);
+      parte = (tot - fissi.reduce((t, x) => t + valore(x), 0)) / (liberi || 1);
     let resto = 0;
     const e = m.e.map(([o, q, t]) => {
       if (q === T) {
@@ -181,7 +180,7 @@
       const s = e.find(x => x[0] === "s");
       s ? (s[1] += Math.round(resto)) : e.push(["s", Math.round(resto)]);
     }
-    const r = { id, k, n, c: m.c, e, u: m.u || (m.og ? 1 : 0), og: m.og, su, mira: e.some(x => ["d", "k", "w", "v"].includes(x[0])), att: e.some(x => x[0][0] === "d") };
+    const r = { id, k, n, c: m.c, e, u: m.u || 0, og: m.og, su, mira: e.some(x => ["d", "k", "w", "v"].includes(x[0])), att: e.some(x => x[0][0] === "d") };
     memo.set(ch, r);
     return r;
   };
@@ -207,7 +206,7 @@
     Pp: () => "Peschi una carta in più a ogni turno",
     Pb: () => "Hai un battito in più a ogni turno"
   };
-  const testo = m => (m.k === "sil" ? "Non si gioca. Occupa la mano e basta." : m.e.map(([o, n, t]) => TESTO[o](n, t)).join(". ") + "." + (m.og ? " " + m.og.d + "." : "") + (m.og || m.e.some(x => x[0][0] === "P") ? " Dura tutta la battaglia." : m.u ? " Una volta a battaglia." : ""));
+  const testo = m => (m.k === "sil" ? "Non si gioca. Occupa la mano e basta." : m.e.map(([o, n, t]) => TESTO[o](n, t)).join(". ") + "." + (m.og ? " Da lì a fine battaglia, " + m.og.d + "." : "") + (!m.og && m.e.some(x => x[0][0] === "P") ? " Dura tutta la battaglia." : m.u ? " Una volta a battaglia." : ""));
   /* le parole nostre: [nome, cosa vuol dire] */
   const PAROLE = {
     d: ["Colpo", "Toglie vita al nemico. ×2 vuol dire due volte."],
