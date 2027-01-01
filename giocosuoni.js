@@ -16,6 +16,8 @@ window.DRPSU = zitto => {
     BAR = 240 / 140,
     NOTE = [220, 261.63, 293.66, 329.63, 392, 440, 523.25, 587.33, 659.26, 783.99, 880];
   let A = null,
+    US, // l'uscita di tutto
+    NA = null, // mentre si registra il video (giocovideo.js) esce anche da qui
     MU, // volume della musica
     FI, // il filtro che la ovatta
     SF, // volume dei suoni
@@ -42,7 +44,7 @@ window.DRPSU = zitto => {
       return memo.get(n);
     },
     apri = () => {
-      if (zitto()) return false;
+      if (zitto() && !NA) return false;
       if (!A) {
         const K = window.AudioContext || window.webkitAudioContext;
         if (!K) return false;
@@ -52,7 +54,9 @@ window.DRPSU = zitto => {
         k.ratio.value = 4;
         k.attack.value = 0.004;
         k.release.value = 0.18;
-        k.connect(A.destination);
+        US = A.createGain();
+        US.gain.value = 1;
+        k.connect(US).connect(A.destination);
         MU = A.createGain();
         MU.gain.value = 0.62;
         FI = A.createBiquadFilter();
@@ -65,7 +69,7 @@ window.DRPSU = zitto => {
         SF.connect(k);
         prendi("suoni").catch(() => {});
       }
-      if (!chiuso && !document.hidden && A.state !== "running") A.resume().catch(() => {});
+      if (!chiuso && (NA || !document.hidden) && A.state !== "running") A.resume().catch(() => {});
       return true;
     },
     va = (p, v, t) => {
@@ -224,7 +228,7 @@ window.DRPSU = zitto => {
     }
     fra = 0;
   };
-  document.addEventListener("visibilitychange", () => A && !chiuso && (document.hidden ? A.suspend() : zitto() || A.resume()).catch?.(() => {}));
+  document.addEventListener("visibilitychange", () => A && !chiuso && (NA ? A.resume() : document.hidden ? A.suspend() : zitto() || A.resume()).catch?.(() => {}));
   return {
     apri: () => {
       chiuso = false;
@@ -235,8 +239,26 @@ window.DRPSU = zitto => {
       if (!A || A.state === "running" || chiuso) return;
       apri();
     },
-    zitti: () => A && A.suspend(),
+    /* mentre si registra l'orologio dell'audio non si ferma mai, se no il video va fuori tempo: si abbassa e basta */
+    zitti: () => A && (NA ? va(US.gain, 0, 0.05) : A.suspend()),
+    /* la traccia audio per il video: solo il gioco, niente altro di quello che suona sul computer */
+    nastro: si => {
+      if (si) {
+        NA = true;
+        if (!apri() || !A.createMediaStreamDestination) return (NA = null);
+        US.gain.value = zitto() ? 0 : 1;
+        NA = A.createMediaStreamDestination();
+        US.connect(NA);
+        return NA.stream.getAudioTracks()[0];
+      }
+      if (!NA) return;
+      if (NA !== true) US.disconnect(NA);
+      NA = null;
+      va(US.gain, 1, 0.01);
+      if (zitto() || chiuso || document.hidden) A.suspend();
+    },
     accendi: () => {
+      if (A) va(US.gain, 1, 0.05);
       apri() && !ora && vuole && musica(vuole, tetto);
     },
     chiudi: () => {
