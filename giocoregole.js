@@ -455,7 +455,7 @@
      B = {io, ne[], mano, mazzo, scarti, via, turno, batt}. Ogni gesto restituisce quello che è successo, in ordine: la scena lo anima. */
   const lotta = (P, chi) => {
     const G = new Set(P.gad),
-      dura = P.st ? durezza(P.st.g, P.st.r) : 1,
+      dura = P.st ? durezza(P.st.g, P.st.r) * (1 - spinte(P.st.k)) : 1,
       q = (1 + P.f * 0.034) * dura * (P.st ? STAG.strada : 1);
     let u = 0;
     const B = {
@@ -878,7 +878,7 @@
   /* ---------- LA STAGIONE (Luca, 1 gen 2027: "seasonal, con un deck personalizzabile... un limite di 50 carte... dal comune fino al platinum, senza la platinum e la leggendaria dello stesso artista") ----------
      Il mazzo lo costruisci tu prima di salire: 50 carte, una per artista, e un tetto di gocce in tutto. Salendo non entrano carte nuove: ogni battaglia vinta ne potenzia una tua, e le potenziate escono per prime.
      La Platinum è la carta dell'anno: una per mazzo, in testa, con una mossa che hanno solo loro (PLATINO). Dieci date, una più dura dell'altra */
-  const STAG = { carte: 50, gocce: 130, date: 10, passo: 0.016, primo: 1.148, presto: 12, strada: 1.2, vita: { droppina: 50 } };
+  const STAG = { carte: 50, gocce: 130, date: 10, passo: 0.016, primo: 1.175, presto: 12, strada: 1.2, vita: { droppina: 50 } };
   /* OGNI DATA HA LA SUA REGOLA (Luca, 1 gen 2027: "abbassare a una soglia del 30%" e "renderlo più interessante"). Una cosa a favore e una contro, la leggi prima di fare il mazzo. Dieci regole per dieci date, in un ordine nuovo ogni mese. t = quanto la regola aiuta o pesa, compensato sui nemici: così la difficoltà la fa il numero della data. Tarate con stagione/wr.js */
   const SERATE = {
     prima: { n: "Primo pezzo", d: "La prima carta di ogni turno è gratis. Hai due battiti invece di tre.", t: 1.28 },
@@ -893,6 +893,8 @@
     fretta: { n: "Coprifuoco", d: "Hai quattro battiti. Dal quarto turno i nemici prendono 3 Hype a turno.", t: 1.31 }
   };
   const serataDi = (m, g) => mesci({ s: +m.replace("-", "") * 7 }, Object.keys(SERATE))[(g - 1) % 10];
+  /* IL PUBBLICO SPINGE: ogni volta che perdi una data, al tentativo dopo i nemici sono il 3% più deboli, fino al 15%. Vinta la data si riparte da zero. Chi va fuori tempo così non resta bloccato, ed è scritto nella schermata */
+  const spinte = k => Math.min(5, k || 0) * 0.03;
   const durezza = (g, r) => (STAG.primo + STAG.passo * ((g || 1) - 1)) * (r ? SERATE[r].t : 1);
   const genere = k => (k === "pla" ? "leg" : k);
   const peso = id => mossa(id).n; // le gocce scritte sulla carta: 8 le Leggendarie e le Platinum
@@ -953,11 +955,11 @@
     }
     return M;
   };
-  const stagione = (chi, L, seme, g, m) => {
+  const stagione = (chi, L, seme, g, m, k) => {
     const P = nuova(chi, null, seme);
     P.vita = P.max = STAG.vita[chi] || P.max;
     P.mazzo = L.map(id => [id, id.startsWith("pla|") ? 1 : 0]);
-    P.st = { g, ...(m ? { m, r: serataDi(m, g) } : {}) };
+    P.st = { g, ...(m ? { m, r: serataDi(m, g) } : {}), ...(k ? { k } : {}) };
     return P;
   };
   /* dopo una vittoria: tre delle tue carte, una sale */
@@ -973,7 +975,7 @@
     if (g === "felpa") (P.max += 10), (P.vita += 10);
   };
   window.DRPGR = {
-    MOSSE, CHI, SPESSO, GADGET, NEMICI, PIANI, SIL, caso, tra, uno, mesci, mossa, valore, testo, PAROLE, termini, nuova, cambia, aperti, chiC, lotta, gioca, passa, turno, sgancia, DROP, RUMORE, spinge, piano, faseDi, sente, colpo, costo, vivi, vinta, offri, STAG, SERATE, serataDi, STAGIONI, DUETTI, artisti, meseDi, ePla, fa, mestiere, prestito, completa, peso, pesa, regolare, stagione, salgono, durezza, artista, gadget, metti, fascia,
+    MOSSE, CHI, SPESSO, GADGET, NEMICI, PIANI, SIL, caso, tra, uno, mesci, mossa, valore, testo, PAROLE, termini, nuova, cambia, aperti, chiC, lotta, gioca, passa, turno, sgancia, DROP, RUMORE, spinge, piano, faseDi, sente, colpo, costo, vivi, vinta, offri, STAG, spinte, SERATE, serataDi, STAGIONI, DUETTI, artisti, meseDi, ePla, fa, mestiere, prestito, completa, peso, pesa, regolare, stagione, salgono, durezza, artista, gadget, metti, fascia,
     gocce: f => {
       GOCCE = id => (id.startsWith("fus|") ? Math.ceil(artisti(id).reduce((t, a) => t + (f("gold|" + a) || 1), 0) / 2) : f(id));
       memo.clear();

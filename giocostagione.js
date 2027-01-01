@@ -68,7 +68,7 @@ window.DRPST = X => {
       altre = forti.filter(id => id !== anno).slice(0, anno ? 4 : 5),
       belle = anno ? [...altre.slice(0, 2), anno, ...altre.slice(2)] : altre;
     const reg = G.SERATE[p ? p.st.r : G.serataDi(s.m, g)];
-    return `<div class="gx-ti st-ca"><h1 class="st-h"><span>Stagione di</span> ${nome(s.m)}</h1>${scelta(1)}<ol class="st-da" aria-label="Data ${g} di ${T.date}">${Array.from({ length: T.date }, (_, i) => `<li class="${i + 1 < s.g ? "fa" : i + 1 === s.g ? "ora" : ""}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${GOC}"/></svg><b>${i + 1}</b></li>`).join("")}</ol><p class="st-fr">${s.g > T.date ? "Tutte e dieci fatte" : r === 1 ? "Ultimo giorno" : `Ancora ${r} giorni`}</p>${reg ? `<button type="button" class="st-se" data-serate><b>${reg.n}</b><span>${reg.d}</span></button>` : ""}${attesa() ? `<button type="button" class="btn" data-scelgo>Scegli la tua carta di ${nome(attesa())}</button>` : ""}${
+    return `<div class="gx-ti st-ca"><h1 class="st-h"><span>Stagione di</span> ${nome(s.m)}</h1>${scelta(1)}<ol class="st-da" aria-label="Data ${g} di ${T.date}">${Array.from({ length: T.date }, (_, i) => `<li class="${i + 1 < s.g ? "fa" : i + 1 === s.g ? "ora" : ""}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${GOC}"/></svg><b>${i + 1}</b></li>`).join("")}</ol><p class="st-fr">${s.g > T.date ? "Tutte e dieci fatte" : r === 1 ? "Ultimo giorno" : `Ancora ${r} giorni`}</p>${reg ? `<button type="button" class="st-se" data-serate><b>${reg.n}</b><span>${reg.d}</span></button>` : ""}${G.spinte(p ? p.st.k : s.k) ? `<p class="st-fr">Il pubblico ti spinge: nemici più deboli del ${Math.round(G.spinte(p ? p.st.k : s.k) * 100)}%</p>` : ""}${attesa() ? `<button type="button" class="btn" data-scelgo>Scegli la tua carta di ${nome(attesa())}</button>` : ""}${
       p
         ? `<div class="gx-rip">${X.figura(p.chi)}<button type="button" class="btn" data-riprendi>Riprendi la data ${p.st.g}</button><button type="button" class="btn k" data-abbandona>Ricomincia la data</button></div>`
         : `<button type="button" class="st-mz" data-costruisci aria-label="Cambia il tuo mazzo"><span class="st-ve${anno ? " st-re" : ""}">${belle.map(id => X.cartaH(id, id === anno ? 1 : 0, { tag: "span", cl: id === anno ? "st-re1" : "" })).join("")}</span><span class="st-no"><b>Il tuo mazzo</b>${ok ? goccia(G.pesa(L)) : `<em>${stato(L)}</em>`}</span></button><div class="gx-chi">${Object.entries(G.CHI)
@@ -186,7 +186,7 @@ window.DRPST = X => {
     /* data fatta: si passa alla prossima. Solo nella stagione in cui è cominciata */
     fatta: p => {
       const s = se();
-      if (p.ok && p.st.m === s.m && p.st.g === s.g) s.g++;
+      if (p.st.m === s.m && p.st.g === s.g) p.ok ? (s.g++, (s.k = 0)) : (s.k = (s.k || 0) + 1);
       /* vinta la decima: il mese è tuo. Vale anche se il mese è finito mentre giocavi */
       const S = X.S();
       if (p.ok && p.st.g >= T.date && G.STAGIONI[p.st.m] && !(p.st.m in (S.vs ||= {}))) S.vs[p.st.m] = 0;
@@ -194,7 +194,7 @@ window.DRPST = X => {
     parti: chi => {
       const S = X.S();
       if (!G.regolare(S.mz || [])) return null;
-      const p = G.stagione(chi, S.mz, (Math.random() * 2 ** 31) | 0, Math.min(se().g, T.date), se().m);
+      const p = G.stagione(chi, S.mz, (Math.random() * 2 ** 31) | 0, Math.min(se().g, T.date), se().m, se().k);
       return p;
     },
     /* i tocchi che sono della stagione: true = ci ha pensato lei */

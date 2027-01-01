@@ -385,3 +385,9 @@ test("Stagione: l'attacco a tempo fa un quarto o metà in più, e il rumore abba
   A.deepEqual([ru(0), ru(7), ru(40)], [["rumore", 0], ["rumore", 7], ["rumore", 12]]);
   for (const t in G.NEMICI) if (G.NEMICI[t].ri) A.ok(["salta", "ferma", "buio", "svelto", "tacche"].includes(G.NEMICI[t].ri));
 });
+
+test("Stagione: chi perde una data ritrova i nemici più deboli del 3% a volta, fino al 15%", () => {
+  const M = G.completa([], tutte, "droppino"), v = k => G.lotta(G.stagione("droppino", M, 7, 5, "2027-01", k), ["silenzio"])[0].ne[0].vita;
+  A.deepEqual([0, 1, 5, 9].map(k => +G.spinte(k).toFixed(2)), [0, 0.03, 0.15, 0.15]);
+  A.ok(v(0) > v(1) && v(1) > v(5)); A.equal(v(5), v(9));
+});
