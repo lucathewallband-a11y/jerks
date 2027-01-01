@@ -1204,8 +1204,21 @@ if (!FB) {
     }
     return true;
   };
-  const GIOCO = ["796451b8f05ac574", "e094e0aed8c4e2c4"],
-    /* chi, droppando, prende subito la carta (prende in app.js): impronta di "carte:" + nickname */ PRESTO = ["2b7ea7135432d51a", "e039e84083435f6b"];
+  /* ACCOUNT DI PROVA RIPORTATO A ZERO (Luca, 1 gen 2027: "come il primo utente che entra"). aggiorna/azzera.py lo svuota online; quando questo telefono vede che il profilo non c'è più butta anche le copie che ha, prima che risalgano, e DRP riparte dall'iscrizione. Solo per questi account (impronta di "zero:" + codice utente): a chiunque altro non si cancella mai niente */
+  const RIPARTE = [];
+  const daCapo = async u => {
+    if (localStorage.getItem("jerks-us") !== u.uid || !RIPARTE.includes(await avImp("zero:" + u.uid))) return false;
+    try {
+      if ((await getDocFromServer(doc(db, "profiles", u.uid))).exists()) return false;
+    } catch (_) {
+      return true; // senza rete non si sa: meglio non salvare niente
+    }
+    [localStorage, sessionStorage].forEach(s => Object.keys(s).forEach(k => k.startsWith("jerks-") && s.removeItem(k)));
+    location.reload();
+    return true;
+  };
+  const GIOCO = ["796451b8f05ac574"],
+    /* chi, droppando, prende subito la carta (prende in app.js): impronta di "carte:" + nickname */ PRESTO = ["e039e84083435f6b"];
   /* chi aveva già un nickname lo prenota entrando; se è di un altro glielo si dice nel Diary */ const nomeEntra = async (u, n) => {
     try {
       const d = await nomeDi(n, u);
@@ -3103,7 +3116,7 @@ if (!FB) {
   onAuthStateChanged(auth, async u => {
     if (!u) paVia(false), window.DRPBV && window.DRPBV.via();
     /* chi è già stato dentro da questo telefono entra subito */ const amm = u && localStorage.getItem("jerks-us") !== u.uid ? await ammesso(u) : null;
-    if (amm === false || auth.currentUser !== u) return;
+    if (amm === false || (u && (await daCapo(u))) || auth.currentUser !== u) return;
     me = u;
     drN.clear();
     window.zapOspite = !u;
