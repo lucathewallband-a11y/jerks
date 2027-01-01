@@ -283,9 +283,9 @@ void main(){
     /* solo il nome: il resto lo dice l'immagine. Chi non vede sente anche il titolo */
     g.textContent = v.a0 || v.a;
     b.el.setAttribute("aria-label", v.a + ", " + v.t);
-    /* una parola lunga si stringe, non si taglia */
-    const l = Math.max(...g.textContent.split(/\s/).map(x => x.length));
-    g.style.fontSize = l > 7 ? `calc(var(--nf) * ${(7 / Math.min(l, 14)).toFixed(2)})` : "";
+    /* sta su una riga: un nome lungo si stringe, non si taglia */
+    const l = g.textContent.length;
+    g.style.fontSize = l > 19 ? `calc(var(--nf) * ${(19 / Math.min(l, 30)).toFixed(2)})` : "";
     b.cambia(v, b.el);
   };
   const prepara = async v => {
