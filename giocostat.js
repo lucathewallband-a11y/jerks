@@ -13,7 +13,11 @@
     bar = (n, c = "") => `<i class="gxs-b${c}" aria-hidden="true"><i style="width:${n ? Math.max(2, Math.min(100, n)) : 0}%"></i></i>`;
   let X = null, // gli attrezzi di gioco.js
     E = null,
-    DA = null,
+    DA = null, // quello che si vede
+    VERE = null, // le partite vere
+    SIM = null, // quelle simulate, mai mischiate alle vere
+    finte = false,
+    liv = "tutti",
     C = [],
     tab = "k",
     mat = "",
@@ -79,6 +83,22 @@
     const H = new Map(DA.g.map(r => [r[0], r]));
     E.querySelector(".gxs-c").innerHTML = `<div class="gxs-h ga">${Object.entries(X.G.GADGET).map(([k, g]) => [k, g, ...(H.get(k) || [k, null, null]).slice(1)]).sort((a, b) => (b[2] ?? -1) - (a[2] ?? -1)).map(([, g, u, v]) => `<div><img src="${g.i}" alt="" loading="lazy"><div><b>${g.n}</b><p>${g.d}</p>${bar(u)}<dl><div><dt>Usato</dt><dd>${pc(u)}</dd></div><div><dt>Vince</dt><dd>${pc(v)}</dd></div></dl></div></div>`).join("")}</div>`;
   };
+  /* LA SIMULAZIONE (Luca, 1 gen 2027: "fai una simulazione... come se ci fossero dei giocatori che giocano da 6, da 8 e da 10"): giocosim.json, 3.000 partite a livello giocate dal computer. Sta a parte e lo dice sempre */
+  const LIV = { tutti: "Tutti", 6: "Da 6", 8: "Da 8", 10: "Da 10" };
+  const prendi = async () => {
+    const e = E;
+    if (finte && !SIM) SIM = await X.D.sim().catch(() => null);
+    if (e !== E || !e.isConnected) return;
+    DA = finte ? SIM && SIM[liv] : VERE;
+    const H = new Map(((DA && DA.k) || []).map(r => [r[0], r]));
+    C = X.tutte().map(id => {
+      const r = H.get(id) || [];
+      return { id, k: id.split("|")[0], m: X.G.mossa(id), u: r[1] ?? null, v: r[2] ?? null, s: r[3] ?? null, ch: r[4] };
+    });
+    e.classList.toggle("sim", finte);
+    e.querySelector(".gxs-fi").innerHTML = `<div class="gxs-o gxs-du" role="group" aria-label="Quali partite"><button type="button" data-gf="" aria-pressed="${!finte}">Partite vere</button><button type="button" data-gf="1" aria-pressed="${finte}">Simulazione</button></div>${finte ? `<p>Le ha giocate il computer, non le persone.</p><div class="gxs-o gxs-qu" role="group" aria-label="Bravura">${["tutti", "6", "8", "10"].map(k => `<button type="button" data-gl="${k}" aria-pressed="${liv === k}">${LIV[k]}</button>`).join("")}</div>` : ""}`;
+    mostra();
+  };
   const mostra = () => {
     if (oss) oss.disconnect();
     E.querySelectorAll("[data-gt]").forEach(b => b.setAttribute("aria-selected", b.dataset.gt === tab));
@@ -109,27 +129,24 @@
   window.DRPSTAT = {
     apri: async x => {
       X = x;
-      X.scena("stats", `<div class="gxs"><h2 class="gxs-tt">Stats</h2><div class="gxs-a" role="tablist">${Object.entries(TAB).map(([k, n]) => `<button type="button" role="tab" data-gt="${k}">${n}</button>`).join("")}</div><div class="gxs-c"></div></div>`);
+      X.scena("stats", `<div class="gxs"><h2 class="gxs-tt">Stats</h2><div class="gxs-fi"></div><div class="gxs-a" role="tablist" aria-label="Classifiche">${Object.entries(TAB).map(([k, n]) => `<button type="button" role="tab" data-gt="${k}">${n}</button>`).join("")}</div><div class="gxs-c"></div></div>`);
       const e = (E = X.SC.querySelector(".gxs"));
       e.addEventListener("click", ev => {
-        const b = ev.target.closest("[data-gt],[data-gv],[data-gm],[data-gs]");
+        const b = ev.target.closest("[data-gt],[data-gv],[data-gm],[data-gs],[data-gf],[data-gl]");
         if (!b) return;
         const d = b.dataset;
         if (d.gs) return scheda(d.gs);
+        if ("gf" in d) return (finte = !!d.gf), void prendi();
+        if (d.gl) return (liv = d.gl), void prendi();
         if (d.gt) tab = d.gt;
         else if (d.gv) voce = d.gv;
         else mat = d.gm;
         mostra();
       });
       tot();
-      DA = await leggi();
-      if (!e.isConnected) return;
-      const H = new Map(((DA && DA.k) || []).map(r => [r[0], r]));
-      C = X.tutte().map(id => {
-        const r = H.get(id) || [];
-        return { id, k: id.split("|")[0], m: X.G.mossa(id), u: r[1] ?? null, v: r[2] ?? null, s: r[3] ?? null, ch: r[4] };
-      });
-      mostra();
+      VERE = await leggi();
+      if (!VERE) finte = true; // finché non ce ne sono di vere
+      await prendi();
     }
   };
 })();

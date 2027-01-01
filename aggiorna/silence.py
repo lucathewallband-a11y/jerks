@@ -4,7 +4,7 @@
 #   silence/tot       quante partite sono, lo legge solo l'account di DRP
 # Le righe si leggono una volta sola. Chi gioca le scrive senza account, quindi qui non ci si fida: si tiene solo quello che esiste davvero nel gioco.
 # Lo lancia .github/workflows/avvisi.yml. Il registro è pubblico: si stampano SOLO numeri. --rifai = riparte da zero rileggendo tutto.
-import json, os, sys
+import hashlib, json, os, sys
 
 from avvisi import BASE, RADICE, Dati, a, chiedi, da
 
@@ -14,11 +14,12 @@ GADGET = ("microfono", "cappello", "felpa", "adesivo", "calzini", "maglietta", "
 NEMICI = ("ronzio", "skip", "muto", "buffering", "fischio", "tacche", "pausa", "tormentone", "playback", "silenzio")
 FINE = 11   # il piano del Silenzio
 MINIME = 3  # sotto queste partite una percentuale di vittorie non vuol dire niente: la pagina mette un trattino
+VISTE = 20000   # impronte tenute per non contare due volte la stessa partita
 COPPIE = 6000   # oltre si buttano quelle viste una volta sola
 
 
 def vuoto():
-    return {"fino": "1970-01-01T00:00:00Z", "n": 0, "fin": 0, "v": 0, "chi": {}, "k": {}, "w": {}, "ne": {}, "g": {}, "t": [], "voti": {}, "gg": {}}
+    return {"fino": "1970-01-01T00:00:00Z", "n": 0, "nk": 0, "prima": [0, 0], "viste": [], "fin": 0, "v": 0, "chi": {}, "k": {}, "w": {}, "ne": {}, "g": {}, "t": [], "voti": {}, "gg": {}}
 
 
 def num(x, alto):
@@ -42,8 +43,18 @@ def pulita(testo, carte):
                 B.append((set(ne), *[min(999, max(0, int(q))) for q in (p[2], p[3], p[4])]))
         d, L = x["t"]
         return {"c": x["c"], "e": x["e"], "f": x["f"], "o": x.get("o") if x.get("o") in (0, 6, 8, 10) and x["f"] == FINE else None, "g": {g for g in x["g"] if g in GADGET}, "k": {r[0]: r[1:] for r in K if r}, "w": W, "b": B,
-                "t": [num(d, 400), [posto(i) for i in L if posto(i)][:12]]} if B and any(r and r[3] for r in K) else None
+                "t": [num(d, 400), [posto(i) for i in L if posto(i)][:12]],
+                # le partite di prima del conteggio non sanno le carte: valgono per personaggi, esito e nemici
+                "chiave": hashlib.sha1(f"{x['c']}|{x['e']}|{x['b']}".encode()).hexdigest()[:10]} if B and (x.get("r") == 1 or any(r and r[3] for r in K)) else None
     except (ValueError, KeyError, TypeError, IndexError, AttributeError):
+        return None
+
+
+def antiche(testo):
+    try:
+        x = json.loads(testo)
+        return [num(x["n"], 300), min(num(x["w"], 300), num(x["n"], 300))] if x["v"] == 1 and x.get("r") == 2 else None
+    except (ValueError, KeyError, TypeError, AttributeError):
         return None
 
 
@@ -51,6 +62,7 @@ def somma(S, x, giorno):
     fin, v = int(x["e"] != "a"), int(x["e"] == "v")
     S["n"] += 1; S["fin"] += fin; S["v"] += v
     S["gg"][giorno] = S["gg"].get(giorno, 0) + 1
+    S["nk"] += any(r[2] for r in x["k"].values())   # quelle di cui si sanno le carte: le percentuali di carte, combo e gadget si fanno su queste
     c = S["chi"].setdefault(x["c"], [0, 0, 0, 0])   # partite, finite, vinte, piani
     for i, q in enumerate((1, fin, v, x["f"])):
         c[i] += q
@@ -85,11 +97,11 @@ def pagina(S):
     return {
         "quando": S["fino"][:16],
         "chi": sorted(([c, p(r[0], S["n"]), V(r), round(r[3] / r[0], 1)] for c, r in S["chi"].items()), key=lambda r: -r[1]),
-        "k": sorted(([id, p(r[0], S["n"]), V(r), p(r[4], r[3], MINIME), [p(q, r[0]) or 0 for q in r[6:9]]] for id, r in S["k"].items() if r[0]), key=lambda r: -r[1]),
+        "k": sorted(([id, p(r[0], S["nk"]), V(r), p(r[4], r[3], MINIME), [p(q, r[0]) or 0 for q in r[6:9]]] for id, r in S["k"].items() if r[0]), key=lambda r: -r[1]),
         # una combo è tale se torna: in almeno due partite, finché sono poche basta che le due carte siano uscite insieme in due turni
-        "w": sorted(([*k.split("\n"), p(r[0], S["n"]), V(r), r[3] / r[0]] for k, r in S["w"].items() if r[0] > 1 or S["n"] < 20 and r[3] > 1), key=lambda r: (-r[2], -r[4]))[:300],
+        "w": sorted(([*k.split("\n"), p(r[0], S["nk"]), V(r), r[3] / r[0]] for k, r in S["w"].items() if r[0] > 1 or S["nk"] < 20 and r[3] > 1), key=lambda r: (-r[2], -r[4]))[:300],
         "ne": sorted(([n, p(r[1], max(1, S["fin"] - S["v"])), round(r[2] / r[0], 1), round(r[3] / r[0], 1)] for n, r in S["ne"].items()), key=lambda r: (-r[1], -r[2])),
-        "g": sorted(([g, p(r[0], S["n"]), V(r)] for g, r in S["g"].items()), key=lambda r: -r[1]),
+        "g": sorted(([g, p(r[0], S["nk"]), V(r)] for g, r in S["g"].items()), key=lambda r: -r[1]),
         "t": S["t"],
         "voti": [p(S["voti"].get(q, 0), sum(S["voti"].values())) for q in ("6", "8", "10", "0")] if S["voti"] else None,
     }
@@ -113,24 +125,34 @@ def main():
     carte = set(json.load(open(os.path.join(CASA, "giococarte.json"), encoding="utf-8")))
     prima = None if "--rifai" in sys.argv else db.uno("stato/silence")
     S, n, no = {**vuoto(), **json.loads(prima["x"])} if prima else vuoto(), 0, 0
+    viste, doppie = dict.fromkeys(S["viste"]), 0
     for d in nuove(db, S["fino"]):
         S["fino"] = d["t"]
+        q = antiche(d.get("x"))
+        if q:   # finite prima che il gioco tenesse un registro: si sa solo quante
+            S["prima"] = [a + b for a, b in zip(S["prima"], q)]
+            n += 1
+            continue
         x = pulita(d.get("x"), carte)
-        if x:
+        if x and x["chiave"] in viste:
+            doppie += 1
+        elif x:
+            viste[x["chiave"]] = 1
             somma(S, x, d["t"][:10])
             n += 1
         else:
             no += 1
-    if n or no:
+    if n or no or doppie:
+        S["viste"] = list(viste)[-VISTE:]
         if len(S["w"]) > COPPIE:
             S["w"] = {k: r for k, r in S["w"].items() if r[0] > 1}
         J = lambda x: json.dumps(x, ensure_ascii=False, separators=(",", ":"))
         oggi = sorted(S["gg"].items())[-1:] if S["gg"] else []
         scritti = {"stato/silence": {"x": J(S)}, "pubblico/silence": {"x": J(pagina(S))},
-                   "silence/tot": {"n": S["n"], "fin": S["fin"], "v": S["v"], "oggi": oggi[0][1] if oggi else 0, "giorno": oggi[0][0] if oggi else ""}}
+                   "silence/tot": {"n": S["n"] + S["prima"][0], "fin": S["fin"] + S["prima"][0], "v": S["v"] + S["prima"][1], "oggi": oggi[0][1] if oggi else 0, "giorno": oggi[0][0] if oggi else ""}}
         # tutte insieme o nessuna, così una partita non si conta due volte
         chiedi(BASE + ":commit", {"writes": [{"update": {"name": f"{RADICE}/{v}", "fields": a(d)["mapValue"]["fields"]}} for v, d in scritti.items()]}, testata=db.t)
-    print(f"Partite nuove {n}, scartate {no}, {db.letture} letture")
+    print(f"Partite nuove {n}, doppie {doppie}, scartate {no}, {db.letture} letture")
 
 
 if __name__ == "__main__":

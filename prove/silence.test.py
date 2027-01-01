@@ -1,7 +1,7 @@
 # python3 -B prove/silence.test.py : le somme delle partite di Drop the silence, e cosa succede con righe inventate
 import json, os, sys
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "aggiorna"))
-from silence import pagina, pulita, somma, vuoto
+from silence import antiche, pagina, pulita, somma, vuoto
 
 C = {"gold|A", "trap|B", "punk|C"}
 def riga(**o):
@@ -23,4 +23,11 @@ for x in ("", "[]", "null", "{}", riga(v=2), riga(c="pippo"), riga(f=99), riga(f
     assert pulita(x, C) is None, x
 x = pulita(riga(k=[["gold|A", -5, 10**9, 3, 0, 1, 0], ["finta|Z", 1, 1, 9, 0, 0, 0]], w=[[0, 1, 4], [0, 77, 1], [0, 0, 3]], g=["oro"], t=[10**9, [1, 0]]), C)
 assert x["k"] == {"gold|A": (0, 0, 3, 0, 1, 0)} and not x["w"] and not x["g"] and x["t"] == [0, ["gold|A"]], x
+# le partite di prima del conteggio: personaggio ed esito sì, e non abbassano le percentuali delle carte
+v = pulita(riga(r=1, k=[], w=[], t=[0, []], g=[]), C)
+somma(S, v, "2027-01-01")
+P = pagina(S)
+assert S["n"] == 5 and S["nk"] == 4 and P["chi"][0][1] == 80.0 and {r[0]: r for r in P["k"]}["gold|A"][1] == 100.0
+assert v["chiave"] == pulita(riga(), C)["chiave"] != pulita(riga(e="a", f=5), C)["chiave"]
+assert antiche('{"v":1,"r":2,"n":12,"w":3}') == [12, 3] and antiche('{"v":1,"r":2,"n":1e9,"w":-3}') == [0, 0] and antiche(riga()) is None and antiche("x") is None
 print("ok")

@@ -6786,6 +6786,7 @@
       gioL = L.filter(id => ci.has(id) && !gioNo(id));
       return gioL;
     },
+    sim: () => dati("giocosim"), // le partite simulate di Stats
     /* gli artisti del gioco che hai già nel tuo album, con la carta che hanno qui */
     mie: () => {
       const ho = new Set([...mieOro(), ...cuVinte()].map(c => c.a));
@@ -6857,6 +6858,14 @@
       );
     }
   };
+  /* le partite giocate prima del conteggio partono anche senza riaprire il gioco, una volta sola (giococonta.js). Dopo: l'account porta qui anche quelle degli altri telefoni */
+  setTimeout(() => {
+    if (gioOn || gioP || GI.rec || !(GI.g || GI.di) || localStorage.getItem("jerks-gisr")) return;
+    const s = document.createElement("script");
+    s.src = con("giococonta.js");
+    s.onload = () => gioOn || window.DRPCONTA.vecchie(window.DRPGIO.leggi(), window.DRPGIO.salva);
+    document.body.append(s);
+  }, 15000);
   window.zapMem = {
     unisciK: kcUnisci,
     unisciU: uoUnisci,
