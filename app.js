@@ -1312,6 +1312,7 @@
           y = Math.max(0, Math.min(1 - w, r[1]));
         return `<img alt="" loading="lazy" referrerpolicy="no-referrer" src="${fotoU(c, devicePixelRatio > 1.4 ? 960 : 480)}" style="${fotoP(c)}transform:scale(${(1 / w).toFixed(2)}) translate(${(-x * 100).toFixed(1)}%,${(-y * 100).toFixed(1)}%)">`;
       };
+      /* le usa anche il Diary di chi è appena entrato */ window.DRPFACCE = { arts: () => arts.filter(a => (CA[a] || []).length > 2), viso };
       const gocciaA = (a, cl = "") => `<button type="button" class="cgo${cl}" data-sq="${esc(a)}"><span><i>${viso(a)}</i></span><b>${esc(a)}</b></button>`;
       /* uno solo: la faccia, il nome e il suo DROP */
       const soloC = a => `<div class="cgo solo"><span><i>${viso(a)}</i></span><div><b>${esc(a)}</b>${V.some(v => !v[20] && nomiV(v).includes(a)) ? `<button type="button" class="btn" data-solo="${esc(a)}">Droppa</button>` : ""}</div></div>`;
@@ -5210,7 +5211,7 @@
   // L'app installata resta aperta a lungo: qui si accorge da sola delle novità e toglie subito dal DROP chi non c'è più.
   {
     const o = new IntersectionObserver(L => L.forEach(e => e.target.classList.toggle("fermo", !e.isIntersecting)));
-    document.querySelectorAll(".dropgo,.dropcu,.droppk,.dropin,.droptr").forEach(e => o.observe(e));
+    document.querySelectorAll("#topad,.dropgo,.dropcu,.droppk,.dropin,.droptr").forEach(e => o.observe(e));
   }
   /* Android e computer: l'icona di DRP con un tocco, senza cercarla nel menu di Chrome. Il browser lo permette solo se non c'è già; su iPhone non esiste */ let instA = null;
   addEventListener("beforeinstallprompt", e => {
@@ -6093,7 +6094,7 @@
     return ritaglio(a, k, top, 50 + su + k * 0.95 * (0.5 - (0.5 * 0.65 + ((x0 + x1) / 2) * 0.35)), lazy);
   };
   const dataC = s => +s.slice(8) + " " + MESI[+s.slice(5, 7) - 1].slice(0, 3) + " " + s.slice(0, 4);
-  /* LE CARTE (Luca, 30 dic 2026: "sempre a forma di carta", "massimo una gocciolina al centro sopra", "non esageriamo con le forme"). Un rettangolo con gli angoli morbidi, uguale per tutte; il tipo lo dice il materiale: oro fuso, vernice rosa colata, acqua, cromo, lacca gialla. Bocciate: scudo stile FIFA, felpa, goccia. Immagini in oro/d/, fatte da jerks/oro/famiglia/carta/.
+  /* LE CARTE (Luca, 30 dic 2026: "sempre a forma di carta", "massimo una gocciolina al centro sopra", "non esageriamo con le forme"). Un rettangolo con gli angoli morbidi, uguale per tutte; il tipo lo dice il materiale: oro fuso, vernice rosa colata, acqua, cromo, lacca verde. Bocciate: scudo stile FIFA, felpa, goccia. Immagini in oro/d/, fatte da jerks/oro/famiglia/carta/.
      k = tipo, a = artista, x = {i posto, g gocce, v scritta accanto al tipo, p riga sotto, co coperta, sg aspetta venerdì} */
   /* ogni DROP di genere ha la sua carta (Luca, 30 dic 2026: "la versione per drop punk, la versione per trap drop..."). kDi = la carta di casa di un artista; le altre versioni in kTutte */
   const KN = { gold: "GOLD", punk: "PUNK", lava: "LAVA", trap: "TRAP", cur: "CARTA BASE" },
@@ -6118,11 +6119,13 @@
     return `<div class="r2${f ? "" : " go"}${SU7.has(a) ? " su7" : ""}">${f ? `<div>${f}</div>` : GOC}</div>`;
   };
   /* CON POCA RETE (Luca, 30 dic 2026, "Dona una carta" su 4G: di Plant si vedevano solo le scritte): fondi e cornici sono dieci file in tutto, si scaricano una volta e prima che servano. Finché non ci sono, sotto c'è già la carta disegnata col suo colore (.dc::before) e la sagoma dell'artista */
+  /* le Carte base sono verdi dal 1 gen 2027 (Luca: "Le carte basi falle verdi"): numero nuovo solo a loro, così il telefono non tiene quelle gialle e non riscarica le altre */
+  const kImg = n => `oro/d/${n}.webp?${n.startsWith("cur-") ? 3 : 2}`;
   let preso = 0;
   const precarte = () => {
     if (preso) return;
     preso = 1;
-    for (const k in KN) for (const p of ["cornice", "fondo"]) new Image().src = `oro/d/${k}-${p}.webp?2`;
+    for (const k in KN) for (const p of ["cornice", "fondo"]) new Image().src = kImg(`${k}-${p}`);
     if (zero || cuVinte().length) for (const p of ["fondo", "cornice"]) new Image().src = `oro/d/fus-${p}.webp?2`;
   };
   addEventListener("load", () => setTimeout(() => (navigator.connection || {}).saveData || quiete(precarte), 5000));
@@ -6174,7 +6177,7 @@
     const [z, st] = nomeZ(a, 15.5, 73.5);
     const M = x.g && MOS.has(k + "|" + a) ? window.DRPGR.mossa(k + "|" + a) : 0,
       F = M ? mosF(k, M) : x.g && a !== RITI && "schizzo";
-    return `<div class="dc k-${k}${x.co ? " co" : ""}${x.sg ? " sg" : ""}${F ? (mosS(a) ? " nv7 sp7" : " nv7") : ""}${M ? " mo7" : ""}"${M && (x.p || x.v) ? ` data-t="${[x.p, x.v && x.v.toLowerCase()].filter(Boolean).join(" · ")}"` : ""} style="${F ? `--pt:${mosS(a) ? 100 - MOP[F][0] : MOP[F][0]}cqw ${MOP[F][1]}cqw;` : ""}--z:${z.toFixed(1)}cqw;--s:${st}%;--d:${-(x.i || 0) * 1.3}s"><img class="f" alt="" fetchpriority="high" loading="lazy" src="${F ? `oro/m/p/${k}-${F}-f.webp?1` : `oro/d/${k}-fondo.webp?2`}">${cartaF(a, x.co || x.sg)}<img class="d" alt="" fetchpriority="high" loading="lazy" src="oro/d/${k}-cornice.webp?2"><div class="h"></div>${F ? `<img class="vv7" alt="" loading="lazy" src="oro/m/p/${k}-${F}-v.webp?1">` : ""}<div class="n">${esc(a)}</div>${x.g && a !== RITI ? gocceH(a) : ""}${M ? mosE(M) + `<div class="cst7" role="img" aria-label="Costa ${M.c} ${M.c === 1 ? "battito" : "battiti"}">${M.c}</div>` : `${x.p ? '<div class="p">' + x.p + '</div>' : ""}<div class="v">${KN[k]}${x.v ? " · " + x.v : ""}</div>`}<div class="l"></div></div>`;
+    return `<div class="dc k-${k}${x.co ? " co" : ""}${x.sg ? " sg" : ""}${F ? (mosS(a) ? " nv7 sp7" : " nv7") : ""}${M ? " mo7" : ""}"${M && (x.p || x.v) ? ` data-t="${[x.p, x.v && x.v.toLowerCase()].filter(Boolean).join(" · ")}"` : ""} style="${F ? `--pt:${mosS(a) ? 100 - MOP[F][0] : MOP[F][0]}cqw ${MOP[F][1]}cqw;` : ""}--z:${z.toFixed(1)}cqw;--s:${st}%;--d:${-(x.i || 0) * 1.3}s"><img class="f" alt="" fetchpriority="high" loading="lazy" src="${F ? `oro/m/p/${k}-${F}-f.webp?${k === "cur" ? 2 : 1}` : kImg(k + "-fondo")}">${cartaF(a, x.co || x.sg)}<img class="d" alt="" fetchpriority="high" loading="lazy" src="${kImg(k + "-cornice")}"><div class="h"></div>${F ? `<img class="vv7" alt="" loading="lazy" src="oro/m/p/${k}-${F}-v.webp?${k === "cur" ? 2 : 1}">` : ""}<div class="n">${esc(a)}</div>${x.g && a !== RITI ? gocceH(a) : ""}${M ? mosE(M) + `<div class="cst7" role="img" aria-label="Costa ${M.c} ${M.c === 1 ? "battito" : "battiti"}">${M.c}</div>` : `${x.p ? '<div class="p">' + x.p + '</div>' : ""}<div class="v">${KN[k]}${x.v ? " · " + x.v : ""}</div>`}<div class="l"></div></div>`;
   };
   /* CARTE FUSIONE (Luca, 30 dic 2026: "le classi che si pongono insieme e creano un'altra razza", "bianco, grigio bianco"). I colori delle due carte spariscono: ne nasce una bianca, di perla, coi due in bianco e nero e il filo d'argento che li salda. Vale per ogni coppia: nessuna immagine da rifare */
   /* I DUE INSIEME DAVVERO (Luca, 31 dic 2026: "una foto dove stanno tutte e due insieme"). Fotogrammi e copertine di YouTube, dai canali ufficiali, solo quando il video dichiara loro due e si vedono loro due: chi è chi lo dice il video, mai la faccia. Niente immagini salvate qui.
@@ -6392,7 +6395,7 @@
       ]).then(() => window.DRPALB));
   /* l'album chiuso con le carte che spuntano: k materiale della copertina, U carte. Nel Diary e nel profilo degli altri */
   const albLibro = (k, U) =>
-    `<span class="alib" aria-hidden="true"><span class="aven">${U.map(c => `<span>${c.b ? fusH(c.a, c.b, c.t) : c.cu ? cuH(c) : oroH(c)}</span>`).join("")}</span><span class="acop"><img alt="" src="oro/d/${k}-fondo.webp?2"><b>DRP</b>${GOC}</span></span>`;
+    `<span class="alib" aria-hidden="true"><span class="aven">${U.map(c => `<span>${c.b ? fusH(c.a, c.b, c.t) : c.cu ? cuH(c) : oroH(c)}</span>`).join("")}</span><span class="acop"><img alt="" src="${kImg(k + "-fondo")}"><b>DRP</b>${GOC}</span></span>`;
   /* nel Diary sta in alto, subito sotto al nome (Luca, 31 dic 2026: "una delle cose più importanti... è la cosa che ti distingue"): la copertina del capitolo più avanti, e la pagina a cui manca meno */
   const drawAlbC = () => {
     const es = albEs;
@@ -6904,7 +6907,7 @@
       film = ap && zero && !matchMedia("(prefers-reduced-motion:reduce)").matches;
     o.className = c.cu ? "cu" : "";
     o.dataset.k = tipoC;
-    o.innerHTML = `<div class="rg"></div>${ap ? Array.from({ length: 26 }, (_, k) => `<i class="sc" style="--a:${k * 13.8 + Math.random() * 9}deg;--q:${28 + Math.random() * 50}vmax"></i>`).join("") : ""}<div class="gi"><div class="dv0"><div class="gt"><i class="al"></i>${c.cu ? cuH(c) : oroH(c)}</div></div>${ap ? '<div class="dr"><img alt="" src="oro/d/retro.webp"></div>' : ""}${film ? `<video class="ofv" src="oro/top/film/${tipoC}.mp4?2" muted playsinline preload="auto" disableremoteplayback aria-hidden="true"></video><canvas class="ofc" aria-hidden="true"></canvas>` : ""}</div><div class="lu"></div><div class="ob">${zero ? '<button type="button" class="btn riv">Rivedi l\'apertura</button>' : ""}<button type="button" class="btn vai">${ap && i < L.length - 1 ? "La prossima" : "Chiudi"}</button></div>`;
+    o.innerHTML = `<div class="rg"></div>${ap ? Array.from({ length: 26 }, (_, k) => `<i class="sc" style="--a:${k * 13.8 + Math.random() * 9}deg;--q:${28 + Math.random() * 50}vmax"></i>`).join("") : ""}<div class="gi"><div class="dv0"><div class="gt"><i class="al"></i>${c.cu ? cuH(c) : oroH(c)}</div></div>${ap ? '<div class="dr"><img alt="" src="oro/d/retro.webp"></div>' : ""}${film ? `<video class="ofv" src="oro/top/film/${tipoC}.mp4?${tipoC === "cur" ? 3 : 2}" muted playsinline preload="auto" disableremoteplayback aria-hidden="true"></video><canvas class="ofc" aria-hidden="true"></canvas>` : ""}</div><div class="lu"></div><div class="ob">${zero ? '<button type="button" class="btn riv">Rivedi l\'apertura</button>' : ""}<button type="button" class="btn vai">${ap && i < L.length - 1 ? "La prossima" : "Chiudi"}</button></div>`;
     fotoG(o);
     {
       /* il titolo del brano, che sulla carta ha lasciato il posto alla mossa */
@@ -7078,7 +7081,7 @@
       const e = $("schd");
       if (e.hidden || e.dataset.a) return;
       e.dataset.a = 1;
-      e.innerHTML = capo(`<a href="#carte"><img src="oro/drpcard-p.webp" width="560" height="152" loading="lazy" alt="${NOMESEZ}"></a>`, "#carte").replace(' class="lu"', "") + '<div class="schr"></div>';
+      e.innerHTML = capo(`<a href="#carte"><img src="oro/drpcard-p.webp?2" width="560" height="179" loading="lazy" alt="${NOMESEZ}"></a>`, "#carte").replace(' class="lu"', "") + '<div class="schr"></div>';
       const o = new IntersectionObserver(
         ([x]) => {
           if (!x.isIntersecting) return;
@@ -8423,6 +8426,7 @@
       if ($("gdp2").classList.contains("on")) drawGold();
       if ($("tu").classList.contains("on")) {
         drawDr();
+        /* le facce di "Chi ascolti" arrivano adesso */ drawDv();
         oroNuove();
       }
     })
@@ -8633,6 +8637,16 @@
         visti.add(n);
         N.push([2, riga(yt(v[0]), thumb(v[0]), v[2] + " – " + v[1], dvGiorni(v[15]) ? "Uscito " + dvTra(v[15]).toLowerCase() : "Uscito oggi", v[0], dvGiorni(v[15]) > -3)]);
       });
+    /* chi ha appena scelto deve vedere subito qualcosa: se un suo artista non ha novità, il suo ultimo pezzo */
+    if ($("tu").classList.contains("nuovo"))
+      alb
+        .filter(n => !visti.has(n))
+        .slice(-6)
+        .reverse()
+        .forEach(n => {
+          const v = DV.filter(v => v[5] === "mv" && primo(v) === n).sort((a, b) => b[15].localeCompare(a[15]))[0];
+          if (v) N.push([2.5, riga(yt(v[0]), thumb(v[0]), v[1], n, v[0])]);
+        });
     /* date dei tuoi artisti che non hai segnato */
     const date = new Set();
     CN.filter(d => alb.includes(d.a.artista) && d.g >= oggi && dvGiorni(d.g) < 61 && !d.x && !KC.some(k => !k.x && k.g >= oggi && cnS(k.a) === d.a.s)).forEach(d => {
@@ -8721,8 +8735,45 @@
     };
   for (const q of ["tu", "pub"]) new MutationObserver(lqMetti).observe($(q), { childList: true, subtree: true });
   lqMetti();
+  /* IL DIARY DI CHI È APPENA ENTRATO (1 gen 2027): niente zeri e niente riquadri vuoti. Finché non ha droppato, salvato, segnato o vinto qualcosa vede le
+     Leggendarie, il suo album e "Chi ascolti": tocca le facce e le novità arrivano subito sotto. Al primo gesto la pagina torna intera. Lo stile è in lancio.css, #tu.nuovo */
+  const dvNuovo = () => {
+      const q = $("tu"),
+        n = !dr.length && !fav.length && !KC.length && !krL().length && !mieOro().length && !dvA.length && !localStorage.getItem("jerks-song");
+      q.classList.toggle("nuovo", n);
+      q.classList.toggle("osp", window.zapOspite !== false);
+      $("chiw").hidden = !n;
+      /* le novità stanno sotto a chi le fa arrivare */
+      if (n !== ($("dnz").parentNode !== $("dp-te"))) n ? $("chiw").after($("dnz")) : $("sor").after($("dnz"));
+      if (n) chiDis();
+      /* "Chi hai visto?": dietro c'è un palco vero: Ultimo a Tor Vergata, o l'Arena di Verona */
+      const l = n && EMBED && ["j_S6CbZVuj4", "xnZZYAie-LE"].find(byId);
+      l && q.style.setProperty("--palco", `url(https://i.ytimg.com/vi/${l}/hq720.jpg)`);
+    },
+    chiDis = () => {
+      const F = window.DRPFACCE,
+        A = F ? F.arts().slice(0, 8) : [],
+        L = [...A, ...alb.filter(a => !A.includes(a))],
+        k = L.join("|");
+      if (!A.length) return ($("chiw").hidden = true);
+      if ($("chil").dataset.k !== k) {
+        $("chil").dataset.k = k;
+        $("chil").innerHTML =
+          L.map(a => `<button type="button" class="cgo" data-chi="${esc(a)}"><span><i>${F.viso(a)}</i></span><b>${esc(a)}</b></button>`).join("") +
+          '<button type="button" class="cgo piu" data-add="1" aria-label="Altri artisti"><span><i></i></span></button>';
+      }
+      $("chil").querySelectorAll("[data-chi]").forEach(b => b.setAttribute("aria-pressed", alb.includes(b.dataset.chi)));
+    };
+  $("chil").addEventListener("click", e => {
+    const b = e.target.closest("[data-chi]");
+    if (!b) return;
+    const a = b.dataset.chi;
+    if (!alb.includes(a) && alb.length > 19) return;
+    setAlb(alb.includes(a) ? alb.filter(x => x !== a) : [...alb, a]);
+  });
   const drawDv = () => {
     if (!cardF || !$("tu").classList.contains("on")) return;
+    dvNuovo();
     dvLivello();
     dvNov();
     dvSuono();

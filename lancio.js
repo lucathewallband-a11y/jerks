@@ -32,7 +32,7 @@ float cola(vec2 p,float x,float y,float l,float r){
   float k=clamp((p.y-y)/l,0.,1.);
   return length(p-vec2(x,y+l*k))-r*mix(.62,1.,smoothstep(.35,1.,k));
 }
-// colate fuori, sotto alla pancia. Una ogni tanto si stacca e cade
+// colate fuori, sotto alla pancia. Una ogni tanto si stacca, cade e svanisce prima del tasto
 float fuori(vec2 p){
   float f=fract(T/6.5),g=smoothstep(0.,.62,f)*(1.-smoothstep(.62,.70,f));
   float d=cola(p,-.45,.53,.20+.02*sin(T*.5),.046);
@@ -41,7 +41,7 @@ float fuori(vec2 p){
   d=min(d,cola(p,.24,.65,.17+.17*g,.056));
   d=min(d,cola(p,.49,.50,.17+.03*sin(T*.43+4.),.044));
   d=min(d,cola(p,-.62,.34,.17+.02*sin(T*.4+5.),.034));
-  if(f>.62&&f<.85){float t=(f-.62)*6.5;d=unisci(d,length((p-vec2(.24,1.0+2.4*t*t))*vec2(1.,.82))-.046,.05);}
+  if(f>.62&&f<.85){float t=(f-.62)*6.5;float y=1.0+2.4*t*t;d=unisci(d,length((p-vec2(.24,y))*vec2(1.,.82))-.046*smoothstep(1.24,1.06,y),.05*step(y,1.2)+.001);}
   return d;
 }
 vec3 img(sampler2D s,vec4 a,vec2 p){vec2 u=a.xy+p*a.zw;return texture(s,u).rgb*smoothstep(-.10,.03,u.y);} // sopra alla copertina, nella punta, va a buio
@@ -233,7 +233,7 @@ void main(){
     gl.uniform3fv(u.C, b.c);
     gl.uniform1f(u.X, 0);
     gl.uniform2f(u.W, b.w, b.h);
-    gl.uniform3f(u.G, b.x, b.h - b.r * 1.03, b.r);
+    gl.uniform3f(u.G, b.x, b.h - b.r * 1.3, b.r); /* sotto ci stanno le colate intere: non toccano mai il tasto */
     gl.uniform1f(u.U, U);
     [b.ora, b.poi || b.ora].forEach((x, i) => {
       gl.activeTexture(gl.TEXTURE0 + i);
@@ -343,7 +343,7 @@ void main(){
       q = b.el.querySelector(".lnf"),
       m = f.i.cloneNode();
     m.alt = "";
-    m.style.cssText = `left:${((0.74 - x / l) / 0.0148).toFixed(2)}%;top:${((1.423 - y / h) / 0.02163).toFixed(2)}%;width:${(1 / l / 0.0148).toFixed(2)}%;height:${(1 / h / 0.02163).toFixed(2)}%`;
+    m.style.cssText = `left:${((0.74 - x / l) / 0.0148).toFixed(2)}%;top:${((1.423 - y / h) / 0.02163).toFixed(2)}%;width:${(1 / l / 0.0148).toFixed(2)}%;height:${(1 / h / 0.02163).toFixed(2)}%;--cx:${(x * 100).toFixed(1)}%;--cy:${(y * 100).toFixed(1)}%;--cr:${(1.75 * l * 100 * Math.SQRT2 / Math.hypot(1, l / h)).toFixed(1)}%`;
     q.append(m);
     requestAnimationFrame(() => requestAnimationFrame(() => m.classList.add("su")));
     setTimeout(() => { while (q.children.length > 1) q.firstElementChild.remove(); }, 900);

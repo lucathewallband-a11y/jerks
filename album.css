@@ -33,10 +33,10 @@
 }
 :is(#alb, #albc, #palb, .apag, .acop, .alx, .gcs).k-cur,
 #alb[data-k="cur"] {
-  --lk: 255, 200, 40;
-  --l1: #fff6b8;
-  --l2: #ffc814;
-  --l3: #8a4a00;
+  --lk: 33, 226, 124;
+  --l1: #c9ffe2;
+  --l2: #21e27c;
+  --l3: #06592f;
 }
 :is(#alb, #albc, #palb, .apag, .acop, .alx, .gcs).k-fus,
 #alb[data-k="fus"] {
@@ -105,7 +105,7 @@
   width: 35px;
   height: 35px;
   margin-left: -17.5px;
-  background: url("oro/d/linguette.webp?v=1") calc(var(--n) * 100% / 6) 0 / 700% 100%;
+  background: url("oro/d/linguette.webp?v=2") calc(var(--n) * 100% / 6) 0 / 700% 100%;
   transform-origin: 50% 90%;
   transition:
     transform 0.42s cubic-bezier(0.3, 1.5, 0.5, 1) 0.12s,
@@ -142,7 +142,7 @@
   --n: 4;
 }
 #gdp2 #gdtab [data-t="cu"] {
-  --c: #ffc814;
+  --c: #21e27c;
   --n: 0;
 }
 #gdp2 #gdtab [data-t="fu"] {
@@ -970,7 +970,7 @@
   margin-top: 0;
 }
 .cadp[data-k="cur"] {
-  --lk: 255, 205, 40;
+  --lk: 33, 226, 124;
 }
 .cadp[data-k="fus"] {
   --lk: 226, 232, 240;
@@ -1104,6 +1104,11 @@
 .cadr > button:not(.su) .dc :is(.h, .l),
 .cadp:not(.vivo) .dc :is(.h, .l) {
   display: none;
+}
+/* il battito delle Leggendarie fuori dallo schermo si spegne: erano quattordici strati sempre accesi */
+.cadp:not(.vivo) .lgm::before,
+.cadp:not(.vivo) .lgm::after {
+  animation: none;
 }
 .vivo .su > * {
   animation: ctsu 5s ease-in-out infinite;
