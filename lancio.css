@@ -110,7 +110,7 @@
   margin-top: 5px;
   font-size: 15px;
   font-weight: 650;
-  -webkit-line-clamp: 2;
+  -webkit-line-clamp: 3;
 }
 .lan > :is(.dropgo, .cur) {
   z-index: 2;
