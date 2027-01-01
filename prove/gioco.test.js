@@ -124,3 +124,27 @@ test("Skizzo schizza a ogni turno", () => {
   G.passa(B);
   A.equal(B.ne[0].k, 2);
 });
+test("il Silenzio in tre fasi: 6, 8, 10", () => {
+  const P = G.nuova("droppino", tutte, 3), [B] = G.lotta(P, ["silenzio"]), n = B.ne[0], F = G.NEMICI.silenzio.fasi;
+  const abbatti = () => { const c = { u: B.u(), id: tutte.find(id => G.mossa(id).att && G.mossa(id).c === 1 && id.startsWith("gold")), su: 0 }; B.mano.push(c); B.batt = 3; n.vita = 1; n.s = 0; n.k = 11; return G.gioca(B, c.u, 0); };
+  let L = abbatti();
+  A.ok(L.some(x => x.t === "meta" && x.f === 1));
+  A.deepEqual([n.fa, n.vita <= F[1].vita, n.k, B.voto, B.fine], [1, true, 5, 6, 0]);
+  /* il genere piu' suonato costa di piu' al turno dopo */
+  B.generi = { lava: [2, 2], punk: [1, 3] };
+  G.passa(B);
+  A.equal(B.muto, "lava");
+  const lava = tutte.find(id => id.startsWith("lava") && G.mossa(id).c === 1), punk = tutte.find(id => id.startsWith("punk") && G.mossa(id).c === 1);
+  A.deepEqual([G.costo(B, { id: lava }), G.costo(B, { id: punk })], [2, 1]);
+  abbatti();
+  A.deepEqual([n.fa, B.voto, B.muto], [2, 8, ""]);
+  /* ogni carta toglie cinque danni al colpo */
+  n.g = 1; B.suonate = 0;
+  const a = G.piano(B, n).a[0];
+  B.suonate = 3;
+  A.equal(G.piano(B, n).a[0], a - 15);
+  B.suonate = 99;
+  A.equal(G.piano(B, n).a[0], 0);
+  abbatti();
+  A.deepEqual([B.voto, B.fine], [10, 1]);
+});

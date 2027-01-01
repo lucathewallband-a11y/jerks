@@ -338,6 +338,7 @@ body.giocando {
 /* ---------- battaglia ---------- */
 .gx-ar {
   position: relative;
+  container-type: size; /* chi combatte si misura sul posto che ha: quello che sta per fare deve stare SEMPRE sopra la sua testa (1 gen 2027: sul Mac di chi provava il boss usciva dallo schermo) */
   flex: 1 1 54%;
   min-height: 0;
   display: flex;
@@ -351,7 +352,7 @@ body.giocando {
 .gx-ga {
   position: relative;
   flex: none;
-  width: min(37%, 250px);
+  width: min(37%, 250px, calc((100cqh - 56px) * 0.833));
   text-align: center;
 }
 .gx-fi {
@@ -459,7 +460,7 @@ body.giocando {
   position: relative;
   display: block;
   max-width: 100%;
-  max-height: min(37vh, 380px);
+  max-height: min(37vh, 380px, calc(100cqh - 112px));
   transform-origin: 50% 100%;
   animation: gxvi 2.7s ease-in-out infinite;
 }
@@ -467,7 +468,7 @@ body.giocando {
 .m-fischio img { animation: gxtr 1.7s ease-in-out infinite; }
 .m-tormentone img { animation: gxto 2.2s ease-in-out infinite; }
 .m-silenzio img {
-  max-height: min(43vh, 440px);
+  max-height: min(43vh, 440px, calc(100cqh - 112px));
   -webkit-mask-image: linear-gradient(#000 86%, transparent 99%);
   mask-image: linear-gradient(#000 86%, transparent 99%);
   animation-duration: 5s;
@@ -1055,7 +1056,7 @@ body.giocando {
 }
 /* telefono di traverso o finestra bassa */
 @media (max-height: 560px) {
-  .gx-cr img { max-height: 30vh; }
+  .gx-cr img { max-height: min(30vh, calc(100cqh - 92px)); }
   .gx-ga { width: 14%; }
   .gx-in { min-height: 26px; }
   .gx-di { min-height: 22px; font-size: 13px; }
@@ -1175,7 +1176,7 @@ body.gio-on > :not(#gio, .gx-rip2, script, style, link) { display: none !importa
 .gx-bv u { transition: width 0.45s 0.32s cubic-bezier(0.5, 0, 0.3, 1); }
 .gx-bv i { transition: width 0.12s; }
 /* lo scudo è una bolla di vetro attorno a chi ce l'ha */
-.gx-scu { position: absolute; left: 50%; bottom: 50px; width: 104%; aspect-ratio: 1; max-height: calc(100% - 40px); translate: -50% 0; border-radius: 50%; pointer-events: none; opacity: 0; transform: scale(0.5); transition: transform 0.2s, opacity 0.2s; background: radial-gradient(40% 22% at 34% 17%, rgba(255, 255, 255, 0.75), transparent), radial-gradient(closest-side, transparent 72%, rgba(124, 200, 255, 0.32) 90%, rgba(210, 238, 255, 0.85) 98%, transparent); }
+.gx-scu { position: absolute; left: 50%; bottom: 50px; width: min(104%, calc(100cqh - 58px)); aspect-ratio: 1; max-height: calc(100% - 40px); translate: -50% 0; border-radius: 50%; pointer-events: none; opacity: 0; transform: scale(0.5); transition: transform 0.2s, opacity 0.2s; background: radial-gradient(40% 22% at 34% 17%, rgba(255, 255, 255, 0.75), transparent), radial-gradient(closest-side, transparent 72%, rgba(124, 200, 255, 0.32) 90%, rgba(210, 238, 255, 0.85) 98%, transparent); }
 .gx-scu.su { opacity: 0.85; transform: none; transition: transform 0.42s cubic-bezier(0.2, 1.9, 0.4, 1), opacity 0.15s; }
 /* l'Hype si vede addosso */
 .gx-hy { position: absolute; left: -16%; right: -16%; bottom: 44px; height: 92%; pointer-events: none; opacity: 0; background: radial-gradient(50% 60% at 50% 74%, #ffc65a, rgba(255, 140, 40, 0.55) 40%, transparent 70%); transform-origin: 50% 100%; transition: opacity 0.3s; }
@@ -1260,3 +1261,47 @@ body.gio-on > :not(#gio, .gx-rip2, script, style, link) { display: none !importa
 @media (max-width: 520px) { .gx-clip { width: 44px; padding: 0; justify-content: center; } .gx-clip span { display: none; } }
 /* col maxischermo chi combatte è più basso: la bolla resta tonda */
 .mx .gx-scu { width: min(104%, calc(var(--fh) * 1.12)); }
+/* IL SILENZIO IN TRE FASI: 6, 8, 10 */
+.m-silenzio .gx-pz { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; column-gap: 12px; }
+.m-silenzio .gx-bv { flex: 0 0 100%; }
+.m-silenzio .gx-st:empty { display: none; }
+.gx-fs { display: flex; gap: 3px; }
+.mx .gx-fs { display: none; }
+.gx-ins b { word-spacing: 0.14em; }
+.gx-fs span { position: relative; display: grid; place-items: center; width: 27px; height: 30px; color: #aeb6c1; transition: scale 0.3s; }
+.gx-fs svg { position: absolute; inset: 0; width: 100%; height: 100%; fill: #14181d; stroke: #4a515c; stroke-width: 1.4; }
+.gx-fs b { position: relative; top: 3px; font-size: 12px; font-weight: 900; }
+.gx-fs .ora { color: #fff; scale: 1.14; }
+.gx-fs .ora svg { stroke: var(--t); stroke-width: 2; filter: drop-shadow(0 0 6px var(--t)); }
+.gx-fs .fa { color: #06080a; }
+.gx-fs .fa svg { fill: var(--t); stroke: #06080a; }
+.i-mu { padding: 2px 9px 2px 5px; border: 2px solid var(--t); border-radius: 99px; background: rgba(8, 10, 12, 0.82); }
+.gx-in .i-mu b { font-size: 15px; }
+.i-ta { order: 2; padding: 2px 9px 2px 5px; border: 2px solid #ff3f9d; border-radius: 99px; background: rgba(8, 10, 12, 0.82); }
+.gx-in .i-ta b { font-size: 15px; }
+.gx-co.piu svg { filter: hue-rotate(215deg) saturate(1.5); }
+.gx-c.zit .gx-fa { filter: grayscale(0.85) brightness(0.72); }
+.m-silenzio .gx-cr::before { transition: background 0.4s; }
+#gio[data-s="lotta"][data-fa="8"] .m-silenzio .gx-cr::before, #gio[data-s="lotta"][data-fa="10"] .m-silenzio .gx-cr::before { opacity: 0.6; }
+#gio[data-fa="10"] .m-silenzio img { animation-duration: 0.857s; }
+#gio[data-fa="8"] .m-silenzio.meta img { animation-duration: 1.714s; }
+.gx-ins i { position: relative; display: grid; place-items: center; width: clamp(84px, 15vw, 150px); aspect-ratio: 0.86; margin-bottom: 4px; font-style: normal; }
+.gx-ins i svg { position: absolute; inset: 0; width: 100%; height: 100%; fill: var(--t); filter: drop-shadow(0 0 22px var(--t)); }
+.gx-ins i s { position: relative; top: 9%; color: #06080a; font-size: clamp(40px, 7vw, 72px); font-weight: 900; line-height: 1; text-decoration: none; letter-spacing: -0.05em; }
+.gx-vt { position: relative; display: grid; place-items: center; width: 104px; height: 120px; }
+.gx-vt svg { position: absolute; inset: 0; width: 100%; height: 100%; fill: var(--t); filter: drop-shadow(0 0 20px color-mix(in srgb, var(--t) 60%, transparent)); }
+.gx-vt b { position: relative; top: 11px; color: #06080a; font-size: 54px; font-weight: 900; line-height: 1; letter-spacing: -0.05em; }
+/* da largo il Silenzio resta grande: quello che sta per fare gli sta a fianco, nel vuoto fra i due */
+@media (min-aspect-ratio: 1/1) {
+  .m-silenzio .gx-in { position: absolute; z-index: 3; right: calc(100% - 9%); top: 16%; width: max-content; margin: 0; flex-direction: column; gap: 10px; }
+  .m-silenzio .gx-in svg { width: 40px; height: 40px; }
+  .m-silenzio .gx-in b { font-size: 36px; }
+  .m-silenzio .gx-in .gr svg { width: 54px; height: 54px; }
+  .m-silenzio .gx-in .gr b { font-size: 50px; }
+  .m-silenzio .gx-in :is(.i-mu, .i-ta) { padding: 3px 13px 3px 7px; }
+  .m-silenzio .gx-in :is(.i-mu, .i-ta) svg { width: 28px; height: 28px; }
+  .m-silenzio .gx-in :is(.i-mu, .i-ta) b { font-size: 19px; }
+  .m-silenzio .gx-cr img { max-height: min(56vh, 520px, calc(100cqh - 66px)); }
+  .gx-fs span { width: 33px; height: 37px; }
+  .gx-fs b { top: 4px; font-size: 15px; }
+}
