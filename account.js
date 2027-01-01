@@ -1555,6 +1555,12 @@ if (!FB) {
       i.src = `https://i.ytimg.com/vi/${v}/mqdefault.jpg`;
       return i;
     };
+  /* quante partite di Drop the silence: solo per l'account di DRP (firestore.rules) */
+  window.zapSilence = async () => {
+    if (!me || me.uid !== FOND) return null;
+    const x = await getDoc(doc(db, "silence", "tot"));
+    return x.exists() ? x.data() : null;
+  };
   window.zapPro = {
     manda: async o => {
       if (prO) return;
