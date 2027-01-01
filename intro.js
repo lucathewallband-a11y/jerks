@@ -22,6 +22,21 @@
     nf = D.createElement("style");
   nf.textContent = "body{overflow:hidden!important}";
   D.head.appendChild(nf);
+  /* Finché il film non si muove la Home si costruisce senza farsi disegnare: su Safari disegnarla teneva fermo il telefono due secondi e il film non faceva in tempo a partire.
+     Torna appena il film parte, o con il logo semplice: l'uscita è più avanti in tutti e due i casi. */
+  const sh = D.createElement("style");
+  sh.textContent = "main,#mtl,#citta,.aura{display:none!important}";
+  D.head.appendChild(sh);
+  let dati = false,
+    guarda = null;
+  const mostra = () => {
+    if (!sh.isConnected) return;
+    sh.remove();
+    /* chi si era misurato a Home nascosta si rimisura */
+    requestAnimationFrame(() => dispatchEvent(new Event("resize")));
+    if (guarda) setTimeout(guarda, 0);
+    guarda = null;
+  };
   let fatto = false,
     pronta = false,
     L = 0,
@@ -40,6 +55,7 @@
     fatto = "via";
     o.remove();
     nf.remove();
+    mostra();
   };
   /* se la pagina si ricarica da sola per una versione nuova, l'intro riparte da capo */
   const mai = () => {
@@ -51,6 +67,7 @@
   const salta = () => {
     if (fatto === "via") return;
     fatto = "via";
+    mostra();
     o.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 220, fill: "forwards" });
     setTimeout(togli, 230);
   };
@@ -171,6 +188,7 @@
     };
     /* il telefono non fa partire i video da soli (iPhone in risparmio energetico): si vede la scena finale, ferma */
     const ferma = () => {
+      mostra();
       const i = new Image();
       i.onload = () => {
         if (chiuso || fatto) return;
@@ -194,6 +212,8 @@
       if (parte || chiuso) return;
       parte = true;
       requestAnimationFrame(passa);
+      /* un attimo dopo il primo fotogramma, così lo scatto non si vede */
+      dopo(mostra, 120);
     };
     (async () => {
       const r = await fetch(url(".mp4"), { signal: st.signal, priority: "low" });
@@ -237,13 +257,14 @@
       if (v.currentTime > 0) vai();
       if (parte || chiuso) return;
       const ms = performance.now() - t0;
-      if (ms > 2600 || (pronta && !bl && ms > 1100)) return no("tardi");
+      if (ms > 2600 || (dati && !bl && ms > 1500)) return no("tardi");
       dopo(f, 80);
     }, 300);
   };
 
   /* ---- riserva: il logo semplice, che sboccia dal centro */
   const logo = B => {
+    mostra();
     const G = Q("svg g"),
       k = q("svg").getBoundingClientRect().width / 443;
     an(q(".n-l"), [{ opacity: 0 }, { opacity: 1 }], 0, 400);
@@ -368,8 +389,10 @@
   /* quando la Home ha i dati si caricano subito anche le immagini delle prime due schermate */
   addEventListener(
     "jerks-dati",
-    () =>
-      setTimeout(() => {
+    () => {
+      dati = true;
+      /* le foto si contano solo quando la Home si vede, sennò sembrano tutte arrivate */
+      guarda = () => {
         const I = [...D.querySelectorAll("main img[loading=lazy]")].filter(i => {
           const r = i.getBoundingClientRect();
           return r.width && r.top < HH * 2.2 && r.left < W * 1.5;
@@ -388,7 +411,9 @@
         Promise.all(p).then(() => {
           pronta = true;
         });
-      }, 0),
+      };
+      if (!sh.isConnected) setTimeout(guarda, 0);
+    },
     { once: true }
   );
   const fine = ms => {
@@ -399,6 +424,7 @@
   };
   L = performance.now();
   if (calmo) {
+    mostra();
     Q("svg g").forEach(g => an(g, [{ opacity: 0 }, { opacity: 1 }], 0, 300));
     return fine(1100);
   }
