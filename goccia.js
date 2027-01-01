@@ -2387,6 +2387,8 @@
           veri(X.V()).filter(v => v[5] === "mv" || v[5] === "sanremo")
         )
       );
+    /* il gioco di carte: solo a chi lo vede in Home, agli altri non se ne parla */
+    if (/drop the silence|\b(video)?gioc(o|are|hi|hiamo)\b|\bsilenzio\b/.test(n) && !document.getElementById("dropgi").hidden) return { t: "Lui non vuole sentire niente. Tu alza.", fai: () => vai("#gioco"), min: 1, tac: 4500, u: "" };
     for (const [r, f, t] of POSTI)
       if (r.test(n)) {
         const h = f;
