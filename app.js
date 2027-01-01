@@ -6857,7 +6857,8 @@
       setTimeout(() => o.observe(g), 2500); // all'avvio la Home è ancora corta e sembrerebbe vicina
     };
   let gioP = null,
-    gioOn = false;
+    gioOn = false,
+    fresca = false;
   const pezzoJs = f =>
     new Promise((ok, ko) => {
       const s = document.createElement("script");
@@ -6882,6 +6883,16 @@
     document.body.classList.toggle("giocando", on);
     if (!on) return void (window.DRPGV && window.DRPGV.chiudi());
     if (!gioPuo()) return void setTimeout(() => location.replace("#home"));
+    /* Prima di scaricare il gioco: la pagina è ancora quella di adesso? Se era aperta da prima di una pubblicazione, il codice poteva arrivare dalla copia sul telefono e lo stile nuovo dal sito (1 gen 2027: un tasto tolto è ricomparso come riquadro grigio). In quel caso si ricarica, e si torna qui. Senza rete, o con la rete lenta, si va avanti */
+    if (!gioP && !fresca)
+      return void Promise.race([quale(), new Promise(f => setTimeout(f, 2500))])
+        .catch(() => 0)
+        .then(v => {
+          if (!gioOn || fresca || (v && prendi(v))) return;
+          fresca = true;
+          gioOn = false;
+          gioRotta(true);
+        });
     gioP =
       gioP ||
       new Promise((si, no) => {
@@ -6908,6 +6919,7 @@
       v => gioOn && v.apri(),
       () => {
         gioP = null;
+        fresca = false;
         if (gioOn) location.replace("#home");
       }
     );
