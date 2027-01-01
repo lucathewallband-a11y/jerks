@@ -10,8 +10,9 @@
 }
 .lan .at.gr {
   margin: 14px 0 6px;
-  font-size: clamp(28px, 9.1vw, 46px);
-  line-height: 0.98;
+  font-size: clamp(38px, 12.4vw, 84px);
+  line-height: 0.93;
+  letter-spacing: -0.045em;
   white-space: nowrap;
 }
 .lan.altra {
@@ -21,11 +22,10 @@
   position: relative;
   z-index: 0;
   display: block;
-  flex: 1;
+  flex: none;
   width: calc(100% + var(--lato) * 2);
-  min-height: 220px;
-  max-height: 760px;
-  margin: 0 calc(var(--lato) * -1) -34px;
+  height: clamp(300px, 53svh, 620px);
+  margin: 0 calc(var(--lato) * -1);
   color: #fff;
   text-align: center;
   text-decoration: none;
@@ -41,24 +41,26 @@
 .lno.viva canvas {
   opacity: 1;
 }
+/* dove sta la goccia nel suo spazio e quanto è grande: le legge anche lancio.js. Il titolo le passa davanti, il nome del pezzo le sta accanto, mai sopra al volto */
+.lan {
+  --gx: 0.71;
+  --gk: 0.76;
+}
+.lan.altra {
+  --gx: 0.29;
+}
 /* senza scheda grafica: la copertina ritagliata a goccia */
 .lnf {
   position: absolute;
-  left: 50%;
-  top: calc(var(--h, 400px) * 0.025);
-  height: calc(var(--h, 400px) * 0.94);
+  left: calc(var(--gx) * 100%);
+  bottom: calc(var(--h, 400px) * var(--gk) * 0.03);
+  height: calc(var(--h, 400px) * var(--gk) * 0.94);
   aspect-ratio: 1.48 / 2.163;
   translate: -50% 0;
   background: #131518;
   -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-.74 -1.423 1.48 2.163'%3E%3Cpath d='M0-1.423L.632-.385A.74.74 0 1 1-.632-.385z'/%3E%3C/svg%3E") 50% / contain no-repeat;
   mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-.74 -1.423 1.48 2.163'%3E%3Cpath d='M0-1.423L.632-.385A.74.74 0 1 1-.632-.385z'/%3E%3C/svg%3E") 50% / contain no-repeat;
   transition: opacity 0.7s;
-}
-.lnf::after {
-  content: "";
-  position: absolute;
-  inset: 50% 0 0;
-  background: linear-gradient(transparent, rgba(0, 0, 0, 0.85) 70%);
 }
 .lnf img {
   width: 100%;
@@ -70,11 +72,18 @@
 }
 .lnt {
   position: absolute;
-  left: 50%;
-  bottom: calc(var(--h, 400px) * 0.17);
-  width: min(calc(var(--h, 400px) * 0.54), 92vw);
-  translate: -50% 0;
-  text-shadow: 0 2px 14px rgba(0, 0, 0, 0.8);
+  left: var(--lato);
+  bottom: 22px;
+  width: calc(100% * var(--gx) - var(--h, 400px) * var(--gk) * 0.33 - var(--lato) - 6px);
+  text-align: left;
+}
+.altra .lnt {
+  right: var(--lato);
+  left: auto;
+  width: calc(100% * (1 - var(--gx)) - var(--h, 400px) * var(--gk) * 0.33 - var(--lato) - 6px);
+  text-align: right;
+}
+.lnt {
   transition:
     opacity 0.17s,
     transform 0.5s var(--ease);
@@ -88,11 +97,10 @@
   display: -webkit-box;
   overflow: hidden;
   -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  text-wrap: balance;
+  -webkit-line-clamp: 3;
 }
 .lnt b {
-  font-size: clamp(20px, calc(var(--h, 400px) * 0.059), 34px);
+  font-size: clamp(19px, 5.6vw, 32px);
   font-weight: 900;
   font-stretch: 108%;
   line-height: 1.02;
@@ -100,9 +108,9 @@
 }
 .lnt small {
   margin-top: 5px;
-  font-size: 16px;
+  font-size: 15px;
   font-weight: 650;
-  -webkit-line-clamp: 1;
+  -webkit-line-clamp: 2;
 }
 .lan > :is(.dropgo, .cur) {
   z-index: 2;
@@ -110,10 +118,29 @@
 }
 .lan.due {
   gap: 0;
-  grid-template-columns: none;
+  min-height: 0;
+  display: grid;
+  grid-template: auto auto / 100%;
+}
+.lan.due > .at.gr {
+  z-index: 1;
+  grid-area: 1 / 1;
+  align-self: start;
+  justify-self: start;
+  text-align: left;
+  filter: drop-shadow(0 2px 9px rgba(0, 0, 0, 0.6));
+  pointer-events: none;
+}
+.lan.due.altra > .at.gr {
+  justify-self: end;
+  text-align: right;
+}
+.lan.due > .lno {
+  grid-area: 1 / 1;
+  margin-bottom: 12px;
 }
 .lan.due :is(.dropgo, .dropcu) {
-  height: clamp(118px, 19svh, 176px);
+  height: clamp(112px, 16svh, 160px);
 }
 /* la collezione: le carte e basta. Le categorie stanno nell'album */
 .lan .cadp {
@@ -134,19 +161,26 @@
 @media (min-width: 1000px) {
   .lan {
     --alto: clamp(560px, 100svh - 110px, 860px);
+    --gx: 0.62;
+    --gk: 0.8;
+  }
+  .lan.altra {
+    --gx: 0.38;
   }
   .lan .at.gr {
-    font-size: clamp(44px, 4.15vw, 92px);
+    font-size: clamp(60px, 6vw, 124px);
   }
   .lan.car .at.gr {
     font-size: clamp(56px, 5.4vw, 104px);
   }
   .lan.due {
     display: grid;
+    min-height: calc(var(--alto) * 0.8);
     grid-template: 1fr auto auto 1fr / 1fr 1fr;
     column-gap: 3vw;
   }
   .lan.due > .at.gr {
+    align-self: auto;
     grid-area: 2 / 1;
     margin: 0 0 34px;
     text-align: left;
@@ -161,11 +195,12 @@
     grid-area: 1 / 2 / 5 / 3;
     width: 100%;
     height: 100%;
-    max-height: none;
     margin: 0;
   }
   .lan.due.altra > :is(.at.gr, .cur) {
     grid-column: 2;
+    justify-self: stretch;
+    text-align: left;
   }
   .lan.due.altra > .lno {
     grid-column: 1;
@@ -193,9 +228,6 @@ button.lno {
   }
 }
 @media (min-width: 600px) and (max-width: 999px) {
-  .lan .at.gr {
-    font-size: 64px;
-  }
   .lan.due :is(.dropgo, .dropcu) {
     height: 210px;
   }

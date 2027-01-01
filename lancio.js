@@ -32,19 +32,19 @@ void main(){
   float px=1./(G.z*q),d=forma(p);
   // gocce a mezz'aria attorno
   vec4 c=vec4(0);
-  for(int i=0;i<6;i++){
+  for(int i=0;i<3;i++){
     float k=float(i);
-    vec2 o=vec2(mod(k,2.)<.5?-1.:1.,1.)*vec2(.98+.16*sin(k*2.4),0.)+vec2(0,-1.15+k*.33+.05*sin(T*.7+k*2.));
+    vec2 o=vec2((k<1.5?1.:-1.)*(G.x<W.x*.5?-1.:1.)*(.62+.2*k-.12*k*k),-1.02+.36*k+.05*sin(T*.7+k*2.));
     float r=.030+.028*fract(k*.618+.2),e=length(p-o)-r;
     if(e<px){float z=sqrt(max(0.,1.-pow(max(0.,1.+e/r),2.)));vec3 n=normalize(vec3((p-o)/r,z+.25));c=vec4(vernice(n,1.,1.),1.)*smoothstep(px,-px,e);}
   }
   // alone di luce del colore
-  c+=vec4(C*.34*exp(-4.2*max(d,0.))*smoothstep(0.,W.y*.2,f.y)*smoothstep(0.,W.y*.24,W.y-f.y)*smoothstep(0.,W.x*.16,min(f.x,W.x-f.x)),0.)*(1.-c.a);
+  c+=vec4(C*.26*exp(-3.4*max(d,0.))*smoothstep(0.,W.y*.2,f.y)*smoothstep(0.,W.y*.24,W.y-f.y)*smoothstep(0.,W.x*.16,min(f.x,W.x-f.x)),0.)*(1.-c.a);
   if(d<px){
     vec2 e=vec2(.012,0.);
     vec2 g=normalize(vec2(forma(p+e.xy)-forma(p-e.xy),forma(p+e.yx)-forma(p-e.yx))+1e-5);
     // bordo di vernice: più grosso in basso, dove pesa
-    float an=atan(p.x,p.y),bo=.066+.050*smoothstep(-.7,.8,p.y)+.022*(no(vec2(an*2.6+4.,T*.16))-.5)+.014*sin(an*5.+T*.5)*smoothstep(-.9,.3,p.y);
+    float an=atan(p.x,p.y),bo=.036+.040*smoothstep(-.7,.8,p.y)+.016*(no(vec2(an*2.6+4.,T*.16))-.5)+.008*sin(an*5.+T*.5)*smoothstep(-.9,.3,p.y);
     float v=-d/bo; // 0 fuori, 1 dove comincia il vetro
     // vetro: vicino al bordo l'immagine si piega
     float le=smoothstep(1.,3.6,v);
@@ -61,8 +61,10 @@ void main(){
     vec3 a=img(t0,A0,w),b=s>0.?img(t1,A1,w):a;
     vec3 l0=mix(b,a,s>0.?smoothstep(-px*2.,px*2.,fr):1.);
     l0*=1.+ri*.35;
-    // ombra in basso, dove si legge il titolo
-    l0*=mix(1.,.20,smoothstep(-.22,.52,p.y));
+    // un filo d'ombra in basso, dà peso
+    l0*=mix(1.,.62,smoothstep(.1,.74,p.y));
+    // e in alto, dove passa il titolo
+    l0*=mix(.38,1.,smoothstep(-.95,-.30,p.y));
     // ombra che il bordo fa sull'immagine
     l0*=.42+.58*smoothstep(.9,2.5,v);
     // labbro di vernice dell'onda
@@ -155,6 +157,9 @@ void main(){
     b.w = r.width;
     b.h = r.height;
     b.el.style.setProperty("--h", Math.round(b.h) + "px");
+    const g = getComputedStyle(b.el);
+    b.r = (b.h * +g.getPropertyValue("--gk")) / 2.3;
+    b.x = b.w * +g.getPropertyValue("--gx");
     b.q = Math.min(devicePixelRatio || 1, r.height > 560 ? 1.4 : 2) * nitido;
     b.tela.width = Math.round(b.w * b.q);
     b.tela.height = Math.round(b.h * b.q);
@@ -166,15 +171,14 @@ void main(){
     if (sup.height < h) sup.height = h;
     gl.viewport(0, 0, w, h);
     gl.useProgram(pr);
-    const r = b.h / 2.3,
-      U = b.dal ? Math.min(1, (t - b.dal) / ONDA) : 0;
+    const U = b.dal ? Math.min(1, (t - b.dal) / ONDA) : 0;
     gl.uniform1f(u.T, (t / 1000) % 900);
     gl.uniform1f(u.H, h);
     gl.uniform1f(u.q, b.q);
     gl.uniform3fv(u.C, b.c);
     gl.uniform1f(u.X, 0);
     gl.uniform2f(u.W, b.w, b.h);
-    gl.uniform3f(u.G, b.w / 2, r * 1.49, r);
+    gl.uniform3f(u.G, b.x, b.h - b.r * 0.81, b.r);
     gl.uniform1f(u.U, U);
     [b.ora, b.poi || b.ora].forEach((x, i) => {
       gl.activeTexture(gl.TEXTURE0 + i);
@@ -211,7 +215,8 @@ void main(){
     const g = b.el.querySelector("b");
     g.textContent = v.t;
     /* una parola lunga si stringe, non si taglia */
-    g.style.fontSize = Math.max(...v.t.split(/\s/).map(x => x.length)) > 11 ? "calc(var(--h, 400px) * 0.05)" : "";
+    const l = Math.max(...v.t.split(/\s/).map(x => x.length));
+    g.style.fontSize = l > 8 ? `calc(clamp(19px, 5.6vw, 32px) * ${(8 / Math.min(l, 15)).toFixed(2)})` : "";
     b.el.querySelector("small").textContent = v.a;
     b.cambia(v, b.el);
   };
