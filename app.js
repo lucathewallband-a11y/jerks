@@ -994,7 +994,7 @@
     /* toccare un artista apre il DROP con solo la sua roba (Luca, 31 dic 2026) */
     if (window.auguri)
       auguri.monta($("topad"), (a, x, y) => {
-        const vai = () => soloDrop(a);
+        const vai = () => soloDrop(a, true);
         window.DRPT ? window.DRPT.parti(document.querySelector(".dropgo"), vai, doveVideo, [x, y]) : vai();
       });
     gioPorta();
@@ -1846,8 +1846,9 @@
     "";
   /* DROP di un artista solo (Luca, 1 gen 2027: "ci devi buttare tutto quello che riguarda l'artista, anche i Curiosity"): i suoi pezzi, i feat, i live, le interviste e le clip Curiosity, una cosa da sentire e una da scoprire. null = il DROP di sempre */ let soloA = null,
     soloVia = false;
-  const soloDrop = a => {
+  const soloDrop = (a, cartolina) => {
       soloA = a;
+      anArma(cartolina ? a : "");
       soloVia = true;
       builtMode = "";
       enterDrop("#drop");
@@ -2752,6 +2753,43 @@
   let attesa = false,
     attesaT = 0,
     ultimoTune = 0;
+  /* BUON 2027, LE GOCCE (Luca, 1 gen 2027: "apri un video tramite la cartolina, scorri, dopo un po' che scorri cadono delle gocce, se ne prendi 7 su 18 vinci la carta"). Nel DROP di uno dei tre aperto dalla cartolina, finché c'è la cartolina. Arrivano scorrendo, anche di corsa: quanto si guarda non conta niente, YouTube vieta di premiarlo. Il player è fermo e nascosto, la clip nuova parte dopo. Gioco in buonanno.js */
+  let anChi = "", // di chi è la carta in palio in questo DROP
+    anFra = 0; // tra quanti scorrimenti
+  const anArma = a => {
+      anChi = a && ANNF[a] && (zero || !UO.b[a]) ? a : "";
+      anFra = 5 + Math.floor(Math.random() * 3);
+      if (anChi) anJs().catch(() => {});
+    },
+    anJs = () =>
+      (anJs.p ||= new Promise((si, no) => {
+        const s = document.createElement("script");
+        s.src = con("buonanno.js");
+        s.onload = () => si(window.DRPBUON);
+        s.onerror = () => ((anJs.p = null), no());
+        document.body.append(s);
+      })),
+    anCade = nuovo => {
+      if (!anChi || anChi !== soloA || !nuovo || --anFra > 0) return false;
+      if (!window.DRPBUON || !pReady || isTT() || document.querySelector(".sheet:not([hidden])") || !window.auguri || !auguri.ora(ritirato)) return false;
+      const a = anChi;
+      anFra = 7 + Math.floor(Math.random() * 4);
+      calma = true;
+      clearTimeout(ytWT);
+      ytWait = false;
+      P.pauseVideo();
+      hide();
+      /* prima il player sparisce del tutto, poi le gocce: mai una sopra l'altro */
+      setTimeout(() => {
+        if (!$("zap").classList.contains("on")) return window.zapCalma.fine();
+        window.DRPBUON.parti(presa => {
+          if (!presa || !$("zap").classList.contains("on")) return window.zapCalma.fine();
+          if (!zero) anChi = "";
+          anPrende(a);
+        });
+      }, 320);
+      return true;
+    };
   const tune = n => {
     if (n === cur || !order.length || calma) return;
     chiudiVisione();
@@ -2775,6 +2813,7 @@
       addSlides(add, from);
     }
     if (!EMBED || !$("zap").classList.contains("on")) return;
+    if (n && anCade(nuovoPosto)) return;
     if (pkMode === "Curiosity" && pReady && window.DRPINAscorri && window.DRPINAscorri()) {
       calma = true;
       clearTimeout(ytWT);
@@ -6076,6 +6115,17 @@
   /* LA CARTA DELL'ANNO (Luca, 1 gen 2027: "la carta speciale di quest'anno, che purtroppo l'avremo soltanto in 3", "arancione", "ho solo 2 doni per quella carta specifica"): il record di Ultimo a Tor Vergata. Ce l'ha lui, e chi la riceve coi suoi due doni (il conto lo fa account.js). Sta fuori da mieOro: così non entra in scambi, gioco, registro e posti dell'album, e chi non ce l'ha non vede niente */
   const REC = "TorVergata2026__record",
     recC = () => ({ id: "TorVergata2026", a: "Ultimo", k: "record", t: "", mi: 0, w: 0, s: "", d: 1 });
+  /* le tre Buon 2027: fuori da mieOro come quella qui sopra (niente scambi, gioco, registro). Salvate coi segreti, voce "b" di "uo": {artista: quando} */
+  const annC = a => ({ id: "Buon2027", a, k: "anno", t: "", mi: 0, w: 0, s: "", d: 1 }),
+    annMie = () => Object.keys(ANNF).filter(a => zero || UO.b[a]),
+    anPrende = a => {
+      if (!UO.b[a]) {
+        uoMetti(uoUnisci({ ...UO, b: { ...UO.b, [a]: uoOra() } }));
+        memo();
+      }
+      oroApri([annC(a)], 0, true);
+      /* chiusa, va al suo posto nell'album */ $("oro").dataset.alb = 1;
+    };
   let recSi = false;
   const recHo = () => zero || recSi;
   const daDono = x => {
@@ -6209,7 +6259,7 @@
   /* LE CARTE (Luca, 30 dic 2026: "sempre a forma di carta", "massimo una gocciolina al centro sopra", "non esageriamo con le forme"). Un rettangolo con gli angoli morbidi, uguale per tutte; il tipo lo dice il materiale: oro fuso, vernice rosa colata, acqua, cromo, lacca verde. Bocciate: scudo stile FIFA, felpa, goccia. Immagini in oro/d/, fatte da jerks/oro/famiglia/carta/.
      k = tipo, a = artista, x = {i posto, g gocce, v scritta accanto al tipo, p riga sotto, co coperta, sg aspetta venerdì} */
   /* ogni DROP di genere ha la sua carta (Luca, 30 dic 2026: "la versione per drop punk, la versione per trap drop..."). kDi = la carta di casa di un artista; le altre versioni in kTutte */
-  const KN = { gold: "GOLD", punk: "PUNK", lava: "LAVA", trap: "TRAP", cur: "CARTA BASE", sta: "STAGIONE", record: "TOR VERGATA" },
+  const KN = { gold: "GOLD", punk: "PUNK", lava: "LAVA", trap: "TRAP", cur: "CARTA BASE", sta: "STAGIONE", record: "TOR VERGATA", anno: "BUON 2027" },
     kCasa = a => ({ pk: "punk", az: "lava" })[tipo(a)] || (TRP.a.has(nomeP(a)) ? "trap" : "gold"),
     /* se nel DROP di casa non esce mai (chi sta solo in Drop Lava), la sua carta è quella del DROP dove esce davvero */ kDi = a => {
       const k = kCasa(a),
@@ -6237,7 +6287,7 @@
   const precarte = () => {
     if (preso) return;
     preso = 1;
-    for (const k in KN) for (const p of ["cornice", "fondo"]) new Image().src = kImg(`${k}-${p}`);
+    for (const k in KN) if (!/^(record|anno)$/.test(k)) for (const p of ["cornice", "fondo"]) new Image().src = kImg(`${k}-${p}`);
     if (zero || cuVinte().length) for (const p of ["fondo", "cornice"]) new Image().src = `oro/d/fus-${p}.webp?2`;
   };
   addEventListener("load", () => setTimeout(() => (navigator.connection || {}).saveData || quiete(precarte), 5000));
@@ -6283,10 +6333,18 @@
       q += (m.e.length - 1) * 0.6;
       return `<div class="eff7" role="img" aria-label="${window.DRPGR.testo(m)}" style="--e:${Math.min(7.2, 78 / q).toFixed(2)}cqw">${h}</div>`;
     };
+  /* BUON 2027, le tre carte segrete (Luca, 1 gen 2027: "una carta speciale che si sblocca", "facciamola come easter egg"): affiancate, le tre strade dietro di loro fanno una città sola. Immagini in oro/anno/, fatte da jerks/buon2027/strumenti/carte.py */
+  const ANNF = { ANNA: "anna", Olly: "olly", "22simba": "22simba" },
+    annoH = (a, z, st) =>
+      `<div class="dc k-anno nv7" style="--z:${z.toFixed(1)}cqw;--s:${st}%;--d:0s"><div class="t"><img class="rcf" alt="" src="oro/anno/fondo-${ANNF[a]}.webp"><img class="rci" alt="" src="oro/anno/${ANNF[a]}.webp"></div><img class="d" alt="" src="oro/anno/cornice.webp"><div class="h"></div><div class="n">${esc(a)}</div><div class="v">BUON</div><img class="ann" alt="2027" src="oro/anno/2027.webp"><div class="l"></div></div>`;
   const mesN = m => (m ? new Date(m + "-15T12:00").toLocaleDateString("it-IT", { month: "long", year: "numeric" }) : "");
   const cartaH = (k, a, x = {}) => {
     if (ritirato(a)) [a, x] = [RITI, { i: x.i }];
     else if (x.p && tolto("", x.p)) x = { ...x, p: "" };
+    if (k === "anno") {
+      if (ANNF[a]) return annoH(a, ...nomeZ(a, 15.5, 73.5));
+      k = "gold";
+    }
     if (k === "record") {
       if (a === RITI) k = "gold";
       else
@@ -6390,19 +6448,31 @@
   const gdDisegna = t => {
     gdFatte.add(t);
     lgt();
-    $("alb").hidden = t === "le" || t === "re";
+    $("alb").hidden = /^(le|re|an)$/.test(t);
     if (t === "le") drawLeg();
     else if (t === "re") $("gdl").innerHTML = `<button type="button" class="rcb" aria-label="Carta Tor Vergata: Ultimo">${oroH(recC())}</button>`;
+    else if (t === "an") drawAnn();
     else albJs().then(A => A.apri(t), () => {});
+  };
+  /* le tre vicine, nell'ordine della cartolina. Il posto di chi manca porta alle sue gocce, e c'è solo finché si può ancora vincere */
+  const drawAnn = () => {
+    const M = annMie(),
+      si = window.auguri && auguri.ora(ritirato);
+    $("gdl").innerHTML = `<div class="anr">${Object.keys(ANNF)
+      .filter(a => M.includes(a) || si)
+      .map(a => (M.includes(a) ? `<button type="button" data-ann="${a}" aria-label="Carta Buon 2027: ${nomeC(a)}">${oroH(annC(a))}</button>` : `<button type="button" class="anv" data-anv="${a}" aria-label="Ti manca ${a}: apri il suo DROP">${GOC}<b>${a}</b></button>`))
+      .join("")}</div>`;
   };
   const drawGold = () => {
     const t = $("gdp2").dataset.t;
     gdFatte = new Set();
     ceI = null;
-    if (!/^[lr]e$/.test($("gdp2").dataset.t)) $("gdl").innerHTML = "";
+    if (!/^([lr]e|an)$/.test($("gdp2").dataset.t)) $("gdl").innerHTML = "";
     legTasto();
     $("gdrb").hidden = !recHo();
     if (!recHo() && $("gdp2").dataset.t === "re") gdTab("oro");
+    $("gdan").hidden = !annMie().length;
+    if ($("gdan").hidden && $("gdp2").dataset.t === "an") gdTab("oro");
     $("alpr").hidden = !zero;
     $("alpr").textContent = albEs ? "Torna al mio" : "Vedi da utente";
     gdDisegna($("gdp2").dataset.t);
@@ -7152,6 +7222,7 @@
       ret = da && da.getBoundingClientRect();
     o.hidden = true;
     o.innerHTML = "";
+    /* vinta nel DROP: il player era rimasto fermo sotto */ if (o.dataset.k === "anno") setTimeout(() => window.zapCalma.fine(), 600); /* dopo che si è usciti dal DROP, sennò partirebbe di nascosto */
     /* la carta appena aperta va a mettersi nel suo posto, nell'album */
     const alb = o.dataset.alb;
     delete o.dataset.alb;
@@ -7159,8 +7230,8 @@
       const c = oroL[oroI],
         t = c.cu ? "cu" : (CAPITOLI.find(x => x[2] === kC(c)) || ["oro"])[0];
       o.dataset.ap = "";
-      if (kC(c) === "record") {
-        gdTab("re");
+      if (/^(record|anno)$/.test(kC(c))) {
+        gdTab(kC(c) === "anno" ? "an" : "re");
         if (location.hash !== "#gold") location.hash = "#gold";
         setTimeout(() => ($("gdtab").scrollLeft = 1e4), 300);
         return;
@@ -7329,7 +7400,7 @@
       o = $("oro"),
       tipoC = c.cu ? "cur" : kC(c),
       /* Luca, 30 dic 2026: quando si vince, loro due coprono la carta col liquido del SUO colore ("sempre coerente a livello cromatico"): cinque film in oro/top/film/, uno per tipo, scelti con la stessa regola che disegna la carta. Dove il liquido cola c'è un buco e sotto si vede la carta vera. PROVA: per ora solo nell'account di Luca (zero), che può rivederlo dal tasto; per tutti resta il dorso che gira finché non dice di sì. */
-      film = ap && zero && !matchMedia("(prefers-reduced-motion:reduce)").matches;
+      film = ap && zero && tipoC !== "anno" && !matchMedia("(prefers-reduced-motion:reduce)").matches;
     o.className = c.cu ? "cu" : "";
     o.dataset.k = tipoC;
     o.innerHTML = `<div class="rg"></div>${ap ? Array.from({ length: 26 }, (_, k) => `<i class="sc" style="--a:${k * 13.8 + Math.random() * 9}deg;--q:${28 + Math.random() * 50}vmax"></i>`).join("") : ""}<div class="gi"><div class="dv0"><div class="gt"><i class="al"></i>${c.cu ? cuH(c) : oroH(c)}</div></div>${ap ? '<div class="dr"><img alt="" src="oro/d/retro.webp"></div>' : ""}${film ? `<video class="ofv" src="oro/top/film/${tipoC}.mp4?${tipoC === "cur" ? 3 : 2}" muted playsinline preload="auto" disableremoteplayback aria-hidden="true"></video><canvas class="ofc" aria-hidden="true"></canvas>` : ""}</div><div class="lu"></div><div class="ob">${zero ? '<button type="button" class="btn riv">Rivedi l\'apertura</button>' : ""}<button type="button" class="btn vai">${ap && i < L.length - 1 ? "La prossima" : "Chiudi"}</button></div>`;
@@ -8073,7 +8144,14 @@
     $("gdl").innerHTML = C.map(([, n]) => legCima(n, sc === +n) + '<h2 class="gdt">Leggendarie</h2>' + L.filter(x => x[1] === n).map(legUna(1)).join("")).join("") + (PL.length ? '<h2 class="gdt">Le altre Platinum</h2>' + PL.map(legUna(0)).join("") : "");
     drawLegD();
   };
-  $("gdl").addEventListener("click", e => e.target.closest(".rcb") && oroApri([recC()], 0));
+  $("gdl").addEventListener("click", e => {
+    if (e.target.closest(".rcb")) return oroApri([recC()], 0);
+    const b = e.target.closest("[data-ann],[data-anv]");
+    if (!b) return;
+    if (b.dataset.anv) return soloDrop(b.dataset.anv, true);
+    const L = [...document.querySelectorAll("#gdl [data-ann]")].map(x => annC(x.dataset.ann));
+    oroApri(L, L.findIndex(c => c.a === b.dataset.ann));
+  });
   /* il tasto c'è solo per chi ne ha almeno una */
   const legTasto = () => {
     const n = legLista().length;
@@ -11057,7 +11135,7 @@
   }
   /* ---------- I sette segreti (Luca, 31 dic 2026: "fai una sezione degli easter eggs che si resettano il primo gennaio di ogni anno"; "sette carte per sette segreti": ognuno ha dentro la sua Leggendaria).
      Qui il conto e gli inneschi; pagina, scene e guscio che si apre stanno in segreti.js, caricato solo quando serve. "theo", "calma" e "salta" li segnala droppina.js con l'evento "drp-uovo": nella pagina restano muti, non si spiega perché succedono.
-     "jerks-uo" = {s: {segreto: quando}, l: {anno: [segreti trovati]}, p: {anno: [segreto della carta platinata, quando]}}. Nell'account viaggia dentro "memoria", alla voce "uo" di p. Vale chi è stato trovato quest'anno: il 1° gennaio si richiudono da soli, l resta: sono le carte vinte. ---------- */
+     "jerks-uo" = {b: {artista: quando, le carte Buon 2027}, s: {segreto: quando}, l: {anno: [segreti trovati]}, p: {anno: [segreto della carta platinata, quando]}}. Nell'account viaggia dentro "memoria", alla voce "uo" di p. Vale chi è stato trovato quest'anno: il 1° gennaio si richiudono da soli, l resta: sono le carte vinte. ---------- */
   const UOID = ["cade", "buio", "theo", "scontro", "calma", "salta", "fiamme"],
     uoOra = () => Date.now() + scarto,
     /* l'anno in Italia, per tutti nello stesso istante anche col telefono su un altro fuso (a Capodanno qui è sempre un'ora avanti a Greenwich) */ annoIt = t => new Date(t + 36e5).getUTCFullYear(),
@@ -11067,7 +11145,7 @@
       2027: { cade: "Olly", buio: "18K", theo: "Macello", scontro: "Juli", calma: "ANNA", salta: "22simba", fiamme: "Ultimo" }
     };
   function uoUnisci(a, b) {
-    const U = { s: {}, l: {}, p: {} };
+    const U = { s: {}, l: {}, p: {}, b: {} };
     for (const o of [a, b]) {
       if (!o || typeof o !== "object") continue;
       for (const k of UOID) {
@@ -11078,6 +11156,7 @@
       const vinte = Object.entries(o.l || {}).concat(UOID.filter(k => +(o.s || {})[k]).map(k => [uoAnno(o.s[k]), [k]]));
       for (const [y, L] of vinte) if (/^20\d\d$/.test(y) && Array.isArray(L)) U.l[y] = UOID.filter(k => L.includes(k) || (U.l[y] || []).includes(k));
       /* una Platinum all'anno e non si cambia: tra due telefoni vale la prima scelta */ for (const [y, x] of Object.entries(o.p || {})) if (/^20\d\d$/.test(y) && Array.isArray(x) && UOID.includes(x[0]) && +x[1] > 0 && (!U.p[y] || +x[1] < U.p[y][1])) U.p[y] = [x[0], +x[1]];
+      /* le carte Buon 2027: una volta prese restano */ for (const a in ANNF) if (+(o.b || {})[a] > 0) U.b[a] = Math.min(U.b[a] || Infinity, +o.b[a]);
     }
     return U;
   }
