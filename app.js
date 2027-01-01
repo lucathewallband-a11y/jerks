@@ -611,7 +611,7 @@
     .catch(e => {
       console.warn("jerks dati", e);
       if (!V.length) {
-        $("rows").innerHTML = '<div class="mvno">Connessione assente. <button type="button" class="btn" id="retry">Riprova</button></div>';
+        $("ad0").innerHTML = '<div class="mvno">Connessione assente. <button type="button" class="btn" id="retry">Riprova</button></div>';
         $("retry").addEventListener("click", () => location.reload());
       }
     });
@@ -798,6 +798,19 @@
       : "";
   };
   // Ogni fila (Luca, 25 dic 2026): al massimo 10 titoli, poi "Vedi tutto" sia accanto al titolo sia come ultimo tassello. t = classe delle schede di quella fila, im = classe del riquadro.
+  /* "Tutto", in fondo alla Home: una porta con la foto per ogni pagina che prima era una fila (Luca, 1 gen 2027: "meno didascalico") */
+  const porta = (k, src) => {
+    const a = document.querySelector(`#tut [data-p="${k}"]`);
+    if (!a) return;
+    a.hidden = !src;
+    const i = a.firstChild;
+    if (src && i.getAttribute("src") !== src) {
+      i.src = src;
+      i.hidden = false;
+    }
+  };
+  const facce = new Set();
+  const portaV = (k, v) => porta(k, v && !String(v[0]).includes(":") ? `https://i.ytimg.com/vi/${v[0]}/hqdefault.jpg` : v ? (thumb(v[0]).match(/src="([^"]+)"/) || [])[1] : "");
   const FILA = 10,
     capo = (t, h, s = "Vedi tutto") =>
       `<div class="rowh"><h2${t.length > 20 ? ' class="lu"' : ""}>${t}</h2><a class="seeall" href="${h}">${s} ›</a></div>`;
@@ -837,7 +850,7 @@
       shPage();
     }
   });
-  [$("shop"), $("spg")].forEach(el =>
+  [$("spg")].forEach(el =>
     el.addEventListener(
       "error",
       e => {
@@ -852,9 +865,7 @@
         x => x && x.artista && !FUORI.test(x.artista) && !over48(x.artista) && /^https:/.test(x.link || "")
       );
       if (!SH.length) return;
-      $("shop").innerHTML =
-        `<div class="rowh"><h2>DRP Shop</h2><a class="seeall" href="#negozio">Vedi tutto ›</a></div><div class="mor">${SH.slice(0, FILA).map(shCard).join("")}${fin("#negozio", "mc", "im")}</div>`;
-      $("shop").hidden = false;
+      porta("negozio", (SH.find(x => x.vetrina && x.img) || SH.find(x => x.img) || {}).img);
       const H = SH.filter(x => x.vetrina),
         x = H[Math.floor(Math.random() * H.length)];
       if (x)
@@ -872,7 +883,7 @@
         sub = x => [x.prezzo, x.stato].filter(Boolean).join(" · "),
         gruppi = f => [...new Set(L.map(x => x.gruppo || ""))].map(g => f(g, L.filter(x => (x.gruppo || "") === g))).join("");
       $("merch").innerHTML =
-        `<div class="rowh"><h2>Merch</h2><a class="seeall" href="#merch">Vedi tutto ›</a></div>${gruppi((g, N) => `${g ? `<h3 class="megh">${esc(g)}</h3>` : ""}<div class="mor">${N.map(x => `<a class="mc" href="#merch"><div class="im" style="background:${c(x)}"><img loading="lazy" alt="" sizes="(min-width:700px) 230px, 45vw" srcset="${esc(x.img[0]).replace("merch/", "merch/m/")} 560w, ${esc(x.img[0])} 1000w" src="${esc(x.img[0])}"></div><h3>${esc(x.nome)}</h3><div class="m">${esc(sub(x))}</div></a>`).join("")}</div>`)}`;
+        `<div class="rowh"><h2>Merch</h2><a class="seeall" href="#merch">Vedi tutto ›</a></div>${gruppi((g, N) => g !== L[0].gruppo ? "" : `<div class="mor">${N.map(x => `<a class="mc" href="#merch"><div class="im" style="background:${c(x)}"><img loading="lazy" alt="" sizes="(min-width:700px) 230px, 45vw" srcset="${esc(x.img[0]).replace("merch/", "merch/m/")} 560w, ${esc(x.img[0])} 1000w" src="${esc(x.img[0])}"></div><h3>${esc(x.nome)}</h3><div class="m">${esc(sub(x))}</div></a>`).join("")}</div>`)}`;
       $("merch").hidden = false;
       const capo = x =>
         `<section class="mei" style="background:${c(x)}"><div class="mef">${x.img.map((u, i) => `<img loading="lazy" alt="${i ? "" : esc(x.nome)}" src="${esc(u)}">`).join("")}</div><div class="met"><h2>${esc(x.nome)}</h2>${x.prezzo ? `<b>${esc(x.prezzo)}</b>` : ""}${/^https:/.test(x.link || "") ? `<a href="${esc(x.link)}" target="_blank" rel="noopener">Da coppare ↗</a>` : `<span>${esc(x.stato || "")}</span>`}</div></section>`;
@@ -1081,19 +1092,7 @@
       return h < 1 ? "adesso" : h === 1 ? "1 ora fa" : h + " ore fa";
     };
     const drawSette = () => {
-      const el = $("sette"),
-        L = V.filter(diSette).sort(piu);
-      inCasa.sette = L.slice(0, FILA).map(v => v[0]);
-      el.hidden = !L.length;
-      el.innerHTML = L.length
-        ? capo("Usciti questa settimana", "#s-settimana") +
-          `<div class="mor">${L.slice(0, FILA)
-            .map(
-              v =>
-                `<a class="mc" href="${yt(v[0])}" data-id="${v[0]}"><div class="im">${thumb(v[0])}<span class="ago">${oreTxt(v)}</span><span class="du">${v[4]}</span></div><h3>${esc(v[1])}</h3><div class="m">${esc(v[2])}</div>${cont(v)}</a>`
-            )
-            .join("")}${fin("#s-settimana", "mc", "im")}</div>`
-        : "";
+      portaV("settimana", V.filter(diSette).sort(piu)[0]);
     };
     setInterval(() => {
       if (V.length && !document.hidden) {
@@ -1276,9 +1275,17 @@
       `<div class="yrs gch">${["Tutti", ...gensOf(k).filter(g => !IND.giro.some(x => x.nome === g))].map(g => `<button type="button" data-k="${k}" data-g="${esc(g)}">${esc(gT(g))}</button>`).join("")}</div>`;
     const chipsY = k =>
       `<div class="yrs">${["Tutti", ...yrsOf(k)].map(y => `<button type="button" data-k="${k}" data-y="${y}">${y === "Tutti" ? "Sempre" : y}</button>`).join("")}</div>`;
-    const secRow = c => `${capo(c[1], "#s-" + c[0])}${adSec(c[0])}<div class="rail" id="r-${c[0]}"></div>`;
     $("pkad").innerHTML = adSec("punk");
-    $("rows").innerHTML = SECS.map((c, i) => (i === 1 ? ad(0) : i === 2 ? ad(1) : "") + secRow(c)).join("") + ad(2);
+    [0, 1, 2].forEach(i => ($("ad" + i).innerHTML = ad(i)));
+    {
+      /* ogni porta una faccia diversa */
+      const visti = new Set();
+      SECS.forEach(c => {
+        const v = girati(base(c[0])).filter(v => !v[18] && !v[19]).sort(piu).find(v => !visti.has(primo(v)));
+        if (v) visti.add(primo(v)), facce.add(v[0]);
+        portaV(c[0], v);
+      });
+    }
     {
       const nz = t =>
         String(t || "")
@@ -1422,7 +1429,6 @@
     };
     const rowDraw = k => {
       sSync(k);
-      if (k === "punk") $("su-punk").innerHTML = fileSu(true);
       /* Novità Trap, Pop-Punk e Lava, sotto ai tasti DROP (Luca, 29 dic 2026): identiche alla fila generale. Novità Trap salta i pezzi già in Novità (Luca, 30 dic 2026) */
       if (ZONE[k]) {
         const N = base(k)
@@ -1430,15 +1436,8 @@
           .sort(piu)
           .slice(0, FILA);
         if (k === "trap") inCasa.novtrap = N.map(v => v[0]);
-        filaNovita($("nov-" + k), { trap: "Novità Trap", punk: "Novità Punk", lava: "Novità Lava" }[k], k !== "trap" ? `#s-${k}` : `#s-${k}/novita`, N);
+        filaNovita($("nov-" + k), { trap: "Novità Trap", punk: "Novità Punk", lava: "Novità Lava" }[k], `#s-${k}`, N);
       }
-      const r = $("r-" + k);
-      if (!r) return;
-      const G = girati(base(k)).filter(v => !v[18] && !v[19]),
-        L = nuoviIn(k, G.sort(piu));
-      const gia = r.children.length;
-      r.innerHTML = L.length ? L.map(card).join("") + fin("#s-" + k, "c", "th") : '<p class="mvno">Niente qui. Prova un altro filtro.</p>';
-      if (gia) r.scrollLeft = 0; // la prima volta è già a zero, e toccarlo fa rifare i conti a tutta la pagina
     };
     const heroImg = id =>
       id.includes(":")
@@ -2740,12 +2739,8 @@
       .filter(g => g.v.length > 2)
       .map(g => (g.v.some(v => v[0] === g.foto) ? g : { ...g, foto: g.v[0][0], pos: 50 }))
       .sort((a, b) => regMi(b) - regMi(a));
-    $("reg").hidden = !L.length;
+    porta("registi", L[0] && `https://i.ytimg.com/vi/${(L.find(g => !facce.has(g.foto)) || L[0]).foto}/hqdefault.jpg`);
     if (!L.length) return;
-    $("reg").innerHTML =
-      `<div class="rowh"><h2>Top 5 registi</h2><a class="seeall" href="#registi">Vedi tutto ›</a></div><div class="mor">${L.slice(0, 5)
-        .map((g, i) => regCard(g, i, "a"))
-        .join("")}</div>`;
     rgFai = () => {
       rgFai = null;
       $("rgrows").innerHTML = L.map(
@@ -2780,12 +2775,8 @@
           usate.add(f[0]);
           return { ...g, foto: f[0], pos: f[0] === g.foto ? g.pos : 50 };
         });
-    $("prod").hidden = !L.length;
+    porta("produttori", L[0] && `https://i.ytimg.com/vi/${(L.find(g => !facce.has(g.foto)) || L[0]).foto}/hqdefault.jpg`);
     if (!L.length) return;
-    $("prod").innerHTML =
-      `<div class="rowh"><h2>Top 5 produttori</h2><a class="seeall" href="#produttori">Vedi tutto ›</a></div><div class="mor">${L.slice(0, 5)
-        .map((g, i) => pdCard(g, i, "a"))
-        .join("")}</div>`;
     pdFai = () => {
       pdFai = null;
       $("pdrows").innerHTML = L.map(
@@ -2801,14 +2792,6 @@
     };
     if ($("pdp").classList.contains("on")) pdFai();
   };
-  $("prod").addEventListener("click", e => {
-    const a = e.target.closest("[data-pd]");
-    pdAt = a ? +a.dataset.pd : -1;
-  });
-  $("reg").addEventListener("click", e => {
-    const a = e.target.closest("[data-rg]");
-    rgAt = a ? +a.dataset.rg : -1;
-  });
   /* Drop Magazine (Luca, 28 dic 2026: "il mio magazine"): magazine.json = [{id, cat, artista, titolo, testo (massimo 365 caratteri), foto = id YouTube, p e l = taglio verticale e orizzontale [x%, y%, ingrandimento], tinta, notte, link:{id YouTube oppure url, titolo, con, nota}, e per i silenzi da, fine, conta}]. Qui la regola dei 365 giorni NON vale; vale FUORI. Niente voti. Home (#dmg), pagina #magazine, articolo #magazine/ID; i vecchi link #recensioni portano qui. L'ordine è quello del file. */
   let MG = [];
   const mgNow = () => {
@@ -4506,10 +4489,21 @@
     };
   const cuCasa = () => {
     $("cuho").innerHTML =
-      capo("Curiosity", "#curiosity-tutte") + cuSpicchi(null) + ["live", "shorts", "long"].map(x => cuFila(x, "h3")).join("");
+      cuFila("shorts").replace(/<h2>[^<]*</, "<h2>Curiosity<").replace(/href="[^"]*"/, 'href="#curiosity-tutte"');
     $("cuho").hidden = CU.length < 40;
   };
   addEventListener("hashchange", cuPag);
+  /* Proponi: un artista o la tua musica, una cosa alla volta. La usa anche goccia.js */
+  window.DRPPROP = k => {
+    if (k !== "sug" && k !== "pro") return;
+    ["sug", "pro"].forEach(x => $(x).classList.toggle("via", x !== k));
+    document.querySelectorAll("[data-pr]").forEach(b => {
+      const su = b.dataset.pr === k;
+      b.classList.toggle("on", su);
+      b.setAttribute("aria-pressed", su);
+    });
+  };
+  document.querySelector(".prsw").addEventListener("click", e => e.target.dataset.pr && window.DRPPROP(e.target.dataset.pr));
   addEventListener("keydown", e => {
     if (cuK < 0) return;
     if (e.key === "Escape") cuVia();
@@ -4617,6 +4611,8 @@
       K.innerHTML = `<div class="ctp"><p><span>${a.tipo === "contest" ? "Contest" : "Giveaway"}</span><em></em></p><h2>${esc(a.titolo)}</h2><p class="ctq">${esc(a.breve || a.testo || "")}</p>${ctScena()}</div>`;
       ctGuarda(K);
     }
+    /* finché non parte sta in fondo; quando parte sale tra i concerti */
+    if (a) $(a.inizio ? "livm" : "cts").before(K);
     if (a) K.querySelector("em").textContent = a.inizio ? "Ancora " + ctManca(a.al - o).replace(/ e .*/, "") : "In arrivo";
     if (k !== ctOra || !$("ctbox").firstChild) {
       ctOra = k;
