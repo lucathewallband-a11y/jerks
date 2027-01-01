@@ -203,6 +203,10 @@ body.giocando {
   pointer-events: none;
 }
 .gx-c .dc .v,
+.gx-c .dc .eff7,
+.gx-c .dc .cst7,
+.gx-c .nv7 .h,
+.gx-c .nv7 .t::after,
 .gx-c .dc .p {
   display: none;
 }
