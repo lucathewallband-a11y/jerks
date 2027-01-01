@@ -236,10 +236,9 @@
     0 0.06em 1em rgba(240, 187, 68, 0.5);
 }
 
-/* ---------- barre: vetro nero bagnato ---------- */
+/* ---------- barre: lisce e scure. Mai gocce ripetute qui: da piccole sembrano stelle (Luca, 1 gen 2027) ---------- */
 .notte .bar:not(.cima) {
   background:
-    url(mondo/vetro.webp?v=1) 0 0 / 220px,
     linear-gradient(rgba(9, 14, 21, 0.9), rgba(6, 10, 15, 0.86));
   box-shadow:
     inset 0 -1px 0 rgba(90, 255, 176, 0.28),
@@ -247,7 +246,6 @@
 }
 .notte .dock {
   background:
-    url(mondo/vetro.webp?v=1) 40px 10px / 220px,
     linear-gradient(#131d28, #080c12 46%, #071310);
   box-shadow:
     inset 0 1px 0 rgba(200, 230, 255, 0.3),
@@ -262,14 +260,12 @@
 }
 .notte .mvtop {
   background:
-    url(mondo/vetro.webp?v=1) 0 0 / 220px,
     linear-gradient(rgba(9, 14, 21, 0.96), rgba(6, 10, 15, 0.94));
   box-shadow: inset 0 -1px 0 rgba(90, 255, 176, 0.28);
 }
 @media (min-width: 1000px) and (min-height: 560px) {
   .notte .dock {
     background:
-      url(mondo/vetro.webp?v=1) 0 0 / 220px,
       linear-gradient(94deg, #05080d, #0d1620 70%, #0c2420);
     box-shadow:
       inset -1px 0 0 rgba(90, 255, 176, 0.28),
@@ -376,7 +372,6 @@
 /* finestre e campi */
 .notte .sbox {
   background:
-    url(mondo/vetro.webp?v=1) 0 0 / 260px no-repeat,
     linear-gradient(#101a25, #070b11 40%, #06100f);
   box-shadow: inset 0 1px 0 rgba(200, 230, 255, 0.3);
 }
