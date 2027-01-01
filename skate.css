@@ -4,7 +4,7 @@ body.sk-on { overflow: hidden; }
 body.sk-on.gio-on > #skp { display: block !important; } /* gioco.css nasconde tutto tranne il suo */
 body.sk-on > :not(#skp, script, style, link) { display: none !important; }
 #skp > canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
-#skp .mvtop { position: absolute; left: 0; right: 0; top: 0; z-index: 5; display: flex; align-items: center; justify-content: space-between; margin: 0; padding: calc(12px + env(safe-area-inset-top, 0px)) 14px 0; background: none; border: 0; box-shadow: none; pointer-events: none; }
+#skp .mvtop { position: absolute; left: 0; right: 0; top: 0; z-index: 5; display: flex; align-items: center; justify-content: space-between; margin: 0; padding: calc(10px + env(safe-area-inset-top, 0px)) 16px 0; background: none; border: 0; box-shadow: none; pointer-events: none; }
 #skp .mvtop > * { pointer-events: auto; }
 .sk-mu { display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: rgba(9, 12, 17, 0.72); color: #fff; }
 .sk-mu svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
