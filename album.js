@@ -225,7 +225,7 @@
       sotto = (document.querySelector("nav.tab") || {}).offsetHeight || 0,
       alto = innerHeight - su - (l >= 1000 ? 0 : sotto) - 86;
     /* una pagina di larghezza w è alta circa 1.41 w */
-    const w = d ? Math.min(560, l / 2 - 40, Math.max(300, alto / 1.41)) : Math.min(l - 16, 560, Math.max((l - 16) * 0.78, alto / 1.41));
+    const w = d ? Math.min(560, l / 2 - 40, Math.max(300, alto / 1.41)) : Math.min(l - 34, 560, Math.max((l - 34) * 0.8, alto / 1.41));
     W.style.setProperty("--w", w.toFixed(1) + "px");
     if (d !== doppio) {
       const pa = doppio ? Math.max(0, v * 2 - 1) : v;
