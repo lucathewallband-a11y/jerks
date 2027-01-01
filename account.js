@@ -1051,25 +1051,8 @@ if (!FB) {
     if ($("dol").dataset.k !== k || !$("dol").querySelector("[data-dona]")) {
       $("dol").innerHTML = window.zapOro.scelta(ha) + '<p class="mvno">Nessuna carta con questo nome.</p>';
       $("dol").dataset.k = k;
-      doRecB();
     }
     $("dol").querySelector(".mvno").hidden = !!window.zapOro.filtra($("dol"), $("doq").value);
-  };
-  /* la carta di Tor Vergata si dona due volte e poi basta, a chiunque sia (Luca, 1 gen 2027: "ho solo 2 doni per quella carta specifica"): finché il conto non è arrivato resta chiusa */
-  const doRecN = async () => (await getDocs(query(collection(db, "doni"), where("i", "==", window.zapOro.rec)))).size;
-  let doRecSi = false;
-  const doRecB = () => {
-    const b = $("dol").querySelector(`[data-dona="${window.zapOro.rec}"]`);
-    if (b && !doRecSi) b.disabled = true;
-    if (b) b.classList.toggle("fin", !doRecSi);
-    return b;
-  };
-  const doRec = async () => {
-    const u = doU,
-      n = await doRecN();
-    doRecSi = n < 2;
-    const b = doRecB();
-    if (b && doU === u && doRecSi) b.disabled = doHa.some(x => x.i === window.zapOro.rec);
   };
   const doCarte = async (u, n) => {
     doU = u;
@@ -1082,7 +1065,6 @@ if (!FB) {
       if (doU !== u) return;
       doHa = D;
       if (!doC) doDraw();
-      await doRec();
     } catch (_) {}
   };
   const doAmici = async () => {
@@ -1115,17 +1097,6 @@ if (!FB) {
     b.disabled = true;
     b.textContent = "Un attimo…";
     try {
-      if (c.i === window.zapOro.rec && (await doRecN()) > 1) {
-        doRecSi = false;
-        doRecB();
-        doC = null;
-        b.textContent = "I due doni sono finiti";
-        setTimeout(() => {
-          b.disabled = false;
-          b.hidden = !doC;
-        }, 1600);
-        return;
-      }
       await setDoc(doc(db, "doni", u + "_" + c.i), { u, a: c.a, i: c.i, t: serverTimestamp() });
       navigator.vibrate && navigator.vibrate([20, 60, 60]);
       if (doU === u) doHa = [...doHa, c];

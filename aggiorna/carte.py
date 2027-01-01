@@ -143,10 +143,6 @@ def main():
         "where": {"fieldFilter": {"field": {"fieldPath": "t"}, "op": "GREATER_THAN", "value": {"timestampValue": stato["d"]}}}}}, testata=db.t)
     doni = [da({"mapValue": x["document"]}) for x in r if "document" in x]
     db.letture += max(1, len(doni))
-    # la carta di Tor Vergata (tre copie, non si scambia) non entra mai nel registro
-    speciali, doni = [x for x in doni if x["i"].endswith("__record")], [x for x in doni if not x["i"].endswith("__record")]
-    if speciali and not doni:
-        stato["d"] = speciali[-1]["t"]
     if doni or any(s not in stato["w"] for s, _ in D) or stato.get("i") != dati:
         e = app(D, [{"a": x["a"], "i": x["i"]} for x in doni])
         if e is None:

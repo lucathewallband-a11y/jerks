@@ -191,128 +191,94 @@ c+=(h1(floor(gl_FragCoord.xy*.7))-.5)*.022;float orlo=smoothstep(.05,.0,abs(m-.0
       }
     };
   }
-/*<notte*/
-  /* LA NOTTE DI PIOGGIA, uguale per tutti e sette: il mondo si disegna su una tela a parte, poi qui diventa bagnato. Strada a specchio, luci che sbavano, pioggia che si vede solo dove c'è luce, gocce sul vetro che capovolgono il mondo, e il tergicristallo. bag = quanto è bagnato per terra (yh = orizzonte), vt = gocce sul vetro, ap = appannato, pio = pioggia in aria, te = [quando passa, da che parte], fo = quanto vale tutto */
-  SHADER.vvetro = MACCHIA + `uniform sampler2D t;uniform vec4 rs;uniform float yh,hc,di,bag,vt,ap,pio,qq,fo,lei;uniform vec2 te1,te2,te3;
-float ha(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
-float no(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(ha(i),ha(i+vec2(1.,0.)),f.x),mix(ha(i+vec2(0.,1.)),ha(i+1.),f.x),f.y);}
-vec3 S(vec2 p,float b){return texture2D(t,clamp(gl_FragCoord.xy*rs.xy+(p-P.xy)*rs.z*rs.xy,vec2(.002),vec2(.998)),b).rgb;}
-/* IL DISEGNO, lo stesso dei ritratti: pennellate larghe, pochi piani di luce, china sui bordi, ombre verde petrolio e taglio rosso. Forza = PEN */
-vec3 Dd(vec2 p,float b){float PEN=1.-.85*lei;vec2 d=mat2(.80,.60,-.60,.80)*p;d+=.10*vec2(no(p*2.3),no(p*2.3+7.));float s1=no(d*vec2(6.,26.)),s2=no(d*vec2(14.,58.)+3.1),s3=no(d*vec2(3.2,13.)+9.);vec2 o=((vec2(s1,s2)-.5)*vec2(.0085,.0060)+(s3-.5)*vec2(.0035,.0045))*PEN;vec3 c=S(p+o,b+.5*PEN);
-float mx=max(c.r,max(c.g,c.b)),v=sqrt(mx),n=5.,k=v*n+(s1-.5)*.75+(s2-.5)*.35,f=floor(k),q=(f+smoothstep(.42,.58,k-f))/n;q*=q;c*=mix(1.,clamp(q*1.12/max(mx,.004),0.,2.6),.9*PEN);
-vec2 e=vec2(.0052,0.);vec2 p2=p+o*.6;vec3 a1=S(p2+e.xy,b+.4),a2=S(p2-e.xy,b+.4),a3_=S(p2+e.yx,b+.4),a4=S(p2-e.yx,b+.4);float g=length(a1-a2)+length(a3_-a4);vec3 md=(a1+a2+a3_+a4)*.25;float ink=smoothstep(.12,.34,g)*smoothstep(-.02,.10,max(md.r,max(md.g,md.b))-mx*.92);c*=1.-.92*ink*PEN;
-float bu=1.-smoothstep(.0,.20,mx),st=(smoothstep(.56,.62,s3*.6+s1*.4)*.55+smoothstep(.68,.73,s3*.6+s1*.4)*.45)*(.6+.4*s2);vec3 am=S(p,5.8+rs.w);float al=dot(am,vec3(.4));c+=PEN*bu*(vec3(.006,.040,.043)*(.5+s3)+st*mix(vec3(.012,.215,.200),vec3(.370,.012,.030),smoothstep(-.15,.45,p.x+p.y*.25+(s3-.5)*.5))*(.55+3.2*al));
-c=mix(c,c*vec3(1.08,.62,.72),PEN*.7*smoothstep(.02,.10,c.r-c.b)*(1.-smoothstep(.25,.55,mx)));return c;}
-vec3 W(vec2 p,float b){vec3 c=b<4.5?Dd(p,b):S(p,b);float y=yh-p.y;if(bag>.01&&y>0.){float z=hc/max(y,.004),X=p.x*z,M=z+di;float pu=smoothstep(.42,.66,no(vec2(X*1.5,M*.6)))*smoothstep(14.,4.,z);float ri=(no(vec2(p.x*50.,y*120.-T*4.))-.5)*.014;vec3 r=S(vec2(p.x+ri,yh+y*1.05),b+mix(2.6,.6,pu)+rs.w)*.55+S(vec2(p.x+ri*2.,yh+y*1.8),b+3.4+rs.w)*.34+S(vec2(p.x-ri,yh+y*2.9),b+4.6+rs.w)*.38;c+=r*bag*mix(.62,1.15,pu)*smoothstep(0.,.02,y)*(.35+.65*exp(-y*1.3));}return c;}
-float ps(vec2 te,float fi){float k=clamp((fi*te.y+1.3)/2.6,0.,1.);return te.x+.62*acos(1.-2.*k)/3.14159;}
-void main(){float m=mac();if(m<-.03)discard;vec2 p=P.xy,pv=vec2(0.,-.98),dp=p-pv;float fi=atan(dp.x,dp.y),L=length(dp);
-float da=qq+1.5;vec3 TE=vec3(ps(te1,fi),ps(te2,fi),ps(te3,fi));if(L<2.15){if(qq>TE.x)da=min(da,qq-TE.x);if(qq>TE.y)da=min(da,qq-TE.y);if(qq>TE.z)da=min(da,qq-TE.z);}
-float cr=clamp(da/2.3,0.,1.)*vt;vec2 o=vec2(0.);float go=0.,tr=0.,lu2=0.;
-if(vt>.01){for(int i=0;i<3;i++){float n=i==0?5.5:i==1?10.:19.;vec2 q=p*n+float(i)*7.3,g=floor(q),f=fract(q)-.5;float h=ha(g+.5),h2=ha(g+9.1),h3=ha(g+4.7);float cre=smoothstep(h*.95,h*.95+.22,cr*1.1)*step(.30,h3);f-=(vec2(h2,h3)-.5)*.5;f.x*=1.12;f.y+=.10*f.x*f.x;f+=.022*vec2(sin(q.y*9.+h*6.),sin(q.x*8.+h2*6.));float R=mix(.10,.34,h2*h2)*cre+.0001,l=length(f)/R;if(l<1.&&cre>.02){go=1.;o=f/R;lu2=smoothstep(.42,.12,length(o-vec2(-.32,.42)));}}
-/* quelle che scendono, con la scia pulita dietro */for(int i=0;i<2;i++){float n=i==0?4.2:6.6,cx=floor(p.x*n+.37*float(i)),h=ha(vec2(cx,3.+float(i))),v=.22+.35*h,y=p.y*.75+T*v+h*9.+.05*sin(T*2.+h*40.),cy=floor(y),fy=y-cy,h2=ha(vec2(cx,cy));if(h2<cr*.85){float x=(fract(p.x*n+.37*float(i))-.5-(h2-.5)*.5-.06*sin(p.y*11.+h*9.))/n;vec2 f=vec2(x,(fy-.22)/.75);float R=.020+.016*h2;f.y*=f.y>0.?.62:1.;float l=length(f)/R;if(l<1.){go=1.;o=f/R;lu2=smoothstep(.45,.1,length(o-vec2(-.3,.4)));}else if(fy>.22&&abs(x)<R*.62)tr=max(tr,smoothstep(1.,.2,(fy-.22)/.72)*smoothstep(R*.62,R*.4,abs(x)));}}}
-float ne=ap*cr*(1.-tr);vec3 c;if(go>.5){float l=length(o);c=W(p-o*(.34+.30*l*l),rs.w+1.6)*1.1+S(p,5.4+rs.w)*.35;c*=1.-.45*smoothstep(.6,1.,l)*smoothstep(-.6,.7,o.y);c+=S(p+vec2(0.,.12),4.6+rs.w)*smoothstep(.45,.95,l)*smoothstep(.1,-.9,o.y)*1.5;c+=lu2*(S(p,5.+rs.w)*1.3+.07);}else{c=W(p,ne*(3.6+rs.w));c=mix(c,c*.86+vec3(.012,.016,.028),ne);}
-/* le luci sbavano nell'umido */vec3 b1=max(S(p,3.2+rs.w)-.10,0.),b2=S(p,5.2+rs.w),b3=S(p,6.6+rs.w);c+=fo*(b1*.34+b2*b2*.9+b3*.30*b3+b3*.06)*(1.-(.72+.2*vt)*lei);
-c*=1.+.34*lei*fo*(1.-.9*vt);
-/* la pioggia si vede dove c'è luce */if(pio>.01){float a=0.;for(int i=0;i<3;i++){float n=i==0?16.:i==1?27.:44.,ve=i==0?3.6:i==1?2.9:2.2;vec2 q=vec2(p.x+p.y*.07,p.y);float cx=floor(q.x*n),h=ha(vec2(cx,float(i)+2.)),y=q.y*(.55+.12*float(i))+T*ve*(.8+.4*h)+h*17.,h2=ha(vec2(cx,floor(y)));float w=abs(fract(q.x*n)-.5);a+=smoothstep(.10,.0,w)*step(.55,h2)*smoothstep(.0,.10,fract(y))*smoothstep(.26,.10,fract(y))*(i==0?1.:i==1?.7:.45);}c+=a*pio*(b2*1.5+b3*.9+vec3(.020,.026,.036));}
-/* il tergicristallo */for(int i=0;i<3;i++){vec2 te=i==0?te1:i==1?te2:te3;float k=(qq-te.x)/.62;if(k>0.&&k<1.){float an=te.y*(-1.3+2.6*(.5-.5*cos(3.14159*k)));vec2 d=vec2(sin(an),cos(an));float s=dot(dp,d),x=dot(dp,vec2(d.y,-d.x));float br=smoothstep(.014,.011,abs(x))*step(s,2.15)*step(.72,s),fl=smoothstep(.004,.0,abs(abs(x)-.0125))*step(s,2.15)*step(.72,s);c=mix(c,vec3(.006,.006,.010),br);c+=fl*(b2*2.+.06);float dt=x*te.y;c+=step(s,2.15)*step(.72,s)*smoothstep(.10,.0,dt)*step(.014,dt)*b2*1.2;}}
-c*=1.-fo*.30*smoothstep(.55,1.15,length(p*vec2(1.,.62)));c=mix(c,min(c,1.)*.0+1.-exp(-c*1.55)*(1.),fo*smoothstep(.55,1.2,max(c.r,max(c.g,c.b))));
-/* PELLICOLA: verde malato nelle ombre, ocra nei mezzi toni, neri profondi, grana; il neon resta. Forza = .75 */
-{float L=dot(c,vec3(.299,.587,.114)),mx=max(c.r,max(c.g,c.b)),mn=min(c.r,min(c.g,c.b)),sa=clamp((mx-mn)/max(mx,.08),0.,1.),ne=clamp((sa-.42)/.3,0.,1.)*clamp((mx-.22)/.3,0.,1.);float l=clamp(L,0.,1.);l+=(l*l*(3.-2.*l)-l)*.85;l=clamp((l-.035)/.965,0.,1.);vec3 q9=c*(l/max(L,.001));q9=l+(q9-l)*(.62+.5*ne);float om=clamp(1.-l/.45,0.,1.),me=clamp(1.-abs(l-.5)/.45,0.,1.),al=clamp((l-.6)/.4,0.,1.);q9*=1.+(1.-ne)*(om*vec3(-.16,.20,-.16)+me*vec3(.06,.05,-.30)+al*vec3(.02,.02,-.20));q9+=(1.-ne)*om*vec3(.006,.020,.006);float g9=fract(sin(dot(floor(gl_FragCoord.xy*.8)+floor(pio*240.),vec2(12.9898,78.233)))*43758.5453)-.5;q9+=g9*.062*(.35+.65*sqrt(clamp(4.*l*(1.-l),0.,1.)));c=c+(q9-c)*(.75-.45*lei);}
-float orlo=smoothstep(.05,.0,abs(m-.012));c=mix(c,vec3(1.,.80,.36)*(1.05-.4*smoothstep(.0,.03,m)),orlo*step(m,.05));float A=smoothstep(-.012,.0,m);gl_FragColor=vec4(clamp(c,0.,1.)*A,A);}`;
-/*notte>*/
 /*<anna*/
-  /* ANNA, di notte sotto la pioggia (Luca, 1 gen 2027: "tutte le immersive le devi rifare in quello stile là", "ricordati sempre Steve Jobs"). Una idea sola: si guida nella pioggia, dietro al parabrezza. Il primo colpo di tergicristallo apre la strada, l'ultimo scopre lei. La Spezia: le palme della passeggiata Morin, il ponte aperto che si salta, la galleria al neon rosa, le case accese delle Cinque Terre */
+  /* ANNA, La Spezia. Si guida: la macchina rosa sulla passeggiata Morin con la doppia fila di palme, le Apuane di marmo, il castello San Giorgio; il ponte Thaon di Revel è aperto e lo si salta; la galleria, le case delle Cinque Terre, e in fondo alla strada lei, davanti al disco del papà dj. Il colore è il rosa della sua pelliccia */
   {
-    const DUR = 14.4, YH = 0.13, HC = 0.5, G0 = 23, G1 = 30.5, T0 = 38, T1 = 52, W1 = 1.95, W2 = 11.3;
+    const DUR = 15.8, YH = 0.13, HC = 0.5, G0 = 23, G1 = 30.5, T0 = 39, T1 = 53, FINE = 78;
+    /* la strada: ogni punto dello schermo sa quanto è lontano (z) e a che metro della strada sta (W) */
     const TERRA = `uniform float di,be,yh,hc;float h1(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}`;
-    /* asfalto nero, due fili di neon ai lati che corrono via, il mare nero di fianco, i fari davanti */
-    SHADER.vasfalto = MACCHIA + TERRA + `uniform vec3 k0,k1;uniform vec2 gap,ma2;uniform float fari;void main(){float m=mac();if(m<0.)discard;float y=yh-P.y;if(y<.0015)discard;float z=hc/y,W=z+di,X=(P.x-be*z*z*.0016)*z;float fo=exp(-z*.085),aa=clamp(z*z*.004+.006,.004,.25),a=abs(X);
-float mezzo=step(ma2.x,W)*step(W,ma2.y),vuoto=smoothstep(gap.x,gap.x+.05,W)*smoothstep(gap.y,gap.y-.05,W);
-float on=sin(W*5.+2.*sin(X*1.7+T*.8))*.5+.5;vec3 mare=mix(vec3(.004,.008,.020),vec3(.016,.030,.055),on*on);mare+=k1*.10*pow(on,6.)*fo;
-vec3 c=vec3(.010,.011,.017)*(.7+.6*h1(floor(vec2(X*46.,W*22.))));float rg=step(.5,fract(W*.28));c=mix(c,vec3(.46,.47,.56),smoothstep(.034+aa*.4,.03,a)*rg*(.35+.65*exp(-z*.2)));
-c+=fari*vec3(.80,.84,1.)*(exp(-pow((X-.42)/.36,2.))+exp(-pow((X+.42)/.36,2.)))*smoothstep(.7,1.6,z)*exp(-max(z-1.6,0.)*.42)*(.20+.06*h1(floor(vec2(X*60.,W*9.))));
-c=mix(c,vec3(.018,.016,.030),smoothstep(.96-aa*.2,.96+aa*.2,a));
-/* il filo di neon */float fl=exp(-pow((a-.93)/(.016+aa*.35),2.));float tr=.55+.45*step(.18,fract(W*.35));c+=mix(vec3(1.,.13,.52),vec3(.10,.95,.55),step(0.,-X))*fl*1.25*tr;c+=mix(vec3(1.,.13,.52),vec3(.10,.95,.55),step(0.,-X))*exp(-abs(a-.93)*7.)*.10;
-float lar=mix(2.5,1.02,mezzo);c=mix(c,mare,smoothstep(lar-aa*.3,lar+aa*.3,a));c=mix(c,mare,vuoto);c=mix(k0,c,fo);gl_FragColor=vec4(c,1.);}`;
-    SHADER.vgalleria = MACCHIA + TERRA + `uniform vec2 tu;uniform vec3 k0;void main(){float m=mac();if(m<0.)discard;vec2 d=vec2(P.x,P.y-yh);float R=1.42,z0=tu.x-di,z1=tu.y-di;vec3 c=vec3(0.);
-if(z0>.04){vec2 q=vec2(d.x*z0,d.y*z0+hc);float r=length(q);if(r>R||q.y<0.){if(q.y<0.)discard;float top=5.2-.5*abs(q.x)*.5+.5*sin(q.x*1.3)+.25*sin(q.x*3.7);if(q.y>top)discard;float ro=h1(floor(vec2(q.x*2.2+sin(q.y*2.),q.y*3.+sin(q.x*1.7))));c=mix(vec3(.008,.009,.018),vec3(.030,.026,.050),ro);c+=vec3(1.,.12,.50)*exp(-(r-R)*2.6)*.22;c+=vec3(1.,.15,.55)*smoothstep(.07,.03,abs(r-R-.06))*1.3;c=mix(c,k0,1.-exp(-z0*.05));gl_FragColor=vec4(c,1.);return;}}
-float aq=dot(d,d),bq=d.y*hc,z=(-bq+sqrt(max(0.,bq*bq+aq*(R*R-hc*hc))))/max(aq,1e-5);bool terra=false;if(d.y<0.&&hc/(-d.y)<z){z=hc/(-d.y);terra=true;}if(z>z1)discard;float W=z+di;vec2 q=vec2(d.x*z,d.y*z+hc);float a=atan(q.y,q.x),f=fract(W*.42)-.5,an=exp(-f*f*900.),al2=exp(-abs(f)*9.);
-if(terra){float X=q.x;c=vec3(.008,.008,.014);c=mix(c,vec3(.5,.44,.34),smoothstep(.045,.03,abs(X))*step(.5,fract(W*.28))*.6);c+=vec3(1.,.13,.52)*(an*.30+al2*.10);}
-else{c=mix(vec3(.010,.010,.020),vec3(.018,.015,.030),step(.5,fract(a*5.+floor(W*2.)*.5)));c+=vec3(1.,.13,.52)*(an*1.5+al2*.16)+vec3(1.,.75,.88)*an*an*.7;c+=vec3(.10,.95,.55)*smoothstep(.03,.0,abs(abs(a-1.5708)-1.25)-.008)*.9;}
-c*=exp(-z*.085);gl_FragColor=vec4(c,1.);}`;
-    const met = corsa([[0, 0], [1.5, 0.6], [2.4, 5], [4.9, 20.5], [6.1, 31.5], [7.2, 38.5], [8.5, 50.5], [10.2, 63], [11.4, 69.2], [12.2, 70.4], [DUR, 70.6]]),
-      curva = corsa([[0, 0], [2.5, 0], [3.6, 5], [4.8, 0], [6.9, -2], [8.8, 0], [9.9, -7], [11.0, 0], [DUR, 0]]);
-    const gi = scala([[0, "#1a1430"], [14, "#1c1638"], [26, "#0e1a34"], [39, "#2a0c2a"], [52, "#140c24"], [62, "#241030"], [70.6, "#1a1028"]]);
+    SHADER.vasfalto = MACCHIA + TERRA + `uniform vec3 k0,k1;uniform vec2 gap,ma2;uniform float so,no;void main(){float m=mac();if(m<0.)discard;float y=yh-P.y;if(y<.0015)discard;float z=hc/y,W=z+di,X=(P.x-be*z*z*.0016)*z;float fo=exp(-z*.055),aa=clamp(z*z*.004+.006,.004,.25);
+/* mare: fasce d'oro e rosa sotto al sole */float on=sin(W*5.+2.*sin(X*1.7+T*.8))*.5+.5,on2=sin(W*13.-T*1.6+X*3.)*.5+.5;vec3 mare=mix(k1*.42,k1*.95,on*.55+.2);mare=mix(mare,vec3(1.,.86,.62),so*exp(-abs(P.x)*(3.4+2.*on2))*(.25+.75*on2));mare+=vec3(1.,.8,.9)*step(.985,h1(floor(vec2(X*9.,W*7.))))*(.5+.5*sin(T*5.+W*9.))*fo*.6;
+float mezzo=step(ma2.x,W)*step(W,ma2.y);float vuoto=smoothstep(gap.x,gap.x+.05,W)*smoothstep(gap.y,gap.y-.05,W);
+/* asfalto lucido */vec3 c=mix(vec3(.17,.07,.14),vec3(.27,.12,.22),h1(floor(vec2(X*46.,W*22.)))*.5);c+=k0*.20*exp(-abs(P.x)*2.6)*(.6+.4*on2);float rg=step(.5,fract(W*.28));c=mix(c,vec3(1.,.95,.9),smoothstep(.034+aa*.4,.03,abs(X))*rg);c=mix(c,vec3(1.,.95,.9),smoothstep(.02+aa*.4,.015,abs(abs(X)-.80)));
+/* cordolo bianco e rosa, poi il marciapiede a losanghe */float cu=step(.5,fract(W*.7));vec3 cor=mix(vec3(1.,.97,.95),vec3(.93,.18,.56),cu);float a=abs(X);c=mix(c,cor,smoothstep(.88-aa*.2,.88+aa*.2,a));vec2 g=vec2(X*1.5+W*.5,X*1.5-W*.5);float lo=step(.5,fract(g.x*.9))==step(.5,fract(g.y*.9))?1.:0.;vec3 ma3=mix(vec3(1.,.90,.88),vec3(.93,.66,.76),lo*fo);ma3=mix(ma3,vec3(.97,.78,.83),1.-fo);c=mix(c,ma3,smoothstep(1.0-aa*.2,1.0+aa*.2,a));
+float lar=mix(2.5,1.02,mezzo);float fuori=smoothstep(lar-aa*.3,lar+aa*.3,a);c=mix(c,vec3(1.,.98,.96),smoothstep(.10+aa*.3,.06,abs(a-lar)));vec3 verde=mix(vec3(.50,.10,.32),vec3(.32,.05,.24),h1(floor(vec2(X*6.,W*6.))));vec3 lat=mix(mare,verde,step(0.,X)*(1.-mezzo)*(1.-no));c=mix(c,lat,fuori);c=mix(c,mare,vuoto);c*=mix(1.,.50,no);c=mix(k0,c,fo);gl_FragColor=vec4(c,1.);}`;
+    /* galleria: muro di roccia con l'arco, e dentro le luci rosa */
+    SHADER.vgalleria = MACCHIA + TERRA + `uniform vec2 tu;uniform vec3 k0;void main(){float m=mac();if(m<0.)discard;vec2 d=vec2(P.x,P.y-yh);float R=1.42,z0=tu.x-di,z1=tu.y-di;vec3 c=vec3(0.);float A=0.;
+if(z0>.04){vec2 q=vec2(d.x*z0,d.y*z0+hc);float r=length(q);if(r>R||q.y<0.){if(q.y<0.)discard;float top=5.2-.5*abs(q.x)*.5+.5*sin(q.x*1.3)+.25*sin(q.x*3.7);if(q.y>top)discard;float ro=h1(floor(vec2(q.x*2.2+sin(q.y*2.),q.y*3.+sin(q.x*1.7))));c=mix(vec3(.20,.06,.16),vec3(.55,.24,.38),ro*.8)*(.55+.45*q.y/5.);float a=atan(q.y,q.x);if(r<R+.34){float b=step(.06,fract(a*6.));c=mix(vec3(.55,.34,.42),mix(vec3(1.,.93,.88),vec3(.95,.72,.80),step(.5,fract(a*3.))),b);}if(r<R+.05)c=vec3(1.,.45,.78);c=mix(c,k0,1.-exp(-z0*.045));gl_FragColor=vec4(c,1.);return;}}
+/* dentro */float aq=dot(d,d),bq=d.y*hc,z=(-bq+sqrt(max(0.,bq*bq+aq*(R*R-hc*hc))))/max(aq,1e-5);bool terra=false;if(d.y<0.&&hc/(-d.y)<z){z=hc/(-d.y);terra=true;}if(z>z1)discard;float W=z+di;vec2 q=vec2(d.x*z,d.y*z+hc);float a=atan(q.y,q.x);float an=exp(-pow(fract(W*.42)-.5,2.)*190.);
+if(terra){float X=q.x;c=vec3(.10,.03,.08);c=mix(c,vec3(1.,.95,.9),smoothstep(.045,.03,abs(X))*step(.5,fract(W*.28)));c=mix(c,mix(vec3(1.),vec3(.93,.18,.56),step(.5,fract(W*.7))),step(.9,abs(X))*.8);c+=vec3(1.,.25,.62)*an*.5+vec3(1.,.7,.86)*exp(-pow((abs(X)-.5)*5.,2.))*.22;}
+else{c=mix(vec3(.16,.04,.13),vec3(.26,.08,.20),step(.5,fract(a*5.+floor(W*2.)*.5)));c+=vec3(1.,.24,.62)*an*1.5+vec3(1.,.85,.94)*smoothstep(.75,1.,an);c+=vec3(1.,.62,.84)*smoothstep(.05,.0,abs(abs(a-1.5708)-.62)-.012)*1.1;}
+c*=exp(-z*.10)*1.15;c=mix(c,vec3(1.,.80,.88),smoothstep(7.,0.,z1-z)*(terra?.3:.75)*step(z1,24.));A=1.;gl_FragColor=vec4(c*A,A);}`;
+    /* luccichio a quattro punte */
+    SHADER.vbrilla = MACCHIA + `uniform vec3 n1;void main(){float m=mac();if(m<0.)discard;vec2 q=abs(u);float s=smoothstep(.06,.0,q.x*q.y*6.)*smoothstep(1.,.15,length(u));float a=al*(s+.5*exp(-dot(u,u)*16.));gl_FragColor=vec4(mix(n1,vec3(1.),s)*a,a*.5);}`;
+    /* il disco del papà dj, nero e rosa, che gira */
+    SHADER.vvinile = MACCHIA + `uniform float an;void main(){float m=mac();if(m<0.)discard;float r=length(u),a=atan(u.y,u.x);float A=smoothstep(1.,.985,r)*al;if(A<.004)discard;float so=.5+.5*sin(r*150.);vec3 c=mix(vec3(.95,.24,.60),vec3(1.,.62,.82),.5+.5*u.y);c*=.80+.20*so;float ri=pow(abs(cos(a-1.0+.1*sin(T*.5))),18.)+.6*pow(abs(cos(a+.5)),26.);c+=vec3(1.,.85,.94)*ri*(.35+.25*so);c=mix(c,vec3(1.,.80,.42),smoothstep(.02,.0,abs(r-.97)-.012));c*=1.-.3*smoothstep(.012,.0,abs(r-.72)-.003);vec3 e=mix(vec3(1.,.97,.95),vec3(.96,.80,.50),step(.5,fract(a*.9549+an)));c=mix(c,e,smoothstep(.34,.33,r));c=mix(c,vec3(.1,.02,.07),smoothstep(.04,.03,r));gl_FragColor=vec4(c*A,A);}`;
+    const met = corsa([[0, 0], [1.5, 0.2], [2.4, 4], [5.1, 20.5], [6.4, 31.5], [7.6, 39.5], [9.0, 52], [10.6, 63], [12.0, 69.2], [13.1, 70.4], [DUR, 70.6]]),
+      curva = corsa([[0, 0], [2.6, 0], [3.8, 5], [5.0, 0], [7.2, -2], [9.2, 0], [10.3, -7], [11.6, 0], [DUR, 0]]);
+    const su = scala([[0, "#f7dbe6"], [12, "#b04a90"], [26, "#7a2a78"], [39, "#3a1250"], [52, "#16081f"], [62, "#1c0a28"], [69, "#7a2a78"], [70.6, "#f0a6c8"]]),
+      me = scala([[0, "#fbe7ec"], [12, "#f08aba"], [26, "#d8589c"], [39, "#8a2a78"], [52, "#3a1248"], [62, "#4a1658"], [69, "#e070ac"], [70.6, "#f9cfe0"]]),
+      gi = scala([[0, "#fff3ea"], [12, "#ffd0a8"], [26, "#ffab98"], [39, "#e0689a"], [52, "#7a2a70"], [62, "#a03a80"], [69, "#ffb8b4"], [70.6, "#fff0ea"]]);
     const h = (i, k) => Math.abs((Math.sin(i * 12.9 + k * 78.2) * 43758.5) % 1);
-    const COSE = [], TOR = (x, w, l, n, sp) => COSE.push(["torre", x, w, l, 0, sp, n]);
-    /* la città di casse di DRP, dietro alle palme e poi dietro alle case */
-    for (let i = 0; i < 9; i++) { const w = 4 + i * 2.3; if (w < G0 - 2) { TOR(3.0 + 0.5 * h(i, 5), w, 1.5 + 0.5 * h(i, 6), 3 + Math.floor(4 * h(i, 7)), -1); if (i % 3 === 1) TOR(-5.6, w + 1, 1.9, 2 + Math.floor(3 * h(i, 8)), 1); } }
-    for (let i = 0; i < 7; i++) TOR(i % 2 ? -5.6 : 5.8, 57 + i * 3, 2.3, 4 + Math.floor(4 * h(i, 9)), i % 2 ? 1 : -1);
+    /* le cose lungo la strada: [disegno, x, metro, larghezza, quanto affonda, verso] */
+    const COSE = [];
     for (let i = 0; i < 13; i++) { const w = 2.5 + i * 1.75; if (w < G0 - 1.2) { COSE.push([i % 2 ? "palma1" : "palma2", -1.75, w, 1.5, 0, 1], [i % 2 ? "palma2" : "palma1", 1.75, w + 0.5, 1.5, 0, -1]); if (i % 2) COSE.push(["lume", -1.2, w + 0.9, 0.34, 0, 1], ["lume", 1.2, w + 0.9, 0.34, 0, 1]); } }
     for (let i = 0; i < 6; i++) COSE.push(["barca", -3.9 - 0.9 * h(i, 3), 5 + i * 3.1, 2.0, 0.12, i % 2 ? 1 : -1]);
     COSE.push(["ponte", -1.9, G0 - 0.6, 2.3, 0, 1], ["ponte", 1.9, G0 - 0.6, 2.3, 0, -1], ["ponte", -1.9, G1 + 0.6, 2.3, 0, 1], ["ponte", 1.9, G1 + 0.6, 2.3, 0, -1]);
-    [[-3.3, 54.6, 4.6, 1], [3.4, 56.2, 4.8, -1], [-3.5, 58.4, 5.2, 1], [3.6, 60.4, 5.4, -1], [-3.6, 62.8, 5.4, 1], [3.7, 65.2, 5.4, -1], [-3.7, 67.4, 5.2, 1], [3.8, 70, 5.4, -1], [-3.6, 73, 5.4, 1], [3.6, 76, 5.6, -1]].forEach(([x, w, l, s]) => COSE.push(["case", x, w, l, 0.35, s]));
-    for (let i = 0; i < 6; i++) COSE.push(["lume", -1.2, 54.5 + i * 3, 0.34, 0, 1], ["lume", 1.2, 55.5 + i * 3, 0.34, 0, 1]);
-    COSE.push(["cassa", -1.34, 73.4, 0.8, 0, 1], ["cassa", 1.34, 73.4, 0.8, 0, -1]);
+    for (let i = 0; i < 2; i++) COSE.push(["palma1", -1.6, 33 + i * 2.4, 1.5, 0, 1], ["palma2", 1.6, 33.6 + i * 2.4, 1.5, 0, -1]);
+    [[-3.5, 56.2, 4.6, 1], [3.6, 57.8, 4.8, -1], [-3.7, 59.6, 5.2, 1], [3.8, 61.6, 5.4, -1], [-3.8, 63.6, 5.4, 1], [3.9, 66, 5.4, -1], [-3.9, 67.6, 5.2, 1]].forEach(([x, w, l, s]) => COSE.push(["case", x, w, l, 0.35, s]));
+    COSE.push(["scoglio", 2.3, 55.4, 1.3, 0.1, 1], ["scoglio", -2.2, 62.4, 1.2, 0.1, -1]);
+    for (let i = 0; i < 4; i++) COSE.push(["lume", -1.2, 54.5 + i * 3, 0.34, 0, 1], ["lume", 1.2, 55.5 + i * 3, 0.34, 0, 1]);
+    COSE.push(["cassa", -1.28, 73.2, 0.72, 0, 1], ["cassa", 1.28, 73.2, 0.72, 0, -1]);
+    const ST = Array.from({ length: 44 }, (_, i) => ({ x: 1.4 * (h(i, 1) - 0.5), y: h(i, 2), s: 0.02 + 0.045 * h(i, 3) ** 2, f: 6.3 * h(i, 4), v: 0.5 + h(i, 5) })), CU = Array.from({ length: 30 }, (_, i) => ({ x: 1.45 * (h(i, 6) - 0.5), y: h(i, 7), s: 0.012 + 0.016 * h(i, 8), v: 0.6 + h(i, 9), f: 6.3 * h(i, 10), c: [[1, 0.52, 0.77], [1, 0.9, 0.95], [0.93, 0.19, 0.56], [0.96, 0.8, 0.45]][i % 4] }));
     VIAGGI.anna = {
-      a3: [1, 0.16, 0.5], y0: 0.13, DUR, chiude: DUR - 2.1, notte: 1, ogg: { t: "specchio", w: 1.3, gi: 0.5, an: -0.25, y: -0.5, lu: [1, 0.3, 0.66] }, luogo: "notte/anna-", quinte: ["palma1", "palma2", "lume", "barca", "apuane", "colle", "ponte", "case", "cassa", "cruscotto", "specchio"], nuvole: [],
+      DUR, chiude: DUR - 2.1, ogg: { t: "specchio", w: 1.3, gi: 0.5, an: -0.25, y: -0.5, lu: [1, 0.5, 0.78] }, luogo: "anna-", quinte: ["palma1", "palma2", "lume", "barca", "apuane", "colle", "ponte", "case", "scoglio", "pesce", "cassa", "cruscotto", "specchio"], nuvole: ["nuv1", "nuv2", "nuv3"],
       sole: [0, 0.33],
-      stato(q) { const D = met(q), sal = Math.sin(Math.PI * ss(4.95, 6.2, q)), via = ss(1.25, 2.3, q), ar = ss(11.0, 12.2, q); return { D, be: curva(q), sal, via, ar, hc: HC + 0.62 * sal, yh: YH - 0.22 * sal + 0.004 * Math.sin(q * 23) * via * (1 - ar) + mix(-0.3, 0, via) - 0.16 * ar, dentro: ss(T0 - 0.6, T0 + 0.4, D) * (1 - ss(T1 - 0.8, T1, D)) }; },
       disegna(q, V) {
-        const { D, be, via, yh, hc, ar } = this.stato(q), k0 = gi(D), spost = -be * 0.03, buio = ss(0.25, 1.25, q) * (1 - ss(DUR - 1.5, DUR - 0.5, q));
-        const k1 = [1, 0.16, 0.5], dq = V.dq, nb = k => [...k0, k];
-        /* il cielo è la sua carta a luci spente: lacca nera trapuntata d'oro */
-        V.cielo(q);
-        if (via > 0.01) {
-          /* il chiarore della città in fondo */
-          V.dis("vluce", { c: [spost, yh + 0.05, 0], s: [0.95, 0.42], n1: [0.85, 0.16, 0.50], al: 0.34 * via }); V.dis("vluce", { c: [spost - 0.34, yh + 0.02, 0], s: [0.6, 0.24], n1: [0.08, 0.75, 0.45], al: 0.28 * via }); V.dis("vluce", { c: [spost + 0.36, yh + 0.02, 0], s: [0.55, 0.22], n1: [1, 0.52, 0.14], al: 0.34 * via });
-          if (D < T0 + 1) { const g = 1 + 0.008 * D; dq("apuane", -0.18 + spost * 1.2, yh + 0.11 * g, 1.9 * g, { ne: nb(0.35), al: via }); dq("colle", 0.5 + 0.006 * D + spost * 1.6, yh + 0.2 * g, 0.98 * g, { ne: nb(0.12), al: via }); }
-          V.dis("vasfalto", { c: [0, (yh - 1.1) / 2, 0], s: [0.72, (yh + 1.1) / 2], di: D, be, yh, hc, k0, k1: [1, 0.3, 0.6], gap: [G0, G1], ma2: [G0 - 1.6, G1 + 1.6], fari: via });
-          const metti = ([n, x, w, l, giu, sp, piani]) => { const z = w - D; if (z < 0.34 || z > 26) return; if (n === "torre") { const W = l / z, cx = x / z + be * z * 0.0016, H = W * V.asp("cassa") * 0.985; if (Math.abs(cx) - W / 2 > 0.8) return; for (let k = 0; k < piani; k++) dq("cassa", cx, yh - hc / z + H * (k + 0.5), W, { sp, tn: [2.3, 2.0, 2.2], ne: nb(0.9 * (1 - Math.exp(-z * 0.09))), al: via * ss(0.34, 0.6, z) * (1 - ss(20, 26, z)) }); V.dis("vluce", { c: [cx, yh - hc / z + H * piani, 0], s: [W * 0.5, W * 0.5], n1: k1, al: 0.5 * via }); return; } const W = l / z, H = W * V.asp(n), cx = x / z + be * z * 0.0016; if (Math.abs(cx) - W / 2 > 0.8) return; dq(n, cx, yh - hc / z - giu / z + H / 2, W, { sp, ne: nb(0.85 * (1 - Math.exp(-z * 0.05))), al: via * ss(0.34, 0.6, z) * (1 - ss(22, 26, z)) }); if (n === "lume" && z < 12) V.dis("vluce", { c: [cx, yh - hc / z + H * 0.8, 0], s: [1.0 / z, 1.0 / z], n1: [1, 0.55, 0.16], al: 0.35 * via }); };
-          const L = COSE.filter(c => c[2] > D).sort((a, b) => b[2] - a[2]);
-          if (D > T0 - 8) L.filter(c => c[2] > T1).forEach(metti);
-          if (D > T0 - 26 && D < T1 - 0.05) V.dis("vgalleria", { c: [0, 0, 0], s: [0.72, 1.1], di: D, be: 0, yh, hc, tu: [T0, T1], k0 });
-          L.filter(c => c[2] < T0).forEach(metti);
-        }
-        /* lei. Sparisce dietro all'acqua del primo colpo, torna dietro a quella dell'ultimo */
-        const a = 1 - ss(W1 - 0.05, W1 + 0.3, q) + ss(W2 - 0.35, W2, q);
-        if (a > 0.003) { if (q > 6) { V.dis("vluce", { c: [0, 0.3, 0], s: [0.9, 0.95], n1: [1, 0.25, 0.6], al: 0.4 * a }); } const k = q < 6 ? ss(0.5, 1.5, q) : 1 - ss(DUR - 1.9, DUR - 0.9, q), z = 1 + 0.30 * k + (q < 6 ? 0 : 0.05 * (1 - ss(W2, DUR - 1.9, q))); V.lui(0, -0.17 * k, z, a); }
-      },
-      vetro(q) { const s = this.stato(q), f = s.dentro, fin = ss(W2, W2 + 0.5, q); return { yh: s.yh, hc: s.hc, di: s.D, bag: s.via * (1 - 0.35 * f) * (1 - ss(W2 - 0.4, W2 - 0.1, q)), vt: 0.8 * ss(0.45, 1.7, q) * (1 - 0.72 * fin) * (1 - ss(DUR - 1.7, DUR - 0.8, q)), ap: q < 5 ? 1 : ss(9.6, 11, q), pio: ss(0.5, 1.4, q) * (1 - f) * (1 - 0.6 * fin) * (1 - ss(DUR - 1.7, DUR - 0.9, q)), te1: [W1, 1], te2: q > 6 ? [W2, -1] : [99, 1], te3: q > 3 ? [4.3, -1] : [99, 1], qq: q, fo: 1 - ss(DUR - 1.6, DUR - 0.8, q), lei: q < 5 ? 1 - ss(W1, W1 + 0.4, q) : ss(W2 - 0.2, W2 + 0.2, q) }; },
-      cabina(q, V) {
-        const { be, sal } = this.stato(q), au = ss(1.15, 1.95, q) * (1 - ss(W2 + 0.1, W2 + 1.1, q)), tre = 0.004 * Math.sin(q * 31) + 0.003 * Math.sin(q * 47);
-        if (au > 0.003) { V.dq("cruscotto", 0.0036 * be, -0.85 - 1.0 * (1 - au) - 0.07 * sal + tre, 1.52, { tn: [0.62, 0.5, 0.74] }); V.dis("vluce", { c: [-0.5, -0.62 - 1.0 * (1 - au), 0], s: [0.4, 0.16], n1: [0.08, 0.9, 0.5], al: 0.22 * au }); V.dis("vluce", { c: [0.5, -0.62 - 1.0 * (1 - au), 0], s: [0.4, 0.16], n1: [1, 0.45, 0.1], al: 0.26 * au }); V.dq("specchio", -0.22 + 0.008 * Math.sin(q * 2.3) - 0.002 * be, 0.84 + 0.75 * (1 - au) + tre * 0.7, 0.5, {}); }
+        const D = met(q), be = curva(q), sal = Math.sin(Math.PI * ss(5.15, 6.45, q)), via = ss(1.25, 2.5, q), ar = ss(11.5, 12.9, q), hc = HC + 0.62 * sal, yh = YH - 0.22 * sal + 0.004 * Math.sin(q * 23) * via * (1 - ar) + mix(-0.3, 0, via) - 0.18 * ar, notte = ss(34, 52, D) * (1 - ss(66, 70.5, D));
+        const dq = (n, x, y, w, o = {}) => { const W = w, H = w * V.asp(n); if (Math.abs(x) - W / 2 > 0.78 || Math.abs(y) - H / 2 > 1.16) return; V.dis("vquinta", { t: V.X[n], c: [x, y, 0], s: [W / 2, H / 2], sf: 0, sp: 1, tr: 0, tn: [1, 1, 1], ne: [0, 0, 0, 0], fo2: 0, pd: [0, 1], lu3: 1, svela: 1, sve: [0, 0.5, 1, 1.3], ...o }); };
+        const k0 = gi(D), k1 = me(D), k2 = su(D), spost = -be * 0.03;
+        /* il sole basso sul golfo: all'inizio sta dietro di lei, poi è in fondo alla strada */
+        const sy = mix(0.33, yh + 0.13 - 0.016 * D, via), sr = mix(0.5, 0.3, via);
+        V.dis("vcielo", { c: [0, 0, 0], s: [0.72, 1.1], k0, k1: k0.map((v, i) => mix(v, k1[i], 0.35)), k2: k1, k3: k2, st: notte, gl: D * 0.01, so: [spost, sy, sr, 1 - ss(20, 33, D)] });
+        if (D < T0 + 1) [["nuv1", -0.35, 0.58, 0.8, 1], ["nuv2", 0.42, 0.42, 0.7, -1], ["nuv3", 0.1, 0.86, 0.9, 1]].forEach(([n, x, y, w, sp], i) => V.dis("vnuvola", { t: V.X[n], c: [x * (1 + 0.012 * D) + spost, y + yh - YH + 0.004 * D, 0], s: [w / 2, (w * V.asp(n)) / 2], sp, sf: 0, sc: 0, n1: [1, 0.90, 0.93], n2: mix2([0.97, 0.66, 0.78], [0.62, 0.24, 0.52], ss(4, 24, D)), n3: [1, 0.86, 0.66], ne: [...k1, 0.25], al: 0.95 * (1 - ss(28, 37, D)) * ss(-1, 0.1 + i * 0.02, D) }));
+        const nb = (k, c = k0) => [...c, k];
+        if (D < T0 + 1) { const g = 1 + 0.008 * D; dq("apuane", -0.18 + spost * 1.2, yh + 0.13 * g, 1.9 * g, { ne: nb(0.28) }); dq("colle", 0.56 + 0.006 * D + spost * 1.6, yh + 0.2 * g, 0.98 * g, { ne: nb(0.16), sp: 1, tr: 1 }); }
+        else dq("apuane", 0.1 + spost, yh + 0.09, 1.5, { ne: nb(0.55, k1) });
+        /* il disco in fondo alla strada: sale e diventa il suo sole */
+        if (D > 54) { const s = ss(10.2, 12.6, q); V.dis("vluce", { c: [0, mix(yh, 0.36, s), 0], s: [0.55 + 0.6 * s, 0.55 + 0.6 * s], n1: [1, 0.45, 0.74], al: 0.55 * ss(54, 62, D) }); V.dis("vvinile", { c: [spost * (1 - s), mix(yh + 0.02, 0.36, s), 0], s: [mix(0.07, 0.56, s), mix(0.07, 0.56, s)], an: -q * 0.5 }); }
+        V.dis("vasfalto", { c: [0, (yh - 1.1) / 2, 0], s: [0.72, (yh + 1.1) / 2], di: D, be, yh, hc, k0, k1, gap: [G0, G1], ma2: [G0 - 1.6, G1 + 1.6], so: 1 - ss(30, 45, D) + ss(66, 70, D), no: notte });
+        /* dal più lontano al più vicino, la galleria sta in mezzo */
+        const metti = ([n, x, w, l, giu, sp]) => { const z = w - D; if (z < 0.34 || z > 26) return; const W = l / z, H = W * V.asp(n), cx = x / z + be * z * 0.0016; if (Math.abs(cx) - W / 2 > 0.8) return; dq(n, cx, yh - hc / z - giu / z + H / 2, W, { sp, tr: n === "case" ? 1 : 0, ne: nb(0.9 * (1 - Math.exp(-z * 0.055)), notte > 0.5 ? k1 : k0), al: ss(0.34, 0.6, z) * (1 - ss(22, 26, z)), tn: [1, 1, 1].map(v => v * (1 - (n === "lume" || n === "cassa" ? 0 : 0.28) * notte)) }); };
+        const L = COSE.filter(c => c[2] > D).sort((a, b) => b[2] - a[2]), dopo = L.filter(c => c[2] > T1), prima = L.filter(c => c[2] < T0);
+        if (D > T0 - 8) dopo.forEach(metti);
+        if (D > T0 - 26 && D < T1 - 0.05) V.dis("vgalleria", { c: [0, 0, 0], s: [0.72, 1.1], di: D, be: 0, yh, hc, tu: [T0, T1], k0 });
+        prima.forEach(metti);
+        /* i pesci saltano mentre si vola sul mare */
+        if (q > 5 && q < 6.8) [[-0.36, 5.1, 0.30, 1], [0.34, 5.4, 0.36, -1], [-0.12, 5.75, 0.22, 1]].forEach(([x, t, w, sp]) => { const k = (q - t) / 1.0; if (k > 0 && k < 1) { dq("pesce", x + 0.22 * sp * (0.5 - k) * -1, -0.62 + 2.6 * k * (1 - k), w, { sp: -sp }); for (let i = 0; i < 4; i++) V.dis("vbrilla", { c: [x + 0.13 * Math.cos(i * 2.1 + k * 3), -0.62 + 2.6 * k * (1 - k) + 0.12 * Math.sin(i * 2.1), 0], s: [0.05, 0.05], n1: [1, 0.7, 0.86], al: Math.sin(k * 3.14) }); } });
+        /* lei: scivola giù quando si sale in macchina, e alla fine è lei in fondo alla strada */
+        if (q < 2.4) { const k = ss(1.05, 2.2, q); V.lui(0, -2.1 * k * k, 1 + 0.25 * k); } else if (q > 11.2) { const k = ss(11.4, 13.1, q); V.lui(0, -1.5 * (1 - k), mix(0.8, 1, k)); }
+        if (q > 11.2 || q < 2.2) { const k = q < 3 ? ss(0.5, 1.1, q) * (1 - ss(1.3, 2.1, q)) : ss(11.9, 13.0, q) * (1 - ss(DUR - 1.05, DUR - 0.5, q)); [["nuv3", -0.36, -0.66, 1.05, 1], ["nuv1", 0.38, -0.68, 1.05, -1], ["nuv2", 0.0, -0.86, 1.25, 1]].forEach(([n, x, y, w, sp], i) => V.dis("vnuvola", { t: V.X[n], c: [x + 0.012 * Math.sin(q + i * 2), y - 0.95 * (1 - k), 0], s: [w / 2, (w * V.asp(n)) / 2], sp, sf: 0, sc: 0, n1: [1, 0.95, 0.97], n2: [0.97, 0.62, 0.80], n3: [1, 0.88, 0.70], ne: [1, 0.8, 0.88, 0.1], al: 1, ma: 9 })); }
+        /* la macchina: cofano, volante, mani; lo specchietto coi fili di perle che dondolano */
+        const au = ss(1.35, 2.45, q) * (1 - ss(11.3, 12.5, q)), tre = 0.004 * Math.sin(q * 31) + 0.003 * Math.sin(q * 47);
+        if (au > 0.003) { dq("cruscotto", 0.012 * be * 0.3, -0.66 - 1.15 * (1 - au) - 0.07 * sal + tre, 1.52, { ma: 9 }); dq("specchio", 0.21 + 0.008 * Math.sin(q * 2.3) - 0.01 * be * 0.2, 0.84 + 0.75 * (1 - au) + tre * 0.7, 0.5, { ma: 9 }); }
+        /* luccichii e cuori di carta */
+        ST.forEach(o => { const a = Math.max(0, Math.sin(q * o.v * 2.6 + o.f)) ** 3, y = 1.05 - 1.15 * o.y; V.dis("vbrilla", { c: [o.x, y, 0], s: [o.s, o.s], n1: [1, 0.72, 0.87], al: a * (0.35 + 0.65 * Math.max(notte, ar)) * (Math.hypot(o.x / 0.34, (y - 0.3) / 0.42) < 1 && q > 11 ? 0 : 1) }); });
+        const fe = ss(11.8, 12.8, q) * (1 - ss(DUR - 2.4, DUR - 1.4, q)) + (1 - ss(1.6, 2.6, q)) * ss(0.5, 1, q);
+        if (fe > 0.01) CU.forEach(o => { const y = 1.2 - (((o.y * 2.5 + q * 0.34 * o.v) % 2.5) + 2.5) % 2.5, x = o.x + 0.07 * Math.sin(q * o.v * 1.4 + o.f), viso = 1 - ss(0.75, 1.15, Math.hypot(x / 0.46, (y - 0.28) / 0.5)); V.dis("vpetalo", { c: [x, y, 0], s: [o.s * 0.7, o.s * 2.4], an: o.f + q * o.v, gi2: q * 2 * o.v + o.f, n1: o.c, al: fe * (1 - viso) }); });
       }
     };
   }
 /*anna>*/
-/*<Juli*/
-  /* JULI, una idea sola: la fisarmonica si apre e le pieghe del mantice sono le sue montagne (Luca: "metti i monti della Val d'Aosta e il padre che suonava la fisarmonica"). Disegnata tutta qui, piatta, di notte sotto la pioggia: prende il posto del film in 3D */
+/*<Juli*/  /* JULI, nella luce della sua carta (Luca, 1 gen 2027: "più contestualizzata ai tratti della carta", "dai più verso la carta"). Film in 3D: la stanza coi mobili scansionati nei musei (CC0) e le corde d'oro tese, la fisarmonica rossa sulla sedia, si entra nel mantice, la valle vera di Gignod con la neve di lacca, poi la festa sotto al Cervino (quote SRTM; contains modified Copernicus Sentinel data 2026). Il cielo del film è lo sfondo vero della carta, con le corde già al loro posto: quando si chiude combaciano. Lui è sempre la foto ufficiale */
   {
-    const DUR = 13.4, K0 = 4.2, K1 = 6.2, met = corsa([[0, 0], [3.6, 0], [5, 1.1], [7, 4.4], [9.4, 9.0], [11, 11.3], [12.2, 12], [DUR, 12.05]]), lar = corsa([[0, 0], [1.9, 0], [2.5, 0.2], [2.95, 0.13], [3.7, 0.55], [4.6, 1.5], [DUR, 1.6]]);
-    /* fogli uno dietro l'altro: kk 0 = pieghe rosse del mantice, 1 = creste. di = strada, ap = quanto è aperto */
-    SHADER.vcreste = MACCHIA + `uniform float di,kk,ap,yh;uniform vec3 n1;float h1(float x){return fract(sin(x*127.1)*43758.5453);}float cre(float x,float s){float a=x*1.1+s*3.7,i=floor(a),f=fract(a),v=mix(h1(i+s),h1(i+1.+s),f);a=x*2.9+s*9.1;i=floor(a);f=fract(a);v+=.42*mix(h1(i+s*2.),h1(i+1.+s*2.),f);a=x*7.3+s*5.3;i=floor(a);f=fract(a);v+=.14*mix(h1(i),h1(i+1.),f);return v-.62;}
-void main(){float m=mac();if(m<0.)discard;vec3 o=vec3(0.);float A=0.;float fr=fract(di);
-for(int j=8;j>=0;j--){float z=float(j)+1.-fr,id=floor(di)+float(j),z2=max(z,.05);float ym=yh-.95/z2+(cre(P.x*min(z2,6.)*.55+id*2.3,mod(id,17.))*.95+.05)/(.7+z2*.55);
-/* il mantice: pieghe pari, in fila */float n=float(j)-4.+fr*0.,ys=(n+.5)*ap*.235+.012*ap*sin(P.x*7.+float(j)*3.14);float y=mix(ys,ym,kk);float vivo=mix(1.,smoothstep(.12,.5,z)*smoothstep(9.,8.,z),kk);float s=smoothstep(.0025,-.0025,P.y-y)*max(kk,step(-ap*.235*4.6,P.y));if(s*vivo<.003)continue;
-float giu=y-P.y,lon=float(j)/8.;float pari=mod(float(j),2.);vec3 ro=mix(n1*.16,n1*.62,pari)*(1.-.45*smoothstep(0.,.235*ap+.001,giu));ro=mix(ro,vec3(1.,.60,.20),smoothstep(.010,.006,giu)*.9);
-vec3 mo=mix(vec3(.034,.030,.088),mix(vec3(.17,.10,.30),n1*.5,.40),smoothstep(0.,1.,(z-1.)/7.5));mo*=1.-.35*smoothstep(0.,.5,giu);float e=.012,dy=(cre((P.x+e)*min(z2,6.)*.55+id*2.3,mod(id,17.))-cre((P.x-e)*min(z2,6.)*.55+id*2.3,mod(id,17.)))/(.7+z2*.55)/(2.*e);vec3 fi=mix(vec3(.08,.95,.55),vec3(1.,.52,.14),smoothstep(-.25,.25,-dy));mo+=fi*smoothstep(.011,.002,giu)*(.85-.55*lon);mo+=fi*.10*exp(-giu*14.);
-/* i paesi: poche finestre accese */vec2 g=vec2(P.x*z2*7.+id*3.,giu*z2*9.);vec2 c=floor(g),f=fract(g)-.5;float lu=step(.66,h1(c.x*1.7+c.y*9.1+id))*step(1.,c.y)*step(c.y,9.)*smoothstep(.34,.55,h1(floor(c.x*.22)+id*4.));mo+=vec3(1.,.62,.24)*lu*smoothstep(.20,.12,max(abs(f.x),abs(f.y)))*smoothstep(7.,2.5,z)*1.1;
-vec3 t=mix(ro,mo,kk);float a=s*vivo;o=mix(o,t,a);A=max(A,a);}
-/* il Cervino, in fondo a tutto */float q=abs(P.x-.10-.04*(P.y-yh))*(P.x>.10?1.15:.92);float cy=yh+.50-q*1.62-.10*smoothstep(.0,.25,q)*sin(q*22.);float ce=smoothstep(.003,-.003,P.y-cy)*kk*(1.-A);if(ce>0.){vec3 t=mix(vec3(.09,.07,.20),n1*.42,smoothstep(-.003,.003,P.x-.10-(cy-P.y)*.12+.03*sin((cy-P.y)*30.)));t+=mix(vec3(.08,.95,.55),vec3(1.,.5,.14),step(.10,P.x))*smoothstep(.016,.003,cy-P.y)*.7;o=mix(o,t,ce);A=max(A,ce);}A*=al;if(A<.003)discard;gl_FragColor=vec4(o*A,A);}`;
+    const DA = 0.35, DURA = 10.2, DUR = DA + DURA;
     VIAGGI.juli = {
-      DUR, chiude: DUR - 2.1, notte: 1, a3: [1, 0.13, 0.10], y0: -0.1, ogg: { t: "fisarmonica", w: 1.6, gi: 0.45, an: -0.2, x: 0.45, y: -0.62, lu: [1, 0.4, 0.2] }, luogo: "notte/juli-", quinte: ["fisarmonica", "su", "giu"], nuvole: [], sole: [0, 0.1],
+      DUR, chiude: DUR - 2.1, ogg: { t: "fisarmonica", w: 1.75, gi: 0.45, an: -0.2, x: 0.45, y: -0.62, lu: [1, 0.66, 0.42] }, luogo: "juli-", quinte: ["fisarmonica"], nuvole: [], sole: [0, 0.1], film: { f: "juli2.mp4", da: DA, dura: DURA },
       disegna(q, V) {
-        const lg = mix(0.40, 0.72, ss(3.1, K0, q)), kk = ss(K0, K1, q), ap = lar(q) * (1 + 0.06 * Math.sin(q * 5) * (1 - kk)), D = met(q), yh = mix(0, 0.30, kk), mm = ss(1.35, 2.0, q), a3 = this.a3;
-        V.cielo(q);
-        if (mm > 0.01) {
-          V.dis("vluce", { c: [0, -0.05, 0], s: [0.9, 0.9], n1: a3, al: 0.35 * mm * (1 - kk) });
-          V.dis("vcreste", { c: [0, 0, 0], s: [lg, 1.1], di: D, kk, ap, yh, n1: a3, al: mm });
-          const y = ap * 0.235 * 4.5, l = lg * 2.26, hh = l * 0.105; if (y < 1.5) { V.dq("giu", 0, -y - hh, l, { al: mm }); V.dq("su", 0, y + hh - ap * 0.235, l, { al: mm }); }
-        }
-        const a = 1 - ss(1.3, 1.8, q) + ss(10.6, 11.4, q); if (a > 0.003) V.lui(0, q < 5 ? 0 : -0.5 * (1 - ss(10.6, 12, q)), 1, a);
-      },
-      vetro(q) { const fo = ss(0.6, 1.4, q) * (1 - ss(DUR - 1.6, DUR - 0.8, q)), a = Math.max(1 - ss(1.3, 1.8, q), ss(10.6, 11.6, q)); return { yh: 0, hc: 0.5, di: 0, bag: 0, vt: 0.42 * fo * (1 - 0.6 * a), ap: 0.12, pio: fo * (1 - 0.55 * a), te1: [99, 1], te2: [99, 1], te3: [99, 1], qq: q, fo, lei: a }; }
+        V.dis("vfilm", { t: V.X.film, c: [0, 0, 0], s: [0.705, 1.085] });
+        if (q < 2) { const k = ss(0.75, 1.75, q); V.lui(0, -2.2 * k * k, 1 + 0.2 * k); } else if (q > DUR - 2.1) V.lui(0, 0, 1, ss(DUR - 2.1, DUR - 1.3, q));
+      }
     };
   }
 /*Juli>*/
@@ -360,7 +326,7 @@ vec3 t=mix(ro,mo,kk);float a=s*vivo;o=mix(o,t,a);A=max(A,a);}
           if (q < 1.9) latte(V, -0.62 - 0.9 * ss(0.9, 1.7, q), ss(0.3, 0.6, q)); else if (q > 10) latte(V, -0.62 - 0.9 * (1 - ss(10.2, 11.4, q)), 1 - ss(DUR - 1.3, DUR - 0.8, q));
         } }; }
 
-    { const DUR = 13.4, EY = [-0.40, 0.04], Z = [["porta", -0.50, 3.2, 0.55, -1, 1], ["porta", 0.50, 4.6, 0.55, -1, -1], ["foglio", 0.16, 3.6, 0.16, 0.2, 1, 2], ["banda1", -0.24, 5.6, 0.50, -1, 1], ["foglio", -0.2, 4.9, 0.15, 0.5, 1, -2], ["maiale1", 0.28, 6.6, 0.38, -1, 1], ["porta", -0.5, 7.2, 0.55, -1, 1], ["sedia", 0.18, 7.0, 0.30, 0.42, 1, 3], ["creste", 0.26, 8.3, 0.46, -1, -1], ["banco", -0.2, 8.0, 0.4, 0.5, 1, -2.4], ["bidella", -0.14, 9.4, 0.55, 0.12, 1], ["foglio", 0.24, 9.0, 0.16, 0.3, -1, 2.6], ["prof", -0.28, 10.4, 0.42, -1, 1], ["porta", 0.5, 10.6, 0.55, -1, -1], ["banda2", 0.24, 11.6, 0.5, -1, 1], ["maiale2", -0.28, 12.2, 0.38, -1, -1], ["cuore", 0.05, 11.2, 0.16, 0.5, 1], ["foglio", -0.25, 12.8, 0.16, 0.35, 1, 3], ["porta", -0.5, 13.6, 0.55, -1, 1], ["sedia", 0.25, 13.8, 0.3, 0.5, 1, -3]];
+    { const DUR = 13.4, EY = [-0.19, 0.16], Z = [["porta", -0.50, 3.2, 0.55, -1, 1], ["porta", 0.50, 4.6, 0.55, -1, -1], ["foglio", 0.16, 3.6, 0.16, 0.2, 1, 2], ["banda1", -0.24, 5.6, 0.50, -1, 1], ["foglio", -0.2, 4.9, 0.15, 0.5, 1, -2], ["maiale1", 0.28, 6.6, 0.38, -1, 1], ["porta", -0.5, 7.2, 0.55, -1, 1], ["sedia", 0.18, 7.0, 0.30, 0.42, 1, 3], ["creste", 0.26, 8.3, 0.46, -1, -1], ["banco", -0.2, 8.0, 0.4, 0.5, 1, -2.4], ["bidella", -0.14, 9.4, 0.55, 0.12, 1], ["foglio", 0.24, 9.0, 0.16, 0.3, -1, 2.6], ["prof", -0.28, 10.4, 0.42, -1, 1], ["porta", 0.5, 10.6, 0.55, -1, -1], ["banda2", 0.24, 11.6, 0.5, -1, 1], ["maiale2", -0.28, 12.2, 0.38, -1, -1], ["cuore", 0.05, 11.2, 0.16, 0.5, 1], ["foglio", -0.25, 12.8, 0.16, 0.35, 1, 3], ["porta", -0.5, 13.6, 0.55, -1, 1], ["sedia", 0.25, 13.8, 0.3, 0.5, 1, -3]];
       VIAGGI.macello = { DUR, chiude: DUR - 2.1, ogg: { t: "moto", w: 1.25, gi: -0.3, an: 0.1, x: 0.5, y: -0.45, lu: [1, 0.42, 0.66] }, luogo: "macello-", quinte: ["moto", "preside", "banda1", "banda2", "prof", "bidella", "creste", "maiale1", "maiale2", "banco", "sedia", "foglio", "cuore", "porta", "scritta"], nuvole: [], sole: [0, 0.13],
         disegna(q, V) {
           const D = 13.4 * ss(0.9, 9.3, q) * 0.5 + 0.9 * Math.max(0, Math.min(q, 9.3) - 0.9), tr = 0.006 * Math.sin(q * 37) + 0.005 * Math.sin(q * 53), vx = 0.05 * Math.sin(q * 1.3), vy = 0.05 + 0.02 * Math.sin(q * 2.1) + tr;
@@ -406,21 +372,8 @@ vec3 t=mix(ro,mo,kk);float a=s*vivo;o=mix(o,t,a);A=max(A,a);}
   }
 /*Tre>*/
   /* LA SERIE (Luca, 1 gen 2027: "più contestualizzata il panorama ai tratti della carta, e una sorta di coerenza tra le 7"). Tutti i viaggi passano dalla stessa luce, quella della carta: lacca bianca, nero caldo, oro. Resta acceso un solo colore per artista. ve = [tinta, quanto larga, da che forza, quanto] */
-/*<buio*/
-  /* LA STESSA NOTTE PER TUTTI (Luca, 1 gen 2027: "tutte le immersive le devi rifare in quello stile là", poi "animation, quasi minimale"). I disegni sono quelli di prima: qui diventano campiture scure e piatte, l'oro si accende arancio, il colore dell'artista si accende al neon; a sinistra arriva il verde, a destra l'arancio. vn = [tinta, larghezza, soglia], a3 = la luce dell'artista, lui = [quando sparisce, quando torna], terra(q) = [orizzonte, quanto è bagnato] */
-  SHADER.vnotte = MACCHIA + `uniform vec3 n1;uniform float yh,gl;void main(){float m=mac();if(m<0.)discard;float y=P.y-yh;vec3 c=mix(vec3(.030,.022,.070),vec3(.006,.008,.022),smoothstep(-.1,1.0,y));c+=n1*.20*exp(-abs(y)*3.2)*gl;c+=vec3(.05,.9,.5)*.055*exp(-length(P.xy-vec2(-.75,yh))*2.2)*gl+vec3(1.,.5,.12)*.075*exp(-length(P.xy-vec2(.75,yh))*2.2)*gl;gl_FragColor=vec4(c*al,al);}`;
-    SHADER.vbrilla = MACCHIA + `uniform vec3 n1;void main(){float m=mac();if(m<0.)discard;vec2 q=abs(u);float s=smoothstep(.06,.0,q.x*q.y*6.)*smoothstep(1.,.15,length(u));float a=al*(s+.5*exp(-dot(u,u)*16.));gl_FragColor=vec4(mix(n1,vec3(1.),s)*a,a*.5);}`;
-  /* il corridoio della scuola di notte: armadietti, un tubo al neon per lato, il pavimento a scacchi bagnato */
-  SHADER.vraggi = MACCHIA + `uniform float di,gl;uniform vec2 pd;void main(){float m=mac();if(m<0.)discard;vec2 q=P.xy-pd;float ax=abs(q.x)/.62,ay=(q.y>0.?q.y/1.02:-q.y/.72),w=max(ax,ay),z=1./max(w,.02),mu=step(ay,ax),W=z+di,aa=.01+z*.012;vec3 o;float fo=exp(-max(z-1.,0.)*.30);vec3 VE=vec3(.06,.85,.48),AR=vec3(1.,.48,.12);float si=step(0.,q.x);
-if(mu>.5){float h=q.y*z;/* muro */float ar=abs(fract(W*2.2)-.5);float ante=step(h,.42)*step(-.66,h);o=mix(vec3(.050,.034,.100),vec3(.105,.070,.190),ante*(.55+.45*step(.5,fract(W*1.1))));o*=1.-.8*ante*smoothstep(.5-aa*2.5,.5,ar);o+=ante*a3*.5*smoothstep(.02,.008,abs(h-.20))*step(ar,.22);o+=mix(VE,AR,si)*.10*(.4+.6*smoothstep(-.7,.9,h));o+=a3*exp(-abs(h-.80)*7.)*.35;}
-else if(q.y>0.){float x=q.x*z;o=vec3(.022,.018,.050);float t=abs(abs(x)-.34);o+=a3*(smoothstep(.030,.012,t)*1.4+exp(-t*9.)*.22)*(.35+.65*step(.22,fract(W*.55)));}
-else{float x=q.x*z;float ch=mod(floor(x*2.6+20.)+floor(W*1.3),2.);o=mix(vec3(.016,.014,.040),vec3(.120,.085,.215),ch);float t=abs(abs(x)-.34);o+=a3*exp(-t*7.)*.26*(.4+.6*step(.22,fract(W*.55)));o+=mix(VE,AR,si)*.05*abs(x);}
-float ba=smoothstep(.06,.03,abs(fract(W*.25)-.5))*step(.5,mu+step(0.,q.y));o=mix(o,vec3(.012,.010,.028),ba);o=mix(vec3(.018,.012,.036)+a3*.10,o,fo)*(1.-gl*1.2*(1.-exp(-z*.2)));gl_FragColor=vec4(o*al,al);}`;
-  const BUIO = { "22simba": { vn: [0.97, 0.07, 0.42, 2], a3: [1, 0.14, 0.22], lui: [2.3, 10.2], terra: q => [-0.62, q > 2.2 && q < 4.6 ? 0.9 * (1 - ss(3.2, 4.4, q)) : 0], y0: -0.5 }, olly: { vn: [0.61, 0.09, 0.38, 2], a3: [0.16, 0.46, 1], lui: [3.0, 10.6], terra: () => [0, 0], y0: 0, altra: (n, u, X) => u.t && (u.t === X.onda1 || u.t === X.onda2) ? { a3: [0.03, 0.15, 0.40] } : n === "vpalla" ? { ve: [0, 0, 1, 0] } : 0 }, ultimo: { vn: [0.49, 0.08, 0.36, 2], a3: [0.08, 0.86, 0.95], lui: [1.9, 10.4], terra: () => [0, 0], y0: -0.4 }, macello: { vn: [0.93, 0.09, 0.42, 2], a3: [1, 0.12, 0.5], lui: [2.0, 9.9], terra: () => [0.05, 0.7], y0: 0, gente: ["moto", "preside", "banda1", "banda2", "prof", "bidella", "creste"], altra: (n, u, X) => n === "vraggi" ? { ve: [0, 0, 1, 0] } : u.t && BUIO.macello.gente.some(g => X[g] === u.t) ? { pel: 1 } : 0 }, "18k": { vn: [0.27, 0.09, 0.40, 2], a3: [0.62, 1, 0.12], lui: [2.0, 11], terra: () => [0, 0], y0: -0.7 } };
-  for (const k in BUIO) { const B = BUIO[k], v = VIAGGI[k], E = v.DUR; Object.assign(v, { notte: 1, vn: B.vn, a3: B.a3, y0: B.y0, altra: B.altra, gente: B.gente, vetro: q => { const [yh, bag] = B.terra(q), fo = ss(0.6, 1.4, q) * (1 - ss(E - 1.6, E - 0.8, q)), a = Math.max(1 - ss(B.lui[0] - 0.5, B.lui[0], q), ss(B.lui[1], B.lui[1] + 1, q)); return { yh, hc: 0.5, di: 0, bag: bag * (1 - a), vt: 0.42 * fo * (1 - 0.6 * a), ap: 0.12, pio: fo * (1 - 0.55 * a), te1: [99, 1], te2: [99, 1], te3: [99, 1], qq: q, fo, lei: a }; } }); }
-/*buio>*/
   const VESTE = { "22simba": [0.97, 0.06, 0.42, 1], olly: [0.61, 0.07, 0.45, 1], anna: [0.9, 0.07, 0.5, 1], juli: [0, 0, 1, 0], ultimo: [0.49, 0.07, 0.4, 1], macello: [0.93, 0.09, 0.5, 1], "18k": [0.27, 0.09, 0.45, 1] };
-  const VESTI = `uniform vec4 ve;uniform vec3 a3;uniform vec2 xs;uniform float pel;vec3 buio(vec3 c){float M=max(c.r,max(c.g,c.b)),m=min(c.r,min(c.g,c.b)),d=M-m,s=d/max(M,.001),h=d<.001?0.:M==c.r?mod((c.g-c.b)/d,6.):M==c.g?(c.b-c.r)/d+2.:(c.r-c.g)/d+4.;h/=6.;float l=dot(c,vec3(.30,.56,.14)),g=smoothstep(.12,.17,l)+smoothstep(.34,.39,l)+smoothstep(.60,.65,l)+smoothstep(.84,.88,l);g/=4.;vec3 b=mix(vec3(.008,.009,.024),mix(vec3(.150,.110,.290),vec3(.60,.43,.66),pel*smoothstep(.28,.6,l)),g);float x=gl_FragCoord.x*xs.x;b+=b*(vec3(-.5,2.3,.35)*smoothstep(.5,0.,x)+vec3(1.9,.5,-.5)*smoothstep(.5,1.,x))*g;float o=smoothstep(.065,.085,h)*smoothstep(.165,.145,h)*smoothstep(.52,.68,s)*smoothstep(.62,.84,M);b=mix(b,mix(vec3(.62,.20,.03),vec3(1.,.62,.22),smoothstep(.45,.8,l)),o);float q=abs(fract(h-ve.x+.5)-.5),v=smoothstep(ve.y,ve.y*.7,q)*smoothstep(ve.z,ve.z+.14,s)*smoothstep(.25,.5,M);return mix(b,a3*(.25+.85*M),v);}vec3 vesti(vec3 c){if(ve.w>1.5)return buio(c);float M=max(c.r,max(c.g,c.b)),m=min(c.r,min(c.g,c.b)),d=M-m,s=d/max(M,.001),h=d<.001?0.:M==c.r?mod((c.g-c.b)/d,6.):M==c.g?(c.b-c.r)/d+2.:(c.r-c.g)/d+4.;h/=6.;float l=dot(c,vec3(.30,.56,.14));vec3 b=mix(vec3(.030,.026,.023),vec3(.945,.93,.905),pow(smoothstep(.0,.86,l),.92));float o=smoothstep(.065,.085,h)*smoothstep(.155,.135,h)*smoothstep(.50,.66,s)*smoothstep(.42,.66,M);vec3 oro=mix(vec3(.50,.25,.05),vec3(1.,.80,.40),smoothstep(.30,.84,l));float q=abs(fract(h-ve.x+.5)-.5),v=smoothstep(ve.y,ve.y*.7,q)*smoothstep(ve.z,ve.z+.14,s)*smoothstep(.12,.3,M);return mix(c,mix(mix(b,oro,o),c,v),ve.w);}`;
+  const VESTI = `uniform vec4 ve;vec3 vesti(vec3 c){float M=max(c.r,max(c.g,c.b)),m=min(c.r,min(c.g,c.b)),d=M-m,s=d/max(M,.001),h=d<.001?0.:M==c.r?mod((c.g-c.b)/d,6.):M==c.g?(c.b-c.r)/d+2.:(c.r-c.g)/d+4.;h/=6.;float l=dot(c,vec3(.30,.56,.14));vec3 b=mix(vec3(.030,.026,.023),vec3(.945,.93,.905),pow(smoothstep(.0,.86,l),.92));float o=smoothstep(.065,.085,h)*smoothstep(.155,.135,h)*smoothstep(.50,.66,s)*smoothstep(.42,.66,M);vec3 oro=mix(vec3(.50,.25,.05),vec3(1.,.80,.40),smoothstep(.30,.84,l));float q=abs(fract(h-ve.x+.5)-.5),v=smoothstep(ve.y,ve.y*.7,q)*smoothstep(ve.z,ve.z+.14,s)*smoothstep(.12,.3,M);return mix(c,mix(mix(b,oro,o),c,v),ve.w);}`;
   for (const k in SHADER) if (k !== "vfilm") SHADER[k] = SHADER[k].replace(/void main\(\)\{/, VESTI + "void prima();void main(){prima();vec4 c=gl_FragColor;if(c.a>.003)gl_FragColor=vec4(vesti(clamp(c.rgb/c.a,0.,1.))*c.a,c.a);}void prima(){");
   window.DRPVIA = { VIAGGI, SHADER, ss, mix, corsa, scala, rgb, VESTE };
 })();

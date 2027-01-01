@@ -556,23 +556,15 @@
     return Math.max(0, m.c - (B.turbo ? 1 : 0) - (B.gratis && m.k === "cur" ? 1 : 0) - (B.sera === "grosse" && m.c > 1 ? 1 : 0)) + (B.muto === genere(m.k) ? 1 : 0) + (B.sera === "misto" && B.ultimo === genere(m.k) ? 1 : 0);
   };
   /* IL TURBO (Luca, 1 gen 2027: "una carica che si carica sul lato... hai 10 secondi di vantaggio"): ogni carta giocata a tempo ne riempie un pezzo, e resta pieno da una battaglia all'altra. Acceso, per dieci secondi le carte costano un battito in meno. In stagione c'è già il DROP */
-  const TURBO = { n: 14, ms: 10000, note: 80 },
+  const TURBO = { n: 8, ms: 10000 },
     aTempo = B => {
       if (B.R.st || B.turbo || B.fine || (B.R.tb || 0) >= TURBO.n) return 0;
       return (B.R.tb = (B.R.tb || 0) + 1);
     },
     accendi = B => {
-      if (B.R.st || B.turbo || B.fine || (B.R.tb || 0) < TURBO.n) return null;
+      if (B.R.st || B.turbo || B.fine || (B.R.tb || 0) < TURBO.n) return false;
       B.R.tb = 0;
-      B.turbo = true;
-      /* prima il raggio (Luca: "spari un raggio di 80 contro il nemico"): prende quello a cui manca più musica */
-      const n = vivi(B).reduce((m, x) => (x.vita > m.vita ? x : m)),
-        L = [],
-        [v, s] = togli(n, TURBO.note);
-      L.push({ t: "raggio", a: n.i, n: v, s });
-      giu(B, n, L);
-      finita(B, L);
-      return L;
+      return (B.turbo = true);
     };
   /* quanto fa davvero un colpo, contando Hype, Stonato e Scoperto */
   const colpo = (n, da, a) => Math.max(0, Math.floor((n + da.h) * (da.w ? 0.75 : 1) * (a && a.v ? 1.5 : 1)));
