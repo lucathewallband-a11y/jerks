@@ -1131,7 +1131,7 @@
           voci: (scelti.length > 3 ? scelti : K)
             .slice(0, 14)
             .sort(() => Math.random() - 0.5)
-            .map(v => ({ id: v[0], t: v[1], a: v[2], z: NERE[v[0]], v: visto(v) ? F[v[0]] : 0, src: ["maxresdefault", "sddefault", "hqdefault"].map(x => `https://i.ytimg.com/vi/${v[0]}/${x}.jpg`) })),
+            .map(v => ({ id: v[0], t: v[1], a: v[2], a0: primo(v), z: NERE[v[0]], v: visto(v) ? F[v[0]] : 0, src: ["maxresdefault", "sddefault", "hqdefault"].map(x => `https://i.ytimg.com/vi/${v[0]}/${x}.jpg`) })),
           cambia: (v, el) => {
             el.href = yt(v.id);
             el.dataset.id = v.id;
