@@ -3,18 +3,20 @@
    DRPSU(zitto): zitto() = l'utente ha spento i suoni. Si carica solo il brano che serve; il primo tocco sblocca l'audio */
 window.DRPSU = zitto => {
   const CASA = "gioco/audio/",
-    VV = "?v=1",
+    VV = n => (/^(tocchi|amore|vinta|persa)/.test(n) ? "?v=2" : "?v=1"),
     PAD = 0.4,
     /* dove sta ogni suono dentro a suoni.mp3: [inizio, durata] */
     DOVE = {"colpo0":[0.1,0.55],"colpo1":[0.8,0.55],"colpo2":[1.5,0.55],"ahi0":[2.2,0.34],"ahi1":[2.69,0.34],"ahi2":[3.18,0.34],"subito":[3.67,0.55],"crollo":[4.37,1.25],"scudo":[5.77,0.7],"parato":[6.62,0.4],"colata":[7.17,0.8],"male":[8.12,0.7],"su":[8.97,0.7],"pesca":[9.8199,0.12],"meta":[10.3599,2.2],"premio":[12.7099,1.5]},
     /* i tocchi e le carte (Luca, 1 gen 2027: "più strong come tipologia di sound, più aggressive", non più alti): chitarra distorta, 808, charleston trap. Li suona tocchi.py, stanno in tocchi.mp3 e si sentono forte quanto quelli di prima */
-    TOC = {"tasto":[0.1,0.15],"presa0":[0.4,0.26],"presa1":[0.81,0.26],"presa2":[1.22,0.26],"mira":[1.63,0.24],"via":[2.02,0.6],"fine":[2.77,0.8],"no":[3.72,0.24],"gold0":[4.11,0.7],"gold1":[4.96,0.7],"trap0":[5.81,0.7],"trap1":[6.6599,0.7],"punk0":[7.5099,0.7],"punk1":[8.3599,0.7],"lava0":[9.2099,0.7],"lava1":[10.0598,0.7],"cur0":[10.9098,0.7],"cur1":[11.7598,0.7],"leg0":[12.6098,0.7],"leg1":[13.4598,0.7]},
+    TOC = {"tasto":[0.1,0.15],"presa0":[0.4,0.26],"presa1":[0.81,0.26],"presa2":[1.22,0.26],"mira":[1.63,0.24],"via":[2.02,0.6],"fine":[2.77,0.8],"no":[3.72,0.24],"batte":[4.11,0.9],"spezza":[5.16,1.1],"gold0":[6.41,0.7],"gold1":[7.26,0.7],"trap0":[8.11,0.7],"trap1":[8.9599,0.7],"punk0":[9.8099,0.7],"punk1":[10.6599,0.7],"lava0":[11.5099,0.7],"lava1":[12.3598,0.7],"cur0":[13.2098,0.7],"cur1":[14.0598,0.7],"leg0":[14.9098,0.7],"leg1":[15.7598,0.7]},
     /* brano: strati, durata del giro, volume di partenza di ogni strato */
     BRANI = {
       mappa: [["mappa"], 32, [1]],
       lotta: [["lotta-a", "lotta-b", "lotta-c"], 16, [1, 0, 0]],
       boss: [["boss-a", "boss-b", "boss-c"], 16, [1, 0, 0]]
     },
+    /* il tema di chitarra dei due innamorati (giocoamore.js), sopra a ogni brano: cambia con l'atto. Lo scrive amore.py */
+    AMORE = { mappa: () => ["amore-m"], lotta: a => ["amore-" + (a || 1)], boss: () => ["amore-4", "amore-5"] },
     BAR = 240 / 140,
     NOTE = [220, 261.63, 293.66, 329.63, 392, 440, 523.25, 587.33, 659.26, 783.99, 880];
   let A = null,
@@ -34,7 +36,7 @@ window.DRPSU = zitto => {
       if (!memo.has(n))
         memo.set(
           n,
-          fetch(CASA + n + ".mp3" + VV)
+          fetch(CASA + n + ".mp3" + VV(n))
             .then(r => (r.ok ? r.arrayBuffer() : Promise.reject(Error(n))))
             /* con le funzioni e non con la promessa: i Safari vecchi conoscono solo quelle */
             .then(b => new Promise((si, no) => A.decodeAudioData(b, si, no)))
@@ -138,6 +140,8 @@ window.DRPSU = zitto => {
       via: () => dai("via", 0.8),
       fine: () => dai("fine", 0.85),
       no: () => dai("no", 0.8),
+      batte: () => dai("batte", 0.9),
+      spezza: () => dai("spezza", 0.9),
       pesca: n => {
         for (let i = 0; i < Math.min(n || 1, 5); i++) dai("pesca", 1, 0.9 + i * 0.07, (i * SED) / 2);
       },
@@ -168,15 +172,19 @@ window.DRPSU = zitto => {
         dai("meta");
         if (!ora) return;
         ovatta(180, 2.4);
-        ora.furia = 1;
+        ora.furia = (ora.furia || 0) + 1;
+        /* all'8 la chitarra urla, al 10 sotto al rumore torna il tema pulito */
+        ora.furia > 1 ? chitarra(0.7, 1) : chitarra(1, 0);
         setTimeout(() => ora && ora.n === "boss" && strati(0.8, 1, 0.9), 1500);
       },
       premio: () => dai("premio"),
       vinta: () => finale("vinta"),
       persa: () => finale("persa")
     };
-  let tetto = 19000;
-  const strati = (...v) => ora && ora.g.forEach((g, i) => va(g.gain, v[i] ?? 0, 0.5)),
+  let tetto = 19000,
+    atto = 0;
+  const strati = (...v) => ora && ora.g.slice(0, ora.k).forEach((g, i) => va(g.gain, v[i] ?? 0, 0.5)),
+    chitarra = (...v) => ora && ora.g.slice(ora.k).forEach((g, i) => va(g.gain, v[i] ?? 0, 0.8)),
     finale = n => {
       vuole = "";
       ferma(0.25);
@@ -191,26 +199,30 @@ window.DRPSU = zitto => {
         FI.frequency.value = 19000;
         s.connect(g).connect(FI);
         s.start();
-        ora = { n, g: [g], s: [s] };
+        ora = { n, k: 1, g: [g], s: [s] };
       }, () => {});
     },
     /* il brano di una scena; tetto = quanti acuti passano (dietro le quinte si sente da lontano) */
-    musica = (n, hz = 19000) => {
+    musica = (n, hz = 19000, at = 0) => {
       vuole = n;
+      atto = at;
       tetto = hz;
       if (!apri()) return;
-      if (ora && ora.n === n) return void va(FI.frequency, hz, 0.8);
+      if (ora && ora.n === n && ora.at === at) return void va(FI.frequency, hz, 0.8);
       const B = BRANI[n],
+        F = [...B[0], ...AMORE[n](at)],
         io = ++giro;
       /* in memoria restano solo questo brano e i suoni: decodificati pesano */
-      [...memo.keys()].forEach(k => k !== "suoni" && k !== "tocchi" && !B[0].includes(k) && memo.delete(k));
-      Promise.all(B[0].map(prendi)).then(L => {
+      [...memo.keys()].forEach(k => k !== "suoni" && k !== "tocchi" && !F.includes(k) && memo.delete(k));
+      /* la chitarra che non arriva non ferma la musica */
+      Promise.all(F.map((f, i) => (i < B[0].length ? prendi(f) : prendi(f).catch(() => null)))).then(L => {
         if (io !== giro || chiuso) return;
         ferma(0.9);
         va(FI.frequency, hz, 0.3);
         const T = A.currentTime + 0.06;
-        ora = { n, g: [], s: [], T };
+        ora = { n, at, k: B[0].length, g: [], s: [], T };
         L.forEach((b, i) => {
+          if (!b) return;
           const s = A.createBufferSource(),
             g = A.createGain();
           s.buffer = b;
@@ -218,7 +230,7 @@ window.DRPSU = zitto => {
           s.loopStart = PAD;
           s.loopEnd = PAD + B[1] * BAR;
           g.gain.value = 0;
-          g.gain.setTargetAtTime(B[2][i], T, 0.25);
+          g.gain.setTargetAtTime(B[2][i] ?? (i === B[0].length ? (n === "boss" ? 0.7 : 1) : 0), T, 0.25);
           s.connect(g).connect(FI);
           s.start(T, PAD);
           ora.g.push(g);
@@ -267,7 +279,7 @@ window.DRPSU = zitto => {
     },
     accendi: () => {
       if (A) va(US.gain, 1, 0.05);
-      apri() && !ora && vuole && musica(vuole, tetto);
+      apri() && !ora && vuole && musica(vuole, tetto, atto);
     },
     chiudi: () => {
       chiuso = true;
