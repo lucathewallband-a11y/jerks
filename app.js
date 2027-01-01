@@ -2532,7 +2532,7 @@
     if (pkMode === "Pop-Punk" && window.DRPINApunk) window.DRPINApunk();
     /* in ogni DROP: se non c'è ancora si carica con calma, dopo il primo video */
     if (window.DRPINAsalta) window.DRPINAsalta();
-    else if (!n) setTimeout(() => dpina().then(() => window.DRPINAsalta && $("zap").classList.contains("on") && window.DRPINAsalta()), 2500);
+    else if (!n) setTimeout(() => dpina().then(() => window.DRPINAsalta && $("zap").classList.contains("on") && (window.DRPINAsalta(), pkMode === "Pop-Punk" && !cur && window.DRPINApunk())), 2500);
     if (DZ[order[n]][0].startsWith("tt:")) {
       loadApi();
       play(n);
@@ -4771,7 +4771,9 @@
         h = "#diary";
       }
     }
-    if (h === "#silence") {
+    if (h === "#silence" || h === "#registra") {
+      /* #registra: il gioco segna le mosse coi tempi, per rivedere la partita (Luca, 1 gen 2027). Chi gioca lo vede scritto */
+      if (h === "#registra") localStorage.setItem("jerks-gire", "1");
       gioInvita();
       history.replaceState(null, "", "#gioco");
       h = "#gioco";
@@ -6657,6 +6659,10 @@
       o = { ...n };
     c.size ? (o.c = [...c.values()].slice(-400)) : delete o.c;
     r.size ? (o.r = [...r.values()].slice(-6)) : delete o.r;
+    /* il registro delle partite: quelle di tutti i telefoni, dalla più vecchia. Corto: nell'account lo spazio è contato (20.000 caratteri per tutto) */
+    const d = [...per("di").values()].sort((a, b) => (a[0] < b[0] ? -1 : 1));
+    for (let q = d.reduce((t, x) => t + String(x[1]).length + 20, 0); q > 2400; ) q -= String(d.shift()[1]).length + 20;
+    d.length ? (o.di = d) : delete o.di;
     return o;
   };
   const giMetti = o => {

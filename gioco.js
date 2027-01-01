@@ -11,7 +11,7 @@
     B0 = document.createElement("div");
   B0.id = "gio";
   B0.hidden = true;
-  B0.innerHTML = '<div class="gx-bg" aria-hidden="true"><i></i><i></i></div><div class="gx-top"></div><div class="gx-sc"></div><canvas class="gx-ve" aria-hidden="true"></canvas><div class="gx-fo" hidden></div>';
+  B0.innerHTML = '<div class="gx-bg" aria-hidden="true"><i></i><i></i></div><div class="gx-top"></div><div class="gx-sc"></div><canvas class="gx-ve" aria-hidden="true"></canvas><b class="gx-rec">REC</b><div class="gx-fo" hidden></div>';
   document.body.append(B0);
   const q = (s, e = B0) => e.querySelector(s),
     TOP = q(".gx-top"),
@@ -173,6 +173,21 @@
   /* musica e suoni stanno in giocosuoni.js. Si spengono dal tasto in alto (S.zi, va nell'account col resto) */
   const SU = window.DRPSU(() => !!S.zi);
   B0.addEventListener("pointerdown", SU.sveglia, true);
+  /* A TEMPO: quanto manca alla riga giusta della musica, da min in poi. La carta risponde subito al dito; è l'impatto che aspetta la riga, mentre la vernice vola. Senza musica vale min */
+  const riga = (min, g = 0) => (piano.matches ? min : SU.griglia(min, g) ?? min),
+    sulTempo = (min, g) => dormi(riga(min, g));
+  /* chi balla, balla col brano: ogni movimento riparte dalla battuta */
+  const balla = () => {
+    const f = SU.fase();
+    if (f === null || piano.matches) return;
+    SC.querySelectorAll(".gx-fi, .gx-cr img, .gx-in, .gx-hy, .gx-ba b").forEach(e =>
+      e.getAnimations().forEach(a => {
+        if (!a.animationName) return;
+        const d = a.effect.getTiming().duration;
+        a.currentTime = d * 4 + (f % d);
+      })
+    );
+  };
   /* il maxischermo (giocoschermo.js): la terza volta che suoni una carta parte il suo videoclip. Uno a battaglia */
   const MAX = window.DRPMAX(B0, SU, { casa: D.casa, pezzo: id => (S.zi ? null : ((p, k) => p && { ...p, c: TINTA[k] })(D.pezzo(id), id.split("|")[0])) }),
     CALDA = 3;
@@ -270,7 +285,7 @@
         .map(([k, b, t]) => riga(ico(k), b, t))
         .join("")}</ul><h2>I segni</h2>${parole(Object.keys(G.PAROLE))}${
         gad.length ? `<h2>I tuoi gadget</h2><ul class="gx-pa2">${gad.map(g => riga(`<img src="${G.GADGET[g].i}" alt="">`, G.GADGET[g].n + ".", G.GADGET[g].d)).join("")}</ul>` : ""
-      }<div class="gx-bt"><button type="button" class="btn k gx-sv" data-voce>${S.zi ? "Accendi i suoni" : "Spegni i suoni"}</button><button type="button" class="btn" data-via>Ho capito</button></div>`,
+      }${S.g || S.di || (p && p.di) ? '<button type="button" class="btn k" data-copia>Copia le mie partite</button>' : ""}${regOn() ? '<button type="button" class="btn k" data-smetti>Smetti di registrare</button>' : ""}<div class="gx-bt"><button type="button" class="btn k gx-sv" data-voce>${S.zi ? "Accendi i suoni" : "Spegni i suoni"}</button><button type="button" class="btn" data-via>Ho capito</button></div>`,
       "come"
     );
   };
@@ -297,6 +312,8 @@
     chi = "droppino",
     porta = "",
     mie = [];
+  /* chi gioca lo sa prima di cominciare */
+  const cartello = () => (regOn() ? `<div class="gx-rtx"><b>Questa partita si registra</b><span>Solo le mosse e i tempi. Niente schermo, niente audio.</span>${D.ospite() ? '<button type="button" class="btn" data-entra>Entra, così arriva da sola</button>' : ""}</div>` : "");
   const titolo = () => {
     B = null;
     const p = P(),
@@ -306,8 +323,8 @@
       "titolo",
       `<div class="gx-ti"><h1 class="gx-sg"><img src="gioco/porta-m.webp?v=1" alt=""><img class="gx-sc2" src="gioco/titolo-m.webp?v=1" alt="Drop the silence"></h1>${daPrendere() ? '<button type="button" class="btn gx-pre" data-scegli>Hai vinto una Gold: aprila</button>' : vivo ? "" : "<p>Sali dieci piani e batti il Silenzio. Vinci una Gold che non hai.</p>"}${
         vivo
-          ? `<div class="gx-rip">${figura(p.chi)}<button type="button" class="btn" data-riprendi>Riprendi dal piano ${Math.max(1, Math.min(G.PIANI, p.f + (p.fase === "mappa" ? 1 : 0)))}</button><button type="button" class="btn k" data-abbandona>Ricomincia da capo</button></div>`
-          : `<h2>Con chi sali?</h2><div class="gx-chi">${Object.entries(G.CHI)
+          ? `${cartello()}<div class="gx-rip">${figura(p.chi)}<button type="button" class="btn" data-riprendi>Riprendi dal piano ${Math.max(1, Math.min(G.PIANI, p.f + (p.fase === "mappa" ? 1 : 0)))}</button><button type="button" class="btn k" data-abbandona>Ricomincia da capo</button></div>`
+          : `${cartello()}<h2>Con chi sali?</h2><div class="gx-chi">${Object.entries(G.CHI)
               .map(([k, c]) => `<button type="button" data-chi="${k}" class="ch-${k}" aria-pressed="${k === chi}">${figura(k)}<b>${c.n}</b><i>${ico("r")}${c.vita}</i></button>`)
               .join("")}</div><p class="gx-de">${G.CHI[chi].d}</p>${
               mie.length ? `<h2>Portane una delle tue</h2><div class="gx-po">${mie.map(id => cartaH(id, 0, { at: `data-porta="${esc(id)}"`, cl: id === porta ? "sel" : "" })).join("")}</div><p class="gx-de" data-pde>${porta ? esc(D.nome(porta)) + ". " + G.testo(G.mossa(porta)) : ""}</p>` : ""
@@ -381,6 +398,7 @@
   };
   const entra = n => {
     const p = P();
+    rec("n" + n);
     p.via = p.via || [];
     if (n === "boss") {
       p.boss = 1;
@@ -404,6 +422,110 @@
     }
   };
 
+  /* ---------- IL REGISTRO DELLE PARTITE ---------- */
+  /* (Luca, 1 gen 2027: misurare la bravura di chi gioca). Una riga a battaglia in S.p.di, e a partita finita in S.di = [[quando, "testo"]].
+     testo = chi;esito;piano;carte nel mazzo;gadget;battaglie ; una battaglia = piano,nemici,turni,vita persa,vita rimasta,carte giocate,battiti buttati,secondi,volte ricominciata. Esito: v vinta, p persa, a abbandonata. Resta a chi gioca: lo copia lui dal "?" */
+  const SEC = 30000, // oltre, sei andato a fare altro
+    tic = () => {
+      if (!B || !B.reg) return;
+      const t = Date.now();
+      B.reg.ms += Math.min(SEC, t - B.reg.t);
+      B.reg.t = t;
+    },
+    segnaB = b => {
+      const p = P(),
+        r = b.reg;
+      if (!r) return;
+      tic();
+      (p.di ||= []).push([p.boss ? G.PIANI + 1 : p.f, b.ne.map(n => n.t.slice(0, 3)).join("+"), b.turno, r.vita - Math.max(0, b.io.vita), Math.max(0, b.io.vita), r.carte, r.persi, Math.round(r.ms / 1000), p.rip || 0].join());
+      delete p.rip;
+      b.reg = null;
+    },
+    segnaP = (p, esito) => {
+      if (!p || p.segnata || !(p.di || []).length) return;
+      p.segnata = 1;
+      S.di = [...(S.di || []), [Date.now().toString(36), [p.chi, esito, p.boss ? G.PIANI + 1 : p.f, p.mazzo.length, p.gad.length, p.di.join("/")].join(";")]];
+    };
+  /* ---------- LA REGISTRAZIONE (#registra) ---------- */
+  /* ogni mossa col suo tempo: con il seme della battaglia basta a rifarla identica (replay). Solo dati del gioco. Una partita = una riga di testo in "jerks-gir", che va nell'account (memGr in account.js).
+     Pezzi separati da spazi, "cosa,decimi di secondo dal pezzo prima" in base 36: D carta (numerate nell'ordine), n nodo, B battaglia (piano|tipo|nemici|seme|vita|massimo|gadget|mazzo), c carta guardata, g carta.nemico giocata, f fine turno, l nemico letto, O offerte, p scelta (- nessuna), k backstage, i incontro, m mazzo, h aiuto, E fine */
+  let REC = null,
+    rT = 0;
+  const regOn = () => localStorage.getItem("jerks-gire") === "1",
+    leggiR = () => {
+      try {
+        const L = JSON.parse(localStorage.getItem("jerks-gir") || "[]");
+        return Array.isArray(L) ? L : [];
+      } catch (_) {
+        return [];
+      }
+    },
+    fissa = () => {
+      if (!REC) return;
+      const L = leggiR().filter(x => !x.startsWith(REC.id + " "));
+      L.push(REC.id + " " + REC.e.join(" "));
+      while (L.length > 1 && L.join("").length > 60000) L.shift();
+      try {
+        localStorage.setItem("jerks-gir", JSON.stringify(L));
+      } catch (_) {}
+      window.zapMemo && window.zapMemo(); // parte verso l'account entro venti secondi
+    },
+    rec = x => {
+      const p = P();
+      if (!p || !regOn()) return;
+      p.rid ||= Date.now().toString(36);
+      if (!REC || REC.p !== p.rid) {
+        const g = leggiR().find(y => y.startsWith("R1;" + p.rid + ";"));
+        REC = g ? { p: p.rid, id: g.split(" ")[0], e: g.split(" ").slice(1) } : { p: p.rid, id: `R1;${p.rid};${document.documentElement.dataset.v || ""};${p.chi}`, e: [] };
+        REC.d = new Map(REC.e.filter(y => y[0] === "D").map((y, i) => [y.slice(1, y.lastIndexOf(",")).replace(/_/g, " "), i]));
+        rT = Date.now();
+      }
+      const t = Date.now();
+      REC.e.push(x + "," + Math.round((t - rT) / 100).toString(36));
+      rT = t;
+    },
+    /* il numero di una carta nella registrazione */
+    recC = id => {
+      if (!regOn()) return 0;
+      if (!REC || REC.p !== P().rid) rec("r");
+      if (!REC.d.has(id)) {
+        REC.d.set(id, REC.d.size);
+        rec("D" + id.replace(/ /g, "_"));
+      }
+      return REC.d.get(id);
+    };
+  const registro = () => {
+    const nemico = c => (Object.entries(G.NEMICI).find(([k]) => k.startsWith(c)) || [, { n: c }])[1].n,
+      una = (testo, quando) => {
+        const [c, e, f, m, g, bt] = testo.split(";"),
+          L = (bt || "").split("/").filter(Boolean).map(x => x.split(","));
+        return `${quando}: ${(G.CHI[c] || { n: c }).n}, ${{ v: "VINTA", p: "persa", a: "abbandonata", c: "in corso" }[e]} ${f > G.PIANI ? "al boss" : "al piano " + f}, ${m} carte, ${g} gadget, ${Math.round(L.reduce((t, x) => t + +x[7], 0) / 60)} minuti di battaglia\n${L.map(x => `  ${x[0] > G.PIANI ? "Boss" : "Piano " + x[0]}, ${x[1].split("+").map(nemico).join(" e ")}: ${x[2]} turni, ${x[3]} vita persa (${x[4]} rimasta), ${x[5]} carte, ${x[6]} battiti buttati, ${x[7]} secondi${+x[8] ? `, ricominciata ${x[8]} volte` : ""}`).join("\n")}`;
+      },
+      p = P(),
+      L = (S.di || []).map(([t, x]) => una(x, new Date(parseInt(t, 36)).toLocaleString("it-IT", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })));
+    if (p && !p.segnata && p.fase !== "fine") L.push(una([p.chi, "c", p.f, p.mazzo.length, p.gad.length, (p.di || []).join("/")].join(";"), "Adesso"));
+    return `DROP THE SILENCE, le mie partite\nFinite ${S.g || 0}, vinte ${S.v || 0}, piano più alto ${S.m || 0}\n\n${L.join("\n\n") || "Ancora nessuna battaglia nel registro"}`;
+  };
+  const copia = async t => {
+    try {
+      await navigator.clipboard.writeText(t);
+      return true;
+    } catch (_) {
+      const a = document.createElement("textarea");
+      a.value = t;
+      a.style.cssText = "position:fixed;left:0;top:0;opacity:0;font-size:16px";
+      B0.append(a);
+      a.select();
+      a.setSelectionRange(0, t.length);
+      let ok = false;
+      try {
+        ok = document.execCommand("copy");
+      } catch (_) {}
+      a.remove();
+      return ok;
+    }
+  };
+
   /* ---------- la battaglia ---------- */
   const combatti = tipo => {
     const p = P();
@@ -414,9 +536,19 @@
       p.ch = G.chiC(p, tipo);
       p.sl = p.s;
       salva();
-    } else p.s = p.sl;
+    } else {
+      p.s = p.sl;
+      p.rip = (p.rip || 0) + 1;
+      salva();
+    }
     let L;
     [B, L] = G.lotta(p, p.ch);
+    if (regOn()) {
+      const M = p.mazzo.map(([id, su]) => recC(id) + (su ? "+" : "")).join(".");
+      rec(`B${p.boss ? G.PIANI + 1 : p.f}|${tipo}|${p.ch.join(".")}|${p.sl}|${p.vita}|${p.max}|${p.gad.join(".")}|${M}`);
+      fissa();
+    }
+    B.reg = { t: Date.now(), ms: 0, vita: B.io.vita, carte: 0, persi: 0 };
     sel = 0;
     ferma = false;
     const uno = B.ne.length;
@@ -452,7 +584,9 @@
         /* il Silenzio sale dal nero, e il palco si spegne con lui */
         muovi(c, [{ transform: "translateY(70%) scale(1.25,.1)", opacity: 0 }, { opacity: 1, offset: 0.2 }, { transform: "translateY(0) scale(.86,1.2)", offset: 0.66 }, { transform: "scale(1.08,.94)", offset: 0.82 }, { transform: "none" }], { duration: 1100, delay: 250, fill: "backwards" });
         muovi(BG, [{ filter: "brightness(1.5) saturate(1.3)" }, { filter: "brightness(.1) saturate(0)", offset: 0.25 }, { filter: "brightness(.1) saturate(0)", offset: 0.6 }, { filter: "brightness(1.7)", offset: 0.68 }, { filter: "none" }], { duration: 1500, fill: "backwards" });
-        setTimeout(() => b === B && (schizza(pie, "#050607", 44, 1.7), onda(pie, "#ff3f9d", 190, 12, 0.34), SU.fai("giu"), forte(1.2, 1)), 980);
+        const ms = riga(960, 3);
+        SU.tra(ms, "giu");
+        setTimeout(() => b === B && (schizza(pie, "#050607", 44, 1.7), onda(pie, "#ff3f9d", 190, 12, 0.34), forte(1.2, 1)), ms);
       } else {
         muovi(c, [{ transform: "translateY(-150%) scale(.8,1.25)", opacity: 0 }, { opacity: 1, offset: 0.2 }, { transform: "scale(1.22,.7)", offset: 0.58 }, { transform: "scale(.93,1.1)", offset: 0.78 }, { transform: "none" }], { duration: 520, delay: t, fill: "backwards", easing: "cubic-bezier(.4,0,.5,1)" });
         setTimeout(() => b === B && (schizza(pie, "#050607", 12, 0.8), onda(pie, G.NEMICI[n.t].col, 80, 7, 0.3), navigator.vibrate && navigator.vibrate(6)), t + 300);
@@ -460,6 +594,8 @@
       muovi(q(".gx-pz", el(n.i)), [{ opacity: 0, transform: "translateY(10px)" }, { opacity: 1, transform: "none" }], { duration: 260, delay: t + (boss ? 1000 : 420), fill: "backwards" });
       muovi(q(".gx-in", el(n.i)), [{ opacity: 0, scale: 0.2 }, { opacity: 1, scale: 1.25, offset: 0.7 }, { opacity: 1, scale: 1 }], { duration: 320, delay: t + (boss ? 1100 : 500), fill: "backwards" });
     });
+    setTimeout(() => b === B && balla(), 1500);
+    setTimeout(() => b === B && balla(), 3500); // la prima volta il brano può arrivare dopo
     if (tipo !== "b") insegna(G.NEMICI[B.ne[0].t].n, boss);
   };
   /* il nome di chi conta, grande, di cromo: passa e se ne va */
@@ -641,6 +777,7 @@
     else dici("La goccia sulla carta dice quanti battiti costa. Ne hai tre. <b>Tocca una carta.</b>");
   };
   const scegli = u => {
+    if (u && u !== sel) rec("c" + u);
     sel = u;
     mira(-1);
     const c = B.mano.find(c => c.u === u);
@@ -679,6 +816,9 @@
       p0 = da || centro(e),
       L = G.gioca(B, u, a);
     if (!L) return;
+    rec(`g${u}.${a}`);
+    tic();
+    if (B.reg) B.reg.carte++;
     navigator.vibrate && navigator.vibrate(8);
     SU.fai("carta", c.id.split("|")[0], (B.nota = (B.nota ?? -1) + 1));
     const cal = (P().cal ||= {});
@@ -732,7 +872,11 @@
     e.style.setProperty("--aw", Math.min(210, r.height * 0.5, innerWidth * 0.42) + "px");
     B0.append(e);
     SU.fai("su");
-    await dormi(470);
+    /* esplode sul quarto: la carta aspetta la battuta gonfiandosi */
+    const ms = riga(piano.matches ? 0 : 400, 3);
+    e.style.setProperty("--ad", ms + 30 + "ms");
+    SU.tra(ms, "colpo", 14);
+    await dormi(ms);
     const p = centro(q("span", e));
     e.remove();
     schizza(p, col, 40, 1.7, 1);
@@ -753,14 +897,16 @@
           const p = centro(c, 0.45),
             gr = x.n > 11,
             k = Math.min(1.6, 0.5 + x.n / 16);
-          if (da && !x.sp) await lancia(da, p, col, volo && volo.f ? 110 : 190, 13 + Math.min(15, x.n * 0.7), 40 + Math.random() * 50);
+          const ms = riga(x.sp ? 50 : volo && volo.f ? 100 : 115, gr ? 2 : 1);
+          SU.tra(ms, x.n ? "colpo" : "parato", x.n);
+          if (!da || x.sp) await dormi(ms);
+          else await lancia(da, p, col, ms, 13 + Math.min(15, x.n * 0.7), 40 + Math.random() * 50);
           if (!aperto || !B) return;
           if (volo) volo.f = 1;
           const K = col || "#ff3f9d";
           schizza(p, K, 12 + Math.min(40, x.n * 1.6), 0.75 + k * 0.5);
           if (x.n > 5) onda(p, K, 60 + x.n * 5, 6 + k * 4);
           macchia(p[0] + (Math.random() - 0.5) * 60, p[1] + (Math.random() - 0.7) * 70, 12 + x.n * 1.3, K, 1);
-          SU.fai(x.n ? "colpo" : "parato", x.n);
           accende(K, gr ? 0.75 : 0.4);
           /* l'istante fermo: più il colpo è grosso, più dura */
           const fe = x.n > 5 ? Math.min(0.3, 0.1 + x.n * 0.01) : 0.06;
@@ -770,11 +916,13 @@
           if (gr && navigator.vibrate) navigator.vibrate(18);
         } else {
           const p = centro(c, 0.45);
-          if (!x.sp && chiC >= 0 && B.ne[chiC]) await lancia(centro(corpo(chiC), 0.45), p, "#050607", 130, 12 + Math.min(12, x.n), 24);
+          const ms = riga(x.sp ? 50 : 110, x.n > 8 ? 2 : 1);
+          SU.tra(ms, x.n ? "subito" : "parato", x.n);
+          if (x.sp || chiC < 0 || !B.ne[chiC]) await dormi(ms);
+          else await lancia(centro(corpo(chiC), 0.45), p, "#050607", ms, 12 + Math.min(12, x.n), 24);
           if (!aperto || !B) return;
           if (!x.sp) schizza(p, x.n ? "#050607" : "#9fd8ff", 14 + x.n, 1 + x.n / 30), x.n > 5 && onda(p, x.n ? "#ff2447" : "#9fd8ff", 60 + x.n * 4, 8);
           muovi(c, [{ transform: "translateX(-5px) scale(.9,1.08)", filter: "brightness(2.6)" }, { transform: `translateX(-${12 + x.n * 0.6}px) rotate(-${4 + x.n * 0.2}deg)`, offset: 0.3 }, { transform: "translateX(3px)", offset: 0.75 }, { transform: "none", filter: "none" }], { duration: 340 });
-          SU.fai(x.n ? "subito" : "parato", x.n);
           if (x.n) accende("#050607", 0.5);
           if (x.n > 8) VER.ferma(70), forte(Math.min(1.5, x.n / 12), 1), muovi(SC, [{ transform: "none" }, { transform: "translate(-9px,5px)" }, { transform: "translate(7px,-4px)" }, { transform: "translate(-4px,2px)" }, { transform: "none" }], { duration: 260 });
           if (x.n && navigator.vibrate) navigator.vibrate(25);
@@ -783,15 +931,22 @@
         V[x.a].s = Math.max(0, V[x.a].s - x.s);
         numero(c, x.n ? "-" + x.n : "Parato", (x.n ? (x.a < 0 ? "ma" : "da") : "pa") + (x.n > 11 ? " gro" : ""));
         barra(x.a);
-        await dormi(x.sp ? 90 : 130);
+        await dormi(x.sp ? 50 : 90);
       } else if (x.t === "cola") {
-        SU.fai("colata");
+        const ms = riga(20, 1);
+        SU.tra(ms, "colata");
+        await dormi(ms);
+        if (!aperto || !B) return;
         schizza(centro(c, 0.6), "#38b8ff", 14, 0.7);
         V[x.a].vita = Math.max(0, V[x.a].vita - x.n);
         numero(c, "-" + x.n, "co");
         barra(x.a);
-        await dormi(240);
+        await dormi(150);
       } else if (x.t === "stato") {
+        const ms = riga(10);
+        SU.tra(ms, x.k === "s" || x.k === "Ps" ? "scudo" : x.k === "k" ? "colata" : "wvqzbm".includes(x.k) ? "male" : "su");
+        await dormi(ms);
+        if (!aperto || !B) return;
         if (x.k === "s") {
           V[x.a].s += x.n;
           barra(x.a);
@@ -803,9 +958,8 @@
         const T = { s: "Scudo ", h: "Hype +", k: "Colata ", w: "Stonato, turni ", v: "Scoperto, turni ", r: "Vita +", b: "Battiti +", Ph: "Hype ogni turno +", Ps: "Scudo ogni turno +", Pp: "Carte ogni turno +", Pb: "Battiti ogni turno +", q: "Carta in meno", bm: "Battito in meno", z: "Silenzio nel mazzo" }[x.k];
         numero(c, "qz".includes(x.k) || x.k === "bm" ? T : T + x.n, "st s-" + x.k);
         muovi(c, x.a < 0 && "wvqzbm".includes(x.k) ? [{ transform: "none" }, { transform: "rotate(-4deg)" }, { transform: "rotate(3deg)" }, { transform: "none" }] : [{ transform: "none" }, { transform: "translateY(-9px) scale(1.04)" }, { transform: "none" }], { duration: 280 });
-        SU.fai(x.k === "s" || x.k === "Ps" ? "scudo" : x.k === "k" ? "colata" : "wvqzbm".includes(x.k) ? "male" : "su");
         stati(x.a);
-        await dormi(110);
+        await dormi(75);
       } else if (x.t === "mossa") {
         const s = q(".gx-in", e);
         chiC = x.a;
@@ -813,9 +967,13 @@
         if (x.o.a) {
           const d = (e.closest(".gx-ar").clientWidth || 300) * 0.16;
           muovi(c, [{ transform: "none" }, { transform: "translateX(14px) scale(.94,1.06)", offset: 0.35 }, { transform: `translateX(-${d}px) scale(1.12,.95)`, offset: 0.6 }, { transform: "none" }], { duration: 430 });
-          await dormi(250);
-        } else await dormi(170);
+          await dormi(180);
+        } else await dormi(120);
       } else if (x.t === "giu") {
+        const ms = riga(10);
+        SU.tra(ms, "giu");
+        await dormi(ms);
+        if (!aperto || !B) return;
         const im = q("img", e),
           K = G.NEMICI[B.ne[x.a].t].col,
           ult = B.ne.every(n => n.vita <= 0);
@@ -823,13 +981,15 @@
         if (ult) VER.rallenta(0.35, 650), forte(1.3, -1), accende(K, 0.9);
         if (VER.sciogli(im, im.getBoundingClientRect(), K)) e.classList.add("sci");
         schizza(centro(c, 0.5), K, 46, 1.5);
-        SU.fai("giu");
         e.classList.add("giu");
         scrivi(q(".gx-in", e), "");
         navigator.vibrate && navigator.vibrate([15, 30, 30]);
         await dormi(ult ? 420 : 240);
       } else if (x.t === "meta") {
-        SU.fai("meta");
+        const ms = riga(30, 3);
+        SU.tra(ms, "meta");
+        await dormi(ms);
+        if (!aperto || !B) return;
         e.classList.add("meta");
         dici("<b>Ora colpisce più forte.</b>");
         const p = centro(c, 0.4);
@@ -848,6 +1008,7 @@
         muovi(g, [{ transform: "scale(.7)" }, { transform: "scale(1.3)" }, { transform: "none" }], { duration: 380 });
         SU.calmo();
         SU.fai("pesca", B.mano.length);
+        balla();
         guida();
         mano();
         allinea();
@@ -869,6 +1030,11 @@
   const passa = () => {
     if (ferma || !B || B.fine) return;
     ferma = true;
+    rec("f");
+    fissa();
+    tic();
+    /* buttati solo se c'era ancora una carta da giocarci */
+    if (B.reg && B.mano.some(c => G.costo(B, c) <= B.batt)) B.reg.persi += B.batt;
     scegli(0);
     q(".gx-pa").disabled = true;
     B0.classList.add("loro");
@@ -897,6 +1063,9 @@
     const p = P(),
       b = B;
     if (!p || !b) return;
+    segnaB(b);
+    if (x < 0 || p.tipo === "boss") rec("E" + (x > 0 ? "v" : "p"));
+    fissa();
     if (x > 0 && p.tipo !== "boss") {
       p.pr = G.vinta(p, b, p.tipo, tutte);
       B = null;
@@ -906,6 +1075,7 @@
     if (x > 0) S.v = (S.v || 0) + 1;
     p.fase = "fine";
     p.ok = x > 0 ? 1 : 0;
+    segnaP(p, x > 0 ? "v" : "p");
     if (x > 0) biglietti(Date.now().toString(36));
     B = null;
     salva();
@@ -922,6 +1092,7 @@
       O.preso = 1;
     }
     salva();
+    regOn() && rec("O" + O.carte.map(recC).join(".") + "|" + (O.gad || ""));
     const g = O.gad && G.GADGET[O.gad];
     scena(
       "premio",
@@ -1281,9 +1452,16 @@
     }
     if (!d.a && !("passa" in d)) SU.fai("tocco");
     if ("via" in d) return viaFoglio();
+    if ("copia" in d) return void (b.textContent = (await copia(registro())) ? "Copiate, ora incollale" : "Non riesco a copiarle");
     if (d.gad) return foglio(`<div class="gx-ga2"><img src="${G.GADGET[d.gad].i}" alt=""><div><b>${G.GADGET[d.gad].n}</b><span>${G.GADGET[d.gad].d}</span></div></div><button type="button" class="btn k" data-via>Chiudi</button>`, "pic");
-    if ("mazzo" in d) return vediMazzo();
-    if ("come" in d) return come();
+    if ("mazzo" in d) return rec("m"), vediMazzo();
+    if ("come" in d) return rec("h"), come();
+    if ("smetti" in d) {
+      localStorage.removeItem("jerks-gire");
+      REC = null;
+      B0.classList.remove("rec");
+      return viaFoglio();
+    }
     if (d.chi) {
       chi = d.chi;
       SC.querySelectorAll("[data-chi]").forEach(x => x.setAttribute("aria-pressed", x === b));
@@ -1307,6 +1485,9 @@
         d.certo = 1;
         return void (b.textContent = "Sicuro? Perdi questa salita");
       }
+      segnaP(p, "a");
+      rec("Ea");
+      fissa();
       S.p = null;
       salva();
       return titolo();
@@ -1320,8 +1501,9 @@
       return void (q("[data-prendi]").disabled = false);
     }
     if ("prendi" in d) return prendi();
-    if ("avanti" in d) return mappa();
+    if ("avanti" in d) return rec("p-"), mappa();
     if (d.bk) {
+      rec("k" + d.bk);
       if (d.bk === "vita") p.vita = Math.min(p.max, p.vita + Math.round(p.max * 0.35));
       else if (d.bk === "su") {
         const L = await alza(p, 1, ["Quale alzi?"]);
@@ -1331,6 +1513,7 @@
       return mappa();
     }
     if (d.inc) {
+      rec("i" + p.inc + "." + d.inc);
       const r = await INCONTRI[p.inc].o[+d.inc][3](p);
       if (r === "no") return;
       return r === "premio" ? premio() : mappa();
@@ -1361,6 +1544,7 @@
     const x = q("[data-pr].sel"),
       p = P();
     if (!x || p.fase !== "premio") return;
+    rec("p" + x.dataset.pr);
     const nuova = [p.pr.carte[+x.dataset.pr], 0];
     p.pr.al >= 0 ? p.mazzo.splice(p.pr.al, 1, nuova) : p.mazzo.push(nuova);
     if (p.pr.sil) p.mazzo.push([G.SIL, 0]);
@@ -1382,7 +1566,7 @@
       if (m.k !== "sil" && (!m.mira || a >= 0 || G.vivi(B).length === 1)) return usa(sel, a >= 0 ? a : G.vivi(B)[0].i);
       return;
     }
-    if (a >= 0 && B.ne[a].vita > 0) dici(spiega(B.ne[a]));
+    if (a >= 0 && B.ne[a].vita > 0) rec("l" + a), dici(spiega(B.ne[a]));
     else if (a === -1) dici(`<b>${G.CHI[P().chi].n}.</b> ${G.CHI[P().chi].d}`);
   };
   /* il dito sulla carta: toccata si sceglie, trascinata si gioca */
@@ -1503,6 +1687,7 @@
       document.body.classList.add("gio-on");
       addormenta(true);
       VER.apri();
+      B0.classList.toggle("rec", regOn());
       B0.dataset.s = "attesa";
       SC.innerHTML = '<p class="gx-de gx-att">Carico il gioco</p>';
       alto();
@@ -1532,5 +1717,5 @@
     },
   };
   /* le prove girano sul computer di chi sviluppa: online questo non c'è */
-  if (location.hostname === "localhost") Object.assign(window.DRPGV, { stato: () => ({ S, B }), SU, MAX, VER, finale: () => ((S = D.leggi()), finale()) });
+  if (location.hostname === "localhost") Object.assign(window.DRPGV, { stato: () => ({ S, B }), SU, MAX, VER, registro, finale: () => ((S = D.leggi()), finale()) });
 })();
