@@ -51,8 +51,8 @@ Su **Firebase** (progetto `jerks-app`), mai su GitHub. Accesso con Google, dati 
 | `accettati` | I video accettati, senza dati di chi li ha mandati. Pubblica: la legge `proposti.py` |
 | `articoli` | Articoli mandati a Drop Magazine e racconti dei contest: in attesa finché l'account di DRP non li mette online |
 | `doni` | Carte regalate dall'account di DRP |
-| `carte` | Registro delle carte di ognuno, per gli scambi. Le carte nuove le scrive solo GitHub (`aggiorna/carte.py`), dall'app si possono solo spostare |
-| `scambi` | Scambi tra due amici, in pari per somma delle gocce. Il controllo è tutto in `firestore.rules` |
+| `carte` | Registro delle carte di ognuno, per gli scambi. Le Gold nuove le scrive solo GitHub (`aggiorna/carte.py`), dall'app si possono solo spostare. Carte base e Fusioni, che non hanno limite, ce le mette l'app (`scBasi` in `account.js`), solo tra quelle elencate in `pubblico/basi` |
+| `scambi` | Scambi tra due amici, in pari per somma delle gocce: Gold contro Gold, base contro base, Fusione contro Fusione. Fuori solo Leggendarie e Platinum. Il controllo è tutto in `firestore.rules` |
 | `schizzo/{uid}` | Chi è stato fermato dal guardiano: 1 = fermo 24 ore, 2 = account eliminato. Lo leggono il proprietario e l'account di DRP |
 | `stato`, `pubblico` | Servizio: chiave degli avvisi (segreta) e chiave pubblica |
 

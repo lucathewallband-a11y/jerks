@@ -5573,7 +5573,7 @@
     /* quello che vedono gli altri: i drop della settimana e, in una riga sola, le carte base {artista: clip} */
     pub: L => {
       const o = {};
-      cuVinte(1).forEach(c => (o[c.a] = c.id));
+      cuVinte(1).forEach(c => c.sc || (o[c.a] = c.id));
       return Object.keys(o).length ? [...drOra(L).slice(0, 99), TENS + "?" + JSON.stringify(o)] : drOra(L).slice(0, 100);
     },
     carte: drCarte
@@ -5673,8 +5673,9 @@
     localStorage.setItem("jerks-drd", "1");
     const H = new Set(cuVinte(1).map(c => c.a));
     drSalva(su ? [...new Set([...(P ? [TENS + "!" + JSON.stringify({ [oroK(P)]: [P.id, P.t, P.mi, P.w || 0, 0, P.s, tipo(P.a), 0] })] : []), k, ...drDove(v)])] : dr.filter(x => x !== k));
-    /* la carta base è sua da subito, e resta anche se poi toglie il drop */ if (su) tieni();
+    /* la carta base è sua da subito, e resta anche se poi toglie il drop */ if (su) tieni(), scRidai(v);
     window.zapDrPush && window.zapDrPush();
+    window.zapScBasi && window.zapScBasi();
     su !== gia && window.zapDrNuovo && window.zapDrNuovo(v[0], su);
     if (su) {
       invita();
@@ -5955,7 +5956,7 @@
       ["!", mieOro(1)
           .filter(c => !c.sc)
           .map(c => [oroK(c), [c.id, c.t || "", c.mi || 0, c.w || 0, c.x || 0, c.s || "", tipo(c.a), c.d ? 1 : 0]])],
-      ["?", cuVinte(1).reverse().map(c => [c.a, [c.id, "", 0, 0, 0, c.s || "", "", 0]])]
+      ["?", cuVinte(1).filter(c => !c.sc).reverse().map(c => [c.a, [c.id, "", 0, 0, 0, c.s || "", "", 0]])]
     ].forEach(([k, L]) => {
       const o = CTEN(k),
         n = L.filter(([a]) => (k === "!" ? !ho.has(a) : !o[a]));
@@ -6035,6 +6036,41 @@
   } catch (_) {}
   /* l'ho data in uno scambio: persa davvero. Il gioco e chi le prende con un tocco non la ridanno, tornerebbe invisibile */
   const ceduta = k => !zero && !!REG && !!(REG.h || {})[k] && !(REG.c || {})[k];
+  /* nel registro ci sono anche le Carte base, "Olly|cur", e le Fusioni, "Juli × Olly|fus" (Luca, 1 gen 2027: "Le uniche non scambiabili sono le leggendarie... e le Platinum"). Si prendono senza limite, quindi ce le mette l'app (scBasi in account.js) e si scambiano solo tra loro */
+  const scM = k => k.slice(k.lastIndexOf("|") + 1),
+    scB = a => a + "|cur",
+    scF = (a, b) => [a, b].sort().join(" × ") + "|fus";
+  /* cedute e poi riprese droppando di nuovo, finché non arrivano nel registro: {carta: video} */
+  let RIP = {};
+  try {
+    RIP = JSON.parse(localStorage.getItem("jerks-ctr") || "null") || {};
+  } catch (_) {}
+  const scRip = o => {
+    RIP = o;
+    Object.keys(o).length ? localStorage.setItem("jerks-ctr", JSON.stringify(o)) : localStorage.removeItem("jerks-ctr");
+  };
+  /* un drop ridà le Carte base e le Fusioni di quel video che avevi ceduto */
+  const scRidai = v => {
+    const o = {},
+      prova = k => ceduta(k) && ((o[k] = v[0]), (REG.c = { ...REG.c, [k]: v[0] }));
+    (v[21] ? nomiC(v) : [primo(v)]).forEach(a => cuPrese(1).some(c => c.a === a) && prova(scB(a)));
+    const H = new Set(cuVinte(1).map(c => c.a));
+    coppie(fusNomi(v).filter(a => H.has(a))).forEach(([a, b]) => prova(scF(a, b)));
+    if (Object.keys(o).length) scRip({ ...RIP, ...o });
+  };
+  /* le Carte base di qualcuno, tolte le cedute e con quelle prese in uno scambio */
+  const regolaB = (L, R) => {
+    if (!R || !R.c) return L;
+    const h = R.h || {},
+      mie = L.filter(c => R.c[scB(c.a)] || !h[scB(c.a)]),
+      ho = new Set(mie.map(c => scB(c.a)));
+    return [
+      ...mie,
+      ...Object.keys(R.c)
+        .filter(k => scM(k) === "cur" && !ho.has(k))
+        .map(k => ({ a: k.slice(0, -4), id: R.c[k], s: "", cu: 1, sc: 1 }))
+    ];
+  };
   const scCarta = (k, i) => {
       const [a, m] = k.split("|");
       return { ...daDono({ a, i: i + "__" + m }), a, k: m, d: 0, sc: 1 };
@@ -6046,7 +6082,7 @@
         ho = new Set(mie.map(oroK));
       return [
         ...Object.keys(R.c)
-          .filter(k => !ho.has(k))
+          .filter(k => !ho.has(k) && KK.includes(scM(k)))
           .map(k => scCarta(k, R.c[k])),
         ...mie
       ];
@@ -6464,7 +6500,8 @@
     return [...n].sort((x, y) => y[1] - x[1]).map(x => [x[0], p.get(x[0])]);
   };
   /* CARTA BASE (Luca, 31 dic 2026: "nel momento in cui tu droppi, ottieni la carta Curiosity base... scriviamo carta base"). Droppi una clip in DROP CURIOSITY e la carta di quell'artista è subito tua: niente puntate, niente venerdì, niente limite. Vale anche per i drop fatti prima della regola e per le vecchie puntate "+". La prima clip che te l'ha data resta la sua */
-  const cuVinte = vere => {
+  const cuVinte = vere => (zero ? cuPrese(vere) : regolaB(cuPrese(vere), REG));
+  const cuPrese = vere => {
     const o = new Map(),
       T = CTEN("?");
     dr.forEach(x => {
@@ -6509,6 +6546,22 @@
     },
     coppie = N => N.flatMap((a, i) => N.slice(i + 1).map(b => [a, b]));
   const fusMie = () => {
+    const L = fusFatte();
+    if (zero || !REG || !REG.c) return L;
+    const mie = L.filter(c => !ceduta(scF(c.a, c.b))),
+      ho = new Set(mie.map(c => scF(c.a, c.b)));
+    return [
+      ...Object.keys(REG.c)
+        .filter(k => scM(k) === "fus" && !ho.has(k))
+        .map(k => {
+          const [a, b] = k.slice(0, -4).split(" × "),
+            v = fusVid(REG.c[k]);
+          return fusOrd({ a, b, t: v ? fusTit(v) : "", id: REG.c[k], sc: 1 });
+        }),
+      ...mie
+    ];
+  };
+  const fusFatte = () => {
     const o = new Map();
     dr.filter(x => typeof x === "string" && x[10] === "&")
       .reverse()
@@ -6530,7 +6583,7 @@
       coppie(fusNomi(v).filter(a => A.has(a))).forEach(([a, b]) => {
         const k = fusK(a, b),
           c = o.get(k),
-          d = D.has(v[0]);
+          d = D.has(v[0]) && !ceduta(scF(a, b)); // ceduta: torna solo con un drop nuovo (scRidai)
         if (!fatte.has(k) && (!c || (d && !c.d))) o.set(k, { a, b, t: fusTit(v), id: v[0], d });
       })
     );
@@ -6539,7 +6592,7 @@
       if (v)
         coppie(fusNomi(v).filter(ho)).forEach(([a, b]) => {
           const k = fusK(a, b);
-          if (!fatte.has(k) && !(o.get(k) || {}).d) o.set(k, { a, b, t: fusTit(v), id: v[0], d: true });
+          if (!fatte.has(k) && !(o.get(k) || {}).d && !ceduta(scF(a, b))) o.set(k, { a, b, t: fusTit(v), id: v[0], d: true });
         });
     });
     return [...o.values()]
@@ -6674,6 +6727,7 @@
       drawAlbC();
       drawCat(false);
       window.zapDrPush && window.zapDrPush();
+      window.zapScBasi && window.zapScBasi();
       fusApri(c, 1);
     } else if (v) fusApri(fusM[+v.dataset.fuv], zero);
     else if (m) fusApri({ ...fusL[+m.dataset.fum], co: 1 }, 0);
@@ -7911,7 +7965,9 @@
   let datiSi;
   const datiP = new Promise(z => (datiSi = z));
   let pubO = [],
-    pubC = [];
+    pubC = [],
+    /* le sue carte base prima degli scambi, e il suo registro */ pubB = [],
+    pubR = null;
   let cuGiro = 0;
   const cuPub = () => {
     $("pogu").innerHTML = pubC.map((c, i) => `<button type="button" data-cup="${i}" aria-label="Carta base: ${esc(nomeC(c.a))}">${cuH(c)}</button>`).join("");
@@ -7938,15 +7994,17 @@
         o = JSON.parse(((Array.isArray(L) ? L : []).find(x => String(x).startsWith(TENS + "?")) || "").slice(11) || "{}") || {};
       } catch (_) {}
       const n = (cuGiro += 1);
-      pubC = [];
+      pubC = pubB = [];
+      pubR = null;
       $("pog4").hidden = true;
       czP.then(() => {
         if (n !== cuGiro) return;
         const P = new Set(cuPosti().map(x => x[0]));
-        pubC = Object.entries(o)
+        pubB = Object.entries(o)
           .filter(([a, i]) => (P.has(a) || CA[a]) && /^[\w-]{11}$/.test(i))
           .reverse()
           .map(([a, id]) => ({ a, id, cu: 1 }));
+        pubC = regolaB(pubB, pubR);
         cuPub();
       });
     },
@@ -8016,6 +8074,8 @@
       const t = r ? JSON.stringify({ c: r.c || {}, h: r.h || {} }) : "";
       if (t === (localStorage.getItem("jerks-ct") || "")) return;
       REG = t ? JSON.parse(t) : null;
+      if (!t) scRip({});
+      else Object.assign(REG.c, RIP);
       if (t) localStorage.setItem("jerks-ct", t);
       else localStorage.removeItem("jerks-ct");
       if ($("gdp2").classList.contains("on")) drawGold();
@@ -8025,13 +8085,33 @@
         oroNuove();
       }
     },
-    /* ce l'ho nell'album? anche quelle che nel registro non ci sono, vinte al gioco */ scHo: () => mieOro(1).map(oroK),
+    /* ce l'ho nell'album? anche quelle che nel registro non ci sono, vinte al gioco */ scHo: () => [...mieOro(1).map(oroK), ...cuVinte(1).map(c => scB(c.a)), ...fusMie().map(c => scF(c.a, c.b))],
     /* le carte di un registro pronte per il tavolo (scambi.js), con le gocce di oggi */
     scCarte: (r, G) =>
       Object.keys((r && r.c) || {})
-        .map(k => [k, ...k.split("|")])
-        .filter(([, a]) => !ritirato(a))
-        .map(([k, a, m]) => ({ a: k, h: cartaH(m, a, { g: 1 }).replace(gocceH(a), gocceN(G[a] || 1)) })),
+        .map(k => [k, k.slice(0, k.lastIndexOf("|")), scM(k)])
+        .filter(([, a, m]) => !a.split(m === "fus" ? " × " : "|").some(x => ritirato(x)))
+        .map(([k, a, m]) => {
+          const g = gocceN(G[a] || 1);
+          if (m === "fus") {
+            const { a: x, b: y } = fusOrd({ a: a.split(" × ")[0], b: a.split(" × ")[1] });
+            return { a: k, h: fusH(x, y, "").replace(gocceF(x, y), g) };
+          }
+          return { a: k, h: (m === "cur" ? cuH({ a, id: r.c[k] }) : cartaH(m, a, { g: 1 })).replace(gocceH(a), g) };
+        }),
+    /* Carte base e Fusioni mie che nel registro non ci sono ancora: {carta: video}. "rip" = cedute e poi riprese */
+    scNuove: () =>
+      Promise.all([datiP, czP]).then(() => {
+        if (zero) return { n: {}, rip: {} };
+        const C = (REG && REG.c) || {},
+          H = (REG && REG.h) || {},
+          n = { ...RIP };
+        [...cuPrese(1).map(c => [scB(c.a), c.id]), ...fusFatte().map(c => [scF(c.a, c.b), c.id])].forEach(([k, i]) => C[k] || H[k] || n[k] || (n[k] = i));
+        return { n, rip: { ...RIP } };
+      }),
+    scFatte: o => scRip(Object.fromEntries(Object.entries(RIP).filter(([k, i]) => o[k] !== i))),
+    /* tutte quelle che esistono: le legge aggiorna/carte.py per "pubblico/basi", così nessuno si inventa una carta */
+    scTutte: () => Promise.all([datiP, czP]).then(() => [...cuPosti().map(([a]) => scB(a)), ...fusTutte().map(c => scF(c.a, c.b))]),
     scambi: () => {
       const metti = (e, casa) =>
         new Promise((si, no) => {
@@ -8058,6 +8138,15 @@
       (D || []).map(daDono).forEach(x => L.some(c => oroK(c) === oroK(x)) || L.push(x));
       L = regola(L, R);
       pubO = L;
+      if (R) {
+        const n = cuGiro;
+        pubR = R;
+        czP.then(() => {
+          if (n !== cuGiro) return;
+          pubC = regolaB(pubB, pubR);
+          cuPub();
+        });
+      }
       $("pogw").hidden = !pubO.length;
       drawAlbP();
       ALBUM.forEach(([z, , id, w]) => {

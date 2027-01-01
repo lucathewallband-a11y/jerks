@@ -2,10 +2,11 @@
 # Le regole Firestore lasciano agli utenti solo spostarle da uno all'altro con uno scambio in pari: qui, e solo qui, entrano le carte nuove.
 # - vinte: a settimana chiusa (chiuse.py) il verdetto lo fa l'app vera, aperta in un Chrome senza finestra: un conto solo, uguale a quello dei telefoni
 # - donate: le righe nuove di "doni"
+# Le Carte base e le Fusioni si prendono senza limite: nel registro ce le mette l'app di ognuno. Qui si scrive solo quali esistono, in "pubblico/basi" = {n: [carte]}.
 # Una carta già contata (h) non rientra: chi l'ha ceduta non se la ritrova. Se ne vince un'altra dopo, quella sì.
 # "pubblico/gocce" = {g: {artista: gocce}}, copia di gocce.json per le regole. "stato/carte" = fin dove si è arrivati. Senza novità costa due letture.
 # Lo lancia .github/workflows/avvisi.yml. Il registro di GitHub è pubblico: si stampano SOLO numeri.
-import datetime, functools, http.server, json, os, shutil, subprocess, tempfile, threading, urllib.error
+import datetime, functools, hashlib, http.server, json, os, shutil, subprocess, tempfile, threading, urllib.error
 
 from avvisi import BASE, CAPO, RADICE, Dati, a, chiedi, da
 from chiuse import settimane
@@ -22,7 +23,7 @@ try {
     const c = window.zapOro.carta(s, i);
     if (c) ((o[s] ||= {})[u] ||= {})[window.zapOro.chiave(c)] ??= c.id;
   }
-  await fetch("/esito", { method: "POST", body: JSON.stringify({ o, d: doni.map(x => window.zapOro.chiave(window.zapOro.dono(x))) }) });
+  await fetch("/esito", { method: "POST", body: JSON.stringify({ o, b: await window.zapOro.scTutte(), d: doni.map(x => window.zapOro.chiave(window.zapOro.dono(x))) }) });
 } catch (e) { await fetch("/esito", { method: "POST", body: JSON.stringify({ e: String(e) }) }) }
 </script>"""
 
@@ -75,7 +76,16 @@ def app(D, doni):
     casa.shutdown()
     if "e" in esito:
         raise RuntimeError(esito["e"])   # un guasto dell'app: qui il rosso serve
-    return (esito["o"], esito["d"]) if esito else None
+    return (esito["o"], esito["d"], esito["b"]) if esito else None
+
+
+def impronta():
+    """cambia quando cambiano le clip, i pezzi o le gocce: solo allora si rifanno gli elenchi"""
+    h = hashlib.sha256()
+    for f in ("curiosity.json", "catalogo.json", "napoli.json", "gocce.json", "app.js"):
+        with open(os.path.join(REPO, f), "rb") as x:
+            h.update(x.read())
+    return h.hexdigest()[:16]
 
 
 def millesimi(t):
@@ -119,10 +129,9 @@ def main():
     db, adesso = Dati(), datetime.datetime.now(datetime.timezone.utc)
     prima = db.uno("stato/carte") or {}
     stato = {"d": prima.get("d", "2026-01-01T00:00:00Z"), "w": list(prima.get("w", [])), "g": prima.get("g", {})}
-    gocce = {k: v for k, v in leggi("gocce.json").items() if v > 1}
-    if gocce != stato["g"]:
-        db.scrivi("pubblico/gocce", {"g": gocce})
-        stato["g"] = gocce
+    dati = impronta()
+    if "i" in prima:
+        stato["i"] = prima["i"]
     per, S, D = {}, settimane(adesso), []
     if set(S) - set(stato["w"]):
         for s in S:   # tutte: il verdetto di una settimana guarda anche quella prima
@@ -134,7 +143,7 @@ def main():
         "where": {"fieldFilter": {"field": {"fieldPath": "t"}, "op": "GREATER_THAN", "value": {"timestampValue": stato["d"]}}}}}, testata=db.t)
     doni = [da({"mapValue": x["document"]}) for x in r if "document" in x]
     db.letture += max(1, len(doni))
-    if doni or any(s not in stato["w"] for s, _ in D):
+    if doni or any(s not in stato["w"] for s, _ in D) or stato.get("i") != dati:
         e = app(D, [{"a": x["a"], "i": x["i"]} for x in doni])
         if e is None:
             print("::warning::Chrome non ha risposto: le carte nuove si contano al prossimo giro")
@@ -149,6 +158,24 @@ def main():
             for x, carta in zip(doni, e[1]):
                 per.setdefault(x["u"], []).append((millesimi(x["t"]), carta, x["i"].split("__")[0]))
                 stato["d"] = x["t"]
+            if stato.get("i") != dati:
+                # mai toglierne: una carta non scade, anche se il video è uscito dall'app
+                vecchie = (db.uno("pubblico/basi") or {}).get("n", [])
+                basi = sorted(set(vecchie) | set(e[2]))
+                if basi != vecchie:
+                    db.scrivi("pubblico/basi", {"n": basi})
+                tutte = leggi("gocce.json")
+                gocce = {k: v for k, v in tutte.items() if v > 1}
+                for k in basi:   # la Fusione vale la media dei due, arrotondata in su: gocceF in app.js
+                    if k.endswith("|fus"):
+                        x, y = k[:-4].split(" × ")
+                        v = (tutte.get(x, 1) + tutte.get(y, 1) + 1) // 2
+                        if v > 1:
+                            gocce[k[:-4]] = v
+                if gocce != stato["g"]:
+                    db.scrivi("pubblico/gocce", {"g": gocce})
+                    stato["g"] = gocce
+                stato["i"] = dati
     n = sum(metti(db, uid, L) for uid, L in per.items() if uid != CAPO)   # chi fa DRP le ha tutte: non scambia
     if stato != prima:
         db.scrivi("stato/carte", stato)
