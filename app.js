@@ -4771,7 +4771,9 @@
         h = "#diary";
       }
     }
-    if (h === "#silence") {
+    if (h === "#silence" || h === "#registra") {
+      /* #registra: il gioco segna le mosse coi tempi, per rivedere la partita (Luca, 1 gen 2027). Chi gioca lo vede scritto */
+      if (h === "#registra") localStorage.setItem("jerks-gire", "1");
       gioInvita();
       history.replaceState(null, "", "#gioco");
       h = "#gioco";

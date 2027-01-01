@@ -403,7 +403,7 @@ if (!FB) {
     const d = {
         g: M.g,
         c: M.c,
-        /* Firestore non vuole elenchi dentro elenchi */ p: JSON.stringify({ ...M.p, kc: M.k, ci: M.ci, uo: M.uo, gi: M.gi }),
+        /* Firestore non vuole elenchi dentro elenchi */ p: JSON.stringify({ ...M.p, kc: M.k, ci: M.ci, uo: M.uo, gi: M.gi, ...memGr({ ...M.p, kc: M.k, ci: M.ci, uo: M.uo, gi: M.gi }) }),
         o: M.o,
         t: serverTimestamp()
       },
@@ -424,12 +424,31 @@ if (!FB) {
       console.warn("jerks memoria", e);
     }
   };
+  /* le partite registrate del gioco (#registra): le più nuove che ci stanno. p regge 20.000 caratteri e il resto viene prima. Chi non registra rimanda quelle che ha trovato */
+  let grO = null;
+  const memGr = p => {
+    let L = null;
+    try {
+      L = JSON.parse(localStorage.getItem("jerks-gir") || "null");
+    } catch (_) {}
+    L = Array.isArray(L) && L.length ? L : grO;
+    if (!L) return {};
+    const o = [];
+    let q = 19400 - JSON.stringify(p).length;
+    for (const x of [...L].reverse()) {
+      q -= JSON.stringify(x).length + 1;
+      if (q < 0) break;
+      o.unshift(x);
+    }
+    return o.length ? { gr: o } : {};
+  };
   window.zapMemPush = () => {
     if (me && memOk === me.uid && !mt) mt = setTimeout(memOra, 20000);
   };
   const memVia = () => {
     window.zapMem.set({ g: {}, c: null, p: {}, o: [], v: [], k: [], ci: {}, uo: {}, gi: {} });
-    ["jerks-md", "jerks-mu"].forEach(k => localStorage.removeItem(k));
+    grO = null;
+    ["jerks-md", "jerks-mu", "jerks-gir"].forEach(k => localStorage.removeItem(k));
   };
   const memEntra = async u => {
     const mu = localStorage.getItem("jerks-mu");
@@ -439,8 +458,9 @@ if (!FB) {
       if (me !== u) return;
       const r = { g: {}, c: null, p: {}, o: [], v: [], ...(s.exists() ? s.data() : {}) },
         l = window.zapMem.get(),
-        { kc = [], ci = {}, uo = {}, gi = {}, ...rp } = typeof r.p === "string" ? JSON.parse(r.p) || {} : {},
+        { kc = [], ci = {}, uo = {}, gi = {}, gr, ...rp } = typeof r.p === "string" ? JSON.parse(r.p) || {} : {},
         noto = mu === u.uid,
+        _gr = (grO = Array.isArray(gr) ? gr : null),
         mio = noto && !!localStorage.getItem("jerks-md"),
         unisci = (a, b) => [...new Set([...a, ...b])],
         m = {

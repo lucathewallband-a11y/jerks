@@ -1226,3 +1226,14 @@ body.gio-on > :not(#gio, script, style, link) { display: none !important; }
 /* sotto ai tasti fissi del foglio le righe sfumano */
 .gx-fo.come .gx-bt { width: 100%; }
 .gx-fo.come .gx-bt::before { content: ""; position: absolute; z-index: -1; inset: -34px -16px -40px; background: linear-gradient(transparent, #090b0e 42%); pointer-events: none; }
+/* si vede che sta registrando */
+.gx-rec { display: none; position: absolute; z-index: 29; left: 14px; top: calc(env(safe-area-inset-top) + 56px); align-items: center; gap: 6px; padding: 3px 9px 3px 7px; border-radius: 99px; background: rgba(8, 10, 12, 0.72); font-size: 12px; font-weight: 850; letter-spacing: 0.04em; pointer-events: none; }
+.gx-rec::before { content: ""; width: 9px; height: 9px; border-radius: 50%; background: #ff2447; animation: gxrec 1.714s infinite; }
+.rec > .gx-rec { display: flex; }
+#gio.bas > .gx-rec { display: none; }
+@keyframes gxrec { 50% { opacity: 0.25; } }
+.gx-rtx { display: grid; gap: 4px; justify-items: center; }
+.gx-rtx b { font-size: 18px; font-weight: 850; }
+.gx-rtx b::before { content: ""; display: inline-block; width: 11px; height: 11px; margin-right: 8px; border-radius: 50%; background: #ff2447; }
+.gx-rtx span { font-size: 15px; font-weight: 600; }
+.gx-rtx .btn { margin-top: 8px; }
