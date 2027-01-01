@@ -6,7 +6,9 @@ window.DRPSU = zitto => {
     VV = "?v=1",
     PAD = 0.4,
     /* dove sta ogni suono dentro a suoni.mp3: [inizio, durata] */
-    DOVE = {"colpo0":[0.1,0.55],"colpo1":[0.8,0.55],"colpo2":[1.5,0.55],"ahi0":[2.2,0.34],"ahi1":[2.69,0.34],"ahi2":[3.18,0.34],"subito":[3.67,0.55],"crollo":[4.37,1.25],"scudo":[5.77,0.7],"parato":[6.62,0.4],"colata":[7.17,0.8],"male":[8.12,0.7],"su":[8.97,0.7],"pesca":[9.8199,0.12],"tocco":[10.0899,0.12],"meta":[10.3599,2.2],"premio":[12.7099,1.5],"gold0":[14.3599,0.7],"gold1":[15.2099,0.7],"trap0":[16.0599,0.5],"trap1":[16.7099,0.5],"punk0":[17.3599,0.42],"punk1":[17.9299,0.42],"lava0":[18.4999,0.6],"lava1":[19.2499,0.6],"cur0":[19.9999,0.7],"cur1":[20.8499,0.7],"leg0":[21.6998,0.7],"leg1":[22.5498,0.7]},
+    DOVE = {"colpo0":[0.1,0.55],"colpo1":[0.8,0.55],"colpo2":[1.5,0.55],"ahi0":[2.2,0.34],"ahi1":[2.69,0.34],"ahi2":[3.18,0.34],"subito":[3.67,0.55],"crollo":[4.37,1.25],"scudo":[5.77,0.7],"parato":[6.62,0.4],"colata":[7.17,0.8],"male":[8.12,0.7],"su":[8.97,0.7],"pesca":[9.8199,0.12],"meta":[10.3599,2.2],"premio":[12.7099,1.5]},
+    /* i tocchi e le carte (Luca, 1 gen 2027: "più strong come tipologia di sound, più aggressive", non più alti): chitarra distorta, 808, charleston trap. Li suona tocchi.py, stanno in tocchi.mp3 e si sentono forte quanto quelli di prima */
+    TOC = {"tasto":[0.1,0.15],"presa0":[0.4,0.26],"presa1":[0.81,0.26],"presa2":[1.22,0.26],"mira":[1.63,0.24],"via":[2.02,0.6],"fine":[2.77,0.8],"no":[3.72,0.24],"gold0":[4.11,0.7],"gold1":[4.96,0.7],"trap0":[5.81,0.7],"trap1":[6.6599,0.7],"punk0":[7.5099,0.7],"punk1":[8.3599,0.7],"lava0":[9.2099,0.7],"lava1":[10.0598,0.7],"cur0":[10.9098,0.7],"cur1":[11.7598,0.7],"leg0":[12.6098,0.7],"leg1":[13.4598,0.7]},
     /* brano: strati, durata del giro, volume di partenza di ogni strato */
     BRANI = {
       mappa: [["mappa"], 32, [1]],
@@ -67,7 +69,7 @@ window.DRPSU = zitto => {
         SF = A.createGain();
         SF.gain.value = 0.85;
         SF.connect(k);
-        prendi("suoni").catch(() => {});
+        ["suoni", "tocchi"].forEach(n => prendi(n).catch(() => {}));
       }
       if (!chiuso && (NA || !document.hidden) && A.state !== "running") A.resume().catch(() => {});
       return true;
@@ -102,10 +104,10 @@ window.DRPSU = zitto => {
     },
     /* un suono: v volume, r intonazione, t fra quanto */
     dai = (n, v = 1, r = 1, t = 0) => {
-      const d = DOVE[n];
+      const d = TOC[n] || DOVE[n];
       if (!d) return;
       const T = A.currentTime + t + fra;
-      prendi("suoni").then(b => {
+      prendi(TOC[n] ? "tocchi" : "suoni").then(b => {
         /* arrivato tardi (prima volta, rete lenta): meglio niente che fuori tempo */
         if (A.currentTime > T + 0.25) return;
         const s = A.createBufferSource(),
@@ -129,7 +131,13 @@ window.DRPSU = zitto => {
       p.exponentialRampToValueAtTime(tetto, T + t);
     },
     fai = {
-      tocco: () => dai("tocco", 0.8, vario(0.04)),
+      tocco: () => dai("tasto", 0.8, vario(0.03)),
+      /* la carta presa in mano: la corda sale con il suo posto nel ventaglio */
+      presa: (i = 0) => dai("presa" + (i % 3), 0.8),
+      mira: () => dai("mira", 0.8),
+      via: () => dai("via", 0.8),
+      fine: () => dai("fine", 0.85),
+      no: () => dai("no", 0.8),
       pesca: n => {
         for (let i = 0; i < Math.min(n || 1, 5); i++) dai("pesca", 1, 0.9 + i * 0.07, (i * SED) / 2);
       },
@@ -137,7 +145,7 @@ window.DRPSU = zitto => {
       carta: (k, n = 0) => {
         const f = NOTE[Math.min(n, NOTE.length - 1)],
           o = f > 430 ? 1 : 0;
-        dai((DOVE[k + "0"] ? k : "gold") + o, 0.9, f / (o ? 440 : 220));
+        dai((TOC[k + "0"] ? k : "gold") + o, 0.9, f / (o ? 440 : 220));
         if (ora && ora.n === "lotta") strati(1, 0.9, Math.min(1, Math.max(0, n - 1) * 0.5));
         else if (ora && ora.n === "boss" && !ora.furia) strati(1, 0.55, 0);
       },
@@ -195,7 +203,7 @@ window.DRPSU = zitto => {
       const B = BRANI[n],
         io = ++giro;
       /* in memoria restano solo questo brano e i suoni: decodificati pesano */
-      [...memo.keys()].forEach(k => k !== "suoni" && !B[0].includes(k) && memo.delete(k));
+      [...memo.keys()].forEach(k => k !== "suoni" && k !== "tocchi" && !B[0].includes(k) && memo.delete(k));
       Promise.all(B[0].map(prendi)).then(L => {
         if (io !== giro || chiuso) return;
         ferma(0.9);

@@ -859,6 +859,10 @@
     dici(`<b>${esc(D.nome(c.id))}.</b> ${G.testo(vera(m))} ${T}${m.k === "sil" ? "" : no ? " <em>Non hai abbastanza battiti.</em>" : S.tu ? "" : m.mira && G.vivi(B).length > 1 ? " <em>Ora tocca chi vuoi colpire.</em>" : m.mira ? " <em>Ora tocca il nemico.</em>" : " <em>Toccala ancora per usarla.</em>"}`);
     if (!no) anteprima(m);
   };
+  const presa = u => {
+    SU.fai("presa", B.mano.findIndex(c => c.u === u));
+    scegli(u);
+  };
   /* quanto toglieresti, già scritto sulla barra prima di giocare */
   const anteprima = (m, solo = -1) => {
     B.ne.forEach(n => {
@@ -877,6 +881,7 @@
     if (!c) return;
     if (G.costo(B, c) > B.batt) {
       const b = q(".gx-ba");
+      SU.fai("no");
       muovi(b, [{ transform: "none" }, { transform: "translateX(-6px)" }, { transform: "translateX(6px)" }, { transform: "none" }], { duration: 220 });
       return scegli(u);
     }
@@ -1125,6 +1130,7 @@
   const passa = () => {
     if (ferma || !B || B.fine) return;
     ferma = true;
+    SU.fai("fine");
     rec("f");
     fissa();
     tic();
@@ -1549,7 +1555,11 @@
       if (v) v.textContent = S.zi ? "Accendi i suoni" : "Spegni i suoni";
       return alto();
     }
-    if (!d.a && !("passa" in d)) SU.fai("tocco");
+    /* chi sceglie prende una corda, chi conferma un accordo, il resto è un tasto */
+    if (!d.a && !("passa" in d) && !b.closest(".gx-mn")) {
+      const gia = d.pr && b.classList.contains("sel");
+      d.chi || d.porta || (d.pr && !gia) ? SU.fai("presa", d.pr ? +d.pr : [...b.parentNode.children].indexOf(b)) : gia || d.n || d.bk || d.inc || ["comincia", "riprendi", "prendi", "entra", "scegli", "ancora", "dopo"].some(x => x in d) ? SU.fai("via") : SU.fai("tocco");
+    }
     if ("via" in d) return viaFoglio();
     if ("stats" in d) return window.DRPSTAT.apri({ G, D, SC, esc, scena, foglio, cartaH, figura, tutte: () => tutte });
     if ("indietro" in d) return titolo();
@@ -1686,8 +1696,7 @@
     const c = e.target.closest(".gx-mn .gx-c");
     if (!c || ferma || !B || B.fine || e.button || !+c.dataset.u) return;
     dito = { c, u: +c.dataset.u, x: e.clientX, y: e.clientY, i: e.pointerId, era: sel === +c.dataset.u, r: c.getBoundingClientRect() };
-    SU.fai("tocco");
-    if (!dito.era) scegli(dito.u);
+    if (!dito.era) presa(dito.u);
     try {
       c.setPointerCapture(e.pointerId);
     } catch (_) {}
@@ -1725,6 +1734,7 @@
     } else VER.mira(null);
     if (a !== dito.a) {
       dito.a = a;
+      a >= 0 && SU.fai("mira");
       a >= 0 && navigator.vibrate && navigator.vibrate(5);
       mira(a);
       if (su) anteprima(m, a);
@@ -1751,6 +1761,7 @@
     /* secondo tocco sulla stessa: parte da sola se non c'è da scegliere chi */
     if (e.type === "pointerup" && d.era) {
       if (m.k !== "sil" && (!m.mira || G.vivi(B).length === 1)) return usa(d.u, G.vivi(B)[0].i);
+      SU.fai("tocco");
       scegli(0);
     }
   };
@@ -1764,7 +1775,7 @@
     if (!B || ferma || B.fine || !FO.hidden) return;
     const c = e.target.closest(".gx-mn .gx-c"),
       n = e.target.closest(".gx-nm");
-    if (/^[1-9]$/.test(e.key) && B.mano[e.key - 1]) return scegli(B.mano[e.key - 1].u);
+    if (/^[1-9]$/.test(e.key) && B.mano[e.key - 1]) return presa(B.mano[e.key - 1].u);
     if (e.key === "e") return passa();
     if (e.key !== "Enter" && e.key !== " ") return;
     if (c || n) e.preventDefault();
@@ -1774,7 +1785,7 @@
         x = B.mano.find(x => x.u === u),
         m = x && G.mossa(x.id, x.su);
       if (u === sel && m && m.k !== "sil" && (!m.mira || G.vivi(B).length === 1)) usa(u, G.vivi(B)[0].i);
-      else scegli(u);
+      else presa(u);
     }
   });
   addEventListener("resize", () => aperto && B && !dito && mano());
