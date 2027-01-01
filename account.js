@@ -227,6 +227,33 @@ if (!FB) {
     if (Date.now() - Date.parse(s) < 8.1 * 864e5 && (await getCountFromServer(q)).data().count > 40) return null;
     return (await getDocs(q)).docs.map(d => d.data());
   };
+  /* Gold Top: gtL = [[utente, carte]] in ordine. In Home i primi tre, nella pagina #goldtop i primi cinquanta (Luca, 1 gen 2027: "la top 50... poi vedi tutti"): i profili si leggono solo per quelli che si vedono */
+  let gtL = null,
+    gtN = 0;
+  const gtFai = async (R, quanti) => {
+    const X = [],
+      n = ++gtN,
+      L = gtL.slice(0, quanti + 20);
+    R.gtn = n;
+    /* chi non ha più un profilo si salta: gli altri si leggono solo se ne manca qualcuno */
+    for (let i = 0; i < L.length && X.length < quanti; ) {
+      const Q = L.slice(i, (i += quanti - X.length));
+      X.push(...(await Promise.all(Q.map(async ([u, c]) => ({ u, c, p: await avOf(u) })))).filter(x => x.p));
+    }
+    if (!me || R.gtn !== n) return;
+    window.zapOro.top(R, X.map(x => ({ n: x.p.n || "Drop", c: x.c, mio: x.u === me.uid })), quanti > 3);
+    R.querySelectorAll("[data-gp]").forEach(b => {
+      const { u, p } = X[+b.dataset.gp];
+      face(b.querySelector(".gta"), p.a, p.n);
+      b.addEventListener("click", () => soApri(u, p));
+    });
+  };
+  const gtPag = () => {
+    if (location.hash !== "#goldtop") return;
+    if (!me) $("gtbox").innerHTML = '<a class="btn" href="#diary">Entra</a>';
+    else if (gtL) gtFai($("gtbox"), 50).catch(e => console.warn("jerks goldtop", e));
+  };
+  window.zapGoldTop = gtPag;
   const scout = async () => {
     if (!me) return;
     if (scO) {
@@ -272,23 +299,12 @@ if (!FB) {
         if (!c.some(y => window.zapOro.chiave(y) === k)) c.push(q);
       });
       oroU = O;
-      const forza = c => c.reduce((n, x) => n + (+x.x || 0), 0),
-        L = [...oroU].sort((a, b) => b[1].length - a[1].length || forza(b[1]) - forza(a[1])).slice(0, 20),
-        X = [];
-      /* i primi dieci che hanno ancora un profilo: gli altri si leggono solo se ne manca qualcuno */
-      for (let i = 0; i < L.length && X.length < 10; ) {
-        const Q = L.slice(i, (i += 10 - X.length));
-        X.push(...(await Promise.all(Q.map(async ([u, c]) => ({ u, c, p: await avOf(u) })))).filter(x => x.p));
-      }
+      const forza = c => c.reduce((n, x) => n + (+x.x || 0), 0);
+      gtL = [...oroU].filter(x => x[1].length).sort((a, b) => b[1].length - a[1].length || forza(b[1]) - forza(a[1]));
+      await gtFai($("scr"), 3);
       if (!me) return;
-      const R = $("scr");
-      R.innerHTML = window.zapOro.top(X.map(x => ({ n: x.p.n || "Drop", c: x.c, mio: x.u === me.uid })));
-      R.querySelectorAll("button").forEach((b, i) => {
-        const { u, p } = X[i];
-        face(b.querySelector(".gta"), p.a, p.n);
-        b.addEventListener("click", () => soApri(u, p));
-      });
       $("scout").hidden = false;
+      gtPag();
     } catch (e) {
       console.warn("jerks scout", e);
     } finally {
@@ -3162,6 +3178,8 @@ if (!FB) {
       $("zappers").hidden = true;
       $("scout").hidden = true;
       $("scr").innerHTML = "";
+      gtL = null;
+      gtPag();
       $("svis").hidden = true;
       skin($("tu"), 0);
       $("tav").textContent = "?";
