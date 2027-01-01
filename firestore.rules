@@ -571,6 +571,23 @@ service cloud.firestore {
         && request.resource.data.keys().hasOnly(['x', 't']) && request.resource.data.t == request.time
         && request.resource.data.x is string && request.resource.data.x.size() >= 40 && request.resource.data.x.size() <= 16000;
     }
+    // I record di Skate Drop, lo schermo gigante: n = nome da sala giochi (da 1 a 5 lettere, non è il nickname), p = punti, l = skater, v = livello. Gioca e firma anche chi non ha un account,
+    // quindi si mette un freno come per "silence": al massimo 300 righe l'ora, punti mai sopra il milione, che è il massimo di una partita, nessuna modifica. Le legge chiunque, cinquanta alla volta; le toglie solo l'account di DRP.
+    match /skate/{id} {
+      function ora() { return int(request.time.toMillis() / 3600000); }
+      function rigaOk(d) {
+        return d.keys().hasOnly(['n', 'p', 'l', 'v', 't']) && d.t == request.time
+          && d.n is string && d.n.matches('[A-Z0-9!]{1,5}')
+          && d.l in ['napoli', 'modena', 'roma', 'pavia']
+          && d.v is int && d.v >= 1 && d.v <= 999
+          && d.p is int && d.p >= 100 && d.p <= 1000000;
+      }
+      allow list: if request.query.limit <= 50;
+      allow create: if id.matches('[0-9]{6}-[0-9]{1,3}') && int(id.split('-')[1]) < 300
+        && int(id.split('-')[0]) >= ora() - 1 && int(id.split('-')[0]) <= ora() + 1
+        && rigaOk(request.resource.data);
+      allow delete: if mio('sOysWpSYUITi2WzErwbY1SjX8lC3');
+    }
     // La forza in Gold Top (gara.js, che ha gli stessi numeri): "forza/{utente}" = {s, k livelli in centesimi, sn, kn partite, v vinte, c carte vinte ai giochi,
     // f = 2s + k, ts, tk quando, x}. La scrive il telefono di chi gioca, quindi qui si mette un freno: una partita alla volta, mai prima di un minuto (25 secondi
     // per Drop in), e ogni partita sposta il livello al massimo di un decimo (un ventesimo) verso 100. Si parte sempre da zero. Mai più carte che partite.
