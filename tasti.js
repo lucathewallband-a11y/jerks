@@ -200,6 +200,7 @@ void main(){
     droptr: { c: [0.72, 0.75, 0.8], im: "tasti/trap.webp?v=1", cromo: 1 },
     droppk: { c: [1, 0.25, 0.56], im: "tasti/punk.webp?v=1" },
     dropin: { c: [0.1, 0.62, 0.97], im: "tasti/lava.webp?v=1" },
+    droprm: { c: [0.86, 0.1, 0.22], im: "tasti/mundi.webp?v=1" },
     /* piccolo, col nome di un artista: apre il DROP con solo la sua roba (banner di buon anno) */
     dropar: { c: [0.11, 0.87, 0.46], im: "tasti/drop.webp?v=1", mini: 1 },
     /* DROP THE SILENCE, il gioco di carte: della famiglia ma piccolo, DROP e CURIOSITY restano i protagonisti (Luca, 1 gen 2027: "un po' più discreto... con calma") */
@@ -511,7 +512,7 @@ void main(){
       return;
     }
     L = [];
-    D.querySelectorAll(".dropgo,.dropcu,.droptr,.droppk,.dropin,.dropar,.giobt").forEach(aggiungi);
+    D.querySelectorAll(".dropgo,.dropcu,.droptr,.droppk,.dropin,.droprm,.dropar,.giobt").forEach(aggiungi);
     new ResizeObserver(() => {
       L.forEach(b => b.chi && misura(b));
       avanti();

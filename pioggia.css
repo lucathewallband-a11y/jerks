@@ -318,6 +318,16 @@
   -webkit-mask: url(mondo/tel-luci.webp?v=2) 50% 84% / cover no-repeat;
   mask: url(mondo/tel-luci.webp?v=2) 50% 84% / cover no-repeat;
 }
+/* DROP MUNDI: luce giallorossa, e lo stesso tasto nella sua pagina */
+.notte #zap[data-z="Mundi"]::after {
+  background: repeating-linear-gradient(115deg, rgb(224, 34, 63) 0 24%, rgb(255, 203, 46) 34% 42%, rgb(224, 34, 63) 52%);
+  opacity: 0.8;
+}
+.notte .ha .hs[href="#mundi"] {
+  background: linear-gradient(#e0223f, #a80f2b);
+  border-color: #ff5a70;
+  color: #ffcb2e;
+}
 @media (min-aspect-ratio: 1/1) {
   .notte #zap {
     background:
