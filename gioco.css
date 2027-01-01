@@ -1532,10 +1532,6 @@ body.gio-on > :not(#gio, .gx-rip2, script, style, link) { display: none !importa
 .gx-fa .k-sta { --ld: #4a2a8c; }
 .gx-ef .e-cr { background: linear-gradient(100deg, #ffc860, #ff8cc4 34%, #b79bff 62%, #7fd0ff); }
 .gx-c .sta7 { position: absolute; z-index: 5; left: 0; right: 0; bottom: 5cqw; font-size: 6.6cqw; font-weight: 800; text-align: center; text-transform: uppercase; color: #e9dcff; }
-.st-bd { display: grid; gap: 8px; justify-items: center; width: min(100%, 420px); padding: 4px 14px; border: 0; background: none; color: #fff; font: inherit; font-size: 16px; }
-.st-bd > span { display: grid; grid-auto-flow: column; grid-auto-columns: 84px; gap: 14px; pointer-events: none; }
-.st-bd .gx-lv::before { display: none; }
-.st-bd > b { margin-top: 10px; font-weight: 800; }
 .st-vi .gx-tre { align-items: start; }
 .st-vi [data-tieni]:disabled { opacity: 0.35; }
 .gx-ef .e-fu { background: linear-gradient(160deg, #fff, #dfe4ea); }
@@ -1544,9 +1540,6 @@ body.gio-on > :not(#gio, .gx-rip2, script, style, link) { display: none !importa
 .gx-ef .e-fu .i-p, .gx-ef .e-fu .i-copia { filter: brightness(0); }
 
 /* la regola della data: nella casa della stagione e sopra alla battaglia */
-.st-se { display: grid; gap: 3px; width: min(100%, 440px); padding: 12px 16px 13px; border: 2px solid #ff3f9d; border-radius: 18px; background: #14080f; color: #fff; text-align: center; }
-.st-se b { font-size: 21px; font-weight: 900; letter-spacing: -0.02em; }
-.st-se span { font-size: 15px; font-weight: 600; line-height: 1.35; text-wrap: balance; }
 .st-rg { position: absolute; z-index: 6; top: calc(env(safe-area-inset-top) + 60px); left: 50%; translate: -50% 0; display: flex; align-items: center; gap: 7px; min-height: 34px; padding: 0 15px; border: 2px solid #ff3f9d; border-radius: 99px; background: #14080f; color: #fff; font-size: 15px; font-weight: 850; white-space: nowrap; }
 .st-rg i { display: flex; gap: 4px; }
 .st-rg i:empty { display: none; }
@@ -1625,3 +1618,121 @@ body.gio-on > :not(#gio, .gx-rip2, script, style, link) { display: none !importa
 .gx-can { font: 900 50px/1 var(--f, sans-serif); color: var(--c); text-shadow: 0 0 0 #000, 0 2px 0 #07080a, 0 0 12px var(--c); }
 .gx-nm .gx-bv i { background: linear-gradient(90deg, #1fd077, #ffd023 55%, #ff3f9d); transition: width 0.45s 0.12s cubic-bezier(0.5, 0, 0.3, 1); }
 .gx-nm .gx-bv u { background: #fff; transition: width 0.12s; }
+
+/* ---------- L'INGRESSO DELLA STAGIONE: il viale sotto la pioggia, dieci porte, il Silenzio in fondo ---------- */
+.sea { position: relative; display: flex; flex-direction: column; justify-content: space-between; align-items: center; width: 100%; min-height: max(100dvh, 620px); padding: calc(env(safe-area-inset-top) + 54px) 16px calc(env(safe-area-inset-bottom) + 16px); overflow: hidden; isolation: isolate; text-align: center; }
+.sea-w { position: absolute; z-index: -1; inset: 0; background: #05080d; transform-origin: 50% 51%; animation: seavia 26s ease-in-out infinite alternate; }
+.sea-w canvas { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 10%; opacity: 0; transition: opacity 0.7s; }
+.sea-w.su canvas:first-child { opacity: 1; }
+.sea-w.ac .sea-l { opacity: 1; animation: sealuce 1.714s ease-out infinite; }
+.sea-w i { position: absolute; inset: -60% 0 0; opacity: 0.5; background: url(gioco/season/pioggia-1.webp) 0 0/320px; animation: seapio 0.62s linear infinite; --pz: 320px; }
+.sea-w i + i { opacity: 0.32; background-image: url(gioco/season/pioggia-2.webp); background-size: 210px; --pz: 210px; animation-duration: 0.8s; }
+.sea-r, .sea-d { text-shadow: 0 1px 10px #030509, 0 0 3px #030509; }
+.sea::after { content: ""; position: absolute; z-index: -1; inset: 56% 0 0; background: linear-gradient(transparent, rgba(3, 5, 9, 0.84) 48%); pointer-events: none; }
+@keyframes seavia { to { transform: scale(1.06); } }
+@keyframes sealuce { 0% { opacity: 1; } 70% { opacity: 0.2; } }
+@keyframes seapio { to { transform: translateY(var(--pz)); } }
+.sea-a { display: grid; justify-items: center; }
+.sea .st-sc { display: flex; gap: 22px; width: auto; padding: 0; background: none; box-shadow: none; }
+.sea .st-sc button { padding: 0 4px; color: #c9d3de; font-size: 16px; }
+.sea .st-sc [aria-pressed="true"] { background: none; color: #fff; box-shadow: inset 0 -3px 0 #ff3f9d; border-radius: 0; }
+#gio .sea h1 { margin: 10px 0 0; font-size: clamp(44px, 15vw, 120px); font-weight: 900; line-height: 0.9; letter-spacing: -0.05em; text-transform: uppercase; color: #fff; text-shadow: 0 2px 22px rgba(3, 6, 10, 0.75); }
+.sea-a p { margin: 6px 0 0; font-size: 15px; font-weight: 750; color: #e3eaf2; text-shadow: 0 1px 8px #04070b; }
+.sea-b { display: grid; justify-items: center; gap: 8px; width: min(100%, 460px); }
+.sea-chi { display: flex; align-items: flex-end; justify-content: center; gap: 4px; height: clamp(104px, 17dvh, 170px); }
+.sea-chi > * { position: relative; flex: none; width: auto; height: 62%; padding: 0; border: 0; background: none; filter: brightness(0.42) saturate(0.75); transition: height 0.35s cubic-bezier(0.2, 1.7, 0.4, 1), filter 0.25s; }
+.sea-chi > [aria-pressed="true"], .sea-chi > span { height: 100%; z-index: 1; filter: drop-shadow(0 0 16px rgba(255, 63, 157, 0.45)); }
+.sea-chi .gx-fi { display: block; width: auto; height: 100%; aspect-ratio: 460/552; margin: 0; }
+.sea-chi .gx-fi > * { max-width: none; width: 100%; height: 100%; object-fit: contain; }
+.sea-r { display: grid; gap: 2px; width: 100%; padding: 4px 0; border: 0; background: none; color: #fff; font: inherit; text-wrap: balance; }
+.sea-r b { font-size: 24px; font-weight: 900; letter-spacing: -0.03em; }
+.sea-r span, .sea-d { font-size: 15px; font-weight: 650; line-height: 1.32; }
+.sea-d { margin: 0; color: #d5dde6; text-wrap: balance; }
+.sea-t { display: grid; grid-template-columns: 84px 1fr 84px; gap: 12px; align-items: end; width: 100%; margin-top: 6px; }
+.sea-t .btn { min-height: 58px; font-size: 21px; }
+.sea-c { display: grid; gap: 5px; justify-items: center; padding: 0; border: 0; background: none; color: #fff; font: inherit; }
+.sea-c > span { display: flex; justify-content: center; pointer-events: none; }
+.sea-c > span > * { flex: none; width: 38px; margin: 0 -7px; }
+.sea-c > span > :first-child:not(:only-child) { rotate: -9deg; translate: 0 3px; }
+.sea-c > span > :last-child:not(:only-child) { rotate: 9deg; translate: 0 3px; }
+.sea-c > span > :nth-child(2) { z-index: 1; }
+.sea-c .gx-lv::before, .sea-c .gx-ef, .sea-c .gx-co { display: none; }
+.sea-c > b { font-size: 14px; font-weight: 800; }
+.sea-x { min-height: 58px; padding: 0; border: 0; background: none; color: #e3eaf2; font: inherit; font-size: 14px; font-weight: 750; }
+.sea.via .sea-a, .sea.via .sea-b { opacity: 0; transition: opacity 0.25s; }
+.sea.via .sea-w { animation: seaentra 0.85s cubic-bezier(0.6, 0, 0.9, 0.5) forwards; }
+@keyframes seaentra { to { transform: scale(7); opacity: 0; } }
+/* da largo il nome sta a sinistra sui palazzi, così il Silenzio si vede intero */
+@media (min-aspect-ratio: 1/1) {
+  .sea { justify-content: flex-end; }
+  .sea-a { position: absolute; left: max(4vw, 24px); top: 50%; translate: 0 -62%; justify-items: start; text-align: left; }
+  #gio .sea h1 { margin: 14px 0 0 -0.04em; font-size: clamp(48px, 7.4vw, 128px); }
+  .sea-chi { height: clamp(96px, 19dvh, 200px); }
+}
+@media (prefers-reduced-motion: reduce) { .sea-w, .sea-w i, .sea-w .sea-l { animation: none !important; } }
+
+/* la mappa della stagione: si sale dall'asfalto al Silenzio, in mezzo alle torri */
+.ma-st .gx-to { inset: 0 50% -44px; width: 100vw; background: url(gioco/season/mtel.webp?v=1) 50% 100% / cover no-repeat; -webkit-mask: none; mask: none; }
+.ma-st .gx-to::before { inset: 0; height: auto; background: linear-gradient(transparent 60%, rgba(4, 7, 11, 0.55)), radial-gradient(70% 60% at 50% 55%, rgba(4, 7, 11, 0.42), transparent); -webkit-mask-image: none; mask-image: none; }
+.ma-st .gx-to::after { display: none; }
+.ma-pi { position: absolute; inset: 0 50%; width: 100vw; translate: -50% 0; overflow: hidden; pointer-events: none; }
+.ma-pi i, .sea-w > i { will-change: transform; }
+.ma-pi i { position: absolute; inset: -320px 0 0; opacity: 0.42; background: url(gioco/season/pioggia-1.webp) 0 0/320px; animation: seapio 0.62s linear infinite; --pz: 320px; }
+.ma-pi i + i { opacity: 0.28; background-image: url(gioco/season/pioggia-2.webp); background-size: 210px; --pz: 210px; animation-duration: 0.8s; }
+.ma-st .so path { stroke: rgba(2, 4, 7, 0.9); stroke-width: 10; }
+.ma-st .tu path { stroke: #46525f; stroke-width: 5; }
+.ma-st .lu path { stroke: rgba(255, 255, 255, 0.28); stroke-width: 1.2; }
+.ma-st .so .ora { stroke: rgba(255, 63, 157, 0.4); stroke-width: 18; }
+.ma-st .tu .ora { stroke: #ff3f9d; stroke-width: 6; }
+.ma-st .lu .ora { stroke: #ffd3e7; stroke-width: 2.2; }
+.ma-st .so .fa { stroke: rgba(33, 226, 124, 0.34); stroke-width: 18; }
+.ma-st .tu .fa { stroke: #21e27c; stroke-width: 6; }
+.ma-st .lu .fa { stroke: #d8ffe9; stroke-width: 2.2; }
+.ma-st .gx-nb img { opacity: 0; }
+.ma-st .gx-nb { height: 190px; }
+.ma-st .gx-nb.ok::after { content: ""; position: absolute; inset: 0; border-radius: 50%; box-shadow: 0 0 0 4px #ff3f9d, 0 0 34px #ff3f9d, inset 0 0 34px rgba(255, 63, 157, 0.5); animation: sealuce 1.714s ease-out infinite; }
+.ma-st .gx-n:not(.ok) svg { filter: drop-shadow(0 0 7px rgba(0, 0, 0, 0.9)); }
+.ma-st .gx-n.ok svg { filter: drop-shadow(0 0 2px #fff) drop-shadow(0 0 12px #ff3f9d); }
+.ma-st .gx-n.ok::after { border-color: #ff3f9d; }
+.ma-st ~ .gx-gu { background: #070b11; box-shadow: 0 0 0 2px #ff3f9d, 0 0 18px rgba(255, 63, 157, 0.55); font-size: 16px; font-weight: 800; }
+.ma-st:has(~ .gx-gu) .gx-lei2 { display: none; }
+.ma-st ~ .gx-le { background: linear-gradient(transparent, rgba(5, 8, 12, 0.94) 45%); }
+/* il mazzo sta nella stessa città, al buio */
+#gio[data-s="mazzo"]:has(.st-co) .gx-bg, #gio[data-s="carte"]:has(.st-co) .gx-bg { opacity: 1; filter: none; background: linear-gradient(rgba(5, 8, 12, 0.72), rgba(5, 8, 12, 0.84)), url(gioco/season/mtel.webp?v=1) 50% 62% / cover no-repeat; }
+.st-su::before, .st-bt::before { background: none; }
+.st-su { margin: 0; background: none; }
+#gio:has(.st-co) .gx-top { background: #070b11; }
+#gio:has(.gx-sc .pre) .gx-top { position: absolute; left: 0; right: 0; background: none; }
+#gio:has(.gx-sc .pre) .gx-bg { display: none; }
+.st-su::before { inset: -90px -50vw 0; background: linear-gradient(#070b11 92%, transparent); }
+.st-bt::before { background: linear-gradient(transparent, #070b11 46%); }
+.st-se h3 { border-top: 0; padding-top: 18px; position: relative; }
+.st-se h3::before { content: ""; position: absolute; top: 0; left: 0; right: 0; height: 4px; border-radius: 4px; background: color-mix(in srgb, var(--t) 45%, #fff); box-shadow: 0 0 6px var(--t), 0 0 20px var(--t); }
+.st-b i { background: rgba(160, 180, 205, 0.18); }
+.st-b i::after { background: #7dffb9; box-shadow: 0 0 14px #21e27c; }
+.st-b.go i::after { background: #9bdcff; box-shadow: 0 0 14px #38b8ff; }
+.st-fl button { background: rgba(190, 210, 235, 0.13); }
+/* il premio */
+.gx-fo.pieno { background: #05080d; }
+.gx-fo.pieno > div { padding: 0; }
+.pre .sea-a { position: static; translate: none; justify-items: center; text-align: center; }
+#gio .pre h2 { margin: 12px 0 0; font-size: clamp(27px, 8vw, 52px); font-weight: 900; line-height: 1; letter-spacing: -0.04em; text-wrap: balance; text-shadow: 0 2px 18px #04070b; }
+.pre { justify-content: space-between; }
+.pre-c { display: grid; place-items: center; width: 100%; flex: 1; min-height: 0; padding-bottom: 20px; }
+.pre-c .gx-c { grid-area: 1/1; width: min(54vw, 30dvh, 270px); z-index: 1; transition: transform 0.5s cubic-bezier(0.2, 1.3, 0.4, 1), filter 0.3s; }
+.pre-c [data-po="0"] { z-index: 3; filter: drop-shadow(0 18px 40px rgba(0, 0, 0, 0.75)); }
+.pre-c [data-po="-1"] { transform: translateX(-54%) scale(0.72) rotate(-8deg); filter: brightness(0.5); }
+.pre-c [data-po="1"] { transform: translateX(54%) scale(0.72) rotate(8deg); filter: brightness(0.5); }
+.pre-c .gx-lv::before { display: none; }
+.pre-d { max-width: 350px; min-height: 3.9em; margin: 0; font-size: 17px; font-weight: 700; line-height: 1.3; text-wrap: balance; text-shadow: 0 1px 10px #030509; }
+.pre .btn { min-width: 220px; min-height: 56px; font-size: 19px; }
+@media (min-aspect-ratio: 1/1) {
+  .pre-c [data-po="-1"] { transform: translateX(-88%) scale(0.78) rotate(-7deg); }
+  .pre-c [data-po="1"] { transform: translateX(88%) scale(0.78) rotate(7deg); }
+  .ma-st .gx-to { background-image: url(gioco/season/mpc.webp?v=1); background-size: cover; }
+  #gio[data-s]:has(.st-co) .gx-bg { background-image: linear-gradient(rgba(5, 8, 12, 0.66), rgba(5, 8, 12, 0.8)), url(gioco/season/mpc.webp?v=1); background-position: 0 0, 50% 60%; }
+}
+@media (prefers-reduced-motion: reduce) { .ma-pi i, .ma-st .gx-nb::after { animation: none !important; } }
+.sea-c.pronta { animation: gxno 1.2s ease-in-out infinite; }
+.sea-c.pronta > b { color: #ff7cbb; }
+#gio .gx-top .gx-rb + .gx-ai + .gx-vo { margin-left: 0; }
