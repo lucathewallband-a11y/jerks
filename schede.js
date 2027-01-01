@@ -6,7 +6,7 @@
   "use strict";
   const U = window.DRPSTURL || "https://firestore.googleapis.com/v1/projects/jerks-app/databases/(default)/documents",
     MAT = { gold: "Gold", trap: "Trap", punk: "Punk", lava: "Lava", cur: "Base", leg: "Leggendarie" },
-    TAB = { f: "Più forti", q: "Quale prendo?", ne: "Come si vince", k: "Tutte le carte", w: "Combo", chi: "Personaggi", g: "Gadget" },
+    TAB = { f: "Più forti", q: "Quale prendo?", ne: "Come si vince", l: "Leggendarie", k: "Tutte le carte", w: "Combo", chi: "Personaggi", g: "Gadget" },
     PG = ["droppino", "droppina", "skizzo"],
     LIV = { tutti: "Tutti", 6: "Da 6", 8: "Da 8", 10: "Da 10" },
     PEZZO = 18,
@@ -333,6 +333,32 @@
     }).join("")}</div>`;
   };
 
+  /* ---------- LE LEGGENDARIE ----------
+     Luca, 1 gen 2027: "per chi vuole sbloccare le leggendarie, un piccolo tutorial su come sbloccarle". Sono chiuse nei sette segreti (segreti.js, DRPUOVA). Tre indizi a testa, dal più coperto al più chiaro, uno alla volta: aiutano senza chiudere la caccia. Se cambia un segreto in app.js o droppina.js, cambiare anche qui */
+  const INDIZI = {
+      cade: ["Ha vinto Sanremo 2025.", "Si parte da Cerca.", "Scrivi il titolo intero del pezzo che ha vinto."],
+      salta: ["A qualcuno certi video non vanno giù.", "Succede in qualunque DROP.", "Scorri e aspetta: prima o poi Droppina dice di no."],
+      theo: ["Qualcuno fa irruzione dove suona il punk.", "Entra in DROP PUNK.", "Scorri di una clip, poi fermati e aspetta."],
+      buio: ["L'oro puro ne ha 24. A lui ne bastano meno.", "L'insegna è quella di Trap Zone, in Home.", "Toccala tante volte di fila quante dice il suo nome."],
+      fiamme: ["Ai suoi concerti si accendono le luci.", "Vai nei Concerti e guarda il titolo.", "Tienilo premuto, come un accendino."],
+      calma: ["C'è chi non sopporta la fretta.", "Succede in DROP CURIOSITY.", "Scorri veloce, come se non ti fregasse niente."],
+      scontro: ["Fa incontrare le voci degli altri.", "In Home ci sono due che si guardano e basta.", "Trascina uno addosso all'altro."]
+    },
+    visti = {};
+  const leggende = c => {
+    const U = window.DRPUOVA,
+      L = U ? U.ID.map(k => [k, "leg|" + U.carta(k)]).filter(([k, id]) => INDIZI[k] && X.tutte.includes(id)).sort((a, b) => U.ha(a[0]) - U.ha(b[0])) : [];
+    if (!L.length) return void (c.innerHTML = '<p class="gxs-nn">Per ora non ce ne sono.</p>');
+    const n = L.filter(([k]) => U.ha(k)).length;
+    c.innerHTML = `<div class="gxs-l0"><strong>${n}<small>/${L.length}</small></strong><ol><li><b>Cerca</b>Ogni carta è chiusa in un segreto, dentro DRP.</li><li><b>Apri</b>Quando lo trovi, il guscio si apre da solo.</li><li><b>Tieni</b>La carta è tua per sempre. Si trovano solo nel ${U.anno()}.</li></ol></div>
+    <div class="gxs-le">${L.map(([k, id]) => {
+      const si = U.ha(k),
+        q = visti[k] || 1;
+      return `<section class="${si ? "si" : "no"}"><a href="${link(id)}" aria-label="${nome(id)}">${mini(id)}</a><div><h2>${nome(id)}</h2>${si ? "<em>Ce l'hai</em>" : `<ul>${INDIZI[k].slice(0, q).map(t => `<li>${t}</li>`).join("")}</ul>${q < 3 ? `<button type="button" class="btn k" data-ind="${k}">${q < 2 ? "Un altro indizio" : "L'ultimo indizio"}</button>` : ""}`}</div></section>`;
+    }).join("")}</div>
+    <h2>Dentro al gioco</h2><p class="gxs-sp">Lì puoi averle tutte in mano, anche senza averle trovate. A volte te ne offrono una quando batti Tormentone o Playback.</p>`;
+  };
+
   /* ---------- una carta ---------- */
   const posto = (c, v) => C.filter(x => (v(x) || 0) > (v(c) || 0)).length + 1;
   const numero = (t, n, max, pos, col = "") => `<div><span>${t}</span><strong>${n}</strong>${max ? bar(max, col) : ""}${pos ? `<small>${pos}ª</small>` : ""}</div>`;
@@ -358,7 +384,7 @@
       .filter(([o]) => !["d", "da", "s", "k", "ka"].includes(o))
       .map(([o, n]) => `<div><span>${X.G.PAROLE[o[0] === "P" ? o[1] : o[0]] ? X.G.PAROLE[o[0] === "P" ? o[1] : o[0]][0] : "Vita"}</span><strong>${o === "x" ? "-" : "+"}${n}</strong>${o[0] === "P" ? "<small>a turno</small>" : ""}</div>`)
       .join("")}</div>
-    <div class="gxs-az"><button type="button" class="btn" data-contro>Confronta</button><button type="button" class="btn k" data-ascolta>Ascolta</button></div></div></div>
+    <div class="gxs-az"><button type="button" class="btn" data-contro>Confronta</button><button type="button" class="btn k" data-ascolta>Ascolta</button>${c.k === "leg" && window.DRPUOVA ? '<button type="button" class="btn k" data-legg>Come si sblocca</button>' : ""}</div></div></div>
     ${FO && voto(c.id, "") != null ? `<h2>Forza</h2><div class="gxs-vv">${PG.map(k => `<div class="ch-${k}">${figura(k)}<strong>${vt(c.id, k)}</strong><small>${segno(vita(c.id, k))} vita</small></div>`).join("")}</div>` : ""}<h2>In partita</h2>${scelta()}<div class="gxs-3">${[["u", "delle partite la usano"], ["v", "di vittorie quando c'è"], ["s", "la sceglie quando esce"]].map(([k, t]) => `<div><strong>${pc(c[k])}</strong>${bar(c[k])}<span>${t}</span></div>`).join("")}</div>
     <div class="gxs-pp">${PG.map((k, i) => `<div class="ch-${k}">${figura(k)}<div><b>${P[k].n}</b>${suoi.includes(k) ? "<small>Nel suo mazzo</small>" : ""}</div><span><strong>${pc(c.ch ? c.ch[i] : null)}</strong>la usa</span><span><strong>${pc(c.vc ? c.vc[i] : null)}</strong>vince</span></div>`).join("")}</div>
     ${W.length ? `<h2>Insieme a</h2><div class="gxs-in">${W.map(([a, b, n]) => [a === c.id ? b : a, n]).map(([id, n]) => `<a href="${link(id)}">${mini(id)}<span class="gxs-v1"><b>${pc(n)}</b><small>delle partite</small></span></a>`).join("")}</div>` : ""}
@@ -418,7 +444,8 @@
       acc = E.querySelector('[aria-selected="true"]');
     if (acc) acc.parentNode.scrollLeft = acc.offsetLeft + acc.offsetWidth + 60 - acc.parentNode.clientWidth;
     if (tab === "k" || sfida) return carte(K);
-    if ({ f: forti, q: prendo, ne: vinci }[tab]) return ({ f: forti, q: prendo, ne: vinci })[tab](K);
+    const PAG = { f: forti, q: prendo, ne: vinci, l: leggende };
+    if (PAG[tab]) return PAG[tab](K);
     K.innerHTML = scelta() + "<div></div>";
     if (!DA) return void (K.lastChild.innerHTML = '<p class="gxs-nn">Ancora nessuna partita.</p>');
     ({ w: combo, chi, g: gadget })[tab](K.lastChild);
@@ -443,7 +470,16 @@
       mostra();
       BOX.scrollTop = y;
     } else if (d.gt) (tab = d.gt), (metti = null), (MIA = MIA && !MIA.viva ? MIA : null), mostra();
-    else if ("er" in d || "fm" in d) {
+    else if (d.ind) {
+      const y = BOX.scrollTop;
+      visti[d.ind] = (visti[d.ind] || 1) + 1;
+      leggende(E.querySelector(".gxs-c"));
+      BOX.scrollTop = y;
+    } else if ("legg" in d) {
+      tab = "l";
+      alto = 0;
+      location.hash = "#carte";
+    } else if ("er" in d || "fm" in d) {
       const y = BOX.scrollTop;
       "er" in d ? (eroe = d.er) : (F.mat = d.fm);
       mostra();
