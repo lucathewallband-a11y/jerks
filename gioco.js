@@ -180,7 +180,8 @@
   /* ---------- i suoni ---------- */
   /* musica e suoni stanno in giocosuoni.js. Si spengono dal tasto in alto (S.zi, va nell'account col resto) */
   const SU = window.DRPSU(() => !!S.zi);
-  B0.addEventListener("pointerdown", SU.sveglia, true);
+  /* Safari sblocca l'audio solo a dito alzato, gli altri già quando si appoggia */
+  ["pointerdown", "touchend", "click"].forEach(t => B0.addEventListener(t, SU.sveglia, true));
   /* A TEMPO: quanto manca alla riga giusta della musica, da min in poi. La carta risponde subito al dito; è l'impatto che aspetta la riga, mentre la vernice vola. Senza musica vale min */
   const riga = (min, g = 0) => (piano.matches ? min : SU.griglia(min, g) ?? min),
     sulTempo = (min, g) => dormi(riga(min, g));
