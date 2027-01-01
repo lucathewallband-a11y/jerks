@@ -6635,16 +6635,19 @@
     fusTT = 0;
   const fusTop = () => {
       const N = new Set();
+      let alta = false;
       document.querySelectorAll("[data-fut]").forEach(e => {
         const id = e.dataset.fut,
           v = fusVid(id),
           h = v ? fusTasto(v) : "";
         if (h) N.add(id);
         if (e.fh === h) return;
+        alta = alta || !e.firstChild !== !h;
         e.fh = h;
         e.innerHTML = h && fusN && !fusN.has(id) ? fusTasto(v, 1) : h;
       });
       if (CZ.length && Object.keys(CA).length) fusN = N;
+      if (alta && window.DRPQ) window.DRPQ.rifai();
     },
     fusTra = () => {
       clearTimeout(fusTT);
