@@ -6920,7 +6920,8 @@
       img = q => `<img alt="" loading="lazy" decoding="async" sizes="(min-width:431px) 300px, 75vw" srcset="oro/leg/m/${d.f}-${q}${p}.webp?${LEGV} 520w, oro/leg/${d.f}-${q}${p}.webp?${LEGV} 900w" src="oro/leg/${d.f}-${q}${p}.webp?${LEGV}">`;
     return `<div class="lgm${pl ? " lgp" : ""}" style="${pl ? `--g1:${rgb(d.colori[0])};--g3:${rgb(d.colori[2])}` : "--g1:#fff6e0;--g3:#e3b04b"}" role="img" aria-label="${pl ? "Platinum" : "Leggendaria"}: ${esc(a)}">${img("dietro")}<div class="lgf"><div style="left:${(((x - z) * k + 1.0695) * u - 6.05).toFixed(2)}cqw;top:${((1.583 - (y + z - 0.053) * k) * u - 9.02).toFixed(2)}cqw;width:${(2 * z * k * u).toFixed(2)}cqw;height:${(2 * z * k * u).toFixed(2)}cqw"><img alt="" crossorigin="anonymous" loading="lazy" referrerpolicy="no-referrer" style="--m:url(oro/leg/${d.f}-sagoma.webp?${LEGV})" src="${legFoto(d, d.posto[2] > 1.5 ? 1000 : 720)}"></div></div>${img("davanti")}</div>`;
   };
-  let legP = null;
+  let legP = null,
+    legV = null;
   const legJs = () =>
     (legP =
       legP ||
@@ -6930,6 +6931,21 @@
           D7: Object.assign({}, ...Object.entries(LEG).map(([anno, o]) => Object.fromEntries(Object.entries(o).filter(([a]) => !ritirato(a)).map(([a, d]) => [a, { ...d, anno, taglio: [0, 0, 1, 1] }])))),
           foto: d => legFoto(d, 2048),
           piu: d => `https://yt3.googleusercontent.com/${d.piu.yt}=w2048-rj`,
+          /* i viaggi dentro alle carte: si scaricano solo quando se ne apre una */
+          viaggi: () =>
+            (legV =
+              legV ||
+              new Promise((ok, ko) => {
+                const v = document.createElement("script");
+                v.src = con("viaggi.js");
+                v.onload = () => ok();
+                v.onerror = () => {
+                  legV = null;
+                  v.remove();
+                  ko(Error("viaggi.js"));
+                };
+                document.body.append(v);
+              })),
           mini: (a, pl) => legMini(a, Object.keys(LEG).find(n => LEG[n][a]), pl)
         };
         const s = document.createElement("script");
