@@ -1,4 +1,4 @@
-/* intro d'apertura: le due gocce, Droppino e Droppina, il logo (tutto in intro.js) */
+/* intro d'apertura: il film, il logo semplice di riserva, l'anello di vernice (tutto in intro.js) */
 #in {
   position: fixed;
   inset: 0;
@@ -15,14 +15,13 @@
   position: absolute;
   display: block;
 }
-#in .n-b,
-#in .n-r {
+#in .n-s,
+#in .n-b {
+  position: absolute;
   inset: 0;
-  background: #0a0d0c;
 }
-#in .n-r {
-  background: #17a85c;
-  visibility: hidden;
+#in .n-b {
+  background: #08090b;
 }
 #in .n-l {
   inset: 0;
@@ -50,9 +49,27 @@
 #in .n-t {
   fill: #fff;
 }
-#in .n-w {
+#in .n-v {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
+  object-fit: cover;
+  background: #08090b center/cover no-repeat;
+  pointer-events: none;
+}
+#in.film svg g {
+  visibility: hidden;
+}
+/* si posa col centro su 0,0: lo sposta e lo ingrandisce intro.js */
+#in .n-a {
+  position: absolute;
+  left: -350px;
+  top: -437.5px;
+  width: 700px;
+  height: 875px;
+  max-width: none;
+  visibility: hidden;
+  pointer-events: none;
+  will-change: transform;
 }
