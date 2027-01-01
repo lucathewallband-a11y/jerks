@@ -158,6 +158,11 @@ float pi=smoothstep(pie.x,pie.y,P.y);c*=1.-.8*pi*pq;float al2=a*w*al*na*(1.-smoo
       if (S.su < 0.98 && !(S.giu > 0.98)) K.push([0.03, () => dis("pelle", { t: X.li, cor: 0, su: -S.su - (S.giu || 0), c: [0, 0.053, 0.03], s: [1.0695 * (1 + 1.1 * (S.ap || 0)), 1.583], lu: 1 })]);
       if (S.via) K.push([-0.001, () => mondoPiatto(S, w, h, fy, M, C)]);
       K.push([0.0, () => cor(1)]);
+      /* L'OGGETTO CHE ESCE (Luca, 1 gen 2027: "prendiamo spunto?", da una carta dove la sfera buca la cornice e fa lei la luce): quando il viaggio si chiude, una cosa dell'artista salta fuori dal bordo verso chi guarda e illumina la carta */
+      if (S.ogg && via && via.ogg) { const G = via.ogg, t = S.ogg, e = ss(0, 0.34, t), v = ss(0.62, 1, t), Z = C[2] - 0.35, z = mix(mix(-0.1, 0.42, e), Z, v * v), x = mix(mix(0.1, G.x || 0.5, e), 1.1, v * v * 0.6), y = mix(mix(-0.1, G.y || -0.62, e), -1.0, v * v * 0.6) + 0.03 * Math.sin(S.t * 3), W = (G.w * mix(0.25, 1, e)) / 2, a = ss(0, 0.1, t) * (1 - ss(0.86, 1, t)), fuori = { ve: via.veste, ma: 99, mo: [0, 0], fi: [0, 0, 0, 0] }, an = (G.an || 0) + (G.gi || 0.5) * (t - 0.45);
+        K.push([z - 0.03, () => dis("vraggiera", { ...fuori, ve: [0, 0, 1, 0], c: [x, y, z - 0.03], s: [W * 3.4, W * 3.4], n1: G.lu || [1, 0.78, 0.36], an: S.t * 0.25, al: a * (0.75 + 0.25 * Math.sin(S.t * 9)) })]);
+        K.push([z, () => { if (G.sh) dis(G.sh, { ...fuori, c: [x, y, z], s: [W, W * (G.as || 1)], an, al: a }); else { const H = W * via.A[G.t], r = Math.hypot(W, H); dis("vgiro", { ...fuori, t: via.X[G.t], c: [x, y, z], s: [r, r], pd: [r / W, r / H], an, ne: [0, 0, 0, 0], al: a }); } }]);
+        for (let i = 0; i < 7; i++) { const b = i * 2.4 + 0.5, d = W * (1.2 + 2.2 * ss(0.05, 0.9, t) * (0.6 + 0.4 * Math.sin(i * 5))), zz = z + 0.02 + 0.05 * i * e; K.push([zz, () => dis("goccia", { c: [x + d * Math.cos(b), y + d * Math.sin(b), zz], s: [0.05 + 0.012 * (i % 3), 0.05 + 0.012 * (i % 3)], ve: i * 0.2 + S.t * 0.3, pu: 0, al: a, lu: 1.3 })]); } }
       G7.forEach((q, i) => { const o = S.goc && S.goc(i), t = S.t, p = o || [q[0] + 0.02 * Math.sin(t * 0.7 + i * 2), q[1] + 0.03 * Math.sin(t * 0.9 + i), q[2], q[3], 1]; if (p[4] > 0.003) K.push([p[2], () => dis("goccia", { c: [p[0], p[1], p[2]], s: [p[3] * 1.35, p[3] * 1.35], ve: i * 0.143 + 0.05, pu: p[5] || 0, al: p[4], lu: p[6] || 1 })]); });
       if (S.sch > 0.003) SP.forEach((q, i) => K.push([q[2], () => dis("goccia", { ga: 0, c: [q[0], q[1] + 0.05 * Math.sin(S.t + i), q[2]], s: [q[3] * 1.35, q[3] * 1.35], ve: i * 0.23, pu: 0, al: S.sch })]));
       if (S.gem) K.push([S.gem[2], () => dis("goccia", { c: S.gem.slice(0, 3), s: [S.gem[3] * 1.35, S.gem[3] * 1.35], ve: 0.1 + S.t * 0.2, pu: 1, al: S.gem[4], lu: 1.5 })]);
@@ -236,7 +241,7 @@ float pi=smoothstep(pie.x,pie.y,P.y);c*=1.-.8*pi*pq;float al2=a*w*al*na*(1.-smoo
       const ma = q < 3 ? 2.0 * Math.pow(ss(0.12, 1.3, q), 1.5) : mix(2.0, -0.04, ss(E - 1.95, E - 0.75, q));
       if (tela.width / tela.height < 0.62) S.corn = 1 - ss(0.93, 1, k); S.via = { q, ma, dx: 0.10 * Math.max(-1, Math.min(1, gg[1])) * k, lui: ss(0, 0.25, q) * (1 - ss(E - 0.4, E - 0.05, q)) };
       S.giu = ss(0.05, 1.0, q) * (1 - fuo); S.nome = 1 - ss(0, 0.28, q) * (1 - ss(E - 0.85, E - 0.3, q)); S.fo = -1.1 * ss(E - 2, E - 1.9, q) * (1 - ss(E - 1.0, E - 0.05, q));
-      const g7 = i => { const a = G7[i], t = S.t; return [a[0] + 0.02 * Math.sin(t * 0.7 + i * 2), a[1] + 0.03 * Math.sin(t * 0.9 + i), a[2], a[3], 1 - ss(0, 0.5, q) * (1 - ss(E - 0.8, E - 0.2, q))]; }; S.goc = g7;
+      const g7 = i => { const a = G7[i], t = S.t; return [a[0] + 0.02 * Math.sin(t * 0.7 + i * 2), a[1] + 0.03 * Math.sin(t * 0.9 + i), a[2], a[3], 1 - ss(0, 0.5, q) * (1 - ss(E - 0.8, E - 0.2, q))]; }; S.goc = g7; S.ogg = q > E - 2.0 && q < E ? (q - E + 2.0) / 2.0 : 0;
     };
     return { viaggio, get pronto() { return !!via; }, get chiude() { return via ? via.chiude : 6.5; }, get durata() { return via ? via.DUR : DENTRO; }, disegna, base, arrivo, dentro: (q, S) => (via ? dentro2 : dentro)(q, S), platino, lontano: v => (CZ = v), ARRIVO, DENTRO, PLATINO, g };
   };
