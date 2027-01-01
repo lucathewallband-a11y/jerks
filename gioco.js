@@ -147,7 +147,9 @@
   const accende = (c, k = 0.5) => {
     const e = q(".gx-la");
     if (!e || piano.matches) return;
-    e.style.setProperty("--l", c === "#050607" ? "#ff2447" : c);
+    /* un lampo non è mai bianco: chi è chiaro (Trap, Leggendarie, il Silenzio) accende il palco di un acciaio scuro */
+    const [r, g, b] = c.length === 7 ? [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16)) : [255, 255, 255];
+    e.style.setProperty("--l", c === "#050607" ? "#ff2447" : Math.min(r, g, b) > 150 ? "#3d5570" : c);
     muovi(e, [{ opacity: k }, { opacity: 0 }], { duration: 420, easing: "ease-out" });
   };
   /* la camera: un colpo di zoom verso chi lo prende, e il fondo si muove meno di chi sta davanti */
@@ -255,12 +257,13 @@
   BG.style.setProperty("--fb", faro("255,255,255"));
   BG.style.setProperty("--fr", faro("255,36,71"));
   /* si cambia scena dietro a una colata di vernice. Mentre copre non si tocca niente */
-  const passaggio = (f, c, d) => {
+  const passaggio = (f, d) => {
     if (VER.coperto()) return void f();
     MAX.spegni();
     SU.fai("colata");
     B0.classList.add("cambio");
-    VER.sipario(c || { droppino: "#18c76c", droppina: "#f4b41c", skizzo: "#e9e6df" }[P() && P().chi] || "#18c76c", d || "#ffffff", () => {
+    /* SEMPRE NERO (Luca, 1 gen 2027: "mai fare transizioni in bianco, tienila in nero"): il colore di chi gioca resta solo sul bordo, e mai chiaro */
+    VER.sipario("#050607", d || { droppino: "#18c76c", droppina: "#f4b41c", skizzo: "#21a866" }[P() && P().chi] || "#18c76c", () => {
       B0.classList.remove("cambio");
       aperto && f();
     });
@@ -400,7 +403,7 @@
     B0.classList.add("cambio");
     const t = n === "boss" ? "b" : P().mappa[+n.split(".")[0]][+n.split(".")[1]].t,
       lotta = "be".includes(t) || n === "boss",
-      va = () => aperto && passaggio(() => entra(n), lotta ? "#050607" : "", lotta ? (t === "b" && n !== "boss" ? "#ff2447" : "#ff3f9d") : "");
+      va = () => aperto && passaggio(() => entra(n), lotta ? (t === "b" && n !== "boss" ? "#ff2447" : "#ff3f9d") : "");
     schizza(centro(a), lotta ? "#ff3f9d" : "#21e27c", 14, 0.8);
     muovi(a, [{ transform: "none" }, { transform: "scale(.8)" }, { transform: "scale(1.25)" }, { transform: "none" }], { duration: 300 });
     if (!io) return void setTimeout(va, 140);
@@ -603,7 +606,7 @@
       if (boss) {
         /* il Silenzio sale dal nero, e il palco si spegne con lui */
         muovi(c, [{ transform: "translateY(70%) scale(1.25,.1)", opacity: 0 }, { opacity: 1, offset: 0.2 }, { transform: "translateY(0) scale(.86,1.2)", offset: 0.66 }, { transform: "scale(1.08,.94)", offset: 0.82 }, { transform: "none" }], { duration: 1100, delay: 250, fill: "backwards" });
-        muovi(BG, [{ filter: "brightness(1.5) saturate(1.3)" }, { filter: "brightness(.1) saturate(0)", offset: 0.25 }, { filter: "brightness(.1) saturate(0)", offset: 0.6 }, { filter: "brightness(1.7)", offset: 0.68 }, { filter: "none" }], { duration: 1500, fill: "backwards" });
+        muovi(BG, [{ filter: "none" }, { filter: "brightness(.1) saturate(0)", offset: 0.25 }, { filter: "brightness(.1) saturate(0)", offset: 0.6 }, { filter: "brightness(1.1)", offset: 0.72 }, { filter: "none" }], { duration: 1500, fill: "backwards" });
         const ms = riga(960, 3);
         SU.tra(ms, "giu");
         setTimeout(() => b === B && (schizza(pie, "#050607", 44, 1.7), onda(pie, "#ff3f9d", 190, 12, 0.34), forte(1.2, 1)), ms);
@@ -1082,7 +1085,7 @@
         scrivi(q(".gx-in", e), "");
         V[x.a] = { vita: x.max, s: 0, max: x.max };
         VER.ferma(120);
-        muovi(BG, [{ filter: "brightness(3)" }, { filter: "brightness(.05)", offset: 0.12 }, { filter: "brightness(2)", offset: 0.3 }, { filter: "brightness(.1)", offset: 0.42 }, { filter: "brightness(1.6)", offset: 0.6 }, { filter: "none" }], { duration: 900 });
+        muovi(BG, [{ filter: "none" }, { filter: "brightness(.05)", offset: 0.12 }, { filter: "brightness(1)", offset: 0.3 }, { filter: "brightness(.05)", offset: 0.42 }, { filter: "brightness(1.1)", offset: 0.7 }, { filter: "none" }], { duration: 900 });
         muovi(c, [{ transform: "none" }, { transform: "scale(.8,1.15)", offset: 0.25 }, { transform: "scale(1.3,1.2)", offset: 0.5 }, { transform: "none" }], { duration: 800 });
         schizza(p, "#050607", 60, 2);
         onda(p, "#ff2447", 200, 14);
@@ -1126,7 +1129,7 @@
           /* si riaccendono i fari e il tuo salta */
           const f = corpo(-1);
           muovi(f, [{ transform: "none" }, { transform: "scale(1.14,.82)", offset: 0.2 }, { transform: "translateY(-46px) scale(.94,1.1) rotate(-7deg)", offset: 0.5 }, { transform: "scale(1.16,.84)", offset: 0.8 }, { transform: "none" }], { duration: 560, delay: 120 });
-          muovi(BG, [{ filter: "brightness(1)" }, { filter: "brightness(1.9) saturate(1.3)", offset: 0.4 }, { filter: "brightness(1.15)" }], { duration: 700 });
+          muovi(BG, [{ filter: "brightness(1)" }, { filter: "brightness(1.2) saturate(1.3)", offset: 0.4 }, { filter: "brightness(1.15)" }], { duration: 700 });
         } else muovi(BG, [{ filter: "brightness(1)" }, { filter: "brightness(.1) saturate(0)" }], { duration: 600, fill: "forwards" }), setTimeout(() => BG.getAnimations().forEach(a => a.cancel()), 1300);
         await dormi(680);
         if (!aperto || !B) return;
