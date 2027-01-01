@@ -1,4 +1,4 @@
-/* DROP IN, IL GIOCO DEGLI SKATER (Luca, 1 gen 2027: "mi crei vicino a drop lava e drop punk un piccolo videogioco in JavaScript 2D di skater... se vinci una sfida stupidissima riesci a vincere le carte", "lo skater romano al Colosseo", "mantieni la aesthetic di DRP").
+/* SKATE DROP, IL GIOCO DEGLI SKATER (Luca, 1 gen 2027: "mi crei vicino a drop lava e drop punk un piccolo videogioco in JavaScript 2D di skater... se vinci una sfida stupidissima riesci a vincere le carte", "lo skater romano al Colosseo", "mantieni la aesthetic di DRP").
    Tre posti inventati da posti veri: una piazza come Medaglie d'Oro a Napoli, uno skate park come Le Gobbe a Modena, il Colosseo. Si sceglie lo skater, si arriva in fondo con la goccia piena, si droppa una carta del suo genere.
    UNA CARTA A SETTIMANA PER POSTO: poi si gioca lo stesso, per gusto. La carta passa da DRPGIO.premi / prendi come quella di Drop the silence: sta solo nell'album di chi la vince.
    Le regole sono in skategiro.js, i personaggi in skatetizi.js, le immagini in skate/ (le fa /mnt/project-files/jerks/skate/). app.js scarica tutto solo quando si apre #skate */
@@ -6,11 +6,11 @@
   const R = window.DRPSKR,
     T = window.DRPTIZI,
     D = window.DRPGIO,
-    IMG = window.DRPSKIMG || (f => "skate/" + f + "?v=2"),
+    IMG = window.DRPSKIMG || (f => "skate/" + f + "?v=3"),
     LU = {
-      napoli: { n: "LAVA", m: "lava", k: "#2aa9f5", sc: "#0b3c63", terra: ["#1c2634", "#0b1018"], filo: "#9fdcff", dice: "Uè, guagliò!", cose: ["panchina", "ringhiera", "fioriera", "scooter", "coni"] },
+      napoli: { n: "LAVA", m: "lava", k: "#2aa9f5", sc: "#0b3c63", terra: ["#1c2634", "#0b1018"], filo: "#9fdcff", dice: "Uè, guagliò!", cose: ["panchina", "ringhiera", "fioriera", "scooter", "coni", "ampli"] },
       modena: { n: "PUNK", m: "punk", k: "#ff4f9a", sc: "#5c1235", terra: ["#3a3442", "#15121b"], filo: "#ffc2dc", dice: "Ma va' là!", cose: ["box", "rail", "ampli", "bidone", "gomme"] },
-      roma: { n: "MUNDI", m: "mundi", k: "#e0223f", sc: "#4d0b17", tx: "#ffcb2e", terra: ["#35262a", "#140c0f"], filo: "#ffd977", dice: "Aò, 'ndo corri?", cose: ["blocco", "rail", "rocchio", "capitello", "scooter"] }
+      roma: { n: "MUNDI", m: "mundi", k: "#e0223f", sc: "#4d0b17", tx: "#ffcb2e", terra: ["#35262a", "#140c0f"], filo: "#ffd977", dice: "Aò, 'ndo corri?", cose: ["blocco", "rail", "rocchio", "capitello", "scooter", "ampli"] }
     },
     ORD = ["napoli", "modena", "roma"],
     FUGA = 3, // quanto dura la fuga all'inizio
@@ -461,7 +461,7 @@
     mondo = (l, cx, t, z = 1, px = 0) => {
       const o = strati[l],
         L = LU[l],
-        y0 = Math.round(H * (W > H ? 0.78 : 0.715)),
+        y0 = Math.round(H * (W > H ? 0.82 : 0.715)),
         q = y0 * DP,
         ox = px * DP * (1 - z),
         oy = q * (1 - z),
@@ -741,6 +741,10 @@
         nonno(c, x + (c.w * K) / 2, y0, t, Z, s);
         continue;
       }
+      if (c.c === "casse") {
+        pila(Z, c, x + (c.w * K) / 2, y0, t, L);
+        continue;
+      }
       const im = Z.o.co[c.c],
         w = im.width / DP,
         h = im.height / DP,
@@ -773,6 +777,7 @@
       if (s.via[i] || x < W0 - 30) continue;
       figurina(Z.o.la, x, Y(q.y) + Math.sin(t * 3.4 + i) * 2.6, Math.sin(t * 2.6 + i) * 0.14);
     }
+    for (const q of p.panni) X(q.x) < Wz + 40 && X(q.x + q.w) > W0 - 40 && stesi(q, X, Y, t, L);
     p.birre.forEach((q, i) => {
       const x = X(q.x);
       if (s.bevute[i] || x > Wz + 40 || x < W0 - 40) return;
@@ -795,6 +800,8 @@
         g.stroke(q);
       }
     }
+    /* la vernice sta dietro: la faccia resta sempre pulita */
+    disSch(dt, y0 + 4);
     /* ---- lo skater ---- */
     const P = T.pose;
     scia(Z, s, L, X, Y, dt, turbo, cx);
@@ -902,7 +909,6 @@
       if (q.t >= 1 && !q.f) (q.f = 1), (Z.batte = 1);
     }
     Z.su = Z.su.filter(q => q.t < 1);
-    disSch(dt, y0 + 4);
     g.setTransform(1, 0, 0, 1, 0, 0);
     /* il primo piano, fuori fuoco, corre più veloce della strada */
     Z.leggero || nastro(g, Z.o.pp, cx * 1.55 * K * DP, H * DP - Z.o.pp.h * (W > H ? 0.62 : 0.8));
@@ -951,6 +957,85 @@
       g.lineTo(x - w * 0.24, y0 + h * 0.3);
       g.fill();
       g.globalAlpha = 1;
+    }
+  };
+  /* LE CASSE: una = poco, due = medio, tre = tanto. Si legge da lontano quanto premere */
+  const pila = (Z, c, x, y0, t, L) => {
+    const im = Z.o.co.ampli,
+      w = im.width / DP,
+      h = im.height / DP,
+      al = g.createRadialGradient(x, y0 - c.h * 0.5 * K, 0, x, y0 - c.h * 0.5 * K, (c.h * 0.6 + 50) * K);
+    al.addColorStop(0, L.k + "66");
+    al.addColorStop(1, L.k + "00");
+    g.fillStyle = al;
+    g.fillRect(x - 160 * K, y0 - (c.h + 90) * K, 320 * K, (c.h + 90) * K);
+    g.fillStyle = "rgba(2,3,6,.5)";
+    g.beginPath();
+    g.ellipse(x, y0 + 5 * K, c.w * K * 0.62, 5 * K, 0, 0, 7);
+    g.fill();
+    g.save();
+    g.globalAlpha = 0.22;
+    g.translate(0, 2 * y0 + 12 * K);
+    g.scale(1, -1);
+    for (let i = 0; i < c.k; i++) g.drawImage(im, x - w / 2, y0 + 21 * K - h - i * 53 * K, w, h);
+    g.restore();
+    /* pulsano appena, come casse accese */
+    for (let i = 0; i < c.k; i++) {
+      const b = 1 + Math.max(0, Math.sin(t * 9 + i * 0.6)) * 0.025;
+      g.save();
+      g.translate(x + (i % 2 ? 2 : -1) * K * (c.k > 1 ? 1 : 0), y0 + 6 * K - i * 53 * K);
+      g.scale(b, b);
+      g.drawImage(im, -w / 2, 15 * K - h, w, h);
+      g.restore();
+    }
+  };
+  /* i panni stesi: pendono sopra ai salti bassi, chi preme troppo ci finisce dentro */
+  const stesi = (q, X, Y, t, L) => {
+    const a = X(q.x - 26),
+      b = X(q.x + q.w + 26),
+      y = Math.max(Y(q.y + 92), W > H ? 138 : 0), // in orizzontale mai sopra alle lattine
+      C = [L.k, "#e9dfc8", "#22e07a", "#ffb347"],
+      n = 4;
+    g.strokeStyle = "#0b0e13";
+    g.lineWidth = 2;
+    g.beginPath();
+    g.moveTo(a, y - 10 * K);
+    g.quadraticCurveTo((a + b) / 2, y + 12 * K, b, y - 10 * K);
+    g.stroke();
+    q.scossa = Math.max(0, (q.scossa || 0) - 0.02);
+    if (q.preso && !q.visto) (q.visto = 1), (q.scossa = 1);
+    for (let i = 0; i < n; i++) {
+      const w = 40 * K,
+        h = [78, 92, 70, 86][i] * K,
+        x = X(q.x + (q.w * (i + 0.5)) / n),
+        o = Math.sin(t * 2.2 + i * 0.8 + q.x) * 4 * K + Math.sin(t * 24 + i) * 14 * K * q.scossa,
+        y1 = y + (i === 0 || i === 3 ? -2 : 3) * K;
+      const s = g.createLinearGradient(x - w / 2, 0, x + w / 2, 0);
+      s.addColorStop(0, misto(C[i], "#000000", 0.42));
+      s.addColorStop(0.45, misto(C[i], "#000000", 0.08));
+      s.addColorStop(1, misto(C[i], "#000000", 0.5));
+      g.fillStyle = s;
+      g.beginPath();
+      if (i % 2) {
+        /* una maglietta */
+        g.moveTo(x - w * 0.5, y1);
+        g.lineTo(x + w * 0.5, y1);
+        g.lineTo(x + w * 0.66 + o * 0.3, y1 + h * 0.3);
+        g.lineTo(x + w * 0.42 + o * 0.3, y1 + h * 0.36);
+        g.lineTo(x + w * 0.44 + o, y1 + h);
+        g.lineTo(x - w * 0.44 + o, y1 + h);
+        g.lineTo(x - w * 0.42 + o * 0.3, y1 + h * 0.36);
+        g.lineTo(x - w * 0.66 + o * 0.3, y1 + h * 0.3);
+      } else {
+        g.moveTo(x - w * 0.5, y1);
+        g.lineTo(x + w * 0.5, y1);
+        g.quadraticCurveTo(x + w * 0.5, y1 + h * 0.5, x + w * 0.5 + o, y1 + h);
+        g.quadraticCurveTo(x + o, y1 + h * 0.94, x - w * 0.5 + o, y1 + h);
+        g.quadraticCurveTo(x - w * 0.5, y1 + h * 0.5, x - w * 0.5, y1);
+      }
+      g.fill();
+      g.fillStyle = "#c9a06a";
+      for (const d of [-0.36, 0.36]) g.fillRect(x + d * w - 1.5 * K, y1 - 5 * K, 3 * K, 9 * K);
     }
   };
   const figurina = (im, x, y, a) => {
@@ -1235,6 +1320,10 @@
       }
       return;
     }
+    if (e.startsWith("panni")) {
+      schizza(sx, sy - 90 * K, "#e9dfc8", 10, 200);
+      return fai("terra");
+    }
     if (e.startsWith("birra")) {
       const q = Z.p.birre[+e.slice(5)];
       schizza(sx + (q.x - s.x) * K, Z.y0 - q.y * K, "#f0a020", 20, 260);
@@ -1303,7 +1392,7 @@
     colata(LU[l].k, () => {
       el.dataset.s = "vinta";
       scena = { k: "vinta", l, t: 0, v: 0, P: T.pose.festa };
-      el.querySelector(".sk-ui").innerHTML = `<div class="sk-vi${c ? "" : " solo"}" style="--dy:${Math.round(H * (W > H ? 0.78 : 0.715) - 80 * K * CASA() - H * (c ? 0.42 : 0.5))}px">${c ? `<div class="sk-ca">${D.faccia(c.k + "|" + c.a)}</div>` : '<div class="sk-ca vuota"></div>'}<div class="sk-bt">${
+      el.querySelector(".sk-ui").innerHTML = `<div class="sk-vi${c ? "" : " solo"}" style="--dy:${Math.round(H * (W > H ? 0.82 : 0.715) - 80 * K * CASA() - H * (c ? 0.42 : 0.5))}px">${c ? `<div class="sk-ca">${D.faccia(c.k + "|" + c.a)}</div>` : '<div class="sk-ca vuota"></div>'}<div class="sk-bt">${
         c ? (D.ospite() ? '<button type="button" class="btn" data-entra>Entra e tienila</button>' : '<button type="button" class="btn" data-album>Mettila nell\'album</button>') : `<button type="button" class="btn" data-drop>DROP ${LU[l].n}</button>`
       }<button type="button" class="btn k" data-ancora>Rigioca</button><button type="button" class="btn k" data-scegli>Cambia skater</button></div></div>`;
       scena.c = c;
@@ -1415,7 +1504,7 @@
     H = el.clientHeight;
     DP = Math.min(2, devicePixelRatio || 1);
     /* quanto mondo si vede: abbastanza da vedere arrivare le cose */
-    K = W > H ? clamp(Math.min(W / 1150, H / 560), 0.55, 1.5) : clamp(W / 530, 0.6, 1.15);
+    K = W > H ? clamp(Math.min(W / 1250, H / 620), 0.5, 1.4) : clamp(W / 530, 0.6, 1.15);
     cv.width = W * DP;
     cv.height = H * DP;
     g = cv.getContext("2d", { alpha: false });
