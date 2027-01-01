@@ -7162,7 +7162,7 @@
       const e = $("schd");
       if (e.hidden || e.dataset.a) return;
       e.dataset.a = 1;
-      e.innerHTML = capo(`<a href="#carte"><img src="oro/drpcard-p.webp?3" width="560" height="151" loading="lazy" alt="${NOMESEZ}"></a>`, "#carte").replace(' class="lu"', "") + '<div class="schr"></div>';
+      e.innerHTML = capo(`<a href="#carte"><img src="oro/drpcard-p.webp?4" width="560" height="156" loading="lazy" alt="${NOMESEZ}"></a>`, "#carte").replace(' class="lu"', "") + '<div class="schr"></div>';
       const o = new IntersectionObserver(
         ([x]) => {
           if (!x.isIntersecting) return;
