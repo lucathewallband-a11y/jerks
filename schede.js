@@ -334,15 +334,15 @@
   };
 
   /* ---------- LE LEGGENDARIE ----------
-     Luca, 1 gen 2027: "per chi vuole sbloccare le leggendarie, un piccolo tutorial su come sbloccarle". Sono chiuse nei sette segreti (segreti.js, DRPUOVA). Un indizio a testa, a metà strada (Luca: "né troppo facili, come se fosse un tutorial, né troppo difficili che fai le cose poetiche"): dice dove guardare e cosa aspettarsi, mai il gesto preciso. Se cambia un segreto in app.js o droppina.js, cambiare anche qui */
+     Luca, 1 gen 2027: "per chi vuole sbloccare le leggendarie, un piccolo tutorial su come sbloccarle". Sono chiuse nei sette segreti (segreti.js, DRPUOVA). Un indizio a testa, a metà strada (Luca: "né troppo facili, come se fosse un tutorial, né troppo difficili che fai le cose poetiche"): dice dove guardare e cosa aspettarsi, mai il gesto preciso. La misura giusta è quella di ANNA ("è perfetta"). Se cambia un segreto in app.js o droppina.js, cambiare anche qui */
   const INDIZI = {
-    cade: "Ha vinto Sanremo 2025. Cercalo, ma per titolo.",
-    salta: "In ogni DROP ci sono video che Droppina non sopporta. Aspettala.",
-    theo: "Resta un po' in DROP PUNK. Prima o poi arriva qualcuno.",
-    buio: "In Home c'è una scritta sulla trap che perde luce se la tocchi.",
-    fiamme: "Nei Concerti il titolo prende fuoco, se non lo molli subito.",
-    calma: "In DROP CURIOSITY c'è chi perde la pazienza, se corri troppo.",
-    scontro: "In Home ci sono due assistenti vicini che non si sono mai toccati."
+    cade: "Ha vinto Sanremo 2025. In Cerca, il titolo fa effetto.",
+    salta: "Nei DROP c'è chi certi video non li vuole vedere.",
+    theo: "In DROP PUNK c'è chi entra senza bussare.",
+    buio: "In Home c'è una scritta trap che, a furia di toccarla, si spegne.",
+    fiamme: "Nei Concerti c'è un titolo che scotta, se non lo molli.",
+    calma: "In DROP CURIOSITY c'è chi non sopporta la fretta.",
+    scontro: "In Home ci sono due che si guardano e non si sono mai incontrati."
   };
   const leggende = c => {
     const U = window.DRPUOVA,
