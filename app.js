@@ -780,13 +780,9 @@
   const adTop = () => {
     /* buon anno: solo fino al 1° gennaio 2027 compreso (auguri.js) */
     if (window.auguri && auguri.ora(ritirato)) return auguri.html();
-    const b = inPosto("top")[0],
-      d = b ? null : demo();
-    return b
-      ? adA(b, "pad")
-      : d
-        ? adDemo(d, "dm")
-        : `<a class="pad empty" href="#sponsor"><em>SPAZIO PREMIUM</em><span>Il tuo banner qui</span></a>`;
+    /* il posto premium resta il primo di tutti, ma si vede solo quando c'è uno sponsor vero: se no la Home si apre con la musica (Luca, 1 gen 2027) */
+    const b = inPosto("top")[0];
+    return b ? adA(b, "pad") : "";
   };
   let adHome = null;
   const ad = i => {
@@ -956,6 +952,15 @@
     return R;
   };
   let SF_via = () => {};
+  /* le gocce grandi delle prime schermate (lancio.js): partono quando ci sono sia i dati sia il programma */
+  const lancia = {},
+    lanciaTutte = () => {
+      if (!window.DRPLAN || !EMBED) return;
+      for (const k in lancia) {
+        window.DRPLAN.monta($(k), lancia[k]());
+        delete lancia[k];
+      }
+    };
   const start = () => {
     $("spc").href = CONTATTO;
     $("topad").innerHTML = adTop();
@@ -1115,6 +1120,29 @@
           ).join("")}${fin(h, "mc", "im")}</div>`
         : "";
     };
+    /* la goccia in cima: i pezzi usciti negli ultimi tre mesi, i più amati, uno per artista e solo quelli dove lo si vede in faccia (volti.json, lo fa aggiorna/volti.py), in ordine sempre diverso */
+    dati("volti").then(F => {
+      lancia.lgm = () => {
+        const C = new Set(),
+          visto = v => F && F[v[0]] && F[v[0]][2] >= 15, // un volto che da lontano si riconosce
+          K = V.filter(v => novita(v) && !neoA(primo(v))).sort(piu),
+          scelti = K.filter(v => (!F || visto(v)) && !C.has(primo(v)) && C.add(primo(v)));
+        return {
+          c: [0.11, 0.87, 0.46],
+          voci: (scelti.length > 3 ? scelti : K)
+            .slice(0, 14)
+            .sort(() => Math.random() - 0.5)
+            .map(v => ({ id: v[0], t: v[1], a: v[2], z: NERE[v[0]], v: visto(v) ? F[v[0]] : 0, src: ["maxresdefault", "sddefault", "hqdefault"].map(x => `https://i.ytimg.com/vi/${v[0]}/${x}.jpg`) })),
+          cambia: (v, el) => {
+            el.href = yt(v.id);
+            el.dataset.id = v.id;
+            el.setAttribute("aria-label", `${v.t}, ${v.a}`);
+            if (!$("topad").firstElementChild) aura("haura", v.id);
+          }
+        };
+      };
+      lanciaTutte();
+    });
     const drawLast = () => filaNovita($("feat"), "Novità", "#s-mese", nuoviIn("mese", V.filter(novita).sort(piu)));
     /* "Live di questo mese" (Luca, 28 dic 2026): i live usciti negli ultimi 30 giorni, per mi piace, sotto "Novità". Poi restano in "Archivio live" fino a un anno. Senza live la fila sparisce. */
     const liveMese = v => v[5] === "live" && !v[17] && daysOut(v[15]) >= 0 && daysOut(v[15]) <= 30;
@@ -4508,6 +4536,17 @@
       cuPag();
       cuCasa();
       $("cur").hidden = CU.length < 4;
+      lancia.lgc = () => ({
+        c: [1, 0.72, 0.05],
+        voci: CU.map((x, i) => ({ id: i, t: x.artista, a: x.titolo, a0: x.artista, alto: 1, v: x.v, src: [`https://i.ytimg.com/vi/${x.id}/oardefault.jpg`, `https://i.ytimg.com/vi/${x.id}/hqdefault.jpg`] }))
+          .filter(x => x.v)
+          .slice(0, 12),
+        cambia: (v, el) => {
+          el.dataset.cu = v.id;
+          el.setAttribute("aria-label", `${v.t}: ${v.a}`);
+        }
+      });
+      lanciaTutte();
       CZ = CU.map(cuRiga);
       DZ = DV.concat(CZ);
       if (CUT.size) czSi();
@@ -5215,6 +5254,12 @@
     s.src = con("tasti.js");
     s.async = false;
     document.body.appendChild(s);
+    /* le gocce grandi delle prime schermate, con la stessa vernice */
+    const l = document.createElement("script");
+    l.src = con("lancio.js");
+    l.async = false;
+    l.onload = () => lanciaTutte();
+    document.body.appendChild(l);
   }
   /* tutto il resto della stessa vernice dell'intro: per tutti dal 30 dic 2026, col sì di Luca. Parte a pagina letta: prima metallo.js deve aver messo il fondo (#mtl) */
   addEventListener("DOMContentLoaded", () => {
