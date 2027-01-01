@@ -1131,7 +1131,7 @@
           voci: (scelti.length > 3 ? scelti : K)
             .slice(0, 14)
             .sort(() => Math.random() - 0.5)
-            .map(v => ({ id: v[0], t: v[1], a: v[2], a0: primo(v), z: NERE[v[0]], v: visto(v) ? F[v[0]] : 0, src: ["maxresdefault", "sddefault", "hqdefault"].map(x => `https://i.ytimg.com/vi/${v[0]}/${x}.jpg`) })),
+            .map(v => ({ id: v[0], t: v[1], a: v[2], a0: primo(v), z: NERE[v[0]], v: visto(v) ? F[v[0]] : 0, src: ["maxresdefault", "hq720"].map(x => `https://i.ytimg.com/vi/${v[0]}/${x}.jpg`) })),
           cambia: (v, el) => {
             el.href = yt(v.id);
             el.dataset.id = v.id;
@@ -1310,7 +1310,7 @@
           w = Math.min(1, r[2] * 0.94),
           x = Math.max(0, Math.min(1 - w, r[0] + (r[2] - w) / 2)),
           y = Math.max(0, Math.min(1 - w, r[1]));
-        return `<img alt="" loading="lazy" referrerpolicy="no-referrer" src="${fotoU(c, 480)}" style="${fotoP(c)}transform:scale(${(1 / w).toFixed(2)}) translate(${(-x * 100).toFixed(1)}%,${(-y * 100).toFixed(1)}%)">`;
+        return `<img alt="" loading="lazy" referrerpolicy="no-referrer" src="${fotoU(c, devicePixelRatio > 1.4 ? 960 : 480)}" style="${fotoP(c)}transform:scale(${(1 / w).toFixed(2)}) translate(${(-x * 100).toFixed(1)}%,${(-y * 100).toFixed(1)}%)">`;
       };
       const gocciaA = (a, cl = "") => `<button type="button" class="cgo${cl}" data-sq="${esc(a)}"><span><i>${viso(a)}</i></span><b>${esc(a)}</b></button>`;
       /* uno solo: la faccia, il nome e il suo DROP */
@@ -4688,7 +4688,7 @@
       $("cur").hidden = CU.length < 4;
       lancia.lgc = () => ({
         c: [1, 0.72, 0.05],
-        voci: CU.map((x, i) => ({ id: i, t: x.artista, a: x.titolo, a0: x.artista, alto: 1, v: x.v, src: [`https://i.ytimg.com/vi/${x.id}/oardefault.jpg`, `https://i.ytimg.com/vi/${x.id}/hqdefault.jpg`] }))
+        voci: CU.map((x, i) => ({ id: i, t: x.artista, a: x.titolo, a0: x.artista, alto: 1, v: x.v, src: [`https://i.ytimg.com/vi/${x.id}/oardefault.jpg`, `https://i.ytimg.com/vi/${x.id}/maxresdefault.jpg`] }))
           .filter(x => x.v)
           .slice(0, 12),
         cambia: (v, el) => {

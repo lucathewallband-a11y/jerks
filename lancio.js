@@ -1,6 +1,6 @@
 /* Le prime schermate della Home, una cosa alla volta (Luca, 1 gen 2027: "come se fosse un sito commerciale, uno che mi interessa a vendere questa cosa").
    Una goccia di vetro e vernice con dentro i pezzi veri: ogni pochi secondi ne cade un altro e allarga la sua onda. Verde la musica, gialla i fatti, stessa misura.
-   Usa la vernice di tasti.js (DRPT.BASE). Una scheda grafica sola per tutte le gocce. Ferma fuori schermo, mentre si scorre e con "Riduci movimento". Senza webgl2 resta la copertina ritagliata a goccia (lancio.css).
+   Usa la vernice di tasti.js (DRPT.BASE). Una scheda grafica sola per tutte le gocce. Ferma fuori schermo, mentre si scorre e con "Riduci movimento". Finché la vernice non è pronta, o se il telefono non ce la fa, c'è la stessa goccia ferma: foto ritagliata uguale e cornice disegnata (sfondi/goccia-riserva-*.webp, fatta da questo shader). Le foto cambiano lo stesso. Mai una copertina sgranata: se non c'è grande si passa a un altro pezzo (Luca, 1 gen 2027, da un Android: "tutta spizzellata").
    DRPLAN.monta(tela, { c: colore, voci: [{ id, t, a, src: [indirizzi], z: ingrandimento, v: [x, y, lato] del volto, alto }], cambia(voce) }) */
 window.DRPLAN = (() => {
   "use strict";
@@ -117,7 +117,7 @@ void main(){
 }`;
   let gl, sup, pr, u, pronto, gira = 0, scorre = 0, lenti = 0, nitido = 1, prima = 0;
   const L = [];
-  const accendi = () => {
+  const accendi = async () => {
     sup = D.createElement("canvas");
     gl = sup.getContext("webgl2", { alpha: true, antialias: false, premultipliedAlpha: true });
     if (!gl) throw Error("senza webgl2");
@@ -129,10 +129,41 @@ void main(){
       [pr, u] = x;
     });
   };
+  /* la scheda grafica è sparita, o non è mai arrivata: resta la goccia ferma e si riprova, tre volte al massimo */
+  let prove = 0;
   const spegni = () => {
-    gl = pr = null;
-    L.forEach(b => b.el.classList.remove("viva"));
+    gl = pr = pronto = null;
+    prima = 0;
+    L.forEach(b => {
+      b.el.classList.remove("viva");
+      if (b.poi) b.foto = b.poi;
+      else if (b.ora) b.foto = b.ora;
+      b.ora = b.poi = b.nuovo = null;
+      b.dal = b.detto = 0;
+      if (b.foto) mostra(b, b.foto);
+    });
+    if (T0 && prove++ < 3) setTimeout(vernicia, 2500 * prove);
   };
+  const vernicia = () => {
+    if (!T0 || pronto) return;
+    pronto = accendi();
+    const mia = sup;
+    mia.addEventListener("webglcontextlost", e => (e.preventDefault(), sup === mia && gl && spegni()));
+    pronto.then(
+      () => sup === mia && L.forEach(accogli),
+      e => (console.info("lancio:", e.message), sup === mia && spegni())
+    );
+  };
+  /* la foto che c'è già nella goccia ferma passa a quella viva, senza salti */
+  const accogli = b => {
+    if (!gl || !pr || b.ora || !b.foto) return;
+    b.ora = { ...b.foto, tr: trama(b.foto.i) };
+    b.prossimo = performance.now() + OGNI * 0.7;
+    misura(b);
+    avanti();
+    carica(b);
+  };
+  const MIN = 160; // pixel di foto per ogni misura della goccia: sotto, si vedrebbe sgranata
   const foto = async v => {
     for (const s of v.src) {
       const i = new Image();
@@ -141,7 +172,8 @@ void main(){
       try {
         await i.decode();
         /* YouTube risponde con un francobollo grigio quando la misura grande non c'è */
-        if (i.naturalWidth > 130) return i;
+        const r = ritaglio(i, v);
+        if (r[2] * i.naturalWidth >= MIN) return { v, i, rit: r };
       } catch (_) {}
     }
     throw Error("foto");
@@ -245,25 +277,28 @@ void main(){
     b.cambia(v, b.el);
   };
   const prepara = async v => {
-    const i = await foto(v);
-    return { v, rit: ritaglio(i, v), tr: trama(i) };
+    const f = await foto(v);
+    return { ...f, tr: trama(f.i) };
   };
   /* il pezzo dopo si prepara mentre guardi questo */
   const carica = async b => {
     for (let n = 0; n < b.voci.length && gl; n++) {
       b.i = (b.i + 1) % b.voci.length;
       try {
-        b.nuovo = await prepara(b.voci[b.i]);
+        const x = await prepara(b.voci[b.i]);
+        /* la stessa di adesso: sono finite le altre */
+        if (b.ora && x.v !== b.ora.v) b.nuovo = x;
         return;
       } catch (_) {}
     }
   };
+  const occupata = () => D.querySelector(".modal.on,.mvp.on,.dv.on,#zap.on");
   const passo = () => {
     gira = 0;
     if (!gl || !pr) return;
     const t = performance.now(),
       V = L.filter(b => b.vicina && b.ora);
-    if (!V.length || D.hidden || D.querySelector(".modal.on,.mvp.on,.dv.on,#zap.on")) return (prima = 0);
+    if (!V.length || D.hidden || occupata()) return (prima = 0);
     if (t < scorre) {
       prima = 0;
     } else {
@@ -276,6 +311,7 @@ void main(){
         }
       }
       prima = t;
+      if (gl.isContextLost()) return spegni();
       for (const b of V) {
         if (!fermo.matches && b.nuovo && !b.dal && t > b.prossimo) {
           b.poi = b.nuovo;
@@ -295,37 +331,61 @@ void main(){
       E.forEach(e => {
         const b = L.find(b => b.el === e.target);
         b.vicina = e.isIntersecting;
-        if (b.vicina && !b.ora && !b.chiama) parte(b);
+        if (b.vicina && !b.chiama) parte(b);
       });
       avanti();
     },
     { rootMargin: "160px 0px" }
   );
-  const parte = async b => {
-    b.chiama = 1;
-    try {
-      if (!T0) throw Error("senza vernice");
-      await (pronto = pronto || accendi());
-      for (let n = 0; n < b.voci.length && !b.ora; n++)
-        try {
-          b.ora = await prepara(b.voci[(b.i = n)]);
-        } catch (_) {}
-      if (!b.ora) return;
-      scrivi(b, b.ora.v);
-      misura(b);
-      b.prossimo = performance.now() + OGNI * 0.7;
-      avanti();
-      carica(b);
-    } catch (e) {
-      console.info("lancio:", e.message);
-      gl = null;
+  /* la goccia ferma: la foto sta dove la metterebbe lo shader */
+  const mostra = (b, f) => {
+    const [x, y, l, h] = f.rit,
+      q = b.el.querySelector(".lnf"),
+      m = f.i.cloneNode();
+    m.alt = "";
+    m.style.cssText = `left:${((0.74 - x / l) / 0.0148).toFixed(2)}%;top:${((1.423 - y / h) / 0.02163).toFixed(2)}%;width:${(1 / l / 0.0148).toFixed(2)}%;height:${(1 / h / 0.02163).toFixed(2)}%`;
+    q.append(m);
+    requestAnimationFrame(() => requestAnimationFrame(() => m.classList.add("su")));
+    setTimeout(() => { while (q.children.length > 1) q.firstElementChild.remove(); }, 900);
+  };
+  const cerca = async b => {
+    for (let n = 0; n < b.voci.length; n++) {
+      b.i = (b.i + 1) % b.voci.length;
+      try {
+        return await foto(b.voci[b.i]);
+      } catch (_) {}
     }
   };
+  const parte = async b => {
+    b.chiama = 1;
+    const f = await cerca(b);
+    /* senza rete: si riprova */
+    if (!f) return setTimeout(() => ((b.chiama = 0), b.vicina && parte(b)), 6000);
+    b.foto = f;
+    scrivi(b, f.v);
+    mostra(b, f);
+    vernicia();
+    if (pr) accogli(b);
+  };
+  /* ferma non vuol dire sempre uguale: anche lì i pezzi si danno il cambio */
+  setInterval(async () => {
+    if (D.hidden || fermo.matches || occupata()) return;
+    for (const b of L)
+      if (b.vicina && b.foto && !b.ora && !b.cambio) {
+        b.cambio = 1;
+        const f = await cerca(b);
+        b.cambio = 0;
+        if (!f || b.ora || f.v === b.foto.v) continue;
+        b.foto = f;
+        mostra(b, f);
+        dice(b, f.v);
+      }
+  }, OGNI);
   const monta = (el, o) => {
     if (!el || !o.voci.length || L.some(b => b.el === el)) return;
-    el.insertAdjacentHTML("afterbegin", `<i class="lnf"><img alt="" src="${o.voci[0].src[o.voci[0].src.length - 1]}"></i><canvas aria-hidden="true"></canvas>`);
+    el.insertAdjacentHTML("afterbegin", '<i class="lnr"><i class="lnf"></i></i><canvas aria-hidden="true"></canvas>');
     const tela = el.querySelector("canvas"),
-      b = { el, tela, x2: tela.getContext("2d"), c: o.c, voci: o.voci, cambia: o.cambia, i: 0 };
+      b = { el, tela, x2: tela.getContext("2d"), c: o.c, voci: o.voci, cambia: o.cambia, i: -1 };
     scrivi(b, o.voci[0]);
     L.push(b);
     misura(b);

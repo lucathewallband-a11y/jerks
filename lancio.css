@@ -58,25 +58,64 @@
 .lan.altra {
   --gx: 0.33;
 }
-/* senza scheda grafica: la copertina ritagliata a goccia */
-.lnf {
+/* l'alone non deve mai allargare la pagina: sul telefono diventava più larga dello schermo */
+.lno {
+  overflow-x: clip;
+}
+@supports not (overflow-x: clip) {
+  .lnr::before {
+    display: none;
+  }
+}
+/* la goccia ferma, finché la vernice viva non è pronta: stessa misura, stesso ritaglio. Cornice, colate e vetro: sfondi/goccia-riserva-*.webp */
+.lnr {
   position: absolute;
   left: calc(var(--gx) * 100%);
-  bottom: calc(var(--h, 400px) * var(--gk) * 0.125);
-  height: calc(var(--h, 400px) * var(--gk) * 0.94);
+  bottom: calc(var(--h, 400px) * var(--gk) * 0.126);
+  height: calc(var(--h, 400px) * var(--gk) * 0.9404);
   aspect-ratio: 1.48 / 2.163;
   translate: -50% 0;
-  background: #131518;
-  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-.74 -1.423 1.48 2.163'%3E%3Cpath d='M0-1.423L.632-.385A.74.74 0 1 1-.632-.385z'/%3E%3C/svg%3E") 50% / contain no-repeat;
-  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-.74 -1.423 1.48 2.163'%3E%3Cpath d='M0-1.423L.632-.385A.74.74 0 1 1-.632-.385z'/%3E%3C/svg%3E") 50% / contain no-repeat;
   transition: opacity 0.7s;
 }
-.lnf img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
+.lnr::before {
+  content: "";
+  position: absolute;
+  inset: 4% -46% -12%;
+  background: radial-gradient(closest-side, rgba(28, 222, 117, 0.3) 45%, rgba(28, 222, 117, 0.08) 75%, transparent);
 }
-.lno.viva .lnf {
+.lnr::after {
+  content: "";
+  position: absolute;
+  left: -24.32%;
+  top: -29.91%;
+  width: 148.65%;
+  height: 143.32%;
+  background: url("sfondi/goccia-riserva-verde.webp?v=1") 50% / 145.45% 100% no-repeat;
+}
+.altra .lnr::before {
+  background: radial-gradient(closest-side, rgba(255, 184, 13, 0.3) 45%, rgba(255, 184, 13, 0.08) 75%, transparent);
+}
+.altra .lnr::after {
+  background-image: url("sfondi/goccia-riserva-giallo.webp?v=1");
+}
+.lnf {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background: #131518;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-.74 -1.423 1.48 2.163'%3E%3Cpath d='M0-1.423L.632-.385A.74.74 0 1 1-.632-.385z'/%3E%3C/svg%3E") 50% / 97.5% 97.5% no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-.74 -1.423 1.48 2.163'%3E%3Cpath d='M0-1.423L.632-.385A.74.74 0 1 1-.632-.385z'/%3E%3C/svg%3E") 50% / 97.5% 97.5% no-repeat;
+}
+.lnf img {
+  position: absolute;
+  max-width: none;
+  opacity: 0;
+  transition: opacity 0.7s;
+}
+.lnf img.su {
+  opacity: 1;
+}
+.lno.viva .lnr {
   opacity: 0;
 }
 .lnt {
