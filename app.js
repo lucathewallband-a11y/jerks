@@ -932,8 +932,11 @@
             })(new Set())
           )
           .slice(0, 50),
+    /* dove due artisti stanno insieme c'è il tasto della Fusione (fusTasto): un tasto non può stare dentro a un link, quindi il link è il titolo e copre tutto il resto */
     top50C = (v, i) =>
-      `<a class="t1${i > 8 ? " ten" : ""}" href="${yt(v[0])}" data-id="${v[0]}"><span class="n">${i + 1}</span><div class="b"><div class="im">${thumb(v[0])}<span class="du">${v[4]}</span></div><div class="tt"><h3>${esc(v[1])}</h3><div class="m">${esc(v[2])}</div>${cont(v)}</div></div></a>`,
+      /* le foto arrivano dopo: qui contano solo i nomi */ nomiV(v).length > 1 || / feat\. /.test(v[1])
+        ? `<div class="t1 due2${i > 8 ? " ten" : ""}"><span class="n">${i + 1}</span><div class="b"><div class="im">${thumb(v[0])}<span class="du">${v[4]}</span></div><div class="tt"><h3><a href="${yt(v[0])}" data-id="${v[0]}">${esc(v[1])}</a></h3><div class="m">${esc(v[2])}</div>${cont(v)}<div class="fut" data-fut="${v[0]}">${fusTasto(v)}</div></div></div></div>`
+        : `<a class="t1${i > 8 ? " ten" : ""}" href="${yt(v[0])}" data-id="${v[0]}"><span class="n">${i + 1}</span><div class="b"><div class="im">${thumb(v[0])}<span class="du">${v[4]}</span></div><div class="tt"><h3>${esc(v[1])}</h3><div class="m">${esc(v[2])}</div>${cont(v)}</div></div></a>`,
     top50 = () => {
       const L = top50L(),
         el = $("t10");
@@ -6543,6 +6546,42 @@
       .map(c => ({ ...c, no: [c.a, c.b].filter(a => !ho(a)) }))
       .sort((x, y) => (y.l || 0) - (x.l || 0) || x.no.length + !x.d - (y.no.length + !y.d));
   };
+  /* IL TASTO FUSIONE NELLA TOP 50 (Luca, 1 gen 2027: "c'è un tasto che si sblocca nel momento in cui hai entrambe le carte, in cui fai fusione e si fondono le carte"). Solo nelle Top 50. Qui non serve aver droppato il pezzo: bastano le due carte base. st: "no" ne manca una, "ok" si fonde, "si" è già tua. In tre o più si propone una coppia alla volta */
+  const fusQui = v => {
+    if (!CZ.length) return null;
+    const H = new Set(cuVinte().map(c => c.a)),
+      A = new Set([...cuPosti().map(x => x[0]), ...H]),
+      M = new Map(fusMie().map(c => [fusK(c.a, c.b), c])),
+      P = coppie(fusNomi(v).filter(a => A.has(a))).map(([a, b]) => {
+        const m = M.get(fusK(a, b)),
+          c = fusOrd({ a, b, t: fusTit(v), id: v[0], no: [a, b].filter(x => !H.has(x)) });
+        return m && !zero ? { ...fusOrd(m), no: [], st: "si" } : { ...c, mia: !!m, st: c.no.length ? "no" : "ok" };
+      });
+    return P.find(c => c.st === "ok") || P.filter(c => c.st === "no").sort((x, y) => x.no.length - y.no.length)[0] || P[0] || null;
+  };
+  const FUC = { gold: "#ffb81f", trap: "#c9d0dc", punk: "#ff4f9a", lava: "#35b6f7" },
+    fusFaccia = (a, no) => {
+      const A = CA[a] || [];
+      return `<i class="${no ? "no" : ""}" style="--c:${FUC[kDi(a)] || FUC.gold}">${A.length > 3 && EMBED ? ritaglio(a, 205, -43, 50, 1) : fotoC(a)}</i>`;
+    },
+    fusTasto = v => {
+      const c = fusQui(v);
+      if (!c) return "";
+      const [t, l] = {
+        no: ["Fusione", `Fusione di ${c.a} e ${c.b}. ${c.no.length > 1 ? "Ti servono le loro Carte base" : "Ti manca la Carta base di " + c.no[0]}`],
+        ok: ["Fondi", `Fondi ${c.a} e ${c.b}`],
+        si: ["Tua", `Fusione di ${c.a} e ${c.b}, è tua`]
+      }[c.st];
+      if (c.st === "ok") fusJs();
+      return `<button type="button" class="fub ${c.st}" data-ftp="${v[0]}" aria-label="${esc(l)}"><span>${fusFaccia(c.a, c.no.includes(c.a))}${fusFaccia(c.b, c.no.includes(c.b))}</span>${t}</button>`;
+    },
+    /* le carte sono cambiate: si ridisegna solo il tasto che cambia davvero */
+    fusTop = () =>
+      document.querySelectorAll("[data-fut]").forEach(e => {
+        const v = fusVid(e.dataset.fut),
+          h = v ? fusTasto(v) : "";
+        if (e.fh !== h) e.innerHTML = e.fh = h;
+      });
   /* le stesse caselle di fusAlbum, nello stesso ordine, senza toccare fusL e fusM: servono alla copertina mentre l'album è aperto */
   const fusPosti = () => {
     const T = fusTutte(),
@@ -6595,11 +6634,13 @@
     /* la scena si scarica solo se c'è qualcosa da vedere */
     if (zero || fusL.some(c => c.d && !c.no.length)) fusJs();
     albRifa("fu");
+    fusTop();
   };
   /* la scena: le due Curiosity si scontrano, i materiali si incastrano, il metallo cola in mezzo e li salda. nuova = 0 mostra solo la carta */
   let fusT = 0,
     fusDa = null,
-    fusG = null;
+    fusG = null,
+    fusVo = false; // fusa dalla Top 50: chiudendo, la carta vola nel Diary
   const fusJs = () => {
     if (window.DRPF !== undefined) return;
     window.DRPF = null;
@@ -6609,10 +6650,31 @@
     const su = n => (window.DRPT ? document.body.appendChild(s) : n && setTimeout(su, 500, n - 1));
     su(20);
   };
-  const fusVia = () => {
+  const fusVia = vola => {
       const o = $("fus");
       if (o.hidden) return;
       clearTimeout(fusT);
+      const ic = vola && fusVo && document.querySelector('nav.tab a[href="#diary"] svg'),
+        n = ic && o.querySelector(".ca"),
+        a = n && n.getBoundingClientRect(),
+        b = ic && ic.getBoundingClientRect();
+      fusVo = false;
+      if (b && b.width && a.width && !matchMedia("(prefers-reduced-motion:reduce)").matches) {
+        o.className = "qui esce";
+        n.animate(
+          [
+            { translate: "0 0", scale: 1, easing: "cubic-bezier(.4,0,.7,.4)" },
+            { translate: "0 -16px", scale: 0.92, offset: 0.25, easing: "cubic-bezier(.5,0,.9,.6)" },
+            { translate: `${b.left + b.width / 2 - a.left - a.width / 2}px ${b.top + b.height / 2 - a.top - a.height / 2}px`, scale: 0.05 }
+          ],
+          { duration: 680, fill: "forwards" }
+        );
+        fusT = setTimeout(() => {
+          fusVia();
+          spruzza(ic, "#fff");
+        }, 680);
+        return;
+      }
       if (fusG) fusG.via();
       fusG = null;
       o.hidden = true;
@@ -6620,13 +6682,20 @@
       if (fusDa && fusDa.isConnected) fusDa.focus({ preventScroll: true });
       fusDa = null;
     },
-    fusApri = (c, nuova) => {
+    /* da = il tasto toccato nella Top 50: le due carte escono da lì */
+    fusApri = (c, nuova, da) => {
       const o = $("fus"),
         fermo = matchMedia("(prefers-reduced-motion:reduce)").matches;
       clearTimeout(fusT);
       fusDa = document.activeElement;
       const va = nuova && !fermo;
-      o.className = va ? "va" : "qui";
+      const q = da && da.getBoundingClientRect();
+      fusVo = !!(da && nuova);
+      o.className = va ? (q ? "va da" : "va") : "qui";
+      if (q) {
+        o.style.setProperty("--ox", q.left + q.width / 2 - innerWidth / 2 + "px");
+        o.style.setProperty("--oy", q.top + q.height / 2 - innerHeight * 0.46 + "px");
+      }
       /* si sciolgono le due Curiosity che hai: dentro c'è il colore della classe di ognuno */
       o.innerHTML = `<div class="al"></div>${va ? `<div class="cu a">${cartaH("cur", c.a)}</div><div class="cu b">${cartaH("cur", c.b)}</div>` : ""}<div class="ca">${fusH(c.a, c.b, c.co ? fusManca(c) : c.t, 0, c.co)}</div>${va ? "<canvas></canvas>" : ""}<button type="button" class="btn">Chiudi</button>`;
       fotoG(o);
@@ -6660,17 +6729,29 @@
   document.addEventListener("click", e => {
     const f = e.target.closest("[data-fus]"),
       v = e.target.closest("[data-fuv]"),
-      m = e.target.closest("[data-fum]");
+      m = e.target.closest("[data-fum]"),
+      q = e.target.closest("[data-ftp]"),
+      fondi = (c, da) => {
+        fusApri(c, 1, da);
+        localStorage.setItem("jerks-drd", "1");
+        drSalva([`${drSett()}&${c.id}|${c.a}|${c.b}|${c.t}`, ...dr]);
+        drawFus();
+        drawAlbC();
+        drawCat(false);
+        window.zapDrPush && window.zapDrPush();
+      };
     if (f) {
       const c = fusL[+f.dataset.fus];
       if (!c || !c.d || c.no.length) return;
-      localStorage.setItem("jerks-drd", "1");
-      drSalva([`${drSett()}&${c.id}|${c.a}|${c.b}|${c.t}`, ...dr]);
-      drawFus();
-      drawAlbC();
-      drawCat(false);
-      window.zapDrPush && window.zapDrPush();
-      fusApri(c, 1);
+      fondi(c);
+    } else if (q) {
+      const v = fusVid(q.dataset.ftp),
+        c = v && fusQui(v);
+      if (!c) return;
+      /* Luca le ha già tutte: rivede la scena senza riempire i suoi drop */
+      if (c.st !== "ok") fusApri(c.st === "no" ? { ...c, co: 1 } : c, 0);
+      else if (zero || c.mia) fusApri(c, 1, q);
+      else fondi(c, q);
     } else if (v) fusApri(fusM[+v.dataset.fuv], zero);
     else if (m) fusApri({ ...fusL[+m.dataset.fum], co: 1 }, 0);
     else if (e.target.closest("#fus") && (fusG || !e.target.closest("#fus .ca"))) {
@@ -6679,7 +6760,7 @@
         fusG = null;
         clearTimeout(fusT);
         $("fus").className = "qui";
-      } else fusVia();
+      } else if (!$("fus").classList.contains("esce")) fusVia(1);
     }
   });
   addEventListener(
@@ -8310,6 +8391,7 @@
       CA = TOLTI.size ? Object.fromEntries(Object.entries(k).filter(([a]) => !ritirato(a))) : k;
       drawAp();
       datiSi();
+      fusTop();
       if ($("mdp").classList.contains("on")) drawMiei();
       if ($("gdp2").classList.contains("on")) drawGold();
       if ($("tu").classList.contains("on")) {
