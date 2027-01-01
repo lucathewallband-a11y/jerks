@@ -2620,7 +2620,7 @@
     if (!window.DRPGARA || s.gara) return;
     s.gara = 1;
     const n = Math.round(s.p.serve * 1.5);
-    window.DRPGARA.skate({ fine: s.fine, t: s.t, liv: s.liv, prese: Math.min(n, s.prese), p: { serve: s.p.serve, gocce: { length: n } } });
+    window.DRPGARA.skate({ fine: s.fine, t: s.t, liv: s.liv, prese: Math.min(n, s.prese), p: { luogo: s.p.luogo, serve: s.p.serve, gocce: { length: n } } });
   };
   const evento = e => {
     const Z = scena,
