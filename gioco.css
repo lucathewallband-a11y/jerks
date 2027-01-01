@@ -1056,7 +1056,7 @@ body.giocando {
 .gx-chi i svg { width: 17px; height: 17px; }
 .gx-po,
 .gx-tre { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; width: 100%; padding: 8px 4px 0; }
-.gx-po { max-width: 380px; }
+.gx-po { max-width: 380px; margin-bottom: 12px; } /* sotto colano: non toccano il tasto */
 .gx-tre.q4 { grid-template-columns: repeat(4, 1fr); gap: 10px; }
 .gx-tre.q1 { grid-template-columns: minmax(0, 170px); justify-content: center; }
 .gx-tre.q2 { grid-template-columns: repeat(2, minmax(0, 170px)); justify-content: center; }
