@@ -11241,6 +11241,24 @@ b.von {
     transform: rotateX(360deg);
   }
 }
+/* il cuore di Bad Bad Bad, con le crepe saldate */
+.usc.cuo {
+  bottom: -16%;
+  width: 112%;
+  margin-left: -56%;
+}
+.usc.cuo img {
+  filter: brightness(1.08) drop-shadow(0 18px 22px rgba(0, 0, 0, 0.75));
+}
+.usc.cuo i {
+  left: 30%;
+  top: 52%;
+  --c: 64, 210, 255;
+}
+.usc.cuo i + i {
+  left: 70%;
+  --c: 255, 32, 42;
+}
 @keyframes usc {
   0% {
     opacity: 0;
