@@ -173,9 +173,8 @@
   ];
   /* chi ha una mossa tutta sua, fuori dalle sei del suo materiale. Glocky (Luca, 1 gen 2027: "fammi più giocabile Glocky"): freestyle, due barre veloci e già la prossima carta in mano */
   const SUE = { Glocky: { c: 1, e: [["d", T, 2], ["p", 1]] } },
-    /* chi sale spesso con te fin dal primo piano, e chi invece si incontra solo salendo, la metà delle volte */
-    SPESSO = { Glocky: 0.8 },
-    DIRADO = ["Nancy Coppola"];
+    /* chi sale spesso con te fin dal primo piano */
+    SPESSO = { Glocky: 0.8 };
   const SIL = "sil|Silenzio";
   let GOCCE = () => 1; // quante gocce ha una carta: lo dice app.js
   const memo = new Map();
@@ -383,7 +382,6 @@
         });
       if (!L.length) continue;
       const id = uno(R, L);
-      if (DIRADO.includes(id.split("|")[1]) && caso(R) < 0.5) continue;
       visti.add(id.split("|")[1]);
       fuori.push(id);
     }
@@ -391,9 +389,8 @@
   };
   const partenza = (R, chi, tutte) => {
     const K = CHI[chi].k,
-      dopo = id => DIRADO.includes(id.split("|")[1]),
-      base = tutte.filter(id => K.includes(id.split("|")[0]) && mossa(id).n < 3 && mossa(id).c === 1 && !dopo(id)),
-      altre = tutte.filter(id => ["gold", "trap", "punk", "lava", "cur"].includes(id.split("|")[0]) && mossa(id).n < 4 && mossa(id).c === 1 && !dopo(id)),
+      base = tutte.filter(id => K.includes(id.split("|")[0]) && mossa(id).n < 3 && mossa(id).c === 1),
+      altre = tutte.filter(id => ["gold", "trap", "punk", "lava", "cur"].includes(id.split("|")[0]) && mossa(id).n < 4 && mossa(id).c === 1),
       amici = tutte.filter(id => !id.startsWith("leg") && caso(R) < (SPESSO[id.split("|")[1]] || 0)),
       visti = new Set(amici.map(id => id.split("|")[1])),
       prendi = (L, q, f) =>
@@ -533,7 +530,7 @@
         n.k++;
         L.push({ t: "stato", a: n.i, k: "k", n: 1 });
       });
-    pesca(B, Math.max(2, 5 + io.Pp - B.menoQ + (B.turno === 1 && G.includes("cappello") ? 2 : 0)), L);
+    pesca(B, Math.max(2, 5 + io.Pp - B.menoQ + (B.turno === 1 && G.includes("cappello") ? 2 : 0)) - B.mano.length, L); // in stagione la mano è rimasta: si torna a cinque
     B.menoB = B.menoQ = 0;
     B.forteP = B.forte;
     B.forte = 0;
@@ -715,8 +712,10 @@
       io = B.io;
     if (B.fine) return L;
     L.push({ t: "scarta" });
-    B.scarti.push(...B.mano);
-    B.mano = [];
+    /* STAGIONE, LA MANO RESTA (Luca, 1 gen 2027: "invece di scartarmi la mano mi fai ritornare al numero di carte iniziale, me le aggiungi solo senza scartare le restanti"). Solo il Silenzio se ne va: non si gioca, e in mano per sempre la chiuderebbe */
+    const tiene = c => B.R.st && c.id !== SIL;
+    B.scarti.push(...B.mano.filter(c => !tiene(c)));
+    B.mano = B.mano.filter(tiene);
     /* Playback rifà il tuo colpo più forte di questo turno: lo si vede cambiare mentre giochi */
     for (const n of B.ne) {
       if (n.vita <= 0) continue;
@@ -871,7 +870,7 @@
     if (g === "felpa") (P.max += 10), (P.vita += 10);
   };
   window.DRPGR = {
-    MOSSE, CHI, GADGET, NEMICI, PIANI, SIL, caso, tra, uno, mesci, mossa, valore, testo, PAROLE, termini, nuova, cambia, aperti, chiC, lotta, gioca, passa, piano, faseDi, sente, colpo, costo, vivi, vinta, offri, STAG, STAGIONI, DUETTI, artisti, meseDi, ePla, fa, mestiere, prestito, completa, peso, pesa, regolare, stagione, salgono, durezza, artista, gadget, metti, fascia,
+    MOSSE, CHI, SPESSO, GADGET, NEMICI, PIANI, SIL, caso, tra, uno, mesci, mossa, valore, testo, PAROLE, termini, nuova, cambia, aperti, chiC, lotta, gioca, passa, piano, faseDi, sente, colpo, costo, vivi, vinta, offri, STAG, STAGIONI, DUETTI, artisti, meseDi, ePla, fa, mestiere, prestito, completa, peso, pesa, regolare, stagione, salgono, durezza, artista, gadget, metti, fascia,
     gocce: f => {
       GOCCE = id => (id.startsWith("fus|") ? Math.ceil(artisti(id).reduce((t, a) => t + (f("gold|" + a) || 1), 0) / 2) : f(id));
       memo.clear();

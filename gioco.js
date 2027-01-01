@@ -300,7 +300,7 @@
         ["b", "Hai 3 battiti a turno.", "La goccia verde sulla carta dice quanti ne costa."],
         ["p", "Tocca una carta e leggi cosa fa.", "Poi tocca il nemico. Se non è per lui, tocca ancora la carta."],
         ["d", "Guarda sopra al nemico.", "Lì c'è cosa sta per farti. Toccalo per leggerlo a parole."],
-        ["s", "Poi tocca Fine turno.", "Tocca a lui. Le carte rimaste si scartano e ne peschi 5 nuove."],
+        ["s", "Poi tocca Fine turno.", p && p.st ? "Tocca a lui. Le carte che non hai giocato restano, e torni a 5." : "Tocca a lui. Le carte rimaste si scartano e ne peschi 5 nuove."],
         p && p.st ? ["h", "Vinci e alza una delle tue.", "Diventa più forte fino in cima, e da lì in poi esce per prima."] : ["h", "Vinci e scegli una carta.", "Più gocce ha sotto al nome, più è forte. Il mazzo resta tuo fino in cima."],
         ["r", "La vita non torna da sola.", "La recuperi nel Backstage. In cima, al decimo piano, c'è il Silenzio."]
       ]
