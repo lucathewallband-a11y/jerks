@@ -1234,15 +1234,32 @@ if (!FB) {
     return true;
   };
   /* ACCOUNT DI PROVA RIPORTATO A ZERO (Luca, 1 gen 2027: "come il primo utente che entra"). aggiorna/azzera.py lo svuota online; quando questo telefono vede che il profilo non c'è più butta anche le copie che ha, prima che risalgano, e DRP riparte dall'iscrizione. Solo per questi account (impronta di "zero:" + codice utente): a chiunque altro non si cancella mai niente */
-  const RIPARTE = ["cc8bdd859453ddb6"];
+  const RIPARTE = ["cc8bdd859453ddb6"],
+    /* chi può essere rimesso com'era in una copia ("riporta" in azzera.py): online c'è un segno, regali.r, che cambia ogni volta. Il telefono che ha ancora le cose di dopo le butta e rilegge quelle online */
+    TORNA = ["c4f0c557511e8e62"];
   const daCapo = async u => {
-    if (localStorage.getItem("jerks-us") !== u.uid || !RIPARTE.includes(await avImp("zero:" + u.uid))) return false;
-    try {
-      if ((await getDocFromServer(doc(db, "profiles", u.uid))).exists()) return false;
-    } catch (_) {
-      return true; // senza rete non si sa: meglio non salvare niente
+    const io = await avImp("zero:" + u.uid),
+      qui = localStorage.getItem("jerks-us") === u.uid;
+    let segno = "";
+    if (TORNA.includes(io)) {
+      try {
+        const g = await getDocFromServer(doc(db, "regali", u.uid));
+        segno = (g.exists() && g.data().r) || "";
+      } catch (_) {
+        return false; // senza rete non si sincronizza niente: si riprova alla prossima apertura
+      }
+      if (segno === (localStorage.getItem("jerks-rip") || "")) return false;
+      if (!qui) return localStorage.setItem("jerks-rip", segno), false;
+    } else {
+      if (!qui || !RIPARTE.includes(io)) return false;
+      try {
+        if ((await getDocFromServer(doc(db, "profiles", u.uid))).exists()) return false;
+      } catch (_) {
+        return true; // senza rete non si sa: meglio non salvare niente
+      }
     }
     [localStorage, sessionStorage].forEach(s => Object.keys(s).forEach(k => k.startsWith("jerks-") && s.removeItem(k)));
+    if (segno) localStorage.setItem("jerks-rip", segno);
     location.reload();
     return true;
   };

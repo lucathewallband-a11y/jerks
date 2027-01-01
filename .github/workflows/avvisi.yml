@@ -34,7 +34,11 @@ on:
         type: boolean
         default: false
       azzera:
-        description: "Solo un account di prova da riportare a zero: guarda:IMPRONTA o svuota:IMPRONTA (aggiorna/azzera.py)"
+        description: "Solo un account di prova da riportare a zero: guarda:IMPRONTA, svuota:IMPRONTA o riporta:IMPRONTA (aggiorna/azzera.py)"
+        type: string
+        default: ""
+      copia:
+        description: "Solo con riporta: la copia da rimettere. Mai stamparla"
         type: string
         default: ""
       nomi:
