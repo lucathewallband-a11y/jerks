@@ -5190,6 +5190,17 @@
       window.DRPT ? window.DRPT.parti(e.currentTarget, vai, doveVideo) : vai();
     })
   );
+  /* il gioco è della famiglia: si tocca e la vernice nera allaga tutto, poi si apre dal centro. Vale per il tasto e per la porta */
+  [$("dropgi"), $("giob")].forEach(a =>
+    a.addEventListener("click", e => {
+      if (e.metaKey || e.ctrlKey || e.shiftKey) return;
+      e.preventDefault();
+      const vai = () => (location.hash = "#gioco"),
+        x = innerWidth / 2,
+        y = innerHeight * 0.45;
+      window.DRPT ? window.DRPT.parti(a.querySelector(".giobt") || a, vai, () => [x, y, x, y]) : vai();
+    })
+  );
   /* tasti di vernice viva: per tutti dal 30 dic 2026, col sì di Luca */
   {
     const s = document.createElement("script");
@@ -6656,6 +6667,7 @@
     },
     gioPorta = () => {
       const g = $("giob");
+      document.querySelectorAll(".dropgi,.sogio").forEach(e => (e.hidden = !gioPuo()));
       g.hidden = !gioPuo();
       if (g.hidden || g.firstChild) return;
       /* la scena è disegnata in due strati (porta e titolo) dallo stesso punto di vista: scorrendo il titolo si stacca dal fondo. Sul telefono arrivano i ritagli stretti (-m) */
