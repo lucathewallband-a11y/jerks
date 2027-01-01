@@ -8877,31 +8877,50 @@
   };
   /* Gold Top. Il podio (Luca, 1 gen 2027: "quando prendi un sacco di carte là vai a finire, quello è importante"): i primi tre hanno un manifesto a testa, oro, cromo e bronzo, con le loro carte vere che si aprono a ventaglio.
      L = [{n: nickname, c: carte, mio}], in ordine. In Home solo il podio; tutti = la pagina "Gold Top 50", dove dal quarto in giù è un elenco. Un posto vuoto si dice libero, mai nomi finti */
-  const gtQ = c => `<b>${c.length}</b> Gold Card`,
+  /* x.f = la forza (gara.js); manca finché le regole Firestore nuove non ci sono, e allora resta la classifica delle sole carte */
+  const gtN = (n, uno, tanti) => `<span><b>${n}</b> ${n === 1 ? uno : tanti}</span>`,
+    gtQ = x => (x.f === undefined ? `<b>${x.c.length}</b> Gold Card` : (x.v ? gtN(x.v, "vittoria", "vittorie") : "") + (x.c.length ? gtN(x.c.length, "carta", "carte") : "")),
+    gtF = x => (x.f === undefined ? "" : `<b class="gtf">${Math.round(x.f)}</b>`),
     gtV = c =>
       c
         .slice(0, 3)
         .map((x, k) => `<span>${oroH(x, k)}</span>`)
         .join("");
+  const GTL = "#gioco"; // un posto libero si prende giocando
   let gtO = null; // le carte si disegnano, e il ventaglio si apre, quando ci arrivi: cinquanta mani tutte insieme pesano
-  window.zapOro.top = (R, L, tutti) => {
+  /* le carte vinte ai giochi, dalla riga "forza" di chi le ha: si tengono solo quelle che esistono */
+  window.zapOro.daGiochi = K => {
+    const P = new Map(postiK().map(([a, v, k]) => [a + "|" + k, [a, v, k]]));
+    return [...new Set(K)].filter(k => P.has(k)).map(k => (([a, v, m]) => ({ ...daV(v, ""), a, k: m }))(P.get(k)));
+  };
+  /* mia = [Drop the silence, Skate Drop, carte]: i miei tre livelli. Ognuno porta dove si alza */
+  const gtMia = m => {
+    const V = [
+      ["#gioco", "Drop the silence", "33, 226, 124"],
+      ["#skate", "Skate Drop", "255, 138, 60"],
+      ["#gold", "Carte", "240, 187, 68"]
+    ];
+    return `<div class="gtm">${V.map(([h, n, c], i) => (h === "#skate" && !document.querySelector('a[href="#skate"]') ? "" : `<a href="${h}" style="--c:${c};--h:${Math.round(m[i])}%"><b>${Math.round(m[i])}</b><span>${n}</span></a>`)).join("")}</div>`;
+  };
+  window.zapOro.top = (R, L, tutti, mia) => {
     const posto = i => {
       const x = L[i],
         n = `<i aria-hidden="true">${i + 1}</i>`;
       return `<div class="gtw">${
         x
-          ? `<button type="button" class="gtp gt${i + 1}${x.mio ? " mio" : ""}" data-gp="${i}" aria-label="${i + 1}º posto: ${esc(x.n)}, ${x.c.length} Gold Card">${n}<span class="gtv" aria-hidden="true"></span><span class="gtn"><span class="gta"></span><span><strong>${esc(x.n)}</strong><small>${gtQ(x.c)}</small></span></span></button>`
-          : `<a class="gtp gt${i + 1} lib" href="#gold">${n}<span class="gtn"><span><strong>Posto libero</strong><small>Prendilo ›</small></span></span></a>`
+          ? `<button type="button" class="gtp gt${i + 1}${x.mio ? " mio" : ""}" data-gp="${i}" aria-label="${i + 1}º posto: ${esc(x.n)}${x.f === undefined ? "" : ", forza " + Math.round(x.f)}, ${x.c.length} Gold Card">${n}<span class="gtv" aria-hidden="true"></span><span class="gtn"><span class="gta"></span><span><strong>${esc(x.n)}</strong><small>${gtQ(x)}</small></span>${gtF(x)}</span></button>`
+          : `<a class="gtp gt${i + 1} lib" href="${GTL}">${n}<span class="gtn"><span><strong>Posto libero</strong><small>Prendilo ›</small></span></span></a>`
       }</div>`;
     };
     const riga = (x, i) =>
-      `<button type="button" class="gtr${x.mio ? " mio" : ""}" data-gp="${i}"><i>${i + 1}</i><span class="gta"></span><span class="gtt"><strong>${esc(x.n)}</strong><small>${gtQ(x.c)}</small></span><span class="gtv" aria-hidden="true"></span></button>`;
+      `<button type="button" class="gtr${x.mio ? " mio" : ""}" data-gp="${i}"><i>${i + 1}</i><span class="gta"></span><span class="gtt"><strong>${esc(x.n)}</strong><small>${gtQ(x)}</small></span><span class="gtv" aria-hidden="true"></span>${gtF(x)}</button>`;
     R.innerHTML =
       `<div class="gtpo">${[0, 1, 2].map(posto).join("")}</div>` +
+      (tutti && mia ? gtMia(mia) : "") +
       (tutti
         ? `<div class="gtel">${L.slice(3)
             .map((x, k) => riga(x, k + 3))
-            .join("")}${L.length > 2 && L.length < 50 ? `<a class="gtr lib" href="#gold"><i>${L.length + 1}</i><strong>Posto libero</strong><small>Prendilo ›</small></a>` : ""}</div>`
+            .join("")}${L.length > 2 && L.length < 50 ? `<a class="gtr lib" href="${GTL}"><i>${L.length + 1}</i><strong>Posto libero</strong><small>Prendilo ›</small></a>` : ""}</div>`
         : "");
     gtO ||= new IntersectionObserver(
       E =>

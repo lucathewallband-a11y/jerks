@@ -228,8 +228,102 @@ if (!FB) {
     return (await getDocs(q)).docs.map(d => d.data());
   };
   /* Gold Top: gtL = [[utente, carte]] in ordine. In Home i primi tre, nella pagina #goldtop i primi cinquanta (Luca, 1 gen 2027: "la top 50... poi vedi tutti"): i profili si leggono solo per quelli che si vedono */
+  /* fzM = le righe "forza" (gara.js), null finché le regole non ci sono: allora l'ordine è quello delle sole carte, come prima */
   let gtL = null,
-    gtN = 0;
+    gtN = 0,
+    fzM = null,
+    fzT = 0,
+    fzU = "";
+  const GA = window.DRPGARA,
+    fzCarte = u => {
+      const c = [...(oroU.get(u) || [])],
+        k = new Set(c.map(window.zapOro.chiave)),
+        r = fzM && fzM.get(u);
+      return r && Array.isArray(r.c) ? [...c, ...window.zapOro.daGiochi(r.c.filter(x => typeof x === "string")).filter(x => !k.has(window.zapOro.chiave(x)))] : c;
+    },
+    gtConta = () => {
+      if (!fzM) {
+        const forza = c => c.reduce((n, x) => n + (+x.x || 0), 0);
+        gtL = [...oroU].filter(x => x[1].length).sort((a, b) => b[1].length - a[1].length || forza(b[1]) - forza(a[1]));
+        return;
+      }
+      gtL = [...new Set([...fzM.keys(), ...oroU.keys()])]
+        .filter(u => !(fzM.get(u) || {}).x)
+        .map(u => {
+          const c = fzCarte(u),
+            r = fzM.get(u) || GA.nuova();
+          return [u, c, GA.forza(r, c.length), r.v || 0];
+        })
+        .filter(x => x[2] > 0)
+        .sort((a, b) => b[2] - a[2] || b[3] - a[3] || b[1].length - a[1].length);
+    },
+    gtMia = () => {
+      if (!fzM || !me) return null;
+      const r = fzM.get(me.uid) || GA.nuova();
+      return [r.s / 100, r.k / 100, GA.carte(fzCarte(me.uid).length)];
+    },
+    /* i primi ottanta ai giochi, più la mia riga. Chi ha solo carte arriva da oroU */
+    fzLeggi = async () => {
+      const u = me.uid;
+      try {
+        const [L, io] = await Promise.all([getDocs(query(collection(db, "forza"), orderBy("f", "desc"), limit(80))), getDoc(doc(db, "forza", u))]);
+        if (!me || me.uid !== u) return;
+        fzM = new Map(L.docs.map(d => [d.id, d.data()]));
+        if (io.exists()) fzM.set(u, io.data());
+        fzPrima();
+      } catch (e) {
+        fzM = null;
+        console.warn("jerks forza", e);
+      }
+    },
+    /* chi non ha ancora la riga parte dalle partite già fatte: si aspetta la memoria dell'account, che porta anche quelle degli altri telefoni */
+    fzPrima = () => {
+      if (!me || !fzM) return;
+      if (!fzM.has(me.uid) && fzU !== me.uid) {
+        if (memOk !== me.uid) return;
+        fzU = me.uid;
+        GA.prima(window.DRPGIO.leggi().di);
+      }
+      fzManda();
+    },
+    /* una partita alla volta, coi tempi delle regole. Se manca la rete aspettano in fila */
+    fzManda = async () => {
+      clearTimeout(fzT);
+      if (!me || !fzM || fzO || (!fzM.has(me.uid) && fzU !== me.uid)) return;
+      const u = me.uid,
+        r = { ...GA.nuova(), ...fzM.get(u) },
+        ms = t => (r["t" + t] ? (r["t" + t].toMillis ? r["t" + t].toMillis() : 0) + GA.ATTESA[t] - Date.now() : 0),
+        F = GA.fila(),
+        x = F.find(x => ms(x[0]) <= 0);
+      if (!F.length) return;
+      if (!x) return void (fzT = setTimeout(fzManda, Math.min(9e4, Math.max(1e3, Math.min(...F.map(x => ms(x[0])))))));
+      fzO = true;
+      try {
+        const d = GA.dopo(
+          r,
+          x,
+          (window.DRPGIO.leggi().c || []).filter(c => c[1] !== "cur").map(c => c[2] + "|" + c[1])
+        );
+        const t = x[0],
+          n = { [t]: d[t], [t + "n"]: d[t + "n"], v: d.v, c: d.c, f: d.f, ["t" + t]: serverTimestamp() };
+        await (fzM.has(u) ? updateDoc(doc(db, "forza", u), n) : setDoc(doc(db, "forza", u), { ...GA.nuova(), ...n }));
+        GA.via(x);
+        if (me && me.uid === u && fzM) {
+          fzM.set(u, { ...d, ["t" + x[0]]: { toMillis: () => Date.now() } });
+          gtConta();
+          await gtFai($("scr"), 3);
+          gtPag();
+        }
+        fzO = false;
+        fzManda();
+      } catch (e) {
+        /* fermo da Skizzo, un altro telefono ha scritto prima, niente rete: si riparte dalla riga vera alla prossima apertura */
+        fzO = false;
+        console.warn("jerks forza", e);
+      }
+    };
+  let fzO = false;
+  addEventListener("drpgara", () => fzManda());
   const gtFai = async (R, quanti) => {
     const X = [],
       n = ++gtN,
@@ -238,10 +332,10 @@ if (!FB) {
     /* chi non ha più un profilo si salta: gli altri si leggono solo se ne manca qualcuno */
     for (let i = 0; i < L.length && X.length < quanti; ) {
       const Q = L.slice(i, (i += quanti - X.length));
-      X.push(...(await Promise.all(Q.map(async ([u, c]) => ({ u, c, p: await avOf(u) })))).filter(x => x.p));
+      X.push(...(await Promise.all(Q.map(async ([u, c, f, v]) => ({ u, c, f, v, p: await avOf(u) })))).filter(x => x.p));
     }
     if (!me || R.gtn !== n) return;
-    window.zapOro.top(R, X.map(x => ({ n: x.p.n || "Drop", c: x.c, mio: x.u === me.uid })), quanti > 3);
+    window.zapOro.top(R, X.map(x => ({ n: x.p.n || "Drop", c: x.c, f: x.f, v: x.v, mio: x.u === me.uid })), quanti > 3, gtMia());
     R.querySelectorAll("[data-gp]").forEach(b => {
       const { u, p } = X[+b.dataset.gp];
       face(b.querySelector(".gta"), p.a, p.n);
@@ -299,8 +393,9 @@ if (!FB) {
         if (!c.some(y => window.zapOro.chiave(y) === k)) c.push(q);
       });
       oroU = O;
-      const forza = c => c.reduce((n, x) => n + (+x.x || 0), 0);
-      gtL = [...oroU].filter(x => x[1].length).sort((a, b) => b[1].length - a[1].length || forza(b[1]) - forza(a[1]));
+      await fzLeggi();
+      if (!me) return;
+      gtConta();
       await gtFai($("scr"), 3);
       if (!me) return;
       $("scout").hidden = false;
@@ -464,7 +559,7 @@ if (!FB) {
   const memVia = () => {
     window.zapMem.set({ g: {}, c: null, p: {}, o: [], v: [], k: [], ci: {}, uo: {}, gi: {} });
     grO = null;
-    ["jerks-md", "jerks-mu", "jerks-gir"].forEach(k => localStorage.removeItem(k));
+    ["jerks-md", "jerks-mu", "jerks-gir", "jerks-fz"].forEach(k => localStorage.removeItem(k));
   };
   const memEntra = async u => {
     const mu = localStorage.getItem("jerks-mu");
@@ -513,6 +608,7 @@ if (!FB) {
       memC = s.exists();
       memOk = u.uid;
       memOra();
+      fzPrima();
     } catch (e) {
       console.warn("jerks memoria", e);
     }
