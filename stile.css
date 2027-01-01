@@ -11177,6 +11177,19 @@ b.von {
   margin: -13vmin;
   background: radial-gradient(closest-side, #fff 26%, rgba(255, 255, 255, 0.55) 36%, rgba(var(--c), 0.35) 56%, transparent);
 }
+/* i due microfoni di Canto d'amore */
+.usc.mic {
+  bottom: -19%;
+}
+.usc.mic i {
+  left: 29%;
+  top: 20%;
+  --c: 255, 70, 74;
+}
+.usc.mic i + i {
+  left: 71%;
+  --c: 255, 158, 52;
+}
 @keyframes usc {
   0% {
     opacity: 0;
