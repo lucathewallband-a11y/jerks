@@ -24,7 +24,7 @@
   display: block;
   flex: none;
   width: calc(100% + var(--lato) * 2);
-  height: clamp(300px, 53svh, 620px);
+  height: calc(clamp(300px, 53svh, 620px) + 26px);
   margin: 0 calc(var(--lato) * -1);
   color: #fff;
   text-align: center;
@@ -44,7 +44,7 @@
 /* dove sta la goccia nel suo spazio e quanto è grande: le legge anche lancio.js. Il titolo le passa davanti, il nome del pezzo le sta accanto, mai sopra al volto */
 .lan {
   --gx: 0.71;
-  --gk: 0.76;
+  --gk: 0.71;
 }
 .lan.altra {
   --gx: 0.29;
@@ -53,7 +53,7 @@
 .lnf {
   position: absolute;
   left: calc(var(--gx) * 100%);
-  bottom: calc(var(--h, 400px) * var(--gk) * 0.03);
+  bottom: calc(var(--h, 400px) * var(--gk) * 0.125);
   height: calc(var(--h, 400px) * var(--gk) * 0.94);
   aspect-ratio: 1.48 / 2.163;
   translate: -50% 0;
@@ -73,7 +73,7 @@
 .lnt {
   position: absolute;
   left: var(--lato);
-  bottom: 22px;
+  bottom: 48px;
   width: calc(100% * var(--gx) - var(--h, 400px) * var(--gk) * 0.33 - var(--lato) - 6px);
   text-align: left;
 }
@@ -137,7 +137,7 @@
 }
 .lan.due > .lno {
   grid-area: 1 / 1;
-  margin-bottom: 12px;
+  margin-bottom: -14px;
 }
 .lan.due :is(.dropgo, .dropcu) {
   height: clamp(112px, 16svh, 160px);

@@ -26,10 +26,28 @@ float forma(vec2 p){
   p.x+=.022*sin(T*.9+p.y*2.1)*smoothstep(.5,-1.4,p.y);
   return goccia(p);
 }
+float unisci(float a,float b,float k){float h=max(k-abs(a-b),0.)/k;return min(a,b)-h*h*k*.25;}
+// una colata: filo che scende da y per l, con la goccia che pesa in fondo
+float cola(vec2 p,float x,float y,float l,float r){
+  float k=clamp((p.y-y)/l,0.,1.);
+  return length(p-vec2(x,y+l*k))-r*mix(.62,1.,smoothstep(.35,1.,k));
+}
+// colate fuori, sotto alla pancia. Una ogni tanto si stacca e cade
+float fuori(vec2 p){
+  float f=fract(T/6.5),g=smoothstep(0.,.62,f)*(1.-smoothstep(.62,.70,f));
+  float d=cola(p,-.45,.53,.20+.02*sin(T*.5),.046);
+  d=min(d,cola(p,-.20,.66,.25+.03*sin(T*.37+1.),.054));
+  d=min(d,cola(p,.01,.69,.09+.02*sin(T*.6+2.),.040));
+  d=min(d,cola(p,.24,.65,.17+.17*g,.056));
+  d=min(d,cola(p,.49,.50,.17+.03*sin(T*.43+4.),.044));
+  d=min(d,cola(p,-.62,.34,.17+.02*sin(T*.4+5.),.034));
+  if(f>.62&&f<.85){float t=(f-.62)*6.5;d=unisci(d,length((p-vec2(.24,1.0+2.4*t*t))*vec2(1.,.82))-.046,.05);}
+  return d;
+}
 vec3 img(sampler2D s,vec4 a,vec2 p){vec2 u=a.xy+p*a.zw;return texture(s,u).rgb*smoothstep(-.10,.03,u.y);} // sopra alla copertina, nella punta, va a buio
 void main(){
   vec2 f=vec2(gl_FragCoord.x,H-gl_FragCoord.y)/q,p=(f-G.xy)/G.z;
-  float px=1./(G.z*q),d=forma(p);
+  float px=1./(G.z*q),corpo=forma(p),d=unisci(corpo,fuori(p),.13);
   // gocce a mezz'aria attorno
   vec4 c=vec4(0);
   for(int i=0;i<3;i++){
@@ -41,11 +59,14 @@ void main(){
   // alone di luce del colore
   c+=vec4(C*.26*exp(-3.4*max(d,0.))*smoothstep(0.,W.y*.2,f.y)*smoothstep(0.,W.y*.24,W.y-f.y)*smoothstep(0.,W.x*.16,min(f.x,W.x-f.x)),0.)*(1.-c.a);
   if(d<px){
-    vec2 e=vec2(.012,0.);
-    vec2 g=normalize(vec2(forma(p+e.xy)-forma(p-e.xy),forma(p+e.yx)-forma(p-e.yx))+1e-5);
     // bordo di vernice: più grosso in basso, dove pesa
-    float an=atan(p.x,p.y),bo=.036+.040*smoothstep(-.7,.8,p.y)+.016*(no(vec2(an*2.6+4.,T*.16))-.5)+.008*sin(an*5.+T*.5)*smoothstep(-.9,.3,p.y);
-    float v=-d/bo; // 0 fuori, 1 dove comincia il vetro
+    float an=atan(p.x,p.y),bo=.036+.062*smoothstep(-.7,.8,p.y)+.016*(no(vec2(an*2.6+4.,T*.16))-.5)+.008*sin(an*5.+T*.5)*smoothstep(-.9,.3,p.y);
+    // du: distanza dal filo di fuori, colate comprese; de: dalla goccia e basta
+    vec2 e=vec2(.012,0.),P[4]=vec2[4](p+e.xy,p-e.xy,p+e.yx,p-e.yx);
+    float du[4],de[4];
+    for(int i=0;i<4;i++){float k=forma(P[i]);du[i]=unisci(k,fuori(P[i]),.13);de[i]=k;}
+    vec2 gu=normalize(vec2(du[0]-du[1],du[2]-du[3])+1e-5),g=normalize(vec2(de[0]-de[1],de[2]-de[3])+1e-5);
+    float ve=corpo+bo,v=-corpo/bo; // 0 fuori, 1 dove comincia il vetro
     // vetro: vicino al bordo l'immagine si piega
     float le=smoothstep(1.,3.6,v);
     vec2 w=p-g*.16*pow(1.-le,2.);
@@ -64,7 +85,7 @@ void main(){
     // un filo d'ombra in basso, dà peso
     l0*=mix(1.,.62,smoothstep(.1,.74,p.y));
     // e in alto, dove passa il titolo
-    l0*=mix(.38,1.,smoothstep(-.95,-.30,p.y));
+    l0*=mix(.03,1.,smoothstep(-1.,-.34,p.y));
     // ombra che il bordo fa sull'immagine
     l0*=.42+.58*smoothstep(.9,2.5,v);
     // labbro di vernice dell'onda
@@ -83,8 +104,10 @@ void main(){
     l0+=.30*smoothstep(1.,.2,length(q1/vec2(.075,.27)));
     l0+=C*.55*smoothstep(1.9,1.,v)*smoothstep(-.1,.7,dot(g,normalize(vec2(.5,.8))));
     // il bordo
-    float k=clamp(v,0.,1.)*2.-1.,z=sqrt(max(0.,1.-k*k));
-    vec3 n=normalize(vec3(-g*k,z*.85+.10));
+    float mz=bo*.5;
+    vec2 k=gu*(1.-clamp(-d/mz,0.,1.))-g*(1.-clamp(ve/mz,0.,1.));
+    float z=sqrt(max(0.,1.-dot(k,k)));
+    vec3 n=normalize(vec3(k,z*.85+.10));
     vec3 rim=vernice(n,1.,mix(.9,1.,smoothstep(1.,-.6,p.y)));
     l0=mix(rim,l0,smoothstep(1.-.035,1.+.035,v));
     float m=smoothstep(px,-px,d);
@@ -178,7 +201,7 @@ void main(){
     gl.uniform3fv(u.C, b.c);
     gl.uniform1f(u.X, 0);
     gl.uniform2f(u.W, b.w, b.h);
-    gl.uniform3f(u.G, b.x, b.h - b.r * 0.81, b.r);
+    gl.uniform3f(u.G, b.x, b.h - b.r * 1.03, b.r);
     gl.uniform1f(u.U, U);
     [b.ora, b.poi || b.ora].forEach((x, i) => {
       gl.activeTexture(gl.TEXTURE0 + i);
