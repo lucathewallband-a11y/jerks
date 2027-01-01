@@ -195,7 +195,7 @@
   }
 }
 /* le altre pagine: la stessa città, ferma e più scura, perché lì si legge */
-.notte .mvp:not(#mgp, #gtpg) {
+.notte .mvp:not(#mgp) {
   --pl: 33, 226, 124;
   background:
     linear-gradient(rgba(5, 8, 13, 0.5), rgba(5, 8, 13, 0.8) 46%, rgba(5, 8, 13, 0.88)),
@@ -203,7 +203,7 @@
     #05080d;
 }
 @media (min-aspect-ratio: 1/1) {
-  .notte .mvp:not(#mgp, #gtpg) {
+  .notte .mvp:not(#mgp) {
     background:
       linear-gradient(rgba(5, 8, 13, 0.5), rgba(5, 8, 13, 0.8) 46%, rgba(5, 8, 13, 0.88)),
       url(mondo/pc.webp?v=1) 50% 78% / cover no-repeat,
@@ -214,6 +214,7 @@
 /* ---------- titoli: insegne accese. Bianchi e pieni, così si leggono; il colore è solo la luce attorno ---------- */
 .notte :is(.rowh h2, .rowh h3, .t10 h2, .mo h2, .zappers h2, .sug h2, .pro h2, .masc h2, .at, .udg > h2, .mvtop h1, .hx h4, .ctp h2, .vov h2, .vov h3, .mtt, .dnw h2, .rgs h2, .dmg h2, .topad .dma b),
 .notte #ctp h2,
+.notte:is(.metallo) :is(#scout .rowh, #gtpg .mvtop) :is(h1, h2),
 .notte :is(#pkz, #lvz) .rowh h3 {
   color: var(--scritta);
   background: none;
@@ -225,6 +226,14 @@
     0 0 0.05em color-mix(in srgb, var(--c, #21e27c) 70%, #fff),
     0 0 0.34em color-mix(in srgb, var(--c, #21e27c) 62%, transparent),
     0 0.06em 1em color-mix(in srgb, var(--c, #21e27c) 50%, transparent);
+}
+
+.notte :is(#scout .rowh, #gtpg .mvtop) :is(h1, h2) {
+  --c: #f0bb44;
+  text-shadow:
+    0 1px 2px rgba(2, 5, 9, 0.85),
+    0 0 0.34em rgba(240, 187, 68, 0.62),
+    0 0.06em 1em rgba(240, 187, 68, 0.5);
 }
 
 /* ---------- barre: vetro nero bagnato ---------- */
@@ -283,8 +292,10 @@
 }
 
 /* ---------- DROP: la stessa strada, ferma dietro al video ---------- */
-.notte #zap {
+.notte #zap:is([data-z=""], :not([data-z])) {
   --zc: 33, 226, 124;
+}
+.notte #zap {
   background:
     radial-gradient(100% 40% at 50% 46%, rgba(4, 7, 11, 0.5), rgba(4, 7, 11, 0.1) 70%, transparent),
     linear-gradient(rgba(4, 7, 11, 0.35), transparent 24%, transparent 60%, rgba(4, 7, 11, 0.55) 84%, rgba(4, 7, 11, 0.8)),
@@ -419,6 +430,14 @@
 .notte #gio[data-p="vetta"] .gx-bg::after {
   background: #ff3048;
 }
+/* i finali: si vince e tutta la strada si accende d'oro, si perde e resta quasi buia */
+.notte #gio[data-p="vinta"] .gx-bg::after {
+  background: #ffc23a;
+  opacity: 1;
+}
+.notte #gio[data-s="fine"][data-p="vetta"] .gx-bg {
+  filter: brightness(0.62);
+}
 .notte #gio .gx-bg::before {
   content: "";
   position: absolute;
@@ -455,4 +474,38 @@
     linear-gradient(rgba(4, 7, 11, 0.3), rgba(4, 7, 11, 0.8) 56%),
     url(mondo/lotta.webp?v=1) 50% 100% / cover no-repeat,
     #05080d;
+}
+/* i finali più raccolti: figure, titolo, carte e tasti stanno in una schermata, senza coprirsi */
+.notte .gx-ult > i {
+  display: none; /* i raggi si tagliavano in alto: la luce la fa la strada */
+}
+.notte #gio[data-s="fine"] .gx-pr {
+  padding-top: 24px;
+  gap: 10px;
+}
+.notte #gio[data-s="fine"] .gx-ult {
+  height: min(26vh, 240px);
+}
+.notte #gio[data-s="fine"] h1 {
+  display: flex;
+  justify-content: center;
+  gap: 0.2em;
+  margin-top: -26px;
+  font-size: min(10vw, 6vh, 54px);
+}
+.notte #gio[data-s="fine"] h1 span {
+  margin: 0;
+  font-size: 1em !important; /* gioco.js le allarga a tutta riga */
+}
+.notte #gio[data-s="fine"] .gx-tre {
+  width: min(100%, 46vh, 420px);
+}
+.notte #gio[data-s="fine"] .gx-per .gx-tre {
+  width: min(100%, 40vh, 420px);
+}
+.notte #gtbox > .btn {
+  display: flex;
+}
+.notte .gx-vin .gx-ult .gx-cuf {
+  top: -19%; /* sopra alle due punte, senza toccarle */
 }
