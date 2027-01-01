@@ -1,4 +1,13 @@
 /* DROP THE SILENCE, il gioco (gioco.js). Tutto comincia per gx-, così non si pesta con l'app */
+/* VELOCITÀ: le misure che cambiano a ogni fotogramma non scendono ai figli (ogni carta ha decine di pezzi: senza, il telefono li rifaceva tutti a ogni spostamento). Niente :has() su cose che cambiano in battaglia */
+@property --x { syntax: "*"; inherits: false; }
+@property --y { syntax: "*"; inherits: false; }
+@property --r { syntax: "*"; inherits: false; }
+@property --dx { syntax: "*"; inherits: false; }
+@property --dy { syntax: "*"; inherits: false; }
+/* in mano le carte stanno ferme: il riflesso che passa da solo resta nell'album */
+.gx-mn .dc .l { display: none; }
+.gx-mn .gx-c { will-change: transform; }
 #gio {
   position: fixed;
   inset: 0;
@@ -146,14 +155,12 @@ body.giocando {
     radial-gradient(90% 34% at 50% 42%, rgba(8, 10, 14, 0.5), rgba(8, 10, 14, 0.12)),
     var(--sf, url(gioco/scena-palco.webp?v=1)) 50% 100% / auto 110% no-repeat;
 }
-#gio:has(.loggia)::before { --sf: url(gioco/scena-loggia.webp?v=1); }
-#gio:has(.vetta)::before,
-#gio:has(.gx-per)::before { --sf: url(gioco/scena-vetta.webp?v=1); }
+#gio[data-p="loggia"]::before { --sf: url(gioco/scena-loggia.webp?v=1); }
+#gio[data-p="vetta"]::before { --sf: url(gioco/scena-vetta.webp?v=1); }
 @media (min-aspect-ratio: 1/1) {
   #gio::before { --sf: url(gioco/scena-palco-l.webp?v=1); background-position: 0 0, 0 0, 50% 30%; background-size: auto, auto, cover; filter: brightness(0.74); }
-  #gio:has(.loggia)::before { --sf: url(gioco/scena-loggia-l.webp?v=1); }
-  #gio:has(.vetta)::before,
-  #gio:has(.gx-per)::before { --sf: url(gioco/scena-vetta-l.webp?v=1); }
+  #gio[data-p="loggia"]::before { --sf: url(gioco/scena-loggia-l.webp?v=1); }
+  #gio[data-p="vetta"]::before { --sf: url(gioco/scena-vetta-l.webp?v=1); }
 }
 #gio:not([data-s="lotta"])::before { opacity: 0.42; }
 #gio[data-s="mappa"]::before,
@@ -364,12 +371,11 @@ body.giocando {
   -webkit-mask-image: linear-gradient(#000 82%, transparent 98%);
   mask-image: linear-gradient(#000 82%, transparent 98%);
 }
-.gx-fi path {
-  fill: #fff;
-  transform-box: fill-box;
-  transform-origin: 50% 50%;
+.gx-fi svg {
+  transform-origin: 50% 50.7%;
   animation: gxoc 4.6s infinite;
 }
+.gx-fi path { fill: #fff; }
 @keyframes gxoc {
   0%, 94%, 100% { transform: none; }
   97% { transform: scaleY(0.08); }
@@ -429,8 +435,8 @@ body.giocando {
 }
 .q2 .gx-nm { width: 47%; }
 .q3 .gx-nm { width: 34%; }
-.gx-ar:has(.q3) .gx-ga { width: min(29%, 220px); }
-.gx-ar:has(.q3) .gx-ne { gap: 0; }
+.gx-ar.a3 .gx-ga { width: min(29%, 220px); }
+.gx-ar.a3 .gx-ne { gap: 0; }
 .q2 .m-ronzio, .q3 .m-ronzio { margin-bottom: 0; }
 .m-silenzio { width: 88%; max-width: 430px; }
 .gx-cr {
@@ -668,8 +674,10 @@ body.giocando {
 .gx-pi2 span + span { opacity: 0.6; }
 .gx-pi2 svg { width: 16px; height: 16px; }
 .gx-pa { min-height: 44px; }
-.gx-pa.ora { animation: gxok 1.2s ease-in-out infinite; }
-@keyframes gxok { 50% { box-shadow: 0 0 0 7px rgba(33, 226, 124, 0.22); } }
+.gx-pa { position: relative; }
+.gx-pa::after { content: ""; position: absolute; inset: -6px; border-radius: 99px; border: 5px solid rgba(33, 226, 124, 0.5); opacity: 0; pointer-events: none; }
+.gx-pa.ora::after { animation: gxok 1.2s ease-in-out infinite; }
+@keyframes gxok { 0%, 100% { opacity: 0; transform: scale(0.94, 0.86); } 50% { opacity: 1; transform: none; } }
 .gx-mn {
   position: relative;
   z-index: 22;
@@ -678,7 +686,7 @@ body.giocando {
   margin-bottom: env(safe-area-inset-bottom);
 }
 /* la carta scelta passa sopra alla goccia dei battiti */
-.gx-mn:has(.sel) { z-index: 26; }
+.gx-mn.scelta { z-index: 26; }
 .gx-mn .gx-c {
   position: absolute;
   left: 0;
@@ -864,7 +872,7 @@ body.giocando {
 .gx-per .gx-ult .gx-fi { height: 56%; left: 26%; rotate: -14deg; filter: grayscale(0.85) brightness(0.55); }
 .gx-per .gx-ult .gx-ub { left: 58%; }
 .gx-per .gx-ub { animation: gxarriva 0.7s both; }
-#gio:has(.gx-vin)::before { opacity: 0.95 !important; animation: gxluce2 1.2s 0.9s both; }
+#gio[data-p="vinta"]::before { opacity: 0.95 !important; animation: gxluce2 1.2s 0.9s both; }
 @keyframes gxcade {
   0%, 100% { transform-origin: 50% 100%; }
   0% { transform: none; opacity: 1; }
@@ -883,7 +891,7 @@ body.giocando {
 @keyframes gxluce2 { from { filter: brightness(0.2) saturate(0); } }
 .gx-fin { padding: 8px 18px; border-radius: 99px; background: linear-gradient(#2b3038, #1b1f25); font-size: 18px; font-weight: 850; font-stretch: 100%; }
 @media (prefers-reduced-motion: reduce) {
-  .gx-vin *, #gio:has(.gx-vin)::before { animation: none !important; }
+  .gx-vin *, #gio[data-p="vinta"]::before { animation: none !important; }
   .gx-vin .gx-ub { display: none; }
 }
 
@@ -988,7 +996,6 @@ body.giocando {
 .gx-op svg { grid-row: 1/3; width: 42px; height: 42px; }
 .gx-op b { grid-column: 2; font-size: 17px; font-weight: 850; }
 .gx-op span { grid-column: 2; font-size: 14px; color: #c4c9d1; }
-.gx-op button:not(:has(svg)) > * { grid-column: 1/3; }
 /* cosa fa la carta, a parole, e le parole nostre spiegate */
 .gx-ca2 { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
 .gx-tx { margin: 0; padding: 0; border: 0; background: none; color: #eef1f5; font-family: inherit; font-size: 13.500px; font-weight: 650; line-height: 1.3; text-align: center; text-wrap: balance; }
@@ -1136,7 +1143,7 @@ body.giocando {
 .mx .gx-cr { height: var(--fh); }
 .mx .gx-cr img { max-height: var(--fh); }
 .mx .gx-di { position: absolute; top: var(--dt); left: 74px; right: 182px; display: flex; min-height: 0; height: 60px; padding: 0; font-size: 12px; line-height: 1.2; text-align: left; justify-content: flex-start; overflow: hidden; }
-.mx .gx-di:has(b) { display: block; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; }
+.mx .gx-di { display: -webkit-box; -webkit-box-pack: center; -webkit-box-orient: vertical; -webkit-line-clamp: 4; }
 #gio.bas .gx-top { display: none; }
 /* la carta che sta per accendere lo schermo scotta */
 .gx-c.calda .gx-fa::after { content: ""; position: absolute; inset: -3%; z-index: 2; border-radius: 7cqw; pointer-events: none; box-shadow: 0 0 9cqw 1cqw var(--t), inset 0 0 8cqw var(--t); animation: gxscotta 1.1s ease-in-out infinite; }
@@ -1144,3 +1151,5 @@ body.giocando {
 @media (prefers-reduced-motion: reduce) { .gx-max, .gx-c.calda .gx-fa::after { animation: none; } }
 .mx .gx-mn .gx-c.sel { transform: translate3d(calc(var(--x) + var(--dx, 0px)), calc(-2px + var(--dy, 0px)), 0) scale(1.1); }
 #gio.bas .gx-sc { padding-top: env(safe-area-inset-top); }
+/* mentre si gioca il resto dell'app non c'è: niente vernici, film e animazioni della Home che girano sotto (era metà del lavoro del telefono) */
+body.gio-on > :not(#gio, script, style, link) { display: none !important; }
