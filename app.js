@@ -5797,8 +5797,11 @@
       const a = primo(v);
       if (!kTutte().has(a) || ritirato(a)) return null;
       const k = kQui(),
-        c = { ...daV(v, drSett()), k: kDisp(a).includes(k) ? k : kRaro(a) };
-      return ceduta(oroK(c)) || mieOro(1).some(x => oroK(x) === oroK(c)) ? null : c;
+        H = new Set(mieOro(1).map(oroK)),
+        manca = k => !ceduta(oroK({ a, k })) && !H.has(oroK({ a, k })),
+        /* DROP MUNDI non ha una carta sua: dà la più rara che manca di quell'artista, una per pezzo */
+        m = pkMode === "Mundi" && !dr.includes(drSett() + ":" + v[0]) ? KK.find(k => kDisp(a).includes(k) && manca(k)) : kDisp(a).includes(k) ? k : kRaro(a);
+      return m && manca(m) ? { ...daV(v, drSett()), k: m } : null;
     },
     /* la riga coi DROP, con dentro quello aperto adesso */ drDove = v => {
       const k = kQui(),
