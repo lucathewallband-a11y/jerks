@@ -61,7 +61,7 @@ vec3 fine(vec3 c){return c+(h1(gl_FragCoord.xy+T)-.5)*.014;}
     TASTO =
       BASE +
       `uniform vec2 M;       // margine attorno al tasto
-uniform vec4 Z;       // larghezza, altezza, angolo, quanto è in piedi (PUNK e LAVA)
+uniform vec4 Z;       // larghezza, altezza, angolo, 1 = triangolo a goccia (PUNK, LAVA e MUNDI)
 uniform vec4 G;       // buco a goccia: centro, grandezza, quanto respira
 uniform vec4 J[6];    // colature: x, lunghezza, raggio, goccia che cade (distanza)
 uniform vec4 K;       // tocco: x, y, quanto tempo fa, forza
@@ -74,13 +74,22 @@ float buco(vec2 p){
   vec2 u=(p-G.xy)/G.z;float a=atan(u.y,u.x);
   return (goccia(u)-(.022*sin(a*3.+T*1.3)+.014*sin(a*5.-T*1.9))*G.w)*G.z;
 }
+// dalla punta (raggio ra) alla pancia (raggio rb)
+float cono(vec2 p,vec2 a,vec2 b,float ra,float rb){
+  p-=a;b-=a;float h=dot(b,b);vec2 q=vec2(abs(dot(p,vec2(b.y,-b.x))),dot(p,b))/h;float r=ra-rb;vec2 c=vec2(sqrt(h-r*r),r);
+  float k=c.x*q.y-c.y*q.x,n=dot(q,q);if(k<0.)return sqrt(h*n)-ra;if(k>c.x)return sqrt(h*(n+1.-2.*q.y))-rb;return dot(c,q)-ra;
+}
+float triangolo(vec2 p){ // largo 184, alto 196
+  p.x=abs(p.x-92.);float d=cono(p,vec2(0,11),vec2(39,140),7.,50.);
+  return sm(d,length(p-vec2(0,118))-75.,16.);
+}
 float corpo(vec2 p){
   vec2 c=Z.xy*.5;
   float w=1.3*sin(p.x*.031+T*.9)+1.*sin(p.x*.057-T*1.3)+S.x*3.*sin(p.x*.02+T*2.);
   vec2 u=p-c;u.y+=w*smoothstep(0.,c.y,abs(u.y));u.x+=1.4*sin(p.y*.045+T*1.1)*smoothstep(c.x*.8,c.x,abs(u.x));
-  float d=rq(u,c-2.,Z.z);
+  float d=Z.w>.5?triangolo(u+c):rq(u,c-2.,Z.z),gi=Z.w>.5?26.:10.;
   for(int i=0;i<6;i++){vec4 j=J[i];if(j.z<.1)continue;
-    float l=j.y;d=sm(d,cap(p,vec2(j.x,Z.y-10.),10.+l,j.z*1.05,j.z*(.72+.35*smoothstep(4.,20.,l))),15.);
+    float l=j.y;d=sm(d,cap(p,vec2(j.x,Z.y-gi),gi+l,j.z*1.05,j.z*(.72+.35*smoothstep(4.,20.,l))),15.);
     if(j.w>0.)d=sm(d,length((p-vec2(j.x,Z.y+l+j.w))*vec2(1.,.82))-j.z*.8*smoothstep(18.,7.,j.w),6.);
   }
   return d;
@@ -296,11 +305,12 @@ void main(){
   const MX = 11,
     MY = 14,
     GIU = 44;
+  const tre = b => b.k === "droppk" || b.k === "dropin" || b.k === "droprm";
   const misura = b => {
     const r = b.a.getBoundingClientRect();
     if (!r.width) return false;
     /* s = quanto è grande rispetto al telefono: onde, colature e bordo crescono insieme al tasto. Da qui in poi le misure sono divise per s */
-    const s = (b.s = TIPI[b.k].mini ? r.height / 104 : b.k === "droppk" || b.k === "dropin" ? Math.max(1, Math.min(r.width / 190, r.height / 232)) : Math.max(1, r.height / 204)),
+    const s = (b.s = TIPI[b.k].mini ? r.height / 104 : tre(b) ? r.width / 184 : Math.max(1, r.height / 204)),
       q = Math.min(devicePixelRatio || 1, TIPI[b.k].mini ? 3 : r.width > 500 ? 1.5 : 2) * nitido;
     b.w = r.width / s;
     b.h = r.height / s;
@@ -308,14 +318,15 @@ void main(){
     b.tela.width = Math.round((b.w + MX * 2) * b.q);
     b.tela.height = Math.round((b.h + MY + GIU) * b.q);
     Object.assign(b.tela.style, { left: -MX * s + "px", top: -MY * s + "px", width: r.width + MX * 2 * s + "px", height: r.height + (MY + GIU) * s + "px" });
-    b.ang = (parseFloat(getComputedStyle(b.a).borderTopLeftRadius) || 40) / s;
+    b.ang = tre(b) ? (b.k === "droprm" ? 62 : 46) : (parseFloat(getComputedStyle(b.a).borderTopLeftRadius) || 40) / s; // nel trittico cola solo la pancia: sotto a MUNDI c'è il vuoto tra gli altri due
     const o = b.a.querySelector(".orb").getBoundingClientRect(); // il buco sta dove il foglio di stile mette la goccia
     b.g = [o.left - r.left + o.width / 2, o.top - r.top + (o.height * 1.423) / 2.163, o.height / 2.163].map(x => x / s);
     const R = caso(b.i * 97 + 11),
       n = TIPI[b.k].mini ? 2 : Math.max(3, Math.min(6, Math.round(b.w / 75)));
+    const lun = tre(b) && { droppk: [0.12, 1, 0.3], dropin: [0.7, 0.2, 0.45], droprm: [0.25, 0.9, 0.1] }[b.k]; // una lunga e due corte, mai in fila uguali
     b.j = Array.from({ length: n }, (_, i) => {
       /* mai oltre 34 px sotto al tasto (per s), goccia che cade compresa: il foglio di stile lascia quello spazio, così un tasto non cola sull'altro (Luca, 30 dic 2026). Una lunga, due medie, le altre appena accennate: in fila uguali sembrano una frangia */
-      const g = [1, 0.2, 0.6, 0.12, 0.8, 0.3][(i * 2 + b.i) % 6];
+      const g = lun ? lun[i] : [1, 0.2, 0.6, 0.12, 0.8, 0.3][(i * 2 + b.i) % 6];
       return { x: b.ang + ((b.w - b.ang * 2) * (i + 0.1 + R() * 0.8)) / n, r: 4 + g * 4.4 + R(), l: 2 + g * 14, p: 8 + R() * 7, f: R() * 12, cade: g > 0.5 };
     });
     return true;
@@ -346,7 +357,7 @@ void main(){
     gl.uniform3fv(u.C, k.c);
     gl.uniform1f(u.X, k.cromo || 0);
     gl.uniform2f(u.M, MX, MY);
-    gl.uniform4f(u.Z, b.w, b.h, b.ang, 0);
+    gl.uniform4f(u.Z, b.w, b.h, b.ang, tre(b) ? 1 : 0);
     gl.uniform4f(u.G, b.g[0], b.g[1], z, 1);
     const J = new Float32Array(24);
     b.j.forEach((j, i) => {
