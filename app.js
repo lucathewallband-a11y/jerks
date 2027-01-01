@@ -2198,9 +2198,110 @@
     };
     giro();
   };
+  /* IL PLAYER MORTO (Luca, 1 gen 2027: la faccina triste al posto del video, tornando da una Leggendaria). Quando al telefono manca memoria Android chiude il processo di YouTube, e la pagina non viene avvisata: getPlayerState resta fermo all'ultima risposta. Allora gli si chiede ogni tanto se c'è: è il saluto che fa già la libreria di YouTube, e un player vivo risponde subito anche in pubblicità o senza rete (provato col player vero). Chi tace per tre secondi non c'è più: se ne fa uno nuovo, ufficiale come il primo, che riparte da dove eravamo */
+  let muto = false,
+    nasceT = 0,
+    giroV = 0,
+    rinato = [],
+    riprendi = null;
+  const risponde = y =>
+    new Promise(ok => {
+      const f = y.getIframe(),
+        w = f && f.contentWindow;
+      if (!w) return ok(false);
+      if (!/^https:\/\/www\.youtube/.test(f.src)) return ok(true);
+      let k = 0,
+        t = 0;
+      const fine = x => {
+          clearInterval(t);
+          removeEventListener("message", senti);
+          ok(x);
+        },
+        senti = e => e.source === w && fine(true),
+        bussa = () => {
+          if (k++ > 5) return fine(false);
+          try {
+            w.postMessage('{"event":"listening","id":1,"channel":"widget"}', "*");
+          } catch (_) {}
+        };
+      addEventListener("message", senti);
+      t = setInterval(bussa, 500);
+      bussa();
+    });
+  const inDROP = () => $("zap").classList.contains("on") && !document.hidden;
+  /* al posto dell'iframe morto, uno vuoto con lo stesso nome: lì nasce il player nuovo */
+  const sgombra = y => {
+    const f = y.getIframe(),
+      d = document.createElement("div");
+    d.id = f.id;
+    f.replaceWith(d);
+    try {
+      y.destroy();
+    } catch (_) {}
+    if (!d.isConnected) {
+      const x = $(d.id);
+      x ? x.replaceWith(d) : TF().before(d);
+    }
+    return d.id;
+  };
+  const rinasci = () => {
+    const ora = Date.now();
+    rinato = rinato.filter(t => ora - t < 12e4);
+    /* se muore di continuo non si insiste: resta la copertina, e si riprova alla clip dopo */
+    if (!navigator.onLine || rinato.length > 2) return;
+    rinato.push(ora);
+    const qui = cur >= 0 && !isTT() && !calma && !attesa;
+    let s = 0;
+    try {
+      s = partito ? P.getCurrentTime() || 0 : 0;
+      if (partito || !riprendi || !qui) riprendi = qui ? { n: cur, s: Math.floor(s), ferma: partito && P.getPlayerState() === 2 } : null;
+    } catch (_) {
+      riprendi = null;
+    }
+    pReady = false;
+    pend = qui ? cur : null;
+    partito = carica = false;
+    nasce(sgombra(P));
+  };
+  let sente = 0;
+  const polso = async () => {
+    if (sente || !P || !pReady || !inDROP()) return;
+    sente = 1;
+    const p = P,
+      qui = giroV,
+      q = Q && Q.getIframe && Q.cueVideoById ? Q : null,
+      [vp, vq] = await Promise.all([risponde(p), q ? risponde(q) : true]);
+    sente = 0;
+    /* intanto si è usciti, o i due si sono scambiati di posto: si richiede */
+    if (!inDROP()) return;
+    if (!vq && Q === q && qui === giroV) {
+      Q = null;
+      qReady = qPend = false;
+      qId = null;
+      sgombra(q);
+    }
+    if (P !== p || qui !== giroV) return polso();
+    muto = !vp;
+    if (vp) return;
+    clearTimeout(ytWT);
+    ytWait = !isTT();
+    if (!isTT()) hide();
+    rinasci();
+  };
+  setInterval(polso, 5000);
+  document.addEventListener("visibilitychange", () => {
+    giroV++;
+    polso();
+  });
   const play = n => {
     const v = DZ[order[n]];
-    const st = startAt(v);
+    /* il player sta rinascendo: la clip parte appena è pronto */ if (P && !pReady && !v[0].startsWith("tt:")) {
+      pend = n;
+      return;
+    }
+    const torna = riprendi && riprendi.n === n ? riprendi : null,
+      st = torna && torna.s > 4 ? torna.s : startAt(v);
+    riprendi = null;
     if (P && pReady && !v[0].startsWith("tt:")) voce();
     if (v[0].startsWith("tt:")) {
       if (P && pReady) P.pauseVideo();
@@ -2245,6 +2346,13 @@
       show(n);
       svela();
       soccorso(n);
+      polso();
+      return;
+    }
+    if (torna && torna.ferma) {
+      /* era in pausa: torna in pausa, non riparte da sola */
+      P.cueVideoById({ videoId: v[0], startSeconds: st });
+      show(n);
       return;
     }
     ytWait = true;
@@ -2256,10 +2364,12 @@
     show(n);
     soccorso(n);
     svela();
+    polso();
   };
   /* se non arriva nessun segno, dopo 2 secondi e mezzo il player si mostra comunque */ const svela = () => {
     clearTimeout(ytWT);
     ytWT = setTimeout(() => {
+      /* non ha ancora risposto: prima si capisce se c'è */ if (sente || muto) return svela();
       if (ytWait && !isTT() && $("zap").classList.contains("on")) {
         ytWait = false;
         setOp(1);
@@ -2312,7 +2422,7 @@
   const watch = n => {
     clearTimeout(wdT);
     wdT = setTimeout(() => {
-      if (cur !== n || document.hidden || !$("zap").classList.contains("on") || isTT()) return;
+      if (cur !== n || document.hidden || !$("zap").classList.contains("on") || isTT() || muto) return;
       if ($("tv").style.opacity !== "1" && navigator.onLine) skipCh();
     }, 8000);
   };
@@ -2391,7 +2501,8 @@
       } catch (_) {}
     };
   const secondo = () => {
-    Q = new YT.Player("tvq", {
+    /* il posto libero: dopo uno scambio P può stare in tvq */ const posto = P.getIframe().id === "tvq" ? "tvp" : "tvq";
+    Q = new YT.Player(posto, {
       host: ytCasa(),
       width: "100%",
       height: "100%",
@@ -2414,32 +2525,39 @@
       qi.style.zIndex = 0;
     }
   };
+  const nasce = posto => {
+    /* morto prima ancora di essere pronto */ clearTimeout(nasceT);
+    nasceT = setTimeout(() => {
+      if (!pReady && inDROP() && navigator.onLine) rinasci();
+    }, 25e3);
+    P = new YT.Player(posto, {
+      host: ytCasa(),
+      width: "100%",
+      height: "100%",
+      playerVars: { autoplay: 1, mute: 1, playsinline: 1, controls: 1, rel: 0, modestbranding: 1, iv_load_policy: 3 },
+      events: {
+        onStateChange: ysc,
+        onError: yerr,
+        onAutoplayBlocked: bloccato,
+        onReady: () => {
+          pReady = true;
+          muto = false;
+          zitto();
+          P.getIframe().style.zIndex = 1;
+          if (isTT()) P.getIframe().style.visibility = "hidden";
+          if (pend != null) {
+            const p = pend;
+            pend = null;
+            if ($("zap").classList.contains("on")) play(p);
+          }
+        }
+      }
+    });
+  };
   const loadApi = () => {
     if (apiLoaded) return;
     apiLoaded = true;
-    window.onYouTubeIframeAPIReady = () => {
-      P = new YT.Player("tvp", {
-        host: ytCasa(),
-        width: "100%",
-        height: "100%",
-        playerVars: { autoplay: 1, mute: 1, playsinline: 1, controls: 1, rel: 0, modestbranding: 1, iv_load_policy: 3 },
-        events: {
-          onStateChange: ysc,
-          onError: yerr,
-          onAutoplayBlocked: bloccato,
-          onReady: () => {
-            pReady = true;
-            zitto();
-            P.getIframe().style.zIndex = 1;
-            if (pend != null) {
-              const p = pend;
-              pend = null;
-              play(p);
-            }
-          }
-        }
-      });
-    };
+    window.onYouTubeIframeAPIReady = () => nasce("tvp");
     const sc = document.createElement("script");
     sc.src = "https://www.youtube.com/iframe_api";
     sc.onerror = () => {
