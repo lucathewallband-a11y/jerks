@@ -125,7 +125,7 @@ I pesi sono tutti in cima a [`gusti.js`](gusti.js), in `PESI`. L'ispirazione è 
 | `prove/` | Prove automatiche: `node --test prove/*.test.js` |
 | `account.js` | Tutto quello che parla con Firebase: accesso, preferiti, profili, amici, avvisi |
 | `commenti.js` | I commenti: sotto ai video, nel DROP, in Curiosity, nel Magazine, sulle recensioni, e l'attività nel Diary. I dati li prende da `account.js` (`zapCm`). Nel DROP il foglio sta sotto al video, mai sopra: lo vieta YouTube |
-| `intro.js`, `intro.css` | L'animazione di apertura |
+| `intro.js`, `intro.css`, `intro/` | L'animazione di apertura: un film muto girato in 3D (`tel.mp4` in piedi, `pc.mp4` sdraiato), il suo primo fotogramma, la scena ferma per chi blocca i video e l'anello di vernice che si apre sulla Home. Se il film non arriva in tempo parte il logo semplice. Rifatto un file, va cambiata la sua impronta in `IMPR` |
 | `ciao.js`, `ciao.css` | La sigla di chiusura: "Chiudi app", le due goccine appese in Home tra Punk e Lava |
 | `schizzo.js` | La scena di Skizzo che copre la frase con una pennellata, a tutto schermo (immagini in `skizzo/`). Contiene anche la casellina "Chiedi a Skizzo" (`zapCasella`), che legge un testo prima che parta. La carica `app.js` (`zapFuria`) solo quando serve; senza, resta il foglio semplice |
 | `goccia.js`, `goccia.css`, `sapere.js` | Droppino, l'assistente. In `sapere.js` ci sono le domande che conosce e le risposte. Niente intelligenza artificiale: riconosce le parole |
