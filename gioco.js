@@ -2310,7 +2310,8 @@
     if (d.chi) {
       chi = d.chi;
       SC.querySelectorAll("[data-chi]").forEach(x => x.setAttribute("aria-pressed", x === b));
-      q(".gx-de[data-cd], .gx-de", SC).textContent = G.CHI[chi].d;
+      const de = q(".gx-de", SC);
+      if (de) de.textContent = G.CHI[chi].d;
       return muovi(q(".gx-fi", b), [{ transform: "none" }, { transform: "translateY(-12px) scale(1.06,.96)" }, { transform: "none" }], { duration: 320 });
     }
     if (d.porta) {
