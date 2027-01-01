@@ -6,11 +6,11 @@
   const R = window.DRPSKR,
     T = window.DRPTIZI,
     D = window.DRPGIO,
-    IMG = window.DRPSKIMG || (f => "skate/" + f + "?v=3"),
+    IMG = window.DRPSKIMG || (f => "skate/" + f + "?v=5"),
     LU = {
-      napoli: { n: "LAVA", m: "lava", k: "#2aa9f5", sc: "#0b3c63", terra: ["#1c2634", "#0b1018"], filo: "#9fdcff", dice: "Uè, guagliò!", cose: ["panchina", "ringhiera", "fioriera", "scooter", "coni", "ampli"] },
-      modena: { n: "PUNK", m: "punk", k: "#ff4f9a", sc: "#5c1235", terra: ["#3a3442", "#15121b"], filo: "#ffc2dc", dice: "Ma va' là!", cose: ["box", "rail", "ampli", "bidone", "gomme"] },
-      roma: { n: "MUNDI", m: "mundi", k: "#e0223f", sc: "#4d0b17", tx: "#ffcb2e", terra: ["#35262a", "#140c0f"], filo: "#ffd977", dice: "Aò, 'ndo corri?", cose: ["blocco", "rail", "rocchio", "capitello", "scooter", "ampli"] }
+      napoli: { n: "LAVA", m: "lava", k: "#2aa9f5", sc: "#0b3c63", terra: ["#1c2634", "#0b1018"], filo: "#9fdcff", dice: "Uè, guagliò!", cose: ["scooter", "coni"] },
+      modena: { n: "PUNK", m: "punk", k: "#ff4f9a", sc: "#5c1235", terra: ["#3a3442", "#15121b"], filo: "#ffc2dc", dice: "Ma va' là!", cose: ["bidone", "gomme"] },
+      roma: { n: "MUNDI", m: "mundi", k: "#e0223f", sc: "#4d0b17", tx: "#ffcb2e", terra: ["#35262a", "#140c0f"], filo: "#ffd977", dice: "Aò, 'ndo corri?", cose: ["rocchio", "scooter"] }
     },
     ORD = ["napoli", "modena", "roma"],
     FUGA = 3, // quanto dura la fuga all'inizio
@@ -220,7 +220,7 @@
   const prepara = async l => {
     const ch = l + W + "x" + H;
     if (strati[l] && strati[l].ch === ch) return strati[l];
-    const [lo, vi, ti, ca, la, bi, po, ve, ...co] = await Promise.all([carica(l + "-lontano"), carica(l + "-vicino"), carica("tizio-" + l), carica("casa-" + l), carica("lattina"), carica("birra"), carica("tizio-vigile"), carica("tizio-vecchio"), ...LU[l].cose.map(c => carica(l + "-" + c))]),
+    const [lo, vi, ti, ca, la, bi, po, ve, fr, ...co] = await Promise.all([carica(l + "-lontano"), carica(l + "-vicino"), carica("tizio-" + l), carica("casa-" + l), carica("lattina"), carica("birra"), carica("tizio-vigile"), carica("tizio-vecchio"), carica("fronte-" + l), ...LU[l].cose.map(c => carica(l + "-" + c))]),
       fa = (im, met, pxm) => {
         const s = (met * K * DP) / pxm,
           c = foglio(im.width * s, im.height * s);
@@ -247,6 +247,7 @@
         return { c, r, w: c.width, h: c.height };
       };
     T.metti(l, ti);
+    T.mettiFronte(l, fr);
     const o = { ch, lo: fa(lo, 30, 36), vi: fa(vi, 48, 50), co: {} };
     /* il cielo sopra all'immagine ha il colore della sua riga più alta */
     const u = foglio(1, 1),
@@ -455,22 +456,151 @@
     sch = sch.filter(s => s[6] > 0);
   };
 
+  /* ---------- lo skate vivo (Luca, 1 gen 2027: "polvere che si alza, animazioni a livello di movimento dello skate") ----------
+     Polvere, scintille e schizzi d'acqua: pochi, riusati, in un posto solo. [x, y, vx, vy, raggio, vita, durata, tipo] */
+  let pol = [],
+    sbuffo = null;
+  const alza = (tipo, x, y, n, f, verso = 0) => {
+    if (piano.matches) return;
+    for (let i = 0; i < n && pol.length < 90; i++) {
+      const q = Math.random();
+      if (tipo === "polvere") pol.push([x + (q - 0.5) * 30 * K, y, verso + (Math.random() - 0.5) * f, -Math.random() * f * 0.34, (5 + Math.random() * 9) * K, 0, 0.35 + Math.random() * 0.4, 0]);
+      else if (tipo === "scintille") pol.push([x, y, verso - Math.random() * f, -Math.random() * f * 0.7, 1 + Math.random() * 1.2, 0, 0.16 + Math.random() * 0.24, 1]);
+      else pol.push([x + (q - 0.5) * 16 * K, y, verso + (q - 0.5) * f, -(0.5 + Math.random()) * f * 0.75, (1.2 + Math.random() * 2.2) * K, 0, 0.3 + Math.random() * 0.25, 2]);
+    }
+  };
+  const disPol = (dt, y0) => {
+    if (!pol.length) return;
+    if (!sbuffo) {
+      sbuffo = foglio(64, 64);
+      const z = sbuffo.getContext("2d"),
+        q = z.createRadialGradient(32, 32, 2, 32, 32, 31);
+      q.addColorStop(0, "rgba(196,178,156,.55)");
+      q.addColorStop(0.55, "rgba(150,134,118,.26)");
+      q.addColorStop(1, "rgba(120,108,98,0)");
+      z.fillStyle = q;
+      z.fillRect(0, 0, 64, 64);
+    }
+    for (const a of pol) {
+      a[5] += dt / a[6];
+      if (a[5] >= 1) continue;
+      a[0] += (a[2] - scena.v * (a[7] ? 0.2 : 0.55)) * dt;
+      a[1] += a[3] * dt;
+      if (a[7]) a[3] += 900 * dt;
+      else (a[2] *= 1 - 2.4 * dt), (a[3] *= 1 - 2.4 * dt);
+      if (a[1] > y0 + 5) (a[1] = y0 + 5), (a[3] *= -0.3);
+      const k = 1 - a[5];
+      if (!a[7]) {
+        const q = a[4] * (1 + a[5] * 1.9);
+        g.globalAlpha = k * 0.75;
+        g.drawImage(sbuffo, a[0] - q, a[1] - q * 0.9, q * 2, q * 1.5);
+      } else {
+        g.globalAlpha = k;
+        g.strokeStyle = a[7] === 1 ? (k > 0.5 ? "#ffe3a0" : "#ff9a3a") : "#9fd8ef";
+        g.lineWidth = a[7] === 1 ? a[4] : a[4] * 0.9;
+        g.lineCap = "round";
+        g.beginPath();
+        g.moveTo(a[0], a[1]);
+        g.lineTo(a[0] - a[2] * 0.022, a[1] - a[3] * 0.022);
+        g.stroke();
+      }
+    }
+    g.globalAlpha = 1;
+    pol = pol.filter(a => a[5] < 1);
+  };
+  /* OGNI GESTO RIUSCITO SI VEDE (Luca, 1 gen 2027: "rendilo appagante a livello visivo"): onde di vernice dove si prende o si atterra bene, e una macchia sul muro per ogni trick, che resta lì */
+  const onda = (Z, x, y, c, r, piatta) => piano.matches || Z.onde.length > 9 || Z.onde.push([x, y, 0, c, r, piatta ? 0.16 : 1]),
+    disOnde = (Z, X, Y, dt) => {
+      for (const o of Z.onde) {
+        o[2] += dt / 0.42;
+        if (o[2] >= 1) continue;
+        const k = 1 - (1 - o[2]) ** 3,
+          r = o[4] * K * (0.25 + 0.75 * k);
+        g.globalAlpha = (1 - o[2]) * 0.9;
+        g.strokeStyle = o[3];
+        g.lineWidth = (1 - o[2]) * 7 * K + 0.5;
+        g.beginPath();
+        g.ellipse(X(o[0]), Y(o[1]), r, r * o[5], 0, 0, 7);
+        g.stroke();
+      }
+      g.globalAlpha = 1;
+      Z.onde = Z.onde.filter(o => o[2] < 1);
+    },
+    macchia = () => {
+      const m = new Path2D(),
+        n = 11,
+        r = () => Math.random();
+      for (let i = 0; i < n; i++) {
+        const a = (i / n) * 6.283 + r() * 0.3,
+          d = 0.42 + r() * 0.5,
+          q = 0.1 + r() * 0.2;
+        m.moveTo(Math.cos(a) * d + q, Math.sin(a) * d * 0.8);
+        m.arc(Math.cos(a) * d, Math.sin(a) * d * 0.8, q, 0, 7);
+      }
+      m.moveTo(0.62, 0);
+      m.ellipse(0, 0, 0.62, 0.5, 0, 0, 7);
+      return { m, cola: [-0.4, -0.12, 0.14, 0.42].map(x => [x + r() * 0.1, 0.5 + r() * 1.3, 0.035 + r() * 0.035]) };
+    },
+    disMuri = (Z, cx, y0, dt, W0, Wz) => {
+      for (const q of Z.muri) {
+        q.t += dt;
+        const x = (q.x - cx * 0.6) * K;
+        if (x < W0 - 120 * K || x > Wz + 120 * K) continue;
+        const k = 1 - (1 - clamp(q.t / 0.22, 0, 1)) ** 3;
+        g.save();
+        g.translate(x, y0 - q.y * K);
+        g.scale(q.r * K * k, q.r * K * k);
+        g.globalAlpha = 0.78;
+        g.fillStyle = q.c;
+        g.fill(q.m);
+        const c = clamp((q.t - 0.15) / 1.6, 0, 1);
+        for (const [a, b, l] of q.cola) g.fillRect(a - l, 0.2, l * 2, 0.2 + b * c);
+        g.restore();
+      }
+      Z.muri = Z.muri.filter(q => (q.x - cx * 0.6) * K > -W);
+    };
+  /* le pozzanghere: sempre agli stessi posti della strada, chi ci passa sopra schizza */
+  const pozze = (cx, X, y0, W0, Wz, t) => {
+    for (let i = Math.floor((cx + W0 / K - 120) / 900); i * 900 < cx + Wz / K + 120; i++) {
+      const x = X(i * 900 + 610 + ((i * 277) % 190)),
+        w = (54 + ((i * 37) % 30)) * K;
+      g.fillStyle = "rgba(150,205,235,.15)";
+      g.beginPath();
+      g.ellipse(x, y0 + 8 * K, w, 5.5 * K, 0, 0, 7);
+      g.fill();
+      g.strokeStyle = "rgba(190,230,250,.28)";
+      g.lineWidth = 1;
+      g.beginPath();
+      g.ellipse(x, y0 + 8 * K, w * (0.3 + 0.6 * ((t * 0.5 + i * 0.37) % 1)), 4 * K * (0.3 + 0.6 * ((t * 0.5 + i * 0.37) % 1)), 0, 0, 7);
+      g.stroke();
+    }
+  };
+  const inPozza = (a, b) => {
+    const i = Math.floor((b - 610) / 900);
+    for (const j of [i - 1, i, i + 1]) {
+      const q = j * 900 + 610 + ((j * 277) % 190);
+      if (a < q && b >= q) return true;
+    }
+    return false;
+  };
+
   /* ---------- il mondo ---------- */
-  const FX = () => (W < 700 ? 0.23 : 0.24) * W, // dove sta lo skater
+  const FX = () => (W < 700 ? 0.17 : 0.2) * W, // dove sta lo skater
     /* z: quanto è vicina l'inquadratura. Tutto si allarga o si stringe attorno al punto (px, strada) */
-    mondo = (l, cx, t, z = 1, px = 0) => {
+    mondo = (l, cx, t, z = 1, px = 0, luci = 0, fin = 0, m = 0) => {
       const o = strati[l],
         L = LU[l],
-        y0 = Math.round(H * (W > H ? 0.82 : 0.715)),
+        y0 = Math.round(H * (W > H ? 0.82 : 0.715 + 0.08 * ((scena && scena.bassa) || 0))),
         q = y0 * DP,
         ox = px * DP * (1 - z),
         oy = q * (1 - z),
         da = -ox / z,
         fino = (W * DP - ox) / z,
-        fondo = (H * DP - oy) / z;
-      g.setTransform(z, 0, 0, z, ox, oy);
+        fondo = (H * DP - oy) / z,
+        mar = Math.abs(m) * W * DP * 1.3; // in salita la strada si inclina: un po' di margine sopra e sotto
+      g.setTransform(z, m * z, 0, z, ox, oy - m * z * px * DP);
       g.fillStyle = o.cielo;
-      g.fillRect(da, -oy / z, fino - da, q + oy / z);
+      g.fillRect(da, -oy / z - mar, fino - da, q + oy / z + mar);
       const A = cx * 0.24 * K * DP + W * DP * 0.1,
         B = cx * 0.6 * K * DP;
       nastro(g, o.lo, A + da, q - o.lo.h, da, fino);
@@ -480,13 +610,25 @@
       s.addColorStop(0.16, L.terra[1]);
       s.addColorStop(1, "#040609");
       g.fillStyle = s;
-      g.fillRect(da, q, fino - da, fondo - q + 2);
+      g.fillRect(da, q, fino - da, fondo - q + 2 + mar);
       g.globalCompositeOperation = "lighter";
       nastro(g, { c: o.lo.r, w: o.lo.w }, A + da, q, da, fino);
       g.globalCompositeOperation = "source-over";
       nastro(g, o.vi, B + da, q - o.vi.h + 2 * DP, da, fino);
       nastro(g, { c: o.vi.r, w: o.vi.w }, B + da, q, da, fino);
-      g.setTransform(DP * z, 0, 0, DP * z, ox, oy);
+      /* LO SCATTO ACCENDE LA CITTÀ: le luci si alzano a partire dallo skater, e poi tornano piano */
+      if (luci > 0.02 && fin > 0) {
+        g.save();
+        g.beginPath();
+        g.arc(px * DP, q, fin * Math.max(W, H) * DP, 0, 7);
+        g.clip();
+        g.globalCompositeOperation = "lighter";
+        g.globalAlpha = luci * 0.6;
+        nastro(g, o.vi, B + da, q - o.vi.h + 2 * DP, da, fino);
+        nastro(g, { c: o.vi.r, w: o.vi.w }, B + da, q, da, fino);
+        g.restore();
+      }
+      g.setTransform(DP * z, DP * z * m, 0, DP * z, ox, oy - m * z * px * DP);
       return y0;
     };
   /* il cemento delle gobbe e la rampa finale */
@@ -537,7 +679,7 @@
     g.globalAlpha = 0.85;
     g.stroke(S);
     g.globalAlpha = 1;
-    if (legno) {
+    if (legno === 1) {
       g.fillStyle = "#dfe6ef";
       g.fillRect(X(x1) - 7, y0 - R.ALTA * K - 4, 8, 7);
     }
@@ -550,6 +692,10 @@
     g.translate(0, 48);
   };
 
+  const VIA = 0.95, // quanto dura la girata, dal tocco alla corsa
+    GR = 1.6, // quanto sono grandi gli skater nella corsa
+    ZF = () => 1 + (W > H ? 0.25 : 0.38); // quanto è vicina l'inquadratura nella fuga
+
   /* ---------- la scelta (Luca, 1 gen 2027: "opzionabili come se fosse un picchiaduro... Con quale vuoi skateare?") ----------
      Lo skater scelto sta grande al suo posto, sotto le tre facce: si tocca una faccia per cambiare, ancora o "Skatea" per partire */
   const scelta = (t, dt) => {
@@ -559,11 +705,18 @@
     const q = piano.matches ? 1 : clamp((scena.t - scena.tc) / 0.5, 0, 1),
       e = 1 - (1 - q) ** 3,
       n = ORD.indexOf(l),
-      via = scena.va ? liscio(clamp((scena.t - scena.tv) / 0.42, 0, 1)) : 0,
-      y0 = mondo(l, 900 + ORD.indexOf(l) * 700 + t * 26, t),
-      k = (W > H ? H * 0.5 : Math.min(H * 0.36, W * 0.82)) / 122,
-      x = W / 2 + (1 - e) * (n === 1 ? 0 : n ? W * 0.5 : -W * 0.7) + via * via * W * 0.9,
+      tv = scena.va ? scena.t - scena.tv : 0,
+      via = scena.va ? liscio(clamp(tv / VIA, 0, 1)) : 0,
+      /* si gira prima lui, poi scende l'inquadratura */
+      lato = scena.va ? liscio(clamp(tv / (VIA * 0.5), 0, 1)) : 0,
+      z = 1 + (ZF() - 1) * via;
+    scena.cx = (scena.cx ?? 900 + n * 700) + dt * (26 + 319 * via * via);
+    const k1 = (W > H ? H * 0.5 : Math.min(H * 0.36, W * 0.82)) / 122,
+      k = k1 * (1 - via) + GR * K * via * 1,
+      x = W / 2 + (1 - e) * (n === 1 ? 0 : n ? W * 0.5 : -W * 0.7),
+      y0 = mondo(l, scena.cx, t, z, x),
       P = T.pose;
+    g.globalAlpha = 1 - via;
     /* il buio in alto per il titolo, e il colore dietro alla figura */
     let a = g.createLinearGradient(0, 0, 0, H * 0.42);
     a.addColorStop(0, "rgba(4,6,10,.9)");
@@ -580,6 +733,7 @@
     a.addColorStop(1, LU[l].k + "00");
     g.fillStyle = a;
     g.fillRect(0, 0, W, H);
+    g.globalAlpha = 1;
     g.fillStyle = "rgba(2,3,6,.6)";
     g.beginPath();
     g.ellipse(x, y0 + 4, 42 * k, 5 * k, 0, 0, 7);
@@ -605,20 +759,47 @@
       g.globalAlpha = 1;
     }
     if (q >= 1 && !scena.bo) (scena.bo = 1), schizza(x, y0, LU[l].k, 46, 420), fai("terra");
-    const re = (Math.sin(t * 3.2) + 1) / 2,
-      da = scena.t - scena.tc - 0.5,
-      qui = T.mescola(P.fermo, { ...P.fermo, b: [-4, -54], s: 9, c: -3, md: [-16, 28], ma: [19, 27] }, re),
-      posa = da > 0 && da % 4.4 < 1.5 ? liscio(clamp(Math.min((da % 4.4) / 0.16, (1.5 - (da % 4.4)) / 0.3), 0, 1)) : 0,
-      giu = da > 0 && da < 0.16 ? 1 - da / 0.16 : 0,
-      po = via ? P.spinge : q < 1 ? (n === 1 ? P.presa : P.aria) : T.mescola(T.mescola(qui, P["posa" + n], posa), P.atterra, giu);
+    /* vivo anche da fermo: respira, sbatte gli occhi, guarda di qua e di là, e ogni tanto fa il gesto suo */
+    const da = scena.t - scena.tc - 0.5,
+      c = da % 7.2,
+      re = Math.sin(t * 2.4),
+      gesto = !via && da > 0 ? liscio(clamp(Math.min((c - 2.6) / 0.22, (4.7 - c) / 0.3), 0, 1)) : 0,
+      giu = da > 0 && da < 0.18 ? 1 - da / 0.18 : 0,
+      batte = (t % 3.7 < 0.11 || (t + 1.3) % 5.9 < 0.1) && gesto < 0.5,
+      occhi = c > 5.3 && c < 6 ? "l" : c > 6.05 && c < 6.8 ? "r" : "",
+      F = T.davanti,
+      fermo = { ...F.fermo, b: [0, F.fermo.b[1] + re * 0.9 + giu * 14], md: [F.fermo.md[0] - giu * 8, F.fermo.md[1] + re * 0.8], ma: [F.fermo.ma[0] + giu * 8, F.fermo.ma[1] + Math.sin(t * 2.4 - 0.5) * 0.8] };
+    let po = T.mescola(fermo, F["gesto" + n](t), gesto);
+    if (q < 1) po = n === 1 ? P.presa : P.aria;
+    if (via) {
+      /* si abbassa, si gira, e dà la prima spinta */
+      const g1 = clamp(tv / (VIA * 0.3), 0, 1),
+        g2 = liscio(clamp((tv - VIA * 0.3) / (VIA * 0.3), 0, 1)),
+        sp = clamp((tv - VIA * 0.6) / (VIA * 0.3), 0, 1);
+      po = T.mescola(T.mescola(T.mescola(fermo, F.carica, Math.sin((g1 * Math.PI) / 2)), P.corre, g2), P.spinge, Math.sin(sp * Math.PI));
+      if (sp > 0.2 && !scena.sp) (scena.sp = 1), fai("salto"), alza("polvere", x - 30 * k, y0 + 3, 12, 150, -60);
+    }
     g.save();
     g.translate(x, y0 + 3 - su);
     g.scale(k, k);
     if (n === 2 && q < 1) capriola(q);
-    T.disegna(g, l, po, t, { gira: !n && q < 1 ? q : 0, faccia: via || q < 1 ? "s" : posa > 0.5 ? "v" : "", vento: Math.sin(t * 2.3) * 0.025 - via * 0.14, alza: q < 1 ? (n === 1 ? 0.3 : 0.1) : Math.sin(t * 3.2) * 0.02 - giu * 0.12 });
+    T.disegna(g, l, po, t, {
+      lato: q < 1 ? 1 : lato,
+      gira: !n && q < 1 ? q : 0,
+      faccia: via ? (lato < 0.3 ? "v" : "s") : q < 1 ? "s" : gesto > 0.5 ? (l === "modena" ? "b" : "v") : batte ? "c" : occhi,
+      fiato: re * 0.008 - giu * 0.05,
+      testa: via ? 0 : Math.sin(t * 1.2) * 1.6 + (occhi === "l" ? -3 : occhi === "r" ? 3 : 0) + gesto * [5, -6, 7][n],
+      piega: via ? 0 : Math.sin(t * 1.2 + 0.6) * 0.7,
+      ruote: scena.cx / 4.2,
+      vento: Math.sin(t * 2.3) * 0.028 + gesto * Math.sin(t * 9) * 0.03 - via * 0.14,
+      alza: q < 1 ? (n === 1 ? 0.3 : 0.1) : Math.sin(t * 2.4 - 0.7) * 0.022 - giu * 0.14
+    });
     g.restore();
+    scena.v = 345 * K * via * via;
+    disPol(dt, y0);
     disSch(dt, y0 + 4);
-    piove(t, y0, t * 26);
+    piove(t, y0, scena.cx);
+    scena.fx0 = x;
   };
   const scegli = (l, zitto) => {
     scena.l = l;
@@ -656,7 +837,7 @@
   };
 
   /* ---------- la corsa ---------- */
-  const corri = async l => {
+  const corri = async (l, da) => {
     ultimo = l;
     const o = await prepara(l);
     if (!vivo) return;
@@ -665,8 +846,10 @@
     el.querySelector(".sk-ui").innerHTML = "";
     const p = R.pista(l, window.DRPSKSEME || Math.floor(Math.random() * 1e9) + 1);
     sch = [];
-    scena = { k: "corsa", l, o, p, s: R.nuovo(p), t: 0, res: 0, P: T.pose.corre, v: 0, tocco: false, giu: false, pieno: 0, scossa: 0, cam: 0, spi: 1.2, ri: 0, serie: 0, su: [], piena: false, tf: 0, zo: 1.5, tr: 0, scia: [], vento: 0, alza: 0, acc: 0, parla: null };
+    scena = { k: "corsa", l, o, p, s: R.nuovo(p), t: 0, res: 0, P: T.pose.corre, v: 0, tocco: false, giu: false, pieno: 0, scossa: 0, cam: 0, spi: 1.2, ri: 0, serie: 0, su: [], piena: false, tf: 0, zo: 1.5, tr: 0, scia: [], vento: 0, alza: 0, acc: 0, parla: null, onde: [], muri: [], luci: 0, lar: 0, filo: 0, ultimo: -9 };
     scena.s.x = -FUGA * 345;
+    /* arriva dalla scelta: riprende da dov'era, la città non salta */
+    if (da) (scena.da = da.x), (scena.sf = da.cx - (scena.s.x - da.x / K));
     musica(l);
     fai("sirena");
   };
@@ -685,31 +868,51 @@
       if (Z.tf >= FUGA) (s.x = 0), (Z.tocco = false);
     }
     /* il tempo del gioco va a passi fissi, così ogni telefono gioca la stessa partita */
-    Z.res += fuga ? 0 : Math.min(dt, 0.05) * (Z.lento || 1);
+    /* schivata al pelo: mezzo secondo appena più lento, morbido all'andata e al ritorno */
+    Z.filo = Math.max(0, Z.filo - dt);
+    Z.res += fuga ? 0 : Math.min(dt, 0.05) * (Z.lento || 1) * (1 - 0.45 * Math.sin((Z.filo / 0.5) * Math.PI));
     while (Z.res > R.DT) {
       Z.res -= R.DT;
       if (Z.ferma) continue;
-      R.passo(s, { tocco: Z.tocco, giu: Z.giu });
-      Z.tocco = false;
+      R.passo(s, { tocco: Z.tocco, giu: Z.giu, spinta: Z.spinta, annulla: Z.annulla });
+      Z.tocco = Z.spinta = Z.annulla = false;
       for (const e of s.ev) evento(e);
+      if (s.cad > 0) Z.sopra = Z.passata = null;
+      else if (!s.terra) {
+        const c = p.cose.find(c => !c.su && s.x > c.x - 4 && s.x < c.x + c.w + 4);
+        if (c) (Z.sopra = Z.sopra && Z.sopra.c === c ? Z.sopra : { c, m: 999 }), (Z.sopra.m = Math.min(Z.sopra.m, s.y - c.h));
+        else if (Z.sopra) {
+          Z.passata = Z.sopra.c;
+          if (Z.sopra.m < 16 && t - Z.ultimo > 7 && !piano.matches) (Z.filo = 0.5), (Z.ultimo = t), (Z.gode = 0.7);
+          Z.sopra = null;
+        }
+      }
     }
     Z.v = s.v * K;
     /* l'inquadratura: vicina nella fuga, larga col turbo */
     const turbo = s.turbo > 0,
       ff = liscio(clamp((Z.tf - FUGA * 0.62) / (FUGA * 0.38), 0, 1)),
       fe = 1 - (1 - clamp(Z.tf / 0.9, 0, 1)) ** 3,
-      zv = piano.matches ? 1 : turbo ? 0.84 : 1;
+      zv = piano.matches ? 1 : turbo ? (s.alto ? 0.62 : 0.68) : s.spi > 0 ? 0.72 : 0.95 - 0.24 * clamp((s.v - 400) / 330, 0, 1) - (s.alto ? 0.12 : 0); // più si corre, più strada si vede
     Z.zt = (Z.zt || 1) + (zv - (Z.zt || 1)) * (1 - Math.exp(-dt * 4));
-    const zoom = fuga ? 1 + (W > H ? 0.25 : 0.38) * (1 - ff) : Z.zt,
-      fx = fuga ? (-0.25 * W + (W * (W > H ? 0.66 : 0.74) + 0.25 * W) * fe) * (1 - ff) + FX() * ff : FX();
+    /* in corsa la strada scende: meno asfalto vuoto sotto, lo skater più vicino al pollice */
+    Z.bassa = liscio(clamp(Z.tf / 1.6, 0, 1));
+    const zoom = fuga ? 1 + (ZF() - 1) * (1 - ff) : Z.zt,
+      f0 = Z.da ?? -0.25 * W,
+      fx = fuga ? (f0 + (W * (W > H ? 0.66 : 0.74) - f0) * fe) * (1 - ff) + FX() * ff : FX();
     Z.fx = fx;
+    Z.pend = (Z.pend || 0) + (R.pendio(s.x + 120) - (Z.pend || 0)) * (1 - Math.exp(-dt * 5));
     const cx = s.x - fx / K,
-      y0 = mondo(Z.l, cx, t, zoom, fx),
+      y0 = mondo(Z.l, cx + (Z.sf || 0), t, zoom, fx, Z.leggero ? 0 : Z.luci, Z.lar, Z.pend),
       Wz = (W - fx * (1 - zoom)) / zoom,
       W0 = (-fx * (1 - zoom)) / zoom,
       X = x => (x - cx) * K,
       Y = y => y0 - y * K;
     Z.y0 = y0;
+    Z.cx = cx;
+    Z.luci += ((turbo ? 1 : 0) - Z.luci) * (1 - Math.exp(-dt * (turbo ? 7 : 2.2)));
+    Z.lar = turbo ? Math.min(1.2, Z.lar + dt * 2.4) : Z.luci < 0.03 ? 0 : Z.lar;
+    disMuri(Z, cx, y0, dt, W0, Wz);
     /* i lampioni: prima la pozza di luce per terra, il cono dopo lo skater */
     const LA = [];
     for (let i = Math.floor((cx + W0 / K - 200) / 760); i * 760 < cx + Wz / K + 200; i++) LA.push(X(i * 760 + 300));
@@ -727,22 +930,30 @@
     Z.acc += ((s.prese >= p.serve ? 1 : 0) - Z.acc) * (1 - Math.exp(-dt * 3));
     if (X(gx) < Wz + 260 * K) casa(Z.o, X(gx), y0, Z.acc, L);
     for (const q of p.gobbe) X(q.x) < Wz + 20 && X(q.x + q.w) > W0 - 20 && rilievo(p, q.x, q.x + q.w, X, y0, L);
+    for (const b of p.buche) X(b.x) < Wz + 20 && X(b.x + b.w) > W0 - 20 && disBuca(b, X, Y, y0, L, t);
+    for (const q of p.rampe) X(q.x) < Wz + 20 && X(q.x + q.w) > W0 - 20 && rilievo(p, q.x, q.x + q.w - 0.02, X, y0, L, 2);
+    for (const c of p.vie) disVia(Z, c, X, Y, y0, W0, Wz, t, dt, L, 1);
     if (X(p.fine) < Wz + 20) rilievo(p, p.fine, p.fine + R.RAMPA, X, y0, L, 1);
     /* il bordo bagnato della strada */
     g.fillStyle = L.filo;
     g.globalAlpha = 0.16;
     g.fillRect(W0, y0, Wz - W0, 1.5);
     g.globalAlpha = 1;
+    pozze(cx, X, y0, W0, Wz, t);
     if (fuga) inseguono(t, Z, fx, y0);
     for (const c of p.cose) {
       const x = X(c.x);
-      if (x > Wz + 60 || x + c.w * K < W0 - 60) continue;
+      if (x > Wz + 90 || x + c.w * K < W0 - 90) continue;
       if (c.c === "vecchio") {
         nonno(c, x + (c.w * K) / 2, y0, t, Z, s);
         continue;
       }
-      if (c.c === "casse") {
-        pila(Z, c, x + (c.w * K) / 2, y0, t, L);
+      if (c.c === "onda") {
+        disOnda(Z, c, X, y0, t);
+        continue;
+      }
+      if (c.su) {
+        disBinario(c, X, Y, y0, W0, Wz, L);
         continue;
       }
       const im = Z.o.co[c.c],
@@ -806,23 +1017,40 @@
     const P = T.pose;
     scia(Z, s, L, X, Y, dt, turbo, cx);
     Z.spi -= dt;
-    if (Z.spi < -0.5) Z.spi = 1.7 + Math.random();
+    /* SKATEA SEMPRE (Luca: "devono skateare proprio tanto"): per terra non sta mai fermo, spinge col piede, va sulle ruote dietro, su quelle davanti */
+    if (Z.spi < -0.5) (Z.spi = 0.45 + Math.random() * 0.5), (Z.gioca = ((Z.gioca || 0) + 1 + Math.floor(Math.random() * 2)) % 3);
     let m = P.corre,
       vel = 14;
+    if (!s.terra) Z.vg = Math.max(0, -s.vy);
+    if (Z.tt > 0 && (Z.tt -= dt) <= 0 && !s.terra) (Z.tr = 1e-3), (Z.gode = 0.7), colora(Z), fai(MOSSA[Z.l]), fai("goccia", 2 + (Z.gr || 0) * 3);
     if (Z.tr) {
-      Z.tr += dt / (s.terra ? 0.1 : 0.36);
+      Z.tr += dt / (s.terra ? 0.1 : 0.34 + (Z.gr || 0) * 0.05);
       if (Z.tr >= 1) Z.tr = 0;
     }
     if (fuga) m = Math.sin(t * 7) > 0.2 ? P.spinge : P.corre;
     else if (s.cad > 0.12) (m = P.cade), (vel = 16);
     else if (s.volo && !(s.terra && s.fine)) m = s.fine === "vinta" ? P.festa : P.vola;
     else if (s.fine) m = P.fermo;
-    else if (!s.terra) (m = Z.tr ? (Z.l === "modena" ? P.presa : P.gira) : s.vy > 380 ? P.stacca : P.aria), (vel = s.vy > 380 ? 30 : 15);
+    else if (!s.terra) (m = Z.tr ? (trucco(Z).presa ? P.presa : P.gira) : s.vy > 380 ? P.stacca : P.aria), (vel = s.vy > 380 ? 30 : 15);
     else if (Z.atte > 0) (m = P.atterra), (vel = 30);
-    else if (s.su) m = [P.grinda, P.punta, P.coda][p.cose.indexOf(s.su) % 3];
-    else if (Z.spi < 0 && s.x < p.fine) m = P.spinge;
+    else if (s.su && s.su.tipo === "tubo") (m = Z.tr ? P.presa : P.atterra), (vel = 9);
+    else if (s.su) m = [P.grinda, P.punta, P.coda][Math.floor(s.su.x) % 3];
+    else if (s.man > 0) m = P.coda;
+    else if (s.spi > 0) (m = P.spinge), (vel = 24);
+    else if (Z.pend > 0.2) m = P.tuffo; // a picco: giù, raccolto, per andare più forte
+    else if (Z.spi < 0 && s.x < p.fine) m = [P.spinge, P.coda, P.punta][Z.gioca || 0];
     Z.atte = Math.max(0, (Z.atte || 0) - dt);
     Z.P = T.mescola(Z.P, m, 1 - Math.exp(-dt * vel));
+    /* quello che alza lo skate: polvere alla spinta, scintille sui bordi, acqua nelle pozzanghere */
+    if (!Z.ferma && s.cad <= 0) {
+      const xs = fx - 20 * GR * K;
+      if (m === P.spinge && Math.random() < dt * (s.spi > 0 ? 60 : 26)) alza("polvere", xs - 14 * K, y0 + 4, 1, 90, -40);
+      if (turbo && s.terra && Math.random() < dt * 30) alza("polvere", xs, y0 + 4, 1, 130, -60);
+      if (s.su && s.su.tipo !== "tubo" && Math.random() < dt * 70) alza("scintille", fx - 10 * K, Y(s.y) + 2, 2, 260, -120);
+      if (s.terra && !s.su && inPozza(Z.xp ?? s.x, s.x)) alza("acqua", fx, y0 + 4, turbo ? 22 : 15, 250, -60), fai("pozza");
+      Z.xp = s.x;
+      Z.netta = (Z.netta || 0) + (s.fine ? 0 : dt);
+    }
     /* capelli e cappuccio: restano indietro con la velocità, si alzano quando si cade giù */
     const vv = s.terra ? 0 : clamp(s.vy / 900, -1, 1);
     Z.vvel = (Z.vvel || 0) + ((-vv * 0.1 - (turbo ? 0.17 : fuga ? 0.1 : 0.03) + Math.sin(t * 13) * 0.018 - Z.vento) * 190 - (Z.vvel || 0) * 13) * dt;
@@ -832,22 +1060,30 @@
     Z.gode = Math.max(0, (Z.gode || 0) - dt);
     const sx = fx,
       [hh, pend] = R.terra(p, s.x),
-      inc = s.cad > 0 ? 0 : s.terra && !s.su ? -Math.atan(pend) : 0;
+      inc = s.cad > 0 ? 0 : s.su ? -Math.atan((R.quota(s.su, s.x + 9) - R.quota(s.su, s.x - 9)) / 18) : s.man > 0 ? -0.2 : m === P.coda && s.terra ? -0.17 : m === P.punta && s.terra ? 0.13 : s.terra ? -Math.atan(pend) : 0;
     Z.inc = (Z.inc || 0) + (inc - (Z.inc || 0)) * (1 - Math.exp(-dt * 16));
     const om = clamp(1 - (s.y - hh) / 260, 0.15, 1),
-      sug = s.su ? s.su.h : hh;
+      sug = s.su ? s.y : hh;
     g.fillStyle = `rgba(2,3,6,${0.55 * om})`;
     g.beginPath();
     g.ellipse(sx, Y(s.y > sug ? sug : hh) + 3 * K, 40 * K * (0.6 + om * 0.4), 5 * K, 0, 0, 7);
     g.fill();
     const fig = al => {
       g.globalAlpha = al;
+      /* lo schianto: una capriola per terra e via, già in piedi che corre */
+      if (s.cad > 0) g.translate(0, -64 * K), g.rotate((1 - s.cad / 0.5) ** 0.8 * 6.283), g.translate(0, 64 * K);
       g.rotate(Z.inc + Math.sin(t * 5.2) * 0.17 * Math.min(1, s.birra));
-      g.scale(K, K);
-      if (Z.tr && Z.l === "roma") capriola(Z.tr);
-      T.disegna(g, Z.l, Z.P, t, { gira: Z.l === "napoli" ? Z.tr : 0, faccia, vento: Z.vento, alza: Z.alza });
+      /* la tavola si piega sotto al peso quando si atterra, e per terra vibra appena */
+      const pg = Z.atte > 0 ? Math.sin((Z.atte / 0.1) * Math.PI) * 0.07 : 0;
+      /* e se l'atterraggio è preciso rimbalza due volte, piccolo */
+      const rb = Z.rimb > 0 ? Math.sin((1 - Z.rimb / 0.3) * 12.57) * 0.075 * (Z.rimb / 0.3) : 0;
+      g.scale(GR * K * (1 + pg * 0.6 + rb * 0.5), GR * K * (1 - pg - rb));
+      s.terra && !piano.matches && g.translate(0, Math.sin(t * 71) * 0.22);
+      const tk = Z.tr ? trucco(Z) : null;
+      tk && tk.giro && capriola(Z.tr);
+      T.disegna(g, Z.l, Z.P, t, { gira: tk ? (tk.tavola * Z.tr) % 1 : 0, specchio: tk && tk.volta ? Math.cos(Z.tr * 6.283) || 0.01 : 0, ruote: s.x / 4.2, faccia, vento: Z.vento, alza: Z.alza });
     };
-    if (!Z.leggero && hh < 2) {
+    if (!Z.leggero && hh < 2 && hh > -1) {
       /* lo specchio per terra */
       g.save();
       g.beginPath();
@@ -855,14 +1091,31 @@
       g.clip();
       g.translate(sx, y0 + 6 * K + s.y * K);
       g.scale(1, -0.9);
-      fig(0.2);
+      fig(0.2 * (Z.da === undefined ? 1 : clamp(Z.tf / 0.7, 0, 1)));
       g.restore();
     }
+    Z.rimb = Math.max(0, (Z.rimb || 0) - dt);
+    /* la scia di chi è passato al pelo: tre copie di sé, sempre più leggere */
+    Z.orme = Z.orme || [];
+    Z.orme.push([s.x, s.y]);
+    Z.orme.length > 16 && Z.orme.shift();
+    if (Z.filo > 0 && !Z.leggero)
+      for (const [i, a] of [[3, 0.1], [8, 0.17], [12, 0.26]]) {
+        const o = Z.orme[i];
+        if (!o) continue;
+        g.save();
+        g.translate(X(o[0]) - (15 - i) * 2.2 * K, Y(o[1]) + 3 * K);
+        fig(a * Math.sin((Z.filo / 0.5) * Math.PI));
+        g.restore();
+      }
+    disOnde(Z, X, Y, dt);
     g.save();
     /* chi è appena caduto resta trasparente finché non può cadere di nuovo: niente lampeggi */
     g.translate(sx, Y(s.y) + (s.su ? 0 : 3 * K));
     fig(s.cad <= 0 && s.inv > 0 ? 0.62 : 1);
     g.restore();
+    disPol(dt, y0);
+    for (const c of p.vie) c.tipo === "tubo" && disVia(Z, c, X, Y, y0, W0, Wz, t, dt, L, 0);
     /* il cono dei lampioni passa davanti: la luce gli cade addosso */
     g.globalCompositeOperation = "lighter";
     if (!Z.leggero) for (const x of LA) {
@@ -889,6 +1142,7 @@
       g.fill();
     }
     if (Z.parla) fumetto(Z, X, Y, dt, W0, Wz);
+    if (!fuga && !Z.sapeva && Z.mano !== 0) manina(Z, dt);
     /* la vernice che esce da sotto: sulle ringhiere cola, per terra resta la scia */
     if (!Z.ferma) {
       if (s.su) schizza(sx - 12 * K, Y(s.y), L.k, Math.random() < dt * 60 ? 3 : 0, 190, -s.v * 0.3);
@@ -899,7 +1153,7 @@
     for (const q of Z.su) {
       /* le gocce prese volano nella goccia in alto */
       q.t += dt / 0.45;
-      const k = liscio(Math.min(1, q.t)),
+      const k = liscio(clamp(q.t, 0, 1)),
         [bx, by] = QUI();
       g.globalAlpha = 1 - k * 0.3;
       const im = Z.o.la,
@@ -919,6 +1173,7 @@
     piove(t, y0, cx * K * 0.7);
     g.globalAlpha = fuga ? ff : 1;
     ff > 0 && misura(Z, L, dt, t);
+    fuga || disCombo(Z, dt, y0);
     g.globalAlpha = 1;
     if (Z.fine) {
       Z.fine -= dt;
@@ -928,6 +1183,43 @@
         Z.dopo();
       }
     }
+  };
+  /* la prima volta una mano fa vedere la spinta, senza scritte. Una volta sola */
+  const manina = (Z, dt) => {
+    if (Z.mano === undefined) {
+      if (localStorage.getItem("jerks-sksp")) return (Z.mano = 0);
+      localStorage.setItem("jerks-sksp", "1");
+      Z.mano = 2.4;
+    }
+    Z.mano = Math.max(0, Z.mano - dt);
+    const q = (2.4 - Z.mano) / 1.2 % 1,
+      k = liscio(clamp(q / 0.6, 0, 1)),
+      a = clamp(q / 0.12, 0, 1) * clamp((1 - q) / 0.25, 0, 1),
+      x = W * 0.34 + k * W * 0.3,
+      y = Z.y0 + (H - Z.y0) * 0.42;
+    g.save();
+    g.setTransform(DP, 0, 0, DP, 0, 0);
+    g.globalAlpha = a * 0.9;
+    const c = g.createLinearGradient(W * 0.34, 0, x, 0);
+    c.addColorStop(0, "rgba(34,224,122,0)");
+    c.addColorStop(1, "#22e07a");
+    g.strokeStyle = c;
+    g.lineCap = g.lineJoin = "round";
+    g.lineWidth = 12;
+    g.beginPath();
+    g.moveTo(W * 0.34, y);
+    g.lineTo(x + 0.1, y);
+    g.stroke();
+    /* la mano: l'indice che tocca e il pugno */
+    g.translate(x, y);
+    g.rotate(-0.3);
+    const m = new Path2D("M-6 0a6 6 0 0 1 12 0v20l3-1a6 6 0 0 1 7 4l1 0a6 6 0 0 1 7 5v12c0 12-7 19-18 19-10 0-15-4-20-12l-9-15c-3-6 4-10 8-5l9 8z");
+    g.fillStyle = "#f4efe6";
+    g.strokeStyle = "#07090d";
+    g.lineWidth = 3;
+    g.stroke(m);
+    g.fill(m);
+    g.restore();
   };
   /* casa tua: in fondo alla corsa, le finestre si accendono se hai vinto */
   const casa = (o, x, y0, a, L, k = 1) => {
@@ -960,34 +1252,234 @@
     }
   };
   /* LE CASSE: una = poco, due = medio, tre = tanto. Si legge da lontano quanto premere */
-  const pila = (Z, c, x, y0, t, L) => {
-    const im = Z.o.co.ampli,
-      w = im.width / DP,
-      h = im.height / DP,
-      al = g.createRadialGradient(x, y0 - c.h * 0.5 * K, 0, x, y0 - c.h * 0.5 * K, (c.h * 0.6 + 50) * K);
-    al.addColorStop(0, L.k + "66");
-    al.addColorStop(1, L.k + "00");
+  /* LE ONDE (Luca: "come se fossero delle sinusoidi"): vernice arancione che si alza dalla strada, in tre altezze. Una cresta, due, tre: quanto premere si legge anche da lì */
+  const ondaV = (c, X, y0, t) => {
+    const P = new Path2D(),
+      n = 22,
+      b = 1 + Math.sin(t * 3.2 + c.x) * 0.035,
+      pt = (u, k) => [X(c.x + c.w * u) + Math.sin(u * Math.PI) ** 2 * Math.sin(t * 2.3 + c.x + k) * 3 * K, y0 + 3 - c.h * K * b * k * Math.sin(Math.PI * u) ** 1.2];
+    P.moveTo(X(c.x - 16), y0 + 5);
+    for (let i = 0; i <= n; i++) P.lineTo(...pt(i / n, 1));
+    P.lineTo(X(c.x + c.w + 16), y0 + 5);
+    P.closePath();
+    return [P, pt];
+  };
+  const disOnda = (Z, c, X, y0, t) => {
+    const x = X(c.x + c.w / 2),
+      [P, pt] = ondaV(c, X, y0, t),
+      al = g.createRadialGradient(x, y0 - c.h * 0.45 * K, 0, x, y0 - c.h * 0.45 * K, (c.h * 0.6 + 60) * K),
+      s = g.createLinearGradient(0, y0 - c.h * K, 0, y0);
+    al.addColorStop(0, "rgba(255,120,30,.34)");
+    al.addColorStop(1, "rgba(255,120,30,0)");
     g.fillStyle = al;
-    g.fillRect(x - 160 * K, y0 - (c.h + 90) * K, 320 * K, (c.h + 90) * K);
-    g.fillStyle = "rgba(2,3,6,.5)";
-    g.beginPath();
-    g.ellipse(x, y0 + 5 * K, c.w * K * 0.62, 5 * K, 0, 0, 7);
-    g.fill();
+    g.fillRect(x - 190 * K, y0 - (c.h + 100) * K, 380 * K, (c.h + 100) * K);
+    s.addColorStop(0, "#ffb04a");
+    s.addColorStop(0.35, "#f0701c");
+    s.addColorStop(1, "#6a1f0a");
     g.save();
     g.globalAlpha = 0.22;
-    g.translate(0, 2 * y0 + 12 * K);
-    g.scale(1, -1);
-    for (let i = 0; i < c.k; i++) g.drawImage(im, x - w / 2, y0 + 21 * K - h - i * 53 * K, w, h);
+    g.translate(0, 2 * y0 + 6);
+    g.scale(1, -0.8);
+    g.translate(0, y0 * 0.25 * 0 );
+    g.fillStyle = s;
+    g.fill(P);
     g.restore();
-    /* pulsano appena, come casse accese */
-    for (let i = 0; i < c.k; i++) {
-      const b = 1 + Math.max(0, Math.sin(t * 9 + i * 0.6)) * 0.025;
-      g.save();
-      g.translate(x + (i % 2 ? 2 : -1) * K * (c.k > 1 ? 1 : 0), y0 + 6 * K - i * 53 * K);
-      g.scale(b, b);
-      g.drawImage(im, -w / 2, 15 * K - h, w, h);
-      g.restore();
+    g.fillStyle = s;
+    g.fill(P);
+    g.lineCap = g.lineJoin = "round";
+    /* le creste dentro: una per altezza */
+    for (let i = 1; i <= c.k; i++) {
+      const k = 1 - (i - 0.45) * (c.k === 1 ? 0.42 : 0.26);
+      g.beginPath();
+      for (let u = 0.2; u <= 0.801; u += 0.05) g[u === 0.2 ? "moveTo" : "lineTo"](...pt(u, k));
+      g.strokeStyle = "rgba(70,16,4,.55)";
+      g.lineWidth = 5 * K;
+      g.stroke();
+      g.strokeStyle = "rgba(255,214,150,.75)";
+      g.lineWidth = 1.8 * K;
+      g.stroke();
     }
+    /* il filo di luce sul bordo davanti */
+    g.beginPath();
+    for (let u = 0.1; u <= 0.56; u += 0.046) g[u === 0.1 ? "moveTo" : "lineTo"](...pt(u, 0.965));
+    g.strokeStyle = "rgba(255,240,214,.8)";
+    g.lineWidth = 2.6 * K;
+    g.stroke();
+    /* due gocce che si staccano dalla cima */
+    for (let i = 0; i < 2; i++) {
+      const q = (t * 0.9 + i * 0.5 + c.x * 0.01) % 1;
+      g.fillStyle = "#ff9a3a";
+      g.globalAlpha = 1 - q;
+      g.beginPath();
+      g.arc(x + (i ? 1 : -1) * (8 + q * 22) * K, y0 - (c.h * (1 + q * 0.28 - q * q * 0.5) + 4) * K, (3.4 - q * 1.6) * K, 0, 7);
+      g.fill();
+    }
+    g.globalAlpha = 1;
+  };
+  /* una linea lungo una via, da u0 a u1; d = quanto sopra */
+  const lungo = (c, X, Y, d = 0, W0 = -1e9, W1 = 1e9) => {
+    const P = new Path2D();
+    let giu = 0;
+    for (let i = 0; i <= 64; i++) {
+      const wx = c.x + (c.w * i) / 64,
+        x = X(wx);
+      if (x < W0 - 40 || x > W1 + 40) continue;
+      P[giu ? "lineTo" : "moveTo"](x, Y(R.quota(c, wx) + d));
+      giu = 1;
+    }
+    return P;
+  };
+  const tira = (P, L) => {
+    for (const [w, c] of L) {
+      g.lineWidth = w * K;
+      g.strokeStyle = c;
+      g.stroke(P);
+    }
+  };
+  /* i binari curvi per terra */
+  const disBinario = (c, X, Y, y0, W0, Wz, L) => {
+    g.lineCap = g.lineJoin = "round";
+    for (let i = 0; i < 5; i++) {
+      const wx = c.x + 14 + ((c.w - 28) * i) / 4,
+        x = X(wx);
+      g.fillStyle = "#0b0e14";
+      g.fillRect(x - 3 * K, Y(R.quota(c, wx)), 6 * K, R.quota(c, wx) * K + 4);
+      g.fillStyle = "rgba(255,255,255,.16)";
+      g.fillRect(x - 3 * K, Y(R.quota(c, wx)), 1.6 * K, R.quota(c, wx) * K + 4);
+    }
+    const al = g.createLinearGradient(0, Y(c.h * 1.5), 0, y0);
+    al.addColorStop(0, L.k + "00");
+    al.addColorStop(1, L.k + "3a");
+    g.fillStyle = al;
+    g.fillRect(X(c.x), Y(c.h * 1.5), c.w * K, c.h * 1.5 * K);
+    tira(lungo(c, X, Y, -3, W0, Wz), [[11, "#06080c"], [7, misto(L.k, "#0a0d14", 0.35)], [2.4, L.filo]]);
+  };
+  /* le vie: spente finché non bastano le lattine, poi si accendono. prima = quello che sta dietro allo skater */
+  const disVia = (Z, c, X, Y, y0, W0, Wz, t, dt, L, prima) => {
+    if (X(c.x) > Wz + 80 || X(c.x + c.w) < W0 - 80) return;
+    const ap = c.chiusa ? 0 : c.presa || R.aperta(Z.s) ? 1 : 0;
+    if (prima) c.ac = (c.ac || 0) + (ap - (c.ac || 0)) * (1 - Math.exp(-dt * 7));
+    const a = c.ac,
+      k = misto("#3a4250", L.k, a);
+    g.lineCap = g.lineJoin = "round";
+    if (c.tipo === "cavo") {
+      if (!prima) return;
+      for (const q of [0, 1]) {
+        const wx = c.x + c.w * q,
+          x = X(wx);
+        g.fillStyle = "#090c11";
+        g.fillRect(x - 5 * K, Y(R.quota(c, wx) + 16), 10 * K, (R.quota(c, wx) + 16) * K + 4);
+        g.fillStyle = k;
+        g.beginPath();
+        g.arc(x, Y(R.quota(c, wx) + 18), 8 * K, 0, 7);
+        g.fill();
+      }
+      const P = lungo(c, X, Y, -3, W0, Wz);
+      g.globalAlpha = 0.3 * a;
+      tira(P, [[26, L.k]]);
+      g.globalAlpha = 1;
+      tira(P, [[11, "#06080c"], [6, k], [2, misto("#59616e", "#ffffff", a * 0.85)]]);
+      if (a > 0.3 && !piano.matches) {
+        /* la corrente che passa */
+        g.setLineDash([26 * K, 74 * K]);
+        g.lineDashOffset = -t * 260 * K;
+        tira(P, [[3.4, "#eafff3"]]);
+        g.setLineDash([]);
+      }
+      return;
+    }
+    /* il tunnel: anelli, mezzi dietro e mezzi davanti */
+    const ry = 62 * K,
+      rx = 15 * K;
+    if (prima) {
+      const P = lungo(c, X, Y, -6, W0, Wz),
+        F = new Path2D();
+      let giu = 0;
+      for (let i = 0; i <= 64; i++) {
+        const wx = c.x + (c.w * i) / 64;
+        F[giu ? "lineTo" : "moveTo"](X(wx), Y(R.quota(c, wx) - 8));
+        giu = 1;
+      }
+      for (let i = 64; i >= 0; i--) {
+        const wx = c.x + (c.w * i) / 64;
+        F.lineTo(X(wx), Y(R.quota(c, wx) + 116));
+      }
+      F.closePath();
+      g.fillStyle = "rgba(6,9,14,.55)";
+      g.fill(F);
+      g.globalAlpha = 0.1 + 0.2 * a;
+      g.fillStyle = k;
+      g.fill(F);
+      g.globalAlpha = 1;
+      tira(P, [[10, "#06080c"], [5, k]]);
+      /* i piedi che lo reggono */
+      for (const u of [0.24, 0.5, 0.76]) {
+        const wx = c.x + c.w * u;
+        g.fillStyle = "#090c11";
+        g.fillRect(X(wx) - 5 * K, Y(R.quota(c, wx) - 10), 10 * K, Math.max(0, (R.quota(c, wx) - 10) * K) + 4);
+      }
+    }
+    for (let i = 0; i <= 16; i++) {
+      const wx = c.x + (c.w * i) / 16,
+        x = X(wx),
+        y = Y(R.quota(c, wx) + 54),
+        bocca = i === 0 || i === 16,
+        on = a * (0.45 + 0.55 * Math.max(0, Math.sin(t * 6 - i * 0.8)) * !piano.matches);
+      if (x < W0 - 40 || x > Wz + 40) continue;
+      g.beginPath();
+      g.ellipse(x, y, rx, ry, 0, prima ? Math.PI / 2 : -Math.PI / 2, prima ? Math.PI * 1.5 : Math.PI / 2);
+      g.lineWidth = (bocca ? 9 : 5) * K;
+      g.strokeStyle = "#06080c";
+      g.stroke();
+      g.lineWidth = (bocca ? 5 : 2.4) * K;
+      g.strokeStyle = bocca ? k : misto("#39414e", misto(L.k, "#ffffff", 0.3), on);
+      g.stroke();
+    }
+    if (!prima) {
+      /* chiuso: la grata davanti alla bocca */
+      if (a < 0.95) {
+        const x = X(c.x),
+          y = Y(54);
+        g.globalAlpha = 1 - a;
+        g.strokeStyle = "#8d96a5";
+        g.lineWidth = 2.6 * K;
+        for (const d of [-0.6, 0, 0.6]) {
+          g.beginPath();
+          g.moveTo(x + rx * d, y - ry * Math.sqrt(1 - d * d));
+          g.lineTo(x + rx * d, y + ry * Math.sqrt(1 - d * d));
+          g.stroke();
+        }
+        g.globalAlpha = 1;
+      }
+      /* il bordo alto, lucido */
+      tira(lungo(c, X, Y, 116, W0, Wz), [[8, "#06080c"], [3.4, k]]);
+    }
+  };
+  /* il vuoto di un gap: la strada manca, in fondo c'è acqua */
+  const disBuca = (b, X, Y, y0, L, t) => {
+    const x0 = X(b.x),
+      x1 = X(b.x + b.w),
+      f = y0 + R.FONDO * K + 16 * K,
+      s = g.createLinearGradient(0, y0, 0, f);
+    s.addColorStop(0, "#020305");
+    s.addColorStop(1, misto(L.k, "#020305", 0.72));
+    g.fillStyle = s;
+    g.beginPath();
+    g.moveTo(x0, y0 - 2);
+    g.bezierCurveTo(x0 + 6 * K, f, x0 + 26 * K, f, x0 + 44 * K, f);
+    g.lineTo(x1 - 44 * K, f);
+    g.bezierCurveTo(x1 - 26 * K, f, x1 - 6 * K, f, x1, y0 - 2);
+    g.closePath();
+    g.fill();
+    g.strokeStyle = L.filo;
+    g.globalAlpha = 0.5;
+    g.lineWidth = 1.4;
+    for (let i = 0; i < 3; i++) {
+      g.beginPath();
+      for (let x = x0 + 34 * K; x <= x1 - 34 * K; x += 6) g[x === x0 + 34 * K ? "moveTo" : "lineTo"](x, f - (8 + i * 9) * K + Math.sin(x * 0.05 + t * (2 + i) + i) * 2.4 * K);
+      g.stroke();
+    }
+    g.globalAlpha = 1;
   };
   /* i panni stesi: pendono sopra ai salti bassi, chi preme troppo ci finisce dentro */
   const stesi = (q, X, Y, t, L) => {
@@ -1300,8 +1792,93 @@
         g.fillRect(lx + 1.5, ly - 2.5, 6, 2);
       }
     };
+  /* LA COMBO: un numero solo, che cresce a ogni cosa fatta senza perdere il filo. E il nome del gap, spruzzato per terra */
+  const disCombo = (Z, dt, y0) => {
+    const n = Z.s.combo,
+      L = LU[Z.l];
+    Z.cb = Math.max(0, (Z.cb || 0) - dt * 4);
+    Z.ca = (Z.ca || 0) + ((n > 1 ? 1 : 0) - (Z.ca || 0)) * (1 - Math.exp(-dt * 12));
+    if (n > 1) Z.cn = n;
+    g.textAlign = "center";
+    g.textBaseline = "middle";
+    if (Z.ca > 0.03) {
+      const x = W / 2 - Math.min(190, W * 0.4) / 2 - 20,
+        y = 122 + sicuro(),
+        k = (1 + Z.cb * 0.4) * (1 + Math.min(12, Z.cn) * 0.025);
+      g.save();
+      g.globalAlpha = Z.ca;
+      g.translate(x, y);
+      g.rotate(-0.1);
+      g.scale(k, k);
+      g.font = "italic 900 27px Archivo,sans-serif";
+      g.lineJoin = "round";
+      g.lineWidth = 7;
+      g.strokeStyle = "rgba(5,7,10,.9)";
+      g.strokeText("x" + Z.cn, 0, 0);
+      g.fillStyle = Z.cn >= 12 ? "#ffcb2e" : Z.cn >= 7 ? "#22e07a" : Z.cn >= 4 ? misto(L.k, "#ffffff", 0.2) : "#fff";
+      g.fillText("x" + Z.cn, 0, 0);
+      /* quanto filo resta */
+      if (Z.s.terra && !Z.s.su && Z.s.man <= 0) {
+        g.fillStyle = "rgba(255,255,255,.9)";
+        g.fillRect(-15, 18, 30 * clamp(Z.s.filo / R.FILO, 0, 1), 3);
+      }
+      g.restore();
+    }
+    if (Z.per && (Z.per.t += dt) < 0.9) {
+      const q = Z.per.t,
+        k = 1 - (1 - clamp(q / 0.18, 0, 1)) ** 3;
+      g.save();
+      g.globalAlpha = clamp((0.9 - q) / 0.3, 0, 1);
+      g.translate(Z.fx + 74 * K, y0 - (Z.s.y + 120 + q * 30) * K);
+      g.rotate(-0.1);
+      g.scale(k * 1.5, k * 1.5);
+      g.font = "italic 900 26px Archivo,sans-serif";
+      g.lineJoin = "round";
+      g.lineWidth = 7;
+      g.strokeStyle = "rgba(5,7,10,.9)";
+      g.strokeText("x" + Z.per.n, 0, 0);
+      g.fillStyle = "#22e07a";
+      g.fillText("x" + Z.per.n, 0, 0);
+      g.restore();
+    }
+    if (Z.nome && (Z.nome.t += dt) < 1.9) {
+      const q = Z.nome.t,
+        k = 1 - (1 - clamp(q / 0.25, 0, 1)) ** 3;
+      g.save();
+      g.globalAlpha = k * clamp((1.9 - q) / 0.5, 0, 1);
+      g.translate(W / 2, y0 + (H - y0) * (W > H ? 0.55 : 0.42));
+      g.rotate(-0.05);
+      g.scale(0.7 + 0.3 * k, 0.7 + 0.3 * k);
+      g.font = `900 ${Math.min(34, W * 0.078)}px Archivo,sans-serif`;
+      g.lineJoin = "round";
+      g.lineWidth = 8;
+      g.strokeStyle = "rgba(5,7,10,.85)";
+      g.strokeText(Z.nome.n, 0, 0);
+      g.fillStyle = L.tx || L.k;
+      g.fillText(Z.nome.n, 0, 0);
+      g.restore();
+    }
+    g.textAlign = "start";
+    g.textBaseline = "alphabetic";
+  };
   let sic = 0;
   const sicuro = () => sic;
+  /* I TRICK (Luca, 1 gen 2027: "quando fai un po' di cose che non becchi malus, fai qualche trick"): la corsa pulita li sblocca, a tre gradini.
+     Non cambiano né altezza né urti: sono solo il premio. tavola = giri della tavola, volta = la tavola si gira sotto ai piedi, presa = la prende con la mano, giro = capriola */
+  const TRUCCHI = {
+    napoli: [{ tavola: 1 }, { tavola: 2 }, { tavola: 2, giro: 1 }],
+    modena: [{ tavola: 0, presa: 1 }, { tavola: 1, volta: 1 }, { tavola: 1, presa: 1, giro: 1 }],
+    roma: [{ tavola: 0, volta: 1 }, { tavola: 1, presa: 1 }, { tavola: 1, giro: 1 }]
+  };
+  const colora = Z => Z.muri.push({ ...macchia(), t: 0, x: Z.cx * 0.6 + Z.fx / K + 20, y: 105 + Math.random() * 50, r: 30 + (Z.gr || 0) * 13, c: Z.muri.length % 3 === 2 ? "#22e07a" : LU[Z.l].k });
+  const trucco = Z => TRUCCHI[Z.l][Z.gr || 0];
+  /* il voto per Gold Top (gara.js). Coi giri le lattine prese possono essere più di quelle per strada: il massimo del voto è una volta e mezza quelle che servono */
+  const voto = s => {
+    if (!window.DRPGARA || s.gara) return;
+    s.gara = 1;
+    const n = Math.round(s.p.serve * 1.5);
+    window.DRPGARA.skate({ fine: s.fine, t: s.t, liv: s.liv, prese: Math.min(n, s.prese), p: { serve: s.p.serve, gocce: { length: n } } });
+  };
   const evento = e => {
     const Z = scena,
       s = Z.s,
@@ -1313,7 +1890,8 @@
       Z.su.push({ x: sx + (q.x - s.x) * K, y: Z.y0 - q.y * K, t: 0 });
       fai("goccia", Z.serie++);
       Z.serie % 2 || fai("lattina");
-      schizza(sx + (q.x - s.x) * K, Z.y0 - q.y * K, "#22e07a", 7, 190);
+      schizza(sx + (q.x - s.x) * K, Z.y0 - q.y * K, "#22e07a", 12, 240);
+      onda(Z, q.x, q.y, "#22e07a", 52);
       if (!Z.piena && s.prese >= Z.p.serve) {
         Z.piena = true;
         setTimeout(() => fai("piena"), 380);
@@ -1321,6 +1899,7 @@
       return;
     }
     if (e.startsWith("panni")) {
+      Z.netta = 0;
       schizza(sx, sy - 90 * K, "#e9dfc8", 10, 200);
       return fai("terra");
     }
@@ -1328,36 +1907,99 @@
       const q = Z.p.birre[+e.slice(5)];
       schizza(sx + (q.x - s.x) * K, Z.y0 - q.y * K, "#f0a020", 20, 260);
       schizza(sx + (q.x - s.x) * K, Z.y0 - q.y * K, "#fff0cf", 8, 200);
-      Z.serie = 0;
+      Z.serie = Z.netta = 0;
       navigator.vibrate && navigator.vibrate(60);
       return fai("birra");
     }
     if (e === "calma") return;
+    if (e.startsWith("lega")) return void (Z.cb = 1);
+    if (e === "lancio") {
+      Z.gode = 1;
+      onda(Z, s.x, s.y, L.k, 150, 1);
+      alza("polvere", sx, sy + 4, 16, 300, -80);
+      navigator.vibrate && navigator.vibrate(18);
+      return fai("salto");
+    }
+    if (e.startsWith("giro")) {
+      /* un giro: la scritta è solo il numero, quanto valgono adesso le lattine */
+      Z.gr = [1, 2, 0][s.giri % 3];
+      (Z.tt = 0), (Z.tr = 1e-3), (Z.gode = 0.9);
+      Z.per = { n: Math.min(3, 1 + s.giri), t: 0 };
+      onda(Z, s.x, s.y + 60, "#22e07a", 90);
+      schizza(sx, sy - 40 * K, L.k, 14, 300);
+      fai("lattina");
+      return fai("goccia", 2 + s.giri * 3);
+    }
+    if (e.startsWith("gap")) {
+      Z.nome = { n: Z.p.buche[+e.slice(3)].nome, t: 0 };
+      Z.gode = 1;
+      onda(Z, s.x, s.y, L.k, 170, 1);
+      alza("polvere", sx, sy + 4, 14, 260, -60);
+      return fai("presa");
+    }
+    if (e === "entra" || e === "aggancia") {
+      Z.gode = 0.8;
+      onda(Z, s.x, s.y + 40, L.k, 120);
+      schizza(sx, sy - 30 * K, L.k, 22, 320);
+      navigator.vibrate && navigator.vibrate(16);
+      return fai("sale");
+    }
+    if (e.startsWith("combo")) {
+      /* combo chiusa bene: le lattine guadagnate volano nella goccia */
+      const b = +e.split("_")[1];
+      for (let i = 0; i < b; i++) Z.su.push({ x: sx + i * 22 * K, y: sy - 90 * K, t: -i * 0.25 });
+      if (b > 0) onda(Z, s.x, s.y + 60, "#22e07a", 110), fai("goccia", 6);
+      return;
+    }
+    if (e === "spinta") {
+      fai("sale");
+      Z.sapeva = true;
+      localStorage.setItem("jerks-sksp", "1");
+      alza("polvere", sx - 30 * K, Z.y0 - s.y * K + 4, 12, 230, -110);
+      navigator.vibrate && navigator.vibrate(14);
+      return;
+    }
     if (e === "turbo") {
       fai(e);
       Z.gode = 1;
       schizza(sx, sy - 30 * K, "#22e07a", 50, 520);
+      onda(Z, s.x, s.y + 50, "#22e07a", 150);
       navigator.vibrate && navigator.vibrate([20, 30, 40]);
       return;
     }
-    if (e === "gira") (Z.tr = 1e-3), (Z.gode = 0.9), schizza(sx, sy - 20 * K, L.k, 8, 200);
+    if (e === "gira") (Z.gr = (Z.netta || 0) > 18 ? 2 : (Z.netta || 0) > 10 ? 1 : 0), (Z.tt = 0), (Z.tr = 1e-3), (Z.gode = 0.9), colora(Z), schizza(sx, sy - 20 * K, L.k, 8, 200);
     fai(e === "gira" ? MOSSA[Z.l] : e);
     if (e === "cade") {
       if (s.colpa && s.colpa.c === "vecchio") (Z.parla = { c: s.colpa, t: 0, d: L.dice }), fai("vecchio");
       Z.tr = 0;
     }
+    if (e === "salto") {
+      alza("polvere", sx - 24 * K, sy + 4, 5, 110, -50);
+      /* quattro secondi puliti valgono il primo trick, poi sempre più grossi */
+      const n = Z.netta || 0;
+      if (n > 2 && !Z.tr) (Z.gr = ((Z.sal = (Z.sal || 0) + 1), n > 12 && Z.sal % 3 === 0) ? 2 : n > 6 && Z.sal % 2 ? 1 : 0), (Z.tt = 0.1);
+    }
     if (e === "salto" && navigator.vibrate) navigator.vibrate(8);
     if (e === "salto") schizza(sx - 16 * K, sy + 4, L.k, 6, 110, -s.v * 0.4);
+    if (e === "terra" && s.cad <= 0) alza("polvere", sx, sy + 4, Math.round(4 + clamp((Z.vg || 0) / 90, 0, 12)), 150 + (Z.vg || 0) * 0.12, -40);
+    if (e === "terra" && s.cad <= 0 && Z.passata && !s.birra) {
+      /* ostacolo passato e atterraggio pulito: la strada risponde */
+      Z.rimb = 0.3;
+      onda(Z, s.x, s.y, L.k, 96, 1);
+      schizza(sx, sy + 2, L.k, 16, 300, -s.v * 0.2);
+    }
+    if (e === "terra") Z.passata = Z.sopra = null;
     if (e === "terra" || e === "sale") (Z.atte = 0.1), e === "terra" && s.cad <= 0 && schizza(sx, sy + 2, L.k, Math.round(8 + Z.pieno * 18), 190 + Z.pieno * 90, -s.v * 0.4);
     if (e === "cade") {
-      Z.serie = 0;
+      Z.serie = Z.netta = 0;
+      alza("polvere", sx, sy + 4, 16, 240, -40);
       Z.piena = s.prese >= Z.p.serve;
       schizza(sx, sy - 40 * K, L.k, 14 + (s.perse || 0) * 6, 330);
       navigator.vibrate && navigator.vibrate(40);
     }
     if (e === "volo") (Z.lento = 0.62), musica(""), str && va(str.gain, 0, 0.05);
     if (e === "vinta" || e === "persa") {
-      window.DRPGARA && window.DRPGARA.skate(s); // il voto per Gold Top (gara.js)
+      voto(s); // il voto per Gold Top (gara.js)
       Z.lento = e === "vinta" ? 0.34 : 0.8;
       const [bx, by] = [sx + 30 * K, sy - 70 * K];
       if (e === "vinta") {
@@ -1523,9 +2165,31 @@
     if (!scena || scena.k !== "corsa") return;
     e.preventDefault();
     dito = e.pointerId;
+    /* da dove parte il dito: se scorre a destra è una spinta */
+    gesto = { x: e.clientX, y: e.clientY, t: e.timeStamp, px: e.clientX, pt: e.timeStamp, terra: scena.s.terra };
     if (scena.tf < FUGA) scena.salta = true;
     else scena.tocco = scena.giu = true;
     suoni();
+  };
+  /* TOCCO O SPINTA: il salto parte subito, senza aspettare di capire. Se nei primi centesimi il dito corre a destra il salto si annulla prima che si veda, e diventa una spinta.
+     Un dito che trema, scende o striscia piano resta un salto: serve una corsa vera, più larga che alta */
+  let gesto = null;
+  const scorre = e => {
+    if (!gesto || e.pointerId !== dito || !scena || scena.k !== "corsa" || scena.tf < FUGA) return;
+    for (const q of (e.getCoalescedEvents && e.getCoalescedEvents().length && e.getCoalescedEvents()) || [e]) {
+      const dx = q.clientX - gesto.x,
+        dy = Math.abs(q.clientY - gesto.y),
+        dt = q.timeStamp - gesto.t,
+        v = (q.clientX - gesto.px) / Math.max(1, q.timeStamp - gesto.pt),
+        presto = dt < 130;
+      if (dx > (presto ? 14 : 34) && dx > dy * 1.7 && (presto || v > 0.35)) {
+        if (presto && gesto.terra) (scena.annulla = !scena.tocco), (scena.tocco = scena.giu = false);
+        scena.spinta = true;
+        gesto = null;
+        return;
+      }
+      if (q.timeStamp - gesto.pt > 60) (gesto.px = q.clientX), (gesto.pt = q.timeStamp);
+    }
   };
   const clicca = e => {
     const b = e.target.closest("button");
@@ -1554,8 +2218,8 @@
       el.querySelector(".sk-ui").classList.add("via");
       setTimeout(() => {
         el.querySelector(".sk-ui").classList.remove("via");
-        vivo && scena === S && corri(l).catch(() => apriScelta());
-      }, 460);
+        vivo && scena === S && corri(l, { x: S.fx0, cx: S.cx }).catch(() => apriScelta());
+      }, VIA * 1000);
     }
     if ("ancora" in d) el.querySelector(".sk-co").className = "sk-co", corri(ultimo);
     if ("scegli" in d) el.querySelector(".sk-co").className = "sk-co", apriScelta();
@@ -1582,6 +2246,7 @@
   const tasti = e => {
     if (e.key === "Escape") location.hash = "#home";
     if (scena && scena.k === "scelta" && !scena.va && (e.key === "ArrowLeft" || e.key === "ArrowRight")) scegli(scena.L[(scena.L.indexOf(scena.l) + (e.key === "ArrowRight" ? 1 : scena.L.length - 1)) % scena.L.length]);
+    if (e.key === "ArrowRight" && scena && scena.k === "corsa" && !e.repeat && scena.tf >= FUGA) scena.spinta = true;
     if ((e.key === " " || e.key === "ArrowUp") && scena && scena.k === "corsa" && !scena.ferma) {
       e.preventDefault();
       if (scena.tf < FUGA) e.repeat || (scena.salta = true);
@@ -1595,6 +2260,7 @@
   const lascia = e => {
     if (e && e.pointerId !== dito && dito !== -1) return;
     if (vivo && A && !muto && A.state !== "running") A.resume().catch(() => {});
+    gesto = null;
     scena && (scena.giu = false);
   };
   window.DRPSK = {
@@ -1609,6 +2275,21 @@
         el.innerHTML = `<canvas aria-hidden="true"></canvas><div class="sk-ui"></div><div class="sk-co" aria-hidden="true"></div><div class="mvtop"><a href="#home" class="hbtn">← Home</a><button type="button" class="sk-mu" data-muto aria-label="Suoni spenti" aria-pressed="${muto}"><svg viewBox="0 0 24 24"><path d="M4 9.5h3.6L12.5 5v14l-4.9-4.5H4z" fill="currentColor"/><path class="on" d="M15.6 9a4.4 4.4 0 0 1 0 6M18.2 6.6a8 8 0 0 1 0 10.8"/><path class="of" d="M16 9.5l5 5M21 9.5l-5 5"/></svg></button></div>`;
         cv = el.querySelector("canvas");
         el.addEventListener("pointerdown", tocca);
+        el.addEventListener("pointermove", scorre);
+        /* il touchpad del computer: due dita che scorrono di lato sono la stessa spinta. Il verso dipende da come è impostato il computer, quindi valgono tutti e due; e la pagina non torna indietro */
+        let giri = 0,
+          ultW = 0,
+          data = false;
+        el.addEventListener("wheel", e => {
+          e.preventDefault();
+          if (e.timeStamp - ultW > 140) (giri = 0), (data = false);
+          ultW = e.timeStamp;
+          if (Math.abs(e.deltaX) < Math.abs(e.deltaY) * 1.2 && !e.shiftKey) return;
+          giri += Math.abs(e.deltaX || e.deltaY) * (e.deltaMode ? 20 : 1);
+          if (data || giri < 18 || !scena || scena.k !== "corsa" || scena.tf < FUGA) return;
+          data = scena.spinta = true;
+          suoni();
+        }, { passive: false });
         addEventListener("pointerup", lascia);
         addEventListener("pointercancel", lascia);
         el.addEventListener("click", clicca);
@@ -1633,7 +2314,7 @@
       if (!vivo) return;
       vivo = false;
       cancelAnimationFrame(giro);
-      window.DRPGARA && scena && scena.k === "corsa" && window.DRPGARA.skate(scena.s); // chi molla a metà ha perso
+      scena && scena.k === "corsa" && voto(scena.s); // chi molla a metà ha perso
       musica("");
       if (A) {
         str && (str.gain.value = 0);
