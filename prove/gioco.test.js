@@ -12,6 +12,9 @@ G.gocce(id => gocce[id.split("|")[1]] || 1);
 G.stagioni(JSON.parse(fs.readFileSync(path.join(__dirname, "../stagioni.json"), "utf8")));
 /* quante carte su dieci cadono a tempo: chi tocca a caso ne prende circa 4 */
 const ATEMPO = +(process.env.ATEMPO ?? 0.4);
+/* sempre le stesse partite: un dado suo, non quello del caso */
+let lancio = 7;
+const dado = () => (lancio = (lancio * 48271) % 2147483647) / 2147483647;
 /* un giocatore qualunque: para se stanno per fargli male, sennò colpisce */
 const lotta = (P, tipo) => {
   const [B] = G.lotta(P, G.chiC(P, tipo));
@@ -31,7 +34,7 @@ const lotta = (P, tipo) => {
         c = C.sort((a, b) => voto(b) - voto(a))[0];
       const L = G.gioca(B, c.u, n.i);
       A.ok(Array.isArray(L));
-      if (Math.random() < ATEMPO) G.aTempo(B);
+      if (dado() < ATEMPO) G.aTempo(B);
       if (B.fine) break;
     }
     if (!B.fine) G.passa(B);
