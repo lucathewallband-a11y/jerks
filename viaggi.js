@@ -284,5 +284,9 @@ c*=exp(-z*.10)*1.15;c=mix(c,vec3(1.,.80,.88),smoothstep(7.,0.,z1-z)*(terra?.3:.7
   }
 /*Juli>*/
   SHADER.vsfera = MACCHIA + `void main(){float m=mac();if(m<0.)discard;float r=length(u);float A=smoothstep(1.,.965,r)*al;if(A<.004)discard;vec3 c=mix(vec3(.93,.94,1.),vec3(.72,.76,.98),smoothstep(-.3,1.,dot(u,vec2(-.6,-.7))));for(int i=0;i<5;i++){float f=float(i);vec2 o=vec2(sin(f*2.4+.5),cos(f*3.7+1.))*.55;float z=.10+.07*sin(f*5.);c=mix(c,vec3(.68,.72,.95),.7*smoothstep(z+.03,z-.03,length(u-o)));}gl_FragColor=vec4(c*A,A);}`;
-  window.DRPVIA = { VIAGGI, SHADER, ss, mix, corsa, scala, rgb };
+  /* LA SERIE (Luca, 1 gen 2027: "più contestualizzata il panorama ai tratti della carta, e una sorta di coerenza tra le 7"). Tutti i viaggi passano dalla stessa luce, quella della carta: lacca bianca, nero caldo, oro. Resta acceso un solo colore per artista. ve = [tinta, quanto larga, da che forza, quanto] */
+  const VESTE = { "22simba": [0.97, 0.06, 0.42, 1], olly: [0.61, 0.07, 0.45, 1], anna: [0.9, 0.07, 0.5, 1], juli: [0, 0, 1, 0] };
+  const VESTI = `uniform vec4 ve;vec3 vesti(vec3 c){float M=max(c.r,max(c.g,c.b)),m=min(c.r,min(c.g,c.b)),d=M-m,s=d/max(M,.001),h=d<.001?0.:M==c.r?mod((c.g-c.b)/d,6.):M==c.g?(c.b-c.r)/d+2.:(c.r-c.g)/d+4.;h/=6.;float l=dot(c,vec3(.30,.56,.14));vec3 b=mix(vec3(.030,.026,.023),vec3(.945,.93,.905),pow(smoothstep(.0,.86,l),.92));float o=smoothstep(.065,.085,h)*smoothstep(.155,.135,h)*smoothstep(.50,.66,s)*smoothstep(.42,.66,M);vec3 oro=mix(vec3(.50,.25,.05),vec3(1.,.80,.40),smoothstep(.30,.84,l));float q=abs(fract(h-ve.x+.5)-.5),v=smoothstep(ve.y,ve.y*.7,q)*smoothstep(ve.z,ve.z+.14,s)*smoothstep(.12,.3,M);return mix(c,mix(mix(b,oro,o),c,v),ve.w);}`;
+  for (const k in SHADER) if (k !== "vfilm") SHADER[k] = SHADER[k].replace(/void main\(\)\{/, VESTI + "void prima();void main(){prima();vec4 c=gl_FragColor;if(c.a>.003)gl_FragColor=vec4(vesti(clamp(c.rgb/c.a,0.,1.))*c.a,c.a);}void prima(){");
+  window.DRPVIA = { VIAGGI, SHADER, ss, mix, corsa, scala, rgb, VESTE };
 })();
