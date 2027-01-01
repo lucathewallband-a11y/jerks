@@ -1,5 +1,5 @@
 /* LA SEZIONE DELLE CARTE (Luca, 1 gen 2027: "non mi piace all'interno del gioco... mi devi fare all'interno una parte proprio stile Futbin", "bella dettagliata, abbastanza intuitiva per vedere le carte"): #carte in DRP. Cerca, filtri, ordine; una scheda per carta; il confronto tra due; combo, personaggi, nemici e gadget.
-   IL NOME è provvisorio e sta in un punto solo: NOMESEZ in app.js.
+   Il nome sta in un punto solo, NOMESEZ in app.js; il logo è oro/drpcard.webp (grande) e oro/drpcard-p.webp (Home).
    Costo, effetti e gocce vengono da giocoregole.js, mai scritti a mano. Quanto si usano e quanto vincono: "pubblico/silence" (percentuali, le fa aggiorna/silence.py dalle righe di giococonta.js) e, a parte, giocosim.json, le partite del computer. Mai sommate. Dove manca un dato c'è un trattino.
    Indirizzi: #carte · #carte/nome · #carte/nome/altro. Stile in schede.css, tutto comincia per gxs- */
 (() => {
@@ -263,7 +263,7 @@
     E = BOX.querySelector(".gxs");
     if (pag === "una") return scheda(c);
     if (pag === "vs") return contro(c, d);
-    E.innerHTML = `<h1 class="at">${X.NOME}<i aria-hidden="true"></i></h1>${sfida ? "" : `<div class="gxs-a" role="tablist" aria-label="Cosa guardi">${Object.entries(TAB).map(([k, n]) => `<button type="button" role="tab" data-gt="${k}" aria-selected="${k === tab}">${n}</button>`).join("")}</div>`}<div class="gxs-c"></div>`;
+    E.innerHTML = `<h1 class="gxs-lo"><img src="oro/drpcard.webp" width="1200" height="326" alt="${X.NOME}"></h1>${sfida ? "" : `<div class="gxs-a" role="tablist" aria-label="Cosa guardi">${Object.entries(TAB).map(([k, n]) => `<button type="button" role="tab" data-gt="${k}" aria-selected="${k === tab}">${n}</button>`).join("")}</div>`}<div class="gxs-c"></div>`;
     const K = E.querySelector(".gxs-c"),
       acc = E.querySelector('[aria-selected="true"]');
     if (acc) acc.parentNode.scrollLeft = acc.offsetLeft + acc.offsetWidth + 60 - acc.parentNode.clientWidth;
@@ -275,7 +275,7 @@
   /* quante partite vere ci sono lo vede solo l'account di DRP */
   const tot = async () => {
     const t = window.zapSilence && (await window.zapSilence().catch(() => null)),
-      h = E && E.isConnected && E.querySelector("h1.at");
+      h = E && E.isConnected && E.querySelector("h1");
     if (!t || !h) return;
     const oggi = new Date().toISOString().slice(0, 10) === t.giorno ? t.oggi : 0;
     h.insertAdjacentHTML("afterend", `<div class="gxs-3 gxs-nu"><div><strong>${t.n.toLocaleString("it-IT")}</strong><span>partite</span></div><div><strong>${oggi.toLocaleString("it-IT")}</strong><span>oggi</span></div><div><strong>${t.v.toLocaleString("it-IT")}</strong><span>vinte</span></div></div>`);

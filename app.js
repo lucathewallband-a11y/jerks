@@ -7038,8 +7038,8 @@
         regP = null;
         throw e;
       }));
-  /* LA SEZIONE DELLE CARTE (Luca, 1 gen 2027: "non mi piace all'interno del gioco", "mi devi fare all'interno una parte proprio stile Futbin", "crea la sezione, poi ti diciamo noi come rinominarla"). NOME PROVVISORIO: si cambia qui e basta. La pagina è schede.js, la vede chi vede il gioco */
-  const NOMESEZ = "Roster";
+  /* LA SEZIONE DELLE CARTE (Luca, 1 gen 2027: "non mi piace all'interno del gioco", "mi devi fare all'interno una parte proprio stile Futbin", nome scelto da lui: "DRP CARD"). Il logo è oro/drpcard.webp. La pagina è schede.js, la vede chi vede il gioco */
+  const NOMESEZ = "DRP CARD";
   let schP = null;
   const schJs = () =>
       (schP =
@@ -7076,7 +7076,7 @@
       const e = $("schd");
       if (e.hidden || e.dataset.a) return;
       e.dataset.a = 1;
-      e.innerHTML = capo(NOMESEZ, "#carte") + '<div class="schr"></div>';
+      e.innerHTML = capo(`<a href="#carte"><img src="oro/drpcard-p.webp" width="560" height="152" loading="lazy" alt="${NOMESEZ}"></a>`, "#carte").replace(' class="lu"', "") + '<div class="schr"></div>';
       const o = new IntersectionObserver(
         ([x]) => {
           if (!x.isIntersecting) return;

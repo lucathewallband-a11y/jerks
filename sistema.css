@@ -2146,6 +2146,13 @@ body.giocando > :is(main, .bar, .dock) {
 }
 
 /* la porta della sezione delle carte (schede.js), sotto al gioco */
+.schd h2 {
+  line-height: 0;
+}
+.schd h2 img {
+  width: clamp(216px, 58vw, 320px);
+  height: auto;
+}
 .schr {
   display: flex;
   gap: 12px;
