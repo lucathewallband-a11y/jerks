@@ -285,7 +285,7 @@
         .map(([k, b, t]) => riga(ico(k), b, t))
         .join("")}</ul><h2>I segni</h2>${parole(Object.keys(G.PAROLE))}${
         gad.length ? `<h2>I tuoi gadget</h2><ul class="gx-pa2">${gad.map(g => riga(`<img src="${G.GADGET[g].i}" alt="">`, G.GADGET[g].n + ".", G.GADGET[g].d)).join("")}</ul>` : ""
-      }<div class="gx-bt"><button type="button" class="btn k gx-sv" data-voce>${S.zi ? "Accendi i suoni" : "Spegni i suoni"}</button><button type="button" class="btn" data-via>Ho capito</button></div>`,
+      }${S.g || S.di || (p && p.di) ? '<button type="button" class="btn k" data-copia>Copia le mie partite</button>' : ""}<div class="gx-bt"><button type="button" class="btn k gx-sv" data-voce>${S.zi ? "Accendi i suoni" : "Spegni i suoni"}</button><button type="button" class="btn" data-via>Ho capito</button></div>`,
       "come"
     );
   };
@@ -419,6 +419,62 @@
     }
   };
 
+  /* ---------- IL REGISTRO DELLE PARTITE ---------- */
+  /* (Luca, 1 gen 2027: misurare la bravura di chi gioca). Una riga a battaglia in S.p.di, e a partita finita in S.di = [[quando, "testo"]].
+     testo = chi;esito;piano;carte nel mazzo;gadget;battaglie ; una battaglia = piano,nemici,turni,vita persa,vita rimasta,carte giocate,battiti buttati,secondi,volte ricominciata. Esito: v vinta, p persa, a abbandonata. Resta a chi gioca: lo copia lui dal "?" */
+  const SEC = 30000, // oltre, sei andato a fare altro
+    tic = () => {
+      if (!B || !B.reg) return;
+      const t = Date.now();
+      B.reg.ms += Math.min(SEC, t - B.reg.t);
+      B.reg.t = t;
+    },
+    segnaB = b => {
+      const p = P(),
+        r = b.reg;
+      if (!r) return;
+      tic();
+      (p.di ||= []).push([p.boss ? G.PIANI + 1 : p.f, b.ne.map(n => n.t.slice(0, 3)).join("+"), b.turno, r.vita - Math.max(0, b.io.vita), Math.max(0, b.io.vita), r.carte, r.persi, Math.round(r.ms / 1000), p.rip || 0].join());
+      delete p.rip;
+      b.reg = null;
+    },
+    segnaP = (p, esito) => {
+      if (!p || p.segnata || !(p.di || []).length) return;
+      p.segnata = 1;
+      S.di = [...(S.di || []), [Date.now().toString(36), [p.chi, esito, p.boss ? G.PIANI + 1 : p.f, p.mazzo.length, p.gad.length, p.di.join("/")].join(";")]];
+    };
+  const registro = () => {
+    const nemico = c => (Object.entries(G.NEMICI).find(([k]) => k.startsWith(c)) || [, { n: c }])[1].n,
+      una = (testo, quando) => {
+        const [c, e, f, m, g, bt] = testo.split(";"),
+          L = (bt || "").split("/").filter(Boolean).map(x => x.split(","));
+        return `${quando}: ${(G.CHI[c] || { n: c }).n}, ${{ v: "VINTA", p: "persa", a: "abbandonata", c: "in corso" }[e]} ${f > G.PIANI ? "al boss" : "al piano " + f}, ${m} carte, ${g} gadget, ${Math.round(L.reduce((t, x) => t + +x[7], 0) / 60)} minuti di battaglia\n${L.map(x => `  ${x[0] > G.PIANI ? "Boss" : "Piano " + x[0]}, ${x[1].split("+").map(nemico).join(" e ")}: ${x[2]} turni, ${x[3]} vita persa (${x[4]} rimasta), ${x[5]} carte, ${x[6]} battiti buttati, ${x[7]} secondi${+x[8] ? `, ricominciata ${x[8]} volte` : ""}`).join("\n")}`;
+      },
+      p = P(),
+      L = (S.di || []).map(([t, x]) => una(x, new Date(parseInt(t, 36)).toLocaleString("it-IT", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })));
+    if (p && !p.segnata && p.fase !== "fine") L.push(una([p.chi, "c", p.f, p.mazzo.length, p.gad.length, (p.di || []).join("/")].join(";"), "Adesso"));
+    return `DROP THE SILENCE, le mie partite\nFinite ${S.g || 0}, vinte ${S.v || 0}, piano più alto ${S.m || 0}\n\n${L.join("\n\n") || "Ancora nessuna battaglia nel registro"}`;
+  };
+  const copia = async t => {
+    try {
+      await navigator.clipboard.writeText(t);
+      return true;
+    } catch (_) {
+      const a = document.createElement("textarea");
+      a.value = t;
+      a.style.cssText = "position:fixed;left:0;top:0;opacity:0;font-size:16px";
+      B0.append(a);
+      a.select();
+      a.setSelectionRange(0, t.length);
+      let ok = false;
+      try {
+        ok = document.execCommand("copy");
+      } catch (_) {}
+      a.remove();
+      return ok;
+    }
+  };
+
   /* ---------- la battaglia ---------- */
   const combatti = tipo => {
     const p = P();
@@ -429,9 +485,14 @@
       p.ch = G.chiC(p, tipo);
       p.sl = p.s;
       salva();
-    } else p.s = p.sl;
+    } else {
+      p.s = p.sl;
+      p.rip = (p.rip || 0) + 1;
+      salva();
+    }
     let L;
     [B, L] = G.lotta(p, p.ch);
+    B.reg = { t: Date.now(), ms: 0, vita: B.io.vita, carte: 0, persi: 0 };
     sel = 0;
     ferma = false;
     const uno = B.ne.length;
@@ -698,6 +759,8 @@
       p0 = da || centro(e),
       L = G.gioca(B, u, a);
     if (!L) return;
+    tic();
+    if (B.reg) B.reg.carte++;
     navigator.vibrate && navigator.vibrate(8);
     SU.fai("carta", c.id.split("|")[0], (B.nota = (B.nota ?? -1) + 1));
     const cal = (P().cal ||= {});
@@ -909,6 +972,9 @@
   const passa = () => {
     if (ferma || !B || B.fine) return;
     ferma = true;
+    tic();
+    /* buttati solo se c'era ancora una carta da giocarci */
+    if (B.reg && B.mano.some(c => G.costo(B, c) <= B.batt)) B.reg.persi += B.batt;
     scegli(0);
     q(".gx-pa").disabled = true;
     B0.classList.add("loro");
@@ -937,6 +1003,7 @@
     const p = P(),
       b = B;
     if (!p || !b) return;
+    segnaB(b);
     if (x > 0 && p.tipo !== "boss") {
       p.pr = G.vinta(p, b, p.tipo, tutte);
       B = null;
@@ -946,6 +1013,7 @@
     if (x > 0) S.v = (S.v || 0) + 1;
     p.fase = "fine";
     p.ok = x > 0 ? 1 : 0;
+    segnaP(p, x > 0 ? "v" : "p");
     if (x > 0) biglietti(Date.now().toString(36));
     B = null;
     salva();
@@ -1321,6 +1389,7 @@
     }
     if (!d.a && !("passa" in d)) SU.fai("tocco");
     if ("via" in d) return viaFoglio();
+    if ("copia" in d) return void (b.textContent = (await copia(registro())) ? "Copiate, ora incollale" : "Non riesco a copiarle");
     if (d.gad) return foglio(`<div class="gx-ga2"><img src="${G.GADGET[d.gad].i}" alt=""><div><b>${G.GADGET[d.gad].n}</b><span>${G.GADGET[d.gad].d}</span></div></div><button type="button" class="btn k" data-via>Chiudi</button>`, "pic");
     if ("mazzo" in d) return vediMazzo();
     if ("come" in d) return come();
@@ -1347,6 +1416,7 @@
         d.certo = 1;
         return void (b.textContent = "Sicuro? Perdi questa salita");
       }
+      segnaP(p, "a");
       S.p = null;
       salva();
       return titolo();
@@ -1572,5 +1642,5 @@
     },
   };
   /* le prove girano sul computer di chi sviluppa: online questo non c'è */
-  if (location.hostname === "localhost") Object.assign(window.DRPGV, { stato: () => ({ S, B }), SU, MAX, VER, finale: () => ((S = D.leggi()), finale()) });
+  if (location.hostname === "localhost") Object.assign(window.DRPGV, { stato: () => ({ S, B }), SU, MAX, VER, registro, finale: () => ((S = D.leggi()), finale()) });
 })();
