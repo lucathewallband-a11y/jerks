@@ -314,6 +314,7 @@
   /* ---------- la mappa: dieci piani e in cima il Silenzio ----------
      righe[r][c] = {t tipo, x posto 0-1, v [colonne dove porta]}. b battaglia · e tosta · ? incontro · r backstage · g gadget */
   const FIATO = 12; // quanto recuperi a ogni voto battuto
+  const TEMPO = 25 * 60000; // quanto dura al massimo una partita (Luca, 1 gen 2027)
   const PIANI = 10,
     COL = 4;
   const mappa = R => {
@@ -969,7 +970,7 @@
       Object.assign(STAGIONI, S);
       memo.clear();
     },
-    MOSSE, CHI, SPESSO, GADGET, NEMICI, PIANI, SIL, caso, tra, uno, mesci, mossa, valore, testo, PAROLE, termini, nuova, cambia, aperti, chiC, lotta, gioca, passa, turno, sgancia, DROP, RUMORE, spinge, piano, faseDi, sente, colpo, costo, vivi, vinta, offri, STAG, spinte, SERATE, serataDi, STAGIONI, DUETTI, artisti, meseDi, ePla, fa, mestiere, prestito, completa, peso, pesa, regolare, stagione, salgono, durezza, artista, gadget, metti, fascia,
+    MOSSE, CHI, SPESSO, GADGET, NEMICI, TEMPO, PIANI, SIL, caso, tra, uno, mesci, mossa, valore, testo, PAROLE, termini, nuova, cambia, aperti, chiC, lotta, gioca, passa, turno, sgancia, DROP, RUMORE, spinge, piano, faseDi, sente, colpo, costo, vivi, vinta, offri, STAG, spinte, SERATE, serataDi, STAGIONI, DUETTI, artisti, meseDi, ePla, fa, mestiere, prestito, completa, peso, pesa, regolare, stagione, salgono, durezza, artista, gadget, metti, fascia,
     gocce: f => {
       GOCCE = id => (id.startsWith("fus|") ? Math.ceil(artisti(id).reduce((t, a) => t + (f("gold|" + a) || 1), 0) / 2) : f(id));
       memo.clear();

@@ -24,6 +24,7 @@ window.DRPSU = zitto => {
     NA = null, // mentre si registra il video (giocovideo.js) esce anche da qui
     MU, // volume della musica
     FI, // il filtro che la ovatta
+    AC, // quello dell'acqua
     SF, // volume dei suoni
     ora = null, // {n, g: [volumi], s: [sorgenti]}
     vuole = "",
@@ -67,7 +68,11 @@ window.DRPSU = zitto => {
         FI.type = "lowpass";
         FI.frequency.value = 19000;
         FI.Q.value = 0.6;
-        FI.connect(MU).connect(k);
+        /* sott'acqua: un secondo filtro, solo per la musica, che si chiude quando il tempo sta per finire (sotto) */
+        AC = A.createBiquadFilter();
+        AC.type = "lowpass";
+        AC.frequency.value = 20000;
+        FI.connect(MU).connect(AC).connect(k);
         SF = A.createGain();
         SF.gain.value = 0.85;
         SF.connect(k);
@@ -262,6 +267,8 @@ window.DRPSU = zitto => {
     /* mentre si registra l'orologio dell'audio non si ferma mai, se no il video va fuori tempo: si abbassa e basta */
     zitti: () => A && (NA ? va(US.gain, 0, 0.05) : A.suspend()),
     /* la traccia audio per il video: solo il gioco, niente altro di quello che suona sul computer */
+    /* v 0 fuori dall'acqua, 1 in fondo */
+    sotto: v => A && AC && va(AC.frequency, v > 0 ? 9000 * Math.pow(0.045, Math.min(1, v)) : 20000, 1),
     nastro: si => {
       if (si) {
         NA = true;

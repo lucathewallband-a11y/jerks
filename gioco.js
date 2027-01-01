@@ -239,8 +239,103 @@
     else if (s !== "fine" && s !== "strappo") SU.musica("mappa", s === "titolo" || s === "mappa" ? 19000 : 1500);
     SC.innerHTML = h;
     SC.scrollTop = 0;
+    mare(s);
     alto();
     muovi(SC, [{ opacity: 0 }, { opacity: 1 }], { duration: 260 });
+  };
+  /* ---------- il tempo: venticinque minuti d'acqua (giocoacqua.js) ---------- */
+  /* p.te = millisecondi giocati. Il conto va solo col gioco aperto davanti: chiamata, schermo spento, titolo e app chiusa lo fermano. Il tempo passato dentro a una battaglia si scrive a parte ("jerks-gite"), così chiudere non lo riavvolge */
+  const AQ = window.DRPAQ({ piano }),
+    VEL = () => window.DRPACQUA || 1; // solo nella partita di prova: l'acqua veloce
+  let oraT = 0,
+    gocT = 0,
+    scrT = 0,
+    affoga = false;
+  const inGioco = () => aperto && !document.hidden && P() && !["fine", undefined].includes(P().fase) && ["mappa", "lotta", "premio", "backstage", "incontro"].includes(B0.dataset.s),
+    pieno25 = p => Math.min(1, (p.te || 0) / G.TEMPO),
+    mare = s => {
+      const p = P(),
+        M = q(".ma-mare", SC);
+      AQ.el.classList.remove("sopra");
+      AQ.el.hidden = !p || (s === "fine" ? !p.an : !["mappa", "lotta", "premio", "backstage", "incontro"].includes(s));
+      if (M) {
+        M.style.height = SC.clientHeight + "px";
+        M.parentNode.style.bottom = M.closest(".gx-ma").getBoundingClientRect().bottom - SC.getBoundingClientRect().top + SC.scrollTop - SC.scrollHeight + "px"; // fino in fondo, sotto alla legenda
+      }
+      M ? M.append(AQ.el) : BG.after(AQ.el);
+      if (!p || AQ.el.hidden) return SU.sotto(0);
+      AQ.livello(s === "fine" ? 1.12 : pieno25(p), 0);
+      segni(p);
+    },
+    /* negli ultimi cinque minuti cade più fitta e la musica va sott'acqua; nell'ultimo ancora di più */
+    segni = p => {
+      const v = pieno25(p);
+      AQ.el.classList.toggle("poco", v >= 0.8 && !p.an);
+      AQ.el.classList.toggle("pochissimo", v >= 0.96 && !p.an);
+      SU.sotto(p.an ? 0.8 : Math.max(0, (v - 0.8) / 0.2));
+    },
+    scriviT = p => {
+      try {
+        localStorage.setItem("jerks-gite", JSON.stringify([p.tid, Math.round(p.te)]));
+      } catch (_) {}
+    },
+    leggiT = p => {
+      try {
+        const [id, t] = JSON.parse(localStorage.getItem("jerks-gite") || "[]");
+        if (p && p.tid && id === p.tid) p.te = Math.max(p.te || 0, t || 0);
+      } catch (_) {}
+    };
+  setInterval(() => {
+    const t = performance.now(),
+      d = Math.min(1500, t - oraT);
+    oraT = t;
+    if (!inGioco() || affoga) return;
+    const p = P();
+    if (!p.tid) (p.tid = Date.now().toString(36)), salva(); // subito nella partita salvata: è da qui che si ritrova il suo tempo
+    p.te = (p.te || 0) + d * VEL();
+    const v = pieno25(p);
+    if (t - scrT > 5000) (scrT = t), scriviT(p);
+    /* una battaglia già vinta o persa finisce prima lei */
+    if (v >= 1 && !(B && B.fine) && !B0.classList.contains("cambio")) return annega();
+    if (t - gocT > (v < 0.8 ? 6000 : v < 0.96 ? 2400 : 900) / Math.min(8, VEL())) {
+      gocT = t;
+      AQ.goccia(v);
+      segni(p);
+    }
+  }, 250);
+  document.addEventListener("visibilitychange", () => document.hidden && P() && P().te && scriviT(P()));
+  addEventListener("pagehide", () => P() && P().te && scriviT(P()));
+  const annega = async () => {
+    const p = P();
+    affoga = true;
+    ferma = true;
+    MAX.spegni();
+    if (B) segnaB(B);
+    rec("Ep");
+    fissa();
+    if (!p.st) S.g = (S.g || 0) + 1;
+    p.fase = "fine";
+    p.ok = 0;
+    p.an = 1;
+    p.te = G.TEMPO;
+    if (p.st) ST.fatta(p);
+    segnaP(p, "p");
+    B = null;
+    foChiudi = null;
+    viaFoglio();
+    salva();
+    B0.classList.add("cambio");
+    SU.fai("giu");
+    SU.sotto(1);
+    /* dalla mappa l'acqua torna davanti a tutta la scena */
+    BG.after(AQ.el);
+    AQ.livello(0.97, 0);
+    AQ.el.offsetHeight;
+    AQ.sale(1100);
+    await new Promise(f => setTimeout(f, piano.matches ? 60 : 1500));
+    affoga = false;
+    B0.classList.remove("cambio");
+    if (aperto && P() === p) finale();
   };
   /* il fascio di un faro, disegnato una volta: la scheda grafica poi lo gira e basta */
   const faro = (c => {
@@ -303,6 +398,7 @@
         ["s", "Poi tocca Fine turno.", p && p.st ? "Tocca a lui. Le carte che non hai giocato restano, e ne peschi fino a riempire la mano." : "Tocca a lui. Le carte rimaste si scartano e ne peschi 5 nuove."],
         ...(p && p.st ? [["d", "Canta a tempo.", "Il cerchio verde si stringe sul nemico. Tocca quando si chiude: arriva un quarto di note in più, metà se è perfetto."], ["s", "Tieni il tempo.", "Quando tocca a lui, il cerchio rosa si stringe su di te: perdi un quarto di vita in meno, metà se è perfetto. Ogni nemico ha il suo ritmo."], ["h", "Sgancia il Drop.", "Si carica con le carte e con i cerchi presi a tempo, e resta carico da una battaglia all'altra."]] : []),
         p && p.st ? ["h", "Vinci e alza una delle tue.", "Diventa più forte fino in cima, e da lì in poi esce per prima."] : ["h", "Vinci e scegli una carta.", "Più gocce ha sotto al nome, più è forte. Il mazzo resta tuo fino in cima."],
+        ["lava", "Hai 25 minuti.", "L'acqua sale una goccia alla volta: quando è piena hai perso. Se esci dal gioco si ferma."],
         ["r", "La vita non torna da sola.", "La recuperi nel Backstage. In cima, al decimo piano, c'è il Silenzio."]
       ]
         .map(([k, b, t]) => riga(ico(k), b, t))
@@ -365,6 +461,7 @@
   const NOMI = { b: "Battaglia", e: "Battaglia tosta, con un gadget in palio", "?": "Incontro", r: "Backstage", g: "Gadget" };
   const mappa = () => {
     const p = P();
+    if (!p || p.an) return;
     B = null;
     p.fase = "mappa";
     p.boss = 0;
@@ -393,7 +490,7 @@
     );
     scena(
       "mappa",
-      `<div class="gx-ma ch-${p.chi}${p.st ? " ma-st" : ` ma-go${p.qui ? "" : " cade"}`}" style="height:${alt}px"><i class="gx-to" aria-hidden="true"></i>${p.st ? '<i class="ma-pi" aria-hidden="true"><i></i><i></i></i>' : ""}${goc ? '<i class="gx-onde" aria-hidden="true"><i></i><i></i></i><canvas class="gx-acq" aria-hidden="true"></canvas>' : `<svg viewBox="0 0 100 ${alt}" preserveAspectRatio="none" aria-hidden="true"><g class="so">${L}</g><g class="tu">${L}</g><g class="lu">${L}</g></svg>`}<button type="button" class="gx-nb${boss ? " ok" : ""}" data-n="boss" ${boss ? "" : "disabled"} style="top:${y(G.PIANI) - 44}px" aria-label="Il Silenzio"><img src="gioco/silenzio.webp?v=2" alt=""></button>${p.mappa
+      `<div class="gx-ma ch-${p.chi}${p.st ? " ma-st" : ` ma-go${p.qui ? "" : " cade"}`}" style="height:${alt}px"><i class="gx-to" aria-hidden="true"></i><div class="ma-tanica" aria-hidden="true"><div class="ma-mare"></div></div>${p.st ? '<i class="ma-pi" aria-hidden="true"><i></i><i></i></i>' : ""}${goc ? '<i class="gx-onde" aria-hidden="true"><i></i><i></i></i><canvas class="gx-acq" aria-hidden="true"></canvas>' : `<svg viewBox="0 0 100 ${alt}" preserveAspectRatio="none" aria-hidden="true"><g class="so">${L}</g><g class="tu">${L}</g><g class="lu">${L}</g></svg>`}<button type="button" class="gx-nb${boss ? " ok" : ""}" data-n="boss" ${boss ? "" : "disabled"} style="top:${y(G.PIANI) - 44}px" aria-label="Il Silenzio"><img src="gioco/silenzio.webp?v=2" alt=""></button>${p.mappa
         .map((R, r) =>
           R.map((n, c) =>
             n
@@ -503,7 +600,7 @@
     B0.classList.add("cambio");
     const t = n === "boss" ? "b" : P().mappa[+n.split(".")[0]][+n.split(".")[1]].t,
       lotta = "be".includes(t) || n === "boss",
-      va = () => aperto && passaggio(() => entra(n), lotta ? (t === "b" && n !== "boss" ? "#ff2447" : "#ff3f9d") : "");
+      va = () => aperto && !affoga && passaggio(() => entra(n), lotta ? (t === "b" && n !== "boss" ? "#ff2447" : "#ff3f9d") : "");
     schizza(centro(a), lotta ? "#ff3f9d" : "#21e27c", 14, 0.8);
     muovi(a, [{ transform: "none" }, { transform: "scale(.8)" }, { transform: "scale(1.25)" }, { transform: "none" }], { duration: 300 });
     if (!io) return void setTimeout(va, colora(n) ? 430 : 140);
@@ -517,6 +614,7 @@
   };
   const entra = n => {
     const p = P();
+    if (!p || p.an) return;
     rec("n" + n);
     p.via = p.via || [];
     if (n === "boss") {
@@ -1602,6 +1700,7 @@
   const premio = () => {
     const p = P(),
       O = p.pr;
+    if (p.an) return;
     p.fase = "premio";
     if (O.gad && !O.preso) {
       G.metti(p, O.gad);
@@ -1954,7 +2053,7 @@
     const boss = '<img class="gx-ub" src="gioco/silenzio.webp?v=2" alt="">';
     scena(
       "fine",
-      `<div class="gx-pr ${p.ok ? "gx-vin" : "gx-per"}${p.st ? " fi-st" : ""}"><div class="gx-ult ch-${p.chi}${p.chi === "skizzo" ? " tre" : ""}" aria-hidden="true"><i></i>${boss}${figura(p.chi)}${AM.fine(p)}</div>${p.st ? `<div class="st-ri"><b class="gx-fin st-fi">Data ${p.st.g} di ${G.STAG.date}</b>${p.ok || p.voto ? voto : `<b class="gx-fin">${p.boss ? "Finale" : "Piano " + p.f}</b>`}</div>` : ""}<h1>${(p.ok ? ["Di nuovo", "insieme"] : ["Cuore", "spezzato"]).map(t => `<span>${t}</span>`).join(" ")}</h1>${p.st ? "" : voto}${p.ok || p.voto || p.st ? "" : `<b class="gx-fin">${p.boss ? "Finale" : "Piano " + p.f + " di " + G.PIANI}</b>`}${top.length ? `<h2>I tuoi più suonati</h2><div class="gx-tre q${top.length}">${top.map(id => `<div>${cartaH(id, 0, { tag: "div" })}<button type="button" class="btn k" data-ascolta="${esc(id)}">Ascolta</button></div>`).join("")}</div>` : ""}<div class="gx-bt">${pr ? '<button type="button" class="btn" data-scegli>Apri la tua Gold</button>' : ""}<button type="button" class="btn${pr ? " k" : ""}" data-ancora>${p.ok ? (p.st ? ST.attesa() ? "Scegli la tua carta" : "Avanti" : "Rigioca") : "Riprova"}</button></div></div>`
+      `<div class="gx-pr ${p.ok ? "gx-vin" : "gx-per"}${p.an ? " gx-ann" : ""}${p.st ? " fi-st" : ""}"><div class="gx-ult ch-${p.chi}${p.chi === "skizzo" ? " tre" : ""}" aria-hidden="true"><i></i>${p.an ? figura(p.chi) + "<u></u><u></u><u></u><u></u><u></u>" : boss + figura(p.chi) + AM.fine(p)}</div>${p.st ? `<div class="st-ri"><b class="gx-fin st-fi">Data ${p.st.g} di ${G.STAG.date}</b>${p.ok || p.voto ? voto : `<b class="gx-fin">${p.boss ? "Finale" : "Piano " + p.f}</b>`}</div>` : ""}<h1>${(p.an ? ["Sei", "drownato."] : p.ok ? ["Di nuovo", "insieme"] : ["Cuore", "spezzato"]).map(t => `<span>${t}</span>`).join(" ")}</h1>${p.st ? "" : voto}${p.ok || p.voto || p.st ? "" : `<b class="gx-fin">${p.boss ? "Finale" : "Piano " + p.f + " di " + G.PIANI}</b>`}${top.length ? `<h2>I tuoi più suonati</h2><div class="gx-tre q${top.length}">${top.map(id => `<div>${cartaH(id, 0, { tag: "div" })}<button type="button" class="btn k" data-ascolta="${esc(id)}">Ascolta</button></div>`).join("")}</div>` : ""}<div class="gx-bt">${pr ? '<button type="button" class="btn" data-scegli>Apri la tua Gold</button>' : ""}<button type="button" class="btn${pr ? " k" : ""}" data-ancora>${p.ok ? (p.st ? ST.attesa() ? "Scegli la tua carta" : "Avanti" : "Rigioca") : "Riprova"}</button></div></div>`
     );
     pieno();
     SU.fai(p.ok ? "vinta" : "persa");
@@ -2267,6 +2366,7 @@
       CO.vecchie(S, D.salva);
       /* una partita di un'altra versione delle regole non si riprende */
       if (S.p && S.p.v !== 1) S.p = null;
+      leggiT(S.p);
       if (S.p) G.cambia(S.p, tutte, S.p.st ? D.fuoriS : D.fuori);
       if (S.pa) G.cambia(S.pa, tutte, S.pa.st ? D.fuoriS : D.fuori);
       if (biglietti()) salva();
@@ -2275,6 +2375,7 @@
     },
     riprende: () => RIP.acceso(),
     chiudi: () => {
+      if (P() && P().te) scriviT(P());
       aperto = false;
       B = null;
       RIP.ferma();
