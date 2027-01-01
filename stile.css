@@ -8319,7 +8319,7 @@ nav.tab a[href="#diary"] {
     aspect-ratio: 16/9;
   }
 }
-/* Ogni DROP di genere ha la luce del suo tasto dietro al video (idea di Manuele): Punk rosa, Lava azzurro, Trap cromo. La base resta nera: il colore pieno snaturava i DROP (Luca, 28 dic 2026) */
+/* Ogni DROP di genere ha la luce del suo tasto dietro al video: Punk rosa, Lava azzurro, Trap cromo. La base resta nera: il colore pieno snaturava i DROP (Luca, 28 dic 2026) */
 #zap:not([data-z=""]) {
   background: radial-gradient(
       115% 46% at 50% calc(var(--zt) + var(--zh) * 0.45),
