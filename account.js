@@ -1183,8 +1183,8 @@ if (!FB) {
     }
     return true;
   };
-  const GIOCO = ["796451b8f05ac574"],
-    /* chi, droppando, prende subito la carta (prende in app.js): impronta di "carte:" + nickname */ PRESTO = [];
+  const GIOCO = ["796451b8f05ac574", "e094e0aed8c4e2c4"],
+    /* chi, droppando, prende subito la carta (prende in app.js): impronta di "carte:" + nickname */ PRESTO = ["2b7ea7135432d51a"];
   /* chi aveva già un nickname lo prenota entrando; se è di un altro glielo si dice nel Diary */ const nomeEntra = async (u, n) => {
     try {
       const d = await nomeDi(n, u);
