@@ -30,4 +30,16 @@ P = pagina(S)
 assert S["n"] == 5 and S["nk"] == 4 and P["chi"][0][1] == 80.0 and {r[0]: r for r in P["k"]}["gold|A"][1] == 100.0
 assert v["chiave"] == pulita(riga(), C)["chiave"] != pulita(riga(e="a", f=5), C)["chiave"]
 assert antiche('{"v":1,"r":2,"n":12,"w":3}') == [12, 3] and antiche('{"v":1,"r":2,"n":1e9,"w":-3}') == [0, 0] and antiche(riga()) is None and antiche("x") is None
+# la partita letta dal video: si legge tutta, e la sua riga recuperata dal registro (stessi piani e nemici, numeri diversi) si riconosce
+casa = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
+carte = set(json.load(open(os.path.join(casa, "giococarte.json"), encoding="utf-8")))
+for _, v in json.load(open(os.path.join(casa, "aggiorna", "silence-video.json"), encoding="utf-8")):
+    x = pulita(json.dumps(v), carte)
+    assert x and sum(r[2] for r in x["k"].values()) == sum(r[3] for r in v["k"]) and len(x["b"]) == len(v["b"].split("/")) and len(x["g"]) == len(v["g"])
+    y = pulita(json.dumps({**v, "r": 1, "k": [], "w": [], "b": v["b"].replace(",0,", ",1,")}), carte)
+    assert y["vecchia"] and y["orma"] == x["orma"] and y["chiave"] != x["chiave"]
+S = vuoto()
+somma(S, x, "2027-01-01")
+P = pagina(S)
+assert P["pochi"] == 1 and {r[0]: r[5] for r in P["k"]}["lava|Nancy Coppola"] == 9, P["k"]
 print("ok")
