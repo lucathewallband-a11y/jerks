@@ -88,12 +88,12 @@
     },
     /* impronte dei file (prime 8 cifre dello sha256): con queste sw.js li tiene sul telefono e non li riscarica. Le scrive chi rifà il film */
     IMPR = {
-      "tel.mp4": "8f5b4d0a",
-      "tel-inizio.webp": "eb29e206",
-      "tel-fine.webp": "339ab98f",
-      "pc.mp4": "0d4895f8",
-      "pc-inizio.webp": "60807a72",
-      "pc-fine.webp": "ab5c22d7"
+      "tel.mp4": "4f5064f2",
+      "tel-inizio.webp": "0dd0ada2",
+      "tel-fine.webp": "b8f1b776",
+      "pc.mp4": "d29bf876",
+      "pc-inizio.webp": "64b48b63",
+      "pc-fine.webp": "cd41a457"
     };
   const accendi = () => {
     const nome = W > HH ? "pc" : "tel",
