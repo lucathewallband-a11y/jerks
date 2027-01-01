@@ -31,7 +31,7 @@ window.DRPST = X => {
     pool = [...forti([...mie]), ...forti(P)];
     const S = X.S(),
       ci = new Set(pool);
-    S.mz = (S.mz || []).filter(id => ci.has(id));
+    S.mz = (S.mz || []).filter((id, i, L) => ci.has(id) && (!G.ePla(id) || L.findIndex(G.ePla) === i));
     /* chi arriva la prima volta ha già un mazzo con cui salire */
     if (!S.mz.length) S.mz = G.completa([], pool, X.chi());
   };
