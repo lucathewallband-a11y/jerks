@@ -840,5 +840,5 @@ void main(){
     cerca();
     avanti();
   });
-  window.DRPQ = { prova, quieto, L: () => L, nitido: v => (v && ((nitido = v), rifai()), nitido) };
+  window.DRPQ = { prova, quieto, /* il tasto Fusione alza la riga: i contorni vanno rimessi al loro posto */ rifai, L: () => L, nitido: v => (v && ((nitido = v), rifai()), nitido) };
 });
