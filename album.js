@@ -9,7 +9,7 @@
     PIANO = matchMedia("(prefers-reduced-motion:reduce)"),
     N = 9;
   B.innerHTML = `<div class="alw" tabindex="-1"><div class="als asx"></div><div class="als adx"></div><div class="alg"><div class="afr"></div><div class="aret"></div></div></div>
-<div class="alc"><button type="button" class="alv" data-v="-1" aria-label="Pagina prima">‹</button><div class="alq" role="status"></div><button type="button" class="alv" data-v="1" aria-label="Pagina dopo">›</button></div>
+<div class="alc"><div class="alq" role="status"></div><button type="button" class="alv" data-v="-1" aria-label="Pagina prima">‹</button><span class="aln" role="img"></span><button type="button" class="alv" data-v="1" aria-label="Pagina dopo">›</button></div>
 <div class="alf"><button type="button" class="alm" aria-pressed="false">Mi mancano</button></div>
 <div class="alx" hidden role="dialog" aria-modal="true" aria-labelledby="alxn"></div>`;
   /* il foglio sta sopra a tutto, barra in basso compresa */
@@ -51,7 +51,7 @@
     const ha = P.filter(p => p.h && !p.no).length,
       /* la goccia si riempie, senza numeri. Alla prima carta si deve già vedere qualcosa */
       l = P.length ? (ha ? Math.max(0.09, ha / P.length) : 0) : 0;
-    return `<div class="acop k-${C[2]}"><img alt="" src="oro/d/${C[2]}-fondo.webp?${C[2] === "cur" ? 3 : 2}"><i class="dor"></i><strong>${esc(C[1])}</strong><div class="aliv" role="img" aria-label="${ha === P.length ? "Capitolo completo" : ha ? "In riempimento" : "Ancora vuoto"}"><svg viewBox="4 1 16 22" aria-hidden="true"><defs><clipPath id="alcl"><path d="M12 1.8c3.6 4.6 7.4 8.6 7.4 13a7.4 7.4 0 0 1-14.8 0c0-4.4 3.8-8.4 7.4-13z"/></clipPath><linearGradient id="algr" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="var(--l1)"/><stop offset=".45" stop-color="var(--l2)"/><stop offset="1" stop-color="var(--l3)"/></linearGradient><radialGradient id="allu" cx=".36" cy=".52" r=".34"><stop offset="0" stop-color="#fff" stop-opacity=".55"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient></defs><path class="vu" d="M12 1.8c3.6 4.6 7.4 8.6 7.4 13a7.4 7.4 0 0 1-14.8 0c0-4.4 3.8-8.4 7.4-13z"/><g clip-path="url(#alcl)"><path class="on" style="translate:0 ${(22.2 - 20.4 * l).toFixed(2)}px" d="M-8 0q3-1 6 0t6 0 6 0 6 0 6 0 6 0V24H-8z"/></g><path class="lm" d="M12 1.8c3.6 4.6 7.4 8.6 7.4 13a7.4 7.4 0 0 1-14.8 0c0-4.4 3.8-8.4 7.4-13z"/><path class="lc" d="M8 14.800a4 4 0 0 0 3.200 3.900"/></svg></div><em>DRP</em></div>`;
+    return `<div class="acop k-${C[2]}"><i class="abor" style="background-image:url(oro/d/bordo-${C[2]}-3.webp?1)"></i><strong class="at">${esc(C[1])}<i></i></strong><div class="aliv" role="img" aria-label="${ha === P.length ? "Capitolo completo" : ha ? "In riempimento" : "Ancora vuoto"}" style="--y:${(88 - 76 * l).toFixed(1)}%"><img alt="" src="oro/d/bordo-${C[2]}-4.webp?1">${l ? `<img alt="" src="oro/d/bordo-${C[2]}-4.webp?1">` : ""}</div></div>`;
   };
   const faccia = i => {
     if (i === null) return "";
@@ -59,10 +59,13 @@
       if (!i) fatte.set(i, copertina());
       else {
         const L = pezzi(i),
+          ho = L.filter(p => p.h && !p.no).length,
+          /* quanta vernice è scesa lungo il bordo: 0 solo in alto, 3 tutto il giro */
+          lv = solo || !ho ? 0 : ho === N ? 3 : ho > 5 ? 2 : ho > 2 ? 1 : 0,
           pien = !solo && L.length === N && L.every(p => p.h && !p.no);
         fatte.set(
           i,
-          `<div class="apag k-${C[2]}${pien ? " apien" : ""}" data-p="${i}"><div class="atgr">${Array.from({ length: N }, (_, j) => tasca(L[j], (i - 1) * N + j)).join("")}</div>${F.length ? "" : `<p class="afin">${solo && P.length ? "Qui non ti manca niente." : "Questo capitolo si apre presto."}</p>`}</div>`,
+          `<div class="apag k-${C[2]}${pien ? " apien" : ""}" data-p="${i}"><i class="abor" style="background-image:url(oro/d/bordo-${C[2]}-${lv}.webp?1)"></i><div class="atgr">${Array.from({ length: N }, (_, j) => tasca(L[j], (i - 1) * N + j)).join("")}</div>${F.length ? "" : `<p class="afin">${solo && P.length ? "Qui non ti manca niente." : "Questo capitolo si apre presto."}</p>`}</div>`,
         );
       }
     }
@@ -85,16 +88,12 @@
     W.classList.toggle("ultima", dest(v) === null);
     const pa = [sini(v), dest(v)].filter(x => x),
       Q = q(".alq");
-    if (!pa.length) Q.innerHTML = `<b>${esc(C[1])}</b>`;
-    else {
-      const L = pa.flatMap(pezzi),
-        m = L.filter(p => !p.h || p.no).length;
-      Q.innerHTML =
-        `<b>Pagina ${pa.join(" e ")}</b>` +
-        (solo || !L.length
-          ? ""
-          : `<span class="gcs k-${C[2]}" role="img" aria-label="${m ? (m > 1 ? "Ne mancano " + m : "Ne manca una") : "Pagina completa"}">${L.map(p => D.goccia.replace("<svg", `<svg class="${p.h && !p.no ? "on" : ""}"`)).join("")}</span>`);
-    }
+    /* sotto alla pagina parla solo il conto di quella pagina, grande: è la voglia di finirla */
+    const L = pa.flatMap(pezzi),
+      m = L.filter(p => !p.h || p.no).length;
+    Q.innerHTML = pa.length && L.length ? `<strong class="at">${m ? (m > 1 ? "Ne mancano " + m : "Ne manca una") : "Completa"}<i></i></strong>` : "";
+    q(".aln").textContent = pa.length ? pa.join("·") : "";
+    q(".aln").setAttribute("aria-label", pa.length ? "Pagina " + pa.join(" e ") : "Copertina");
     B.querySelectorAll(".alv").forEach(b => (b.disabled = v + +b.dataset.v < 0 || v + +b.dataset.v >= viste()));
     if (C) dove[C[0]] = doppio ? v * 2 - 1 : v;
   };
@@ -104,7 +103,7 @@
   const piega = a => {
     const s = Math.sin(a * Math.PI),
       ret = a > 0.5;
-    G.style.transform = `rotateY(${(-180 * a).toFixed(2)}deg) skewY(${(-s * 2.6).toFixed(2)}deg)`;
+    G.style.transform = `rotateY(${(-180 * a).toFixed(2)}deg) skewY(${(-s * 1.3).toFixed(2)}deg)`;
     G.style.setProperty("--o", s.toFixed(3));
     G.classList.toggle("dietro", ret);
     W.style.setProperty("--od", (ret ? 0 : s * 0.75).toFixed(3));
@@ -224,7 +223,7 @@
       d = l >= 900,
       su = B.getBoundingClientRect().top + B.closest(".mvp").scrollTop,
       sotto = (document.querySelector("nav.tab") || {}).offsetHeight || 0,
-      alto = innerHeight - su - (l >= 1000 ? 0 : sotto) - 72;
+      alto = innerHeight - su - (l >= 1000 ? 0 : sotto) - 86;
     /* una pagina di larghezza w è alta circa 1.41 w */
     const w = d ? Math.min(560, l / 2 - 40, Math.max(300, alto / 1.41)) : Math.min(l - 16, 560, Math.max((l - 16) * 0.78, alto / 1.41));
     W.style.setProperty("--w", w.toFixed(1) + "px");
