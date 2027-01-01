@@ -575,6 +575,12 @@ service cloud.firestore {
       allow get: if true;
     }
 
+    // Chi cancella il suo account dal Diary: {t}. I dati li toglie aggiorna/schizzo.py, poi sparisce anche questa riga.
+    match /addii/{uid} {
+      allow create, update: if mio(uid) && uid != 'sOysWpSYUITi2WzErwbY1SjX8lC3'
+        && request.resource.data.keys().hasOnly(['t']) && request.resource.data.t == request.time;
+    }
+
     // Segnalazioni: le manda chi ha fatto l'accesso, le legge e le chiude solo l'account di DRP. Quelle dei commenti hanno u = "k:" + id.
     match /reports/{id} {
       allow read, delete: if mio('sOysWpSYUITi2WzErwbY1SjX8lC3');

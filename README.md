@@ -54,6 +54,7 @@ Su **Firebase** (progetto `jerks-app`), mai su GitHub. Accesso con Google, dati 
 | `carte` | Registro delle carte di ognuno, per gli scambi. Le Gold nuove le scrive solo GitHub (`aggiorna/carte.py`), dall'app si possono solo spostare. Carte base e Fusioni, che non hanno limite, ce le mette l'app (`scBasi` in `account.js`), solo tra quelle elencate in `pubblico/basi` |
 | `scambi` | Scambi tra due amici, in pari per somma delle gocce: Gold contro Gold, base contro base, Fusione contro Fusione. Fuori solo Leggendarie e Platinum. Il controllo è tutto in `firestore.rules` |
 | `schizzo/{uid}` | Chi è stato fermato dal guardiano: 1 = fermo 24 ore, 2 = account eliminato. Lo leggono il proprietario e l'account di DRP |
+| `addii/{uid}` | Chi ha toccato "Cancella l'account" nel Diary: l'app toglie subito profilo, commenti, recensioni, articoli e accesso, il resto lo toglie `schizzo.py` al primo giro, e poi anche questa riga |
 | `stato`, `pubblico` | Servizio: chiave degli avvisi (segreta) e chiave pubblica |
 
 Chi può leggere e scrivere cosa lo decide [`firestore.rules`](firestore.rules). Il file nel repo è una copia: dopo una modifica va pubblicato dalla console di Firebase. La configurazione Firebase che si legge nella pagina è pubblica per natura, non è una chiave.
@@ -115,6 +116,7 @@ I pesi sono tutti in cima a [`gusti.js`](gusti.js), in `PESI`. L'ispirazione è 
 | `lancio.js`, `lancio.css` | Le prime schermate della Home, una cosa alla volta (`.lan`): la goccia grande coi pezzi veri dentro, verde la musica e gialla i fatti. Usa la vernice di `tasti.js` |
 | `volti.json` | Dove sta il volto nelle copertine degli ultimi tre mesi (lo fa `aggiorna/volti.py`): nella goccia grande entrano solo quelle |
 | `regole.html` | "La Bibbia di DRP": tutte le regole per chi la usa. Se cambia una regola nel codice (carte, livelli, limiti) va cambiata anche lì |
+| `condizioni.html`, `privacy.html` | Condizioni d'uso e privacy. Ogni dato nuovo che si salva va scritto nella privacy prima di pubblicare |
 | `gusti.js` | L'algoritmo del DROP: solo calcoli, senza pagina né rete |
 | `benvenuto.js`, `benvenuto.css` | Le cinque domande a chi si è appena iscritto. Si caricano solo in quel momento |
 | `giro.js`, `giro.css` | Il giro guidato del DROP (`window.DRPGIRO(passo)` in app.js): un tasto alla volta, una goccia e una frase corta, mai sopra al video. Mentre è aperto `body` ha la classe `dgiro` |
