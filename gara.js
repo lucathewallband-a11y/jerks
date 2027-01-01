@@ -23,9 +23,11 @@
   const data = (g, vinta, k, B) => Math.round(lim((vinta ? 60 + 4 * g - 2 * Math.min(5, k || 0) : 3 * (g - 1)) - 5 * rifatte(B || []), 0, 100));
   /* Skate Drop: appena piena 40, tutte le gocce 100 */
   const pista = (prese, serve, tutte, vinta) => Math.round(lim(vinta ? 40 + (60 * (prese - serve)) / Math.max(1, tutte - serve) : (20 * prese) / serve, 0, 100));
-  /* coi livelli (s.liv, da 1 in su; senza, vale il voto di sopra): conta fin dove si arriva. Il livello 1 vale 14, il 3 33, il 5 45, il 10 63, il 20 77; le gocce in più aggiungono fino a 8. Chi perde prende da metà al tutto del livello prima: riprovare quello che non riesce non butta giù */
-  const scala = l => (100 * l) / (l + 6),
-    livello = (l, prese, serve, tutte, vinta) => Math.round(lim(vinta ? scala(l) + (8 * (prese - serve)) / Math.max(1, tutte - serve) : scala(l - 1) * (0.5 + 0.5 * lim(prese / serve, 0, 1)), 0, 100));
+  /* coi livelli (s.liv, sette per città; senza, vale il voto di sopra): conta fin dove si arriva. Il primo vale 11, il quinto 45, il settimo 57. Pavia (s.p.luogo) è molto più dura: il suo primo vale 21, il settimo 91. Le gocce in più aggiungono fino a 8.
+     Chi perde prende da metà al tutto del livello prima: riprovare quello che non riesce non butta giù */
+  const PAVIA = [2, 4, 6, 8, 10, 14, 20],
+    scala = (l, c) => (l < 1 ? 0 : 100 * (1 - Math.exp(-0.12 * (c === "pavia" ? PAVIA[Math.min(l, 7) - 1] : l)))),
+    livello = (l, prese, serve, tutte, vinta, c) => Math.round(lim(vinta ? scala(l, c) + 8 * lim((prese - serve) / Math.max(1, tutte - serve), 0, 1) : scala(l - 1, c) * (0.5 + 0.5 * lim(prese / serve, 0, 1)), 0, 100));
   const fila = () => {
       try {
         return JSON.parse(localStorage.getItem(FILA)) || [];
@@ -46,7 +48,8 @@
   const nuova = () => ({ s: 0, k: 0, sn: 0, kn: 0, v: 0, c: [], f: 0 }),
     dopo = (r, [t, q, v], C) => {
       const o = { ...nuova(), ...r };
-      o[t] = Math.round(o[t] + (q * 100 - o[t]) / PASSO[t]);
+      /* in Skate Drop vincere non abbassa mai: chi comincia una città nuova riparte dal livello 1 */
+      if (t !== "k" || !v || q * 100 > o[t]) o[t] = Math.round(o[t] + (q * 100 - o[t]) / PASSO[t]);
       o[t + "n"]++;
       o.v += v ? 1 : 0;
       o.c = [...new Set([...o.c, ...(C || [])])].slice(0, Math.min(400, o.sn + o.kn));
@@ -87,7 +90,7 @@
       s.gara = 1;
       const v = s.fine === "vinta",
         D = [s.prese, s.p.serve, s.p.gocce.length, v];
-      metti("k", s.liv >= 1 ? livello(s.liv, ...D) : pista(...D), v);
+      metti("k", s.liv >= 1 ? livello(s.liv, ...D, s.p.luogo) : pista(...D), v);
     }
   };
   if (typeof module !== "undefined") module.exports = API;
