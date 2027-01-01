@@ -7067,6 +7067,7 @@
     artisti: n => Object.keys(LEG[n] || {}),
     nome: nomeC,
     platinum: legPl,
+    nellAlbum: (...x) => legNellAlbum(...x),
     /* la carta ferma, larga quanto il suo contenitore: Platinum solo se è quella scelta */ mini: (a, n, pl = legPl(a, n)) => legMini(a, n, pl),
     /* con r (il rettangolo del guscio) la carta arriva bianca con la sua scena; senza, si apre e basta */
     esce: (a, n, r, bianca) =>
@@ -7091,7 +7092,6 @@
       .flatMap(([n, A]) =>
         Object.keys(LEG[n])
           .filter(a => A.includes(a))
-          /* la Platinum davanti alle altre */ .sort((a, b) => (zero ? 0 : legPl(b, n) - legPl(a, n)))
           .map(a => [a, n])
       );
   /* IN TESTA AL DIARY (Luca, 1 gen 2027: "sezione in testa per le leggendarie in diary, sono le carte annuali, sezione album speciale"): un album di perla e oro per ogni anno, sette posti. Quello dell'anno c'è per tutti, coi posti vuoti; quelli passati solo se ne hai almeno una. Il posto vuoto porta agli Easter egg, mai a dove sono */
@@ -7101,6 +7101,17 @@
       c = v => (v * 0.9725 * 46.75).toFixed(2) + "cqw";
     return `<a class="lgo" href="#segreti" aria-label="Ti manca ${esc(a)}"><span>${d.tutta ? /* la foto riempie la carta: la sagoma non direbbe niente */ GOC : `<img alt="" loading="lazy" decoding="async" src="oro/leg/${d.f}-sagoma.webp?${LEGV}" style="left:calc(50% + ${c(x - z)});top:calc(74cqw - ${c(y + z)});width:${c(2 * z)}">`}</span><b>${esc(a)}</b></a>`;
   };
+  /* l'ottavo posto: la Platinum dell'anno. "Non è che si perde la carta leggendaria, rimane nell'album delle 7 completata con Platinum, la carta che hai scelto" (Luca, 1 gen 2027). Luca, che le ha già tutte, ci vede quella della sua ultima prova (solo su quel telefono) */
+  let legVola = ""; // la carta ancora in volo: anno + artista, o anno + "*" per la Platinum. Il suo posto aspetta vuoto
+  const LEGS = "jerks-legp",
+    legScelta = n => {
+      let p = (window.DRPUOVA && DRPUOVA.platinum && DRPUOVA.platinum(n)) || "";
+      if (!p && zero)
+        try {
+          p = JSON.parse(localStorage.getItem(LEGS) || "{}")[n] || "";
+        } catch (_) {}
+      return LEG[n] && LEG[n][p] ? p : "";
+    };
   const drawLegD = () => {
     const M = legMie(),
       ora = window.DRPUOVA && legStato() === "fuori" ? DRPUOVA.anno() : 0,
@@ -7110,19 +7121,101 @@
     $("orlw").hidden = !A.length;
     $("orl").innerHTML = A.map(n => {
       const H = M[n] || [],
-        sc = window.DRPUOVA && DRPUOVA.sceglie() === +n;
-      return `<div class="lga"><div class="lgn"><h3>Leggendarie</h3><strong>${n}</strong>${sc ? '<a href="#segreti">Scegli la Platinum ›</a>' : H.length ? '<a href="#gold" data-t="le">Vedi tutto ›</a>' : ""}</div><div class="lgs">${Object.keys(LEG[n])
-        .map(a => (H.includes(a) ? legUna(zero)([a, n]) : ritirato(a) ? "" : legVuoto(a, n)))
-        .join("")}</div></div>`;
+        sc = window.DRPUOVA && DRPUOVA.sceglie() === +n,
+        pl = legScelta(n);
+      return `<div class="lga${pl && legVola !== n + "*" ? " tutta" : ""}" data-an="${n}"><div class="lgn"><h3>Leggendarie</h3><strong>${n}</strong>${sc ? '<a href="#segreti">Scegli la Platinum ›</a>' : H.length ? '<a href="#gold" data-t="le">Vedi tutto ›</a>' : ""}</div><div class="lgs">${Object.keys(LEG[n])
+        .map(a => (H.includes(a) && legVola !== n + a ? legUna(1)([a, n]) : ritirato(a) ? "" : legVuoto(a, n)))
+        .join("")}${pl && legVola !== n + "*" ? legUna(0)([pl, n]) : `<a class="lgo lgpv${sc ? " ora" : ""}" href="#segreti" aria-label="Platinum da scegliere"><span>${GOC}</span><b>Platinum</b></a>`}</div></div>`;
     }).join("");
   };
   $("orl").addEventListener("click", e => e.target.closest('[data-t="le"]') && gdTab("le"));
+  /* la carta appena vinta o platinata vola nel suo posto. r = dove si vede adesso sullo schermo; bi = la bianca, sennò la Platinum. Chi chiama chiude la sua scena subito: questa le passa sopra */
+  const legNellAlbum = async (n, a, r, { bi } = {}) => {
+    n = String(n);
+    if (!LEG[n] || !LEG[n][a]) return;
+    if (!bi && zero)
+      try {
+        localStorage.setItem(LEGS, JSON.stringify({ ...JSON.parse(localStorage.getItem(LEGS) || "{}"), [n]: a }));
+      } catch (_) {}
+    const calma = matchMedia("(prefers-reduced-motion:reduce)").matches,
+      mia = (legVola = n + (bi ? a : "*")),
+      v = document.createElement("div"),
+      aspetta = ms => new Promise(z => setTimeout(z, ms));
+    v.className = "lgvo";
+    v.setAttribute("aria-hidden", "true");
+    if (r) Object.assign(v.style, { left: r.left + "px", top: r.top + "px", width: r.width + "px" });
+    v.innerHTML = r ? legMini(a, n, !bi) : "";
+    document.body.append(v);
+    try {
+      if (location.hash !== "#diary") location.hash = "#diary";
+      for (let i = 0; i < 40 && !$("tu").classList.contains("on"); i++) await aspetta(50);
+      await aspetta(120);
+      drawLegD();
+      const P = () => {
+        const L = $("orl").querySelector(`.lga[data-an="${n}"] .lgs`);
+        return L && (bi ? L.children[Object.keys(LEG[n]).filter(x => !ritirato(x) || (legMie()[n] || []).includes(x)).indexOf(a)] : L.lastElementChild);
+      };
+      if (!P()) return;
+      P().closest(".lga").scrollIntoView({ block: "center" });
+      await aspetta(60);
+      if (r && !calma) {
+        const d = P().getBoundingClientRect(),
+          k = d.width / r.width,
+          x = d.left - r.left,
+          y = d.top - r.top;
+        await v.animate(
+          [
+            { transform: "none", easing: "cubic-bezier(.3,0,.5,1)" },
+            { transform: "translateY(-14px) scale(1.05) rotate(-2deg)", offset: 0.24, easing: "cubic-bezier(.5,0,.3,1)" },
+            { transform: `translate(${x - d.width * 0.12}px,${y - d.height * 0.3}px) scale(${k * 1.24}) rotate(5deg)`, offset: 0.8, easing: "cubic-bezier(.5,0,.9,.6)" },
+            { transform: `translate(${x}px,${y}px) scale(${k})` }
+          ],
+          { duration: 1250, fill: "forwards" }
+        ).finished;
+      }
+      if (legVola === mia) legVola = "";
+      drawLegD();
+      const e = P(),
+        b = e && e.getBoundingClientRect();
+      if (!e || calma) return;
+      e.classList.add("posa");
+      e.closest(".lga").classList.add("colpo");
+      /* gli spruzzi: oro per la bianca, cromo per la Platinum */
+      for (let i = 0; i < 18; i++) {
+        const g = document.createElement("i"),
+          t = (i / 18) * 6.283 + Math.random() * 0.3,
+          l = b.width * (0.75 + Math.random() * 0.8),
+          s = 5 + Math.random() * 9;
+        g.className = "lgsp" + (bi ? "" : " cr");
+        Object.assign(g.style, { left: b.left + b.width / 2 + "px", top: b.top + b.height / 2 + "px", width: s + "px", height: s + "px" });
+        document.body.append(g);
+        const X = Math.cos(t) * l,
+          Y = Math.sin(t) * l * 1.15;
+        g.animate(
+          [
+            { transform: `translate(${X * 0.45}px,${Y * 0.45}px) scale(.6)`, opacity: 1 },
+            { transform: `translate(${X}px,${Y}px) scale(1)`, opacity: 1, offset: 0.55 },
+            { transform: `translate(${X * 1.08}px,${Y + 46}px) scale(.2)`, opacity: 0 }
+          ],
+          { duration: 620 + Math.random() * 260, easing: "cubic-bezier(.15,.8,.5,1)" }
+        ).finished.then(() => g.remove(), () => g.remove());
+      }
+      navigator.vibrate && navigator.vibrate([18, 40, 30]);
+    } finally {
+      if (legVola === mia) {
+        legVola = "";
+        drawLegD();
+      }
+      v.remove();
+    }
+  };
   const legUna = b => ([a, n]) =>
       `<button type="button" data-leg="${esc(a)}" data-an="${n}"${b ? " data-bi" : ""} aria-label="${ritirato(a) ? RITI : "Apri " + esc(a)}">${b ? DRPLEGG.mini(a, n, false) : DRPLEGG.mini(a, n)}</button>`;
   const drawLeg = () => {
     const L = legLista();
-    /* Luca le ha tutte e due: le bianche e sotto le Platinum */
-    $("gdl").innerHTML = (zero ? L.map(legUna(1)).join("") + '<h2 class="gdt">Platinum</h2>' : "") + L.map(legUna(0)).join("") + (window.DRPUOVA && DRPUOVA.sceglie() ? '<a class="gdt plv" href="#segreti">Scegli la tua Platinum ›</a>' : "");
+    /* platinarne una non toglie la bianca (Luca, 1 gen 2027): prima tutte le bianche, sotto le Platinum */
+    const PL = L.filter(([a, n]) => legPl(a, n));
+    $("gdl").innerHTML = L.map(legUna(1)).join("") + (PL.length ? '<h2 class="gdt">Platinum</h2>' + PL.map(legUna(0)).join("") : "") + (window.DRPUOVA && DRPUOVA.sceglie() ? '<a class="gdt plv" href="#segreti">Scegli la tua Platinum ›</a>' : "");
     drawLegD();
   };
   /* il tasto c'è solo per chi ne ha almeno una */
