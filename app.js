@@ -7004,10 +7004,10 @@
     memo();
   };
   /* DROP THE SILENCE, IL GIOCO DI CARTE (Luca, 31 dic 2026: "crea un videogioco... le carte che abbiamo, i personaggi che abbiamo", "mettimelo esattamente sotto buon 2027"). Qui la porta in Home, le carte e il salvataggio; le regole stanno in giocoregole.js, la scena in gioco.js, scaricati solo quando si apre.
-     Per ora lo vedono Luca e chi ha il link: per aprirlo a tutti basta GIOTUTTI = true.
+     APERTO A TUTTI dal 1° gennaio 2027 (Luca: "rendi il gioco fruibile per tutti gli utenti"). Per richiuderlo basta GIOTUTTI = false: torna a chi ha aperto il link.
      "jerks-gi" = {p partita in corso, v vinte, g giocate, m piano più alto, t quando, r carte ancora da aprire [[vittoria]], c carte prese [[vittoria, materiale, artista]], rv vittorie già premiate}. Nell'account viaggia dentro "memoria", alla voce "gi" di p: vale la più recente, ma le carte si sommano (giUnisci) */
-  const GIOTUTTI = false;
-  /* L'INVITO: chi apre il link del gioco (silence/, porta a #silence) lo gioca anche senza account, e da lì in poi trova la porta nella sua Home. Agli altri non compare niente */
+  const GIOTUTTI = true;
+  /* L'INVITO: chi apre il link del gioco (silence/, porta a #silence) entra dritto nel gioco. Il segno resta: se un giorno il gioco si richiude, loro lo tengono */
   let gioInv = localStorage.getItem("jerks-gip") === "1";
   /* gli account a cui Luca ha dato il gioco (31 dic 2026): li riconosce account.js, vale finché su questo telefono non entra un altro */
   let gioAcc = localStorage.getItem("jerks-gia") === "1";
@@ -7135,7 +7135,7 @@
       const e = $("schd");
       if (e.hidden || e.dataset.a) return;
       e.dataset.a = 1;
-      e.innerHTML = capo(`<a href="#carte"><img src="oro/drpcard-p.webp?4" width="560" height="156" loading="lazy" alt="${NOMESEZ}"></a>`, "#carte").replace(' class="lu"', "") + '<div class="schr"></div>';
+      e.innerHTML = capo(`<a href="#carte"><img src="oro/drpcard-p.webp?5" width="560" height="158" loading="lazy" alt="${NOMESEZ}"></a>`, "#carte").replace(' class="lu"', "") + '<div class="schr"></div>';
       const o = new IntersectionObserver(
         ([x]) => {
           if (!x.isIntersecting) return;

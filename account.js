@@ -1941,7 +1941,7 @@ if (!FB) {
     soG = [];
     siL = [];
     siK = "";
-    $("gente").hidden = $("dona").hidden = true;
+    $("gente").hidden = $("scs").hidden = $("dona").hidden = true;
     scVia();
     window.zapOro.doni([]);
     soDraw();
@@ -2036,8 +2036,63 @@ if (!FB) {
       console.warn("jerks scambi", e);
     }
   };
+  /* IL TASTO NELL'ALBUM (Luca, 1 gen 2027: "quando entri in album, in alto a destra metti... scambia carte"). Le proposte aperte, poi gli amici. Chi non è entrato entra, chi non ha amici li cerca; l'account di DRP, che non scambia, apre il profilo */
+  const scT = (testo, si, f) => {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "sos" + (si ? " si" : "");
+    b.textContent = testo;
+    b.addEventListener("click", f);
+    return b;
+  };
+  const scChi = async () => {
+    if (!me) return $("gin").click();
+    const capo = me.uid === FOND,
+      io = ++scCh;
+    $("scsl").innerHTML = '<p class="empty">Un attimo…</p>';
+    $("scs").hidden = false;
+    const L = await soProf([...new Set([...soF.keys(), ...soD.keys()])].filter(i => soAmico(i) && i !== FOND).slice(0, 60));
+    if (io !== scCh || $("scs").hidden) return;
+    const A = L.map(([i, p]) =>
+        soRiga(
+          i,
+          p,
+          ...(capo
+            ? []
+            : [
+                scT("Scambia", 1, () => {
+                  $("scs").hidden = true;
+                  scApri("nuovo", i, p.n || "Drop");
+                })
+              ])
+        )
+      ),
+      P = [...scM.b.values()].filter(x => scViva(x) && !soB.has(x.a)).length;
+    $("scsl").replaceChildren(...A);
+    if (P) {
+      const b = scT(P > 1 ? P + " proposte per te" : "Una proposta per te", 1, () => {
+        $("scs").hidden = true;
+        location.hash = "#diary/te";
+        setTimeout(() => $("sca").scrollIntoView({ block: "center" }), 500);
+      });
+      b.classList.add("scpr");
+      $("scsl").prepend(b);
+    }
+    if (!A.length) {
+      const b = scT("Trova gente", 1, () => {
+        $("scs").hidden = true;
+        geApri("cerca");
+      });
+      $("scsl").insertAdjacentHTML("beforeend", '<p class="empty">Si scambia tra amici.</p>');
+      $("scsl").append(b);
+    }
+  };
+  $("alsc").addEventListener("click", scChi);
+  /* il nome di uno apre il suo Diary: il foglio si toglie */
+  $("scsl").addEventListener("click", e => e.target.closest(".sop") && ($("scs").hidden = true));
   /* nel Diary: le proposte ricevute, quelle fatte e com'è andata */
-  let scG = 0;
+  let scG = 0,
+    scCh = 0;
   const scDraw = async () => {
     const io = ++scG,
       R = [...scM.b.values()].filter(x => scViva(x) && !soB.has(x.a)),
@@ -2046,14 +2101,6 @@ if (!FB) {
     sobDraw();
     const L = await Promise.all([...R.map(async x => [x, 0, await avOf(x.a)]), ...M.map(async x => [x, 1, await avOf(x.b)])]);
     if (io !== scG) return;
-    const T = (testo, si, f) => {
-      const b = document.createElement("button");
-      b.type = "button";
-      b.className = "sos" + (si ? " si" : "");
-      b.textContent = testo;
-      b.addEventListener("click", f);
-      return b;
-    };
     $("scal").replaceChildren(
       ...L.filter(([, , p]) => p).map(([x, mia, p]) => {
         const n = p.n || "Drop",
@@ -2062,10 +2109,10 @@ if (!FB) {
             mia ? x.b : x.a,
             p,
             !mia
-              ? T("Guarda", 1, () => scApri("guarda", x, n, false))
+              ? scT("Guarda", 1, () => scApri("guarda", x, n, false))
               : scViva(x)
-                ? T("Guarda", 0, () => scApri("guarda", x, n, true))
-                : T("Ok", 0, via)
+                ? scT("Guarda", 0, () => scApri("guarda", x, n, true))
+                : scT("Ok", 0, via)
           );
         r.querySelector(".sot span").textContent = !mia
           ? "Ti propone uno scambio"
