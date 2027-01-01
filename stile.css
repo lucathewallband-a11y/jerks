@@ -2085,6 +2085,26 @@ body.zapping .wrap svg * {
   letter-spacing: -1px;
   white-space: nowrap;
 }
+/* DROP MUNDI, gli artisti romani (Luca, 1 gen 2027): porpora, sotto a DROP PUNK e DROP LAVA e largo quanto loro due; sul computer tutti e tre in fila */
+.droprm {
+  position: relative;
+  display: flex;
+  align-items: center;
+  overflow: hidden;
+  isolation: isolate;
+  text-decoration: none;
+}
+.droprm[hidden] {
+  display: none;
+}
+.droprm b {
+  font-weight: 900;
+  font-stretch: 125%;
+  letter-spacing: -1px;
+}
+.droprm .dgt i {
+  width: 190px;
+}
 /* TRAP ZONE (Luca, 28 dic 2026): sezione in Home col tasto TRAP DROP dentro. Nero e cromo; il tondo batte come un 808: un colpo lungo e tre corti */
 .trz {
   margin: 26px 0 32px;
@@ -4168,6 +4188,7 @@ nav.tab a.on .gr {
 #nov-trap .rowh,
 #nov-punk .rowh,
 #nov-lava .rowh,
+#nov-mundi .rowh,
 #u25 .rowh,
 #apd .rowh,
 #apk .rowh,
@@ -4181,6 +4202,7 @@ nav.tab a.on .gr {
 #nov-trap .rowh h2,
 #nov-punk .rowh h2,
 #nov-lava .rowh h2,
+#nov-mundi .rowh h2,
 #u25 .rowh h2,
 #apd .rowh h2,
 #apk .rowh h2,
@@ -8336,6 +8358,10 @@ nav.tab a[href="#diary"] {
 #zap[data-z="Indietano"] {
   --zc: 38, 176, 245;
   --za: 0.76;
+}
+#zap[data-z="Mundi"] {
+  --zc: 224, 34, 63;
+  --za: 0.8;
 }
 #zap[data-z="Trap"] {
   --zc: 178, 186, 200;

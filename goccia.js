@@ -983,6 +983,8 @@
       () => vai("#s-lava/il-giro-di-medaglie-d-oro"),
       "Una birra a Medaglie d'Oro, idealmente."
     ],
+    [/drop ?(mundi|roma)\b|drp ?(mundi|roma)\b|^mundi$/, () => X.enterDrop("#mundi"), ""],
+    [/(cantanti|artisti|rapper|musica|scena) (roman|di roma|da roma)|(sezione|pagina|archivio|tutt[oiae]).*\b(mundi|roma)\b/, () => vai("#s-mundi"), "Tutta Roma, in fila."],
     [/drop ?trap|trap ?drop|drp ?trap/, () => X.enterDrop("#trap"), ""],
     [/trap ?zone|zona trap|sezione trap|^(la )?trap$/, () => vai("#s-trap"), "Trap. Solo trap. Alza il volume."],
     [/pop ?punk italy|^(apri|portami|vai|andiamo)(?!.*(drop|drp)).*punk|(mostra|tutt[oiae]|sezione|pagina|archivio).*(\bemo\b|punk)/, () => vai("#s-punk"), "Qui si poga."],
@@ -2456,7 +2458,7 @@
     ["drop", ".dropgo", "Un tasto.", "La musica italiana di adesso. Ti piace, lo droppi. Non ti piace, scorri.", VERDE, "", ".orb", ".dgi > *"],
     ["anno", "#feat", "Solo roba nuova.", "Ogni pezzo ha il suo tempo. Poi esce, e ne entra un altro.", VERDE, "", "", "img"],
     ["top", "#t10", "Questa la decidono le persone.", "Un mi piace su YouTube alla volta.", VERDE, "", "", "img"],
-    ["generi", ".ud2", "Ogni scena ha il suo colore.", "Rosa il punk. Azzurra la Campania. Guardami.", "#ff62a6", "", ".droppk .orb", ".dropin .orb"],
+    ["generi", ".ud2", "Ogni scena ha il suo colore.", "Rosa il punk. Azzurra la Campania. Porpora Roma. Guardami.", "#ff62a6", "", ".droppk .orb", ".dropin .orb"],
     ["mag", "#dmg", "Una persona. Non un algoritmo.", "Recensioni vere, senza peli sulla lingua.", VERDE, "", ".mgr > *", ".mgr > *"],
     ["diary", "#dst", "Questo sei tu.", "Quello che droppi, i tuoi artisti, i tuoi amici. In una pagina.", VERDE, "#diary", "", ":scope > *"],
     ["carte", "#alb .als.adx", "Vedilo prima degli altri.", "Droppi un pezzo, punti sull'artista. Se in settimana ci credono in tanti, la carta è tua.", "#ffd24a", "#gold", ".atas", ".atas"]
