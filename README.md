@@ -51,6 +51,8 @@ Su **Firebase** (progetto `jerks-app`), mai su GitHub. Accesso con Google, dati 
 | `accettati` | I video accettati, senza dati di chi li ha mandati. Pubblica: la legge `proposti.py` |
 | `articoli` | Articoli mandati a Drop Magazine e racconti dei contest: in attesa finché l'account di DRP non li mette online |
 | `doni` | Carte regalate dall'account di DRP |
+| `carte` | Registro delle carte di ognuno, per gli scambi. Le carte nuove le scrive solo GitHub (`aggiorna/carte.py`), dall'app si possono solo spostare |
+| `scambi` | Scambi tra due amici, in pari per somma delle gocce. Il controllo è tutto in `firestore.rules` |
 | `schizzo/{uid}` | Chi è stato fermato dal guardiano: 1 = fermo 24 ore, 2 = account eliminato. Lo leggono il proprietario e l'account di DRP |
 | `stato`, `pubblico` | Servizio: chiave degli avvisi (segreta) e chiave pubblica |
 
@@ -131,6 +133,7 @@ I pesi sono tutti in cima a [`gusti.js`](gusti.js), in `PESI`. L'ispirazione è 
 | `droppina.js`, `droppina.css` | Droppina, l'assistente di DROP CURIOSITY. Risponde solo con le clip di `curiosity.json`: non afferma niente di suo sugli artisti. Dalla Home entra con la scena di liquido (`goccia-liquido.js`, `TUFFO`) che si apre su DROP CURIOSITY, poi le sue gocce spiegano audio, scorri e Droppa |
 | `linguette.js` | I capitoli dell'album: gocce 3D e colata viva su quello scelto. La carica `app.js` alla prima apertura dell'album |
 | `inviato.js` | La conferma dipinta di ogni invio (commento, recensione, carta donata...). La chiama `account.js` con `inviato("...")` solo dopo il sì di Firestore. Mai sopra a un player |
+| `scambi.js`, `scambi.css` | Il tavolo degli scambi di carte: due vasche di vernice, il livello sono le gocce. Si carica quando lo apri; i dati li dà `account.js` (`DRPSCD`) |
 | `inchiostro.js` | Le animazioni di Drop Magazine: l'entrata con la goccia e quelle di Ultimo, Olly e 22simba |
 | `sw.js` | Copia sul telefono e notifiche |
 | `contenuti.json` | Tutti i video (`uscita` decide quando scadono) |

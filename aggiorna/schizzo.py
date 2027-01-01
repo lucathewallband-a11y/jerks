@@ -7,9 +7,9 @@ import datetime, urllib.parse
 from avvisi import BASE, CAPO, RADICE, Dati, a, chiedi
 
 GIORNI = 7
-SUE = ["profiles", "board/all/z", "users", "memoria", "ritmo", "avvisi"]   # id = codice utente
+SUE = ["profiles", "board/all/z", "users", "memoria", "ritmo", "avvisi", "carte"]   # id = codice utente
 DI = [("commenti", "u"), ("vostri", "u"), ("articoli", "u"), ("proposte", "u"), ("candidati", "u"), ("cuori", "u"), ("follow", "f"), ("follow", "o"),
-      ("blocchi", "u"), ("blocchi", "b"), ("doni", "u"), ("gold", "u"), ("curio", "u"), ("nomi", "u"), ("reports", "by"), ("reports", "u")]
+      ("blocchi", "u"), ("blocchi", "b"), ("doni", "u"), ("scambi", "a"), ("scambi", "b"), ("gold", "u"), ("curio", "u"), ("nomi", "u"), ("reports", "by"), ("reports", "u")]
 
 
 def righe(db, raccolta, campo, uid):
