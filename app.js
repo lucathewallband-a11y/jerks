@@ -4538,7 +4538,7 @@
       $("cur").hidden = CU.length < 4;
       lancia.lgc = () => ({
         c: [1, 0.72, 0.05],
-        voci: CU.map((x, i) => ({ id: i, t: x.artista, a: x.titolo, alto: 1, v: x.v, src: [`https://i.ytimg.com/vi/${x.id}/oardefault.jpg`, `https://i.ytimg.com/vi/${x.id}/hqdefault.jpg`] }))
+        voci: CU.map((x, i) => ({ id: i, t: x.artista, a: x.titolo, a0: x.artista, alto: 1, v: x.v, src: [`https://i.ytimg.com/vi/${x.id}/oardefault.jpg`, `https://i.ytimg.com/vi/${x.id}/hqdefault.jpg`] }))
           .filter(x => x.v)
           .slice(0, 12),
         cambia: (v, el) => {

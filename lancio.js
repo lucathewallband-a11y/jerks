@@ -236,11 +236,12 @@ void main(){
   };
   const scrivi = (b, v) => {
     const g = b.el.querySelector("b");
-    g.textContent = v.t;
+    /* solo il nome: il resto lo dice l'immagine. Chi non vede sente anche il titolo */
+    g.textContent = v.a0 || v.a;
+    b.el.setAttribute("aria-label", v.a + ", " + v.t);
     /* una parola lunga si stringe, non si taglia */
-    const l = Math.max(...v.t.split(/\s/).map(x => x.length));
-    g.style.fontSize = l > 8 ? `calc(clamp(19px, 5.6vw, 32px) * ${(8 / Math.min(l, 15)).toFixed(2)})` : "";
-    b.el.querySelector("small").textContent = v.a;
+    const l = Math.max(...g.textContent.split(/\s/).map(x => x.length));
+    g.style.fontSize = l > 8 ? `calc(clamp(20px, 6.2vw, 34px) * ${(8 / Math.min(l, 15)).toFixed(2)})` : "";
     b.cambia(v, b.el);
   };
   const prepara = async v => {
