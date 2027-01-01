@@ -4977,6 +4977,7 @@
       h = "#gioco";
     }
     gioRotta(h === "#gioco");
+    schRotta(h);
     const tu = h === "#diary";
     if (tu && !$("tu").classList.contains("on")) dvApri();
     $("tu").classList.toggle("on", tu);
@@ -6999,6 +7000,7 @@
     },
     gioPorta = () => {
       document.querySelectorAll(".sogio").forEach(e => (e.hidden = !gioPuo()));
+      schCasa();
       const g = $("giob");
       if (g.hidden || g.dataset.a) return;
       g.dataset.a = 1;
@@ -7037,6 +7039,57 @@
         regP = null;
         throw e;
       }));
+  /* LA SEZIONE DELLE CARTE (Luca, 1 gen 2027: "non mi piace all'interno del gioco", "mi devi fare all'interno una parte proprio stile Futbin", nome scelto da lui: "DRP CARD"). Il logo è oro/drpcard.webp. La pagina è schede.js, la vede chi vede il gioco */
+  const NOMESEZ = "DRP CARD";
+  let schP = null;
+  const schJs = () =>
+      (schP =
+        schP ||
+        regole()
+          .then(() => {
+            const st = document.createElement("link");
+            st.rel = "stylesheet";
+            st.href = con("schede.css");
+            document.head.append(st);
+            return Promise.all([pezzoJs(con("schede.js")), window.DRPGIO.carte(), new Promise(f => (st.onload = st.onerror = f))]);
+          })
+          .then(([, L]) => ({ G: window.DRPGR, D: window.DRPGIO, esc, NOME: NOMESEZ, tutte: L.filter(id => !ritirato(id.split("|")[1])) }))
+          .catch(e => {
+            schP = null;
+            throw e;
+          })),
+    schRotta = h => {
+      const m = /^#carte(?:\/([a-z0-9-]+(?:\/[a-z0-9-]+)?))?$/.exec(h),
+        p = $("scp"),
+        era = p.classList.contains("on");
+      if (m && !gioPuo()) return void setTimeout(() => location.replace("#home"));
+      if (!m && era && window.DRPSCH) window.DRPSCH.esci();
+      p.classList.toggle("on", !!m);
+      if (!m) return;
+      if (!p.firstChild) p.innerHTML = '<div class="mvtop"><a href="#home" class="hbtn">← Home</a></div>';
+      schJs().then(
+        x => p.classList.contains("on") && window.DRPSCH.apri(p, x, m[1] || ""),
+        () => p.classList.contains("on") && location.replace("#home")
+      );
+    },
+    /* la porta in Home: le carte più usate, in fila. Si prepara quando ci si avvicina */
+    schCasa = () => {
+      const e = $("schd");
+      if (e.hidden || e.dataset.a) return;
+      e.dataset.a = 1;
+      e.innerHTML = capo(`<a href="#carte"><img src="oro/drpcard-p.webp" width="560" height="152" loading="lazy" alt="${NOMESEZ}"></a>`, "#carte").replace(' class="lu"', "") + '<div class="schr"></div>';
+      const o = new IntersectionObserver(
+        ([x]) => {
+          if (!x.isIntersecting) return;
+          o.disconnect();
+          schJs()
+            .then(x => window.DRPSCH.prime(x))
+            .then(t => (e.querySelector(".schr").innerHTML = t), () => (e.hidden = true));
+        },
+        { rootMargin: "700px 0px" }
+      );
+      setTimeout(() => o.observe(e), 2500);
+    };
   const gioRotta = on => {
     if (on === gioOn) return;
     gioOn = on;
@@ -7066,14 +7119,11 @@
         c.rel = "stylesheet";
         c.href = con("gioco.css");
         /* partono insieme e si eseguono in quest'ordine */
-        [con("giocosuoni.js"), con("giocoschermo.js"), con("giocovernice.js"), con("giocovideo.js"), con("giocoamore.js"), con("giococonta.js"), con("giocostat.js"), con("gioco.js")].forEach(f =>
+        [con("giocosuoni.js"), con("giocoschermo.js"), con("giocovernice.js"), con("giocovideo.js"), con("giocoamore.js"), con("giococonta.js"), con("gioco.js")].forEach(f =>
           tutto.push(regole().then(() => pezzoJs(f)))
         );
         Promise.all(tutto).then(() => si(window.DRPGV), no);
         document.head.append(c);
-        const st = c.cloneNode();
-        st.href = con("giocostat.css");
-        document.head.append(st);
       });
     gioP.then(
       v => gioOn && v.apri(),
@@ -7099,7 +7149,7 @@
       gioL = L.filter(id => ci.has(id) && !gioNo(id));
       return gioL;
     },
-    sim: () => dati("giocosim"), // le partite simulate di Stats
+    sim: () => dati("giocosim"), // le partite simulate, per la sezione delle carte (schede.js)
     /* gli artisti del gioco che hai già nel tuo album, con la carta che hanno qui */
     mie: () => {
       const ho = new Set([...mieOro(), ...cuVinte()].map(c => c.a));
