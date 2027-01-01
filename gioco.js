@@ -6,6 +6,7 @@
   "use strict";
   const G = window.DRPGR,
     D = window.DRPGIO,
+    CO = window.DRPCONTA, // il conteggio anonimo delle partite (giococonta.js)
     esc = D.esc,
     piano = matchMedia("(prefers-reduced-motion:reduce)"),
     B0 = document.createElement("div");
@@ -449,11 +450,13 @@
       (p.di ||= []).push([p.boss ? G.PIANI + 1 : p.f, b.ne.map(n => n.t.slice(0, 3)).join("+"), b.turno, r.vita - Math.max(0, b.io.vita), Math.max(0, b.io.vita), r.carte, r.persi, Math.round(r.ms / 1000), p.rip || 0].join());
       delete p.rip;
       b.reg = null;
+      CO.chiusa();
     },
     segnaP = (p, esito) => {
       if (!p || p.segnata || !(p.di || []).length) return;
       p.segnata = 1;
       S.di = [...(S.di || []), [Date.now().toString(36), [p.chi, esito, p.boss ? G.PIANI + 1 : p.f, p.mazzo.length, p.gad.length, p.di.join("/")].join(";")]];
+      CO.fine(p, esito, p.boss ? G.PIANI + 1 : p.f);
     };
   /* ---------- LA REGISTRAZIONE (#registra) ---------- */
   /* ogni mossa col suo tempo: con il seme della battaglia basta a rifarla identica (replay). Solo dati del gioco. Una partita = una riga di testo in "jerks-gir", che va nell'account (memGr in account.js).
@@ -557,6 +560,7 @@
       rec(`B${p.boss ? G.PIANI + 1 : p.f}|${tipo}|${p.ch.join(".")}|${p.sl}|${p.vita}|${p.max}|${p.gad.join(".")}|${M}`);
       fissa();
     }
+    CO.battaglia(p);
     B.reg = { t: Date.now(), ms: 0, vita: B.io.vita, carte: 0, persi: 0 };
     sel = 0;
     ferma = false;
@@ -843,6 +847,7 @@
       L = G.gioca(B, u, a);
     if (!L) return;
     rec(`g${u}.${a}`);
+    CO.gioca(c.id, L);
     tic();
     if (B.reg) B.reg.carte++;
     navigator.vibrate && navigator.vibrate(8);
@@ -1070,6 +1075,7 @@
       const b = B,
         M = q(".gx-mn"),
         L = G.passa(B);
+      CO.turno(L);
       [...M.children].forEach((e, i) => {
         e.style.transitionDelay = i * 25 + "ms";
         e.style.setProperty("--x", M.clientWidth + "px");
@@ -1117,6 +1123,7 @@
       G.metti(p, O.gad);
       O.preso = 1;
     }
+    if (!O.co) CO.offerte(p, O.carte), (O.co = 1);
     salva();
     regOn() && rec("O" + O.carte.map(recC).join(".") + "|" + (O.gad || ""));
     const g = O.gad && G.GADGET[O.gad];
@@ -1582,6 +1589,7 @@
     if (!x || p.fase !== "premio") return;
     rec("p" + x.dataset.pr);
     const nuova = [p.pr.carte[+x.dataset.pr], 0];
+    CO.presa(p, nuova[0]);
     p.pr.al >= 0 ? p.mazzo.splice(p.pr.al, 1, nuova) : p.mazzo.push(nuova);
     if (p.pr.sil) p.mazzo.push([G.SIL, 0]);
     p.fase = "mappa";
