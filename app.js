@@ -1847,7 +1847,8 @@
               ? v[5] === "short" || (!!v[16] && v[5] !== "talk" && v[5] !== "story")
               : v[5] !== "short" && tipoV(v) === pkT && (pkT !== "Video ufficiali" || !!v[16]);
   const via = new Set();
-  /* i pezzi scelti da Drop vanno davanti, poi DRP continua da solo */ let coda = null;
+  /* i pezzi scelti da Drop vanno davanti, poi DRP continua da solo */ let coda = null,
+    /* gli id che hanno aperto questo DROP perché scelti (un tasto, Droppino), non usciti da soli: stanno ai primi posti della fila */ scelti = [];
   const suona = (ids, h) => {
     coda = ids;
     builtMode = "";
@@ -1978,6 +1979,7 @@
     );
     drawSrc();
     drawTipi();
+    scelti = coda || [];
     order = batch().slice(0, 40);
     $("slides").innerHTML = "";
     addSlides(order, 0);
@@ -5514,6 +5516,7 @@
     presto = si;
     si ? localStorage.setItem("jerks-pre", "1") : localStorage.removeItem("jerks-pre");
     syncDr();
+    ctDice();
   };
   const syncDr = () => {
     const b = $("zdr");
@@ -5726,7 +5729,8 @@
     /* CHI LE PRENDE SUBITO (Luca, 1 gen 2027: "può prendersi le carte... le deve per forza cliccare tutte quante, ma ogni volta che le prende gli si aggiungono all'album"). Un account scelto da lui (lo riconosce account.js) parte con l'album vuoto come tutti: quando droppa, la carta di quel DROP è sua, senza aspettare il venerdì. Va nella riga "!" di dr, quindi resta nell'account. Le altre persone e Gold Top non la contano: lì valgono solo verdetti e doni.
        prende(v) = la carta che questo pezzo può dargli adesso, null se ce l'ha già */
     prende = v => {
-      if (!presto || !v || v[21]) return null;
+      /* Luca, 1 gen 2027: "la deve trovare sempre all'interno dei vari drop". Il pezzo deve uscire da solo: niente carta nel DROP di un artista solo, in quello dei preferiti o su un pezzo scelto */
+      if (!presto || !v || v[21] || soloA || myMode || (cur < scelti.length && scelti.includes(v[0]))) return null;
       const a = primo(v);
       if (!kTutte().has(a) || ritirato(a)) return null;
       const k = kQui(),
@@ -6406,6 +6410,7 @@
             goccia: GOC,
             soglia: a => GDREG[tipo(a)][0],
             capo: () => zero,
+            /* chi prende le carte con un tocco se le cerca: niente scorciatoia */ cerca: () => presto,
             esempio: () => albEs,
             /* Luca prova l'arrivo di una carta che nell'esempio manca */
             vinci: (a, k) => {
@@ -8476,9 +8481,11 @@
         pr = F.d && !F.no.length;
       /* manca solo il drop: il tasto apre il pezzo, come nell'album */
       $("cadd").innerHTML = `<b>${esc(x.a)} e ${esc(x.b)}</b><span>${x.c ? "Ce l'hai" : pr ? "È pronta da fondere" : esc(fusManca(F))}</span><button type="button" class="btn" ${x.c || pr || F.no.length || !byId(F.id) ? `data-ctv="${ctI}"` : `data-id="${F.id}"`}>${x.c ? "Guardala" : pr ? "Vai a fonderla" : F.no.length ? "Cosa serve" : "Vai a prenderla"}</button>`;
+      if (presto && !x.c && !pr && !F.no.length) $("cadd").lastElementChild.style.visibility = "hidden";
       return;
     }
     $("cadd").innerHTML = `<b>${esc(x.a)}</b><span>${x.c ? "Ce l'hai" : x.s ? "Venerdì si scopre" : "Ti manca"}</span><button type="button" class="btn" data-ctv="${ctI}">${x.c ? "Guardala" : x.s ? "Com'è messa" : "Vai a prenderla"}</button>`;
+    /* nascosto, non tolto: la fila non salta */ if (presto && !x.c && !x.s) $("cadd").lastElementChild.style.visibility = "hidden";
   };
   const drawCat = (daCapo = true) => {
     if (!ctVicino || !CA || !DV.length) return;
