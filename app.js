@@ -7301,8 +7301,8 @@
     si ? localStorage.setItem("jerks-gia", "1") : localStorage.removeItem("jerks-gia");
     gioPorta();
   };
-  /* LA STAGIONE IN BETA (Luca, 1 gen 2027: "un beta test con l'account di..."): la vedono solo gli account qui sopra. true = aperta a tutti, e si scoprono i versi 5-37...5-45 di regole.html */
-  const STAGTUTTI = false;
+  /* LA STAGIONE, aperta a tutti dal 1° gennaio 2027 (Luca: "mettila anche online la nuova season"). false = torna ai soli account qui sopra */
+  const STAGTUTTI = true;
   const gioPuo = () => GIOTUTTI || zero || gioInv || gioAcc,
     gioInvita = () => {
       gioInv = true;
