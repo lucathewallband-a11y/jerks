@@ -1292,15 +1292,36 @@
           .normalize("NFD")
           .replace(/[\u0300-\u036f]/g, "")
           .toLowerCase();
+      /* gli artisti di DRP, dal più amato: la somma dei mi piace dei loro pezzi */
       const arts = (() => {
-        const c = {};
-        V.forEach(v => {
-          if (v[5] !== "short") c[v[2]] = (c[v[2]] || 0) + 1;
+        const c = new Map();
+        DV.forEach(v => {
+          if (v[19]) return;
+          /* contano i videoclip suoi; chi ha solo live o duetti resta in coda, ma si trova */
+          nomiV(v).forEach((a, i) => c.set(a, (c.get(a) || 0) + (v[5] === "mv" && a === primo(v) ? MI[v[0]] || 0 : 0)));
         });
-        return Object.keys(c)
-          .sort((a, b) => c[b] - c[a])
-          .slice(0, 24);
+        return [...c].sort((a, b) => b[1] - a[1]).map(x => x[0]);
       })();
+      /* la faccia nella goccia: la foto ufficiale dell'artista (oro.json), inquadrata sul volto */
+      const viso = a => {
+        const c = CA[a];
+        if (!c || !c.length || !EMBED) return "";
+        const r = c.length > 5 ? c.slice(3, 6) : c[2] || [0, 0, 1], // le band e i disegni: riquadro loro, o l'immagine intera
+          w = Math.min(1, r[2] * 0.94),
+          x = Math.max(0, Math.min(1 - w, r[0] + (r[2] - w) / 2)),
+          y = Math.max(0, Math.min(1 - w, r[1]));
+        return `<img alt="" loading="lazy" referrerpolicy="no-referrer" src="${fotoU(c, 480)}" style="${fotoP(c)}transform:scale(${(1 / w).toFixed(2)}) translate(${(-x * 100).toFixed(1)}%,${(-y * 100).toFixed(1)}%)">`;
+      };
+      const gocciaA = (a, cl = "") => `<button type="button" class="cgo${cl}" data-sq="${esc(a)}"><span><i>${viso(a)}</i></span><b>${esc(a)}</b></button>`;
+      /* uno solo: la faccia, il nome e il suo DROP */
+      const soloC = a => `<div class="cgo solo"><span><i>${viso(a)}</i></span><div><b>${esc(a)}</b>${V.some(v => !v[20] && nomiV(v).includes(a)) ? `<button type="button" class="btn" data-solo="${esc(a)}">Droppa</button>` : ""}</div></div>`;
+      const GENC = { Pop: "#f0288a", Rap: "#9aa6b8", Indie: "#ffc21a", Rock: "#ff4a3d", "Pop-Punk": "#ff4f9a", Cantautori: "#9a6bff", Dance: "#21e27c", Indietano: "#35b6f7" };
+      const vuotaC = () =>
+        `<div class="cgr">${arts.filter(a => (CA[a] || []).length > 2).slice(0, 12).map(a => gocciaA(a)).join("")}</div><div class="cge">${GEN.filter(g => DV.some(v => v[10] === g))
+          .map(g => `<button type="button" data-sq="${esc(gT(g))}" style="--c:${GENC[g]}">${esc(gT(g))}</button>`)
+          .join("")}</div>`;
+      /* le facce arrivano dopo i video: se Cerca è già aperta e vuota si ridisegna */
+      oroP.then(() => setTimeout(() => $("srp").classList.contains("on") && $("sq2").value.length < 2 && window.zapSearch(""), 60));
       /* Si cerca dall'inizio delle parole: "Olly" non deve dare Molly, Jolly e Hollywood. Se così non esce niente, vale anche a metà parola. */
       const trova = (L, n) => {
         const T = v => nz(v[1] + " " + v[2] + " " + v[3] + " " + v[10] + " " + gT(v[10]) + " " + (SK[v[5]] ? SK[v[5]][1] : "")),
@@ -1325,14 +1346,18 @@
       window.zapSearch = q => {
         const n = nz(q).trim();
         const el = $("sres");
+        $("srp").classList.toggle("piena", n.length > 1);
         if (n.length < 2) {
-          el.innerHTML = `<h3 class="sh">Artisti</h3><div class="schips">${arts.map(a => `<button type="button" data-sq="${esc(a)}">${esc(a)}</button>`).join("")}</div>`;
+          el.innerHTML = vuotaC();
           return;
         }
-        const L = trova(DV, n);
+        const L = trova(DV, n),
+          chi = arts.filter(a => (" " + nz(a)).includes(" " + n) && viso(a)),
+          uno = chi.find(a => nz(a) === n) || (chi.length === 1 && chi[0]);
         el.innerHTML = L.length
-          ? `<h3 class="sh">Risultati</h3><div class="mvgrid">${L.slice(0, 150).map(card).join("")}</div>`
-          : '<p class="mvno">Niente. Prova con un altro nome.</p>';
+          ? (uno ? soloC(uno) : chi.length ? `<div class="cgr">${chi.slice(0, 6).map(a => gocciaA(a)).join("")}</div>` : "") +
+            `<div class="mvgrid">${L.slice(0, 150).map(card).join("")}</div>`
+          : `<div class="cno"><b>Non c'è.</b><button type="button" class="btn" data-manca>Proponilo</button></div>`;
       };
       const hq = $("hq"),
         hd = $("hdrop");
@@ -1386,9 +1411,22 @@
         if (!e.target.closest(".hs")) hd.hidden = true;
       });
       $("sq2").addEventListener("input", e => window.zapSearch(e.target.value));
+      $("srp").addEventListener("scroll", () => $("srp").classList.toggle("giu", $("srp").scrollTop > 110), { passive: true });
       $("sres").addEventListener("click", e => {
+        /* chi non c'è si propone: la cassetta in Home, col nome già scritto */
+        if (e.target.closest("[data-manca]")) {
+          $("sga").value = $("sq2").value.trim().slice(0, 60);
+          window.DRPPROP("sug");
+          location.hash = "#home";
+          /* la Home torna prima dov'era: poi si va alla cassetta, due volte perché le file sopra si stanno ancora allungando */
+          [450, 1000].forEach(t => setTimeout(() => scrollTo({ top: $("sug").getBoundingClientRect().top + scrollY - 180, behavior: "instant" }), t));
+          return;
+        }
+        const so = e.target.closest("[data-solo]");
+        if (so) return soloDrop(so.dataset.solo);
         const b = e.target.closest("[data-sq]");
         if (!b) return;
+        $("srp").scrollTop = 0;
         $("sq2").value = b.dataset.sq;
         window.zapSearch(b.dataset.sq);
       });
@@ -2160,9 +2198,110 @@
     };
     giro();
   };
+  /* IL PLAYER MORTO (Luca, 1 gen 2027: la faccina triste al posto del video, tornando da una Leggendaria). Quando al telefono manca memoria Android chiude il processo di YouTube, e la pagina non viene avvisata: getPlayerState resta fermo all'ultima risposta. Allora gli si chiede ogni tanto se c'è: è il saluto che fa già la libreria di YouTube, e un player vivo risponde subito anche in pubblicità o senza rete (provato col player vero). Chi tace per tre secondi non c'è più: se ne fa uno nuovo, ufficiale come il primo, che riparte da dove eravamo */
+  let muto = false,
+    nasceT = 0,
+    giroV = 0,
+    rinato = [],
+    riprendi = null;
+  const risponde = y =>
+    new Promise(ok => {
+      const f = y.getIframe(),
+        w = f && f.contentWindow;
+      if (!w) return ok(false);
+      if (!/^https:\/\/www\.youtube/.test(f.src)) return ok(true);
+      let k = 0,
+        t = 0;
+      const fine = x => {
+          clearInterval(t);
+          removeEventListener("message", senti);
+          ok(x);
+        },
+        senti = e => e.source === w && fine(true),
+        bussa = () => {
+          if (k++ > 5) return fine(false);
+          try {
+            w.postMessage('{"event":"listening","id":1,"channel":"widget"}', "*");
+          } catch (_) {}
+        };
+      addEventListener("message", senti);
+      t = setInterval(bussa, 500);
+      bussa();
+    });
+  const inDROP = () => $("zap").classList.contains("on") && !document.hidden;
+  /* al posto dell'iframe morto, uno vuoto con lo stesso nome: lì nasce il player nuovo */
+  const sgombra = y => {
+    const f = y.getIframe(),
+      d = document.createElement("div");
+    d.id = f.id;
+    f.replaceWith(d);
+    try {
+      y.destroy();
+    } catch (_) {}
+    if (!d.isConnected) {
+      const x = $(d.id);
+      x ? x.replaceWith(d) : TF().before(d);
+    }
+    return d.id;
+  };
+  const rinasci = () => {
+    const ora = Date.now();
+    rinato = rinato.filter(t => ora - t < 12e4);
+    /* se muore di continuo non si insiste: resta la copertina, e si riprova alla clip dopo */
+    if (!navigator.onLine || rinato.length > 2) return;
+    rinato.push(ora);
+    const qui = cur >= 0 && !isTT() && !calma && !attesa;
+    let s = 0;
+    try {
+      s = partito ? P.getCurrentTime() || 0 : 0;
+      if (partito || !riprendi || !qui) riprendi = qui ? { n: cur, s: Math.floor(s), ferma: partito && P.getPlayerState() === 2 } : null;
+    } catch (_) {
+      riprendi = null;
+    }
+    pReady = false;
+    pend = qui ? cur : null;
+    partito = carica = false;
+    nasce(sgombra(P));
+  };
+  let sente = 0;
+  const polso = async () => {
+    if (sente || !P || !pReady || !inDROP()) return;
+    sente = 1;
+    const p = P,
+      qui = giroV,
+      q = Q && Q.getIframe && Q.cueVideoById ? Q : null,
+      [vp, vq] = await Promise.all([risponde(p), q ? risponde(q) : true]);
+    sente = 0;
+    /* intanto si è usciti, o i due si sono scambiati di posto: si richiede */
+    if (!inDROP()) return;
+    if (!vq && Q === q && qui === giroV) {
+      Q = null;
+      qReady = qPend = false;
+      qId = null;
+      sgombra(q);
+    }
+    if (P !== p || qui !== giroV) return polso();
+    muto = !vp;
+    if (vp) return;
+    clearTimeout(ytWT);
+    ytWait = !isTT();
+    if (!isTT()) hide();
+    rinasci();
+  };
+  setInterval(polso, 5000);
+  document.addEventListener("visibilitychange", () => {
+    giroV++;
+    polso();
+  });
   const play = n => {
     const v = DZ[order[n]];
-    const st = startAt(v);
+    /* il player sta rinascendo: la clip parte appena è pronto */ if (P && !pReady && !v[0].startsWith("tt:")) {
+      pend = n;
+      return;
+    }
+    const torna = riprendi && riprendi.n === n ? riprendi : null,
+      st = torna && torna.s > 4 ? torna.s : startAt(v);
+    riprendi = null;
     if (P && pReady && !v[0].startsWith("tt:")) voce();
     if (v[0].startsWith("tt:")) {
       if (P && pReady) P.pauseVideo();
@@ -2207,6 +2346,13 @@
       show(n);
       svela();
       soccorso(n);
+      polso();
+      return;
+    }
+    if (torna && torna.ferma) {
+      /* era in pausa: torna in pausa, non riparte da sola */
+      P.cueVideoById({ videoId: v[0], startSeconds: st });
+      show(n);
       return;
     }
     ytWait = true;
@@ -2218,10 +2364,12 @@
     show(n);
     soccorso(n);
     svela();
+    polso();
   };
   /* se non arriva nessun segno, dopo 2 secondi e mezzo il player si mostra comunque */ const svela = () => {
     clearTimeout(ytWT);
     ytWT = setTimeout(() => {
+      /* non ha ancora risposto: prima si capisce se c'è */ if (sente || muto) return svela();
       if (ytWait && !isTT() && $("zap").classList.contains("on")) {
         ytWait = false;
         setOp(1);
@@ -2274,7 +2422,7 @@
   const watch = n => {
     clearTimeout(wdT);
     wdT = setTimeout(() => {
-      if (cur !== n || document.hidden || !$("zap").classList.contains("on") || isTT()) return;
+      if (cur !== n || document.hidden || !$("zap").classList.contains("on") || isTT() || muto) return;
       if ($("tv").style.opacity !== "1" && navigator.onLine) skipCh();
     }, 8000);
   };
@@ -2353,7 +2501,8 @@
       } catch (_) {}
     };
   const secondo = () => {
-    Q = new YT.Player("tvq", {
+    /* il posto libero: dopo uno scambio P può stare in tvq */ const posto = P.getIframe().id === "tvq" ? "tvp" : "tvq";
+    Q = new YT.Player(posto, {
       host: ytCasa(),
       width: "100%",
       height: "100%",
@@ -2376,32 +2525,39 @@
       qi.style.zIndex = 0;
     }
   };
+  const nasce = posto => {
+    /* morto prima ancora di essere pronto */ clearTimeout(nasceT);
+    nasceT = setTimeout(() => {
+      if (!pReady && inDROP() && navigator.onLine) rinasci();
+    }, 25e3);
+    P = new YT.Player(posto, {
+      host: ytCasa(),
+      width: "100%",
+      height: "100%",
+      playerVars: { autoplay: 1, mute: 1, playsinline: 1, controls: 1, rel: 0, modestbranding: 1, iv_load_policy: 3 },
+      events: {
+        onStateChange: ysc,
+        onError: yerr,
+        onAutoplayBlocked: bloccato,
+        onReady: () => {
+          pReady = true;
+          muto = false;
+          zitto();
+          P.getIframe().style.zIndex = 1;
+          if (isTT()) P.getIframe().style.visibility = "hidden";
+          if (pend != null) {
+            const p = pend;
+            pend = null;
+            if ($("zap").classList.contains("on")) play(p);
+          }
+        }
+      }
+    });
+  };
   const loadApi = () => {
     if (apiLoaded) return;
     apiLoaded = true;
-    window.onYouTubeIframeAPIReady = () => {
-      P = new YT.Player("tvp", {
-        host: ytCasa(),
-        width: "100%",
-        height: "100%",
-        playerVars: { autoplay: 1, mute: 1, playsinline: 1, controls: 1, rel: 0, modestbranding: 1, iv_load_policy: 3 },
-        events: {
-          onStateChange: ysc,
-          onError: yerr,
-          onAutoplayBlocked: bloccato,
-          onReady: () => {
-            pReady = true;
-            zitto();
-            P.getIframe().style.zIndex = 1;
-            if (pend != null) {
-              const p = pend;
-              pend = null;
-              play(p);
-            }
-          }
-        }
-      });
-    };
+    window.onYouTubeIframeAPIReady = () => nasce("tvp");
     const sc = document.createElement("script");
     sc.src = "https://www.youtube.com/iframe_api";
     sc.onerror = () => {
@@ -4934,7 +5090,7 @@
       if (se && !w) {
         window.zapSearch && window.zapSearch($("sq2").value);
         setTimeout(() => {
-          if (!$("sq2").value) $("sq2").focus();
+          if (!$("sq2").value && matchMedia("(hover:hover)").matches) $("sq2").focus({ preventScroll: true });
         }, 250);
       }
     }
