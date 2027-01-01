@@ -18,6 +18,7 @@ uniform vec4 F;             // carta nuova: centro, mezze misure
 uniform vec4 S[${N}];       // schizzi: posto, raggio, quanto è già bianco
 uniform vec4 V;             // copertura, viaggio, forma della carta, scolo
 uniform float I;            // quanto è bianco
+uniform float G;            // riempie lo schermo: angoli più tondi
 vec2 gi(vec2 p,float a){float c=cos(a),s=sin(a);return vec2(c*p.x+s*p.y,c*p.y-s*p.x);}
 float da_,db_;
 float uno(vec2 p,int i){
@@ -36,7 +37,7 @@ float corpo(vec2 p){
   if(V.z>0.){
     vec2 u=p-F.xy;float g=1.-V.z;
     vec2 w=vec2(sin(u.y*.028+T*5.),sin(u.x*.03-T*4.6))*F.z*.07*g;
-    d=mix(d,rq(u+w,F.zw,F.z*.17),smoothstep(0.,1.,V.z));
+    d=mix(d,rq(u+w,F.zw,F.z*mix(.17,.75,G)),smoothstep(0.,1.,V.z));
   }
   for(int i=0;i<${N};i++){vec4 s=S[i];if(s.z>.3)d=sm(d,length((p-s.xy)*vec2(1.,.94))-s.z,s.z*1.7);}
   if(V.w>0.){ // scola via e sotto c'è la carta
@@ -81,7 +82,8 @@ void main(){
 }`;
   const sm = (a, b, x) => ((x = Math.min(1, Math.max(0, (x - a) / (b - a)))), x * x * (3 - 2 * x)),
     mx = (a, b, t) => a + (b - a) * t;
-  const parti = (c, { a, b, da, ca, fine }) => {
+  /* pieno = la bianca non prende la forma della carta: riempie lo schermo e, quando l'ha coperto, chiama pieno() */
+  const parti = (c, { a, b, da, ca, fine, pieno }) => {
     let gl, pr, U;
     try {
       gl = c.getContext("webgl2", { alpha: true, antialias: false, premultipliedAlpha: true });
@@ -109,7 +111,7 @@ void main(){
       console.warn("fusione", e);
       return null;
     }
-    const u = Object.fromEntries("T H q A D P Q F S V I".split(" ").map(n => [n, U(n)])),
+    const u = Object.fromEntries("T H q A D P Q F S V I G".split(" ").map(n => [n, U(n)])),
       W = innerWidth,
       H = innerHeight,
       [fx, fy, fw, fh] = ca,
@@ -156,9 +158,11 @@ void main(){
       gl.uniform1f(u.q, q);
       gl.uniform4fv(u.P, P);
       gl.uniform2f(u.Q, (da[0][4] * Math.PI * (1 - via)) / 180, (da[1][4] * Math.PI * (1 - via)) / 180);
-      gl.uniform4f(u.F, fx, fy, fw / 2, fh / 2);
+      const la = pieno ? sm(2.72, 3.25, t) : 0;
+      gl.uniform4f(u.F, mx(fx, W / 2, la), mx(fy, H / 2, la), mx(fw / 2, W * 0.74, la), mx(fh / 2, H * 0.66, la));
       gl.uniform4fv(u.S, S);
       gl.uniform4f(u.V, cop, via, Math.max(0, forma), sm(3.45, 4.6, t));
+      gl.uniform1f(u.G, pieno ? 1 : 0);
       gl.uniform1f(u.I, sm(2.3, 3.3, t));
       gl.clearColor(0, 0, 0, 0);
       gl.clear(gl.COLOR_BUFFER_BIT);
@@ -182,6 +186,10 @@ void main(){
           misura();
         }
         prima = n;
+        if (pieno && t > 3.3) {
+          pieno();
+          pieno = () => {};
+        }
         disegna(t);
         if (t > 4.65) {
           chiudi();

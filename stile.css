@@ -11115,6 +11115,116 @@ b.von {
     opacity: 0;
   }
 }
+/* l'immersiva: la carta la muove app.js insieme alla foto, il tasto arriva alla fine */
+#fus.imm .ca {
+  animation: none;
+}
+#fus.imm .al {
+  animation-delay: 15s;
+}
+#fus.imm .btn {
+  animation: none;
+  opacity: 0;
+}
+#fus.qui .btn {
+  animation: fun 0.4s 0.1s ease-out both;
+}
+/* la macchina buca il bordo della carta, fa luce e torna nel buio */
+.usc {
+  position: absolute;
+  left: 50%;
+  bottom: -13%;
+  width: 122%;
+  aspect-ratio: 1400 / 820;
+  margin-left: -61%;
+  pointer-events: none;
+  animation: usc 3.1s both;
+}
+.usc img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  filter: brightness(1.3) drop-shadow(0 18px 22px rgba(0, 0, 0, 0.75));
+}
+.usc i,
+.usc b {
+  position: absolute;
+  left: 18.7%;
+  top: 62.7%;
+  width: 0;
+  height: 0;
+  --c: 56, 143, 255;
+}
+.usc i + i,
+.usc b + b {
+  left: 81.3%;
+  --c: 255, 61, 148;
+}
+.usc i::before,
+.usc b::before {
+  content: "";
+  position: absolute;
+  width: 62vmin;
+  height: 62vmin;
+  margin: -31vmin;
+  background: radial-gradient(closest-side, rgba(var(--c), 0.75), rgba(var(--c), 0.2) 42%, transparent);
+  animation: uscl 3.1s both;
+}
+.usc b::before {
+  width: 26vmin;
+  height: 26vmin;
+  margin: -13vmin;
+  background: radial-gradient(closest-side, #fff 26%, rgba(255, 255, 255, 0.55) 36%, rgba(var(--c), 0.35) 56%, transparent);
+}
+@keyframes usc {
+  0% {
+    opacity: 0;
+    transform: translateY(-34%) scale(0.3);
+    animation-timing-function: cubic-bezier(0.2, 0.9, 0.3, 1.12);
+  }
+  8% {
+    opacity: 1;
+  }
+  26%,
+  62% {
+    opacity: 1;
+    transform: none;
+    animation-timing-function: cubic-bezier(0.6, 0, 0.9, 0.5);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(75%) scale(1.5);
+  }
+}
+@keyframes uscl {
+  0%,
+  10% {
+    opacity: 0.5;
+    transform: scale(0.5);
+  }
+  26% {
+    opacity: 1;
+    transform: scale(1.5);
+  }
+  40%,
+  54% {
+    opacity: 0.85;
+    transform: none;
+  }
+  62% {
+    opacity: 1;
+    transform: scale(1.35);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(0.7);
+  }
+}
+#alb [data-fuv].lgti,
+#orf [data-fuv].lgti {
+  transform: scale(1.06);
+}
 /* senza la scheda grafica: si sovrappongono e la bianca esce dalla luce */
 #fus.sem .ca {
   animation: fusm 0.9s 1.6s cubic-bezier(0.2, 1.2, 0.4, 1) both;
