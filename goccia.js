@@ -892,6 +892,7 @@
     vai("#home");
     setTimeout(
       () => {
+        window.DRPPROP && window.DRPPROP(id);
         const e = document.getElementById(id);
         if (e && !e.hidden) {
           const y = e.getBoundingClientRect().top + scrollY - 84;
