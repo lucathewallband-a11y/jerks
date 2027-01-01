@@ -204,7 +204,7 @@ service cloud.firestore {
       // la carta scelta col biglietto di Capodanno: nasce solo insieme al biglietto usato, e solo di un artista che ha un posto nell'album
       function regalo(d) {
         return mio(d.u) && d.keys().hasOnly(['u', 'a', 'i', 't']) && d.keys().hasAll(['u', 'a', 'i', 't']) && d.t == request.time
-          && id == d.u + '_' + d.i
+          && id == d.u + '_' + d.i && !d.i.matches('.*__record') // la carta di Tor Vergata la dona solo l'account di DRP
           && get(/databases/$(database)/documents/regali/$(d.u)).data.i == ''
           && getAfter(/databases/$(database)/documents/regali/$(d.u)).data.i == d.i
           && d.a in get(/databases/$(database)/documents/pubblico/regalo).data.n;
@@ -570,6 +570,31 @@ service cloud.firestore {
         && int(id.split('-')[0]) >= ora() - 1 && int(id.split('-')[0]) <= ora() + 1
         && request.resource.data.keys().hasOnly(['x', 't']) && request.resource.data.t == request.time
         && request.resource.data.x is string && request.resource.data.x.size() >= 40 && request.resource.data.x.size() <= 16000;
+    }
+    // La forza in Gold Top (gara.js, che ha gli stessi numeri): "forza/{utente}" = {s, k livelli in centesimi, sn, kn partite, v vinte, c carte vinte ai giochi,
+    // f = 2s + k, ts, tk quando, x}. La scrive il telefono di chi gioca, quindi qui si mette un freno: una partita alla volta, mai prima di un minuto (25 secondi
+    // per Drop in), e ogni partita sposta il livello al massimo di un decimo (un ventesimo) verso 100. Si parte sempre da zero. Mai più carte che partite.
+    // L'account di DRP può togliere dalla classifica chi bara (x = true): il proprietario non può rimettersi dentro né cancellare la riga.
+    match /forza/{uid} {
+      function capo() { return mio('sOysWpSYUITi2WzErwbY1SjX8lC3'); }
+      function zero() { return {'s': 0, 'k': 0, 'sn': 0, 'kn': 0, 'v': 0, 'c': []}; }
+      function verso(p, n, d) { return n is int && n >= 0 && n <= 10000 && n * d >= p * (d - 1) - d && n * d <= p * (d - 1) + 10000 + d; }
+      function dopo(o, k, s) { return request.time >= o.get(k, timestamp.value(0)) + duration.value(s, 's'); }
+      function gioco(o, n) {
+        let m = n.diff(o).affectedKeys();
+        return n.sn == o.sn + 1 && n.ts == request.time && dopo(o, 'ts', 60) && verso(o.s, n.s, 10) && !m.hasAny(['k', 'kn', 'tk', 'x'])
+          || n.kn == o.kn + 1 && n.tk == request.time && dopo(o, 'tk', 25) && verso(o.k, n.k, 20) && !m.hasAny(['s', 'sn', 'ts', 'x']);
+      }
+      function rigaOk(o, n) {
+        return n.keys().hasOnly(['s', 'k', 'sn', 'kn', 'v', 'c', 'f', 'ts', 'tk', 'x']) && gioco(o, n)
+          && n.f == 2 * n.s + n.k && n.v is int && n.v >= o.v && n.v <= o.v + 1
+          && n.c is list && n.c.size() <= 400 && n.c.size() >= o.c.size() && n.c.size() <= n.sn + n.kn;
+      }
+      allow read: if dentro();
+      allow create: if mio(uid) && libero() && rigaOk(zero(), request.resource.data);
+      allow update: if mio(uid) && libero() && rigaOk(resource.data, request.resource.data)
+        || capo() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['x']) && request.resource.data.x is bool;
+      allow delete: if capo();
     }
     match /pubblico/silence {
       allow get: if true;
