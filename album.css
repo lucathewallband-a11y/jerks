@@ -1388,6 +1388,10 @@
 }
 
 /* ---- cerca tra le tue carte: in alto, sopra ai capitoli ---- */
+#gdp2:not(.trov) .cec {
+  position: relative; /* resta in vista solo mentre cerchi: sfogliando passerebbe sopra alle carte */
+  top: auto;
+}
 #gdp2 .cec {
   z-index: 6;
   padding-block: 4px 10px;
