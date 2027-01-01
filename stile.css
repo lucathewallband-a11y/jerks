@@ -6437,6 +6437,10 @@ nav.tab a[href="#diary"] {
   object-fit: cover;
   filter: grayscale(1) contrast(1.04) brightness(var(--lz, 1.06));
 }
+/* disegnati: i colori restano quelli del disegno */
+.dc .ins.dis img {
+  filter: none;
+}
 .dc.ci .m {
   display: none;
 }
@@ -7582,6 +7586,10 @@ nav.tab a[href="#diary"] {
   --fl: 178, 132, 43;
   --fh: 231, 193, 119;
 }
+#oro[data-k="record"] {
+  --fl: 226, 92, 10;
+  --fh: 255, 168, 84;
+}
 #oro[data-k="punk"] {
   --fl: 226, 47, 138;
   --fh: 246, 130, 190;
@@ -8311,7 +8319,7 @@ nav.tab a[href="#diary"] {
     aspect-ratio: 16/9;
   }
 }
-/* Ogni DROP di genere ha la luce del suo tasto dietro al video (idea di Manuele): Punk rosa, Lava azzurro, Trap cromo. La base resta nera: il colore pieno snaturava i DROP (Luca, 28 dic 2026) */
+/* Ogni DROP di genere ha la luce del suo tasto dietro al video: Punk rosa, Lava azzurro, Trap cromo. La base resta nera: il colore pieno snaturava i DROP (Luca, 28 dic 2026) */
 #zap:not([data-z=""]) {
   background: radial-gradient(
       115% 46% at 50% calc(var(--zt) + var(--zh) * 0.45),
@@ -8338,7 +8346,8 @@ nav.tab a[href="#diary"] {
   --za: 0.6;
 }
 /* DROP CURIOSITY: niente cuore. Droppa c'è, coi colori di Droppina, e serve per le carte Curiosity (Luca, 30 dic 2026) */
-#zap[data-z="Curiosity"] #zfav {
+#zap[data-z="Curiosity"] #zfav,
+#zap[data-clip] #zfav {
   display: none;
 }
 /* Pop-Punk Italy e Lava Music come Netflix (Luca, 29 dic 2026): pezzo in evidenza in Home, file in grande per live e documentari */
@@ -10105,7 +10114,8 @@ b.von {
 }
 /* in Curiosity il cuore non c'è: col video largo i commenti prendono il posto del cuore */
 @media (max-aspect-ratio: 3/4) {
-  #zap.lar[data-z="Curiosity"] #zcom {
+  #zap.lar[data-z="Curiosity"] #zcom,
+  #zap.lar[data-clip] #zcom {
     top: auto;
     right: 23px;
     margin: 0;
@@ -11158,12 +11168,12 @@ b.von {
   top: 62.7%;
   width: 0;
   height: 0;
-  --c: 56, 143, 255;
+  --c: 20, 255, 130;
 }
 .usc i + i,
 .usc b + b {
   left: 81.3%;
-  --c: 255, 61, 148;
+  --c: 255, 128, 16;
 }
 .usc i::before,
 .usc b::before {
@@ -11179,7 +11189,7 @@ b.von {
   width: 26vmin;
   height: 26vmin;
   margin: -13vmin;
-  background: radial-gradient(closest-side, #fff 26%, rgba(255, 255, 255, 0.55) 36%, rgba(var(--c), 0.35) 56%, transparent);
+  background: radial-gradient(closest-side, #fff0c2 20%, rgba(var(--c), 0.7) 38%, rgba(var(--c), 0.35) 56%, transparent);
 }
 /* i due microfoni di Canto d'amore */
 .usc.mic {
@@ -11188,11 +11198,11 @@ b.von {
 .usc.mic i {
   left: 29%;
   top: 20%;
-  --c: 255, 70, 74;
+  --c: 20, 255, 130;
 }
 .usc.mic i + i {
   left: 71%;
-  --c: 255, 158, 52;
+  --c: 255, 128, 16;
 }
 /* le poesie clandestine */
 .usc.let {
@@ -11206,11 +11216,11 @@ b.von {
 .usc.let i {
   left: 26%;
   top: 40%;
-  --c: 30, 224, 208;
+  --c: 20, 255, 130;
 }
 .usc.let i + i {
   left: 74%;
-  --c: 156, 84, 255;
+  --c: 255, 128, 16;
 }
 /* la moneta di Volevo capire: esce girando */
 .usc.sol {
@@ -11225,11 +11235,11 @@ b.von {
 .usc.sol i {
   left: 24%;
   top: 46%;
-  --c: 255, 184, 26;
+  --c: 20, 255, 130;
 }
 .usc.sol i + i {
   left: 76%;
-  --c: 38, 92, 255;
+  --c: 255, 128, 16;
 }
 @keyframes uscg {
   0% {
@@ -11257,11 +11267,11 @@ b.von {
 .usc.cuo i {
   left: 30%;
   top: 52%;
-  --c: 64, 210, 255;
+  --c: 20, 255, 130;
 }
 .usc.cuo i + i {
   left: 70%;
-  --c: 255, 32, 42;
+  --c: 255, 128, 16;
 }
 /* il cuore con le ali dell'Ammor, a cubetti: batte a scatti come nel gioco */
 .usc.ali {
@@ -11584,7 +11594,7 @@ b.von {
 #gdp2 [data-leg] {
   cursor: pointer;
 }
-#gdp2:not([data-t="le"]) #gdl {
+#gdp2:not([data-t="le"], [data-t="re"]) #gdl {
   display: none;
 }
 .gdtab {
@@ -11785,4 +11795,64 @@ html.lgsu body {
 }
 .gx-c .dc .sta7 {
   display: block;
+}
+/* la carta dell'anno: Ultimo a Tor Vergata, arancione, in tre copie */
+.k-record {
+  --tx: #fff;
+  --mu: #ffb27a;
+  --et: #ffd9b0;
+  --lu: 255, 130, 40;
+  --n1: #fff1dc;
+  --n2: #ff7a14;
+}
+.k-record .t img {
+  position: absolute;
+  background: none;
+  border-radius: 0;
+  max-width: none;
+}
+.k-record .t .rcf {
+  left: 0;
+  top: 3cqw;
+  width: 100cqw;
+  height: 105cqw;
+}
+.k-record .t .rci {
+  left: -1cqw;
+  top: 3.5cqw;
+  width: 102cqw;
+  height: 102cqw;
+  filter: drop-shadow(0 0 3cqw rgba(255, 110, 20, 0.38));
+}
+.k-record .rcn {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 110.5cqw;
+  z-index: 5;
+  text-align: center;
+  font: 900 20.5cqw/1 Archivo;
+  font-stretch: 88%;
+  letter-spacing: -0.045em;
+  color: transparent;
+  background: linear-gradient(#fff3df 6%, #ffb050 40%, #f2600a 52%, #a92d00 60%, #ff8a24 92%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  filter: drop-shadow(0 0 2.6cqw rgba(255, 100, 10, 0.45)) drop-shadow(0 0.5cqw 0.2cqw #000);
+}
+.k-record .v {
+  white-space: nowrap;
+}
+#gdl .rcb {
+  grid-column: 1/-1;
+  justify-self: center;
+  width: min(100%, 400px);
+  padding: 0;
+  border: 0;
+  background: none;
+  container-type: inline-size;
+  cursor: pointer;
+}
+#dol button.fin:disabled::after {
+  content: "Doni finiti";
 }

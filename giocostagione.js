@@ -91,13 +91,13 @@ window.DRPST = X => {
       c = L.length && !ok ? stato(L) : "";
     setTimeout(accendi, 0, Math.min(s.g, T.date + 1), g);
     return `<div class="sea"><div class="sea-w" aria-hidden="true"><canvas></canvas><canvas class="sea-l"></canvas><i></i><i></i></div>
-      <div class="sea-a">${scelta(1)}<h1>${nome(s.m)}</h1><p>${tutte ? "Tutte e dieci fatte" : restano() === 1 ? "Ultimo giorno" : `Ancora ${restano()} giorni`}</p></div>
+      <div class="sea-a">${scelta(1)}<h1>${nome(s.m)}</h1><p>${tutte ? "Tutte e dieci fatte" : `Data ${g}, ` + (restano() === 1 ? "ultimo giorno" : `ancora ${restano()} giorni`)}</p></div>
       <div class="sea-b"><div class="sea-chi">${
         p ? `<span class="ch-${p.chi}">${X.figura(p.chi)}</span>` : Object.entries(G.CHI).map(([k, x]) => `<button type="button" data-chi="${k}" class="ch-${k}" aria-label="${x.n}, ${T.vita[k] || x.vita} di vita. ${esc(x.d)}" aria-pressed="${k === X.chi()}">${X.figura(k)}</button>`).join("")
       }</div>
       <button type="button" class="sea-r" data-serate><b>${reg.n}</b><span>${reg.d}</span></button>
-      ${p ? "" : `<p class="sea-d"><b>${G.CHI[X.chi()].n}.</b> ${G.CHI[X.chi()].d}${f ? ` Il pubblico ti spinge: nemici più deboli del ${Math.round(f * 100)}%.` : ""}</p>`}
-      <div class="sea-t">${p ? '<button type="button" class="sea-x" data-abbandona>Ricomincia</button>' : `<button type="button" class="sea-c" data-costruisci aria-label="Il tuo mazzo, ${G.pesa(L)} gocce su ${T.gocce}"><span>${tre.map(id => X.cartaH(id, 0, { tag: "span" })).join("")}</span><b>${c || "Mazzo"}</b></button>`}<button type="button" class="btn" ${p ? "data-riprendi" : "data-comincia" + (ok ? "" : " disabled")}>${p ? "Riprendi" : "Data " + g}</button>${pr.length ? `<button type="button" class="sea-c${attesa() ? " pronta" : ""}" ${attesa() ? "data-scelgo" : `data-bando="${s.m}"`}><span>${(vinta ? ["sta|" + vinta] : pr).map(id => X.cartaH(id, 0, { tag: "span" })).join("")}</span><b>${attesa() ? "Scegli" : vinta ? "Tua" : "Premio"}</b></button>` : ""}</div></div></div>`;
+      ${p ? "" : `<p class="sea-d"><b>${G.CHI[X.chi()].n}</b><br>${G.CHI[X.chi()].d}${f ? `<br>Nemici più deboli del ${Math.round(f * 100)}%.` : ""}</p>`}
+      <div class="sea-t">${p ? '<button type="button" class="sea-x" data-abbandona>Ricomincia</button>' : `<button type="button" class="sea-c" data-costruisci aria-label="Il tuo mazzo, ${G.pesa(L)} gocce su ${T.gocce}"><span>${tre.map(id => X.cartaH(id, 0, { tag: "span" })).join("")}</span><b>${c || "Mazzo"}</b></button>`}<button type="button" class="btn" ${p ? "data-riprendi" : "data-comincia" + (ok ? "" : " disabled")}>${p ? "Riprendi" : "Gioca"}</button>${pr.length ? `<button type="button" class="sea-c${attesa() ? " pronta" : ""}" ${attesa() ? "data-scelgo" : `data-bando="${s.m}"`}><span>${(vinta ? ["sta|" + vinta] : pr).map(id => X.cartaH(id, 0, { tag: "span" })).join("")}</span><b>${attesa() ? "Scegli" : vinta ? "Tua" : "Premio"}</b></button>` : ""}</div></div></div>`;
   };
   const foto = {},
     prendi = n => (foto[n] = foto[n] || new Promise(f => { const i = new Image(); i.onload = () => f(i); i.onerror = () => f(null); i.src = `gioco/season/${n}.webp?v=2`; }));

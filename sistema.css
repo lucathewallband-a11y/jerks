@@ -2145,20 +2145,31 @@ body.giocando > :is(main, .bar, .dock) {
   height: auto;
 }
 
-/* la porta della sezione delle carte (schede.js), sotto al gioco */
+/* la porta della sezione delle carte (schede.js), sotto al gioco. Una striscia sola: logo, carte e tre porte stanno nello stesso riquadro (Luca, 1 gen 2027: "più compatta... la vedo slegata... si deve capire che è una striscia") */
+.schd {
+  overflow: hidden;
+  border-radius: var(--rg);
+  background: linear-gradient(rgba(38, 46, 58, 0.86), rgba(10, 14, 20, 0.92));
+  box-shadow: inset 0 0 0 1px rgba(190, 232, 255, 0.2), inset 0 1px 0 rgba(255, 255, 255, 0.22);
+}
+.schd .rowh {
+  align-items: center;
+  margin: 0;
+  padding: 10px 14px 0;
+}
 .schd h2 {
   line-height: 0;
+  padding: 0;
 }
 .schd h2 img {
-  width: clamp(216px, 58vw, 320px);
+  width: clamp(132px, 38vw, 190px);
   height: auto;
 }
 .schr {
   display: flex;
-  gap: 12px;
-  min-height: 190px;
-  margin-inline: calc(var(--lato) * -1);
-  padding: 8px var(--lato) 12px;
+  gap: 8px;
+  min-height: 152px;
+  padding: 8px 14px 10px;
   overflow-x: auto;
   scrollbar-width: none;
 }
@@ -2166,12 +2177,43 @@ body.giocando > :is(main, .bar, .dock) {
   display: none;
 }
 .schr > a {
-  flex: 0 0 132px;
+  flex: 0 0 92px;
   color: inherit;
   text-decoration: none;
 }
+.schp {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  border-top: 1px solid rgba(190, 232, 255, 0.16);
+}
+.schp a {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
+  color: #fff;
+  font-size: 15px;
+  font-weight: 800;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.schp a + a {
+  border-left: 1px solid rgba(190, 232, 255, 0.16);
+}
 @media (min-width: 1000px) {
+  .schd .rowh {
+    padding: 14px 18px 0;
+  }
+  .schr {
+    min-height: 216px;
+    gap: 12px;
+    padding: 10px 18px 14px;
+  }
   .schr > a {
-    flex-basis: 168px;
+    flex-basis: 130px;
+  }
+  .schp a {
+    min-height: 54px;
+    font-size: 17px;
   }
 }

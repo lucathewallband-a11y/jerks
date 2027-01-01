@@ -778,7 +778,7 @@
     true
   );
   const adTop = () => {
-    /* buon anno: solo fino al 1° gennaio 2027 compreso (auguri.js) */
+    /* buon anno: fino all'8 gennaio 2027 compreso (auguri.js) */
     if (window.auguri && auguri.ora(ritirato)) return auguri.html();
     /* il posto premium resta il primo di tutti, ma si vede solo quando c'è uno sponsor vero: se no la Home si apre con la musica (Luca, 1 gen 2027) */
     const b = inPosto("top")[0];
@@ -1804,7 +1804,7 @@
     nuovo = i => !window.zapSeenHas(DZ[i][0]);
   const mix = (a, apri) =>
     DrpGusti.ordina(a, {
-      catalogo: DV,
+      catalogo: soloA ? DZ : DV,
       gusti: taste,
       salvati: [...new Set([...fav, ...dr.map(x => x.slice(11))])].map(byId).filter(Boolean),
       preferiti: alb.filter(x => typeof x === "string"),
@@ -1819,7 +1819,7 @@
     builtMode = "#drop";
   /* DROP PUNK e DROP LAVA: "Tutto" = Short e video con "drop"; con un tasto acceso solo quel tipo, documentari e interviste compresi */ let pkT =
     "";
-  /* DROP di un artista solo: tutto quello che c'è di suo, videoclip davanti e interviste in fondo. null = il DROP di sempre */ let soloA = null,
+  /* DROP di un artista solo (Luca, 1 gen 2027: "ci devi buttare tutto quello che riguarda l'artista, anche i Curiosity"): i suoi pezzi, i feat, i live, le interviste e le clip Curiosity, una cosa da sentire e una da scoprire. null = il DROP di sempre */ let soloA = null,
     soloVia = false;
   const soloDrop = a => {
       soloA = a;
@@ -1827,16 +1827,40 @@
       builtMode = "";
       enterDrop("#drop");
     },
-    soloPosto = i => {
-      const v = DZ[i];
-      return v[16] && !v[17] ? 0 : v[5] === "talk" || v[5] === "story" ? 3 : v[5] === "mv" && v[17] ? 2 : 1;
+    /* suo, oppure nominato nel titolo: "Felpa Nera, feat. ANNA" è di Tedua ma c'è lei */
+    diLui = v => (v[21] ? nomiC(v) : nomiV(v)).includes(soloA) || (" " + v[1].split(/[^\p{L}\p{N}]+/u).join(" ") + " ").includes(" " + soloA + " "),
+    /* apre un videoclip, poi musica e parole si alternano finché ce n'è; gli audio con la copertina ferma e le clip oltre il quarto d'ora vanno in fondo ai loro */
+    soloFila = (M, apri) => {
+      const parla = i => DZ[i][21] || DZ[i][5] === "talk" || DZ[i][5] === "story",
+        tipo = i => (DZ[i][21] ? "clip" : DZ[i][17] ? "audio" : DZ[i][5]),
+        giro = (L, ordine) => {
+          const G = ordine.map(t => L.filter(i => tipo(i) === t)).filter(g => g.length),
+            F = [];
+          while (G.some(g => g.length)) G.forEach(g => g.length && F.push(g.shift()));
+          return F;
+        },
+        C = sh(M.filter(i => DZ[i][21])),
+        lunga = i => CU[i - DV.length].sec > 900,
+        D = mix(
+          M.filter(i => !DZ[i][21]),
+          apri
+        ),
+        A = [giro(D.filter(i => !parla(i)), ["mv", "live", "short"]), giro([...D.filter(parla), ...C.filter(i => nuovo(i) && !lunga(i)), ...C.filter(i => !nuovo(i) && !lunga(i)), ...C.filter(lunga)], ["clip", "story", "talk"])],
+        F = [];
+      A[0].push(...D.filter(i => !parla(i) && DZ[i][17]));
+      let k = order.length && !parla(order[order.length - 1]) ? 1 : 0;
+      while (A[0].length || A[1].length) {
+        if (A[k].length) F.push(A[k].shift());
+        k = 1 - k;
+      }
+      return F;
     };
   const inPk = v => (pkMode === "Trap" ? trap(v) && v[16] !== "indietano" : pkMode === "Indietano" ? lava(v) : punk(v) && v[16] !== "indietano"),
     inDrop = v =>
       pkMode === "Curiosity"
         ? !!v[21]
         : soloA
-        ? !v[20] && nomiV(v).includes(soloA)
+        ? (!v[20] || v[21]) && diLui(v)
         : v[20] && pkMode !== "Indietano"
         ? false
         : !pkMode
@@ -1895,18 +1919,25 @@
       const m = fav.map(id => DV.findIndex(v => v[0] === id && (v[5] === "short" || v[16]))).filter(i => i >= 0 && !via.has(DV[i][0]));
       if (m.length) return sh(m);
     }
-    const T = DV.map((_, i) => i).filter(
-        i => inDrop(DV[i]) && !via.has(DV[i][0]) && (pkMode || soloA || (zsrc === "tt") === DV[i][0].startsWith("tt:"))
-      ),
-      S = T.filter(i => !bad.includes(DV[i][0]));
+    const ids = soloA && new Set(DV.map(v => v[0])),
+      T = (soloA ? DZ : DV)
+        .map((_, i) => i)
+        .filter(
+          i =>
+            inDrop(DZ[i]) &&
+            !via.has(DZ[i][0]) &&
+            (pkMode || soloA || (zsrc === "tt") === DZ[i][0].startsWith("tt:")) &&
+            !(soloA && DZ[i][21] && ids.has(DZ[i][0]))
+        ),
+      S = T.filter(i => !bad.includes(DZ[i][0]));
     /* quello appena passato non torna subito, se c'è altro da far uscire */
     const M = S.length ? S : T,
       U = new Set(order.slice(-(soloA ? Math.max(0, M.length - 3) : Math.min(60, M.length >> 1))));
     if (soloA)
-      return mix(
+      return soloFila(
         M.filter(i => !U.has(i)),
         !order.length
-      ).sort((a, b) => soloPosto(a) - soloPosto(b));
+      );
     return spingi(
       mix(
         M.filter(i => !U.has(i)),
@@ -2013,8 +2044,9 @@
         : [];
     pkT = ora;
     if (soloA) {
+      const soloM = MG.find(r => r.artista === soloA);
       $("ztip").hidden = false;
-      $("ztip").innerHTML = `<button type="button" class="on" aria-pressed="true">Solo ${esc(soloA)}</button><button type="button" data-tutti aria-pressed="false">Tutti</button>`;
+      $("ztip").innerHTML = `<button type="button" class="on" aria-pressed="true">Solo ${esc(soloA)}</button><button type="button" data-tutti aria-pressed="false">Tutti</button>${soloM ? `<button type="button" data-rec="${esc(soloM.id)}" aria-pressed="false">La recensione</button>` : ""}`;
       return;
     }
     $("ztip").hidden = L.length < 2;
@@ -2031,6 +2063,8 @@
   $("ztip").addEventListener("click", e => {
     const b = e.target.closest("[data-t]");
     e.stopPropagation();
+    const rec = e.target.closest("[data-rec]");
+    if (rec) return void (location.hash = "#magazine/" + rec.dataset.rec);
     if (e.target.closest("[data-tutti]")) {
       soloA = null;
       builtMode = "";
@@ -2577,7 +2611,7 @@
   let visione = null,
     piuAvanti = -1; /* il posto più lontano raggiunto: prima di lì è un ritorno */
   const iniziaVisione = (n, ritorno) => {
-    visione = $("zap").classList.contains("on") && pkMode !== "Curiosity"
+    visione = $("zap").classList.contains("on") && !DZ[order[n]][21]
       ? { v: DZ[order[n]], ms: 0, da: document.hidden ? 0 : Date.now(), ritorno, partito: false, salvato: false, automatico: false }
       : null;
   };
@@ -2700,6 +2734,7 @@
     piuAvanti = Math.max(piuAvanti, n);
     cur = n;
     window.DRPC && window.DRPC.drop(DZ[order[n]][0]);
+    /* una clip Curiosity non ha il cuore, in nessun DROP */ $("zap").toggleAttribute("data-clip", !!DZ[order[n]][21]);
     iniziaVisione(n, !nuovoPosto);
     if (nuovoPosto) setTimeout(rimescola, 350, n);
     clearTimeout(dw);
@@ -4706,6 +4741,7 @@
       CZ = CU.map(cuRiga);
       DZ = DV.concat(CZ);
       if (CUT.size) czSi();
+      /* il DROP di un artista solo era già aperto: le sue clip entrano dal prossimo posto */ if (soloA && cur >= 0 && $("zap").classList.contains("on")) rifai(batch());
       if ($("tu").classList.contains("on")) drawDr();
       V.length && drawCu();
       if (EMBED)
@@ -6012,7 +6048,13 @@
         return v && (k === "cur" ? { a, id: v[0], s: "", cu: 1 } : { ...daV(v, ""), a, k, d: 1 });
       })
       .filter(Boolean);
+  /* LA CARTA DELL'ANNO (Luca, 1 gen 2027: "la carta speciale di quest'anno, che purtroppo l'avremo soltanto in 3", "arancione", "ho solo 2 doni per quella carta specifica"): il record di Ultimo a Tor Vergata. Ce l'ha lui, e chi la riceve coi suoi due doni (il conto lo fa account.js). Sta fuori da mieOro: così non entra in scambi, gioco, registro e posti dell'album, e chi non ce l'ha non vede niente */
+  const REC = "TorVergata2026__record",
+    recC = () => ({ id: "TorVergata2026", a: "Ultimo", k: "record", t: "", mi: 0, w: 0, s: "", d: 1 });
+  let recSi = false;
+  const recHo = () => zero || recSi;
   const daDono = x => {
+    if (x.i === REC) return recC();
     const [i, k] = idK(x.i),
       v = byId(i) || (posti().find(p => p[0] === x.a) || [])[1];
     return { ...(v ? daV(v, "") : { id: i, t: "", mi: 0, w: 0, s: "" }), a: x.a, k: k || kDi(x.a), d: 1 };
@@ -6142,7 +6184,7 @@
   /* LE CARTE (Luca, 30 dic 2026: "sempre a forma di carta", "massimo una gocciolina al centro sopra", "non esageriamo con le forme"). Un rettangolo con gli angoli morbidi, uguale per tutte; il tipo lo dice il materiale: oro fuso, vernice rosa colata, acqua, cromo, lacca verde. Bocciate: scudo stile FIFA, felpa, goccia. Immagini in oro/d/, fatte da jerks/oro/famiglia/carta/.
      k = tipo, a = artista, x = {i posto, g gocce, v scritta accanto al tipo, p riga sotto, co coperta, sg aspetta venerdì} */
   /* ogni DROP di genere ha la sua carta (Luca, 30 dic 2026: "la versione per drop punk, la versione per trap drop..."). kDi = la carta di casa di un artista; le altre versioni in kTutte */
-  const KN = { gold: "GOLD", punk: "PUNK", lava: "LAVA", trap: "TRAP", cur: "CARTA BASE", sta: "STAGIONE" },
+  const KN = { gold: "GOLD", punk: "PUNK", lava: "LAVA", trap: "TRAP", cur: "CARTA BASE", sta: "STAGIONE", record: "TOR VERGATA" },
     kCasa = a => ({ pk: "punk", az: "lava" })[tipo(a)] || (TRP.a.has(nomeP(a)) ? "trap" : "gold"),
     /* se nel DROP di casa non esce mai (chi sta solo in Drop Lava), la sua carta è quella del DROP dove esce davvero */ kDi = a => {
       const k = kCasa(a),
@@ -6224,6 +6266,11 @@
   const cartaH = (k, a, x = {}) => {
     if (ritirato(a)) [a, x] = [RITI, { i: x.i }];
     else if (x.p && tolto("", x.p)) x = { ...x, p: "" };
+    if (k === "record") {
+      if (a === RITI) k = "gold";
+      else
+        return `<div class="dc k-record nv7 sp7" style="--pt:12cqw 70cqw;--z:15.5cqw;--s:92%;--d:0s"><div class="t"><img class="rcf" alt="" src="oro/record/fondo.webp"><img class="rci" alt="" src="oro/record/ultimo.webp"></div><img class="d" alt="" src="oro/record/cornice.webp"><div class="h"></div><img class="vv7" alt="" src="oro/record/vernice.webp"><div class="n">${esc(a)}</div><div class="rcn">250.000</div><div class="v">TOR VERGATA&ensp;4 LUGLIO 2026</div><div class="l"></div></div>`;
+    }
     const [z, st] = nomeZ(a, 15.5, 73.5);
     const M = x.g && (k === "sta" ? window.DRPGR : MOS.has(k + "|" + a)) ? window.DRPGR.mossa(k + "|" + a) : 0,
       F = M ? mosF(k, M) : x.g && a !== RITI && "schizzo";
@@ -6231,17 +6278,18 @@
   };
   /* CARTE FUSIONE (Luca, 30 dic 2026: "le classi che si pongono insieme e creano un'altra razza", "bianco, grigio bianco"). I colori delle due carte spariscono: ne nasce una bianca, di perla, coi due in bianco e nero e il filo d'argento che li salda. Vale per ogni coppia: nessuna immagine da rifare */
   /* I DUE INSIEME DAVVERO (Luca, 31 dic 2026: "una foto dove stanno tutte e due insieme"). Fotogrammi e copertine di YouTube, dai canali ufficiali, solo quando il video dichiara loro due e si vedono loro due: chi è chi lo dice il video, mai la faccia. Niente immagini salvate qui.
-     "A|B": [video, fotogramma (0 = copertina, 1-3), da sinistra %, dall'alto %, larghezza che si vede %, 1 = verticale, luce se è girato al buio]. Se il video sparisce tornano i due ritratti */
+     "A|B": [video, fotogramma (0 = copertina, 1-3), da sinistra %, dall'alto %, larghezza che si vede %, 1 = verticale e 2 = quadrata, luce se è girato al buio, tavola in oro/imm: loro due dipinti nella città di pioggia (Luca, 1 gen 2027: "fai tutte le carte in questo stile")]. Se il video sparisce tornano i due ritratti */
   const INS = {
     "Olly|Juli": ["Bm49rHaltsE", 1, 0, 27, 100, 1],
     "Latrelle|18K": ["0lLJ4Wi6AIo", 0, 34, 24, 40],
     "Naska|Simone Panetti": ["jY-1vpw9Ju0", 3, 2, 8, 52, 0, 1.6],
-    "Angelina Mango|Marco Mengoni": ["xnZZYAie-LE", 1, 24, 5, 56, 0, 1.2],
-    "LDA|Aka 7even": ["BK6ahmbIBC4", 2, 32, 0, 58],
-    "Kid Yugi|ANNA": ["61Ogxw9YYTE", 0, 13, 0, 58, 0, 1.3],
-    "Ditonellapiaga|TonyPitony": ["MAED20wWmWs", 0, 22, 12, 54],
-    "Madame|Marracash": ["wqIHZBj-Kf4", 3, 10, 18, 80, 1],
+    "Angelina Mango|Marco Mengoni": ["xnZZYAie-LE", 0, 0, 0, 100, 2, 1, "due-canto"],
+    "LDA|Aka 7even": ["BK6ahmbIBC4", 0, 0, 0, 100, 2, 1, "due-poesie"],
+    "Kid Yugi|ANNA": ["61Ogxw9YYTE", 0, 0, 0, 100, 2, 1, "due-push"],
+    "Ditonellapiaga|TonyPitony": ["MAED20wWmWs", 0, 0, 0, 100, 2, 1, "due-lady"],
+    "Madame|Marracash": ["wqIHZBj-Kf4", 0, 0, 0, 100, 2, 1, "due-volevo"],
     "TonyPitony|Tommy Cash": ["RBfd-V_W3ic", 0, 22, 21, 51],
+    "Geolier|Shiva": ["u0qJmsmbTRY", 0, 0, 0, 100, 2, 1, "due-bad"],
     "ANNA|Lazza": ["3Ws0rj8DDic", 0, 23, 0, 58],
     "Ariete|Angelina Mango": ["IX56evUTnaw", 2, 12, 26, 76, 1],
     "Madame|Nerissima Serpe": ["ykW3VQfUDik", 1, 37, 15, 42, 0, 1.4],
@@ -6260,12 +6308,12 @@
     "MamboLosco|Boro Boro": ["A75v16sUVnE", 0, 5, 0, 58]
   };
   /* nell'album basta l'immagine da 640, quella grande la chiede solo la carta aperta (fotoG). I verticali hanno una misura sola */
-  const insU = ([v, f, , , , o]) => `https://i.ytimg.com/vi/${v}/${o ? "oar" + f : "sd" + (f || "default")}.jpg`,
+  const insU = ([v, f, , , , o, , d]) => d ? `oro/imm/${d}.webp?2` : `https://i.ytimg.com/vi/${v}/${o ? "oar" + f : "sd" + (f || "default")}.jpg`,
     insDi = (a, b) => INS[a + "|" + b] || INS[b + "|" + a],
     insH = c => {
       const w = 91 / (c[4] / 100),
-        h = w * (c[5] ? 16 / 9 : 9 / 16);
-      return `<div class="ins"><img alt="" loading="lazy" referrerpolicy="no-referrer" src="${insU(c)}" style="width:${w.toFixed(1)}cqw;height:${h.toFixed(1)}cqw;left:${((-c[2] / 100) * w).toFixed(1)}cqw;top:${((-c[3] / 100) * h).toFixed(1)}cqw${c[6] ? ";--lz:" + c[6] : ""}"></div>`;
+        h = w * (c[5] === 2 ? 1 : c[5] ? 16 / 9 : 9 / 16);
+      return `<div class="ins${c[7] ? " dis" : ""}"><img alt="" loading="lazy" referrerpolicy="no-referrer" src="${insU(c)}" style="width:${w.toFixed(1)}cqw;height:${h.toFixed(1)}cqw;left:${((-c[2] / 100) * w).toFixed(1)}cqw;top:${((-c[3] / 100) * h).toFixed(1)}cqw${c[6] ? ";--lz:" + c[6] : ""}"></div>`;
     };
   /* YouTube, quando un'immagine non c'è più, ne manda una grigia da 120 */
   const insGiu = e => {
@@ -6321,16 +6369,19 @@
   const gdDisegna = t => {
     gdFatte.add(t);
     lgt();
-    $("alb").hidden = t === "le";
+    $("alb").hidden = t === "le" || t === "re";
     if (t === "le") drawLeg();
+    else if (t === "re") $("gdl").innerHTML = `<button type="button" class="rcb" aria-label="Carta Tor Vergata: Ultimo">${oroH(recC())}</button>`;
     else albJs().then(A => A.apri(t), () => {});
   };
   const drawGold = () => {
     const t = $("gdp2").dataset.t;
     gdFatte = new Set();
     ceI = null;
-    if ($("gdp2").dataset.t !== "le") $("gdl").innerHTML = "";
+    if (!/^[lr]e$/.test($("gdp2").dataset.t)) $("gdl").innerHTML = "";
     legTasto();
+    $("gdrb").hidden = !recHo();
+    if (!recHo() && $("gdp2").dataset.t === "re") gdTab("oro");
     $("alpr").hidden = !zero;
     $("alpr").textContent = albEs ? "Torna al mio" : "Vedi da utente";
     gdDisegna($("gdp2").dataset.t);
@@ -6542,12 +6593,16 @@
       .join("");
   /* FUSIONI (Luca, 29 e 30 dic 2026): "quando all'interno di uno stesso video trovi entrambi i personaggi... puoi creare una fusione", solo se hai già le loro carte base. Dal 1 gen 2027 si fanno SOLO col tasto in Top 50 (Luca: "le fusioni le puoi attivare soltanto in top 50"): il drop non le dà e nell'album il tasto non c'è. Si salvano in dr: "AAAA-MM-GG&id|artista|artista|titolo". Il titolo resta scritto lì, così la carta non cambia quando il pezzo scade. Fuori dai verdetti e da Gold Top. */
   const fusK = (a, b) => [a, b].sort().join("|"),
+    /* solo artisti italiani (Luca, 1 gen 2027: "solo artisti italiani, mi raccomando"). Chi una di queste l'aveva già fatta la tiene: le carte non scadono mai */
+    FUNO = new Set(["Tommy Cash", "Dystinct"]),
+    /* video che hanno il tasto anche fuori dalla Top 50: The Lady Is a Tramp, la serata delle cover di Sanremo 2026 */
+    FUOLTRE = new Set(["MAED20wWmWs", "VWfy5bNvYiE"]),
     fusNomi = v => {
       const L = v[10] === "Curiosity" ? [...nomiC(v)] : nomiV(v),
         t = v[1].match(v[10] === "Curiosity" ? /\bcon ([^«»"]+)$/ : /\bfeat\. (.+)$/);
-      return [...new Set([...L, ...(t ? nomiS(t[1]) : [])])].filter(a => CA[a] && !ritirato(a));
+      return [...new Set([...L, ...(t ? nomiS(t[1]) : [])])].filter(a => CA[a] && !ritirato(a) && !FUNO.has(a));
     },
-    fusTit = v => (v[10] === "Curiosity" ? v[1].replace(/,? con [^«»"]+$/, "") : v[1].replace(/,? feat\. .+$/, "")).replace(/[«»"|]/g, "").trim(),
+    fusTit = v => (v[10] === "Curiosity" ? v[1].replace(/,? con [^«»"]+$/, "") : v[1].replace(/,? feat\. .+$|, (Sanremo Cover Night|Live in Rome)$/, "")).replace(/[«»"|]/g, "").trim(),
     fusVid = i => byId(i) || TUTTI.get(i) || CUT.get(i),
     /* le prime tre coppie le ha scelte Luca ("olly e july, latrelle e 18k, naska e panetti"): stanno davanti, coi nomi in quest'ordine. Latrelle e 18K entrano anche se non hanno ancora clip */
     fusLuca = [
@@ -6920,7 +6975,7 @@
       const W = mo && window.DRPF && fusMondo(o, n, mo);
       if (W) {
         /* la vernice bianca non si ferma alla carta: riempie lo schermo, e colando scopre il mondo */
-        const L = DRPF.parti(o.querySelector(".fu"), { ...arg, pieno: W.vai });
+        const L = DRPF.parti(o.querySelector(".fu"), { ...arg, neo: W.neo, pieno: W.vai });
         if (L) fusG = { via: () => (L.via(), W.via()), a: t => (L.a(t), t > 3.3 && W.a(t - 3.3)), W, L };
         else W.via();
       }
@@ -7083,6 +7138,12 @@
       const c = oroL[oroI],
         t = c.cu ? "cu" : (CAPITOLI.find(x => x[2] === kC(c)) || ["oro"])[0];
       o.dataset.ap = "";
+      if (kC(c) === "record") {
+        gdTab("re");
+        if (location.hash !== "#gold") location.hash = "#gold";
+        setTimeout(() => ($("gdtab").scrollLeft = 1e4), 300);
+        return;
+      }
       if (albEs) albPiu.add(c.cu ? c.a : oroK(c));
       gdTab(t);
       albJs().then(A => {
@@ -7435,7 +7496,7 @@
       const e = $("schd");
       if (e.hidden || e.dataset.a) return;
       e.dataset.a = 1;
-      e.innerHTML = capo(`<a href="#carte"><img src="oro/drpcard-p.webp?5" width="560" height="158" loading="lazy" alt="${NOMESEZ}"></a>`, "#carte").replace(' class="lu"', "") + '<div class="schr"></div>';
+      e.innerHTML = capo(`<a href="#carte"><img src="oro/drpcard-p.webp?5" width="560" height="158" loading="lazy" alt="${NOMESEZ}"></a>`, "#carte").replace(' class="lu"', "") + '<div class="schr"></div><nav class="schp"><a href="#carte/prendile">Prendile</a><a href="#carte/forti">Le più forti</a><a href="#carte/vinci">Vinci</a></nav>';
       const o = new IntersectionObserver(
         ([x]) => {
           if (!x.isIntersecting) return;
@@ -7518,6 +7579,8 @@
     },
     forza: () => dati("giocoforza"), // la forza vera delle carte (schede.js)
     sim: () => dati("giocosim"), // le partite simulate, per la sezione delle carte (schede.js)
+    /* una Fusione vera, d'esempio (schede.js, "Prendile") */
+    fusUna: () => gioFu(gioFus())[0] || null,
     /* gli artisti del gioco che hai già nel tuo album, con la carta che hanno qui */
     mie: () => {
       const ho = new Set([...mieOro(), ...cuVinte()].map(c => c.a));
@@ -7989,6 +8052,7 @@
     $("gdl").innerHTML = C.map(([, n]) => legCima(n, sc === +n) + '<h2 class="gdt">Leggendarie</h2>' + L.filter(x => x[1] === n).map(legUna(1)).join("")).join("") + (PL.length ? '<h2 class="gdt">Le altre Platinum</h2>' + PL.map(legUna(0)).join("") : "");
     drawLegD();
   };
+  $("gdl").addEventListener("click", e => e.target.closest(".rcb") && oroApri([recC()], 0));
   /* il tasto c'è solo per chi ne ha almeno una */
   const legTasto = () => {
     const n = legLista().length;
@@ -8191,6 +8255,7 @@
       /* le carte viste prima delle versioni erano segnate col solo nome */
       /* quelle prese con un tocco (senza voti e senza dono) le ha già viste nel DROP */
       L = mieOro().filter(c => (c.x || c.d) && !v.includes(oroK(c)) && !(v.includes(c.a) && kC(c) === kDi(c.a)));
+    if (recSi && !v.includes(oroK(recC()))) L.unshift(recC());
     if (L.length && !zero) oroApri(L, 0, true);
   };
   const drawOro = () => {
@@ -8454,9 +8519,11 @@
     },
     /* le mie carte ricevute: se sono nuove si aprono da sole nel Diary, come quelle vinte */
     doni: L => {
-      const D = L.map(daDono);
-      if (D.map(oroK).join() === DONI.map(oroK).join()) return;
+      const D = L.filter(x => x.i !== REC).map(daDono),
+        r = D.length < L.length;
+      if (r === recSi && D.map(oroK).join() === DONI.map(oroK).join()) return;
       DONI = D;
+      recSi = r;
       tieni();
       if ($("gdp2").classList.contains("on")) drawGold();
       if ($("tu").classList.contains("on")) {
@@ -8470,9 +8537,10 @@
       return p ? oroH({ ...daV(p[1], ""), a: p[0] }, 0) : "";
     },
     /* le carte si disegnano una volta sola; mentre scrivi si nascondono e basta. Prima a ogni lettera si rifacevano tutte e le immagini ripartivano da capo */
+    /* la carta che si dona due volte sola */ rec: REC,
     scelta: ha => {
       precarte();
-      return mieOro()
+      return [recC(), ...mieOro()]
         .filter(c => !ritirato(c.a))
         .map(
           (c, i) =>
@@ -8558,7 +8626,7 @@
     },
     mostra: (V, D, R) => {
       let L = [...(V || [])];
-      (D || []).map(daDono).forEach(x => L.some(c => oroK(c) === oroK(x)) || L.push(x));
+      (D || []).filter(x => x.i !== REC).map(daDono).forEach(x => L.some(c => oroK(c) === oroK(x)) || L.push(x));
       L = regola(L, R);
       pubO = L;
       if (R) {
@@ -10389,7 +10457,7 @@
       $("mex").innerHTML = $("mex").textContent.split(" · ").map(x => `<span>${esc(x)}</span>`).join(" ");
     }
     /* il tasto Fusione c'è anche qui, se il pezzo sta in una Top 50 */
-    if (document.querySelector(`.due2 [data-fut="${CSS.escape(id)}"]`)) $("mfut").dataset.fut = id;
+    if (FUOLTRE.has(id) || document.querySelector(`.due2 [data-fut="${CSS.escape(id)}"]`)) $("mfut").dataset.fut = id;
     else delete $("mfut").dataset.fut;
     $("mfut").innerHTML = $("mfut").fh = "";
     $("myt").href = yt(id);
