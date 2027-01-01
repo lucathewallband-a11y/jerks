@@ -7642,26 +7642,26 @@
   };
   /* LE LEGGENDARIE (Luca, 31 dic 2026: "sette carte per sette segreti", "si devono muovere come le dinamiche di Pokémon TCGP", una sola Platinum all'anno). Sette all'anno, una per ogni segreto: quali hai lo dice DRPUOVA.leggendarie() = {anno: [artisti]}. Non scadono mai.
      PLATINUM (Luca, 31 dic 2026, sera): "se completi tutte le 7 carte leggendarie, puoi scegliere solo una carta all'anno da platinare", "l'artista che ti è piaciuto di più". La scelta è una e per sempre, la dice DRPUOVA.platinum(anno); le altre sei restano bianche. Luca le vede tutte Platinum.
-     Qui c'è la carta ferma (mini) e la porta; la carta in 3D, l'arrivo e la trasformazione stanno in leggenda.js, che si scarica solo quando serve. yt = la foto, che resta su YouTube; in oro/leg/ ci sono solo sagome e vernice. posto = centro e mezzo lato della foto, con la carta larga 2 */
-  /* lato = quanto è grande davvero la foto ufficiale; piu = la stessa foto più grande, dalla copertina del canale (h = quanta ne prende dall'alto) */
+     Qui c'è la carta ferma (mini) e la porta; la carta in 3D, l'arrivo e la trasformazione stanno in leggenda.js, che si scarica solo quando serve. posto = centro e mezzo lato della foto, con la carta larga 2 */
+  /* DIPINTE, in nero e oro (Luca, 1 gen 2027: "fammi le 7 leggendarie così"). In oro/leg/ di ognuna ci sono -dipinto (il ritratto), -sagoma (dove finisce) e m/-dipinto (i due insieme, piccoli, per la carta ferma) */
   const LEG = {
     2027: {
-      "Olly": {"f": "olly", "lato": 751, "nome": "Olly", "num": "1/7", "yt": "u9-TsF9Uyy6GTy84qClTtntx9ws4d9-j-S2HycyEfpN9sx1j9i06TiVK6--M2m9xJERz3cHa-Wc", "posto": [0, 0.09, 1.23, 1.23], "colori": [[1.0, 0.416, 0.302], [1.0, 0.176, 0.435], [0.353, 0.133, 1.0]]},
-      "22simba": {"f": "22simba", "lato": 628, "nome": "22simba", "num": "2/7", "yt": "86dZkpWUTfA9xGE5AOHhPSbOrlIYPvOt0WTxRrNcCvWtspHYvILLFvvmpwNrjhFI-Z5nVdHLAg", "posto": [0, 0.09, 1.2, 1.2], "colori": [[0.49, 1.0, 0.69], [0.071, 0.839, 0.627], [0.169, 0.302, 1.0]]},
-      "Macello": {"f": "macello", "tutta": 1, "lato": 3000, "nome": "Macello", "num": "3/7", "yt": "kHpPBpkUPeRboXcYrc4Ei5cagA8GZv783OstC2Qiycvx3aSgxtEG6QSULMwSPZPxdxOSQkFT", "posto": [0, 0.42, 1.12, 1.12], "colori": [[1.0, 0.478, 0.165], [1.0, 0.122, 0.239], [0.416, 0.059, 0.431]]},
-      "18K": {"f": "18k", "lato": 1080, "nome": "18K", "num": "4/7", "yt": "SQwC5Q0_btR_uiaCt6CfI1FeSujSfVuiigy4y2HnvM1Uz8PtgYrj5j8iIayeXCq9vPSkT4rcOQ", "posto": [0.02, 0.05, 1.35, 1.35], "colori": [[1.0, 0.878, 0.627], [1.0, 0.561, 0.353], [0.627, 0.169, 1.0]]},
-      "Ultimo": {"f": "ultimo", "lato": 2400, "nome": "Ultimo", "num": "5/7", "yt": "rK171q7mREi-sWUYr9lngP48cOkNSQT2q1XZB2PlopQZV_nbSC2TmIp0CrXrouURfCDTSkzQ0Sg", "posto": [0.07, 0.05, 1.3, 1.3], "colori": [[0.604, 0.941, 1.0], [0.184, 0.482, 1.0], [0.169, 0.114, 1.0]]},
-      "ANNA": {"f": "anna", "lato": 662, "nome": "ANNA", "num": "6/7", "yt": "DxmCUtAFGeyEOmPHdzuWHNucbbKv10LRHtdUfILU1MiGse2mbwaThOKlYLzxjRFHBSAc2t0s", "posto": [-0.02, 0.07, 1.25, 1.25], "colori": [[1.0, 0.627, 0.847], [1.0, 0.184, 0.69], [0.416, 0.114, 1.0]]},
-      "Juli": {"f": "juli", "lato": 2048, "piu": {"yt": "bJjBK1IGcoTkHyHvo4j_kU58E7a5Z0Eyn3jW-_oVsCwwfBHfhWhUcFUPZuGVoN1APLT5CeAR5g8", "h": 0.5637}, "nome": "Juli", "num": "7/7", "yt": "mxu5Blh7VgDq7h2NB_nh657n6nX3GdqgX9GjvZCj0K_vu8ZE3uAXjEEnDeQ85ogdx9SL_1Lv", "posto": [-0.06, -0.05, 1.75, 1.75], "colori": [[0.541, 1.0, 0.918], [0.353, 0.608, 1.0], [0.69, 0.416, 1.0]]}
+      "Olly": {"f": "olly", "nome": "Olly", "num": "1/7", "posto": [0.03, -0.03, 1.5, 1.5], "colori": [[1.0, 0.416, 0.302], [1.0, 0.176, 0.435], [0.353, 0.133, 1.0]]},
+      "22simba": {"f": "22simba", "nome": "22simba", "num": "2/7", "posto": [0.03, 0.06, 1.35, 1.35], "colori": [[0.49, 1.0, 0.69], [0.071, 0.839, 0.627], [0.169, 0.302, 1.0]]},
+      "Macello": {"f": "macello", "tutta": 1, "nome": "Macello", "num": "3/7", "posto": [0, 0.3, 1.12, 1.12], "colori": [[1.0, 0.478, 0.165], [1.0, 0.122, 0.239], [0.416, 0.059, 0.431]]},
+      "18K": {"f": "18k", "nome": "18K", "num": "4/7", "posto": [0.02, 0.235, 1.25, 1.25], "colori": [[1.0, 0.878, 0.627], [1.0, 0.561, 0.353], [0.627, 0.169, 1.0]]},
+      "Ultimo": {"f": "ultimo", "nome": "Ultimo", "num": "5/7", "posto": [0.05, 0.02, 1.45, 1.45], "colori": [[0.604, 0.941, 1.0], [0.184, 0.482, 1.0], [0.169, 0.114, 1.0]]},
+      "ANNA": {"f": "anna", "nome": "ANNA", "num": "6/7", "posto": [0, 0.07, 1.25, 1.25], "colori": [[1.0, 0.627, 0.847], [1.0, 0.184, 0.69], [0.416, 0.114, 1.0]]},
+      "Juli": {"f": "juli", "nome": "Juli", "num": "7/7", "posto": [-0.02, 0.14, 1.3, 1.3], "colori": [[0.541, 1.0, 0.918], [0.353, 0.608, 1.0], [0.69, 0.416, 1.0]]}
     }
   };
   /* finché la sezione dei segreti non c'è, le ha solo Luca, già tutte ("perché sono il capo") */
   const legMie = () => (window.DRPUOVA && DRPUOVA.leggendarie ? DRPUOVA.leggendarie() || {} : zero ? { 2027: Object.keys(LEG[2027]) } : {}),
     legTutte = n => !!LEG[n] && Object.keys(LEG[n]).every(a => (legMie()[n] || []).includes(a)),
     /* è lei la Platinum di quell'anno? */ legPl = (a, n) => (zero ? legTutte(n) : !!window.DRPUOVA && !!DRPUOVA.platinum && DRPUOVA.platinum(n) === a),
-    legFoto = (d, n) => `https://yt3.googleusercontent.com/${d.yt}=s${n}-c-k-c0x00ffffff-no-rj`;
+    legFoto = d => `oro/leg/${d.f}-dipinto.webp?${LEGV}`;
   /* cambia quando si rifanno le immagini: senza, il telefono mostra ancora quelle vecchie che ha in memoria */
-  const LEGV = 8;
+  const LEGV = 9;
   const legMini = (a, n, pl) => {
     const d = (LEG[n] || {})[a];
     if (!d) return "";
@@ -7673,7 +7673,7 @@
       rgb = c => "rgb(" + c.map(v => Math.round(v * 255)).join() + ")",
       /* due misure: il telefono prende quella che serve al suo schermo */
       img = q => `<img alt="" loading="lazy" decoding="async" sizes="(min-width:431px) 300px, 75vw" srcset="oro/leg/m/${d.f}-${q}${p}.webp?${LEGV} 520w, oro/leg/${d.f}-${q}${p}.webp?${LEGV} 900w" src="oro/leg/${d.f}-${q}${p}.webp?${LEGV}">`;
-    return `<div class="lgm${pl ? " lgp" : ""}" style="${pl ? `--g1:${rgb(d.colori[0])};--g3:${rgb(d.colori[2])}` : "--g1:#fff6e0;--g3:#e3b04b"}" role="img" aria-label="${pl ? "Platinum" : "Leggendaria"}: ${esc(a)}">${img("dietro")}<div class="lgf"><div style="left:${(((x - z) * k + 1.0695) * u - 6.05).toFixed(2)}cqw;top:${((1.583 - (y + z - 0.053) * k) * u - 9.02).toFixed(2)}cqw;width:${(2 * z * k * u).toFixed(2)}cqw;height:${(2 * z * k * u).toFixed(2)}cqw"><img alt="" crossorigin="anonymous" loading="lazy" referrerpolicy="no-referrer" style="--m:url(oro/leg/${d.f}-sagoma.webp?${LEGV})" src="${legFoto(d, d.posto[2] > 1.5 ? 1000 : 720)}"></div></div>${img("davanti")}</div>`;
+    return `<div class="lgm${pl ? " lgp" : ""}" style="${pl ? `--g1:${rgb(d.colori[0])};--g3:${rgb(d.colori[2])}` : "--g1:#fff6e0;--g3:#e3b04b"}" role="img" aria-label="${pl ? "Platinum" : "Leggendaria"}: ${esc(a)}">${img("dietro")}<div class="lgf"><div style="left:${(((x - z) * k + 1.0695) * u - 6.05).toFixed(2)}cqw;top:${((1.583 - (y + z - 0.053) * k) * u - 9.02).toFixed(2)}cqw;width:${(2 * z * k * u).toFixed(2)}cqw;height:${(2 * z * k * u).toFixed(2)}cqw"><img class="tg" alt="" loading="lazy" decoding="async" src="oro/leg/m/${d.f}-dipinto.webp?${LEGV}"></div></div>${img("davanti")}</div>`;
   };
   let legP = null,
     legV = null;
@@ -7684,8 +7684,7 @@
         window.DRPLEGP = {
           v: LEGV,
           D7: Object.assign({}, ...Object.entries(LEG).map(([anno, o]) => Object.fromEntries(Object.entries(o).filter(([a]) => !ritirato(a)).map(([a, d]) => [a, { ...d, anno, taglio: [0, 0, 1, 1] }])))),
-          foto: d => legFoto(d, 2048),
-          piu: d => `https://yt3.googleusercontent.com/${d.piu.yt}=w2048-rj`,
+          foto: legFoto,
           /* i viaggi dentro alle carte: si scaricano solo quando se ne apre una */
           viaggi: () =>
             (legV =
@@ -7768,7 +7767,7 @@
       return LEG[n] && LEG[n][p] ? p : "";
     },
     /* LA SALA (Luca, 1 gen 2027: "deve essere una carta veramente importante, a livello grafico"): scena 3D fatta con album/sala/sala.py. Foto ferma subito, il filmato solo quando si vede. Il numero cambia quando si rifanno */
-    SALE = { 2027: 1 },
+    SALE = { 2027: 2 },
     legSala = (n, m) => `<div class="lgsa" aria-hidden="true"><img alt="" src="oro/sala/${n}-${m}.webp?${SALE[n]}"><video muted loop playsinline disablepictureinpicture tabindex="-1" preload="none" data-src="oro/sala/${n}-${m}.mp4?${SALE[n]}"></video></div>`,
     legCima = (n, sc) => {
       const p = legScelta(n);
