@@ -106,3 +106,25 @@ test("il finale arriva sempre, anche premendo a caso e saltando sulla rampa", ()
       ok.ok(s.fine, l + " " + k);
     }
 });
+test("la spinta: porta avanti, si ricarica, annulla il salto appena partito e in aria allunga", () => {
+  const P = { cose: [], birre: [], gocce: [], gobbe: [], fine: 1e6, serve: 1 },
+    giro = (f, n = 240) => {
+      const s = R.nuovo(P);
+      s.alta = 0;
+      for (let i = 0; i < n; i++) R.passo(s, f(i)), (s.alta = Math.max(s.alta, s.y));
+      return s;
+    };
+  const nulla = giro(() => ({})),
+    una = giro(i => ({ spinta: i === 5 })),
+    tante = giro(i => ({ spinta: true }));
+  ok.ok(una.x - nulla.x > 60 && una.x - nulla.x < 160, "avanti " + (una.x - nulla.x));
+  ok.equal(tante.spinte, 1);
+  /* il dito corre a destra dopo 30 millesimi: il salto non si vede */
+  const sporco = giro(i => ({ tocco: !i, giu: i < 4, annulla: i === 4, spinta: i === 4 }));
+  ok.ok(sporco.alta < 32 && sporco.spinte === 1, "alto " + sporco.alta);
+  const lungo = (q, n = 0) => {
+    const s = R.nuovo(P);
+    for (let i = 0; i < 300; i++) if (R.passo(s, { tocco: !i, giu: i < 54, spinta: q && i === 20 }).ev.includes("terra")) return s.x;
+  };
+  ok.ok(lungo(1) > lungo(0) * 1.05, "in aria " + lungo(1) + " " + lungo(0));
+});

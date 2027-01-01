@@ -21,6 +21,9 @@
     SERVONO = 5, // per lo scatto
     TURBO = 2.6,
     FORTE = 1.26,
+    SPINTA = 0.5, // quanto dura la spinta in avanti (il dito che scorre a destra)
+    RICARICA = 2.4, // e quanto si aspetta per darne un'altra
+    SPINGE = 1.5,
     BIRRA = 1.7, // secondi di lentezza
     PIANO = 0.78;
   /* quanto si è alti t secondi dopo il salto, tenendo il dito giù per "tiene" secondi; e quanto si resta in aria */
@@ -200,13 +203,13 @@
     }
     return [0, 0];
   };
-  const nuovo = p => ({ p, t: 0, x: 0, y: 0, vy: 0, v: V0, terra: true, su: null, prese: 0, di: 0, cad: 0, inv: 0, tiene: false, attesa: 0, aria: 0, gira: 0, lat: 0, turbo: 0, birra: 0, bevute: p.birre.map(() => 0), presi: 0, fine: "", ev: [], via: p.gocce.map(() => 0), cadute: 0 });
-  /* un passo. d = {tocco: appena premuto, giu: premuto} */
+  const nuovo = p => ({ p, t: 0, x: 0, y: 0, vy: 0, v: V0, terra: true, su: null, prese: 0, di: 0, cad: 0, inv: 0, tiene: false, attesa: 0, aria: 0, gira: 0, lat: 0, turbo: 0, birra: 0, spi: 0, ric: 0, spinte: 0, bevute: p.birre.map(() => 0), presi: 0, fine: "", ev: [], via: p.gocce.map(() => 0), cadute: 0 });
+  /* un passo. d = {tocco: appena premuto, giu: premuto, spinta: il dito è scorso a destra, annulla: quel dito aveva appena fatto partire un salto, che non vale} */
   const passo = (s, d) => {
     const p = s.p;
     s.ev.length = 0;
     s.t += DT;
-    const meta = (V0 + (V1 - V0) * Math.min(1, s.x / LUNGA)) * (s.birra > 0 ? PIANO : s.turbo > 0 ? FORTE : 1);
+    const meta = (V0 + (V1 - V0) * Math.min(1, s.x / LUNGA)) * (s.birra > 0 ? PIANO : s.turbo > 0 ? FORTE : 1) * (s.spi > 0 ? (s.terra ? SPINGE : 1.28) : 1);
     for (const q of ["turbo", "birra"])
       if (s[q] > 0) {
         s[q] -= DT;
@@ -214,10 +217,24 @@
       }
     /* mancata la goccia: atterra, e si ferma piano */
     if (s.fine && s.terra) s.v *= 1 - DT * 2.2;
-    else s.v += ((s.cad > 0 ? meta * 0.55 : meta) - s.v) * Math.min(1, DT * (s.cad > 0 ? 9 : 5));
+    else s.v += ((s.cad > 0 ? meta * 0.55 : meta) - s.v) * Math.min(1, DT * (s.cad > 0 ? 9 : s.spi > 0 ? 14 : 5));
     if (s.cad > 0) s.cad -= DT;
     else if (s.inv > 0) s.inv -= DT;
     s.attesa = d.tocco ? PRIMA : s.attesa - DT;
+    if (s.spi > 0) s.spi -= DT;
+    if (s.ric > 0) s.ric -= DT;
+    /* LA SPINTA (Luca: "tap e scroll verso destra per fargli fare un movimento in avanti con lo skate"): per terra è un piede che spinge, in aria allunga il salto. E fa passare prima la birra */
+    if (d.annulla) {
+      s.attesa = 0;
+      if (!s.terra && !s.volo && s.vy > 0) (s.vy = -500), (s.tiene = false);
+    }
+    if (d.spinta && s.ric <= 0 && s.cad <= 0 && !s.volo && s.x < p.fine - 160) {
+      s.spi = s.terra || d.annulla ? SPINTA : SPINTA * 0.7;
+      s.ric = RICARICA;
+      s.spinte++;
+      if (s.birra > 0) s.birra = Math.max(0.01, s.birra - 1);
+      s.ev.push("spinta");
+    }
     s.x += s.v * DT;
     const [h, pend] = terra(p, s.x);
     if (s.terra) {
@@ -343,7 +360,7 @@
     }
     return s;
   };
-  const R = { DT, LUNGA, arcoA, cima, volo, POCO, MEDIO, TANTO, pista, nuovo, passo, terra, COSE, LUOGHI, RAMPA, ALTA, SERVONO, TURBO, BIRRA };
+  const R = { DT, LUNGA, arcoA, cima, volo, POCO, MEDIO, TANTO, pista, nuovo, passo, terra, COSE, LUOGHI, RAMPA, ALTA, SERVONO, TURBO, BIRRA, RICARICA };
   if (typeof module !== "undefined") module.exports = R;
   else window.DRPSKR = R;
 })();
