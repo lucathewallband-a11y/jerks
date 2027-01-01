@@ -778,7 +778,7 @@
     true
   );
   const adTop = () => {
-    /* buon anno: solo fino al 1° gennaio 2027 compreso (auguri.js) */
+    /* buon anno: fino all'8 gennaio 2027 compreso (auguri.js) */
     if (window.auguri && auguri.ora(ritirato)) return auguri.html();
     /* il posto premium resta il primo di tutti, ma si vede solo quando c'è uno sponsor vero: se no la Home si apre con la musica (Luca, 1 gen 2027) */
     const b = inPosto("top")[0];
