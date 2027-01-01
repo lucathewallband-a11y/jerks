@@ -107,3 +107,5 @@ body.sk-on > :not(#skp, script, style, link) { display: none !important; }
 @media (min-aspect-ratio: 1/1) { .sk-fa button > span { font-size: 12px; padding: 12px 1px 5px; } .sk-fa button.no svg { width: 58%; } }
 /* la porta in Home sta in stile.css: qui si arriva solo aprendo il gioco */
 html:has(body.sk-on), body.sk-on { overscroll-behavior: none; }
+/* la storia d'apertura: chi l'ha già vista la salta */
+.sk-salta { position: absolute; right: 16px; top: calc(72px + env(safe-area-inset-top, 0px)); }
