@@ -26,13 +26,14 @@
     p.className = "pgg";
     p.innerHTML = "<i></i><i></i>";
     fondo.append(c, p);
-    /* scorrendo si scende dai tetti alla strada: si sposta un'immagine già pronta, non si ridisegna */
+    /* si parte dalla strada, coi riflessi, e scorrendo si sale verso i tetti: si sposta un'immagine già pronta, non si ridisegna */
     let g = 0,
       lato = 0;
     const scendi = () => {
       g = 0;
+      c.style.opacity = (1 - 0.34 * Math.min(1, scrollY / innerHeight)).toFixed(2); // all'apertura è accesa, più giù si abbassa: lì si legge
       const h = D.documentElement.scrollHeight - innerHeight;
-      c.style.transform = `translate3d(${lato}%,${(-33.333 * Math.min(1, Math.max(0, h > 0 ? 0.28 + (0.72 * scrollY) / h : 1))).toFixed(3)}%,0)`;
+      c.style.transform = `translate3d(${lato}%,${(-33.333 * Math.min(1, Math.max(0, h > 0 ? 1 - (0.8 * scrollY) / h : 1))).toFixed(3)}%,0)`;
     };
     addEventListener("scroll", () => g || (g = requestAnimationFrame(scendi)), { passive: true });
     addEventListener("resize", scendi);

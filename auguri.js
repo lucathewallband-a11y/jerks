@@ -62,7 +62,7 @@
     const { width: W, height: H } = n.getBoundingClientRect(),
       largo = +getComputedStyle(n).getPropertyValue("--largo") || 0,
       tasti = H - n.querySelector(".ngp").offsetTop + 7, // i numeri stanno appena sopra ai tasti
-      s = Math.min(W / (largo ? 1080 : 390), (H - tasti - largo * 44) / (largo ? 400 : 598)),
+      s = Math.min(W / (largo ? 1080 : 390), (H - tasti - (largo ? 44 : 52)) / (largo ? 400 : 560)),
       base = Math.max(tasti, (largo ? 104 : 112) * s);
     n.querySelector(".ngs").style.cssText = `left:${W / 2 - (195 - largo * 34) * s}px;bottom:${base}px;width:${390 * s}px;height:${(largo ? 380 : 440) * s}px`;
     return { W, H, s, largo, base };
@@ -110,7 +110,7 @@ uniform vec4 B[40];      // schizzi: x, y, raggio, colore
 uniform int NB;
 uniform float M[6];      // livello di dettaglio di ogni immagine: texture() dentro agli if, su certi Android, fa quadretti neri
 uniform vec4 D;          // la goccia che cade: x, y, grandezza
-uniform sampler2D t0,t1,t2,t3,t4,t5,n0,n4;
+uniform sampler2D t0,t1,t2,t3,t4,t5,n0,n4,t6;
 // il caso con i numeri interi: quello solito col seno, su molti Android, cambia da una cella all'altra e fa righe e quadrati
 float h1(vec2 p){uvec2 q=uvec2(ivec2(floor(p)))*uvec2(1597334677u,3812015801u);uint n=(q.x^q.y)*1597334677u;n^=n>>15;return float(n>>8)*(1./16777216.);}
 float no(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h1(i),h1(i+vec2(1,0)),f.x),mix(h1(i+vec2(0,1)),h1(i+1.),f.x),f.y);}
@@ -166,10 +166,10 @@ vec3 foto(vec3 c,sampler2D t,int i,vec2 p){
   sopra(c,vec4(x,k.a));return c;
 }
 vec3 mondo(vec2 p,float lod){
-  // il buio verde dietro
+  // dietro c'e' la citta' di pioggia, e si riflette nel lago
   vec2 g=(p-vec2(0.,300.-70.*LA))/vec2(330.+330.*LA,330.);
   float r=exp(-dot(g,g)*1.9);
-  vec3 c=mix(vec3(.004,.016,.013),vec3(.06,.50,.31),r*AP)+vec3(.05,.03,.0)*exp(-dot(g-vec2(.8,.1),g-vec2(.8,.1))*3.)*AP;
+  vec3 c=textureLod(t6,clamp(vec2(1.-abs(mod(.5+p.x/mix(640.,1100.,LA),2.)-1.),.585-p.y/(mix(640.,1100.,LA)*1.5)),.002,.998),lod).rgb*mix(.25,.72,AP)+vec3(.0,.05,.03)*r*AP+vec3(.05,.03,.0)*exp(-dot(g-vec2(.8,.1),g-vec2(.8,.1))*3.)*AP;
   c+=FL*vec3(.25,.9,.5)*exp(-dot(p*vec2(.006,.005),p*vec2(.006,.005)));
   for(int i=0;i<12;i++){ // gocce lontane, fuori fuoco
     vec4 k=G[i];float f=abs(k.w);if(f<.29)continue;vec2 q=(p-k.xy)/k.z;float d=length(q);if(d>1.6)continue;
@@ -398,7 +398,7 @@ void main(){
         gl.vertexAttribPointer(gl.getAttribLocation(pr, "a"), 2, gl.FLOAT, false, 0, 0);
         u = {};
         ["R", "S", "T", "U", "LA", "FL", "AP", "Q", "E", "G", "B", "NB", "D", "M"].forEach(k => (u[k] = gl.getUniformLocation(pr, k)));
-        ["t0", "t1", "t2", "t3", "t4", "t5", "n0", "n4"].forEach((k, i) => {
+        ["t0", "t1", "t2", "t3", "t4", "t5", "n0", "n4", "t6"].forEach((k, i) => {
           gl.uniform1i(gl.getUniformLocation(pr, k), i);
           metti(i);
         });
@@ -436,7 +436,7 @@ void main(){
       if (t > 2.3 || (calmo && t0)) n.classList.add("su");
     };
     const carica = () => {
-      const nn = ["anno/l-20.webp?v=1", "anno/l-27.webp?v=1", "anno/l-buon.webp?v=1", "anno/n-20.webp?v=1", "anno/n-27.webp?v=1"].map(x => tenace(x));
+      const nn = ["anno/l-20.webp?v=1", "anno/l-27.webp?v=1", "anno/l-buon.webp?v=1", "anno/n-20.webp?v=1", "anno/n-27.webp?v=1", "mondo/lotta.webp?v=2"].map(x => tenace(x));
       const ff = CHI.map((a, i) =>
         Promise.all([tenace(a.foto || yt(a.yt)), tenace("anno/m-" + a.f + ".webp?v=2")]).then(([f, m]) => {
           if (!vivo) return;
@@ -448,7 +448,7 @@ void main(){
         })
       );
       Promise.all(nn).then(async v => {
-        [0, 4, 5, 6, 7].forEach((p, i) => vivo && metti(p, v[i]));
+        [0, 4, 5, 6, 7, 8].forEach((p, i) => vivo && metti(p, v[i]));
         /* si aspetta che l'intro sia finita e, al massimo due secondi, le foto */
         await Promise.race([Promise.allSettled(ff), new Promise(k => setTimeout(k, 2e3))]);
         const via_ = () => {
