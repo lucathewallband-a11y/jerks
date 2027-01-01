@@ -763,6 +763,17 @@ main > .at:not(.gr) {
 .t1 {
   flex-basis: 212px;
 }
+.t1.ten {
+  flex-basis: 250px;
+}
+.t10r .t1 .n {
+  width: 60px;
+  height: 88px;
+  font-size: 104px;
+}
+.t10r .t1.ten .n {
+  width: 98px;
+}
 #u25 .t1 {
   flex-basis: min(50%, 230px);
 }
@@ -896,6 +907,9 @@ main > .at:not(.gr) {
   }
   .t1 {
     flex-basis: 262px;
+  }
+  .t1.ten {
+    flex-basis: 300px;
   }
   .cuc {
     flex-basis: 140px;
