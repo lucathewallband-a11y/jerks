@@ -8346,7 +8346,8 @@ nav.tab a[href="#diary"] {
   --za: 0.6;
 }
 /* DROP CURIOSITY: niente cuore. Droppa c'è, coi colori di Droppina, e serve per le carte Curiosity (Luca, 30 dic 2026) */
-#zap[data-z="Curiosity"] #zfav {
+#zap[data-z="Curiosity"] #zfav,
+#zap[data-clip] #zfav {
   display: none;
 }
 /* Pop-Punk Italy e Lava Music come Netflix (Luca, 29 dic 2026): pezzo in evidenza in Home, file in grande per live e documentari */
@@ -10113,7 +10114,8 @@ b.von {
 }
 /* in Curiosity il cuore non c'è: col video largo i commenti prendono il posto del cuore */
 @media (max-aspect-ratio: 3/4) {
-  #zap.lar[data-z="Curiosity"] #zcom {
+  #zap.lar[data-z="Curiosity"] #zcom,
+  #zap.lar[data-clip] #zcom {
     top: auto;
     right: 23px;
     margin: 0;

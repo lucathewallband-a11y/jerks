@@ -778,7 +778,7 @@
     true
   );
   const adTop = () => {
-    /* buon anno: solo fino al 1° gennaio 2027 compreso (auguri.js) */
+    /* buon anno: fino all'8 gennaio 2027 compreso (auguri.js) */
     if (window.auguri && auguri.ora(ritirato)) return auguri.html();
     /* il posto premium resta il primo di tutti, ma si vede solo quando c'è uno sponsor vero: se no la Home si apre con la musica (Luca, 1 gen 2027) */
     const b = inPosto("top")[0];
@@ -1804,7 +1804,7 @@
     nuovo = i => !window.zapSeenHas(DZ[i][0]);
   const mix = (a, apri) =>
     DrpGusti.ordina(a, {
-      catalogo: DV,
+      catalogo: soloA ? DZ : DV,
       gusti: taste,
       salvati: [...new Set([...fav, ...dr.map(x => x.slice(11))])].map(byId).filter(Boolean),
       preferiti: alb.filter(x => typeof x === "string"),
@@ -1819,7 +1819,7 @@
     builtMode = "#drop";
   /* DROP PUNK e DROP LAVA: "Tutto" = Short e video con "drop"; con un tasto acceso solo quel tipo, documentari e interviste compresi */ let pkT =
     "";
-  /* DROP di un artista solo: tutto quello che c'è di suo, videoclip davanti e interviste in fondo. null = il DROP di sempre */ let soloA = null,
+  /* DROP di un artista solo (Luca, 1 gen 2027: "ci devi buttare tutto quello che riguarda l'artista, anche i Curiosity"): i suoi pezzi, i feat, i live, le interviste e le clip Curiosity, una cosa da sentire e una da scoprire. null = il DROP di sempre */ let soloA = null,
     soloVia = false;
   const soloDrop = a => {
       soloA = a;
@@ -1827,16 +1827,40 @@
       builtMode = "";
       enterDrop("#drop");
     },
-    soloPosto = i => {
-      const v = DZ[i];
-      return v[16] && !v[17] ? 0 : v[5] === "talk" || v[5] === "story" ? 3 : v[5] === "mv" && v[17] ? 2 : 1;
+    /* suo, oppure nominato nel titolo: "Felpa Nera, feat. ANNA" è di Tedua ma c'è lei */
+    diLui = v => (v[21] ? nomiC(v) : nomiV(v)).includes(soloA) || (" " + v[1].split(/[^\p{L}\p{N}]+/u).join(" ") + " ").includes(" " + soloA + " "),
+    /* apre un videoclip, poi musica e parole si alternano finché ce n'è; gli audio con la copertina ferma e le clip oltre il quarto d'ora vanno in fondo ai loro */
+    soloFila = (M, apri) => {
+      const parla = i => DZ[i][21] || DZ[i][5] === "talk" || DZ[i][5] === "story",
+        tipo = i => (DZ[i][21] ? "clip" : DZ[i][17] ? "audio" : DZ[i][5]),
+        giro = (L, ordine) => {
+          const G = ordine.map(t => L.filter(i => tipo(i) === t)).filter(g => g.length),
+            F = [];
+          while (G.some(g => g.length)) G.forEach(g => g.length && F.push(g.shift()));
+          return F;
+        },
+        C = sh(M.filter(i => DZ[i][21])),
+        lunga = i => CU[i - DV.length].sec > 900,
+        D = mix(
+          M.filter(i => !DZ[i][21]),
+          apri
+        ),
+        A = [giro(D.filter(i => !parla(i)), ["mv", "live", "short"]), giro([...D.filter(parla), ...C.filter(i => nuovo(i) && !lunga(i)), ...C.filter(i => !nuovo(i) && !lunga(i)), ...C.filter(lunga)], ["clip", "story", "talk"])],
+        F = [];
+      A[0].push(...D.filter(i => !parla(i) && DZ[i][17]));
+      let k = order.length && !parla(order[order.length - 1]) ? 1 : 0;
+      while (A[0].length || A[1].length) {
+        if (A[k].length) F.push(A[k].shift());
+        k = 1 - k;
+      }
+      return F;
     };
   const inPk = v => (pkMode === "Trap" ? trap(v) && v[16] !== "indietano" : pkMode === "Indietano" ? lava(v) : punk(v) && v[16] !== "indietano"),
     inDrop = v =>
       pkMode === "Curiosity"
         ? !!v[21]
         : soloA
-        ? !v[20] && nomiV(v).includes(soloA)
+        ? (!v[20] || v[21]) && diLui(v)
         : v[20] && pkMode !== "Indietano"
         ? false
         : !pkMode
@@ -1895,18 +1919,25 @@
       const m = fav.map(id => DV.findIndex(v => v[0] === id && (v[5] === "short" || v[16]))).filter(i => i >= 0 && !via.has(DV[i][0]));
       if (m.length) return sh(m);
     }
-    const T = DV.map((_, i) => i).filter(
-        i => inDrop(DV[i]) && !via.has(DV[i][0]) && (pkMode || soloA || (zsrc === "tt") === DV[i][0].startsWith("tt:"))
-      ),
-      S = T.filter(i => !bad.includes(DV[i][0]));
+    const ids = soloA && new Set(DV.map(v => v[0])),
+      T = (soloA ? DZ : DV)
+        .map((_, i) => i)
+        .filter(
+          i =>
+            inDrop(DZ[i]) &&
+            !via.has(DZ[i][0]) &&
+            (pkMode || soloA || (zsrc === "tt") === DZ[i][0].startsWith("tt:")) &&
+            !(soloA && DZ[i][21] && ids.has(DZ[i][0]))
+        ),
+      S = T.filter(i => !bad.includes(DZ[i][0]));
     /* quello appena passato non torna subito, se c'è altro da far uscire */
     const M = S.length ? S : T,
       U = new Set(order.slice(-(soloA ? Math.max(0, M.length - 3) : Math.min(60, M.length >> 1))));
     if (soloA)
-      return mix(
+      return soloFila(
         M.filter(i => !U.has(i)),
         !order.length
-      ).sort((a, b) => soloPosto(a) - soloPosto(b));
+      );
     return spingi(
       mix(
         M.filter(i => !U.has(i)),
@@ -2013,8 +2044,9 @@
         : [];
     pkT = ora;
     if (soloA) {
+      const soloM = MG.find(r => r.artista === soloA);
       $("ztip").hidden = false;
-      $("ztip").innerHTML = `<button type="button" class="on" aria-pressed="true">Solo ${esc(soloA)}</button><button type="button" data-tutti aria-pressed="false">Tutti</button>`;
+      $("ztip").innerHTML = `<button type="button" class="on" aria-pressed="true">Solo ${esc(soloA)}</button><button type="button" data-tutti aria-pressed="false">Tutti</button>${soloM ? `<button type="button" data-rec="${esc(soloM.id)}" aria-pressed="false">La recensione</button>` : ""}`;
       return;
     }
     $("ztip").hidden = L.length < 2;
@@ -2031,6 +2063,8 @@
   $("ztip").addEventListener("click", e => {
     const b = e.target.closest("[data-t]");
     e.stopPropagation();
+    const rec = e.target.closest("[data-rec]");
+    if (rec) return void (location.hash = "#magazine/" + rec.dataset.rec);
     if (e.target.closest("[data-tutti]")) {
       soloA = null;
       builtMode = "";
@@ -2577,7 +2611,7 @@
   let visione = null,
     piuAvanti = -1; /* il posto più lontano raggiunto: prima di lì è un ritorno */
   const iniziaVisione = (n, ritorno) => {
-    visione = $("zap").classList.contains("on") && pkMode !== "Curiosity"
+    visione = $("zap").classList.contains("on") && !DZ[order[n]][21]
       ? { v: DZ[order[n]], ms: 0, da: document.hidden ? 0 : Date.now(), ritorno, partito: false, salvato: false, automatico: false }
       : null;
   };
@@ -2700,6 +2734,7 @@
     piuAvanti = Math.max(piuAvanti, n);
     cur = n;
     window.DRPC && window.DRPC.drop(DZ[order[n]][0]);
+    /* una clip Curiosity non ha il cuore, in nessun DROP */ $("zap").toggleAttribute("data-clip", !!DZ[order[n]][21]);
     iniziaVisione(n, !nuovoPosto);
     if (nuovoPosto) setTimeout(rimescola, 350, n);
     clearTimeout(dw);
@@ -4706,6 +4741,7 @@
       CZ = CU.map(cuRiga);
       DZ = DV.concat(CZ);
       if (CUT.size) czSi();
+      /* il DROP di un artista solo era già aperto: le sue clip entrano dal prossimo posto */ if (soloA && cur >= 0 && $("zap").classList.contains("on")) rifai(batch());
       if ($("tu").classList.contains("on")) drawDr();
       V.length && drawCu();
       if (EMBED)
