@@ -1292,15 +1292,36 @@
           .normalize("NFD")
           .replace(/[\u0300-\u036f]/g, "")
           .toLowerCase();
+      /* gli artisti di DRP, dal più amato: la somma dei mi piace dei loro pezzi */
       const arts = (() => {
-        const c = {};
-        V.forEach(v => {
-          if (v[5] !== "short") c[v[2]] = (c[v[2]] || 0) + 1;
+        const c = new Map();
+        DV.forEach(v => {
+          if (v[19]) return;
+          /* contano i videoclip suoi; chi ha solo live o duetti resta in coda, ma si trova */
+          nomiV(v).forEach((a, i) => c.set(a, (c.get(a) || 0) + (v[5] === "mv" && a === primo(v) ? MI[v[0]] || 0 : 0)));
         });
-        return Object.keys(c)
-          .sort((a, b) => c[b] - c[a])
-          .slice(0, 24);
+        return [...c].sort((a, b) => b[1] - a[1]).map(x => x[0]);
       })();
+      /* la faccia nella goccia: la foto ufficiale dell'artista (oro.json), inquadrata sul volto */
+      const viso = a => {
+        const c = CA[a];
+        if (!c || !c.length || !EMBED) return "";
+        const r = c.length > 5 ? c.slice(3, 6) : c[2] || [0, 0, 1], // le band e i disegni: riquadro loro, o l'immagine intera
+          w = Math.min(1, r[2] * 0.94),
+          x = Math.max(0, Math.min(1 - w, r[0] + (r[2] - w) / 2)),
+          y = Math.max(0, Math.min(1 - w, r[1]));
+        return `<img alt="" loading="lazy" referrerpolicy="no-referrer" src="${fotoU(c, 480)}" style="${fotoP(c)}transform:scale(${(1 / w).toFixed(2)}) translate(${(-x * 100).toFixed(1)}%,${(-y * 100).toFixed(1)}%)">`;
+      };
+      const gocciaA = (a, cl = "") => `<button type="button" class="cgo${cl}" data-sq="${esc(a)}"><span><i>${viso(a)}</i></span><b>${esc(a)}</b></button>`;
+      /* uno solo: la faccia, il nome e il suo DROP */
+      const soloC = a => `<div class="cgo solo"><span><i>${viso(a)}</i></span><div><b>${esc(a)}</b>${V.some(v => !v[20] && nomiV(v).includes(a)) ? `<button type="button" class="btn" data-solo="${esc(a)}">Droppa</button>` : ""}</div></div>`;
+      const GENC = { Pop: "#f0288a", Rap: "#9aa6b8", Indie: "#ffc21a", Rock: "#ff4a3d", "Pop-Punk": "#ff4f9a", Cantautori: "#9a6bff", Dance: "#21e27c", Indietano: "#35b6f7" };
+      const vuotaC = () =>
+        `<div class="cgr">${arts.filter(viso).slice(0, 12).map(a => gocciaA(a)).join("")}</div><div class="cge">${GEN.filter(g => DV.some(v => v[10] === g))
+          .map(g => `<button type="button" data-sq="${esc(gT(g))}" style="--c:${GENC[g]}">${esc(gT(g))}</button>`)
+          .join("")}</div>`;
+      /* le facce arrivano dopo i video: se Cerca è già aperta e vuota si ridisegna */
+      oroP.then(() => setTimeout(() => $("srp").classList.contains("on") && $("sq2").value.length < 2 && window.zapSearch(""), 60));
       /* Si cerca dall'inizio delle parole: "Olly" non deve dare Molly, Jolly e Hollywood. Se così non esce niente, vale anche a metà parola. */
       const trova = (L, n) => {
         const T = v => nz(v[1] + " " + v[2] + " " + v[3] + " " + v[10] + " " + gT(v[10]) + " " + (SK[v[5]] ? SK[v[5]][1] : "")),
@@ -1325,14 +1346,18 @@
       window.zapSearch = q => {
         const n = nz(q).trim();
         const el = $("sres");
+        $("srp").classList.toggle("piena", n.length > 1);
         if (n.length < 2) {
-          el.innerHTML = `<h3 class="sh">Artisti</h3><div class="schips">${arts.map(a => `<button type="button" data-sq="${esc(a)}">${esc(a)}</button>`).join("")}</div>`;
+          el.innerHTML = vuotaC();
           return;
         }
-        const L = trova(DV, n);
+        const L = trova(DV, n),
+          chi = arts.filter(a => (" " + nz(a)).includes(" " + n) && viso(a)),
+          uno = chi.find(a => nz(a) === n) || (chi.length === 1 && chi[0]);
         el.innerHTML = L.length
-          ? `<h3 class="sh">Risultati</h3><div class="mvgrid">${L.slice(0, 150).map(card).join("")}</div>`
-          : '<p class="mvno">Niente. Prova con un altro nome.</p>';
+          ? (uno ? soloC(uno) : chi.length ? `<div class="cgr">${chi.slice(0, 6).map(a => gocciaA(a)).join("")}</div>` : "") +
+            `<div class="mvgrid">${L.slice(0, 150).map(card).join("")}</div>`
+          : `<div class="cno"><b>Non c'è.</b><button type="button" class="btn" data-manca>Proponilo</button></div>`;
       };
       const hq = $("hq"),
         hd = $("hdrop");
@@ -1386,9 +1411,22 @@
         if (!e.target.closest(".hs")) hd.hidden = true;
       });
       $("sq2").addEventListener("input", e => window.zapSearch(e.target.value));
+      $("srp").addEventListener("scroll", () => $("srp").classList.toggle("giu", $("srp").scrollTop > 110), { passive: true });
       $("sres").addEventListener("click", e => {
+        /* chi non c'è si propone: la cassetta in Home, col nome già scritto */
+        if (e.target.closest("[data-manca]")) {
+          $("sga").value = $("sq2").value.trim().slice(0, 60);
+          window.DRPPROP("sug");
+          location.hash = "#home";
+          /* la Home torna prima dov'era: poi si va alla cassetta, due volte perché le file sopra si stanno ancora allungando */
+          [450, 1000].forEach(t => setTimeout(() => scrollTo({ top: $("sug").getBoundingClientRect().top + scrollY - 180, behavior: "instant" }), t));
+          return;
+        }
+        const so = e.target.closest("[data-solo]");
+        if (so) return soloDrop(so.dataset.solo);
         const b = e.target.closest("[data-sq]");
         if (!b) return;
+        $("srp").scrollTop = 0;
         $("sq2").value = b.dataset.sq;
         window.zapSearch(b.dataset.sq);
       });
@@ -4933,7 +4971,7 @@
       if (se && !w) {
         window.zapSearch && window.zapSearch($("sq2").value);
         setTimeout(() => {
-          if (!$("sq2").value) $("sq2").focus();
+          if (!$("sq2").value && matchMedia("(hover:hover)").matches) $("sq2").focus({ preventScroll: true });
         }, 250);
       }
     }
