@@ -1120,25 +1120,29 @@
           ).join("")}${fin(h, "mc", "im")}</div>`
         : "";
     };
-    /* la goccia in cima: i pezzi usciti negli ultimi tre mesi, i più amati e uno per artista, in ordine sempre diverso */
-    lancia.lgm = () => {
-      const C = new Set(),
-        K = V.filter(v => novita(v) && !C.has(primo(v)) && C.add(primo(v)));
-      return {
-        c: [0.11, 0.87, 0.46],
-        voci: K.sort(piu)
-          .slice(0, 24)
-          .sort(() => Math.random() - 0.5)
-          .map(v => ({ id: v[0], t: v[1], a: v[2], z: NERE[v[0]], src: ["maxresdefault", "sddefault", "hqdefault"].map(x => `https://i.ytimg.com/vi/${v[0]}/${x}.jpg`) })),
-        cambia: (v, el) => {
-          el.href = yt(v.id);
-          el.dataset.id = v.id;
-          el.setAttribute("aria-label", `${v.t}, ${v.a}`);
-          if (!$("topad").firstElementChild) aura("haura", v.id);
-        }
+    /* la goccia in cima: i pezzi usciti negli ultimi tre mesi, i più amati, uno per artista e solo quelli dove lo si vede in faccia (volti.json, lo fa aggiorna/volti.py), in ordine sempre diverso */
+    dati("volti").then(F => {
+      lancia.lgm = () => {
+        const C = new Set(),
+          visto = v => F && F[v[0]] && F[v[0]][2] >= 15, // un volto che da lontano si riconosce
+          K = V.filter(v => novita(v) && !neoA(primo(v))).sort(piu),
+          scelti = K.filter(v => (!F || visto(v)) && !C.has(primo(v)) && C.add(primo(v)));
+        return {
+          c: [0.11, 0.87, 0.46],
+          voci: (scelti.length > 3 ? scelti : K)
+            .slice(0, 14)
+            .sort(() => Math.random() - 0.5)
+            .map(v => ({ id: v[0], t: v[1], a: v[2], z: NERE[v[0]], v: visto(v) ? F[v[0]] : 0, src: ["maxresdefault", "sddefault", "hqdefault"].map(x => `https://i.ytimg.com/vi/${v[0]}/${x}.jpg`) })),
+          cambia: (v, el) => {
+            el.href = yt(v.id);
+            el.dataset.id = v.id;
+            el.setAttribute("aria-label", `${v.t}, ${v.a}`);
+            if (!$("topad").firstElementChild) aura("haura", v.id);
+          }
+        };
       };
-    };
-    lanciaTutte();
+      lanciaTutte();
+    });
     const drawLast = () => filaNovita($("feat"), "Novità", "#s-mese", nuoviIn("mese", V.filter(novita).sort(piu)));
     /* "Live di questo mese" (Luca, 28 dic 2026): i live usciti negli ultimi 30 giorni, per mi piace, sotto "Novità". Poi restano in "Archivio live" fino a un anno. Senza live la fila sparisce. */
     const liveMese = v => v[5] === "live" && !v[17] && daysOut(v[15]) >= 0 && daysOut(v[15]) <= 30;

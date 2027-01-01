@@ -1,7 +1,7 @@
 /* Le prime schermate della Home, una cosa alla volta (Luca, 1 gen 2027: "come se fosse un sito commerciale, uno che mi interessa a vendere questa cosa").
    Una goccia di vetro e vernice con dentro i pezzi veri: ogni pochi secondi ne cade un altro e allarga la sua onda. Verde la musica, gialla i fatti, stessa misura.
    Usa la vernice di tasti.js (DRPT.BASE). Una scheda grafica sola per tutte le gocce. Ferma fuori schermo, mentre si scorre e con "Riduci movimento". Senza webgl2 resta la copertina ritagliata a goccia (lancio.css).
-   DRPLAN.monta(tela, { c: colore, voci: [{ id, t, a, src: [indirizzi], z: ingrandimento, alto }], cambia(voce) }) */
+   DRPLAN.monta(tela, { c: colore, voci: [{ id, t, a, src: [indirizzi], z: ingrandimento, v: [x, y, lato] del volto, alto }], cambia(voce) }) */
 window.DRPLAN = (() => {
   "use strict";
   const D = document,
@@ -26,7 +26,7 @@ float forma(vec2 p){
   p.x+=.022*sin(T*.9+p.y*2.1)*smoothstep(.5,-1.4,p.y);
   return goccia(p);
 }
-vec3 img(sampler2D s,vec4 a,vec2 p){return texture(s,a.xy+p*a.zw).rgb;}
+vec3 img(sampler2D s,vec4 a,vec2 p){vec2 u=a.xy+p*a.zw;return texture(s,u).rgb*smoothstep(-.10,.03,u.y);} // sopra alla copertina, nella punta, va a buio
 void main(){
   vec2 f=vec2(gl_FragCoord.x,H-gl_FragCoord.y)/q,p=(f-G.xy)/G.z;
   float px=1./(G.z*q),d=forma(p);
@@ -76,7 +76,7 @@ void main(){
     }
     // luci sul vetro: finestra in alto a sinistra, filo di luce in basso a destra
     vec3 nv=normalize(vec3(g*vec2(smoothstep(0.,.3,abs(p.x)),1.)*(1.-smoothstep(.8,5.,v))*smoothstep(-1.15,-.5,p.y)*.95+p*.16,1.));
-    l0+=vec3(.95,1.,.98)*studio(reflect(vec3(0,0,-1),nv))*.42;
+    l0+=vec3(.95,1.,.98)*studio(reflect(vec3(0,0,-1),nv))*.16;
     vec2 q1=p-vec2(-.34,-.34);q1=mat2(.82,.57,-.57,.82)*q1;
     l0+=.30*smoothstep(1.,.2,length(q1/vec2(.075,.27)));
     l0+=C*.55*smoothstep(1.9,1.,v)*smoothstep(-.1,.7,dot(g,normalize(vec2(.5,.8))));
@@ -133,35 +133,21 @@ void main(){
     return t;
   };
   /* la copertina riempie la goccia in altezza. Le 4:3 di riserva hanno le bande nere: si taglia dentro. Il volto sta di solito un po' sopra al centro: la goccia lo mette nella pancia */
-  /* dov'è la gente nella copertina: conta i colori della pelle, in piccolo. Serve a mettere il volto in mezzo alla goccia e a saltare le copertine buie o senza nessuno, che da sole non fanno venire voglia di niente */
-  const P = D.createElement("canvas");
-  P.width = 64;
-  P.height = 36;
-  const Px = P.getContext("2d", { willReadFrequently: true });
-  const gente = i => {
-    const h = Math.min(i.naturalHeight, (i.naturalWidth * 9) / 16);
-    Px.drawImage(i, 0, (i.naturalHeight - h) / 2, i.naturalWidth, h, 0, 0, 64, 36);
-    const d = Px.getImageData(0, 0, 64, 36).data;
-    let n = 0,
-      sx = 0,
-      l = 0;
-    for (let k = 0; k < 2304; k++) {
-      const r = d[k * 4],
-        g = d[k * 4 + 1],
-        b = d[k * 4 + 2];
-      l += (r + g + b) / 3;
-      if (r > 90 && g > 38 && b > 20 && r > g + 12 && g > b - 4 && r - b > r * 0.2 && r - b < 130) n++, (sx += (k % 64) + 0.5);
-    }
-    return { buona: l / 2304 > 44 && n > 90 && n < 1100, x: n > 60 ? sx / n / 64 : 0.5 };
-  };
-  const ritaglio = (i, v, x) => {
+  /* come sta la copertina nella goccia: il volto (v.v, da volti.json, in centesimi) nella pancia e abbastanza vicino da riconoscerlo. Mai fuori dalla copertina, né sulle bande nere (v.z, e le 4:3 di riserva che le hanno sempre) */
+  const ritaglio = (i, v) => {
     const l = i.naturalWidth,
       h = i.naturalHeight,
-      z = (v.z || 1) * (Math.abs(l / h - 4 / 3) < 0.02 ? 1.34 : 1),
-      alto = h / z / 2.24, // pixel dell'immagine per ogni misura della goccia
-      largo = l / z / 1.56,
-      s = Math.min(alto, largo);
-    return [v.alto ? 0.5 : Math.max((0.74 * s) / l + 0.02, Math.min(1 - (0.74 * s) / l - 0.02, x)), v.alto ? 0.42 : 0.5 + (0.34 * alto) / h, s / l, s / h];
+      q = Math.abs(l / h - 4 / 3) < 0.02 ? (l * 9) / 16 : h, // l'immagine vera dentro alla 4:3
+      z = v.z || 1,
+      my = (h - q / z) / 2,
+      mx = (l - l / z) / 2,
+      tanto = Math.min((h - my * 2) / 2.24, (l - mx * 2) / 1.56), // pixel per ogni misura della goccia, a copertina intera
+      f = v.v && !v.alto,
+      s = f ? Math.max(tanto / 1.9, Math.min(tanto, ((v.v[2] / 100) * l) / 0.6)) : tanto,
+      tra = (a, b, c) => Math.max(a, Math.min(b, c)),
+      x = tra(mx + 0.76 * s, l - mx - 0.76 * s, f ? (v.v[0] / 100) * l : l / 2),
+      y = v.alto ? h * 0.42 : tra(my + (f ? 1.02 : 1.46) * s, h - my - 0.76 * s, f ? (h - q) / 2 + (v.v[1] / 100) * q + 0.16 * s : h / 2);
+    return [x / l, y / h, s / l, s / h];
   };
   const misura = b => {
     const r = b.tela.parentNode.getBoundingClientRect();
@@ -222,15 +208,16 @@ void main(){
     }, 170);
   };
   const scrivi = (b, v) => {
-    b.el.querySelector("b").textContent = v.t;
+    const g = b.el.querySelector("b");
+    g.textContent = v.t;
+    /* una parola lunga si stringe, non si taglia */
+    g.style.fontSize = Math.max(...v.t.split(/\s/).map(x => x.length)) > 11 ? "calc(var(--h, 400px) * 0.05)" : "";
     b.el.querySelector("small").textContent = v.a;
     b.cambia(v, b.el);
   };
-  const prepara = async (v, tutte) => {
-    const i = await foto(v),
-      c = gente(i);
-    if (!c.buona && !v.alto && !tutte) throw Error("copertina senza nessuno");
-    return { v, rit: ritaglio(i, v, c.x), tr: trama(i) };
+  const prepara = async v => {
+    const i = await foto(v);
+    return { v, rit: ritaglio(i, v), tr: trama(i) };
   };
   /* il pezzo dopo si prepara mentre guardi questo */
   const carica = async b => {
@@ -294,7 +281,7 @@ void main(){
         try {
           b.ora = await prepara(b.voci[(b.i = n)]);
         } catch (_) {}
-      if (!b.ora) b.ora = await prepara(b.voci[(b.i = 0)], 1);
+      if (!b.ora) return;
       scrivi(b, b.ora.v);
       misura(b);
       b.prossimo = performance.now() + OGNI * 0.7;

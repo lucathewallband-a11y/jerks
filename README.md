@@ -110,6 +110,8 @@ I pesi sono tutti in cima a [`gusti.js`](gusti.js), in `PESI`. L'ispirazione è 
 | `tasti/` | Le gocce lucide dei tasti DROP, una per colore. Stile comune in fondo a `sistema.css` |
 | `grana.png` | Grana finissima sopra alle luci sfumate (sistema.css), evita le righe nelle sfumature scure |
 | `nere.json` | Quanto ingrandire le copertine con le bande nere (lo fa `aggiorna/nere.py`) |
+| `lancio.js`, `lancio.css` | Le prime schermate della Home, una cosa alla volta (`.lan`): la goccia grande coi pezzi veri dentro, verde la musica e gialla i fatti. Usa la vernice di `tasti.js` |
+| `volti.json` | Dove sta il volto nelle copertine degli ultimi tre mesi (lo fa `aggiorna/volti.py`): nella goccia grande entrano solo quelle |
 | `regole.html` | "La Bibbia di DRP": tutte le regole per chi la usa. Se cambia una regola nel codice (carte, livelli, limiti) va cambiata anche lì |
 | `gusti.js` | L'algoritmo del DROP: solo calcoli, senza pagina né rete |
 | `benvenuto.js`, `benvenuto.css` | Le cinque domande a chi si è appena iscritto. Si caricano solo in quel momento |
