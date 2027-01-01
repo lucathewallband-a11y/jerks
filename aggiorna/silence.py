@@ -1,6 +1,6 @@
 # Le statistiche di Drop the silence: somma le partite nuove (righe anonime "silence/{ora}-{posto}", scritte da giococonta.js) e riscrive
 #   stato/silence     le somme, da cui riparte il giro dopo (dall'app non si legge)
-#   pubblico/silence  quello che mostra la pagina (giocostat.js): solo percentuali
+#   pubblico/silence  quello che mostra la pagina (schede.js): solo percentuali
 #   silence/tot       quante partite sono, lo legge solo l'account di DRP
 # Le righe si leggono una volta sola. Chi gioca le scrive senza account, quindi qui non ci si fida: si tiene solo quello che esiste davvero nel gioco.
 # Lo lancia .github/workflows/avvisi.yml. Il registro è pubblico: si stampano SOLO numeri. --rifai = riparte da zero rileggendo tutto.
@@ -19,7 +19,7 @@ COPPIE = 6000   # oltre si buttano quelle viste una volta sola
 
 
 def vuoto():
-    return {"gen": 3, "fino": "1970-01-01T00:00:00Z", "n": 0, "nk": 0, "prima": [0, 0], "viste": [], "fin": 0, "v": 0, "chi": {}, "k": {}, "w": {}, "ne": {}, "g": {}, "t": [], "voti": {}, "gg": {}}
+    return {"gen": 4, "fino": "1970-01-01T00:00:00Z", "n": 0, "nk": 0, "prima": [0, 0], "viste": [], "fin": 0, "v": 0, "chi": {}, "k": {}, "w": {}, "ne": {}, "g": {}, "t": [], "voti": {}, "gg": {}}
 
 
 def num(x, alto):
@@ -75,10 +75,12 @@ def somma(S, x, giorno):
     if x["o"] is not None and fin:
         S["voti"][str(x["o"])] = S["voti"].get(str(x["o"]), 0) + 1
     for id, (of, pr, gi, *_) in x["k"].items():
-        k = S["k"].setdefault(id, [0, 0, 0, 0, 0, 0, 0, 0, 0])   # usata in, finite, vinte, offerta, presa, giocate, poi le partite con Droppino, Droppina, Skizzo
+        k = S["k"].setdefault(id, [0] * 15)   # usata in, finite, vinte, offerta, presa, giocate, poi con Droppino, Droppina, Skizzo: partite, finite, vinte
         k[3] += of; k[4] += min(pr, of)
         if gi:
-            k[0] += 1; k[1] += fin; k[2] += v; k[5] += gi; k[6 + CHI.index(x["c"])] += 1
+            k[0] += 1; k[1] += fin; k[2] += v; k[5] += gi
+            for n, z in enumerate((1, fin, v)):
+                k[6 + 3 * n + CHI.index(x["c"])] += z
     for (i, j), q in x["w"].items():
         if q:
             w = S["w"].setdefault(i + "\n" + j, [0, 0, 0, 0])   # partite, finite, vinte, turni
@@ -103,7 +105,7 @@ def pagina(S):
     return {
         "quando": S["fino"][:16],
         "chi": sorted(([c, p(r[0], S["n"]), V(r), round(r[3] / r[0], 1)] for c, r in S["chi"].items()), key=lambda r: -r[1]),
-        "k": sorted(([id, p(r[0], S["nk"]), V(r), p(r[4], r[3], MINIME), [p(q, r[0]) or 0 for q in r[6:9]], round(r[5] / max(1, S["nk"]), 1)] for id, r in S["k"].items() if r[0]), key=lambda r: -r[1]),
+        "k": sorted(([id, p(r[0], S["nk"]), V(r), p(r[4], r[3], MINIME), [p(q, r[0]) or 0 for q in r[6:9]], round(r[5] / max(1, S["nk"]), 1), [p(r[12 + i], r[9 + i], MINIME) for i in range(3)]] for id, r in S["k"].items() if r[0]), key=lambda r: -r[1]),
         # una combo è tale se torna: in almeno due partite, finché sono poche basta che le due carte siano uscite insieme in due turni
         "w": sorted(([*k.split("\n"), p(r[0], S["nk"]), V(r), r[3] / r[0]] for k, r in S["w"].items() if r[0] > 1 or S["nk"] < 20 and r[3] > 1), key=lambda r: (-r[2], -r[4]))[:300],
         "ne": sorted(([n, p(r[1], max(1, S["fin"] - S["v"])), round(r[2] / r[0], 1), round(r[3] / r[0], 1)] for n, r in S["ne"].items()), key=lambda r: (-r[1], -r[2])),

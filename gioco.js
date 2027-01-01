@@ -208,11 +208,11 @@
   const alto = () => {
     const p = P();
     const dove = B0.dataset.s;
-    scrivi(TOP, `${dove === "stats" ? '<button type="button" class="hbtn" data-indietro>← Gioco</button>' : '<a class="hbtn" href="#home">← Home</a>'}${
-      p && p.fase !== "fine" && dove !== "titolo" && dove !== "stats"
+    scrivi(TOP, `<a class="hbtn" href="#home">← Home</a>${
+      p && p.fase !== "fine" && dove !== "titolo"
         ? `<span class="gx-vi" >${ico("r")}<b></b></span><span class="gx-pn">${p.boss && p.fase !== "mappa" ? "Finale" : "Piano " + (p.qui && p.fase !== "mappa" ? p.qui[0] + 1 : Math.min(G.PIANI, p.f) || "terra")}</span><span class="gx-gd">${p.gad.map(g => `<button type="button" data-gad="${g}" aria-label="${esc(G.GADGET[g].n + ": " + G.GADGET[g].d)}"><img src="${G.GADGET[g].i}" alt=""></button>`).join("")}</span><button type="button" class="hbtn gx-mz" data-mazzo aria-label="Il tuo mazzo, ${p.mazzo.length} carte">${ico("p")}${p.mazzo.length}</button>`
         : ""
-    }${dove === "titolo" ? '<button type="button" class="hbtn gx-st2" data-stats><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M1 9h3.500v6H1zM6.200 1h3.600v14H6.200zM11.500 5.500H15V15h-3.500z"/></svg>Stats</button>' : ""}${RIP.puo ? `<button type="button" class="hbtn gx-vo gx-rb" data-ripresa aria-label="${RIP.acceso() ? "Ferma la registrazione" : "Registra la partita in video"}">${RIP.acceso() ? `<i></i>Ferma <b>${RIP.tempo()}</b>` : "<i></i>Registra"}</button>` : ""}<button type="button" class="hbtn gx-vo gx-ai" data-come aria-label="Come si gioca">?</button><button type="button" class="hbtn gx-vo" data-voce aria-pressed="${!S.zi}" aria-label="Suoni"><svg viewBox="0 0 24 24" aria-hidden="true">${VOCE[S.zi ? 0 : 1]}</svg></button>`);
+    }${RIP.puo ? `<button type="button" class="hbtn gx-vo gx-rb" data-ripresa aria-label="${RIP.acceso() ? "Ferma la registrazione" : "Registra la partita in video"}">${RIP.acceso() ? `<i></i>Ferma <b>${RIP.tempo()}</b>` : "<i></i>Registra"}</button>` : ""}<button type="button" class="hbtn gx-vo gx-ai" data-come aria-label="Come si gioca">?</button><button type="button" class="hbtn gx-vo" data-voce aria-pressed="${!S.zi}" aria-label="Suoni"><svg viewBox="0 0 24 24" aria-hidden="true">${VOCE[S.zi ? 0 : 1]}</svg></button>`);
     const v = q(".gx-vi b", TOP);
     if (v) {
       v.textContent = B ? Math.max(0, B.io.vita) : p.vita;
@@ -1546,8 +1546,6 @@
       d.chi || d.porta || (d.pr && !gia) ? SU.fai("presa", d.pr ? +d.pr : [...b.parentNode.children].indexOf(b)) : gia || d.n || d.bk || d.inc || ["comincia", "riprendi", "prendi", "entra", "scegli", "ancora", "dopo"].some(x => x in d) ? SU.fai("via") : SU.fai("tocco");
     }
     if ("via" in d) return viaFoglio();
-    if ("stats" in d) return window.DRPSTAT.apri({ G, D, SC, esc, scena, foglio, cartaH, figura, tutte: () => tutte });
-    if ("indietro" in d) return titolo();
     if ("ripresa" in d) return RIP.tocca();
     if ("copia" in d) return void (b.textContent = (await copia(registro())) ? "Copiate, ora incollale" : "Non riesco a copiarle");
     if (d.gad) return foglio(`<div class="gx-ga2"><img src="${G.GADGET[d.gad].i}" alt=""><div><b>${G.GADGET[d.gad].n}</b><span>${G.GADGET[d.gad].d}</span></div></div><button type="button" class="btn k" data-via>Chiudi</button>`, "pic");

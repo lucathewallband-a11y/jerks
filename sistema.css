@@ -2144,3 +2144,27 @@ body.giocando > :is(main, .bar, .dock) {
   width: 26px;
   height: auto;
 }
+
+/* la porta della sezione delle carte (schede.js), sotto al gioco */
+.schr {
+  display: flex;
+  gap: 12px;
+  min-height: 190px;
+  margin-inline: calc(var(--lato) * -1);
+  padding: 8px var(--lato) 12px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.schr::-webkit-scrollbar {
+  display: none;
+}
+.schr > a {
+  flex: 0 0 132px;
+  color: inherit;
+  text-decoration: none;
+}
+@media (min-width: 1000px) {
+  .schr > a {
+    flex-basis: 168px;
+  }
+}
