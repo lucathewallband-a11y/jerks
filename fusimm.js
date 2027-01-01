@@ -2,7 +2,8 @@
    id = la coppia, "ANNA|Kid Yugi". DRPIM.ha(id) dice se ha il suo mondo. DRPIM.parti(tela, {id, pezzi, im, ogni, fine}) -> {via, vai, a(t)}. Tempi dall'inizio del mondo: fino a 8,45 il mondo, poi il bianco cola e ci sono loro, a 11,05 la foto si stringe nella carta, 12,55 fine.
    PUSH IT, Kid Yugi e ANNA: l'hangar di notte del video, le ponteggiature piene di statue bianche (gli eroi del suo disco). Due luci lontane corrono ognuna per conto suo, si incrociano e si scopre che sono i fari della stessa macchina.
    CANTO D'AMORE, Angelina Mango e Marco Mengoni: il regista del video dice che li ha messi in una gabbia di aspettative. Qui è una parete di celle tutte uguali, con dentro figure tutte uguali. Le due voci salgono, e chi viene toccato si sveglia e fiorisce. Quando si intrecciano la gabbia va in pezzi.
-   POESIE CLANDESTINE, Aka 7even e LDA: il teatro buio e l'altalena di stoffa bianca del video. Due altalene, due luci, e poesie scritte a mano che passano di nascosto da una all'altra. A ogni giro arrivano un po' più vicini, finché si prendono per mano e si accende tutto. */
+   POESIE CLANDESTINE, Aka 7even e LDA: il teatro buio e l'altalena di stoffa bianca del video. Due altalene, due luci, e poesie scritte a mano che passano di nascosto da una all'altra. A ogni giro arrivano un po' più vicini, finché si prendono per mano e si accende tutto.
+   VOLEVO CAPIRE, Madame e Marracash: lei racconta di averlo interrogato come un oracolo, e il pezzo chiede se vali per quello che hai. Si guarda in su dal cortile dei palazzi del video: una finestra chiede, quella davanti risponde, e piovono monete. Quella grande si ferma sulla domanda, si gira e dà la risposta. */
 window.DRPIM = (() => {
   "use strict";
   const ss = (a, b, x) => ((x = Math.min(1, Math.max(0, (x - a) / (b - a)))), x * x * (3 - 2 * x)),
@@ -411,6 +412,119 @@ vec3 scena(vec2 p){
       chi: [[0.437, 0.335, 1.85], [0.66, 0.5, 1.75]]
     };
   }
+  {
+    const GI = [1.0, 0.72, 0.1],
+      BL = [0.15, 0.36, 1.0];
+    /* la moneta: quanto è lontana e quanto ha girato (in mezzi giri). A 6,1 si ferma sulla domanda, a 7,1 mostra la risposta */
+    const lo = corsa([[0, 13], [1.6, 9.2], [3.6, 5.6], [5.2, 3.4], [6.1, 1.38], [6.9, 1.34], [7.15, 1.42], [7.6, 1.3], [8.4, 0.3]]),
+      gi = t => (t < 6.1 ? -(6.1 - t) * 2.2 - 5 * (1 - Math.exp(-(6.1 - t) * 1.1)) * 0.6 : ss(6.78, 7.16, t)),
+      rol = corsa([[0, -0.3], [3.2, 1.35], [6.1, 2.95], [7, 3.02], [8.45, 3.7]]),
+      sal = corsa([[0, 0], [6.1, 3.6], [7.1, 3.75], [8.45, 6.5]]);
+    MONDI["Madame|Marracash"] = {
+      tex: ["statue", "moneta"],
+      luci: [GI, BL],
+      bt: 0.6,
+      lf: 0.75,
+      alta: 0.565,
+      esce: '<div class="usc sol" aria-hidden="true"><i></i><i></i><img alt="" src="oro/imm/soldo.webp?1"></div>',
+      passo(t, u, bat) {
+        const c1 = Math.exp(-Math.max(0, t - 6.1) * 3.2) * ss(6.07, 6.11, t),
+          c2 = Math.exp(-Math.max(0, t - 7.12) * 2.6) * ss(7.09, 7.13, t),
+          tr = 0.012 * (c1 + 1.4 * c2);
+        u("bui", 0);
+        u("cam", 0.34 * Math.sin(t * 0.9 + 0.5) * (1 - ss(5.2, 6.1, t)) + tr * Math.sin(t * 81), 0.34 * Math.cos(t * 0.75) * (1 - ss(5.2, 6.1, t)) + tr * Math.sin(t * 97), sal(t), rol(t));
+        u("mira", -0.05, 0.16 * Math.sin(t * 0.7 + 2) * (1 - ss(4.6, 6, t)), mx(0.74, 0.62, ss(0, 3, t)) * (1 + 0.02 * bat));
+        u("pa", lo(t), gi(t) * Math.PI, 0.5 - 0.5 * ss(4.8, 6.1, t));
+        u("pb", c1, c2, Math.min(t, 6.1));
+        u("ca", ...GI);
+        u("cb", ...BL);
+        u("inten", ss(0.1, 1, t) * (1 + 0.35 * bat + 0.9 * c1), ss(0.1, 1, t) * (1 + 0.35 * bat + 0.9 * c2));
+        u("su", ss(7.08, 8.35, t));
+        u("onda", t > 6.1 && t < 7.05 ? (t - 6.1) * 1.4 : t > 7.12 && t < 8.3 ? (t - 7.12) * 1.5 : 0);
+      },
+      glsl: `
+#define TET mix(15.,cam.z+2.6,su)
+/* il cielo in fondo al cortile: prima grigio, poi si apre */
+vec3 cielo(vec2 d){float r=length(d),n=no(d*3.+T*.05)*.5+no(d*7.-T*.07)*.3+no(d*15.)*.2;
+  vec3 g=vec3(.42,.45,.50)*(.55+.75*n);float a=atan(d.y,d.x);
+  vec3 s=mix(vec3(1.05,1.02,.95),vec3(.50,.58,.72),smoothstep(.0,1.3,r+.5*(n-.5)))+ca*.30*max(0.,-d.x+.15)*n+cb*.35*max(0.,d.x+.15)*n;
+  s+=vec3(.5)*smoothstep(.35,.9,.5+.5*sin(a*16.+T*.4))*smoothstep(1.4,.1,r)*.5;s=mix(s,vec3(1.15),smoothstep(.52,.66,n)*.6);
+  return mix(g,s*1.1,su);}
+/* il colore di una finestra: a sinistra chiede lei, a destra risponde lui */
+vec3 dichi(float id,float mu){return mu<.5?ca*inten.x:mu<1.5?cb*inten.y:(id>.5?ca*inten.x:cb*inten.y);}
+/* quando si accende: una da una parte, poi una dall'altra */
+float accesa(vec2 c,float mu,out float fl){float h=h2(c+mu*17.3),q=h2(c*1.7+mu*5.1+3.);float t0=(mu<.5||(mu>1.5&&q>.5)?0.:.6)+floor(h*9.)*1.2*.62+.15;
+  float s=step(t0,pb.z)*step(fract(h*57.),.58);if(T>6.1&&s<.5){t0=6.1+.012*c.y+q*.35;s=step(t0,T);if(q>.5){t0=7.12+.25*fract(h*91.);s=step(t0,T);}}
+  fl=s*exp(-max(0.,T-t0)*2.6);return s;}
+vec3 muro(vec3 ro,vec3 rd,float W,out float di){
+  /* quale parete tocca il raggio */
+  vec2 tt=(W*sign(rd.xy)-ro.xy)/(rd.xy+1e-5);bool X=tt.x<tt.y;float t=X?tt.x:tt.y;di=t;vec3 h=ro+rd*t;
+  if(h.z>TET){di=(TET-ro.z)/rd.z;return vec3(-1);}
+  float mu=X?(h.x<0.?0.:1.):(h.y<0.?2.:3.),rn=X?abs(rd.x):abs(rd.y),ru=X?rd.y:rd.x,u=X?h.y:h.x,z=h.z;
+  vec2 G=vec2(.5,.66);vec2 ce=vec2(floor(u/G.x),floor(z/G.y)),l=vec2(u,z)-(ce+.5)*G;float id=h2(ce+mu*17.3),q=h2(ce*1.7+mu*5.1+3.),fl,on=accesa(ce,mu,fl);
+  vec3 cl=mix(dichi(q,mu),vec3(1.25,1.2,1.1),.0+.55*su);float px=t*1.25/(min(R.x,R.y*.62)*mira.z)/max(rn,.12);
+  /* intonaco: macchie, scrostature, giunti dei pannelli */
+  float m=no(vec2(u*2.1+mu*9.,z*.9))*.6+no(vec2(u*7.,z*3.+mu*4.))*.4,sc=smoothstep(.55,.60,no(vec2(u*3.3+mu*31.,z*2.1))*.7+no(vec2(u*17.,z*15.))*.3),co=no(vec2(u*16.,z*.7+mu*3.));
+  float gi2=min(abs(l.y+G.y*.5-.0),abs(l.y-G.y*.5));float ba=.15*(.5+.8*m)*(1.-.45*sc)*(.75+.35*co)*(.55+.45*smoothstep(.006,.014+px,gi2));
+  vec3 c=ba*vec3(.96,.98,1.04)*(vec3(.11,.12,.14)+vec3(.75,.79,.88)*pow(clamp(z/15.,0.,1.),2.)*(.7+.9*su)+su*vec3(.8,.78,.74));
+  /* la luce delle finestre che cade sul muro attorno */
+  for(int j=-1;j<2;j++)for(int i=-1;i<2;i++){vec2 c2=ce+vec2(i,j);float f2,o2=accesa(c2,mu,f2);if(o2<.5)continue;vec2 d=vec2(u,z)-(c2+.5)*G;float e=length(max(abs(d)-vec2(.10,.16),0.));c+=ba*mix(dichi(h2(c2*1.7+mu*5.1+3.),mu),vec3(1.1),.5*su)*(.9+2.6*f2)*exp(-e*9.)*1.15;}
+  c+=ba*(ca*inten.x*(X&&mu>.5?.30:.10)+cb*inten.y*(X&&mu<.5?.30:.10))*smoothstep(0.,4.,pb.z);
+  /* la finestra, incassata */
+  vec2 b=vec2(.125,.20);float e=max(abs(l.x)-b.x,abs(l.y)-b.y);
+  float tel=smoothstep(.030+px,.030-px,e);c=mix(c,c*1.9+.006,tel);
+  if(e<px){vec2 k=l+vec2(ru,rd.z)/max(rn,.05)*.055;vec2 r2=b-abs(k);float de=min(r2.x,r2.y);vec3 f;
+    if(de<0.)f=vec3(.05,.052,.06)*(.4+1.1*(on*1.2+.15))*mix(vec3(1),cl,on)*1.2;
+    else{float tap=mix(-b.y*1.02,b.y,fract(id*13.)*.75+(.0));tap=on>.5?b.y*(.55+.4*fract(id*13.)):tap;
+      f=vec3(.010,.012,.016)+cielo(vec2(k)*3.+id*9.)*.05;
+      if(on>.5){float g=.55+.45*(k.y+b.y)/(2.*b.y);f=mix(cl,vec3(1),.22+.3*fl)*(1.05+2.2*fl)*g;
+        /* tende e chi si affaccia */
+        float te=smoothstep(.055,.050,b.x-abs(k.x));f*=1.-te*(.35+.25*sin(k.x*260.));
+        if(q<.72){float fi=floor(fract(id*29.)*5.99);vec2 v=vec2((k.x+.02*sin(T*2.+id*40.))/.25+.5,(k.y+b.y+.13)/.50);if(v.x>0.&&v.x<1.&&v.y<1.){vec4 s=textureLod(st,vec2((fi+clamp(v.x,.01,.99))/6.,1.-v.y),log2(max(1.,800.*px/.50)));f=mix(f,cl*.05+max(s.r*2.-1.,0.)*cl*.3,s.a);}}}
+      f*=.25+.75*smoothstep(.0,.012,abs(k.x)-.002);
+      if(k.y>tap)f=vec3(.16,.165,.18)*(.55+.45*sin(k.y*420.))*(.25+.5*m)*(on>.5?vec3(.35)+cl*.35:vec3(.5+.6*z/15.));}
+    c=mix(c,f,smoothstep(px,-px,e));}
+  /* i balconi: visti da sotto, la soletta e la ringhiera */
+  float bh=h2(vec2(ce.x,mu+.5));if(bh>.42){float AG=.17,tz=(W-AG)/W; // piano della ringhiera
+    float t2=X?(( W-AG)*sign(rd.x)-ro.x)/rd.x:((W-AG)*sign(rd.y)-ro.y)/rd.y;vec3 h3=ro+rd*t2;float u3=X?h3.y:h3.x,z3=h3.z;
+    float kz=ceil(z3/G.y),zs=kz*G.y-.0;
+    /* sotto la soletta */
+    if(zs<z){float ts=(zs-ro.z)/rd.z;vec3 hs=ro+rd*ts;float us=X?hs.y:hs.x,cu=floor(us/G.x);if(h2(vec2(cu,mu+.5))>.42){float lu=abs(us-(cu+.5)*G.x),a=smoothstep(.215+px,.215-px,lu);float f0,o0=accesa(vec2(cu,kz-1.),mu,f0);vec3 cc=dichi(h2(vec2(cu,kz-1.)*1.7+mu*5.1+3.),mu);c=mix(c,vec3(.10)*(.5+.6*m)*(vec3(.06)+cc*o0*(.8+2.*f0)+vec3(.5)*su),a);}}
+    float cu=floor(u3/G.x);if(h2(vec2(cu,mu+.5))>.42){float lu=abs(u3-(cu+.5)*G.x),zz=z3-floor(z3/G.y)*G.y;if(lu<.215){float ri=max(smoothstep(.005+px,.005,abs(fract(u3*34.)-.5)/34.),max(smoothstep(.009+px,.009-px,abs(zz-.215)),smoothstep(.02+px,.02-px,zz)));ri*=step(zz,.225);float f0,o0=accesa(vec2(cu,floor(z3/G.y)),mu,f0);
+      c=mix(c,vec3(.035,.037,.042)+step(zz,.02)*vec3(.10)*(z3/15.+.2)+vec3(.12)*su,ri*.92);}}}
+  return c;}
+vec3 metallo(vec2 n,vec2 q,float oc){float y=n.y*1.5+q.y*.35,x=n.x*1.5+q.x*.35;float e=.10+.75*pow(clamp(y*.9+.35,0.,1.),1.5)+.6*exp(-pow((y-.05-x*.35)/.16,2.))+.2*(.5+.5*sin(y*5.2+x*1.3+.6));
+  vec3 c=vec3(.97,.98,1.02)*e*(.15+1.15*pow(oc,1.6))*(.62+.5*su);c+=(ca*inten.x*clamp(-n.x*1.3-.05,0.,1.)+cb*inten.y*clamp(n.x*1.3-.05,0.,1.))*1.1*oc;return c;}
+/* una moneta che gira: centro e raggio sullo schermo, mezzi giri, asse */
+vec4 moneta(vec2 p,vec2 c,float r,float gi,float as,float px){vec2 q=(p-c)/r;if(dot(q,q)>1.5)return vec4(0);float co=cos(as),si=sin(as);q=mat2(co,-si,si,co)*q;
+  float cf=cos(gi),sf=sin(gi),th=.10,pp=px/r;vec4 o=vec4(0);
+  /* il bordo zigrinato */
+  for(int i=0;i<5;i++){float s=(float(i)/4.-.5)*th*2.;vec2 k=vec2(q.x,(q.y-s*sf)/max(abs(cf),.02));float a=smoothstep(1.+pp/max(abs(cf),.1),1.-pp,length(k));vec3 z=vec3(.5,.52,.56)*(.25+.5*step(.5,fract(q.x*24.)))*(.4+.8*abs(sf))+(ca*inten.x*max(0.,-q.x)+cb*inten.y*max(0.,q.x))*.35;o=mix(o,vec4(z,1.),a);}
+  float s=th*sf*sign(cf);vec2 k=vec2(q.x,(q.y-s)/max(abs(cf),.02));if(dot(k,k)<1.02&&abs(cf)>.03){float fa=cf>0.?0.:1.;
+    vec2 v=vec2((fa+clamp(k.x*.5+.5,.002,.998))*.5,.5-k.y*.5);vec4 t=textureLod(mac,v,log2(max(1.,512.*px/(2.*r))));vec2 n=(t.rg*2.-1.);n.y=n.y*abs(cf)+sf*sign(cf)*.55;
+    vec3 z=metallo(n,q,t.b);o=mix(o,vec4(z,1.),t.a);}
+  return o;}
+vec3 scena(vec2 p0){
+  float c0=cos(cam.w),s0=sin(cam.w);vec2 p=mat2(c0,-s0,s0,c0)*p0;float W=1.+5.*su*su;
+  vec3 ro=vec3(cam.xy*W*.9,cam.z),rd=normalize(vec3(p+vec2(mira.y,mira.y*.6),mira.z));float di;
+  vec3 c=muro(ro,rd,W,di);vec2 sd=rd.xy/rd.z;float tc=(TET-ro.z);vec3 ci=cielo(sd*mix(6.,1.1,su)-ro.xy/tc*2.);
+  if(c.x<0.)c=ci;else{float f=1.-exp(-di*mix(.085,.05,su));c=mix(c,mix(vec3(.13,.14,.16),vec3(.95),su),f*mix(.75,1.,su));}
+  /* la luce del cielo scende nel cortile */
+  c+=mix(vec3(.10,.11,.13),vec3(.5,.49,.47),su)*exp(-length(sd)*mix(3.4,1.4,su));
+  /* i fili tesi tra i palazzi */
+  for(int k=0;k<5;k++){float zk=2.2+float(k)*2.7,t=(zk-ro.z)/rd.z;if(t<.1)continue;vec2 h=ro.xy+rd.xy*t;float a=k%2==0?h.x:h.y,b=k%2==0?h.y:h.x,y=.55*sin(float(k)*2.3)+.05*b*b;float w=t/(min(R.x,R.y*.62)*mira.z);if(abs(b)<W)c=mix(c,vec3(.01),.8*smoothstep(.006+w,.006-w*.5,abs(a-y))*(1.-su));}
+  float px=1.3/min(R.x,R.y*.62);
+  /* le monetine che piovono. Quando quella grande si ferma restano a mezz'aria, poi volano via */
+  for(int j=0;j<16;j++){float f=float(j),h=h1(f*3.7+1.),h3=h1(f*9.1+4.),d=mod(h*9.-pb.z*(2.6+1.6*h3),9.)+.35;if(h3>pb.z*.5)continue;d+=max(0.,T-7.12)*(6.+6.*h);float a=f*2.4+h;vec2 P=vec2(cos(a),sin(a))*(.42+.45*h3)-ro.xy*.5;P=P/d*mira.z;P=mat2(c0,s0,-s0,c0)*P;
+    vec4 m=moneta(p0,P,.075/d*mira.z,pb.z*(7.+6.*h)+f+.5*sin(T*1.5+f)*step(6.1,T),a+T*.2,px);m.a*=smoothstep(.35,.7,d)*smoothstep(9.3,8.,d);c=mix(c,m.rgb*(.35+.65*exp(-d*.25)),m.a);}
+  /* LA moneta */
+  {float r=.60/pa.x*mira.z;vec2 P=vec2(0.,mira.x)-mat2(c0,s0,-s0,c0)*(cam.xy*.45)/pa.x*mira.z*.6;c+=(ca*pb.x*1.3+cb*pb.y*1.3+vec3(.10)*smoothstep(5.,1.,pa.x))*exp(-max(0.,length(p0-P)-r*.8)*5.);
+    vec4 m=moneta(p0,P,r,pa.y,pa.z,px);c=mix(c,m.rgb*(1.+.9*pb.x+.9*pb.y)+(ca*pb.x+cb*pb.y)*.25,m.a*smoothstep(13.,11.5,pa.x));}
+  return c;}
+`,
+      chi: [[0.27, 0.3, 2.15], [0.585, 0.295, 2.12]]
+    };
+  }
   const CASA = "oro/imm/",
     prepara = (id, foto) => Promise.all([...MONDI[id].tex.map(n => img(CASA + n + ".webp?1")), img(foto, 1)]);
 
@@ -516,6 +630,16 @@ vec3 scena(vec2 p){
           k = fr[2] / R0[2],
           /* la finestra della carta, portata con la foto: all'inizio è più grande dello schermo */
           fc = [fr[0] + (C0[0] - R0[0]) * k, fr[1] + (C0[1] - R0[1]) * k, C0[2] * k, C0[3] * k];
+        /* una foto in verticale: la finestra parte larga come la foto e si chiude sulla carta; sotto "alta" ci sono le scritte del video */
+        if (M.alta) {
+          const a = 1 - ss(11.05, 11.4, t),
+            su = Math.max(mx(fc[1], fr[1], a), fr[1] + fr[3] * (1 - M.alta)),
+            ci = mx(fc[1] + fc[3], fr[1] + fr[3], a);
+          fc[2] = mx(fc[2], fr[2], a);
+          fc[0] = mx(fc[0], fr[0], a);
+          fc[1] = su;
+          fc[3] = ci - su;
+        }
         u("fr", ...fr.map(v => v * q));
         u("fc", ...fc.map(v => v * q));
         /* la carta vera viaggia con la foto, così la cornice arriva insieme */
