@@ -6,16 +6,11 @@
   const D = window.DRPALBD,
     B = document.getElementById("alb"),
     esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]),
-    norm = s =>
-      s
-        .toLowerCase()
-        .normalize("NFKD")
-        .replace(/[^a-z0-9]/g, ""),
     PIANO = matchMedia("(prefers-reduced-motion:reduce)"),
     N = 9;
   B.innerHTML = `<div class="alw" tabindex="-1"><div class="als asx"></div><div class="als adx"></div><div class="alg"><div class="afr"></div><div class="aret"></div></div></div>
 <div class="alc"><button type="button" class="alv" data-v="-1" aria-label="Pagina prima">‹</button><div class="alq" role="status"></div><button type="button" class="alv" data-v="1" aria-label="Pagina dopo">›</button></div>
-<div class="alf"><button type="button" class="alm" aria-pressed="false">Mi mancano</button><input type="search" class="alr" placeholder="Cerca un artista" aria-label="Cerca un artista nell'album" autocomplete="off" enterkeyhint="search"></div>
+<div class="alf"><button type="button" class="alm" aria-pressed="false">Mi mancano</button></div>
 <div class="alx" hidden role="dialog" aria-modal="true" aria-labelledby="alxn"></div>`;
   /* il foglio sta sopra a tutto, barra in basso compresa */
   const q = s => B.querySelector(s),
@@ -56,7 +51,7 @@
     const ha = P.filter(p => p.h && !p.no).length,
       /* la goccia si riempie, senza numeri. Alla prima carta si deve già vedere qualcosa */
       l = P.length ? (ha ? Math.max(0.09, ha / P.length) : 0) : 0;
-    return `<div class="acop k-${C[2]}"><img alt="" src="oro/d/${C[2]}-fondo.webp?2"><i class="dor"></i><strong>${esc(C[1])}</strong><div class="aliv" role="img" aria-label="${ha === P.length ? "Capitolo completo" : ha ? "In riempimento" : "Ancora vuoto"}"><svg viewBox="4 1 16 22" aria-hidden="true"><defs><clipPath id="alcl"><path d="M12 1.8c3.6 4.6 7.4 8.6 7.4 13a7.4 7.4 0 0 1-14.8 0c0-4.4 3.8-8.4 7.4-13z"/></clipPath><linearGradient id="algr" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="var(--l1)"/><stop offset=".45" stop-color="var(--l2)"/><stop offset="1" stop-color="var(--l3)"/></linearGradient><radialGradient id="allu" cx=".36" cy=".52" r=".34"><stop offset="0" stop-color="#fff" stop-opacity=".55"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient></defs><path class="vu" d="M12 1.8c3.6 4.6 7.4 8.6 7.4 13a7.4 7.4 0 0 1-14.8 0c0-4.4 3.8-8.4 7.4-13z"/><g clip-path="url(#alcl)"><path class="on" style="translate:0 ${(22.2 - 20.4 * l).toFixed(2)}px" d="M-8 0q3-1 6 0t6 0 6 0 6 0 6 0 6 0V24H-8z"/></g><path class="lm" d="M12 1.8c3.6 4.6 7.4 8.6 7.4 13a7.4 7.4 0 0 1-14.8 0c0-4.4 3.8-8.4 7.4-13z"/><path class="lc" d="M8 14.800a4 4 0 0 0 3.200 3.900"/></svg></div><em>DRP</em></div>`;
+    return `<div class="acop k-${C[2]}"><img alt="" src="oro/d/${C[2]}-fondo.webp?${C[2] === "cur" ? 3 : 2}"><i class="dor"></i><strong>${esc(C[1])}</strong><div class="aliv" role="img" aria-label="${ha === P.length ? "Capitolo completo" : ha ? "In riempimento" : "Ancora vuoto"}"><svg viewBox="4 1 16 22" aria-hidden="true"><defs><clipPath id="alcl"><path d="M12 1.8c3.6 4.6 7.4 8.6 7.4 13a7.4 7.4 0 0 1-14.8 0c0-4.4 3.8-8.4 7.4-13z"/></clipPath><linearGradient id="algr" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="var(--l1)"/><stop offset=".45" stop-color="var(--l2)"/><stop offset="1" stop-color="var(--l3)"/></linearGradient><radialGradient id="allu" cx=".36" cy=".52" r=".34"><stop offset="0" stop-color="#fff" stop-opacity=".55"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient></defs><path class="vu" d="M12 1.8c3.6 4.6 7.4 8.6 7.4 13a7.4 7.4 0 0 1-14.8 0c0-4.4 3.8-8.4 7.4-13z"/><g clip-path="url(#alcl)"><path class="on" style="translate:0 ${(22.2 - 20.4 * l).toFixed(2)}px" d="M-8 0q3-1 6 0t6 0 6 0 6 0 6 0 6 0V24H-8z"/></g><path class="lm" d="M12 1.8c3.6 4.6 7.4 8.6 7.4 13a7.4 7.4 0 0 1-14.8 0c0-4.4 3.8-8.4 7.4-13z"/><path class="lc" d="M8 14.800a4 4 0 0 0 3.200 3.900"/></svg></div><em>DRP</em></div>`;
   };
   const faccia = i => {
     if (i === null) return "";
@@ -268,7 +263,6 @@
     B.dataset.k = c[2];
     solo = false;
     q(".alm").setAttribute("aria-pressed", false);
-    q(".alr").value = "";
     leggi();
     misura();
     v = 0;
@@ -301,33 +295,6 @@
     clearTimeout(segnoT);
     segnoT = setTimeout(() => e && e.classList.remove("aqui"), 2600);
   };
-  q(".alr").addEventListener("input", e => {
-    const n = norm(e.target.value);
-    if (n.length < 2) return;
-    const p = F.find(p => norm(p.a).startsWith(n)) || F.find(p => norm(p.a).includes(n));
-    if (p)
-      return vai(
-        trova(x => x === p),
-        () => segna(p.a),
-      );
-    /* sta in un altro capitolo: ci si va, senza perdere quello che hai scritto */
-    for (const c of D.capitoli()) {
-      if (c[0] === C[0] || c[0] === "fu") continue;
-      const o = D.posti(c[0]).find(p => norm(p.a).startsWith(n));
-      if (!o || n.length < 3) continue;
-      const s = e.target.value;
-      document.querySelector(`#gdtab [data-t="${c[0]}"]`).click();
-      return setTimeout(() => {
-        if (C[0] !== c[0]) return;
-        e.target.value = s;
-        vai(
-          trova(x => x.a === o.a),
-          () => segna(o.a),
-        );
-      }, 60);
-    }
-  });
-  q(".alr").addEventListener("keydown", e => e.key === "Enter" && e.target.blur());
   B.addEventListener("click", e => {
     const f = e.target.closest(".alv");
     if (f) return vai(v + +f.dataset.v);
@@ -470,6 +437,12 @@
   });
   window.DRPALB = {
     apri,
+    misura,
+    /* dal cerca in alto, per una carta che manca: la pagina col suo posto */
+    vaiA: a => {
+      const n = trova(p => p.a === a);
+      if (n > 0) vai(n, () => segna(a));
+    },
     rifa,
     arriva,
     /* dalla fila in Home */

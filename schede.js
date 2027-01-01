@@ -263,7 +263,7 @@
     E = BOX.querySelector(".gxs");
     if (pag === "una") return scheda(c);
     if (pag === "vs") return contro(c, d);
-    E.innerHTML = `<h1 class="gxs-lo"><img src="oro/drpcard.webp?2" width="1200" height="383" alt="${X.NOME}"></h1>${sfida ? "" : `<div class="gxs-a" role="tablist" aria-label="Cosa guardi">${Object.entries(TAB).map(([k, n]) => `<button type="button" role="tab" data-gt="${k}" aria-selected="${k === tab}">${n}</button>`).join("")}</div>`}<div class="gxs-c"></div>`;
+    E.innerHTML = `<h1 class="gxs-lo"><img src="oro/drpcard.webp?3" width="1200" height="323" alt="${X.NOME}"></h1>${sfida ? "" : `<div class="gxs-a" role="tablist" aria-label="Cosa guardi">${Object.entries(TAB).map(([k, n]) => `<button type="button" role="tab" data-gt="${k}" aria-selected="${k === tab}">${n}</button>`).join("")}</div>`}<div class="gxs-c"></div>`;
     const K = E.querySelector(".gxs-c"),
       acc = E.querySelector('[aria-selected="true"]');
     if (acc) acc.parentNode.scrollLeft = acc.offsetLeft + acc.offsetWidth + 60 - acc.parentNode.clientWidth;

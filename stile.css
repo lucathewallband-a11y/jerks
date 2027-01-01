@@ -6366,12 +6366,13 @@ nav.tab a[href="#diary"] {
   --n2: #8d949e;
 }
 .k-cur {
-  --tx: #fffbea;
-  --mu: #d9b64f;
-  --et: #ffc62e;
-  --lu: 255, 190, 40;
-  --n1: #fffbe0;
-  --n2: #ffc814;
+  --tx: #f0fff7;
+  --mu: #7fcfa4;
+  --et: #4fe897;
+  --lu: 33, 226, 124;
+  --lp: 255, 238, 214; /* sulla pelle luce calda: il verde la fa sembrare malata */
+  --n1: #e9fff3;
+  --n2: #21e27c;
 }
 .k-fus {
   --tx: #23262d;
@@ -6539,7 +6540,7 @@ nav.tab a[href="#diary"] {
   content: "";
   position: absolute;
   inset: 0;
-  background: linear-gradient(97deg, rgba(var(--lu), 0.7) 18%, rgba(var(--lu), 0) 40%, rgba(var(--lu), 0) 62%, rgba(var(--lu), 0.9) 86%);
+  background: linear-gradient(97deg, rgba(var(--lp, var(--lu)), 0.7) 18%, rgba(var(--lp, var(--lu)), 0) 40%, rgba(var(--lp, var(--lu)), 0) 62%, rgba(var(--lp, var(--lu)), 0.9) 86%);
   mix-blend-mode: soft-light;
 }
 /* il filo di luce sul contorno: la stessa sagoma meno sé stessa spostata, da destra (forte) e da sinistra (piano) */
@@ -6628,8 +6629,8 @@ nav.tab a[href="#diary"] {
   --gn: url(oro/d/num-trap.webp?1);
 }
 .k-cur {
-  --gi: url(oro/d/gocce-cur.webp?2);
-  --gn: url(oro/d/num-cur.webp?1);
+  --gi: url(oro/d/gocce-cur.webp?3);
+  --gn: url(oro/d/num-cur.webp?2);
 }
 .k-fus {
   --gi: url(oro/d/gocce-fus.webp?2);
@@ -6792,7 +6793,7 @@ nav.tab a[href="#diary"] {
   content: "";
   position: absolute;
   inset: 0;
-  background: radial-gradient(circle at var(--pt), #fff, rgba(var(--lu), 0.75) 22cqw, transparent 58cqw);
+  background: radial-gradient(circle at var(--pt), #fff, rgba(var(--lp, var(--lu)), 0.75) 22cqw, transparent 58cqw);
   mix-blend-mode: soft-light;
 }
 /* il riflesso della cornice parte dallo stesso punto */
@@ -7590,8 +7591,8 @@ nav.tab a[href="#diary"] {
   --fh: 227, 229, 231;
 }
 #oro[data-k="cur"] {
-  --fl: 220, 196, 32;
-  --fh: 246, 230, 90;
+  --fl: 24, 184, 98;
+  --fh: 110, 240, 170;
 }
 #oro .ofv {
   position: absolute;

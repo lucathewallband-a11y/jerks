@@ -6097,7 +6097,7 @@
     return ritaglio(a, k, top, 50 + su + k * 0.95 * (0.5 - (0.5 * 0.65 + ((x0 + x1) / 2) * 0.35)), lazy);
   };
   const dataC = s => +s.slice(8) + " " + MESI[+s.slice(5, 7) - 1].slice(0, 3) + " " + s.slice(0, 4);
-  /* LE CARTE (Luca, 30 dic 2026: "sempre a forma di carta", "massimo una gocciolina al centro sopra", "non esageriamo con le forme"). Un rettangolo con gli angoli morbidi, uguale per tutte; il tipo lo dice il materiale: oro fuso, vernice rosa colata, acqua, cromo, lacca gialla. Bocciate: scudo stile FIFA, felpa, goccia. Immagini in oro/d/, fatte da jerks/oro/famiglia/carta/.
+  /* LE CARTE (Luca, 30 dic 2026: "sempre a forma di carta", "massimo una gocciolina al centro sopra", "non esageriamo con le forme"). Un rettangolo con gli angoli morbidi, uguale per tutte; il tipo lo dice il materiale: oro fuso, vernice rosa colata, acqua, cromo, lacca verde. Bocciate: scudo stile FIFA, felpa, goccia. Immagini in oro/d/, fatte da jerks/oro/famiglia/carta/.
      k = tipo, a = artista, x = {i posto, g gocce, v scritta accanto al tipo, p riga sotto, co coperta, sg aspetta venerdì} */
   /* ogni DROP di genere ha la sua carta (Luca, 30 dic 2026: "la versione per drop punk, la versione per trap drop..."). kDi = la carta di casa di un artista; le altre versioni in kTutte */
   const KN = { gold: "GOLD", punk: "PUNK", lava: "LAVA", trap: "TRAP", cur: "CARTA BASE" },
@@ -6122,11 +6122,13 @@
     return `<div class="r2${f ? "" : " go"}${SU7.has(a) ? " su7" : ""}">${f ? `<div>${f}</div>` : GOC}</div>`;
   };
   /* CON POCA RETE (Luca, 30 dic 2026, "Dona una carta" su 4G: di Plant si vedevano solo le scritte): fondi e cornici sono dieci file in tutto, si scaricano una volta e prima che servano. Finché non ci sono, sotto c'è già la carta disegnata col suo colore (.dc::before) e la sagoma dell'artista */
+  /* le Carte base sono verdi dal 1 gen 2027 (Luca: "Le carte basi falle verdi"): numero nuovo solo a loro, così il telefono non tiene quelle gialle e non riscarica le altre */
+  const kImg = n => `oro/d/${n}.webp?${n.startsWith("cur-") ? 3 : 2}`;
   let preso = 0;
   const precarte = () => {
     if (preso) return;
     preso = 1;
-    for (const k in KN) for (const p of ["cornice", "fondo"]) new Image().src = `oro/d/${k}-${p}.webp?2`;
+    for (const k in KN) for (const p of ["cornice", "fondo"]) new Image().src = kImg(`${k}-${p}`);
     if (zero || cuVinte().length) for (const p of ["fondo", "cornice"]) new Image().src = `oro/d/fus-${p}.webp?2`;
   };
   addEventListener("load", () => setTimeout(() => (navigator.connection || {}).saveData || quiete(precarte), 5000));
@@ -6178,7 +6180,7 @@
     const [z, st] = nomeZ(a, 15.5, 73.5);
     const M = x.g && MOS.has(k + "|" + a) ? window.DRPGR.mossa(k + "|" + a) : 0,
       F = M ? mosF(k, M) : x.g && a !== RITI && "schizzo";
-    return `<div class="dc k-${k}${x.co ? " co" : ""}${x.sg ? " sg" : ""}${F ? (mosS(a) ? " nv7 sp7" : " nv7") : ""}${M ? " mo7" : ""}"${M && (x.p || x.v) ? ` data-t="${[x.p, x.v && x.v.toLowerCase()].filter(Boolean).join(" · ")}"` : ""} style="${F ? `--pt:${mosS(a) ? 100 - MOP[F][0] : MOP[F][0]}cqw ${MOP[F][1]}cqw;` : ""}--z:${z.toFixed(1)}cqw;--s:${st}%;--d:${-(x.i || 0) * 1.3}s"><img class="f" alt="" fetchpriority="high" loading="lazy" src="${F ? `oro/m/p/${k}-${F}-f.webp?1` : `oro/d/${k}-fondo.webp?2`}">${cartaF(a, x.co || x.sg)}<img class="d" alt="" fetchpriority="high" loading="lazy" src="oro/d/${k}-cornice.webp?2"><div class="h"></div>${F ? `<img class="vv7" alt="" loading="lazy" src="oro/m/p/${k}-${F}-v.webp?1">` : ""}<div class="n">${esc(a)}</div>${x.g && a !== RITI ? gocceH(a) : ""}${M ? mosE(M) + `<div class="cst7" role="img" aria-label="Costa ${M.c} ${M.c === 1 ? "battito" : "battiti"}">${M.c}</div>` : `${x.p ? '<div class="p">' + x.p + '</div>' : ""}<div class="v">${KN[k]}${x.v ? " · " + x.v : ""}</div>`}<div class="l"></div></div>`;
+    return `<div class="dc k-${k}${x.co ? " co" : ""}${x.sg ? " sg" : ""}${F ? (mosS(a) ? " nv7 sp7" : " nv7") : ""}${M ? " mo7" : ""}"${M && (x.p || x.v) ? ` data-t="${[x.p, x.v && x.v.toLowerCase()].filter(Boolean).join(" · ")}"` : ""} style="${F ? `--pt:${mosS(a) ? 100 - MOP[F][0] : MOP[F][0]}cqw ${MOP[F][1]}cqw;` : ""}--z:${z.toFixed(1)}cqw;--s:${st}%;--d:${-(x.i || 0) * 1.3}s"><img class="f" alt="" fetchpriority="high" loading="lazy" src="${F ? `oro/m/p/${k}-${F}-f.webp?${k === "cur" ? 2 : 1}` : kImg(k + "-fondo")}">${cartaF(a, x.co || x.sg)}<img class="d" alt="" fetchpriority="high" loading="lazy" src="${kImg(k + "-cornice")}"><div class="h"></div>${F ? `<img class="vv7" alt="" loading="lazy" src="oro/m/p/${k}-${F}-v.webp?${k === "cur" ? 2 : 1}">` : ""}<div class="n">${esc(a)}</div>${x.g && a !== RITI ? gocceH(a) : ""}${M ? mosE(M) + `<div class="cst7" role="img" aria-label="Costa ${M.c} ${M.c === 1 ? "battito" : "battiti"}">${M.c}</div>` : `${x.p ? '<div class="p">' + x.p + '</div>' : ""}<div class="v">${KN[k]}${x.v ? " · " + x.v : ""}</div>`}<div class="l"></div></div>`;
   };
   /* CARTE FUSIONE (Luca, 30 dic 2026: "le classi che si pongono insieme e creano un'altra razza", "bianco, grigio bianco"). I colori delle due carte spariscono: ne nasce una bianca, di perla, coi due in bianco e nero e il filo d'argento che li salda. Vale per ogni coppia: nessuna immagine da rifare */
   /* I DUE INSIEME DAVVERO (Luca, 31 dic 2026: "una foto dove stanno tutte e due insieme"). Fotogrammi e copertine di YouTube, dai canali ufficiali, solo quando il video dichiara loro due e si vedono loro due: chi è chi lo dice il video, mai la faccia. Niente immagini salvate qui.
@@ -6257,7 +6259,8 @@
   const btnH = (c, i) =>
     `<button type="button" data-oro="${i}" data-oa="${esc(oroK(c))}" aria-label="Carta ${KN[kC(c)]}: ${esc(nomeC(c.a))}">${oroH(c, i)}</button>`;
   /* una scheda alla volta (31 dic 2026): tutte insieme erano 10.000 pezzi e 1.900 immagini, troppo per un telefono. Le altre si disegnano quando le tocchi */
-  let gdFatte = null;
+  let gdFatte = null,
+    ceI = null; // il cerca dell'album: le carte possedute, con le parole da cercare
   /* i capitoli di vernice: la loro tela arriva la prima volta che si apre l'album, quando i tasti DROP hanno già la loro */
   let lgtF = 0;
   const lgt = () => {
@@ -6278,6 +6281,7 @@
   const drawGold = () => {
     const t = $("gdp2").dataset.t;
     gdFatte = new Set();
+    ceI = null;
     if ($("gdp2").dataset.t !== "le") $("gdl").innerHTML = "";
     legTasto();
     $("alpr").hidden = !zero;
@@ -6330,7 +6334,7 @@
     });
   };
   /* i posti di un capitolo: {a, h carta vinta (html del tasto), s già puntata, v il pezzo da cui prenderla} */
-  const albPosti = t => {
+  const albPosti = (t, soli) => {
     if (t === "fu") {
       /* le Fusioni le disegna fusAlbum: una casella per ogni suo pezzo */
       const d = document.createElement("template");
@@ -6346,7 +6350,7 @@
       .map((x, i) => {
         const j = M.get(x),
           ha = j !== undefined && albHa(x, i);
-        return { a: x.split("|")[0], c: ha ? L[j] : null, h: ha ? (cu ? cuBtn(L[j], j) : btnH(L[j], j)) : "", s: S.has(x), v: P.get(x) };
+        return { a: x.split("|")[0], c: ha ? L[j] : null, h: ha ? (soli ? "1" : cu ? cuBtn(L[j], j) : btnH(L[j], j)) : "", s: S.has(x), v: P.get(x) };
       });
   };
   let albP = null;
@@ -6394,7 +6398,7 @@
       ]).then(() => window.DRPALB));
   /* l'album chiuso con le carte che spuntano: k materiale della copertina, U carte. Nel Diary e nel profilo degli altri */
   const albLibro = (k, U) =>
-    `<span class="alib" aria-hidden="true"><span class="aven">${U.map(c => `<span>${c.b ? fusH(c.a, c.b, c.t) : c.cu ? cuH(c) : oroH(c)}</span>`).join("")}</span><span class="acop"><img alt="" src="oro/d/${k}-fondo.webp?2"><b>DRP</b>${GOC}</span></span>`;
+    `<span class="alib" aria-hidden="true"><span class="aven">${U.map(c => `<span>${c.b ? fusH(c.a, c.b, c.t) : c.cu ? cuH(c) : oroH(c)}</span>`).join("")}</span><span class="acop"><img alt="" src="${kImg(k + "-fondo")}"><b>DRP</b>${GOC}</span></span>`;
   /* nel Diary sta in alto, subito sotto al nome (Luca, 31 dic 2026: "una delle cose più importanti... è la cosa che ti distingue"): la copertina del capitolo più avanti, e la pagina a cui manca meno */
   const drawAlbC = () => {
     const es = albEs;
@@ -6984,7 +6988,7 @@
       film = ap && zero && !matchMedia("(prefers-reduced-motion:reduce)").matches;
     o.className = c.cu ? "cu" : "";
     o.dataset.k = tipoC;
-    o.innerHTML = `<div class="rg"></div>${ap ? Array.from({ length: 26 }, (_, k) => `<i class="sc" style="--a:${k * 13.8 + Math.random() * 9}deg;--q:${28 + Math.random() * 50}vmax"></i>`).join("") : ""}<div class="gi"><div class="dv0"><div class="gt"><i class="al"></i>${c.cu ? cuH(c) : oroH(c)}</div></div>${ap ? '<div class="dr"><img alt="" src="oro/d/retro.webp"></div>' : ""}${film ? `<video class="ofv" src="oro/top/film/${tipoC}.mp4?2" muted playsinline preload="auto" disableremoteplayback aria-hidden="true"></video><canvas class="ofc" aria-hidden="true"></canvas>` : ""}</div><div class="lu"></div><div class="ob">${zero ? '<button type="button" class="btn riv">Rivedi l\'apertura</button>' : ""}<button type="button" class="btn vai">${ap && i < L.length - 1 ? "La prossima" : "Chiudi"}</button></div>`;
+    o.innerHTML = `<div class="rg"></div>${ap ? Array.from({ length: 26 }, (_, k) => `<i class="sc" style="--a:${k * 13.8 + Math.random() * 9}deg;--q:${28 + Math.random() * 50}vmax"></i>`).join("") : ""}<div class="gi"><div class="dv0"><div class="gt"><i class="al"></i>${c.cu ? cuH(c) : oroH(c)}</div></div>${ap ? '<div class="dr"><img alt="" src="oro/d/retro.webp"></div>' : ""}${film ? `<video class="ofv" src="oro/top/film/${tipoC}.mp4?${tipoC === "cur" ? 3 : 2}" muted playsinline preload="auto" disableremoteplayback aria-hidden="true"></video><canvas class="ofc" aria-hidden="true"></canvas>` : ""}</div><div class="lu"></div><div class="ob">${zero ? '<button type="button" class="btn riv">Rivedi l\'apertura</button>' : ""}<button type="button" class="btn vai">${ap && i < L.length - 1 ? "La prossima" : "Chiudi"}</button></div>`;
     fotoG(o);
     {
       /* il titolo del brano, che sulla carta ha lasciato il posto alla mossa */
@@ -7158,7 +7162,7 @@
       const e = $("schd");
       if (e.hidden || e.dataset.a) return;
       e.dataset.a = 1;
-      e.innerHTML = capo(`<a href="#carte"><img src="oro/drpcard-p.webp?2" width="560" height="179" loading="lazy" alt="${NOMESEZ}"></a>`, "#carte").replace(' class="lu"', "") + '<div class="schr"></div>';
+      e.innerHTML = capo(`<a href="#carte"><img src="oro/drpcard-p.webp?3" width="560" height="151" loading="lazy" alt="${NOMESEZ}"></a>`, "#carte").replace(' class="lu"', "") + '<div class="schr"></div>';
       const o = new IntersectionObserver(
         ([x]) => {
           if (!x.isIntersecting) return;
@@ -7605,7 +7609,7 @@
     if (!n && $("gdp2").dataset.t === "le") gdTab("oro");
   };
   /* un tocco apre la carta, tenerla premuta entra nella scena (Luca, 31 dic 2026: "tieni premuta la carta e si attiva un'animazione a tutto schermo") */
-  for (const i of ["gdl", "orl"]) {
+  for (const i of ["gdl", "orl", "cecr"]) {
     let t = 0,
       x = 0,
       y = 0,
@@ -7638,6 +7642,114 @@
     });
   }
   addEventListener("drp-uova", () => ($("gdp2").classList.contains("on") ? drawGold() : drawLegD()));
+  /* CERCA TRA LE TUE CARTE (Luca, 1 gen 2027: "un cerca carte che ti trova tutte le carte che hai", "mettimelo in alto"). Tutti i tipi insieme: base, Gold, Trap, Punk, Lava, Fusioni, Leggendarie e Platinum. Per nome, per brano o per tipo. Si disegnano a 18 per volta, man mano che si scende */
+  let ceL = [],
+    ceN = 0;
+  const cePar = s => String(s || "").toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f'’]/g, "").split(/[^\p{L}\p{N}]+/u).filter(Boolean),
+    ceUno = s => cePar(s).join(""),
+    ceVoce = (c, N, tipo, brano, h, apre) => ({ N: N.map(nomeC), n: " " + N.map(nomeC).flatMap(a => [...cePar(a), ceUno(a)]).join(" "), t: " " + cePar(tipo).join(" "), b: " " + cePar(brano || "").join(" "), h, apre, c }),
+    ceTutte = () => {
+      if (ceI) return ceI;
+      const o = [],
+        man = [];
+      for (const [t, nome, k] of CAPITOLI)
+        if (t !== "fu")
+          for (const p of albPosti(t, 1)) {
+            const c = p.c;
+            if (!c) man.push([p.a, t]);
+            else {
+              const f = c.cu && CUT.get(c.id);
+              o.push(ceVoce(c, [c.a], nome, f ? f[1] : c.t, () => (c.cu ? cuH(c) : oroH(c)), () => oroApri([c], 0)));
+            }
+          }
+      legLista().forEach(x => {
+        o.push(ceVoce(x, [x[0]], "Leggendaria Leggendarie " + x[1], "", legUna(1)));
+        if (legPl(...x)) o.push(ceVoce(x, [x[0]], "Platinum " + x[1], "", legUna(0)));
+      });
+      const F = zero ? [...fusTutte(), ...fusMie()].filter((c, i) => !albEs || (i < 6 && i !== 1 && i !== 4)) : fusMie();
+      F.forEach(c => o.push(ceVoce(c, [c.a, c.b], "Fusione Fusioni", c.t, () => fusH(c.a, c.b, c.t), () => fusApri(c, zero))));
+      return (ceI = { o, man });
+    };
+  /* scritto male ("tito della piaga", "tony pitoni"): quante lettere cambiano tra quello che scrivi e l'inizio del nome */
+  const ceQuasi = (u, n) => {
+    let r = Array.from({ length: n.length + 1 }, (_, j) => j);
+    for (let i = 1; i <= u.length; i++) {
+      const s = [i];
+      for (let j = 1; j <= n.length; j++) s[j] = Math.min(r[j] + 1, s[j - 1] + 1, r[j - 1] + (u[i - 1] !== n[j - 1]));
+      r = s;
+    }
+    return Math.min(...r) <= (u.length > 11 ? 3 : u.length > 7 ? 2 : 1);
+  };
+  const ceAltre = () => {
+    const R = $("cecr"),
+      g = R.querySelector(":scope > i");
+    if (g) g.remove();
+    R.insertAdjacentHTML(
+      "beforeend",
+      ceL
+        .slice(ceN, ceN + 18)
+        .map((x, i) => (x.apre ? `<button type="button" data-ce="${ceN + i}" aria-label="Apri ${esc(x.N.join(" e "))}, ${x.N[1] ? "Fusione" : esc(x.t.trim())}">${x.h()}</button>` : x.h(x.c)))
+        .join("") + (ceL.length > ceN + 18 ? "<i></i>" : "")
+    );
+    ceN += 18;
+    const f = R.querySelector(":scope > i");
+    if (f) ceO.observe(f);
+  };
+  const ceO = new IntersectionObserver(E => {
+    if (!E.some(e => e.isIntersecting)) return;
+    ceO.disconnect();
+    ceAltre();
+  }, { rootMargin: "500px" });
+  const ceFai = () => {
+    const P = cePar($("cec").value),
+      R = $("cecr"),
+      era = $("gdp2").classList.contains("trov");
+    ceO.disconnect();
+    $("gdp2").classList.toggle("trov", !!P.length);
+    R.hidden = !P.length;
+    R.innerHTML = "";
+    ceL = [];
+    if (!P.length) {
+      if (era && window.DRPALB) DRPALB.misura();
+      return;
+    }
+    const { o, man } = ceTutte(),
+      u = P.join(""),
+      c = (t, w) => t.includes(" " + w);
+    /* prima chi si chiama così, poi il tipo, poi il brano */
+    ceL = o
+      .map(x => [x, P.every(w => c(x.n, w)) || c(x.n, u) ? 0 : P.every(w => c(x.n + x.t, w)) ? 1 : P.every(w => c(x.n + x.t + x.b, w)) ? 2 : 9])
+      .filter(x => x[1] < 9)
+      .sort((a, b) => a[1] - b[1])
+      .map(x => x[0]);
+    const quasi = !ceL.length && u.length > 4;
+    if (quasi) ceL = o.filter(x => x.N.some(a => ceQuasi(u, ceUno(a))));
+    ceN = 0;
+    if (ceL.length) ceAltre();
+    const m = !ceL.some(x => c(x.n, u) || P.every(w => c(x.n, w))) && u.length > 2 && man.find(([a]) => ceUno(a).startsWith(u) || P.every(w => c(" " + cePar(a).join(" "), w)) || (quasi && !ceL.length && ceQuasi(u, ceUno(a))));
+    if (m) R.insertAdjacentHTML("afterbegin", `<p>${esc(m[0])} ti manca.</p><button type="button" class="btn k" data-cem="${esc(m[0])}" data-t="${m[1]}">Vedi il suo posto</button>`);
+    else if (!ceL.length) R.innerHTML = "<p>Nessuna carta.</p>";
+    if ($("gdp2").scrollTop > 200) $("gdp2").scrollTop = 0;
+  };
+  const ceVia = () => {
+    if (!$("cec").value && $("cecr").hidden) return;
+    $("cec").value = "";
+    ceFai();
+  };
+  $("cec").addEventListener("focus", () => (ceI = null));
+  $("cec").addEventListener("input", ceFai);
+  $("cecx").addEventListener("click", ceVia);
+  $("cec").addEventListener("keydown", e => e.key === "Enter" && e.target.blur());
+  $("cecr").addEventListener("click", e => {
+    const b = e.target.closest("[data-ce]"),
+      m = e.target.closest("[data-cem]");
+    if (b) ceL[+b.dataset.ce].apre();
+    if (!m) return;
+    ceVia();
+    gdTab(m.dataset.t);
+    albJs().then(A => setTimeout(() => A.vaiA(m.dataset.cem), 60), () => {});
+  });
+  addEventListener("hashchange", () => location.hash !== "#gold" && ceVia());
   $("oro").addEventListener("click", e => {
     e.stopPropagation();
     /* mentre si apre un tocco non la chiude, va dritto alla carta */ if (!$("oro").classList.contains("fuo") && $("oro").dataset.ap) return zero ? oroSalta() : undefined;

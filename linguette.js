@@ -11,7 +11,7 @@
     GIU = 28,
     /* c = colore della vernice, x = quanto è metallo, m = tinta del metallo, i = riflessi arcobaleno */
     MAT = {
-      cu: { c: [1, 0.76, 0.06], x: 0, m: [1, 1, 1], i: 0 },
+      cu: { c: [0.1, 0.86, 0.45], x: 0, m: [1, 1, 1], i: 0 },
       oro: { c: [1, 0.74, 0.2], x: 0.82, m: [1.3, 0.98, 0.42], i: 0 },
       trap: { c: [0.72, 0.75, 0.8], x: 1, m: [1, 1, 1], i: 0 },
       punk: { c: [1, 0.27, 0.6], x: 0, m: [1, 1, 1], i: 0 },
