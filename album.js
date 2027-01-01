@@ -6,16 +6,11 @@
   const D = window.DRPALBD,
     B = document.getElementById("alb"),
     esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]),
-    norm = s =>
-      s
-        .toLowerCase()
-        .normalize("NFKD")
-        .replace(/[^a-z0-9]/g, ""),
     PIANO = matchMedia("(prefers-reduced-motion:reduce)"),
     N = 9;
   B.innerHTML = `<div class="alw" tabindex="-1"><div class="als asx"></div><div class="als adx"></div><div class="alg"><div class="afr"></div><div class="aret"></div></div></div>
 <div class="alc"><button type="button" class="alv" data-v="-1" aria-label="Pagina prima">‹</button><div class="alq" role="status"></div><button type="button" class="alv" data-v="1" aria-label="Pagina dopo">›</button></div>
-<div class="alf"><button type="button" class="alm" aria-pressed="false">Mi mancano</button><input type="search" class="alr" placeholder="Cerca un artista" aria-label="Cerca un artista nell'album" autocomplete="off" enterkeyhint="search"></div>
+<div class="alf"><button type="button" class="alm" aria-pressed="false">Mi mancano</button></div>
 <div class="alx" hidden role="dialog" aria-modal="true" aria-labelledby="alxn"></div>`;
   /* il foglio sta sopra a tutto, barra in basso compresa */
   const q = s => B.querySelector(s),
@@ -268,7 +263,6 @@
     B.dataset.k = c[2];
     solo = false;
     q(".alm").setAttribute("aria-pressed", false);
-    q(".alr").value = "";
     leggi();
     misura();
     v = 0;
@@ -301,33 +295,6 @@
     clearTimeout(segnoT);
     segnoT = setTimeout(() => e && e.classList.remove("aqui"), 2600);
   };
-  q(".alr").addEventListener("input", e => {
-    const n = norm(e.target.value);
-    if (n.length < 2) return;
-    const p = F.find(p => norm(p.a).startsWith(n)) || F.find(p => norm(p.a).includes(n));
-    if (p)
-      return vai(
-        trova(x => x === p),
-        () => segna(p.a),
-      );
-    /* sta in un altro capitolo: ci si va, senza perdere quello che hai scritto */
-    for (const c of D.capitoli()) {
-      if (c[0] === C[0] || c[0] === "fu") continue;
-      const o = D.posti(c[0]).find(p => norm(p.a).startsWith(n));
-      if (!o || n.length < 3) continue;
-      const s = e.target.value;
-      document.querySelector(`#gdtab [data-t="${c[0]}"]`).click();
-      return setTimeout(() => {
-        if (C[0] !== c[0]) return;
-        e.target.value = s;
-        vai(
-          trova(x => x.a === o.a),
-          () => segna(o.a),
-        );
-      }, 60);
-    }
-  });
-  q(".alr").addEventListener("keydown", e => e.key === "Enter" && e.target.blur());
   B.addEventListener("click", e => {
     const f = e.target.closest(".alv");
     if (f) return vai(v + +f.dataset.v);
@@ -470,6 +437,12 @@
   });
   window.DRPALB = {
     apri,
+    misura,
+    /* dal cerca in alto, per una carta che manca: la pagina col suo posto */
+    vaiA: a => {
+      const n = trova(p => p.a === a);
+      if (n > 0) vai(n, () => segna(a));
+    },
     rifa,
     arriva,
     /* dalla fila in Home */
