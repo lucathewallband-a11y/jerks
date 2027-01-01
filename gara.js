@@ -1,6 +1,6 @@
 /* LA FORZA DI CHI STA IN GOLD TOP (Luca, 1 gen 2027: "quelli che hanno vinto più partite sui due giochi... più quelli che hanno collezionato più carte... uno skill gap... sono quelli più forti che stanno in classifica").
-   Ogni partita prende un voto da 0 a 100. Ogni gioco ha un livello, che parte da 0 e a ogni partita si sposta verso il voto preso: un decimo in Drop the silence, un ventesimo in Drop in. Chi gioca tanto e male resta giù, chi perde scende.
-   Forza = metà Drop the silence, un quarto Drop in, un quarto le carte (le prime valgono più delle ultime). Da 0 a 100.
+   Ogni partita prende un voto da 0 a 100. Ogni gioco ha un livello, che parte da 0 e a ogni partita si sposta verso il voto preso: un decimo in Drop the silence, un ventesimo in Skate Drop. Chi gioca tanto e male resta giù, chi perde scende.
+   Forza = metà Drop the silence, un quarto Skate Drop, un quarto le carte (le prime valgono più delle ultime). Da 0 a 100.
    Online sta in "forza/{utente}" = {s, k livelli in centesimi, sn, kn partite, v vinte, c carte vinte ai giochi ["artista|materiale"], f = 2s + k, per l'ordine, ts, tk ultima partita}. Le regole lasciano salire di una partita alla volta: gli stessi numeri sono in firestore.rules.
    Qui i voti, i conti e la fila delle partite da mandare ("jerks-fz"). Chi la manda e chi disegna: account.js e zapOro.top in app.js */
 (() => {
@@ -21,7 +21,7 @@
   };
   /* Stagione. Le date avanti sono più dure e valgono di più; quelle già perse hanno i nemici più deboli e valgono meno */
   const data = (g, vinta, k, B) => Math.round(lim((vinta ? 60 + 4 * g - 2 * Math.min(5, k || 0) : 3 * (g - 1)) - 5 * rifatte(B || []), 0, 100));
-  /* Drop in: appena piena 40, tutte le gocce 100 */
+  /* Skate Drop: appena piena 40, tutte le gocce 100 */
   const pista = (prese, serve, tutte, vinta) => Math.round(lim(vinta ? 40 + (60 * (prese - serve)) / Math.max(1, tutte - serve) : (20 * prese) / serve, 0, 100));
   const fila = () => {
       try {

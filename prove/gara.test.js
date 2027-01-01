@@ -41,7 +41,7 @@ test("la fila: le partite già fatte entrano una volta sola", () => {
   ok.deepEqual(A.fila(), [["s", 76, 1, 0]]);
   A.via(A.fila()[0]);
 });
-test("Drop in: chi molla a metà perde, chi esce subito no", () => {
+test("Skate Drop: chi molla a metà perde, chi esce subito no", () => {
   const s = (t, prese, fine) => ({ t, prese, fine, p: { serve: 30, gocce: Array(50) } });
   A.skate(s(2, 0, ""));
   A.skate(s(9, 15, ""));

@@ -7663,7 +7663,7 @@
       }
     );
   };
-  /* DROP IN, il gioco degli skater (Luca, 1 gen 2027): skate.js e i suoi, scaricati solo quando si apre */
+  /* SKATE DROP, il gioco degli skater (Luca, 1 gen 2027): skate.js e i suoi, scaricati solo quando si apre */
   let skP = null,
     skOn = false;
   const skRotta = on => {
@@ -8893,11 +8893,11 @@
     const P = new Map(postiK().map(([a, v, k]) => [a + "|" + k, [a, v, k]]));
     return [...new Set(K)].filter(k => P.has(k)).map(k => (([a, v, m]) => ({ ...daV(v, ""), a, k: m }))(P.get(k)));
   };
-  /* mia = [Drop the silence, Drop in, carte]: i miei tre livelli. Ognuno porta dove si alza */
+  /* mia = [Drop the silence, Skate Drop, carte]: i miei tre livelli. Ognuno porta dove si alza */
   const gtMia = m => {
     const V = [
       ["#gioco", "Drop the silence", "33, 226, 124"],
-      ["#skate", "Drop in", "255, 138, 60"],
+      ["#skate", "Skate Drop", "255, 138, 60"],
       ["#gold", "Carte", "240, 187, 68"]
     ];
     return `<div class="gtm">${V.map(([h, n, c], i) => (h === "#skate" && !document.querySelector('a[href="#skate"]') ? "" : `<a href="${h}" style="--c:${c};--h:${Math.round(m[i])}%"><b>${Math.round(m[i])}</b><span>${n}</span></a>`)).join("")}</div>`;

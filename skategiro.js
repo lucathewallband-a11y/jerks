@@ -1,13 +1,15 @@
-/* DROP IN, LE REGOLE (Luca, 1 gen 2027: "un piccolo videogioco in JavaScript 2D di skater e se vinci una sfida stupidissima riesci a vincere le carte").
-   Si scappa dalla polizia e si torna a casa. Un dito: si salta appena si tocca; tocco corto = saltino, tenuto = salto alto; tocco in aria = la mossa dello skater.
+/* SKATE DROP, LE REGOLE (Luca, 1 gen 2027: "un piccolo videogioco in JavaScript 2D di skater e se vinci una sfida stupidissima riesci a vincere le carte").
+   Si scappa dalla polizia e si torna a casa. Un dito: si salta appena si tocca; tocco in aria = la mossa dello skater.
+   IL VADEMECUM DEL TOCCO (Luca: "premere tanto, premere poco e premere medio a seconda dell'ostacolo che trovi avanti"): POCO, MEDIO, TANTO sono tre salti diversi, e ogni ostacolo chiede il suo.
+   Si legge guardando: una cassa = poco, due casse = medio, tre casse = tanto. Troppo è sbagliato come poco: sopra ai salti bassi ci sono i panni stesi, sopra ai medi una birra.
    Le LATTINE riempiono la goccia, al massimo quaranta a partita, e ogni cinque parte lo scatto. Le BIRRE rallentano: si evitano. Chi cade ne perde; chi arriva a casa con la goccia piena ha vinto.
    Qui non c'è niente da vedere: solo numeri, così si prova anche senza telefono (prove/skate.test.js). Misure: 60 = un metro, y verso l'alto */
 (() => {
   const DT = 1 / 120,
-    SU = 2500, // quanto pesa salendo col dito giù
-    LASCIA = 5600, // salendo col dito alzato: il salto si accorcia
+    SU = 1900, // quanto pesa salendo col dito giù
+    LASCIA = 9000, // salendo col dito alzato: il salto si accorcia
     GIU = 3300, // scendendo: più svelto che a salire
-    SALTO = 930,
+    SALTO = 900,
     PRIMA = 0.14, // un tocco vale anche un attimo prima di atterrare
     DOPO = 0.1, // e un attimo dopo la fine di una ringhiera
     V0 = 350,
@@ -30,12 +32,21 @@
       y2 = y1 + (v1 * v1) / 2 / LASCIA;
     return t < a ? SALTO * t - (SU * t * t) / 2 : t < b ? y1 + v1 * (t - a) - (LASCIA * (t - a) ** 2) / 2 : y2 - (GIU * (t - b) ** 2) / 2;
   };
+  /* quanto dura il tocco giusto, in secondi, e quando si è in cima */
+  const POCO = 0.05,
+    MEDIO = 0.19,
+    TANTO = 0.45,
+    cima = tiene => {
+      const a = Math.min(tiene, SALTO / SU);
+      return a + (SALTO - SU * a) / LASCIA;
+    },
+    volo = tiene => cima(tiene) + Math.sqrt((2 * arcoA(cima(tiene), tiene)) / GIU);
   /* gli ostacoli: larghezza, altezza, ci si può salire sopra (1) o no (0) */
   const COSE = {
     panchina: [156, 33, 1],
     ringhiera: [240, 38, 1],
     fioriera: [76, 50, 0],
-    scooter: [100, 50, 0],
+    scooter: [90, 44, 0],
     coni: [58, 40, 0],
     box: [180, 30, 1],
     rail: [240, 34, 1],
@@ -45,11 +56,12 @@
     blocco: [168, 32, 1],
     rocchio: [90, 46, 0],
     capitello: [64, 40, 0],
+    casse: [46, 53, 0], // una, due o tre
     vecchio: [34, 66, 0] // il vecchietto col bastone: "piano con lo skate"
   };
   const LUOGHI = {
     napoli: { su: ["panchina", "ringhiera"], no: ["scooter", "fioriera", "coni"], gobbe: 0 },
-    modena: { su: ["box", "rail"], no: ["ampli", "bidone", "gomme"], gobbe: 1, piena: 0.64 },
+    modena: { su: ["box", "rail"], no: ["ampli", "bidone", "gomme"], gobbe: 1, piena: 0.72 },
     roma: { su: ["blocco", "rail"], no: ["rocchio", "capitello", "scooter"], gobbe: 0 }
   };
   const caso = s => () => ((s = (s * 1664525 + 1013904223) >>> 0), s / 4294967296);
@@ -61,18 +73,26 @@
       gocce = [], // le lattine
       birre = [],
       gobbe = [],
+      panni = [], // pendono bassi: chi salta troppo ci finisce dentro
       uno = a => a[Math.floor(r() * a.length)],
       vel = x => V0 + (V1 - V0) * Math.min(1, x / LUNGA),
       /* quante lattine toccano a questo pezzo: le quaranta sono sparse per tutta la corsa */
       tocca = (x, max) => Math.max(0, Math.min(max, LATTE - gocce.length, Math.round((LATTE * Math.min(1, (x + 500) / LUNGA)) - gocce.length))),
       metti = (x, y) => gocce.push({ x, y }),
-      /* n lattine lungo un salto che parte in x da altezza h0 */
+      /* n lattine lungo il salto giusto, che ha la cima in x: fanno vedere la curva */
       arco = (x, h0, n, tiene) => {
-        const v = vel(x);
+        const v = vel(x),
+          T = volo(tiene);
         for (let i = 0; i < n; i++) {
-          const t = n === 1 ? 0.36 : 0.17 + (0.36 * i) / (n - 1);
-          metti(x + v * t, h0 + arcoA(t, tiene) + 44);
+          const t = n === 1 ? cima(tiene) : T * (0.26 + (0.46 * i) / (n - 1));
+          metti(x + v * (t - cima(tiene)), h0 + arcoA(t, tiene) + 46);
         }
+      },
+      /* un ostacolo da saltare, col tocco che chiede */
+      pone = (c, x, tiene, k = 1) => {
+        const [w, h] = COSE[c];
+        cose.push({ c, x, w, h: h * k, su: 0, tiene, k });
+        return w;
       },
       birra = (x, y) => birre.push({ x, y });
     let x = 560,
@@ -83,27 +103,37 @@
     while (x < LUNGA) {
       const v = vel(x),
         duro = x / LUNGA,
-        M = ["no", "su", "no", "gobbe", "doppio", "salita", "birra", "bivio"].filter(m => m !== prima && (m !== "gobbe" || L.gobbe) && (n > 2 || !["doppio", "salita", "bivio"].includes(m)) && (birre.length < 11 || (m !== "birra" && m !== "bivio"))),
-        m = n % 7 === 3 ? "vecchio" : n % 6 === 2 && birre.length < 11 ? "birra" : L.gobbe && n % 4 === 1 && prima !== "gobbe" ? "gobbe" : uno(M);
+        M = ["no", "su", "due", "tre", "basso", "gobbe", "doppio", "salita", "birra", "bivio"].filter(
+          m => m !== prima && (m !== "gobbe" || L.gobbe) && (n > 4 || !["doppio", "salita", "bivio", "tre"].includes(m)) && (birre.length < 11 || (m !== "birra" && m !== "bivio"))
+        ),
+        /* i primi pezzi insegnano i tre salti, uno alla volta */
+        m = ["no", "due", "birra", "vecchio", "tre", "basso"][n] || (n % 7 === 3 ? "vecchio" : n % 6 === 2 && birre.length < 11 ? "birra" : L.gobbe && n % 4 === 1 && prima !== "gobbe" ? "gobbe" : uno(M));
       prima = m;
       n++;
       if (m === "vecchio") {
-        const [w, h] = COSE.vecchio;
-        cose.push({ c: "vecchio", x, w, h, su: 0 });
-        arco(x + w / 2 - v * 0.35, 0, tocca(x, 2));
+        const w = pone("vecchio", x, MEDIO);
+        arco(x + w / 2, 0, tocca(x, 2), MEDIO);
         x += w + v * 0.2;
       } else if (m === "birra") {
         /* la birra sta per terra, sulla strada facile: le lattine sono sopra, per chi salta */
         birra(x, 34);
-        arco(x - v * 0.35, 0, Math.min(LATTE - gocce.length, Math.max(1, tocca(x, 2))));
+        arco(x, 0, Math.min(LATTE - gocce.length, Math.max(1, tocca(x, 2))), POCO);
         x += 40;
-      } else if (m === "bivio") {
-        /* qui il salto alto prende la birra: basta un saltino, e la lattina sta bassa */
-        const c = uno(L.no.filter(c => COSE[c][0] < 80)),
-          [w, h] = COSE[c];
-        cose.push({ c, x, w, h, su: 0 });
-        birra(x + w / 2 + v * 0.1, 236);
-        tocca(x, 1) && metti(x + w / 2 + v * 0.24, 92);
+      } else if (m === "due" || m === "bivio") {
+        /* due casse: medio. Nel bivio chi preme troppo trova la birra in alto */
+        const w = pone("casse", x, MEDIO, 2);
+        arco(x + w / 2, 0, tocca(x, m === "due" ? 2 : 1), MEDIO);
+        m === "bivio" && birra(x + w / 2 + v * 0.16, 268);
+        x += w;
+      } else if (m === "tre") {
+        const w = pone("casse", x, TANTO, 3);
+        arco(x + w / 2, 0, tocca(x, 3), TANTO);
+        x += w + v * 0.16;
+      } else if (m === "basso") {
+        /* una cassa sotto ai panni stesi: un tocco e via */
+        const w = pone("casse", x, POCO, 1);
+        panni.push({ x: x + w / 2 - 95, w: 190, y: 232 });
+        arco(x + w / 2, 0, tocca(x, 1), POCO);
         x += w;
       } else if (m === "gobbe") {
         const k = r() < 0.5 ? 2 : 3,
@@ -111,7 +141,7 @@
           h = 52 + r() * 16;
         for (let i = 0; i < k; i++) {
           gobbe.push({ x, w, h });
-          i === k - 1 ? arco(x + w * 0.5, h, tocca(x, 2)) : tocca(x, 1) && metti(x + w / 2, h + 50);
+          i === k - 1 ? arco(x + w * 0.5 + v * cima(MEDIO), h, tocca(x, 2), MEDIO) : tocca(x, 1) && metti(x + w / 2, h + 50);
           x += w;
         }
         x += v * 0.6;
@@ -124,36 +154,40 @@
         x += w;
       } else if (m === "no") {
         const c = uno(L.no),
-          [w, h] = COSE[c];
-        cose.push({ c, x, w, h, su: 0 });
-        arco(x + w / 2 - v * 0.35, 0, tocca(x, 2));
+          t = COSE[c][0] > 70 ? 0.1 : POCO,
+          w = pone(c, x, t);
+        arco(x + w / 2, 0, tocca(x, 2), t);
         x += w;
       } else if (m === "doppio") {
         /* due di fila: il secondo salto parte appena si atterra */
-        for (let i = 0; i < 2; i++) {
-          const c = uno(L.no),
-            [w, h] = COSE[c];
-          cose.push({ c, x, w, h, su: 0 });
-          arco(x + w / 2 - v * 0.35, 0, tocca(x, 1));
-          x += w + (i ? 0 : v * 1);
-        }
+        /* due di fila con due tocchi diversi: poco e poi tanto, o medio e poi poco */
+        const D = uno([
+          [1, 3],
+          [2, 1],
+          [1, 2]
+        ]);
+        D.forEach((k, i) => {
+          const t = [POCO, MEDIO, TANTO][k - 1],
+            w = pone("casse", x, t, k);
+          arco(x + w / 2, 0, tocca(x, 1), t);
+          x += w + (i ? 0 : v * (volo(t) - cima(t) + cima([POCO, MEDIO, TANTO][D[1] - 1]) + 0.34));
+        });
       } else {
         /* si sale e da lì si salta quello dopo: serve una ringhiera lunga, sennò si è ancora in aria */
         const c = uno(L.su.filter(c => COSE[c][0] > 200)),
           [w, h] = COSE[c],
-          d = uno(L.no.filter(c => c !== "scooter")),
-          [w2, h2] = COSE[d];
+          [w2] = COSE.casse;
         cose.push({ c, x, w, h, su: 1 });
         tocca(x, 1) && metti(x + 70, h + 50);
-        const s = x + w + v * 0.26;
-        cose.push({ c: d, x: s, w: w2, h: h2, su: 0 });
-        arco(x + w - 26, h, tocca(x, 2));
+        const s = x + w + v * 0.24;
+        pone("casse", s, MEDIO, 2);
+        arco(s + w2 / 2, h * 0.6, tocca(x, 2), MEDIO);
         x = s + w2;
       }
       x += v * (1.08 - 0.2 * duro + r() * 0.24);
     }
     const fine = x + 320;
-    return { luogo, cose, birre, gobbe, fine, gocce: gocce.sort((a, b) => a.x - b.x), serve: Math.ceil(gocce.length * (L.piena || PIENA)) };
+    return { luogo, cose, panni, birre, gobbe, fine, gocce: gocce.sort((a, b) => a.x - b.x), serve: Math.ceil(gocce.length * (L.piena || PIENA)) };
   };
   const RAMPA = 200,
     ALTA = 92;
@@ -166,7 +200,7 @@
     }
     return [0, 0];
   };
-  const nuovo = p => ({ p, t: 0, x: 0, y: 0, vy: 0, v: V0, terra: true, su: null, prese: 0, di: 0, cad: 0, inv: 0, tiene: false, attesa: 0, aria: 0, gira: 0, lat: 0, turbo: 0, birra: 0, bevute: p.birre.map(() => 0), fine: "", ev: [], via: p.gocce.map(() => 0), cadute: 0 });
+  const nuovo = p => ({ p, t: 0, x: 0, y: 0, vy: 0, v: V0, terra: true, su: null, prese: 0, di: 0, cad: 0, inv: 0, tiene: false, attesa: 0, aria: 0, gira: 0, lat: 0, turbo: 0, birra: 0, bevute: p.birre.map(() => 0), presi: 0, fine: "", ev: [], via: p.gocce.map(() => 0), cadute: 0 });
   /* un passo. d = {tocco: appena premuto, giu: premuto} */
   const passo = (s, d) => {
     const p = s.p;
@@ -274,6 +308,18 @@
         s.turbo = 0;
         s.ev.push("birra" + i);
       });
+    /* i panni stesi: ci sbatte la testa chi ha premuto troppo. Lo ributtano giù e lo rallentano un attimo */
+    if (!s.terra && !s.volo && s.cad <= 0)
+      for (const q of p.panni || [])
+        if (!q.preso && s.x > q.x && s.x < q.x + q.w && s.y + 100 > q.y) {
+          q.preso = true;
+          s.vy = Math.min(s.vy, -260);
+          s.tiene = false;
+          s.birra = Math.max(s.birra, 0.8);
+          s.turbo = 0;
+          s.presi++;
+          s.ev.push("panni" + p.panni.indexOf(q));
+        }
     while (s.di < p.gocce.length && p.gocce[s.di].x < s.x - 60) s.di++;
     if (s.cad <= 0)
       for (let i = s.di; i < p.gocce.length && p.gocce[i].x < s.x + 46; i++) {
@@ -297,7 +343,7 @@
     }
     return s;
   };
-  const R = { DT, LUNGA, arcoA, pista, nuovo, passo, terra, COSE, LUOGHI, RAMPA, ALTA, SERVONO, TURBO, BIRRA };
+  const R = { DT, LUNGA, arcoA, cima, volo, POCO, MEDIO, TANTO, pista, nuovo, passo, terra, COSE, LUOGHI, RAMPA, ALTA, SERVONO, TURBO, BIRRA };
   if (typeof module !== "undefined") module.exports = R;
   else window.DRPSKR = R;
 })();
