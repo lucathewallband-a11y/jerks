@@ -932,6 +932,99 @@ main > .at:not(.gr) {
   }
 }
 
+/* ---- GOCCE VIVE (Luca, 1 gen 2027: "deve essere dinamica, non deve essere ferma perché mi sembra troppo spenta"). La vernice si muove in lancio.js. Qui la goccia di riserva, quando la scheda grafica non c'è: solo transform e opacity */
+.lnr {
+  transform-origin: 50% 100%;
+  animation: lnr-sta 3.43s ease-in-out infinite;
+}
+.lnr::before {
+  animation: lnr-luce 3.43s ease-in-out infinite;
+}
+.lnf img {
+  animation: lnr-foto 11s ease-in-out infinite alternate;
+}
+.lnr > .lng {
+  position: absolute;
+  left: var(--x);
+  top: 101%;
+  width: 7%;
+  aspect-ratio: 1 / 1.4;
+  border-radius: 50% 50% 50% 50% / 66% 66% 34% 34%;
+  background: radial-gradient(circle at 34% 60%, #fff 0 8%, transparent 22%), #1cde75;
+  opacity: 0;
+  animation: lnr-cade 5.4s linear infinite;
+  animation-delay: var(--r);
+}
+.altra .lnr > .lng {
+  background: radial-gradient(circle at 34% 60%, #fff 0 8%, transparent 22%), #ffb80d;
+}
+@keyframes lnr-sta {
+  50% {
+    transform: rotate(0.9deg) scale(1.018, 0.988);
+  }
+}
+@keyframes lnr-luce {
+  50% {
+    opacity: 0.55;
+  }
+}
+@keyframes lnr-foto {
+  to {
+    transform: translate(-1.2%, 1%) scale(1.06);
+  }
+}
+@keyframes lnr-cade {
+  0%,
+  60% {
+    transform: none;
+    opacity: 0;
+  }
+  63% {
+    opacity: 1;
+  }
+  74% {
+    opacity: 1;
+  }
+  82%,
+  100% {
+    transform: translateY(190%);
+    opacity: 0;
+  }
+}
+.lno.viva .lnr,
+.lno.viva .lnr *,
+.lno.viva .lnr::before {
+  animation: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .lnr,
+  .lnr *,
+  .lnr::before {
+    animation: none !important;
+  }
+}
+/* iPhone: un pezzo di cornice sbucava sopra alla barra in basso (foto di Luca, 1 gen 2027). L'ombra larga sta in uno strato a parte, così la barra è un rettangolo pieno e opaco e niente può bucarla */
+@media (max-width: 999px) {
+  .notte .dock.dock {
+    isolation: isolate;
+    background-color: #0a1018;
+    box-shadow: inset 0 1px 0 rgba(200, 230, 255, 0.3);
+  }
+  .notte .dock.dock::before {
+    content: "";
+    position: absolute;
+    inset: auto 0 100%;
+    height: 30px;
+    background: linear-gradient(transparent, rgba(0, 0, 0, 0.5));
+    pointer-events: none;
+  }
+}
+
+/* sopra a TRAP DROP non c'è più un titolo: lo spazio per le colature del riquadro prima */
+main > .trz {
+  margin-top: 42px;
+}
+
 /* DROP MUNDI: una riga intera sotto ai due gemelli; dal computer in su tre uguali in fila */
 .ud2 > .droprm {
   grid-column: 1 / -1;
