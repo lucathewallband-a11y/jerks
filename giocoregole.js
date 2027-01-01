@@ -280,7 +280,7 @@
   const NEMICI = {
     ronzio: { n: "Ronzio", vita: [13, 17], g: [{ a: [5] }, { w: 1, s: 4 }, { a: [6] }], col: "#17b48e" },
     skip: { n: "Skip", ri: "salta", vita: [26, 31], g: [{ a: [7] }, { a: [4, 2] }, { q: 1, s: 5 }], col: "#f2401c" },
-    muto: { n: "Muto", ri: "scatto", vita: [30, 35], g: [{ a: [8] }, { b: 1, s: 6 }, { a: [6], s: 6 }], col: "#2f5fd0" },
+    muto: { n: "Muto", ri: "buio", vita: [30, 35], g: [{ a: [8] }, { b: 1, s: 6 }, { a: [6], s: 6 }], col: "#2f5fd0" },
     buffering: { n: "Buffering", ri: "ferma", vita: [34, 39], g: [{ c: 1, s: 6 }, { c: 1, h: 1 }, { a: [18] }], tetto: 2, col: "#1ca9e0" },
     fischio: { n: "Fischio", ri: "svelto", vita: [24, 29], sp: 2, tetto: 2, g: [{ a: [3, 3] }, { h: 1, s: 4 }, { a: [3, 3] }], col: "#cfd915" },
     tacche: { n: "Zero Tacche", ri: "tacche", vita: [38, 43], g: [{ a: [5] }, { a: [8] }, { a: [11] }, { a: [14] }], col: "#7a3cf0" },
@@ -295,7 +295,7 @@
        La Colata passa da una fase all'altra a metà. Numeri tarati con 3/mis.js */
     silenzio: {
       n: "Il Silenzio",
-      ri: "scatto",
+      ri: "buio",
       col: "#e9edf2",
       boss: 1,
       fasi: [

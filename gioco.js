@@ -1213,15 +1213,90 @@
   let tocco = null;
   const TEMPO = [160, 65]; // ms dalla riga: a tempo, perfetta
   const para = x => (x.r === "rumore" ? rumore(x) : cerchio({ ...x, su: -1 }));
-  /* OGNI NEMICO HA IL SUO RITMO, preso da quello che è: Skip salta indietro, Buffering e Pausa si bloccano a metà, Fischio è svelto, Zero Tacche scende a scatti, Muto e il Silenzio partono piano e accelerano. Il cerchio si vede SEMPRE fino alla fine (Luca, 1 gen 2027: spento a metà sembrava un errore). Tutti si chiudono sul tempo */
+  /* OGNI NEMICO HA IL SUO RITMO, preso da quello che è: Skip salta indietro, Buffering e Pausa si bloccano a metà, Fischio è svelto, Zero Tacche scende a scatti, Muto e il Silenzio lo coprono di nero. IL TRUCCO SI DEVE VEDERE (Luca, 1 gen 2027: "devo capire che me lo stai facendo fare tu"): in quel momento il nemico si muove, dice cosa fa e lo fa sul cerchio (trucco). Il cerchio non sparisce mai. Tutti si chiudono sul tempo */
   const RITMI = {
     salta: [{ scale: 2.9, opacity: 0 }, { opacity: 1, offset: 0.12 }, { scale: 1.45, opacity: 1, offset: 0.42 }, { scale: 2.5, opacity: 1, offset: 0.425 }, { scale: 1, opacity: 1 }],
     ferma: [{ scale: 2.9, opacity: 0 }, { opacity: 1, offset: 0.12 }, { scale: 1.95, opacity: 1, offset: 0.34 }, { scale: 1.95, opacity: 1, offset: 0.7 }, { scale: 1, opacity: 1 }],
-    scatto: [{ scale: 2.9, opacity: 0 }, { opacity: 1, offset: 0.12 }, { scale: 2.1, opacity: 1, offset: 0.6 }, { scale: 1, opacity: 1 }],
+    buio: [{ scale: 2.9, opacity: 0 }, { opacity: 1, offset: 0.12 }, { opacity: 1, offset: 0.5 }, { opacity: 0.5, offset: 0.56 }, { scale: 1, opacity: 0.5 }],
     tacche: [{ scale: 2.9, opacity: 1 }, { scale: 2.9, opacity: 1, offset: 0.332 }, { scale: 2.25, opacity: 1, offset: 0.334 }, { scale: 2.25, opacity: 1, offset: 0.665 }, { scale: 1.6, opacity: 1, offset: 0.667 }, { scale: 1.6, opacity: 1, offset: 0.98 }, { scale: 1, opacity: 1 }]
   };
   const QUARTO = 60000 / 140;
-  const COME = { salta: "Skip salta indietro: aspetta che si chiuda.", ferma: "Si blocca a metà, poi riparte.", svelto: "Questo è svelto.", tacche: "Scende a scatti: tocca al terzo.", scatto: "Parte piano e accelera alla fine." };
+  const COME = { salta: "Skip ti rimanda indietro il cerchio.", ferma: "Ti blocca il cerchio a metà, poi riparte.", svelto: "Questo è svelto.", tacche: "Il cerchio scende a scatti, uno per tacca.", buio: "Ti copre il cerchio di nero, ma lui continua a stringersi." };
+  /* il nemico che fa il trucco: salta, parla nel suo colore e mette le mani sul cerchio, nell'istante esatto in cui il ritmo cambia */
+  const trucco = (ri, a, e, ms) => {
+    const b = B,
+      n = B.ne[a],
+      N = G.NEMICI[n.t],
+      col = n.t === "silenzio" ? "#fff" : N.col,
+      vivo = () => b === B && aperto && e.isConnected && !e.classList.contains("preso"),
+      al = (q, f) => setTimeout(() => vivo() && f(), ms * q),
+      dice = (t, d = 900) => {
+        const r = corpo(a).getBoundingClientRect(),
+          o = B0.getBoundingClientRect(),
+          s = document.createElement("b");
+        s.className = "pa-di";
+        s.textContent = t;
+        s.style.setProperty("--c", col);
+        B0.append(s);
+        s.style.left = Math.max(s.offsetWidth / 2 + 8, Math.min(o.width - s.offsetWidth / 2 - 8, r.left - o.left + r.width / 2)) + "px";
+        s.style.top = r.top - o.top + r.height * 0.3 + "px";
+        setTimeout(() => s.remove(), d);
+      },
+      mossa = k => {
+        muovi(corpo(a), k, { duration: 320 });
+        onda(centro(corpo(a), 0.5), N.col, 150, 10);
+      },
+      su = h => e.insertAdjacentHTML("beforeend", h);
+    if (ri === "salta")
+      al(0.42, () => {
+        dice("Skip!");
+        SU.fai("no");
+        mossa([{ transform: "none" }, { transform: "translateX(-46px) scale(1.18,.9)", offset: 0.25 }, { transform: "translateX(20px)", offset: 0.6 }, { transform: "none" }]);
+        su('<s class="pa-f1"></s><s class="pa-f2"></s>');
+        lancia(centro(q("i", e), 0.5), centro(corpo(a), 0.5), col, 220, 10, 40);
+      });
+    else if (ri === "ferma") {
+      al(0.34, () => {
+        dice(n.t === "pausa" ? "Pausa" : "Buffering...", ms * 0.36);
+        SU.fai("no");
+        mossa([{ transform: "none" }, { transform: "scale(1.16,1.16)", offset: 0.4 }, { transform: "none" }]);
+        e.classList.add("bloc");
+        su(n.t === "pausa" ? '<s class="pa-pz"></s>' : '<s class="pa-bf"></s>');
+      });
+      al(0.7, () => {
+        e.classList.remove("bloc");
+        q("s", e) && q("s", e).remove();
+        SU.fai("su");
+      });
+    } else if (ri === "tacche") {
+      su('<s class="pa-tc"><i></i><i></i><i></i></s>');
+      dice("Zero Tacche", ms * 0.3);
+      [0.333, 0.667, 0.985].forEach((q1, i) =>
+        al(q1, () => {
+          const t = e.querySelectorAll(".pa-tc i")[2 - i];
+          t && t.classList.add("giu");
+          i < 2 && SU.fai("colpo", 4);
+          i < 2 && mossa([{ transform: "none" }, { transform: "translateY(12px) scale(1.1,.86)", offset: 0.3 }, { transform: "none" }]);
+        })
+      );
+    } else if (ri === "svelto") {
+      dice("Fiuuu!", 520);
+      mossa([{ transform: "none" }, { transform: "translateX(-38px) scale(1.2,.88)", offset: 0.3 }, { transform: "none" }]);
+    } else if (ri === "buio") {
+      /* la vernice nera parte da lui e arriva sul cerchio, la musica si ovatta */
+      al(0.36, () => {
+        dice("Sssh!", ms * 0.5);
+        mossa([{ transform: "none" }, { transform: "translateX(-30px) scale(1.14,.94)", offset: 0.3 }, { transform: "none" }]);
+        lancia(centro(corpo(a), 0.45), centro(q("i", e), 0.5), "#050607", ms * 0.14, 30, 50);
+      });
+      al(0.5, () => {
+        su('<s class="pa-ne"></s>');
+        e.prepend(q(".pa-ne", e));
+        schizza(centro(q("i", e), 0.5), "#050607", 26, 1.2);
+        SU.ovatta(ms * 0.5);
+      });
+    }
+  };
   const cerchio = x =>
     new Promise(fine => {
       const f = el(x.su);
@@ -1231,15 +1306,17 @@
         ri = x.g || x.mio ? "" : x.r || "",
         nuovo = (S[k] || 0) < 3,
         mai = ri && !((S.tr ||= {})[ri]),
-        ms = ri === "tacche" ? riga(0, 3) + 3 * QUARTO : riga(x.mio ? (nuovo ? 1100 : 470) : x.g ? 520 : ri === "svelto" ? 480 : nuovo ? 1350 : ri ? 1180 : 820, 3),
+        ms = ri === "tacche" ? riga(0, 3) + 3 * QUARTO : riga(x.mio ? (nuovo ? 1100 : 470) : x.g ? 520 : ri === "svelto" ? 480 : ri ? (mai ? 1900 : 1500) : nuovo ? 1350 : 820, 3),
         e = document.createElement("div");
       let dato = -1;
       e.className = "pa-ra";
       e.innerHTML = "<i></i><u></u>";
       if (x.mio) e.classList.add("mio");
+      else if (ri) e.classList.add("r-" + ri), e.style.setProperty("--c", B.ne[x.a].t === "silenzio" ? "#ff3f9d" : G.NEMICI[B.ne[x.a].t].col);
       f.append(e);
-      if (nuovo) dici(x.mio ? "<b>Tocca quando il cerchio si chiude</b>: colpisci più forte." : "Il cerchio si stringe: <b>tocca quando si chiude</b>.");
-      else if (mai) dici(COME[ri]);
+      if (ri) trucco(ri, x.a, e, ms);
+      if (mai) dici(`${COME[ri]} <b>Tocca quando si chiude.</b>`);
+      else if (nuovo) dici(x.mio ? "<b>Tocca quando il cerchio si chiude</b>: colpisci più forte." : "Il cerchio si stringe: <b>tocca quando si chiude</b>.");
       if (mai) S.tr[ri] = 1;
       const u = q("u", e),
         t0 = performance.now();
@@ -1260,7 +1337,7 @@
         const p = centro(q("i", e), 0.5),
           col = dato > 1 ? "#ffd24a" : dato ? (x.mio ? "#21e27c" : "#9fe8ff") : "#ff5a6e";
         u.getAnimations().forEach(a => a.pause());
-        e.classList.add("q" + dato);
+        e.classList.add("q" + dato, "preso");
         numero(corpo(x.su), ["Fuori tempo", "A tempo", "Perfetto"][dato], "st pa-v q" + dato);
         if (dato) {
           SU.fai(x.mio ? "su" : "parato", 9);

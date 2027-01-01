@@ -1593,3 +1593,25 @@ body.gio-on > :not(#gio, .gx-rip2, script, style, link) { display: none !importa
 .ru-mo b { font-size: clamp(38px, 12cqw, 76px); font-weight: 900; letter-spacing: -0.04em; line-height: 1; color: #fff; text-shadow: 0 3px 0 #000, 0 0 18px #000; white-space: nowrap; }
 .ru-mo span { width: 100%; height: 12px; border-radius: 99px; background: #15191f; overflow: hidden; }
 .ru-mo i { display: block; height: 100%; background: #ff3f9d; transform-origin: left; }
+
+/* i trucchi dei nemici sul cerchio: il colore è il loro */
+.pa-ra[class*="r-"] u { border-color: var(--c); box-shadow: 0 0 16px var(--c); }
+.pa-ra s { position: absolute; inset: 0; border-radius: 50%; text-decoration: none; }
+.pa-f1, .pa-f2 { border: 5px solid #19e6ff; animation: pa-fa 0.34s ease-out both; }
+.pa-f2 { border-color: #ff2447; animation-name: pa-fb; }
+@keyframes pa-fa { from { scale: 1.45; translate: -14px 0; opacity: 1; } to { scale: 2.5; translate: -34px 0; opacity: 0; } }
+@keyframes pa-fb { from { scale: 1.45; translate: 14px 0; opacity: 1; } to { scale: 2.5; translate: 34px 0; opacity: 0; } }
+.pa-ra.bloc u { border-style: dashed; }
+.pa-bf { scale: 1.42; border: 9px dotted #fff; animation: pa-gi 1s steps(8) infinite; }
+@keyframes pa-gi { to { rotate: 360deg; } }
+.pa-pz { background: linear-gradient(90deg, transparent 30%, #fff 30% 44%, transparent 44% 56%, #fff 56% 70%, transparent 70%) center / 100% 46% no-repeat; filter: drop-shadow(0 0 2px #000) drop-shadow(0 2px 4px #000); }
+.pa-ra .pa-tc { inset: auto; left: 50%; top: 50%; translate: -50% -50%; display: flex; align-items: flex-end; gap: 6px; height: 46px; border-radius: 0; }
+.pa-ra .pa-tc i { position: static; width: 13px; height: 40%; border: 2px solid #050607; border-radius: 4px; background: #fff; box-shadow: none; }
+.pa-ra .pa-tc i:nth-child(2) { height: 70%; }
+.pa-ra .pa-tc i:nth-child(3) { height: 100%; }
+.pa-ra .pa-tc i.giu { background: #3a3f48; }
+.pa-ra .pa-ne { inset: -62%; border-radius: 47% 53% 44% 56% / 55% 46% 54% 45%; background: radial-gradient(#050607 62%, rgba(5, 6, 7, 0.86) 72%, transparent 74%); animation: pa-ma 0.16s ease-out both; }
+@keyframes pa-ma { from { scale: 0.2; } }
+.pa-ra.preso .pa-ne, .pa-ra.preso .pa-tc { display: none; }
+.pa-di { position: absolute; z-index: 60; translate: -50% -50%; color: #fff; font-size: clamp(30px, 9vw, 54px); font-weight: 900; font-style: normal; letter-spacing: -0.04em; line-height: 1; white-space: nowrap; pointer-events: none; -webkit-text-stroke: 9px #050607; paint-order: stroke fill; color: var(--c); animation: pa-pa 0.26s cubic-bezier(0.3, 1.6, 0.5, 1) both; }
+@keyframes pa-pa { from { scale: 0.3; rotate: -14deg; } to { rotate: -5deg; } }
