@@ -169,3 +169,41 @@ test("nessun nemico cresce senza tetto: Buffering, Fischio e Playback si fermano
     A.ok(!G.piano(B, n).h, t + " non deve più annunciare Hype");
   }
 });
+
+/* LA STAGIONE: mazzo da 50, dieci date */
+test("stagione: il mazzo è di 50 carte diverse, entro le gocce, mai Platinum e Leggendaria dello stesso artista", () => {
+  const S = G.STAG, presto = G.prestito(tutte, "2027-01");
+  /* con l'album vuoto le prestate bastano, in ogni mese dell'anno e con chiunque */
+  for (let m = 1; m < 13; m++) for (const chi in G.CHI) {
+    const L = G.completa([], G.prestito(tutte, "2027-" + String(m).padStart(2, "0")), chi);
+    A.ok(G.regolare(L), m + " " + chi + " " + L.length + " carte, " + G.pesa(L) + " gocce");
+  }
+  A.deepEqual(presto, G.prestito(tutte, "2027-01"));
+  A.notDeepEqual(presto, G.prestito(tutte, "2027-02"));
+  const leg = tutte.filter(x => x.startsWith("leg|")), pla = leg.map(x => "pla" + x.slice(3)), L = G.completa([], [...pla, ...tutte], "droppino");
+  A.ok(G.regolare(L));
+  const i = L.findIndex(x => x.startsWith("pla|")), due = L.map((x, j) => (j === (i ? 0 : 1) ? "leg" + L[i].slice(3) : x));
+  A.ok(!G.regolare(due), "Platinum e Leggendaria insieme");
+  A.ok(!G.regolare(L.slice(1)));
+  A.ok(!G.regolare([...tutte].sort((a, b) => G.peso(b) - G.peso(a)).slice(0, S.carte)), "le 50 più forti non ci stanno");
+  /* completa tiene quello che hai scelto */
+  const miei = [pla[0], leg[1], presto[0]];
+  A.deepEqual(G.completa(miei, [...pla, ...tutte], "skizzo").slice(0, 3), miei);
+  /* la Platinum fa quello che fa la Leggendaria potenziata */
+  A.deepEqual(G.mossa(pla[0], 1).e, G.mossa(leg[0], 1).e);
+});
+test("stagione: le potenziate escono per prime, le date sono sempre più dure, il Silenzio non si perde in fondo", () => {
+  const L = G.completa([], tutte, "droppino"), P = G.stagione("droppino", L, 7, 1);
+  A.equal(P.mazzo.length, 50);
+  P.mazzo.slice(10, 14).forEach(c => (c[1] = 1));
+  const [B] = G.lotta(P, ["skip"]);
+  A.equal(B.mano.filter(c => c.su).length, 4);
+  let prima = 0;
+  for (let g = 1; g <= G.STAG.date; g++) { const [X] = G.lotta(G.stagione("droppino", L, 7, g), ["silenzio"]); A.ok(X.ne[0].vita > prima); prima = X.ne[0].vita; }
+  const Q = G.stagione("droppina", L, 7, 1), [X] = G.lotta(Q, ["silenzio"]);
+  G.passa(X);
+  A.ok([...X.mano, ...X.mazzo.slice(-10)].some(c => c.id === G.SIL));
+  const O = G.vinta(P, Object.assign(B, { fine: 1 }), "b", tutte);
+  A.deepEqual([O.carte.length, O.su.length, O.su.every(i => !P.mazzo[i][1])], [0, 3, true]);
+  A.ok(JSON.stringify(P).length < 6000);
+});

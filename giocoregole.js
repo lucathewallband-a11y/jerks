@@ -138,14 +138,14 @@
     const ch = id + "/" + su;
     if (memo.has(ch)) return memo.get(ch);
     const [k, a] = id.split("|"),
-      n = k === "leg" ? 8 : k === "sil" ? 0 : Math.max(1, Math.min(7, GOCCE(id) || 1)),
+      n = k === "leg" || k === "pla" ? 8 : k === "sil" ? 0 : Math.max(1, Math.min(7, GOCCE(id) || 1)),
       h = impronta(id);
     let m;
     if (k === "sil") m = { c: -1, e: [] };
-    else if (k === "leg") m = LEGGENDE[a] || LEGGENDE.Olly;
+    else if (k === "leg" || k === "pla") m = LEGGENDE[a] || LEGGENDE.Olly;
     else if (SUE[a]) m = SUE[a];
     else m = n > 4 && h % 5 < 3 ? (GRANDI[k] || GRANDI.gold)[h % 3] : (MOSSE[k] || MOSSE.gold)[h % 6];
-    const tot = m.c < 0 ? 0 : BUDGET[m.c] * (1 + CRESCITA * (n - 1)) * (k === "leg" ? 1.1 : 1) * (su ? 1.4 : 1),
+    const tot = m.c < 0 ? 0 : BUDGET[m.c] * (1 + CRESCITA * (n - 1)) * (k === "leg" || k === "pla" ? 1.1 : 1) * (su ? 1.4 : 1),
       fissi = m.e.filter(x => x[1] !== T),
       liberi = m.e.length - fissi.length,
       parte = (tot - fissi.reduce((t, x) => t + valore(x), 0)) / (liberi || 1);
@@ -167,7 +167,7 @@
       const s = e.find(x => x[0] === "s");
       s ? (s[1] += Math.round(resto)) : e.push(["s", Math.round(resto)]);
     }
-    const r = { id, k, n, c: m.c, e, u: m.u || 0, su, mira: e.some(x => ["d", "k", "w", "v"].includes(x[0])), att: e.some(x => x[0][0] === "d") };
+    const r = { id, k, n: k === "pla" ? 10 : n, c: m.c, e, u: m.u || 0, su, mira: e.some(x => ["d", "k", "w", "v"].includes(x[0])), att: e.some(x => x[0][0] === "d") };
     memo.set(ch, r);
     return r;
   };
@@ -366,7 +366,7 @@
     const R = { s: seme | 0 },
       P = { v: 1, lv: CHI[chi].vita, chi, s: 0, vita: CHI[chi].vita, max: CHI[chi].vita, mazzo: [], gad: [], qui: null, f: 0, fase: "mappa", ko: 0, gio: {} };
     P.mappa = mappa(R);
-    P.mazzo = partenza(R, chi, tutte);
+    P.mazzo = tutte ? partenza(R, chi, tutte) : []; // in stagione il mazzo arriva già fatto
     if (porta) P.mazzo.push([porta, 0]);
     P.s = R.s;
     return P;
@@ -407,15 +407,16 @@
      B = {io, ne[], mano, mazzo, scarti, via, turno, batt}. Ogni gesto restituisce quello che è successo, in ordine: la scena lo anima. */
   const lotta = (P, chi) => {
     const G = new Set(P.gad),
-      q = 1 + P.f * 0.034;
+      dura = P.st ? durezza(P.st.g) : 1,
+      q = (1 + P.f * 0.034) * dura;
     let u = 0;
     const B = {
       R: P,
       io: { vita: P.vita, max: P.max, s: 0, h: 0, w: 0, v: 0, sp: G.has("adesivo") ? 2 : 0, Ph: 0, Ps: 0, Pp: 0, Pb: 0 },
       ne: chi.map((t, i) => {
         const N = NEMICI[t],
-          v = Math.round(tra(P, ...N.vita) * (N.boss ? 1 : q) * (chi.length > 2 ? 0.85 : 1));
-        return { i, t, vita: v, max: v, s: 0, h: 0, w: 0, v: 0, k: 0, sp: N.sp || 0, g: N.boss || N.duro ? 0 : tra(P, 0, chi.length > 1 ? N.g.length - 1 : 0), q: N.boss ? 1 : q };
+          v = Math.round(tra(P, ...N.vita) * (N.boss ? dura : q) * (chi.length > 2 ? 0.85 : 1));
+        return { i, t, vita: v, max: v, s: 0, h: 0, w: 0, v: 0, k: 0, sp: N.sp || 0, g: N.boss || N.duro ? 0 : tra(P, 0, chi.length > 1 ? N.g.length - 1 : 0), q: N.boss ? dura : q };
       }),
       mazzo: mesci(P, P.mazzo.map(([id, su]) => ({ u: ++u, id, su }))),
       mano: [],
@@ -439,6 +440,11 @@
       if (P.chi === "skizzo") (n.w = 1), (n.k += 2);
       if (G.has("sporta")) n.k += 3;
     });
+    /* STAGIONE: le potenziate escono per prime. Con 50 carte è quello che fa contare le scelte fatte salendo */
+    if (P.st) {
+      const sale = c => (c.su && !c.id.startsWith("pla|") ? 1 : 0);
+      B.mazzo.sort((a, b) => sale(a) - sale(b));
+    }
     const L = inizio(B, []);
     if (G.has("maglietta")) B.io.s += 7;
     return [B, L];
@@ -490,7 +496,7 @@
   };
   const costo = (B, c) => {
     const m = mossa(c.id, c.su);
-    return m.c < 0 ? 99 : Math.max(0, m.c - (B.gratis && m.k === "cur" ? 1 : 0)) + (B.muto === m.k ? 1 : 0);
+    return m.c < 0 ? 99 : Math.max(0, m.c - (B.gratis && m.k === "cur" ? 1 : 0)) + (B.muto === genere(m.k) ? 1 : 0);
   };
   /* quanto fa davvero un colpo, contando Hype, Stonato e Scoperto */
   const colpo = (n, da, a) => Math.max(0, Math.floor((n + da.h) * (da.w ? 0.75 : 1) * (a && a.v ? 1.5 : 1)));
@@ -514,7 +520,7 @@
     if (F) B.voto = F[n.fa || 0].voto;
     if (F && F[(n.fa || 0) + 1]) {
       n.fa = (n.fa || 0) + 1;
-      n.vita = n.max = F[n.fa].vita;
+      n.vita = n.max = Math.round(F[n.fa].vita * n.q);
       n.k = Math.floor(n.k / 2);
       n.h = n.w = n.v = n.s = n.g = 0;
       B.muto = "";
@@ -540,7 +546,8 @@
     if (m.k === "cur") B.gratis = 0;
     B.mano.splice(i, 1);
     B.suonate++;
-    B.generi[m.k] = [((B.generi[m.k] || [0])[0] || 0) + 1, B.suonate];
+    const ge = genere(m.k);
+    B.generi[ge] = [((B.generi[ge] || [0])[0] || 0) + 1, B.suonate];
     L.push({ t: "gioca", c, a: m.mira ? n.i : -1 });
     const nome = c.id;
     B.R.gio[nome] = (B.R.gio[nome] || 0) + 1;
@@ -643,7 +650,11 @@
       if (o.q) (B.menoQ += o.q), L.push({ t: "stato", a: -1, k: "q", n: o.q });
       if (o.b) (B.menoB += o.b), L.push({ t: "stato", a: -1, k: "bm", n: o.b });
       if (o.z) {
-        for (let g = 0; g < o.z; g++) B.scarti.push({ u: B.u(), id: SIL, su: 0 });
+        for (let g = 0; g < o.z; g++) {
+          const c = { u: B.u(), id: SIL, su: 0 };
+          /* in stagione il mazzo non si rimescola quasi mai: il Silenzio si infila tra le prossime dieci */
+          B.R.st ? B.mazzo.splice(Math.max(0, B.mazzo.length - Math.floor(caso(B.R) * 10)), 0, c) : B.scarti.push(c);
+        }
         L.push({ t: "stato", a: -1, k: "z", n: o.z });
       }
       n.g++;
@@ -672,10 +683,71 @@
   const vinta = (P, B, tipo, tutte) => {
     P.vita = Math.min(P.max, B.io.vita + (P.gad.includes("peluche") ? 5 : 0));
     P.ko++;
+    if (P.st) return { carte: [], su: salgono(P), ...(tipo === "e" ? { gad: gadget(P) } : {}) };
     const O = { carte: offri(P, P, tutte, P.gad.includes("borsa") ? 4 : 3, tipo === "e") };
     if (tipo === "e") O.gad = gadget(P);
     return O;
   };
+  /* ---------- LA STAGIONE (Luca, 1 gen 2027: "seasonal, con un deck personalizzabile... un limite di 50 carte... dal comune fino al platinum, senza la platinum e la leggendaria dello stesso artista") ----------
+     Il mazzo lo costruisci tu prima di salire: 50 carte, una per artista, e un tetto di gocce in tutto. Salendo non entrano carte nuove: ogni battaglia vinta ne potenzia una tua, e le potenziate escono per prime.
+     La Platinum è la Leggendaria già potenziata, ma esce quando capita: se no chi ne ha sette aprirebbe sempre uguale. Dieci date, una più dura dell'altra */
+  const STAG = { carte: 50, gocce: 130, date: 10, passo: 0.04, primo: 1, presto: 12 };
+  const durezza = g => STAG.primo + STAG.passo * ((g || 1) - 1);
+  const genere = k => (k === "pla" ? "leg" : k);
+  const peso = id => mossa(id).n; // le gocce scritte sulla carta: 8 le Leggendarie, 10 le Platinum
+  const artista = id => id.split("|")[1];
+  const pesa = L => L.reduce((t, id) => t + peso(id), 0);
+  const regolare = L => L.length === STAG.carte && new Set(L.map(artista)).size === L.length && pesa(L) <= STAG.gocce;
+  /* che mestiere fa una carta: serve a comporre un mazzo che sta in piedi */
+  const mestiere = id => {
+    const O = mossa(id).e.map(x => x[0]);
+    return O.some(o => o[0] === "k") ? "k" : O.some(o => o[0] === "d") ? "d" : O.includes("s") || O.includes("Ps") ? "s" : "h";
+  };
+  /* LE CARTE PRESTATE: dodici per materiale, da una e due gocce, le stesse per tutti. Cambiano a ogni stagione (nome = "2027-01"). Bastano a fare un mazzo intero anche con l'album vuoto */
+  const prestito = (tutte, nome) => {
+    const R = { s: impronta("prestito " + nome) | 0 };
+    return ["gold", "trap", "punk", "lava", "cur"].flatMap(k => {
+      const L = mesci(R, tutte.filter(id => id.startsWith(k + "|") && mossa(id).n < 3));
+      return L.slice(0, STAG.presto);
+    });
+  };
+  /* completa un mazzo a metà: tiene quelle scelte e aggiunge le più forti che ci stanno, tenendo insieme colpi, scudi e Colata. Se le scelte pesano troppo restituisce quello che riesce */
+  const MISURA = { d: 23, s: 15, k: 7, h: 5 };
+  const completa = (L, pool, chi) => {
+    const M = [...L],
+      ho = new Set(M.map(artista)),
+      K = (CHI[chi] || CHI.droppino).k,
+      conta = { d: 0, s: 0, k: 0, h: 0 };
+    M.forEach(id => conta[mestiere(id)]++);
+    let t = pesa(M);
+    while (M.length < STAG.carte) {
+      const liberi = pool.filter(id => !ho.has(artista(id)));
+      if (!liberi.length) break;
+      const P = liberi.map(peso).sort((a, b) => a - b),
+        resta = STAG.carte - M.length - 1,
+        minimo = P.slice(0, resta).reduce((a, b) => a + b, 0),
+        voto = id => {
+          const m = mestiere(id);
+          return (conta[m] < MISURA[m] ? 20 * (1 - conta[m] / MISURA[m]) : -20) + peso(id) * 3 + (K.includes(id.split("|")[0]) ? 1 : 0);
+        },
+        va = liberi.filter(id => t + peso(id) + minimo <= STAG.gocce).sort((a, b) => voto(b) - voto(a) || (a < b ? -1 : 1))[0];
+      if (!va) break;
+      M.push(va);
+      ho.add(artista(va));
+      conta[mestiere(va)]++;
+      t += peso(va);
+    }
+    return M;
+  };
+  const stagione = (chi, L, seme, g) => {
+    const P = nuova(chi, null, seme);
+    P.mazzo = L.map(id => [id, id.startsWith("pla|") ? 1 : 0]);
+    P.st = { g };
+    return P;
+  };
+  /* dopo una vittoria: tre delle tue carte, una sale */
+  const salgono = P =>
+    mesci(P, P.mazzo.map((c, i) => [c, i]).filter(([c]) => !c[1] && c[0] !== SIL).map(x => x[1])).slice(0, 3);
   const gadget = P => {
     const L = Object.keys(GADGET).filter(g => !P.gad.includes(g));
     return L.length ? uno(P, L) : null;
@@ -686,7 +758,7 @@
     if (g === "felpa") (P.max += 10), (P.vita += 10);
   };
   window.DRPGR = {
-    MOSSE, CHI, GADGET, NEMICI, PIANI, SIL, caso, tra, uno, mesci, mossa, valore, testo, PAROLE, termini, nuova, cambia, aperti, chiC, lotta, gioca, passa, piano, faseDi, sente, colpo, costo, vivi, vinta, offri, gadget, metti, fascia,
+    MOSSE, CHI, GADGET, NEMICI, PIANI, SIL, caso, tra, uno, mesci, mossa, valore, testo, PAROLE, termini, nuova, cambia, aperti, chiC, lotta, gioca, passa, piano, faseDi, sente, colpo, costo, vivi, vinta, offri, STAG, mestiere, prestito, completa, peso, pesa, regolare, stagione, salgono, durezza, artista, gadget, metti, fascia,
     gocce: f => {
       GOCCE = f;
       memo.clear();

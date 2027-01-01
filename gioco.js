@@ -6,7 +6,8 @@
   "use strict";
   const G = window.DRPGR,
     D = window.DRPGIO,
-    CO = window.DRPCONTA, // il conteggio anonimo delle partite (giococonta.js)
+    /* il conteggio anonimo delle partite (giococonta.js). La stagione ha regole sue: non entra nei numeri della salita */
+    CO = Object.fromEntries(Object.entries(window.DRPCONTA).map(([k, f]) => [k, (...x) => (k !== "vecchie" && S.p && S.p.st ? undefined : f(...x))])),
     esc = D.esc,
     piano = matchMedia("(prefers-reduced-motion:reduce)"),
     B0 = document.createElement("div");
@@ -286,7 +287,7 @@
     f && f();
   };
   const griglia = (L, at) => `<div class="gx-gr">${L.map(([id, su], i) => conTesto(id, su, at && `data-${at}="${i}"`)).join("")}</div>`;
-  const vediMazzo = () => foglio(`<h2>Il tuo mazzo</h2>${griglia(P().mazzo)}${paroleDi(P().mazzo)}<button type="button" class="btn k" data-via>Chiudi</button>`);
+  const vediMazzo = () => foglio(`<h2>Il tuo mazzo</h2>${griglia(P().st ? [...P().mazzo].sort((a, b) => b[1] - a[1]) : P().mazzo)}${paroleDi(P().mazzo)}<button type="button" class="btn k" data-via>Chiudi</button>`);
   /* COME SI GIOCA, sempre a un tocco dal "?" in alto */
   const come = () => {
     const p = P(),
@@ -298,7 +299,7 @@
         ["p", "Tocca una carta e leggi cosa fa.", "Poi tocca il nemico. Se non è per lui, tocca ancora la carta."],
         ["d", "Guarda sopra al nemico.", "Lì c'è cosa sta per farti. Toccalo per leggerlo a parole."],
         ["s", "Poi tocca Fine turno.", "Tocca a lui. Le carte rimaste si scartano e ne peschi 5 nuove."],
-        ["h", "Vinci e scegli una carta.", "Più gocce ha sotto al nome, più è forte. Il mazzo resta tuo fino in cima."],
+        p && p.st ? ["h", "Vinci e alza una delle tue.", "Diventa più forte fino in cima, e da lì in poi esce per prima."] : ["h", "Vinci e scegli una carta.", "Più gocce ha sotto al nome, più è forte. Il mazzo resta tuo fino in cima."],
         ["r", "La vita non torna da sola.", "La recuperi nel Backstage. In cima, al decimo piano, c'è il Silenzio."]
       ]
         .map(([k, b, t]) => riga(ico(k), b, t))
@@ -337,10 +338,11 @@
     B = null;
     const p = P(),
       vivo = p && p.fase !== "fine";
+    if (S.mo) return scena("titolo", ST.casa(vivo ? p : null));
     if (!mie.length) mie = D.mie().filter(id => !id.startsWith("leg")).sort(() => Math.random() - 0.5).slice(0, 3);
     scena(
       "titolo",
-      `<div class="gx-ti"><h1 class="gx-sg"><img src="gioco/porta-m.webp?v=1" alt=""><img class="gx-sc2" src="gioco/titolo-m.webp?v=1" alt="Drop the silence"></h1>${daPrendere() ? '<button type="button" class="btn gx-pre" data-scegli>Hai vinto una Gold: aprila</button>' : vivo ? "" : "<p>Sali dieci piani e batti il Silenzio. Vinci una Gold che non hai.</p>"}${
+      `<div class="gx-ti"><h1 class="gx-sg"><img src="gioco/porta-m.webp?v=1" alt=""><img class="gx-sc2" src="gioco/titolo-m.webp?v=1" alt="Drop the silence"></h1>${ST.scelta(0)}${daPrendere() ? '<button type="button" class="btn gx-pre" data-scegli>Hai vinto una Gold: aprila</button>' : vivo ? "" : "<p>Sali dieci piani e batti il Silenzio. Vinci una Gold che non hai.</p>"}${
         vivo
           ? `${cartello()}<div class="gx-rip">${figura(p.chi)}<button type="button" class="btn" data-riprendi>Riprendi dal piano ${Math.max(1, Math.min(G.PIANI, p.f + (p.fase === "mappa" ? 1 : 0)))}</button><button type="button" class="btn k" data-abbandona>Ricomincia da capo</button></div>`
           : `${cartello()}<h2>Con chi sali?</h2><div class="gx-chi">${Object.entries(G.CHI)
@@ -351,6 +353,9 @@
       }${S.v ? `<p class="gx-re">Silenzio abbattuto ${S.v === 1 ? "una volta" : S.v + " volte"}</p>` : S.vo ? `<p class="gx-re">Il tuo voto più alto: ${S.vo}</p>` : S.m ? `<p class="gx-re">Il tuo piano più alto: ${S.m}</p>` : ""}</div>`
     );
   };
+
+  /* la stagione: la sua schermata e il mazzo da 50 (giocostagione.js) */
+  const ST = window.DRPST({ G, D, q, SC, B0, esc, S: () => S, tutte: () => tutte, chi: () => chi, scena: (...a) => scena(...a), titolo: () => titolo(), salva, conTesto, cartaH, figura, ico, muovi, schizza, centro, TINTA, SU, foglio, GOC });
 
   /* ---------- la mappa ---------- */
   const NODO = Object.fromEntries(Object.entries({ b: "n-b", e: "n-e", "?": "n-q", r: "n-r", g: "n-g" }).map(([k, f]) => [k, segno(f)]));
@@ -426,7 +431,7 @@
     p.qui = n.split(".").map(Number);
     p.via.push(n);
     p.f = p.qui[0] + 1;
-    S.m = Math.max(S.m || 0, p.f);
+    if (!p.st) S.m = Math.max(S.m || 0, p.f);
     const t = p.mappa[p.qui[0]][p.qui[1]].t;
     if (t === "b" || t === "e") combatti(t);
     else if (t === "?") {
@@ -462,7 +467,7 @@
       CO.chiusa();
     },
     segnaP = (p, esito) => {
-      if (!p || p.segnata || !(p.di || []).length) return;
+      if (!p || p.st || p.segnata || !(p.di || []).length) return;
       p.segnata = 1;
       S.di = [...(S.di || []), [Date.now().toString(36), [p.chi, esito, p.boss ? G.PIANI + 1 : p.f, p.mazzo.length, p.gad.length, p.di.join("/"), p.voto || 0].join(";")]];
       CO.fine(p, esito, p.boss ? G.PIANI + 1 : p.f);
@@ -1143,11 +1148,12 @@
       B = null;
       return premio();
     }
-    S.g = (S.g || 0) + 1;
-    if (x > 0) S.v = (S.v || 0) + 1;
+    if (!p.st) S.g = (S.g || 0) + 1;
+    if (x > 0 && !p.st) S.v = (S.v || 0) + 1;
     p.fase = "fine";
     p.ok = x > 0 ? 1 : 0;
-    if (p.tipo === "boss") (p.voto = b.voto), (S.vo = Math.max(S.vo || 0, b.voto));
+    if (p.tipo === "boss") (p.voto = b.voto), p.st || (S.vo = Math.max(S.vo || 0, b.voto));
+    if (p.st) ST.fatta(p);
     segnaP(p, x > 0 ? "v" : "p");
     if (x > 0) biglietti(Date.now().toString(36));
     B = null;
@@ -1167,10 +1173,13 @@
     if (!O.co) CO.offerte(p, O.carte), (O.co = 1);
     salva();
     regOn() && rec("O" + O.carte.map(recC).join(".") + "|" + (O.gad || ""));
-    const g = O.gad && G.GADGET[O.gad];
+    const g = O.gad && G.GADGET[O.gad],
+      /* in stagione non entra nessuno: sale una delle tue */
+      SU3 = O.su && O.su.length ? O.su.map(i => [p.mazzo[i][0], 1]) : null,
+      OF = SU3 || O.carte.map(id => [id, 0]);
     scena(
       "premio",
-      `<div class="gx-pr"><h2>${O.al >= 0 ? "Chi entra al suo posto?" : O.carte.length ? "Chi porti con te?" : "Un gadget per te"}</h2>${g ? `<div class="gx-ga2"><img src="${g.i}" alt=""><div><b>${g.n}</b><span>${g.d}</span></div></div>` : ""}${O.carte.length ? `<div class="gx-tre q${O.carte.length}">${O.carte.map((id, i) => conTesto(id, 0, `data-pr="${i}"`)).join("")}</div>${paroleDi(O.carte.map(id => [id, 0]))}` : ""}<div class="gx-bt">${O.carte.length ? `<button type="button" class="btn" data-prendi disabled>Prendila</button><button type="button" class="btn k" data-avanti>${O.al >= 0 ? "Tieni quella di prima" : "Nessuna, grazie"}</button>` : '<button type="button" class="btn" data-avanti>Avanti</button>'}</div></div>`
+      `<div class="gx-pr"><h2>${SU3 ? "Quale alzi?" : O.al >= 0 ? "Chi entra al suo posto?" : O.carte.length ? "Chi porti con te?" : "Un gadget per te"}</h2>${g ? `<div class="gx-ga2"><img src="${g.i}" alt=""><div><b>${g.n}</b><span>${g.d}</span></div></div>` : ""}${OF.length ? `<div class="gx-tre q${OF.length}">${OF.map(([id, su], i) => conTesto(id, su, `data-pr="${i}"`)).join("")}</div>${paroleDi(OF)}` : ""}<div class="gx-bt">${SU3 ? '<button type="button" class="btn" data-prendi disabled>Alzala</button>' : O.carte.length ? `<button type="button" class="btn" data-prendi disabled>Prendila</button><button type="button" class="btn k" data-avanti>${O.al >= 0 ? "Tieni quella di prima" : "Nessuna, grazie"}</button>` : '<button type="button" class="btn" data-avanti>Avanti</button>'}</div></div>`
     );
     SU.fai("premio");
     schizza([innerWidth / 2, innerHeight * 0.3], "#21e27c", 26, 1.4);
@@ -1183,7 +1192,7 @@
     const n = Math.min(p.max - p.vita, Math.round(p.max * 0.35));
     scena(
       "backstage",
-      `<div class="gx-pr"><h2>Backstage</h2><div class="gx-due">${figura(p.chi)}</div><div class="gx-op"><button type="button" data-bk="vita"${n ? "" : " disabled"}>${ico("r")}<b>Riprendi fiato</b><span>${n ? `Recuperi ${n} di vita` : "Hai già tutta la vita"}</span></button><button type="button" data-bk="su">${ico("h")}<b>Alza il volume</b><span>Una carta diventa più forte fino alla fine</span></button><button type="button" data-bk="cambia">${ico("p")}<b>Fai cambio</b><span>Dai la tua carta più debole e ne scegli una buona tra tre</span></button></div></div>`
+      `<div class="gx-pr"><h2>Backstage</h2><div class="gx-due">${figura(p.chi)}</div><div class="gx-op"><button type="button" data-bk="vita"${n ? "" : " disabled"}>${ico("r")}<b>Riprendi fiato</b><span>${n ? `Recuperi ${n} di vita` : "Hai già tutta la vita"}</span></button><button type="button" data-bk="su">${ico("h")}<b>Alza il volume</b><span>Una carta diventa più forte fino alla fine</span></button>${p.st ? "" : `<button type="button" data-bk="cambia">${ico("p")}<b>Fai cambio</b><span>Dai la tua carta più debole e ne scegli una buona tra tre</span></button>`}</div></div>`
     );
   };
   /* OGNI SCELTA È UN GUADAGNO CHIARO (Luca, 31 dic 2026, giocando col suo esperto: "Taglia una carta... non va bene come regola. Cambiala"). Niente carte buttate e basta: o diventa più forte, o al suo posto ne entra una migliore. Quello che costa è scritto */
@@ -1282,12 +1291,34 @@
       ]
     }
   };
+  /* in stagione il mazzo non cambia: dove entrava una carta, adesso una delle tue sale */
+  const INS = {
+    cavo: [
+      ["b", "Attacca il cavo", "Tre tue carte a caso diventano più forti. In cambio entra un Silenzio, che occupa la mano e non si gioca", async p => {
+        const L = G.salgono(p).map(i => p.mazzo[i]);
+        L.forEach(c => (c[1] = 1));
+        p.mazzo.push([G.SIL, 0]);
+        if (L.length) await salite(L);
+      }],
+      ["h", "Lascialo staccato", "Scegli una carta tra tre, diventa più forte", p => {
+        p.pr = { carte: [], su: G.salgono(p) };
+        return "premio";
+      }]
+    ],
+    prove: [
+      INCONTRI.prove.o[0],
+      ["r", "Riposa la voce", "Recuperi 12 di vita", p => {
+        p.vita = Math.min(p.max, p.vita + 12);
+      }]
+    ]
+  };
+  const scelte = p => (p.st && INS[p.inc]) || (INCONTRI[p.inc] || INCONTRI.cavo).o;
   const incontro = () => {
     const p = P(),
       N = INCONTRI[p.inc] || INCONTRI.cavo;
     p.fase = "incontro";
     salva();
-    scena("incontro", `<div class="gx-pr"><h2>${N.t}</h2><div class="gx-due">${figura(N.c)}</div><div class="gx-op">${N.o.map(([k, b, s], i) => `<button type="button" data-inc="${i}">${ico(k)}<b>${b}</b><span>${s}</span></button>`).join("")}</div></div>`);
+    scena("incontro", `<div class="gx-pr"><h2>${N.t}</h2><div class="gx-due">${figura(N.c)}</div><div class="gx-op">${scelte(p).map(([k, b, s], i) => `<button type="button" data-inc="${i}">${ico(k)}<b>${b}</b><span>${s}</span></button>`).join("")}</div></div>`);
   };
   /* LA CARTA VERA PER CHI BATTE IL SILENZIO (Luca, 31 dic 2026 e 1 gen 2027): ogni vittoria vale una Gold dell'album pescata a caso tra quelle che non hai.
      S.r = le vittorie ancora da premiare, S.rv = quante ne sono già state segnate. Valgono anche le vittorie di prima del premio */
@@ -1485,7 +1516,7 @@
     const boss = '<img class="gx-ub" src="gioco/silenzio.webp?v=2" alt="">';
     scena(
       "fine",
-      `<div class="gx-pr ${p.ok ? "gx-vin" : "gx-per"}"><div class="gx-ult ch-${p.chi}${p.chi === "skizzo" ? " tre" : ""}" aria-hidden="true"><i></i>${boss}${figura(p.chi)}${AM.fine(p)}</div><h1>${(p.ok ? ["Di nuovo", "insieme"] : ["Cuore", "spezzato"]).map(t => `<span>${t}</span>`).join(" ")}</h1>${p.voto ? `<div class="gx-vt" style="--t:${VOTO[p.voto]}" aria-label="Voto ${p.voto}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${GOC}"/></svg><b>${p.voto}</b></div>` : ""}${p.ok || p.voto ? "" : `<b class="gx-fin">${p.boss ? "Finale" : "Piano " + p.f + " di " + G.PIANI}</b>`}${top.length ? `<h2>I tuoi più suonati</h2><div class="gx-tre q${top.length}">${top.map(id => `<div>${cartaH(id, 0, { tag: "div" })}<button type="button" class="btn k" data-ascolta="${esc(id)}">Ascolta</button></div>`).join("")}</div>` : ""}<div class="gx-bt">${pr ? '<button type="button" class="btn" data-scegli>Apri la tua Gold</button>' : ""}<button type="button" class="btn${pr ? " k" : ""}" data-ancora>${p.ok ? "Rigioca" : "Riprova"}</button></div></div>`
+      `<div class="gx-pr ${p.ok ? "gx-vin" : "gx-per"}"><div class="gx-ult ch-${p.chi}${p.chi === "skizzo" ? " tre" : ""}" aria-hidden="true"><i></i>${boss}${figura(p.chi)}${AM.fine(p)}</div>${p.st ? `<b class="gx-fin st-fi">Data ${p.st.g} di ${G.STAG.date}</b>` : ""}<h1>${(p.ok ? ["Di nuovo", "insieme"] : ["Cuore", "spezzato"]).map(t => `<span>${t}</span>`).join(" ")}</h1>${p.voto ? `<div class="gx-vt" style="--t:${VOTO[p.voto]}" aria-label="Voto ${p.voto}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${GOC}"/></svg><b>${p.voto}</b></div>` : ""}${p.ok || p.voto ? "" : `<b class="gx-fin">${p.boss ? "Finale" : "Piano " + p.f + " di " + G.PIANI}</b>`}${top.length ? `<h2>I tuoi più suonati</h2><div class="gx-tre q${top.length}">${top.map(id => `<div>${cartaH(id, 0, { tag: "div" })}<button type="button" class="btn k" data-ascolta="${esc(id)}">Ascolta</button></div>`).join("")}</div>` : ""}<div class="gx-bt">${pr ? '<button type="button" class="btn" data-scegli>Apri la tua Gold</button>' : ""}<button type="button" class="btn${pr ? " k" : ""}" data-ancora>${p.ok ? (p.st ? "Avanti" : "Rigioca") : "Riprova"}</button></div></div>`
     );
     pieno();
     SU.fai(p.ok ? "vinta" : "persa");
@@ -1540,10 +1571,11 @@
       B0.classList.remove("rec");
       return viaFoglio();
     }
+    if (await ST.tocca(b, d)) return;
     if (d.chi) {
       chi = d.chi;
       SC.querySelectorAll("[data-chi]").forEach(x => x.setAttribute("aria-pressed", x === b));
-      q(".gx-de").textContent = G.CHI[chi].d;
+      q(".gx-de[data-cd], .gx-de", SC).textContent = G.CHI[chi].d;
       return muovi(q(".gx-fi", b), [{ transform: "none" }, { transform: "translateY(-12px) scale(1.06,.96)" }, { transform: "none" }], { duration: 320 });
     }
     if (d.porta) {
@@ -1552,6 +1584,12 @@
       return void (q("[data-pde]").textContent = porta ? D.nome(porta) + ". " + G.testo(G.mossa(porta)) : "Entra nel mazzo insieme alle altre dieci.");
     }
     if ("comincia" in d) {
+      if (S.mo) {
+        const p = ST.parti(chi);
+        if (!p) return;
+        S.p = p;
+        return mappa();
+      }
       S.p = G.nuova(chi, tutte, (Math.random() * 2 ** 31) | 0, porta);
       porta = "";
       mie = [];
@@ -1592,7 +1630,7 @@
     }
     if (d.inc) {
       rec("i" + p.inc + "." + d.inc);
-      const r = await INCONTRI[p.inc].o[+d.inc][3](p);
+      const r = await scelte(p)[+d.inc][3](p);
       if (r === "no") return;
       return r === "premio" ? premio() : mappa();
     }
@@ -1623,6 +1661,13 @@
       p = P();
     if (!x || p.fase !== "premio") return;
     rec("p" + x.dataset.pr);
+    if (p.pr.su && p.pr.su.length) {
+      const c = p.mazzo[p.pr.su[+x.dataset.pr]];
+      c[1] = 1;
+      p.fase = "mappa";
+      schizza(centro(x), TINTA[c[0].split("|")[0]], 30, 1.2);
+      return void salite([c]).then(mappa);
+    }
     const nuova = [p.pr.carte[+x.dataset.pr], 0];
     CO.presa(p, nuova[0]);
     p.pr.al >= 0 ? p.mazzo.splice(p.pr.al, 1, nuova) : p.mazzo.push(nuova);
@@ -1777,7 +1822,8 @@
       CO.vecchie(S, D.salva);
       /* una partita di un'altra versione delle regole non si riprende */
       if (S.p && S.p.v !== 1) S.p = null;
-      if (S.p) G.cambia(S.p, tutte, D.fuori);
+      if (S.p) G.cambia(S.p, tutte, S.p.st ? D.fuoriS : D.fuori);
+      if (S.pa) G.cambia(S.pa, tutte, S.pa.st ? D.fuoriS : D.fuori);
       if (biglietti()) salva();
       titolo();
       scalda();

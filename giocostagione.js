@@ -1,0 +1,182 @@
+/* DROP THE SILENCE, LA STAGIONE (Luca, 1 gen 2027: "lo facciamo seasonal con un deck personalizzabile... un limite di 50 carte dove tu le devi inserire, dal comune fino al platinum, senza la platinum e la leggendaria dello stesso artista").
+   Le regole del mazzo stanno in giocoregole.js (STAG), qui ci sono la schermata della stagione e quella dove si fa il mazzo.
+   Una stagione è un mese: dieci date, ogni data è una salita un po' più dura. A fine mese si riparte dalla prima e cambiano le carte prestate; mazzo e carte restano.
+   Si usano le carte dell'album (D.mieS); chi ne ha poche completa con quelle prestate, uguali per tutti.
+   S.mo = 1 se si sta giocando la stagione, S.pa = la partita dell'altro modo, messa da parte. S.se = {m "2027-01", g la prossima data}, S.mz = il mazzo, [carte] */
+window.DRPST = X => {
+  "use strict";
+  const { G, D, q, SC, esc, ico, GOC } = X,
+    T = G.STAG,
+    oggi = () => new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Rome" }),
+    mese = () => oggi().slice(0, 7),
+    nome = m => new Date(m + "-15T12:00").toLocaleDateString("it-IT", { month: "long" }),
+    restano = () => {
+      const [a, m, g] = oggi().split("-").map(Number);
+      return new Date(a, m, 0).getDate() - g + 1;
+    },
+    se = () => {
+      const S = X.S();
+      if (!S.se || S.se.m !== mese()) S.se = { m: mese(), g: 1 };
+      return S.se;
+    };
+  let mie = new Set(),
+    pool = [],
+    filtro = "";
+  /* quello che puoi mettere: prima le tue, poi le prestate; dalle più forti */
+  const prepara = () => {
+    mie = new Set(D.mieS());
+    const ho = new Set([...mie].map(G.artista)),
+      P = G.prestito(X.tutte(), se().m).filter(id => !ho.has(G.artista(id))),
+      forti = L => L.sort((a, b) => G.peso(b) - G.peso(a) || (G.artista(a) < G.artista(b) ? -1 : 1));
+    pool = [...forti([...mie]), ...forti(P)];
+    const S = X.S(),
+      ci = new Set(pool);
+    S.mz = (S.mz || []).filter(id => ci.has(id));
+    /* chi arriva la prima volta ha già un mazzo con cui salire */
+    if (!S.mz.length) S.mz = G.completa([], pool, X.chi());
+  };
+  const M = () => X.S().mz;
+  const goccia = (n, c = "") => `<span class="st-g ${c}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${GOC}"/></svg><b>${n}</b></span>`;
+  const scelta = st => `<div class="st-sc" role="group">${["Salita", "Stagione"].map((t, i) => `<button type="button" data-modo="${i}" aria-pressed="${i === st}">${t}</button>`).join("")}</div>`;
+  const cosa = L => {
+    const n = { d: 0, k: 0, s: 0, h: 0 };
+    L.forEach(id => n[G.mestiere(id)]++);
+    return `<ul class="st-mi">${[["d", "colpi"], ["k", "Colata"], ["s", "scudi"], ["h", "altre"]].map(([k, t]) => `<li>${ico(k)}<b>${n[k]}</b> ${t}</li>`).join("")}</ul>`;
+  };
+  const casa = p => {
+    if (!p) prepara();
+    const s = se(),
+      g = Math.min(s.g, T.date),
+      L = M(),
+      ok = G.regolare(L),
+      r = restano(),
+      belle = [...L].sort((a, b) => G.peso(b) - G.peso(a)).slice(0, 5);
+    return `<div class="gx-ti st-ca"><h1 class="st-h"><span>Stagione di</span> ${nome(s.m)}</h1>${scelta(1)}<ol class="st-da" aria-label="Data ${g} di ${T.date}">${Array.from({ length: T.date }, (_, i) => `<li class="${i + 1 < s.g ? "fa" : i + 1 === s.g ? "ora" : ""}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${GOC}"/></svg><b>${i + 1}</b></li>`).join("")}</ol><p class="st-fr">${s.g > T.date ? "Tutte e dieci fatte" : r === 1 ? "Ultimo giorno" : `Ancora ${r} giorni`}</p>${
+      p
+        ? `<div class="gx-rip">${X.figura(p.chi)}<button type="button" class="btn" data-riprendi>Riprendi la data ${p.st.g}</button><button type="button" class="btn k" data-abbandona>Ricomincia la data</button></div>`
+        : `<button type="button" class="st-mz" data-costruisci aria-label="Cambia il tuo mazzo"><span class="st-ve">${belle.map(id => X.cartaH(id, 0, { tag: "span" })).join("")}</span><span class="st-no"><b>Il tuo mazzo</b>${ok ? goccia(G.pesa(L)) : `<em>${stato(L)}</em>`}</span></button><div class="gx-chi">${Object.entries(G.CHI)
+            .map(([k, c]) => `<button type="button" data-chi="${k}" class="ch-${k}" aria-pressed="${k === X.chi()}">${X.figura(k)}<b>${c.n}</b><i>${ico("r")}${c.vita}</i></button>`)
+            .join("")}</div><p class="gx-de">${G.CHI[X.chi()].d}</p><button type="button" class="btn gx-via" data-comincia${ok ? "" : " disabled"}>Sali alla data ${g}</button>`
+    }</div>`;
+  };
+  /* cosa manca perché il mazzo valga */
+  const stato = L => {
+    const c = T.carte - L.length,
+      g = G.pesa(L) - T.gocce;
+    return g > 0 ? `${g} ${g === 1 ? "goccia" : "gocce"} di troppo` : c > 0 ? (c === 1 ? "Manca una carta" : `Mancano ${c} carte`) : "";
+  };
+  /* ---------- il mazzo ---------- */
+  const FIL = [["", "Tutte"], ["si", "Nel mazzo"], ["mie", "Le mie"], ["d", "Colpi"], ["k", "Colata"], ["s", "Scudi"], ["h", "Altre"]],
+    barra = () => {
+      const L = M(),
+        g = G.pesa(L),
+        b = (n, max, t, k) => `<div class="st-b ${k}${n > max ? " no" : n === max ? " pi" : ""}"><span><b>${n}</b> di ${max} ${t}</span><i style="--p:${Math.min(1, n / max)}"></i></div>`,
+        m = stato(L);
+      q(".st-ba", SC).innerHTML = b(L.length, T.carte, "carte", "ca") + b(g, T.gocce, "gocce", "go") + cosa(L);
+      const f = q("[data-fatto]", SC);
+      f.textContent = m || "Fatto";
+      f.classList.toggle("k", !!m);
+    };
+  const costruisci = () => {
+    const si = new Set(M());
+    X.scena(
+      "mazzo",
+      `<div class="st-co"><div class="st-su"><h2>Il tuo mazzo</h2><div class="st-ba"></div><div class="st-fl" role="group" aria-label="Mostra">${FIL.map(([k, t]) => `<button type="button" data-fil="${k}" aria-pressed="${k === filtro}">${t}</button>`).join("")}</div></div><div class="gx-gr st-gr">${pool
+        .map(id => `<div class="st-c${si.has(id) ? " si" : ""}" data-c="${esc(id)}">${X.conTesto(id, id.startsWith("pla|") ? 1 : 0, `data-metti="${esc(id)}"`)}${goccia(G.peso(id))}<small>${mie.has(id) ? (id.startsWith("pla|") ? "Platinum" : id.startsWith("leg|") ? "Leggendaria" : "") : "Prestata"}</small></div>`)
+        .join("")}</div><p class="gx-de st-vu" hidden>Qui non c'è ancora niente</p><div class="gx-bt st-bt"><button type="button" class="btn k" data-svuota>Svuota</button><button type="button" class="btn k" data-completa>Completa</button><button type="button" class="btn" data-fatto></button></div></div>`
+    );
+    barra();
+    mostra();
+  };
+  const mostra = () => {
+    const si = new Set(M());
+    let n = 0;
+    SC.querySelectorAll(".st-c").forEach(e => {
+      const id = e.dataset.c,
+        ok = !filtro || (filtro === "si" ? si.has(id) : filtro === "mie" ? mie.has(id) : G.mestiere(id) === filtro);
+      e.hidden = !ok;
+      n += ok;
+    });
+    q(".st-vu", SC).hidden = n > 0;
+  };
+  const segna = () => {
+    const si = new Set(M());
+    SC.querySelectorAll(".st-c").forEach(e => {
+      e.classList.toggle("si", si.has(e.dataset.c));
+      e.querySelector(".gx-c").setAttribute("aria-pressed", si.has(e.dataset.c));
+    });
+    barra();
+    X.salva();
+  };
+  const dice = t => {
+    const f = q("[data-fatto]", SC);
+    X.muovi(q(".st-ba", SC), [{ transform: "none" }, { transform: "translateX(-9px)" }, { transform: "translateX(7px)" }, { transform: "none" }], { duration: 260 });
+    f.textContent = t;
+    f.classList.add("k");
+  };
+  const metti = (id, e) => {
+    const S = X.S(),
+      c = e.closest(".st-c"),
+      i = S.mz.indexOf(id);
+    if (i >= 0) S.mz.splice(i, 1);
+    else {
+      /* un artista, una carta: la Platinum prende il posto della Leggendaria, e al contrario */
+      const gia = S.mz.findIndex(x => G.artista(x) === G.artista(id));
+      if (gia >= 0) S.mz.splice(gia, 1);
+      if (S.mz.length >= T.carte) return dice("Sono già 50: togline una");
+      S.mz.push(id);
+      const r = c.getBoundingClientRect();
+      X.schizza([r.left + r.width / 2, r.top + r.height * 0.4], X.TINTA[id.split("|")[0]] || "#ffe9b0", 14, 0.9);
+    }
+    X.muovi(c.querySelector(".gx-c"), [{ transform: "none" }, { transform: i >= 0 ? "scale(.92)" : "translateY(-9px) scale(1.05)" }, { transform: "none" }], { duration: 240 });
+    segna();
+  };
+  return {
+    scelta,
+    casa,
+    /* data fatta: si passa alla prossima. Solo nella stagione in cui è cominciata */
+    fatta: p => {
+      const s = se();
+      if (p.ok && p.st.m === s.m && p.st.g === s.g) s.g++;
+    },
+    parti: chi => {
+      const S = X.S();
+      if (!G.regolare(S.mz || [])) return null;
+      const p = G.stagione(chi, S.mz, (Math.random() * 2 ** 31) | 0, Math.min(se().g, T.date));
+      p.st.m = se().m;
+      return p;
+    },
+    /* i tocchi che sono della stagione: true = ci ha pensato lei */
+    tocca: async (b, d) => {
+      const S = X.S();
+      if (d.modo) {
+        if (+d.modo !== (S.mo || 0)) {
+          [S.p, S.pa] = [S.pa || null, S.p || null];
+          S.mo = +d.modo;
+          X.salva();
+        }
+        X.titolo();
+      } else if ("costruisci" in d) costruisci();
+      else if (d.metti) metti(d.metti, b);
+      else if ("fil" in d) {
+        filtro = d.fil;
+        SC.querySelectorAll("[data-fil]").forEach(x => x.setAttribute("aria-pressed", x === b));
+        mostra();
+      } else if ("svuota" in d) {
+        S.mz = [];
+        segna();
+        mostra();
+      } else if ("completa" in d) {
+        const L = G.completa(S.mz, pool, X.chi());
+        S.mz = L;
+        segna();
+        mostra();
+        if (L.length < T.carte) dice("Troppe gocce: togline una grande");
+      } else if ("fatto" in d) {
+        if (G.regolare(S.mz)) X.titolo();
+        else dice(stato(S.mz));
+      } else return false;
+      return true;
+    }
+  };
+};

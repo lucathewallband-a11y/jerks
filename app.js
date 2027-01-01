@@ -7038,6 +7038,8 @@
       c = per("c"),
       r = per("r", c),
       o = { ...n };
+    /* la stagione: da due telefoni vale la data più avanti */
+    if (a.se && b.se && a.se.m === b.se.m) o.se = { ...o.se, g: Math.max(a.se.g, b.se.g) };
     c.size ? (o.c = [...c.values()].slice(-400)) : delete o.c;
     r.size ? (o.r = [...r.values()].slice(-6)) : delete o.r;
     /* il registro delle partite: quelle di tutti i telefoni, dalla più vecchia. Corto: nell'account lo spazio è contato (20.000 caratteri per tutto) */
@@ -7177,7 +7179,7 @@
         c.rel = "stylesheet";
         c.href = con("gioco.css");
         /* partono insieme e si eseguono in quest'ordine */
-        [con("giocosuoni.js"), con("giocoschermo.js"), con("giocovernice.js"), con("giocovideo.js"), con("giocoamore.js"), con("giococonta.js"), con("gioco.js")].forEach(f =>
+        [con("giocosuoni.js"), con("giocoschermo.js"), con("giocovernice.js"), con("giocovideo.js"), con("giocoamore.js"), con("giococonta.js"), con("giocostagione.js"), con("gioco.js")].forEach(f =>
           tutto.push(regole().then(() => pezzoJs(f)))
         );
         Promise.all(tutto).then(() => si(window.DRPGV), no);
@@ -7213,11 +7215,22 @@
       const ho = new Set([...mieOro(), ...cuVinte()].map(c => c.a));
       return gioL.filter(id => ho.has(id.split("|")[1]));
     },
+    /* PER IL MAZZO DELLA STAGIONE (Luca, 1 gen 2027: "solo quelle che ho nell'album"): gli artisti del gioco che hai. I sette delle Leggendarie entrano con quello che hai davvero: la carta normale, la Leggendaria, e la Platinum */
+    mieS: () => {
+      const M = new Map([...cuVinte().map(c => [c.a, "cur"]), ...mieOro().map(c => [c.a, kC(c)])]),
+        L = legMie()[2027] || [];
+      return gioL.flatMap(id => {
+        const [k, a] = id.split("|");
+        if (k !== "leg") return M.has(a) ? [id] : [];
+        return [...(M.has(a) ? [M.get(a) + "|" + a] : []), ...(L.includes(a) ? [id, ...(legPl(a, 2027) ? ["pla|" + a] : [])] : [])];
+      });
+    },
+    fuoriS: id => !gioL.some(x => x.split("|")[1] === id.split("|")[1]),
     /* non è tra le 151, o è uscito da DRP: nelle partite già aperte se ne mette una simile */
     fuori: id => !gioL.includes(id),
     faccia: id => {
       const [k, a, b] = id.split("|");
-      return k === "leg" ? legMini(a, 2027, false) : k === "fus" ? fusH(a, b, gioT.get(id) || "") : cartaH(k, a, { g: 1 });
+      return k === "leg" || k === "pla" ? legMini(a, 2027, k === "pla") : k === "fus" ? fusH(a, b, gioT.get(id) || "") : cartaH(k, a, { g: 1 });
     },
     nome: id => {
       const [k, a, b] = id.split("|");

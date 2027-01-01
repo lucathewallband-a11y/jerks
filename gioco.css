@@ -1120,8 +1120,8 @@ body.giocando {
 .gx-pa2 li { display: grid; grid-template-columns: 26px 1fr; gap: 11px; align-items: start; font-size: 14px; line-height: 1.35; color: #c4c9d1; text-align: left; }
 .gx-pa2 li > svg, .gx-pa2 li > img { width: 26px; height: 26px; object-fit: contain; }
 .gx-pa2 b { color: #fff; }
-#gio:is([data-s="titolo"], [data-s="fine"], [data-s="strappo"]) .gx-ai { margin-left: auto; }
-#gio:is([data-s="titolo"], [data-s="fine"], [data-s="strappo"]) .gx-ai + .gx-vo { margin-left: 0; }
+#gio:is([data-s="titolo"], [data-s="mazzo"], [data-s="fine"], [data-s="strappo"]) .gx-ai { margin-left: auto; }
+#gio:is([data-s="titolo"], [data-s="mazzo"], [data-s="fine"], [data-s="strappo"]) .gx-ai + .gx-vo { margin-left: 0; }
 .gx-ai { font-size: 17px !important; font-weight: 850; }
 .gx-fo.come .gx-pa2 li { font-size: 15.500px; }
 .gx-fo .gx-bt { position: sticky; bottom: 14px; z-index: 5; }
@@ -1414,4 +1414,71 @@ body.gio-on > :not(#gio, .gx-rip2, script, style, link) { display: none !importa
 /* tasto tolto il 1° gennaio 2027: chi ha ancora il gioco di prima aperto non deve vederlo */
 [data-copia] {
   display: none !important;
+}
+
+/* ---------- LA STAGIONE (giocostagione.js) ---------- */
+.c-pla { --t: #bfe9ff; --or: url(gioco/lava/orlo-leg.webp?v=1); --co: url(gioco/lava/cola-leg.webp?v=1); }
+.st-sc { display: grid; grid-template-columns: 1fr 1fr; width: min(100%, 320px); padding: 4px; border-radius: 99px; background: #0b0d10; box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, 0.16); }
+.st-sc button { min-height: 44px; border: 0; border-radius: 99px; background: none; color: #c4c9d1; font: inherit; font-size: 16px; font-weight: 800; }
+.st-sc [aria-pressed="true"] { background: #21e27c; color: #04150b; }
+#gio .st-ca { padding-top: calc(env(safe-area-inset-top) + 74px); }
+.st-h { margin: 0; font-size: clamp(44px, 15vw, 84px); font-weight: 900; line-height: 0.88; letter-spacing: -0.045em; text-align: center; text-transform: capitalize; }
+.st-h span { display: block; line-height: 1.25; font-size: 0.36em; font-weight: 800; letter-spacing: -0.02em; text-transform: none; }
+.st-da { display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 2px; width: min(100%, 440px); margin: 6px 0 0; padding: 0; list-style: none; }
+.st-da li { position: relative; display: grid; place-items: center; }
+.st-da svg { width: 100%; fill: #15191f; stroke: #4b535f; stroke-width: 1.1; overflow: visible; }
+.st-da b { position: absolute; top: 50%; font-size: 14px; font-weight: 850; color: #c4c9d1; }
+.st-da .fa svg { fill: #21e27c; stroke: none; }
+.st-da .fa b { color: #04150b; }
+.st-da .ora { scale: 1.22; z-index: 1; }
+.st-da .ora svg { fill: #ff3f9d; stroke: none; filter: drop-shadow(0 0 9px rgba(255, 63, 157, 0.75)); }
+.st-da .ora b { color: #fff; }
+.gx-ti > .st-fr { margin: 0; font-size: 15px; font-weight: 700; color: #c9ced6; }
+.st-mz { display: grid; gap: 4px; width: min(100%, 420px); padding: 16px 14px 12px; border: 0; border-radius: 22px; background: linear-gradient(rgba(255, 255, 255, 0.09), rgba(255, 255, 255, 0.03)); color: #fff; font: inherit; }
+.st-ve { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 9px; pointer-events: none; }
+.st-ve .gx-lv::before { display: none; }
+.st-no { display: flex; align-items: center; justify-content: space-between; padding-top: 12px; font-size: 19px; }
+.st-no b { font-weight: 850; }
+.st-no em { font-style: normal; font-size: 15px; font-weight: 800; color: #ff8a8a; }
+.st-g { display: inline-flex; align-items: center; gap: 4px; font-size: 17px; font-weight: 850; }
+.st-g svg { width: 18px; height: 18px; fill: #21e27c; }
+#gio .st-fi { margin: 0 0 14px; }
+/* dove si fa il mazzo */
+.st-co { display: flex; flex-direction: column; align-items: center; gap: 16px; width: 100%; max-width: 1080px; margin: 0 auto; padding: 0 14px; }
+.st-su { position: sticky; top: 0; z-index: 8; display: grid; gap: 10px; width: 100%; padding: 6px 0 12px; }
+.st-su::before { content: ""; position: absolute; z-index: -1; inset: -90px -50vw 0; background: linear-gradient(#07090b 88%, transparent); pointer-events: none; }
+.st-su h2 { margin: 0; text-align: center; }
+.st-ba { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 14px; width: 100%; max-width: 560px; margin: 0 auto; }
+.st-b span { display: block; font-size: 14px; font-weight: 700; color: #c9ced6; }
+.st-b span b { font-size: 25px; font-weight: 900; letter-spacing: -0.03em; color: #fff; }
+.st-b i { display: block; height: 9px; margin-top: 4px; overflow: hidden; border-radius: 9px; background: #1d222a; }
+.st-b i::after { content: ""; display: block; height: 100%; border-radius: 9px; background: #21e27c; transform: translateX(calc((var(--p) - 1) * 100%)); transition: transform 0.25s; }
+.st-b.go i::after { background: #38b8ff; }
+.st-b.no i::after { background: #ff3b4e; }
+.st-b.no span b { color: #ff6b7a; }
+.st-mi { grid-column: 1/-1; display: flex; justify-content: space-between; margin: 0; padding: 0; list-style: none; font-size: 14px; font-weight: 700; color: #c9ced6; }
+.st-mi li { display: flex; align-items: center; gap: 4px; }
+.st-mi b { color: #fff; font-weight: 850; }
+.st-mi svg { width: 20px; height: 20px; }
+.st-fl { display: flex; gap: 7px; margin: 0 -14px; padding: 2px 14px; overflow-x: auto; scrollbar-width: none; }
+.st-fl button { flex: none; min-height: 40px; padding: 0 15px; border: 0; border-radius: 99px; background: #1d222a; color: #e4e7ec; font: inherit; font-size: 14px; font-weight: 750; }
+.st-fl [aria-pressed="true"] { background: #fff; color: #0b0d10; }
+.gx-gr.st-gr { grid-template-columns: repeat(auto-fill, minmax(98px, 1fr)); gap: 30px 16px; width: 100%; padding: 10px 2px 30px; }
+.st-c { position: relative; content-visibility: auto; contain-intrinsic-size: auto 260px; padding: 9px 7px 0; margin: -9px -7px 0; }
+.st-c[hidden] { display: none; }
+.st-c .gx-c { transition: opacity 0.18s; }
+.st-c:not(.si) .gx-c { opacity: 0.42; }
+.st-c .gx-lv::before, .st-c .gx-tx { display: none; } /* la carta dice già tutto: qui se ne vedono di più */
+.st-c > .st-g { position: absolute; z-index: 4; right: 4px; top: 5px; padding: 3px 8px 3px 5px; border-radius: 99px; background: #07090b; font-size: 15px; pointer-events: none; }
+.st-c:not(.si) > .st-g svg { fill: #6c7580; }
+.st-c small { display: block; margin-top: 4px; font-size: 13px; font-weight: 700; color: #98a0ab; text-align: center; }
+.st-c small:empty { display: none; }
+.st-bt { position: sticky; bottom: calc(env(safe-area-inset-bottom) + 12px); z-index: 8; width: 100%; }
+.st-bt::before { content: ""; position: absolute; z-index: -1; inset: -26px -50vw -40px; background: linear-gradient(transparent, #07090b 40%); pointer-events: none; }
+.gx-bt.st-bt { flex-wrap: nowrap; }
+.st-bt .btn { padding: 0 13px; font-size: 15px; white-space: nowrap; }
+.st-bt [data-fatto] { flex: 1 1 auto; max-width: 260px; }
+@media (min-width: 700px) {
+  .gx-gr.st-gr { grid-template-columns: repeat(auto-fill, minmax(124px, 1fr)); }
+  .st-mz { width: 520px; }
 }
