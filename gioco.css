@@ -1191,8 +1191,8 @@ body.gio-on > :not(#gio, script, style, link) { display: none !important; }
 @keyframes gxinsn { 0%, 10% { transform: translateX(60%) skewX(-22deg); } 30% { transform: translateX(2%) skewX(-4deg); } 76% { transform: translateX(-2%) skewX(-4deg); } 100% { transform: translateX(-70%) skewX(-22deg); } }
 /* l'assolo di una carta grossa */
 .gx-aso { position: absolute; z-index: 44; left: 50%; width: 0; height: 0; pointer-events: none; }
-.gx-aso span { position: absolute; width: var(--aw); left: calc(var(--aw) / -2); top: calc(var(--aw) * -0.74); animation: gxaso 0.5s cubic-bezier(0.2, 1.3, 0.35, 1) both; }
-.gx-aso i { position: absolute; width: 130vmax; height: 130vmax; left: -65vmax; top: -65vmax; border-radius: 50%; background: repeating-conic-gradient(var(--t) 0 7deg, transparent 12deg 24deg); -webkit-mask: radial-gradient(#000, transparent 42%); mask: radial-gradient(#000, transparent 42%); opacity: 0.55; animation: gxasog 0.5s linear both; }
+.gx-aso span { position: absolute; width: var(--aw); left: calc(var(--aw) / -2); top: calc(var(--aw) * -0.74); animation: gxaso var(--ad, 0.5s) cubic-bezier(0.2, 1.3, 0.35, 1) both; }
+.gx-aso i { position: absolute; width: 130vmax; height: 130vmax; left: -65vmax; top: -65vmax; border-radius: 50%; background: repeating-conic-gradient(var(--t) 0 7deg, transparent 12deg 24deg); -webkit-mask: radial-gradient(#000, transparent 42%); mask: radial-gradient(#000, transparent 42%); opacity: 0.55; animation: gxasog var(--ad, 0.5s) linear both; }
 @keyframes gxaso { 0% { transform: translateY(46vh) rotate(-16deg) scale(0.5); opacity: 0; } 30% { opacity: 1; } 55% { transform: rotate(4deg) scale(1.1); } 80% { transform: rotate(2deg) scale(1); filter: none; } 100% { transform: scale(1.16); filter: brightness(2.6); } }
 @keyframes gxasog { from { transform: rotate(0) scale(0.2); opacity: 0; } 30% { opacity: 0.6; } to { transform: rotate(26deg) scale(1); } }
 /* le carte in premio si girano una alla volta */
@@ -1217,3 +1217,9 @@ body.gio-on > :not(#gio, script, style, link) { display: none !important; }
 .m-silenzio.meta img { animation-duration: 0.857s; }
 @media (prefers-reduced-motion: reduce) { .gx-bg i { display: none !important; } }
 @media (max-width: 430px) { #gio[data-s="mappa"] .gx-pn { display: none; } }
+/* i battiti battono: la goccia pulsa sul quarto */
+.gx-ba b { animation: gxbat 0.4286s ease-out infinite; }
+.gx-ba.zero b { animation: none; }
+@keyframes gxbat { 0% { transform: scale(1.16); } 60%, 100% { transform: none; } }
+.gx-in { animation-duration: 0.857s; }
+@media (prefers-reduced-motion: reduce) { .gx-ba b { animation: none; } }
