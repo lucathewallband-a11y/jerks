@@ -25,6 +25,11 @@
     incastro = (l, q) => ({ ...LU[l], terra: POSTI[q].terra, filo: POSTI[q].filo, dice: POSTI[q].dice }),
     FUGA = 3.7, // quanto dura la fuga all'inizio
     GRIDO = 0.95, // quando gridano "Piove!"
+    /* LA STORIA (Luca, 2 gen 2027: "dammene molta di più"): a mezzanotte vietano la musica, lo skater ci dipinge sopra la goccia, la città torna a suonare e arrivano le guardie.
+       La prima corsa di ogni skater; poi resta solo la fuga. Un tocco la salta */
+    STORIA = { foglio: 1.9, scende: 3.95, dipinge: 5.3, accende: 7.7, alza: 8.3, torcia: 10.1, fine: 11.5 },
+    DICE = { napoli: "Lui in silenzio non ci sa stare.", modena: "Lei i divieti non li legge.", roma: "Lui ai divieti ci ride sopra." },
+    viste = new Set(),
     MOSSA = { napoli: "gira", modena: "presa", roma: "capriola" },
     piano = matchMedia("(prefers-reduced-motion: reduce)"),
     raf = f => requestAnimationFrame(f),
@@ -164,7 +169,7 @@
     FI.frequency.cancelScheduledValues(0);
     /* durante la fuga la musica è ovattata: si apre quando tocca a te */
     FI.frequency.value = scena.tf < FUGA ? 480 : 19000;
-    MU.gain.value = 0.8;
+    MU.gain.value = scena.st < STORIA.accende ? 0 : 0.8;
     ora = o;
   };
   /* quanta musica: da 0 a 2, con quanto è piena la goccia. Col turbo si apre tutta */
@@ -560,6 +565,14 @@
     disMuri = (Z, cx, y0, dt, W0, Wz) => {
       for (const q of Z.muri) {
         q.t += dt;
+        if (q.dis) {
+          g.save();
+          g.translate((q.x - cx * 0.6) * K, y0 - q.y * K);
+          g.scale(q.r * K, q.r * K);
+          q.dis(q);
+          g.restore();
+          continue;
+        }
         const x = (q.x - cx * 0.6) * K;
         if (x < W0 - 120 * K || x > Wz + 120 * K) continue;
         const k = 1 - (1 - clamp(q.t / 0.22, 0, 1)) ** 3;
@@ -928,13 +941,333 @@
     sch = [];
     scena = { k: "corsa", l, q, o, p, s: R.nuovo(p), t: 0, res: 0, P: T.pose.corre, v: 0, tocco: false, giu: false, pieno: 0, scossa: 0, cam: 0, spi: 1.2, ri: 0, serie: 0, su: [], piena: false, tf: 0, zo: 1.5, tr: 0, scia: [], vento: 0, alza: 0, acc: 0, parla: null, oro: REC.oro(), onde: [], muri: [], luci: 0, lar: 0, filo: 0, ultimo: -9 };
     scena.s.x = -FUGA * 345;
+    if (da && !viste.has(l)) {
+      viste.add(l);
+      scena.st = 0;
+      scena.narra = true;
+      el.querySelector(".sk-ui").innerHTML = '<button class="hbtn sk-salta" data-salta>Salta</button>';
+    }
     /* il vantaggio dei primi dieci: si parte con lo scatto già acceso */
     if (scena.oro) scena.s.turbo = R.TURBO;
     /* arriva dalla scelta: riprende da dov'era, la città non salta */
     if (da) (scena.da = da.x), (scena.sf = da.cx - (scena.s.x - da.x / K));
     musica(l);
   };
+  /* le parole della storia: grandi, sull'asfalto, una frase alla volta */
+  const narra = (d, k) => {
+    const a = clamp(Math.min(k / 0.25, 1), 0, 1);
+    g.save();
+    g.setTransform(DP, 0, 0, DP, 0, 0);
+    const c = Math.round(W > H ? clamp(H * 0.072, 20, 34) : clamp(W * 0.074, 22, 38));
+    g.font = `800 ${c}px Archivo, system-ui, sans-serif`;
+    g.textAlign = "center";
+    g.textBaseline = "middle";
+    /* righe pari: mai una parola da sola sotto */
+    const tot = g.measureText(d).width,
+      lar = Math.min(W * 0.86, (tot / Math.ceil(tot / (W * 0.84))) * 1.16),
+      R1 = [""];
+    for (const w of d.split(" ")) {
+      const q = (R1[R1.length - 1] + " " + w).trim();
+      g.measureText(q).width > lar && R1[R1.length - 1] ? R1.push(w) : (R1[R1.length - 1] = q);
+    }
+    const y = W > H ? H * 0.915 : H * 0.865;
+    g.globalAlpha = a;
+    g.lineJoin = "round";
+    g.lineWidth = c * 0.3;
+    g.strokeStyle = "rgba(4,6,9,.85)";
+    g.fillStyle = "#fff6e2";
+    R1.forEach((q, i) => {
+      const yy = y + (i - (R1.length - 1) / 2) * c * 1.14 + (1 - a) * 10;
+      g.strokeText(q, W / 2, yy);
+      g.fillText(q, W / 2, yy);
+    });
+    g.restore();
+  };
+  /* il divieto: un foglio appiccicato al muro, la nota sbarrata */
+  const divieto = q => {
+    const k = 1 - (1 - clamp(q.t / 0.16, 0, 1)) ** 3;
+    g.rotate(-0.05);
+    g.scale(1.5 - 0.5 * k, 1.5 - 0.5 * k);
+    g.globalAlpha = k;
+    g.fillStyle = "rgba(0,0,0,.5)";
+    g.fillRect(-0.68, -0.92, 1.44, 1.94);
+    g.fillStyle = "#e9dfc8";
+    g.fillRect(-0.72, -0.97, 1.44, 1.94);
+    g.fillStyle = "#14100c";
+    g.textAlign = "center";
+    g.textBaseline = "middle";
+    g.save();
+    g.scale(0.01, 0.01);
+    g.font = "900 27px Archivo, system-ui, sans-serif";
+    g.fillText("MUSICA", 0, 55, 124);
+    g.fillText("VIETATA", 0, 80, 124);
+    g.restore();
+    g.beginPath();
+    g.ellipse(-0.17, -0.1, 0.14, 0.1, -0.3, 0, 7);
+    g.ellipse(0.23, -0.18, 0.14, 0.1, -0.3, 0, 7);
+    g.fill();
+    g.fillRect(-0.08, -0.62, 0.055, 0.52);
+    g.fillRect(0.32, -0.7, 0.055, 0.52);
+    g.beginPath();
+    g.moveTo(-0.08, -0.62);
+    g.lineTo(0.375, -0.72);
+    g.lineTo(0.375, -0.56);
+    g.lineTo(-0.08, -0.46);
+    g.fill();
+    g.strokeStyle = "#d5202c";
+    g.lineWidth = 0.1;
+    g.beginPath();
+    g.arc(0.07, -0.32, 0.5, 0, 7);
+    g.moveTo(-0.28, 0.03);
+    g.lineTo(0.42, -0.67);
+    g.stroke();
+  };
+  /* la goccia dipinta: sale dal basso una passata alla volta, e quando la città si accende brilla */
+  const dipinta = q => {
+    const S = sagoma(1),
+      f = clamp(q.su, 0, 1);
+    if (f <= 0) return;
+    if (q.luce > 0) {
+      const l = g.createRadialGradient(0, 0, 0.5, 0, 0, 2.3);
+      l.addColorStop(0, q.c);
+      l.addColorStop(1, "rgba(0,0,0,0)");
+      g.globalCompositeOperation = "lighter";
+      g.globalAlpha = 0.4 * q.luce;
+      g.fillStyle = l;
+      g.fillRect(-2.4, -2.4, 4.8, 4.8);
+      g.globalCompositeOperation = "source-over";
+      g.globalAlpha = 1;
+    }
+    /* le colature */
+    g.fillStyle = q.c;
+    [[-0.52, 0.5], [-0.14, 1], [0.2, 0.62], [0.58, 0.85]].forEach(([x, l], i) => {
+      const k = clamp((q.t - 0.5 - i * 0.3) / 2.4, 0, 1) * l * 0.62;
+      g.beginPath();
+      g.roundRect(x - 0.05, 0.75, 0.1, 0.25 + k, 0.05);
+      g.fill();
+    });
+    g.save();
+    g.beginPath();
+    /* il bordo della passata ondeggia, come la vernice fresca */
+    const y = 1.2 - f * 2.95;
+    g.moveTo(-1.3, 1.4);
+    g.lineTo(-1.3, y);
+    for (let i = 0; i <= 12; i++) g.lineTo(-1.3 + (i * 2.6) / 12, y + Math.sin(i * 1.9 + q.t * 9) * 0.07 * (f < 1 ? 1 : 0));
+    g.lineTo(1.3, 1.4);
+    g.clip();
+    g.lineWidth = 0.13;
+    g.lineJoin = "round";
+    g.strokeStyle = "#05070a";
+    g.stroke(S);
+    g.fill(S);
+    g.fillStyle = "rgba(0,0,0,.16)";
+    g.save();
+    g.clip(S);
+    g.beginPath();
+    g.ellipse(0.34, 0.3, 1.1, 1.2, 0, 0, 7);
+    g.ellipse(-0.16, -0.08, 1.1, 1.2, 0, 0, 7);
+    g.fill("evenodd");
+    g.restore();
+    g.strokeStyle = "rgba(255,255,255,.85)";
+    g.lineWidth = 0.11;
+    g.lineCap = "round";
+    g.beginPath();
+    g.arc(0, 0.12, 0.7, 2.5, 3.5);
+    g.stroke();
+    g.restore();
+  };
+  const storia = (t, dt) => {
+    const Z = scena,
+      s = Z.s,
+      S = STORIA,
+      P = T.pose,
+      L = (Z.L = Z.L || incastro(Z.l, Z.q)),
+      a = Z.st,
+      oriz = W > H,
+      fx = W * (oriz ? 0.66 : 0.74),
+      xe = -(FUGA - GRIDO) * 345;
+    let u = (Z.st = Math.min(S.fine, a + Math.min(dt, 0.05)));
+    if (Z.salta) (u = Z.st = S.fine), (Z.salta = false);
+    const ora1 = x => a < x && u >= x,
+      tra = (x, y) => liscio(clamp((u - x) / (y - x), 0, 1));
+    /* fermo sul muro, e nell'ultimo mezzo secondo scatta alla velocità della fuga */
+    s.x = xe - 345 * 0.25 + 345 * Math.max(0, u - S.fine + 0.5) ** 2;
+    s.y = 0;
+    Z.bassa = liscio(GRIDO / 1.6);
+    const zoom = 1 + (ZF() - 1) * tra(S.scende - 0.3, S.dipinge),
+      luce = tra(S.accende, S.accende + 0.5),
+      cx = s.x - fx / K,
+      cm = (xe - 345 * 0.25 - fx / K) * 0.6,
+      y0 = mondo(Z.q, cx + (Z.sf || 0), t, zoom, fx, luce, luce ? Math.min(1.3, (u - S.accende) * 1.7) : 0),
+      W0 = (-fx * (1 - zoom)) / zoom,
+      Wz = (W - fx * (1 - zoom)) / zoom,
+      X = x => (x - cx) * K,
+      Y = y => y0 - y * K,
+      gx = W * (oriz ? 0.45 : 0.4), // dove sta il muro dipinto
+      mx = cm + gx / K;
+    Z.fx = fx;
+    Z.y0 = y0;
+    Z.cx = cx;
+    Z.v = 0;
+    /* la città spenta */
+    g.fillStyle = `rgba(3,5,13,${0.62 * (1 - luce)})`;
+    g.fillRect(W0 - 9, -H * 2, Wz - W0 + 18, H * 5);
+    const gy = oriz ? 176 : 214,
+      gr = oriz ? 74 : 92;
+    if (ora1(S.foglio)) Z.muri.push({ dis: divieto, t: 0, x: mx, y: gy - 22, r: oriz ? 48 : 58 }), fai("tasto");
+    if (ora1(S.dipinge)) Z.muri.push((Z.goccia = { dis: dipinta, t: 0, x: mx, y: gy, r: gr, c: L.k, su: 0, luce: 0 }));
+    if (Z.goccia) {
+      const k = clamp((u - S.dipinge) / (S.accende - S.dipinge - 0.1), 0, 1);
+      Z.goccia.su = k;
+      Z.goccia.luce = luce;
+    }
+    disMuri(Z, cx, y0, dt, W0, Wz);
+    pozze(cx, X, y0, W0, Wz, t);
+    /* LA GUARDIA: entra da destra, appiccica il divieto e se ne va */
+    if (u < S.scende + 0.4) {
+      const x0 = W + 70 * K,
+        xm = gx + 84 * K,
+        arr = clamp((u - 0.2) / 1.3, 0, 1),
+        via = clamp((u - 2.45) / 1.6, 0, 1),
+        x = x0 + (xm - x0) * (1 - (1 - arr) ** 1.6) + (-90 * K - xm) * via ** 1.3,
+        att = clamp(Math.min((u - 1.5) / 0.25, (2.5 - u) / 0.2), 0, 1),
+        f = t * 9,
+        gamba = a => [Math.cos(a) * 12, -Math.max(0, Math.sin(a)) * 9, Math.cos(a) * 12],
+        passo = { b: [0, -30 - Math.abs(Math.sin(f)) * 2], s: 6, c: -4, pd: gamba(f), pa: gamba(f + Math.PI), md: [Math.cos(f) * -10, 27], ma: [24, 2], t: [0, 0, 0] },
+        fisso = { b: [0, -31], s: 2, c: -14, pd: [-9, 0, 0], pa: [9, 0, 0], md: [14, -26 + Math.sin(t * 22) * 3], ma: [20, -30], t: [0, 0, 0] },
+        sc = K * 1.5;
+      /* la torcia davanti a sé */
+      g.save();
+      g.globalCompositeOperation = "lighter";
+      const q = g.createLinearGradient(x - 20 * K, 0, x - 260 * K, 0);
+      q.addColorStop(0, `rgba(255,226,160,${0.4 * (1 - att)})`);
+      q.addColorStop(1, "rgba(255,226,160,0)");
+      g.fillStyle = q;
+      g.beginPath();
+      g.moveTo(x - 30 * K, y0 - 66 * K);
+      g.lineTo(x - 260 * K, y0 - 120 * K);
+      g.lineTo(x - 260 * K, y0 + 8 * K);
+      g.fill();
+      g.restore();
+      g.fillStyle = "rgba(2,3,6,.5)";
+      g.beginPath();
+      g.ellipse(x, y0 + 4 * K, 34 * K, 5 * K, 0, 0, 7);
+      g.fill();
+      g.save();
+      g.translate(x, y0 + 4 * K);
+      g.scale(-sc, sc);
+      T.disegna(g, "vigile", T.mescola(passo, fisso, liscio(att)), t, { piedi: 1 });
+      g.restore();
+    }
+    /* LO SKATER: scende dai tetti alle sue spalle */
+    if (u > S.scende) {
+      const c = clamp((u - S.scende) / 0.55, 0, 1),
+        h = (1 - c * c) * (y0 / K + 120),
+        giu = u - S.scende - 0.55,
+        pitt = u > S.dipinge - 0.25 && u < S.accende - 0.05,
+        torce = u > S.torcia + 0.35;
+      if (ora1(S.scende)) fai("volo"), (Z.P = P.aria);
+      if (ora1(S.scende + 0.55)) fai("terra"), alza("polvere", fx, y0 + 4, 14, 190, -60), (Z.scossa = 1);
+      let m = c < 1 ? P.aria : giu < 0.22 ? P.atterra : P.fermo;
+      if (pitt) {
+        const o = Math.sin(t * 9);
+        m = { ...P.posa0, ma: [30 + o * 5, -22 - (Z.goccia ? Z.goccia.su : 0) * 26], s: 6 + o * 5 };
+        if (Math.random() < dt * 50) schizza(gx + gr * K * (Math.random() * 1.5 - 0.9), Y(gy - gr + (Z.goccia ? Z.goccia.su : 0) * gr * 2.2), L.k, 1, 120, -30);
+      } else if (u > S.accende && !torce) m = Math.sin(t * 7.5) > 0 ? P.festa : P.posa2;
+      if (u > S.fine - 0.5) m = P.spinge;
+      for (let i = 0; i < 6; i++) ora1(S.dipinge + 0.1 + i * 0.38) && fai(i % 2 ? "goccia" : "gira", i);
+      Z.P = T.mescola(Z.P, m, 1 - Math.exp(-dt * (c < 1 || giu < 0.2 ? 26 : 12)));
+      /* guarda il muro; quando arriva la torcia si gira e scappa */
+      const g1 = clamp((u - S.torcia - 0.45) / 0.22, 0, 1),
+        verso = giu < 0.25 ? 1 - 2 * liscio(clamp(giu / 0.25, 0, 1)) : -Math.cos(g1 * Math.PI);
+      const fig = al => {
+        g.globalAlpha = al;
+        g.scale((Math.abs(verso) < 0.05 ? 0.05 : verso) * GR * K, GR * K);
+        T.disegna(g, Z.l, Z.P, t, { oro: Z.oro, ruote: s.x / 4.2, faccia: c < 1 || torce ? "s" : u > S.accende ? "v" : "", vento: c < 1 ? -0.1 : 0, alza: c < 1 ? 0.2 : 0 });
+      };
+      g.fillStyle = `rgba(2,3,6,${0.55 * c})`;
+      g.beginPath();
+      g.ellipse(fx, y0 + 3 * K, 40 * K * (0.4 + 0.6 * c), 5 * K, 0, 0, 7);
+      g.fill();
+      if (c === 1 && !Z.leggero) {
+        g.save();
+        g.beginPath();
+        g.rect(W0, y0 + 3, Wz - W0, H);
+        g.clip();
+        g.translate(fx, y0 + 6 * K);
+        g.scale(1, -0.9);
+        fig(0.2);
+        g.restore();
+      }
+      g.save();
+      g.translate(fx, Y(h));
+      fig(1);
+      g.restore();
+    }
+    /* la città torna a suonare: un'onda parte dalla goccia */
+    if (ora1(S.accende)) {
+      fai("piena");
+      if (A) MU.gain.setTargetAtTime(0.8, A.currentTime, 0.08), FI.frequency.setTargetAtTime(19000, A.currentTime, 0.1);
+      for (let i = 0; i < 5; i++) Z.muri.push({ ...macchia(), t: -i * 0.06, x: mx + [-120, 105, -95, 150, -165][i], y: gy + [60, 84, -84, -40, -10][i], r: 20 + ((i * 13) % 17), c: i % 2 ? "#22e07a" : L.k });
+    }
+    if (u > S.accende && u < S.accende + 1.9) {
+      const o = Y(gy);
+      g.save();
+      g.globalCompositeOperation = "lighter";
+      for (let i = 0; i < 3; i++) {
+        const k = (u - S.accende - i * 0.24) / 1.2;
+        if (k <= 0 || k >= 1) continue;
+        g.globalAlpha = (1 - k) ** 1.5 * 0.7;
+        g.strokeStyle = i === 1 ? "#22e07a" : L.k;
+        g.lineWidth = (12 - k * 8) * K;
+        g.stroke(sagoma((gr + k * 420) * K, gx, o));
+      }
+      g.restore();
+    }
+    if (ora1(S.alza)) (Z.parla = { c: { x: cx + (W * 0.72) / K, w: 0 }, t: 0, d: "Alza!" }), fai("vecchio");
+    /* la torcia li trova */
+    if (ora1(S.torcia)) {
+      Z.parla = { c: { x: cx + (W0 + 26) / K, w: 0 }, t: 0, d: Z.l === "modena" ? "Ferma lì!" : "Fermo lì!" };
+      fai("sirena");
+      if (A) FI.frequency.setTargetAtTime(480, A.currentTime, 0.12);
+    }
+    const to = tra(S.torcia - 0.15, S.torcia + 0.35);
+    if (to > 0) {
+      g.save();
+      g.globalCompositeOperation = "lighter";
+      const q = g.createLinearGradient(W0, 0, fx + 60 * K, 0);
+      q.addColorStop(0, `rgba(255,232,178,${0.6 * to})`);
+      q.addColorStop(1, `rgba(255,232,178,${0.16 * to})`);
+      g.fillStyle = q;
+      g.beginPath();
+      g.moveTo(W0 - 30, y0 - 70 * K);
+      g.lineTo(fx + 20 * K, y0 - (70 + 100 * to) * K);
+      g.quadraticCurveTo(fx + 90 * K, y0 - 60 * K, fx + 20 * K, y0 + 10 * K);
+      g.fill();
+      g.restore();
+    }
+    disSch(dt, y0);
+    disPol(dt, y0);
+    if (Z.parla) fumetto(Z, X, Y, dt, W0, Wz);
+    g.setTransform(DP, 0, 0, DP, 0, 0);
+    if (u > S.torcia) lampi(t, tra(S.torcia, S.torcia + 0.6));
+    /* le parole */
+    for (const [d, x, y] of [["Mezzanotte.", 0.35, 1.7], ["Da stanotte la musica è vietata.", 1.95, 3.95], [DICE[Z.l], 4.5, 7.1], ["Una goccia, e la città torna a suonare.", S.accende + 0.15, S.torcia - 0.1]])
+      if (u > x && u < y) narra(d, Math.min(u - x, y - u));
+    if (u < 0.4) (g.fillStyle = `rgba(4,6,9,${1 - u / 0.4})`), g.fillRect(0, 0, W, H);
+    if (u >= S.fine) {
+      /* da qui è la fuga di sempre, già al grido */
+      if (!Z.goccia) Z.muri.push({ dis: dipinta, t: 9, x: mx, y: gy, r: gr, c: L.k, su: 1, luce: 1 });
+      if (A) (MU.gain.value = 0.8), (FI.frequency.value = 480);
+      Z.goccia && (Z.goccia.su = Z.goccia.luce = 1);
+      Z.st = undefined;
+      Z.luci = 1;
+      Z.lar = 1.3;
+      Z.tf = GRIDO - 1e-4;
+    }
+  };
   const corsa = (t, dt) => {
+    if (scena.st !== undefined) return storia(t, dt);
     const Z = scena,
       s = Z.s,
       p = Z.p,
@@ -1276,6 +1609,11 @@
     /* il primo piano, fuori fuoco, corre più veloce della strada */
     Z.leggero || nastro(g, Z.o.pp, cx * 1.55 * K * DP, H * DP - Z.o.pp.h * (W > H ? 0.62 : 0.8));
     g.setTransform(DP, 0, 0, DP, 0, 0);
+    if (fuga && Z.narra) {
+      const q = Z.tf - GRIDO;
+      if (q > 0.15 && q < 1.7) narra("In strada “piove” vuol dire guardie.", Math.min(q - 0.15, 1.7 - q));
+      else if (q > 1.75 && q < 2.7) narra("Torna a casa!", Math.min(q - 1.75, 2.7 - q));
+    } else if (Z.narra) (Z.narra = false), (el.querySelector(".sk-ui").innerHTML = "");
     if (fuga) Z.tf > GRIDO && lampi(t, Math.min(1, (Z.tf - GRIDO) * 2) * (1 - ff));
     else if (Z.gua > 0.02) lampi(t, Z.gua * 0.85);
     /* la canna e la sigaretta: un velo di nebbia che passa */
@@ -2959,6 +3297,7 @@
     }
     if (d.lettera !== undefined) return REC.scrivi(d.lettera);
     if ("record" in d) return scena.k === "corsa" && !scena.ferma && !scena.s.fine ? 0 : apriRecord(scena.k === "scelta" ? null : fatto);
+    if ("salta" in d && scena) scena.salta = true;
     if ("ancora" in d) el.querySelector(".sk-co").className = "sk-co", corri(ultimo, dove);
     if ("scegli" in d) el.querySelector(".sk-co").className = "sk-co", apriScelta();
     if ("album" in d) D.album(scena.c, el.querySelector(".sk-ca").getBoundingClientRect());
