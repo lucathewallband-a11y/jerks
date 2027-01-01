@@ -7,7 +7,7 @@ import datetime, urllib.parse
 from avvisi import BASE, CAPO, RADICE, Dati, a, chiedi
 
 GIORNI = 7
-SUE = ["profiles", "board/all/z", "users", "memoria", "ritmo", "avvisi", "carte"]   # id = codice utente
+SUE = ["profiles", "board/all/z", "users", "memoria", "ritmo", "avvisi", "carte", "regali"]   # id = codice utente
 DI = [("commenti", "u"), ("vostri", "u"), ("articoli", "u"), ("proposte", "u"), ("candidati", "u"), ("cuori", "u"), ("follow", "f"), ("follow", "o"),
       ("blocchi", "u"), ("blocchi", "b"), ("doni", "u"), ("scambi", "a"), ("scambi", "b"), ("gold", "u"), ("curio", "u"), ("nomi", "u"), ("reports", "by"), ("reports", "u")]
 
@@ -27,8 +27,11 @@ def svuota(db, uid):
             for via in L:
                 db.togli(urllib.parse.quote(via))
             n += len(L)
-    chiedi(f"{BASE}/schizzo/{uid}?updateMask.fieldPaths=v&updateMask.fieldPaths=x&currentDocument.exists=true", {"fields": {"v": a(True)}}, "PATCH", db.t)
     return n
+
+
+def segna(db, uid):
+    chiedi(f"{BASE}/schizzo/{uid}?updateMask.fieldPaths=v&updateMask.fieldPaths=x&currentDocument.exists=true", {"fields": {"v": a(True)}}, "PATCH", db.t)
 
 
 def main():
@@ -37,11 +40,20 @@ def main():
         t = datetime.datetime.fromisoformat(d["t"][:19] + "+00:00")
         if d["n"] == 2 and not d.get("v") and uid != CAPO and adesso - t > datetime.timedelta(days=GIORNI):
             svuota(db, uid)
+            segna(db, uid)
             vuoti += 1
         elif d["n"] == 1 and adesso - t > datetime.timedelta(days=GIORNI):
             db.togli(f"schizzo/{uid}")   # passate le 48 ore non conta più: non si tiene
         else:
             fermi += 1
+    addii = 0
+    for uid, d in list(db.tutti("addii")):   # chi ha cancellato l'account dal Diary: l'accesso l'ha già tolto l'app
+        if uid != CAPO:
+            svuota(db, uid)
+            db.togli(f"schizzo/{uid}")
+            db.togli(f"addii/{uid}")
+            addii += 1
+    print(f"Addii: {addii} account cancellati da chi li aveva")
     print(f"Schizzo: {fermi} righe tenute, {vuoti} account svuotati")
 
 
