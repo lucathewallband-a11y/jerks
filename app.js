@@ -5200,7 +5200,7 @@
     const vai = () => (location.hash = "#gioco"),
       x = innerWidth / 2,
       y = innerHeight * 0.45;
-    window.DRPT ? window.DRPT.parti(e.currentTarget, vai, () => [x, y, x, y]) : vai();
+    window.DRPT ? window.DRPT.parti(e.currentTarget.querySelector(".giobt"), vai, () => [x, y, x, y]) : vai();
   });
   /* tasti di vernice viva: per tutti dal 30 dic 2026, col sì di Luca */
   {
@@ -6692,7 +6692,31 @@
       GI = o && typeof o === "object" && o.t ? o : {};
       GI.t ? localStorage.setItem("jerks-gi", JSON.stringify(GI)) : localStorage.removeItem("jerks-gi");
     },
-    gioPorta = () => document.querySelectorAll(".sogio").forEach(e => (e.hidden = !gioPuo()));
+    /* la mano dell'anteprima: una carta vera per materiale, tra quelle del gioco */
+    gioMano = async () => {
+      const [L] = await Promise.all([dati("giococarte"), datiP, czP]),
+        ci = new Set([...postiK().map(([a, , k]) => k + "|" + a), ...cuPosti().map(([a]) => "cur|" + a)]);
+      return ["gold", "punk", "cur", "lava", "trap"].map(k => [k, (L || []).find(id => id.startsWith(k + "|") && ci.has(id) && !gioNo(id) && !ritirato(id.split("|")[1]))]).filter(x => x[1]).map(([k, id]) => [k, cartaH(k, id.split("|")[1], { g: 1 })]);
+    },
+    gioPorta = () => {
+      document.querySelectorAll(".sogio").forEach(e => (e.hidden = !gioPuo()));
+      const g = $("giob");
+      if (g.hidden || g.dataset.a) return;
+      g.dataset.a = 1;
+      /* si prepara quando ci si avvicina, mai all'avvio */
+      const o = new IntersectionObserver(
+        ([e]) => {
+          if (!e.isIntersecting) return;
+          o.disconnect();
+          const s = document.createElement("script");
+          s.src = con("anteprima.js");
+          s.onload = () => gioMano().then(K => K.length && window.DRPANTE(g, K));
+          document.body.append(s);
+        },
+        { rootMargin: "500px 0px" }
+      );
+      setTimeout(() => o.observe(g), 2500); // all'avvio la Home è ancora corta e sembrerebbe vicina
+    };
   let gioP = null,
     gioOn = false;
   const gioRotta = on => {
