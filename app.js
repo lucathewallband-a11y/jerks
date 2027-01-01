@@ -6676,17 +6676,28 @@
       gioP ||
       new Promise((si, no) => {
         const c = document.createElement("link"),
-          js = (f, poi) => {
-            const s = document.createElement("script");
-            s.src = f;
-            s.onload = poi;
-            s.onerror = () => (s.remove(), no(Error(f)));
-            document.body.append(s);
-          };
+          tutto = [
+            new Promise((ok, ko) => {
+              c.onload = ok;
+              c.onerror = () => ko(Error("gioco.css"));
+            })
+          ];
         c.rel = "stylesheet";
         c.href = con("gioco.css");
-        c.onerror = () => no(Error("gioco.css"));
-        c.onload = () => js(con("giocoregole.js"), () => js(con("giocosuoni.js"), () => js(con("giocoschermo.js"), () => js(con("gioco.js"), () => si(window.DRPGV)))));
+        /* partono insieme e si eseguono in quest'ordine */
+        [con("giocoregole.js"), con("giocosuoni.js"), con("giocoschermo.js"), con("giocovernice.js"), con("gioco.js")].forEach(f =>
+          tutto.push(
+            new Promise((ok, ko) => {
+              const s = document.createElement("script");
+              s.src = f;
+              s.async = false;
+              s.onload = ok;
+              s.onerror = () => (s.remove(), ko(Error(f)));
+              document.body.append(s);
+            })
+          )
+        );
+        Promise.all(tutto).then(() => si(window.DRPGV), no);
         document.head.append(c);
       });
     gioP.then(

@@ -3,6 +3,7 @@
 @property --x { syntax: "*"; inherits: false; }
 @property --y { syntax: "*"; inherits: false; }
 @property --r { syntax: "*"; inherits: false; }
+@property --ro { syntax: "*"; inherits: false; }
 @property --dx { syntax: "*"; inherits: false; }
 @property --dy { syntax: "*"; inherits: false; }
 /* in mano le carte stanno ferme: il riflesso che passa da solo resta nell'album */
@@ -146,7 +147,7 @@ body.giocando {
   touch-action: none;
 }
 /* il palco (gioco/palco|loggia|vetta, palco.py) sta dietro a tutto, carte comprese: l'acqua nera arriva fino in fondo */
-#gio::before {
+#gio .gx-bg {
   content: "";
   position: absolute;
   inset: 0;
@@ -155,16 +156,16 @@ body.giocando {
     radial-gradient(90% 34% at 50% 42%, rgba(8, 10, 14, 0.5), rgba(8, 10, 14, 0.12)),
     var(--sf, url(gioco/scena-palco.webp?v=1)) 50% 100% / auto 110% no-repeat;
 }
-#gio[data-p="loggia"]::before { --sf: url(gioco/scena-loggia.webp?v=1); }
-#gio[data-p="vetta"]::before { --sf: url(gioco/scena-vetta.webp?v=1); }
+#gio[data-p="loggia"] .gx-bg { --sf: url(gioco/scena-loggia.webp?v=1); }
+#gio[data-p="vetta"] .gx-bg { --sf: url(gioco/scena-vetta.webp?v=1); }
 @media (min-aspect-ratio: 1/1) {
-  #gio::before { --sf: url(gioco/scena-palco-l.webp?v=1); background-position: 0 0, 0 0, 50% 30%; background-size: auto, auto, cover; filter: brightness(0.74); }
-  #gio[data-p="loggia"]::before { --sf: url(gioco/scena-loggia-l.webp?v=1); }
-  #gio[data-p="vetta"]::before { --sf: url(gioco/scena-vetta-l.webp?v=1); }
+  #gio .gx-bg { --sf: url(gioco/scena-palco-l.webp?v=1); background-position: 0 0, 0 0, 50% 30%; background-size: auto, auto, cover; filter: brightness(0.74); }
+  #gio[data-p="loggia"] .gx-bg { --sf: url(gioco/scena-loggia-l.webp?v=1); }
+  #gio[data-p="vetta"] .gx-bg { --sf: url(gioco/scena-vetta-l.webp?v=1); }
 }
-#gio:not([data-s="lotta"])::before { opacity: 0.42; }
-#gio[data-s="mappa"]::before,
-#gio[data-s="titolo"]::before { display: none; }
+#gio:not([data-s="lotta"]) .gx-bg { opacity: 0.42; }
+#gio[data-s="mappa"] .gx-bg,
+#gio[data-s="titolo"] .gx-bg { display: none; }
 /* il colpo accende il palco del colore della carta */
 .gx-la {
   position: fixed;
@@ -587,6 +588,7 @@ body.giocando {
 .gx-ar.mira .gx-cr { filter: drop-shadow(0 0 9px rgba(255, 255, 255, 0.75)); }
 .gx-nm.so .gx-cr { filter: drop-shadow(0 0 5px #fff) drop-shadow(0 0 16px var(--c)); scale: 1.05; }
 .gx-nm.giu { pointer-events: none; }
+.gx-nm.sci .gx-cr { opacity: 0 !important; transition: none !important; }
 .gx-nm.giu .gx-cr { opacity: 0; transform: scale(1.35, 0.05); transition: 0.34s cubic-bezier(0.5, 0, 0.9, 0.4); }
 .gx-nm.giu .gx-pz { opacity: 0; transition: opacity 0.3s; }
 .gx-nu {
@@ -613,11 +615,12 @@ body.giocando {
 .s-v { color: #ff8dc2; }
 .s-r, .s-b { color: #6df5aa; }
 @keyframes gxnu {
-  0% { transform: scale(0.3); opacity: 0; }
-  18% { transform: scale(1.25); opacity: 1; }
-  32% { transform: none; }
-  70% { opacity: 1; }
-  100% { transform: translateY(-58px); opacity: 0; }
+  0% { transform: scale(2.4); opacity: 0; }
+  12% { transform: scale(0.86); opacity: 1; }
+  22% { transform: scale(1.12); }
+  34% { transform: none; }
+  62% { opacity: 1; }
+  100% { transform: translate(var(--dv, 0), -74px) scale(0.8); opacity: 0; }
 }
 .gx-di {
   position: relative;
@@ -693,6 +696,7 @@ body.giocando {
   top: 13px;
   width: var(--w);
   transform: translate3d(calc(var(--x) + var(--dx, 0px)), calc(var(--y) + var(--dy, 0px)), 0) rotate(var(--r));
+  rotate: var(--ro, 0deg);
   transform-origin: 50% 90%;
   transition: transform 0.26s cubic-bezier(0.2, 0.9, 0.3, 1.1), opacity 0.2s, filter 0.2s;
   touch-action: none;
@@ -872,7 +876,7 @@ body.giocando {
 .gx-per .gx-ult .gx-fi { height: 56%; left: 26%; rotate: -14deg; filter: grayscale(0.85) brightness(0.55); }
 .gx-per .gx-ult .gx-ub { left: 58%; }
 .gx-per .gx-ub { animation: gxarriva 0.7s both; }
-#gio[data-p="vinta"]::before { opacity: 0.95 !important; animation: gxluce2 1.2s 0.9s both; }
+#gio[data-p="vinta"] .gx-bg { opacity: 0.95 !important; animation: gxluce2 1.2s 0.9s both; }
 @keyframes gxcade {
   0%, 100% { transform-origin: 50% 100%; }
   0% { transform: none; opacity: 1; }
@@ -891,7 +895,7 @@ body.giocando {
 @keyframes gxluce2 { from { filter: brightness(0.2) saturate(0); } }
 .gx-fin { padding: 8px 18px; border-radius: 99px; background: linear-gradient(#2b3038, #1b1f25); font-size: 18px; font-weight: 850; font-stretch: 100%; }
 @media (prefers-reduced-motion: reduce) {
-  .gx-vin *, #gio[data-p="vinta"]::before { animation: none !important; }
+  .gx-vin *, #gio[data-p="vinta"] .gx-bg { animation: none !important; }
   .gx-vin .gx-ub { display: none; }
 }
 
@@ -1113,7 +1117,7 @@ body.giocando {
 .gx-str.lib .gx-cov { animation: gxgirata 1.1s cubic-bezier(0.2, 0.8, 0.25, 1) both; pointer-events: none; }
 .gx-str.lib .gx-rag { opacity: 0.62; animation: gxluce 0.5s both, gxgira 30s linear infinite; }
 .gx-str.lib .gx-ami { opacity: 1; animation: gxsale 0.75s 0.35s cubic-bezier(0.2, 1.5, 0.4, 1) both; }
-#gio:has(.gx-str:not(.lib))::before { filter: brightness(0.35) saturate(0.2); }
+#gio:has(.gx-str:not(.lib)) .gx-bg { filter: brightness(0.35) saturate(0.2); }
 #gio[data-s="strappo"] .gx-sc { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; overflow-x: clip; }
 #gio[data-s="strappo"] .gx-bt { min-height: 60px; }
 #gio[data-s="strappo"] .gx-bt[hidden] { display: flex; visibility: hidden; }
@@ -1134,7 +1138,7 @@ body.giocando {
   background: radial-gradient(circle at 50% 11px, var(--t) 4px, #0000 4.6px) 8% 0/9% 100% no-repeat, linear-gradient(var(--t), var(--t)) 11.2% 0/8px 11px no-repeat, radial-gradient(circle at 50% 16px, var(--t) 5px, #0000 5.6px) 74% 0/9% 100% no-repeat, linear-gradient(var(--t), var(--t)) 73.2% 0/10px 16px no-repeat, radial-gradient(circle at 50% 7px, var(--t) 3px, #0000 3.6px) 92% 0/8% 100% no-repeat, linear-gradient(var(--t), var(--t)) 91.4% 0/6px 7px no-repeat; }
 @keyframes gxacc { 0% { opacity: 0; filter: brightness(4); } 18% { opacity: 1; } 30% { opacity: 0.25; } 46% { opacity: 1; filter: brightness(2); } 100% { filter: none; } }
 /* il palco si abbassa di luce e prende il colore dello schermo */
-#gio.max[data-s="lotta"]::before { filter: brightness(0.55); transition: filter 0.6s; }
+#gio.max[data-s="lotta"] .gx-bg { filter: brightness(0.55); transition: filter 0.6s; }
 .gx-spe { flex: none; display: grid; place-items: center; width: 44px; height: 44px; margin: 0 8px 0 auto; padding: 0; border: 0; border-radius: 50%; background: #1b2026; color: #fff; }
 .gx-spe svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; }
 .max .gx-pi2 { margin-right: 0; }
@@ -1153,3 +1157,63 @@ body.giocando {
 #gio.bas .gx-sc { padding-top: env(safe-area-inset-top); }
 /* mentre si gioca il resto dell'app non c'è: niente vernici, film e animazioni della Home che girano sotto (era metà del lavoro del telefono) */
 body.gio-on > :not(#gio, script, style, link) { display: none !important; }
+
+/* ---------- DA INDIE A PRO (Luca, 1 gen 2027) ---------- */
+/* il fondo è un pezzo vero: si muove meno di chi sta davanti, e ha i suoi fari */
+#gio .gx-bg { z-index: -1; transform-origin: 62% 40%; overflow: hidden; transition: filter 0.45s; }
+.gx-bg i { position: absolute; top: -12%; left: 50%; width: 46vmax; height: 120%; margin-left: -23vmax; transform-origin: 50% 0; opacity: 0.3; background: var(--fb) 0 0/100% 100%; animation: gxfaro 9.43s ease-in-out infinite; display: none; }
+.gx-bg i + i { animation-duration: 13.71s; animation-direction: reverse; opacity: 0.2; }
+#gio[data-s="lotta"] .gx-bg i { display: block; }
+#gio[data-p="vetta"] .gx-bg i { background-image: var(--fr); }
+@keyframes gxfaro { 0%, 100% { transform: rotate(-30deg); } 50% { transform: rotate(28deg); } }
+/* tocca a loro: le luci si abbassano */
+#gio.loro .gx-bg { filter: brightness(0.5) saturate(0.7); }
+#gio.cambio { pointer-events: none; }
+.gx-ve.velo { z-index: 90; }
+.gx-mac { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+/* la barra: quello che hai perso resta chiaro un attimo, poi scende */
+.gx-bv u { transition: width 0.45s 0.32s cubic-bezier(0.5, 0, 0.3, 1); }
+.gx-bv i { transition: width 0.12s; }
+/* lo scudo è una bolla di vetro attorno a chi ce l'ha */
+.gx-scu { position: absolute; left: 50%; bottom: 50px; width: 104%; aspect-ratio: 1; max-height: calc(100% - 40px); translate: -50% 0; border-radius: 50%; pointer-events: none; opacity: 0; transform: scale(0.5); transition: transform 0.2s, opacity 0.2s; background: radial-gradient(40% 22% at 34% 17%, rgba(255, 255, 255, 0.75), transparent), radial-gradient(closest-side, transparent 72%, rgba(124, 200, 255, 0.32) 90%, rgba(210, 238, 255, 0.85) 98%, transparent); }
+.gx-scu.su { opacity: 0.85; transform: none; transition: transform 0.42s cubic-bezier(0.2, 1.9, 0.4, 1), opacity 0.15s; }
+/* l'Hype si vede addosso */
+.gx-hy { position: absolute; left: -16%; right: -16%; bottom: 44px; height: 92%; pointer-events: none; opacity: 0; background: radial-gradient(50% 60% at 50% 74%, #ffc65a, rgba(255, 140, 40, 0.55) 40%, transparent 70%); transform-origin: 50% 100%; transition: opacity 0.3s; }
+.hyp > .gx-hy { opacity: var(--h, 0.5); animation: gxhy 0.857s ease-in-out infinite; }
+@keyframes gxhy { 50% { transform: scale(1.06, 1.12); } }
+/* il nome di chi conta */
+.gx-ins { position: absolute; z-index: 45; left: 0; right: 0; top: 40%; display: grid; place-items: center; pointer-events: none; animation: gxinsb 1.25s both; }
+.gx-ins::before { content: ""; position: absolute; inset: -18px 0; background: linear-gradient(90deg, transparent, rgba(5, 6, 7, 0.92) 18% 82%, transparent); transform: skewY(-3deg); }
+.gx-ins b { position: relative; font-size: 100px; font-weight: 900; font-stretch: 84%; line-height: 1; letter-spacing: -0.045em; text-transform: uppercase; white-space: nowrap; background: linear-gradient(#fff 24%, #aeb6c1 50%, #fff 53%, #8a939f 84%); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; padding: 0.08em 0.06em; animation: gxinsn 1.25s cubic-bezier(0.1, 0.9, 0.2, 1) both; }
+.gx-ins.boss, .gx-ins.boss b { animation-duration: 1.7s; }
+.gx-ins.boss { top: 46%; }
+@keyframes gxinsb { 0%, 12% { clip-path: inset(50% 0); } 24%, 78% { clip-path: inset(-30px 0); } 100% { clip-path: inset(50% 0); } }
+@keyframes gxinsn { 0%, 10% { transform: translateX(60%) skewX(-22deg); } 30% { transform: translateX(2%) skewX(-4deg); } 76% { transform: translateX(-2%) skewX(-4deg); } 100% { transform: translateX(-70%) skewX(-22deg); } }
+/* l'assolo di una carta grossa */
+.gx-aso { position: absolute; z-index: 44; left: 50%; width: 0; height: 0; pointer-events: none; }
+.gx-aso span { position: absolute; width: var(--aw); left: calc(var(--aw) / -2); top: calc(var(--aw) * -0.74); animation: gxaso 0.5s cubic-bezier(0.2, 1.3, 0.35, 1) both; }
+.gx-aso i { position: absolute; width: 130vmax; height: 130vmax; left: -65vmax; top: -65vmax; border-radius: 50%; background: repeating-conic-gradient(var(--t) 0 7deg, transparent 12deg 24deg); -webkit-mask: radial-gradient(#000, transparent 42%); mask: radial-gradient(#000, transparent 42%); opacity: 0.55; animation: gxasog 0.5s linear both; }
+@keyframes gxaso { 0% { transform: translateY(46vh) rotate(-16deg) scale(0.5); opacity: 0; } 30% { opacity: 1; } 55% { transform: rotate(4deg) scale(1.1); } 80% { transform: rotate(2deg) scale(1); filter: none; } 100% { transform: scale(1.16); filter: brightness(2.6); } }
+@keyframes gxasog { from { transform: rotate(0) scale(0.2); opacity: 0; } 30% { opacity: 0.6; } to { transform: rotate(26deg) scale(1); } }
+/* le carte in premio si girano una alla volta */
+.gx-tre > *, .gx-sal > div { animation: gxdai 0.52s cubic-bezier(0.2, 1.1, 0.3, 1) both; }
+.gx-tre > :nth-child(2), .gx-sal > :nth-child(2) { animation-delay: 0.09s; }
+.gx-tre > :nth-child(3) { animation-delay: 0.18s; }
+.gx-tre > :nth-child(4) { animation-delay: 0.27s; }
+@keyframes gxdai { from { transform: perspective(700px) translateY(90px) rotateY(-120deg) scale(0.7); opacity: 0; } 40% { opacity: 1; } }
+/* ogni tasto risponde al dito */
+#gio :is(.btn, .hbtn, .gx-op button, .gx-chi button, .gx-n) { transition: scale 0.28s cubic-bezier(0.2, 2.2, 0.4, 1), opacity 0.2s, box-shadow 0.2s; }
+#gio :is(.btn, .hbtn, .gx-op button, .gx-chi button, .gx-n):active { scale: 0.93; transition-duration: 0.05s; }
+.gx-op button { animation: gxop 0.4s cubic-bezier(0.2, 1.2, 0.3, 1) both; }
+.gx-op button:nth-child(2) { animation-delay: 0.07s; }
+.gx-op button:nth-child(3) { animation-delay: 0.14s; }
+@keyframes gxop { from { transform: translateX(-36px); opacity: 0; } }
+/* si muovono a tempo: la musica va a 140 */
+.gx-fi { animation-duration: 1.714s; }
+.gx-cr img { animation-duration: 1.714s; }
+.m-ronzio img { animation-duration: 0.857s; }
+.m-fischio img, .m-tormentone img { animation-duration: 1.714s; }
+.m-silenzio img { animation-duration: 3.429s; }
+.m-silenzio.meta img { animation-duration: 0.857s; }
+@media (prefers-reduced-motion: reduce) { .gx-bg i { display: none !important; } }
+@media (max-width: 430px) { #gio[data-s="mappa"] .gx-pn { display: none; } }
