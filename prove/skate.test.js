@@ -1,10 +1,10 @@
-// Drop in: la pista si può sempre finire, e quanto è difficile. node --test prove/skate.test.js   (GIRI=500 per più partite)
+// Skate Drop: la pista si può sempre finire, e quanto è difficile. node --test prove/skate.test.js   (GIRI=500 per più partite)
 const test = require("node:test"),
   ok = require("node:assert"),
   R = require("../skategiro.js"),
   N = +process.env.GIRI || 120;
 /* gioca da solo: vede l'ostacolo, salta a "tempo" secondi da lui con un errore err, tiene il dito più o meno, e ogni tanto si distrae */
-const partita = (luogo, seme, err, dist) => {
+const partita = (luogo, seme, err, dist, sordo) => {
   const p = R.pista(luogo, seme),
     s = R.nuovo(p),
     gauss = () => (Math.random() + Math.random() + Math.random() - 1.5) * 1.6,
@@ -14,16 +14,18 @@ const partita = (luogo, seme, err, dist) => {
       ...p.birre.filter(b => b.y < 60).map(b => ({ x: b.x - 15, w: 30, b: 1 })),
       ...p.gobbe.filter(g => !p.gobbe.some(o => o.x > g.x && o.x < g.x + 400)).map(g => ({ gobba: 1, x: g.x + g.w / 2, w: 0 }))
     ].map(f => {
-      const alta = p.birre.find(b => b.y > 60 && b.x > f.x && b.x < f.x + 200 && !f.su && !f.b);
-      return { ...f, e: gauss() * err, no: Math.random() < dist, tiene: alta ? 0.05 : err ? 0.16 + Math.random() * 0.25 : 9 };
+      const giusto = f.tiene || (f.gobba ? R.MEDIO : R.POCO),
+        /* chi non ha capito il vademecum preme sempre uguale */
+        premuto = sordo ? 0.2 : Math.max(0.03, giusto + gauss() * err * 0.8);
+      return { ...f, e: gauss() * err, no: Math.random() < dist, tiene: premuto, giusto };
     });
   let giu = 0;
   for (let i = 0; i < 120 * 90 && !s.fine; i++) {
     let tocco = false;
     for (const f of F) {
       if (f.ok) continue;
-      const sopra = f.q && f.q.su && !f.su && f.x - f.q.x - f.q.w < s.v * 0.32,
-        quando = f.gobba ? f.x : sopra ? f.q.x + f.q.w - 26 + Math.min(0.04, f.e * 0.6) * s.v : f.x + (f.su ? -s.v * 0.2 : f.w / 2 - s.v * (f.tiene < 0.1 ? 0.22 : 0.34)) + f.e * s.v;
+      const sopra = f.q && f.q.su && !f.su && f.x - f.q.x - f.q.w < s.v * 0.3,
+        quando = f.gobba ? f.x : sopra ? Math.min(f.q.x + f.q.w + 0.04 * s.v, f.x + f.w / 2 - s.v * R.cima(f.giusto) + f.e * s.v) : f.x + (f.su ? -s.v * 0.2 : f.w / 2 - s.v * R.cima(f.giusto)) + f.e * s.v;
       if (s.x < quando) continue;
       f.ok = 1;
       if (!f.no) (tocco = true), (giu = f.tiene);
@@ -52,18 +54,19 @@ for (const l of Object.keys(R.LUOGHI)) {
     console.log(l, "dura in media", (T / N).toFixed(1));
   });
   test(l + ": chi gioca normale vince spesso, chi si distrae no", () => {
-    const q = (e, d) => {
-        const S = [...Array(N)].map((_, i) => partita(l, i * 31 + 5, e, d));
+    const q = (e, d, o) => {
+        const S = [...Array(N)].map((_, i) => partita(l, i * 31 + 5, e, d, o));
         return [S.filter(s => s.fine === "vinta").length / N, S.reduce((a, s) => a + (s.scatti || 0), 0) / N, S.reduce((a, s) => a + s.prese / s.p.gocce.length, 0) / N];
       },
       bene = q(0.07, 0.06),
-      male = q(0.13, 0.25);
-    console.log(l, "normale: vince, scatti, lattine", bene.map(x => x.toFixed(2)).join(" "), "| distratto", male.map(x => x.toFixed(2)).join(" "));
-    ok.ok(bene[0] > 0.5 && male[0] < 0.5 && bene[1] >= 3);
+      male = q(0.13, 0.25),
+      sordo = q(0.07, 0.06, 1);
+    console.log(l, "normale: vince, scatti, lattine", bene.map(x => x.toFixed(2)).join(" "), "| distratto", male.map(x => x.toFixed(2)).join(" "), "| preme sempre uguale", sordo.map(x => x.toFixed(2)).join(" "));
+    ok.ok(bene[0] > 0.6 && male[0] < 0.5 && sordo[0] < bene[0] - 0.25 && bene[1] >= 3);
   });
   test(l + ": chi non tocca perde", () => ok.equal(partita(l, 3, 0, 1).fine, "persa"));
 }
-test("tocco corto = saltino, tenuto = salto alto, e si sale subito", () => {
+test("poco, medio, tanto: tre salti ben diversi, e si sale subito", () => {
   const alto = giu => {
     const s = R.nuovo({ cose: [], birre: [], gocce: [], gobbe: [], fine: 1e6, serve: 1 });
     let m = 0;
@@ -74,7 +77,8 @@ test("tocco corto = saltino, tenuto = salto alto, e si sale subito", () => {
     }
     return m;
   };
-  ok.ok(alto(0) < 95 && alto(0) > 66 && alto(0.5) > 160, [alto(0), alto(0.5)].join());
+  const [a, b, c] = [alto(R.POCO), alto(R.MEDIO), alto(R.TANTO)];
+  ok.ok(a > 65 && a < 105 && b > a + 45 && c > b + 45, [a, b, c].join());
 });
 test("la birra rallenta, cinque lattine fanno correre", () => {
   const giro = (gocce, birre) => {

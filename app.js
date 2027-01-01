@@ -7663,7 +7663,7 @@
       }
     );
   };
-  /* DROP IN, il gioco degli skater (Luca, 1 gen 2027): skate.js e i suoi, scaricati solo quando si apre */
+  /* SKATE DROP, il gioco degli skater (Luca, 1 gen 2027): skate.js e i suoi, scaricati solo quando si apre */
   let skP = null,
     skOn = false;
   const skRotta = on => {
