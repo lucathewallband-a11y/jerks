@@ -391,7 +391,7 @@
     );
     scena(
       "mappa",
-      `<div class="gx-ma ch-${p.chi}" style="height:${alt}px"><i class="gx-to" aria-hidden="true"></i><svg viewBox="0 0 100 ${alt}" preserveAspectRatio="none" aria-hidden="true"><g class="so">${L}</g><g class="tu">${L}</g><g class="lu">${L}</g></svg><button type="button" class="gx-nb${boss ? " ok" : ""}" data-n="boss" ${boss ? "" : "disabled"} style="top:${y(G.PIANI) - 44}px" aria-label="Il Silenzio"><img src="gioco/silenzio.webp?v=2" alt=""></button>${p.mappa
+      `<div class="gx-ma ch-${p.chi}${p.st ? " ma-st" : ""}" style="height:${alt}px"><i class="gx-to" aria-hidden="true"></i>${p.st ? '<i class="ma-pi" aria-hidden="true"><i></i><i></i></i>' : ""}<svg viewBox="0 0 100 ${alt}" preserveAspectRatio="none" aria-hidden="true"><g class="so">${L}</g><g class="tu">${L}</g><g class="lu">${L}</g></svg><button type="button" class="gx-nb${boss ? " ok" : ""}" data-n="boss" ${boss ? "" : "disabled"} style="top:${y(G.PIANI) - 44}px" aria-label="Il Silenzio"><img src="gioco/silenzio.webp?v=2" alt=""></button>${p.mappa
         .map((R, r) =>
           R.map((n, c) =>
             n
@@ -1858,10 +1858,11 @@
         .slice(0, 3)
         .map(([id]) => id);
     /* il finale lo raccontano le figure: il Silenzio trema e va giù, il tuo personaggio gli salta al posto e il palco si riaccende. Niente frasi (Luca, 31 dic 2026) */
+    const voto = p.voto ? `<div class="gx-vt" style="--t:${VOTO[p.voto]}" aria-label="Voto ${p.voto}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${GOC}"/></svg><b>${p.voto}</b></div>` : "";
     const boss = '<img class="gx-ub" src="gioco/silenzio.webp?v=2" alt="">';
     scena(
       "fine",
-      `<div class="gx-pr ${p.ok ? "gx-vin" : "gx-per"}"><div class="gx-ult ch-${p.chi}${p.chi === "skizzo" ? " tre" : ""}" aria-hidden="true"><i></i>${boss}${figura(p.chi)}${AM.fine(p)}</div>${p.st ? `<b class="gx-fin st-fi">Data ${p.st.g} di ${G.STAG.date}</b>` : ""}<h1>${(p.ok ? ["Di nuovo", "insieme"] : ["Cuore", "spezzato"]).map(t => `<span>${t}</span>`).join(" ")}</h1>${p.voto ? `<div class="gx-vt" style="--t:${VOTO[p.voto]}" aria-label="Voto ${p.voto}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${GOC}"/></svg><b>${p.voto}</b></div>` : ""}${p.ok || p.voto ? "" : `<b class="gx-fin">${p.boss ? "Finale" : "Piano " + p.f + " di " + G.PIANI}</b>`}${top.length ? `<h2>I tuoi più suonati</h2><div class="gx-tre q${top.length}">${top.map(id => `<div>${cartaH(id, 0, { tag: "div" })}<button type="button" class="btn k" data-ascolta="${esc(id)}">Ascolta</button></div>`).join("")}</div>` : ""}<div class="gx-bt">${pr ? '<button type="button" class="btn" data-scegli>Apri la tua Gold</button>' : ""}<button type="button" class="btn${pr ? " k" : ""}" data-ancora>${p.ok ? (p.st ? ST.attesa() ? "Scegli la tua carta" : "Avanti" : "Rigioca") : "Riprova"}</button></div></div>`
+      `<div class="gx-pr ${p.ok ? "gx-vin" : "gx-per"}${p.st ? " fi-st" : ""}"><div class="gx-ult ch-${p.chi}${p.chi === "skizzo" ? " tre" : ""}" aria-hidden="true"><i></i>${boss}${figura(p.chi)}${AM.fine(p)}</div>${p.st ? `<div class="st-ri"><b class="gx-fin st-fi">Data ${p.st.g} di ${G.STAG.date}</b>${p.ok || p.voto ? voto : `<b class="gx-fin">${p.boss ? "Finale" : "Piano " + p.f}</b>`}</div>` : ""}<h1>${(p.ok ? ["Di nuovo", "insieme"] : ["Cuore", "spezzato"]).map(t => `<span>${t}</span>`).join(" ")}</h1>${p.st ? "" : voto}${p.ok || p.voto || p.st ? "" : `<b class="gx-fin">${p.boss ? "Finale" : "Piano " + p.f + " di " + G.PIANI}</b>`}${top.length ? `<h2>I tuoi più suonati</h2><div class="gx-tre q${top.length}">${top.map(id => `<div>${cartaH(id, 0, { tag: "div" })}<button type="button" class="btn k" data-ascolta="${esc(id)}">Ascolta</button></div>`).join("")}</div>` : ""}<div class="gx-bt">${pr ? '<button type="button" class="btn" data-scegli>Apri la tua Gold</button>' : ""}<button type="button" class="btn${pr ? " k" : ""}" data-ancora>${p.ok ? (p.st ? ST.attesa() ? "Scegli la tua carta" : "Avanti" : "Rigioca") : "Riprova"}</button></div></div>`
     );
     pieno();
     SU.fai(p.ok ? "vinta" : "persa");
@@ -1933,6 +1934,7 @@
         const p = ST.parti(chi);
         if (!p) return;
         S.p = p;
+        await ST.entra();
         return mappa();
       }
       S.p = G.nuova(chi, tutte, (Math.random() * 2 ** 31) | 0, porta);
@@ -2148,10 +2150,10 @@
     const p = P();
     ({ lotta: () => combatti(p.tipo), premio, backstage, incontro, fine: finale })[p.fase] ? { lotta: () => combatti(p.tipo), premio, backstage, incontro, fine: finale }[p.fase]() : mappa();
   };
-  /* le immagini della prima battaglia arrivano mentre si sceglie con chi salire */
-  const scalda = () => ["scena-palco" + (innerWidth >= innerHeight ? "-l" : ""), ...Object.keys(G.NEMICI), ...["gold", "trap", "punk", "lava", "cur", "leg", "sil"].flatMap(k => ["lava/orlo-" + k, "lava/cola-" + k])].forEach(n => {
+  /* le immagini della mappa e poi della prima battaglia arrivano mentre si sceglie con chi salire: la mappa si vede prima, quindi passa avanti */
+  const scalda = () => [...(D.stag() ? ["season/m" + (innerWidth >= innerHeight ? "pc" : "tel")] : []), ..."beqrg".split("").map(k => "segni/n-" + k), "segni/v", "segni/z", "scena-palco" + (innerWidth >= innerHeight ? "-l" : ""), ...Object.keys(G.NEMICI), ...["gold", "trap", "punk", "lava", "cur", "leg", "sil"].flatMap(k => ["lava/orlo-" + k, "lava/cola-" + k])].forEach(n => {
       const i = new Image();
-      i.src = `gioco/${n}.webp?v=${/^(scena|lava)/.test(n) && !n.endsWith("-cur") ? 1 : 2}`;
+      i.src = `gioco/${n}.webp?v=${/^(scena|lava|segni)/.test(n) && !n.endsWith("-cur") ? 1 : 2}`;
       i.decode && i.decode().catch(() => {}); // già aperta: la battaglia non aspetta
     });
   window.DRPGV = {

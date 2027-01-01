@@ -11192,11 +11192,11 @@ b.von {
 .usc.mic i {
   left: 29%;
   top: 20%;
-  --c: 255, 70, 74;
+  --c: 20, 255, 130;
 }
 .usc.mic i + i {
   left: 71%;
-  --c: 255, 158, 52;
+  --c: 255, 128, 16;
 }
 /* le poesie clandestine */
 .usc.let {
@@ -11210,11 +11210,11 @@ b.von {
 .usc.let i {
   left: 26%;
   top: 40%;
-  --c: 30, 224, 208;
+  --c: 20, 255, 130;
 }
 .usc.let i + i {
   left: 74%;
-  --c: 156, 84, 255;
+  --c: 255, 128, 16;
 }
 /* la moneta di Volevo capire: esce girando */
 .usc.sol {
@@ -11229,11 +11229,11 @@ b.von {
 .usc.sol i {
   left: 24%;
   top: 46%;
-  --c: 255, 184, 26;
+  --c: 20, 255, 130;
 }
 .usc.sol i + i {
   left: 76%;
-  --c: 38, 92, 255;
+  --c: 255, 128, 16;
 }
 @keyframes uscg {
   0% {
@@ -11261,11 +11261,11 @@ b.von {
 .usc.cuo i {
   left: 30%;
   top: 52%;
-  --c: 64, 210, 255;
+  --c: 20, 255, 130;
 }
 .usc.cuo i + i {
   left: 70%;
-  --c: 255, 32, 42;
+  --c: 255, 128, 16;
 }
 /* il cuore con le ali dell'Ammor, a cubetti: batte a scatti come nel gioco */
 .usc.ali {

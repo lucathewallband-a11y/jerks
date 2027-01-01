@@ -6226,17 +6226,18 @@
   };
   /* CARTE FUSIONE (Luca, 30 dic 2026: "le classi che si pongono insieme e creano un'altra razza", "bianco, grigio bianco"). I colori delle due carte spariscono: ne nasce una bianca, di perla, coi due in bianco e nero e il filo d'argento che li salda. Vale per ogni coppia: nessuna immagine da rifare */
   /* I DUE INSIEME DAVVERO (Luca, 31 dic 2026: "una foto dove stanno tutte e due insieme"). Fotogrammi e copertine di YouTube, dai canali ufficiali, solo quando il video dichiara loro due e si vedono loro due: chi è chi lo dice il video, mai la faccia. Niente immagini salvate qui.
-     "A|B": [video, fotogramma (0 = copertina, 1-3), da sinistra %, dall'alto %, larghezza che si vede %, 1 = verticale, luce se è girato al buio, disegno in oro/imm fatto da quella foto: loro due disegnati (Luca, 1 gen 2027: "quelli veri, ma disegnati in stile cyberpunk")]. Se il video sparisce tornano i due ritratti */
+     "A|B": [video, fotogramma (0 = copertina, 1-3), da sinistra %, dall'alto %, larghezza che si vede %, 1 = verticale e 2 = quadrata, luce se è girato al buio, tavola in oro/imm: loro due dipinti nella città di pioggia (Luca, 1 gen 2027: "fai tutte le carte in questo stile")]. Se il video sparisce tornano i due ritratti */
   const INS = {
     "Olly|Juli": ["Bm49rHaltsE", 1, 0, 27, 100, 1],
     "Latrelle|18K": ["0lLJ4Wi6AIo", 0, 34, 24, 40],
     "Naska|Simone Panetti": ["jY-1vpw9Ju0", 3, 2, 8, 52, 0, 1.6],
-    "Angelina Mango|Marco Mengoni": ["xnZZYAie-LE", 1, 24, 5, 56, 0, 1.2],
-    "LDA|Aka 7even": ["BK6ahmbIBC4", 2, 32, 0, 58],
-    "Kid Yugi|ANNA": ["61Ogxw9YYTE", 0, 13, 0, 58, 0, 1, "due-push"],
-    "Ditonellapiaga|TonyPitony": ["MAED20wWmWs", 0, 22, 12, 54],
-    "Madame|Marracash": ["wqIHZBj-Kf4", 3, 10, 18, 80, 1],
+    "Angelina Mango|Marco Mengoni": ["xnZZYAie-LE", 0, 0, 0, 100, 2, 1, "due-canto"],
+    "LDA|Aka 7even": ["BK6ahmbIBC4", 0, 0, 0, 100, 2, 1, "due-poesie"],
+    "Kid Yugi|ANNA": ["61Ogxw9YYTE", 0, 0, 0, 100, 2, 1, "due-push"],
+    "Ditonellapiaga|TonyPitony": ["MAED20wWmWs", 0, 0, 0, 100, 2, 1, "due-lady"],
+    "Madame|Marracash": ["wqIHZBj-Kf4", 0, 0, 0, 100, 2, 1, "due-volevo"],
     "TonyPitony|Tommy Cash": ["RBfd-V_W3ic", 0, 22, 21, 51],
+    "Geolier|Shiva": ["u0qJmsmbTRY", 0, 0, 0, 100, 2, 1, "due-bad"],
     "ANNA|Lazza": ["3Ws0rj8DDic", 0, 23, 0, 58],
     "Ariete|Angelina Mango": ["IX56evUTnaw", 2, 12, 26, 76, 1],
     "Madame|Nerissima Serpe": ["ykW3VQfUDik", 1, 37, 15, 42, 0, 1.4],
@@ -6259,7 +6260,7 @@
     insDi = (a, b) => INS[a + "|" + b] || INS[b + "|" + a],
     insH = c => {
       const w = 91 / (c[4] / 100),
-        h = w * (c[5] ? 16 / 9 : 9 / 16);
+        h = w * (c[5] === 2 ? 1 : c[5] ? 16 / 9 : 9 / 16);
       return `<div class="ins${c[7] ? " dis" : ""}"><img alt="" loading="lazy" referrerpolicy="no-referrer" src="${insU(c)}" style="width:${w.toFixed(1)}cqw;height:${h.toFixed(1)}cqw;left:${((-c[2] / 100) * w).toFixed(1)}cqw;top:${((-c[3] / 100) * h).toFixed(1)}cqw${c[6] ? ";--lz:" + c[6] : ""}"></div>`;
     };
   /* YouTube, quando un'immagine non c'è più, ne manda una grigia da 120 */
@@ -6537,12 +6538,16 @@
       .join("");
   /* FUSIONI (Luca, 29 e 30 dic 2026): "quando all'interno di uno stesso video trovi entrambi i personaggi... puoi creare una fusione", solo se hai già le loro carte base. Dal 1 gen 2027 si fanno SOLO col tasto in Top 50 (Luca: "le fusioni le puoi attivare soltanto in top 50"): il drop non le dà e nell'album il tasto non c'è. Si salvano in dr: "AAAA-MM-GG&id|artista|artista|titolo". Il titolo resta scritto lì, così la carta non cambia quando il pezzo scade. Fuori dai verdetti e da Gold Top. */
   const fusK = (a, b) => [a, b].sort().join("|"),
+    /* solo artisti italiani (Luca, 1 gen 2027: "solo artisti italiani, mi raccomando"). Chi una di queste l'aveva già fatta la tiene: le carte non scadono mai */
+    FUNO = new Set(["Tommy Cash", "Dystinct"]),
+    /* video che hanno il tasto anche fuori dalla Top 50: The Lady Is a Tramp, la serata delle cover di Sanremo 2026 */
+    FUOLTRE = new Set(["MAED20wWmWs", "VWfy5bNvYiE"]),
     fusNomi = v => {
       const L = v[10] === "Curiosity" ? [...nomiC(v)] : nomiV(v),
         t = v[1].match(v[10] === "Curiosity" ? /\bcon ([^«»"]+)$/ : /\bfeat\. (.+)$/);
-      return [...new Set([...L, ...(t ? nomiS(t[1]) : [])])].filter(a => CA[a] && !ritirato(a));
+      return [...new Set([...L, ...(t ? nomiS(t[1]) : [])])].filter(a => CA[a] && !ritirato(a) && !FUNO.has(a));
     },
-    fusTit = v => (v[10] === "Curiosity" ? v[1].replace(/,? con [^«»"]+$/, "") : v[1].replace(/,? feat\. .+$/, "")).replace(/[«»"|]/g, "").trim(),
+    fusTit = v => (v[10] === "Curiosity" ? v[1].replace(/,? con [^«»"]+$/, "") : v[1].replace(/,? feat\. .+$|, (Sanremo Cover Night|Live in Rome)$/, "")).replace(/[«»"|]/g, "").trim(),
     fusVid = i => byId(i) || TUTTI.get(i) || CUT.get(i),
     /* le prime tre coppie le ha scelte Luca ("olly e july, latrelle e 18k, naska e panetti"): stanno davanti, coi nomi in quest'ordine. Latrelle e 18K entrano anche se non hanno ancora clip */
     fusLuca = [
@@ -7301,8 +7306,8 @@
     si ? localStorage.setItem("jerks-gia", "1") : localStorage.removeItem("jerks-gia");
     gioPorta();
   };
-  /* LA STAGIONE IN BETA (Luca, 1 gen 2027: "un beta test con l'account di..."): la vedono solo gli account qui sopra. true = aperta a tutti, e si scoprono i versi 5-37...5-45 di regole.html */
-  const STAGTUTTI = false;
+  /* LA STAGIONE, aperta a tutti dal 1° gennaio 2027 (Luca: "mettila anche online la nuova season"). false = torna ai soli account qui sopra */
+  const STAGTUTTI = true;
   const gioPuo = () => GIOTUTTI || zero || gioInv || gioAcc,
     gioInvita = () => {
       gioInv = true;
@@ -7386,10 +7391,12 @@
   const regole = () =>
     (regP =
       regP ||
-      pezzoJs(con("giocoregole.js")).catch(e => {
-        regP = null;
-        throw e;
-      }));
+      Promise.all([pezzoJs(con("giocoregole.js")), dati("stagioni")])
+        .then(([, S]) => window.DRPGR.stagioni(S || {})) // le carte della Stagione di ogni mese
+        .catch(e => {
+          regP = null;
+          throw e;
+        }));
   /* LA SEZIONE DELLE CARTE (Luca, 1 gen 2027: "non mi piace all'interno del gioco", "mi devi fare all'interno una parte proprio stile Futbin", nome scelto da lui: "DRP CARD"). Il logo è oro/drpcard.webp. La pagina è schede.js, la vede chi vede il gioco */
   const NOMESEZ = "DRP CARD";
   let schP = null;
@@ -10382,7 +10389,7 @@
       $("mex").innerHTML = $("mex").textContent.split(" · ").map(x => `<span>${esc(x)}</span>`).join(" ");
     }
     /* il tasto Fusione c'è anche qui, se il pezzo sta in una Top 50 */
-    if (document.querySelector(`.due2 [data-fut="${CSS.escape(id)}"]`)) $("mfut").dataset.fut = id;
+    if (FUOLTRE.has(id) || document.querySelector(`.due2 [data-fut="${CSS.escape(id)}"]`)) $("mfut").dataset.fut = id;
     else delete $("mfut").dataset.fut;
     $("mfut").innerHTML = $("mfut").fh = "";
     $("myt").href = yt(id);

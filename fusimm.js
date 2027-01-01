@@ -61,12 +61,17 @@ vec2 cerchi(vec2 p){vec2 o=vec2(0);for(float k=0.;k<2.;k++){vec2 q=p*(2.3+k*1.1)
 vec3 piove(vec2 p,vec3 lc,float forza){vec3 c=vec3(0);for(float i=0.;i<4.;i++){float s=mix(26.,7.,i/3.),v=mix(1.5,3.4,i/3.);vec2 q=vec2(p.x+p.y*.06*(1.+i*.3),p.y);float k=floor(q.x*s),r=h1(k+i*57.);float y=q.y*.55+T*v*(.8+.4*r)+r*9.,j=floor(y),f=fract(y);float on=step(.50,h2(vec2(k,j+i*9.)));
   float x=fract(q.x*s)-.5-(r-.5)*.6;float l=.05+.10*i/3.;c+=on*smoothstep(.10+.05*i,.0,abs(x))*smoothstep(0.,l,f)*smoothstep(l*2.6,l,f)*mix(.16,.42,i/3.);}return c*lc*forza;}
 //MONDO
+/* la mano del pittore, la stessa dei due sulla carta: pennellate in diagonale, pochi toni netti, china dove cambia la luce */
+vec2 mano(vec2 p){vec2 d=mat2(.80,.60,-.60,.80)*p;d+=.10*vec2(no(p*2.3),no(p*2.3+7.));return vec2(no(d*vec2(7.,30.)),no(d*vec2(15.,62.)+3.1))-.5;}
+vec3 dipinto(vec3 c,vec2 m){float mx=max(c.r,max(c.g,c.b)),n=5.,k=sqrt(mx)*n+(m.x*.9+m.y*.4)*smoothstep(.015,.22,mx),f=floor(k),q=(f+smoothstep(.40,.60,k-f))/n;q*=q;
+  float L=sqrt(mx),e=length(vec2(dFdx(L),dFdy(L)));c*=mix(1.,clamp(q*1.12/max(mx,.004),.35,1.7),.8);c*=1.-.75*smoothstep(.05,.16,e)*smoothstep(.55,.15,mx);
+  return c+(1.-smoothstep(0.,.16,mx))*mix(vec3(.004,.030,.026),vec3(.030,.010,.004),smoothstep(-.3,.3,m.x))*(.35+.5*m.y);}
 float gocce(float x,float t){return .16*(no(vec2(x*4.2+3.,t*.4))-.5)+.13*exp(-pow(sin(x*8.3+.7),2.)*6.)*(.4+h1(floor(x*8.3/3.1416+.72)))+.06*exp(-pow(sin(x*17.+2.),2.)*9.);}
 void main(){
   vec2 g=gl_FragCoord.xy,p=(g-.5*R)/min(R.x,R.y*.62);vec3 c=vec3(0);float A=1.;
   vec2 ce=p-vec2(0.,mira.x-.05);float r=length(ce*vec2(1.,.94)),q=0.;
   if(onda>.001){float e=(r-onda)/.060;q=exp(-e*e)*smoothstep(1.5,.3,onda);p-=normalize(ce+1e-4)*q*.055;}
-  if(foto<.999){c=scena(p);c+=pow(q,7.)*(neo>.5?mix(VE,AR,smoothstep(-.25,.25,p.x))*.8:vec3(.75,.82,.95)*.55)+q*c*.5;if(neo>.5)c+=piove(p,c*1.2+mix(VE,AR,smoothstep(-.4,.4,p.x))*.16+vec3(.03,.05,.07),1.);
+  if(foto<.999){vec2 mn=neo>.5?mano(p):vec2(0);p+=mn*vec2(.0075,.0055);c=scena(p);if(neo>.5)c=dipinto(c,mn);c+=pow(q,7.)*(neo>.5?mix(VE,AR,smoothstep(-.25,.25,p.x))*.8:vec3(.75,.82,.95)*.55)+q*c*.5;if(neo>.5)c+=piove(p,c*1.2+mix(VE,AR,smoothstep(-.4,.4,p.x))*.16+vec3(.03,.05,.07),1.);
     c*=1.-bui;c=1.-exp(-c*1.75);c=pow(c,vec3(.80));c=mix(c,c*c*(3.-2.*c),.45);
     c*=1.-.35*smoothstep(.35,1.15,length(p*vec2(1.1,.8)));}
   /* loro due: la foto vera del pezzo, in bianco e nero come sulla carta */
@@ -122,7 +127,7 @@ void main(){
       neo: 1,
       due: "due-push",
       luci: [AZ, RO],
-      chi: [[0.275, 0.36, 1.72], [0.57, 0.28, 1.75]],
+      chi: [[0.28, 0.42, 1.4], [0.74, 0.47, 1.4]],
       esce: '<div class="usc" aria-hidden="true"><i></i><i></i><img alt="" src="oro/imm/auto.webp?1"><b></b><b></b></div>',
       passo(t, u, bat) {
         const ins = ss(5.1, 5.3, t),
@@ -239,14 +244,16 @@ vec3 scena(vec2 p){
     };
   }
   {
-    const CO = [1.0, 0.2, 0.24],
-      AM = [1.0, 0.57, 0.13];
+    const CO = [0.04, 1.0, 0.42],
+      AM = [1.0, 0.42, 0.03];
     const su = corsa([[0, 0], [1, 0.35], [3.2, 2.7], [5.6, 6.3], [6.6, 7.1], [8.45, 7.5]]),
       testa = corsa([[0, -0.95], [0.9, -0.3], [2.2, 0.35], [5.2, 0.75], [6.2, 1.6], [7, 2.6]]),
       zo = corsa([[0, 1.25], [1.6, 1.0], [4.6, 0.86], [5.9, 1.06], [6.5, 0.9], [7.6, 0.84], [8.35, 0.62]]),
       amp = corsa([[0, 0.5], [1.5, 0.36], [4.2, 0.24], [5.9, 0.045], [6.3, 0.03], [7, 0.16], [8.4, 0.3]]);
     MONDI["Angelina Mango|Marco Mengoni"] = {
       tex: ["statue", "foglie"],
+      neo: 1,
+      due: "due-canto",
       luci: [CO, AM],
       bt: 0.56,
       esce: '<div class="usc mic" aria-hidden="true"><i></i><i></i><img alt="" src="oro/imm/mic.webp?1"></div>',
@@ -276,17 +283,28 @@ vec3 filo(vec2 q,int i,vec3 c,float quale){
     float d=abs(q.x-x-o)*pe;a+=exp(-d*d/(.000009*(1.+f*.5)))*1.1+.0011/(d+.006);}
   float al=abs(q.x-x)*pe;float h=.030/(al+.05)*.26;
   float yt=cima-.22;vec2 te=vec2(q.x-voce(yt,i),y-yt);float pu=.00055/(dot(te,te)+.00012);
-  return (c*(a*.8+h)+vec3(1.)*pow(min(a*.42,1.6),2.)*.42)*fine*dav+mix(c,vec3(1),.35)*pu*dav;
+  return (c*(a*.8+h)+mix(c,vec3(1.,.95,.8),.35)*pow(min(a*.42,1.6),2.)*.42)*fine*dav+mix(c,vec3(1.,.95,.8),.3)*pu*dav;
 }
 /* luce delle voci su un punto di una quinta: posto, normale */
 vec3 tocca(vec2 q,vec3 n,float lu){vec3 s=vec3(0);for(int i=0;i<2;i++){float yy=min(q.y,cam.z-.2);vec3 L=vec3(voce(yy,i)-q.x,yy-q.y,.13+.07*fondoV(yy,i));float d=dot(L,L);L/=sqrt(d);
   s+=(i==0?ca*inten.x:cb*inten.y)*(max(dot(n,L),0.)+lu*pow(max(dot(n,normalize(L+vec3(0,0,1))),0.),30.)*1.5)*.034/(d+.018);}return s;}
 float sveglia(float yc){return smoothstep(.30,-.35,yc-(cam.z-.25));}
-vec3 giorno(vec2 p){ // fuori: il sole, le nuvole di vernice
-  vec2 s=p-vec2(0,.20);float r=length(s),a=atan(s.y,s.x);
-  vec3 c=mix(vec3(1.,.93,.80),vec3(.93,.60,.36),smoothstep(.0,.85,r));c=mix(c,vec3(.55,.22,.20),smoothstep(.6,1.4,r));
-  c+=vec3(1.,.9,.7)*(.35*smoothstep(.25,.9,sin(a*14.+T*.35)*.5+.5)*smoothstep(.16,.3,r)*smoothstep(1.3,.3,r));
-  c=mix(c,vec3(1.25),smoothstep(.155,.145,r));c+=vec3(1.,.85,.6)*exp(-r*5.)*.7;return c;}
+const vec3 MA=vec3(1.,.10,.50);
+vec3 giorno(vec2 p){ // fuori: la notte sopra i tetti, le torri di casse e una luna che e' un altoparlante
+  vec2 s=p-vec2(0.,.22);float r=length(s),a=atan(s.y,s.x);
+  vec3 c=mix(vec3(.030,.055,.085),vec3(.010,.018,.034),smoothstep(-.6,.9,p.y));
+  float nu=no(p*vec2(2.2,3.4)+vec2(T*.10,0.))*.6+no(p*vec2(5.,8.)-T*.08)*.4;c+=mix(VE,AR,smoothstep(-.4,.4,p.x))*nu*nu*.10*smoothstep(1.2,.1,r);
+  float R0=.235*(1.+.03*bat);
+  for(float k=0.;k<4.;k++){float q=abs(r-R0*(1.-k*.235));float w=k<.5?1.:.35;c+=mix(MA,mix(VE,AR,smoothstep(-.15,.15,s.x)),k<.5?0.:1.)*(smoothstep(.009,.002,q)*1.5+.0016/(q*q+.0011)*.35)*w;}
+  c=mix(c,c*.35+vec3(.012,.014,.020),smoothstep(R0,R0-.01,r)*.5);c+=MA*exp(-max(r-R0,0.)*5.)*.16;
+  for(float i=0.;i<2.;i++){float sc=mix(5.5,3.4,i),k=floor(p.x*sc+i*.37),h=-.62+.75*h1(k*3.1+i*17.)*smoothstep(.05,.5,abs(p.x))+.16*i-.25*i;if(p.y<h){vec2 g=vec2(fract(p.x*sc+i*.37),p.y*sc*1.25);float f=h2(vec2(k*7.+floor(g.x*4.),floor(g.y*4.)));vec2 e=abs(vec2(fract(g.x*4.),fract(g.y*4.))-.5);
+    c=vec3(.008,.012,.020)+(f<.10?VE:f<.19?AR:f<.24?MA:vec3(.03))*smoothstep(.34,.26,max(e.x,e.y))*.55;c+=vec3(.05,.07,.09)*smoothstep(.03,.0,h-p.y);}}
+  return c;}
+/* dietro le celle: il muro di casse */
+vec4 muro(vec2 p){vec2 q=vec2(p.x*1.42+cam.x*.62,p.y*1.42+cam.y*.62)/.42,ce=floor(q/vec2(1.2,.9)+.5),l=q-ce*vec2(1.2,.9);float id=h2(ce+5.),di=length(ce*vec2(.504,.378)-vec2(cam.x,cam.y)*.62-vec2(0.,.1));
+  float v=clamp(mira.y*2.6-di*1.15-.25*id,0.,1.);v=v*v*(3.-2.*v);float sz=1.-v;if(sz<.03)return vec4(0);float an=v*(id-.5)*5.;l=mat2(cos(an),-sin(an),sin(an),cos(an))*l/sz;if(abs(l.x)>.6||abs(l.y)>.45)return vec4(0);
+  vec3 n;float al,sp,lu;cassa(l,ce.x*7.+ce.y*131.,1.42/.42*1.3/(R.x*mira.z),n,al,sp,lu);vec2 w=vec2(p.x,p.y+cam.y);float k=h2(ce+9.);vec3 tc=k<.3?MA:k<.65?VE:AR;
+  return vec4(al*2.6*(tocca(w,n,sp*2.)+vec3(.05,.07,.11)*(.5+.5*n.y))+tc*lu*step(h2(ce+2.),.30)*(.20+.5*bat)*.9,1.);}
 /* una fila di celle. d = quanto è lontana, gr = spessore del telaio, pie = 1 con le figure dentro */
 vec4 celle(vec2 p,float par,float sca,float gr,float fig,float seme){
   vec2 q=vec2(p.x*sca+cam.x*par,p.y*sca+cam.y*par),G=vec2(.50,.66),ce=floor(q/G+vec2(.5,0.)),l=q-(ce+vec2(0.,.5))*G;
@@ -300,27 +318,28 @@ vec4 celle(vec2 p,float par,float sca,float gr,float fig,float seme){
   vec2 w=vec2(p.x,p.y+cam.y);
   float e=m/gr;
   if(m<gr+px){vec3 n=b.x<b.y?vec3(-sign(k.x)*sqrt(max(0.,1.-pow(1.-e,2.)))*-.8,0.,1.-.6*e):vec3(0.,sign(k.y)*.8*sqrt(max(0.,1.-pow(1.-e,2.))),1.-.6*e);n=normalize(n);
-    vec3 c=vec3(.50,.52,.56)*(tocca(w,n,1.)+vec3(.030,.034,.044)+mira.y*vec3(.5,.34,.2)*max(n.y,0.));float a=smoothstep(gr+px,gr-px,m);o=vec4(c*a,a);}
+    vec3 c=vec3(.34,.37,.42)*(tocca(w,n,1.)+vec3(.030,.042,.060)+mira.y*mix(VE,AR,smoothstep(-.3,.3,p.x))*.3*max(n.y,0.));float ac=sveglia((ce.y+.5)*G.y/sca+(cam.y-cam.y*par/sca));vec3 tc=id<.3?MA:id<.65?VE:AR;c+=tc*smoothstep(.5,.1,abs(e-.5))*(.05+.95*ac)*(fig>.5?.85:.0)*(.75+.25*bat);float a=smoothstep(gr+px,gr-px,m);o=vec4(c*a,a);}
   if(fig>.5&&m>gr*.6&&o.a<.99){
     float sv=sveglia((ce.y+.5)*G.y/sca*1.+(cam.y-cam.y*par/sca));
+    vec3 tc2=id<.3?MA:id<.65?VE:AR;
     /* la parete di fondo della cella: carta a quadretti */
     vec2 g=abs(fract(k*vec2(20.,20.))-.5);float li=smoothstep(.44,.5,max(g.x,g.y));
-    vec3 c=(vec3(.055,.058,.066)+vec3(.03)*li)*(vec3(.16,.18,.22)+tocca(w,vec3(0,0,1),0.)*1.3)*(1.-.5*smoothstep(.0,.33,abs(k.y+.1)));
+    vec3 c=(vec3(.055,.058,.066)+vec3(.03)*li)*(vec3(.14,.20,.28)+tc2*sv*1.5+tocca(w,vec3(0,0,1),0.)*1.3)*(1.-.5*smoothstep(.0,.33,abs(k.y+.1)));
     float a=.96*(1.-mira.y);
     /* la pianta che cresce alle spalle */
     for(int j=0;j<3;j++){float h=h1(id*31.+float(j)*3.7),cr=smoothstep(.15*float(j),.75+.15*float(j),sv);if(cr<.02)continue;float s2=.56*cr*(.8+.35*h);vec2 f=(k-vec2((float(j)-1.)*.145,-G.y*.5+gr))/s2;float r=(float(j)-1.)*-.38+.10*sin(T*1.7+h*9.);f=mat2(cos(r),-sin(r),sin(r),cos(r))*f;
-      if(abs(f.x)<.49&&f.y>0.&&f.y<.98){vec4 t=textureLod(mac,vec2((floor(h*3.99)+f.x+.5)/4.,1.-f.y),log2(max(1.,512.*px/s2*.9)));vec2 n2=t.rg*2.-1.;vec3 n=vec3(n2,sqrt(max(.05,1.-dot(n2,n2))));vec3 z=vec3(.86,.90,.93)*(tocca(w,n,1.)*1.1+vec3(.02)+mira.y*vec3(.6,.42,.25))*(.3+.7*t.b);c=mix(c,z,t.a);a=max(a,t.a);}}
+      if(abs(f.x)<.49&&f.y>0.&&f.y<.98){vec4 t=textureLod(mac,vec2((floor(h*3.99)+f.x+.5)/4.,1.-f.y),log2(max(1.,512.*px/s2*.9)));vec2 n2=t.rg*2.-1.;vec3 n=vec3(n2,sqrt(max(.05,1.-dot(n2,n2))));vec3 z=vec3(.55,.62,.62)*(tocca(w,n,1.)*1.1+vec3(.02,.03,.04)+tc2*.25*sv*max(.2,n.y)+mira.y*vec3(.06,.10,.12))*(.3+.7*t.b);c=mix(c,z,t.a);a=max(a,t.a);}}
     /* la figura: tutte uguali, ondeggiano insieme come un metronomo. Svegliata, alza le braccia */
     {float al=step(.55,sv),ri=sin(T*5.61)*mix(.012,.035,al);vec2 f=vec2((k.x-ri*(k.y+.33)*1.6)/.285,(k.y+G.y*.5-gr*.9-al*.018*abs(sin(T*5.61+id*3.)))/.57);
       if(abs(f.x)<.5&&f.y>0.&&f.y<1.){float q2=al>.5?2.+floor(id*3.99):0.,mi=al>.5&&id>.5?-1.:1.;vec4 t=textureGrad(st,vec2((q2+clamp(f.x*mi+.5,.004,.996))/6.,1.-f.y),vec2(px/.285/6.,0.),vec2(0.,px/.57));
-        vec2 n2=t.rg*2.-1.;n2.x*=mi;vec3 n=vec3(n2,sqrt(max(.03,1.-dot(n2,n2))));vec3 z=vec3(.93,.95,1.)*(tocca(w,n,1.)*1.25+vec3(.030,.034,.042)*max(.2,n.y*.5+.6)+mira.y*vec3(.9,.62,.36)*max(.15,n.z*.5+n.y*.5))*(.25+.75*t.b);c=mix(c,z,t.a);a=max(a,t.a);}}
+        vec2 n2=t.rg*2.-1.;n2.x*=mi;vec3 n=vec3(n2,sqrt(max(.03,1.-dot(n2,n2))));vec3 z=vec3(.46,.50,.58)*(tocca(w,n,4.)*1.25+tc2*sv*pow(1.-n.z,1.5)*1.6+vec3(.030,.034,.042)*max(.2,n.y*.5+.6)+mira.y*vec3(.10,.14,.18)*max(.15,n.z*.5+n.y*.5))*(.25+.75*t.b);c=mix(c,z,t.a);a=max(a,t.a);}}
     o+=(1.-o.a)*vec4(c*a,a);}
   return o;
 }
 vec3 scena(vec2 p){
   float c0=cos(cam.w),s0=sin(cam.w);p=mat2(c0,-s0,s0,c0)*p/mira.z;vec2 w=vec2(p.x,p.y+cam.y);
   vec3 c=mix(vec3(.012,.013,.017)+vec3(.05,.035,.028)*exp(-abs(p.x)*3.)*.4,giorno(p*mira.z),smoothstep(0.,.35,mira.y));
-  vec4 a=celle(p,.62,1.42,.012,0.,5.);a.rgb*=.45;c=c*(1.-a.a)+a.rgb; // lontane: solo telai
+  vec4 a=muro(p);a.rgb*=.75;c=c*(1.-a.a)+a.rgb; // lontano: il muro di casse
   c+=filo(w,0,ca,0.)*inten.x+filo(w,1,cb,0.)*inten.y;
   a=celle(p,1.,1.,.014,1.,1.);c=c*(1.-a.a)+a.rgb;
   c+=filo(w,0,ca,1.)*inten.x+filo(w,1,cb,1.)*inten.y;
@@ -328,16 +347,16 @@ vec3 scena(vec2 p){
   /* il giardino che entra dai bordi quando la gabbia cede */
   if(su>.01)for(int j=0;j<10;j++){float h=h1(float(j)*7.3+2.),s=j%2==0?-1.:1.,y=-1.0+float(j/2)*.44+.1*h,cr=smoothstep(.09*float(j/2),.45+.11*float(j/2),su);if(cr<.02)continue;
     vec2 f=(p*mira.z-vec2(s*(.60-.06*h),y))/(.80*cr*(.8+.4*h));float r=s*(1.05-.28*float(j/2)+.4*h)-.0+.05*sin(T*1.5+h*8.);f=mat2(cos(r),-sin(r),sin(r),cos(r))*f;
-    if(abs(f.x)<.49&&f.y>0.&&f.y<.98){vec4 t=texture(mac,vec2((floor(h*3.99)+f.x+.5)/4.,1.-f.y));vec2 n2=t.rg*2.-1.;n2=mat2(cos(r),sin(r),-sin(r),cos(r))*n2;vec3 n=vec3(n2,sqrt(max(.05,1.-dot(n2,n2))));vec3 L=normalize(vec3(-p.x,.25-p.y,.35));vec3 z=vec3(.96,.96,.95)*(vec3(.16,.12,.11)+vec3(1.,.82,.60)*max(dot(n,L),0.)*1.9+ca*.25*max(dot(n,vec3(-s,0.,.1)),0.)+ca*.18*max(dot(n,vec3(s,0.,.2)),0.)+pow(max(dot(n,normalize(L+vec3(0,0,1))),0.),24.)*.7)*(.25+.75*t.b);c=mix(c,z,t.a);}}
+    if(abs(f.x)<.49&&f.y>0.&&f.y<.98){vec4 t=texture(mac,vec2((floor(h*3.99)+f.x+.5)/4.,1.-f.y));vec2 n2=t.rg*2.-1.;n2=mat2(cos(r),sin(r),-sin(r),cos(r))*n2;vec3 n=vec3(n2,sqrt(max(.05,1.-dot(n2,n2))));vec3 z=vec3(.20,.27,.26)*(vec3(.06,.10,.13)+.35*max(n.z,0.)*mix(VE,AR,smoothstep(-.3,.3,p.x))*.5)+mix(VE,AR,step(0.,n.x))*pow(1.-n.z,1.3)*.75+MA*max(dot(n,normalize(vec3(-p.x,.25-p.y,.2))),0.)*.22+pow(max(dot(n,normalize(vec3(-s*.3,.5,1.))),0.),40.)*vec3(.5,.7,.7)*.5;z*=1.*(.25+.75*t.b);c=mix(c,z,t.a);}}
   return c;
 }
 `,
-      chi: [[0.69, 0.43, 2.2], [0.405, 0.305, 1.95]]
+      chi: [[0.28, 0.52, 1.4], [0.67, 0.34, 1.4]]
     };
   }
   {
-    const TE = [0.08, 0.86, 0.8],
-      VI = [0.6, 0.3, 1.0];
+    const TE = [0.04, 1.0, 0.42],
+      VI = [1.0, 0.42, 0.03];
     /* l'altalena: ogni volta che tornano verso il centro arrivano un po' più vicini, a 6,1 si prendono le mani */
     const AMP = corsa([[0, 0.1], [1.7, 0.17], [3.9, 0.235], [6.1, 0.3]]),
       ang = (t, f) => (t < 6.1 ? AMP(t) * (0.3 + 0.7 * Math.cos(((t - 6.1) * 6.28319) / 2.2 - f * (1 - ss(4.4, 6, t)))) : 0.3),
@@ -346,6 +365,8 @@ vec3 scena(vec2 p){
     const man0 = (x, s, L) => [s * (-0.62 + 0.178 * Math.cos(x) + L * Math.sin(x)), 1.56 + 0.178 * Math.sin(x) - L * Math.cos(x), x];
     MONDI["Aka 7even|LDA"] = {
       tex: ["altalena", "lampadario"],
+      neo: 1,
+      due: "due-poesie",
       luci: [TE, VI],
       bt: 0.55,
       lf: 0.6,
@@ -377,7 +398,7 @@ vec3 scena(vec2 p){
 const float PX=.62,PY=1.56,LU=1.25,SP=.62,TER=-.56; // perni, lunghezza della stoffa, grandezza della figura, palco
 vec3 ld(vec2 w,vec3 n,float lu,float lon){vec3 s=vec3(0);for(int i=0;i<2;i++){vec3 L=vec3((i==0?pa.xy:pb.xy)-w,.16+lon);float d=dot(L,L);L/=sqrt(d);
   s+=(i==0?ca*inten.x:cb*inten.y)*(max(dot(n,L),0.)+lu*pow(max(dot(n,normalize(L+vec3(0,0,1))),0.),34.)*1.3)*.15/(d+.10+lon*lon);}
-  vec3 L=normalize(vec3(-w.x*.7,1.15-w.y,.55));s+=vec3(1.,.80,.56)*su*(max(dot(n,L),0.)*.75+lu*.5*pow(max(dot(n,normalize(L+vec3(0,0,1))),0.),22.));return s;}
+  vec3 L=normalize(vec3(-w.x*.7,1.15-w.y,.55));s+=vec3(1.,.62,.26)*.55*su*(max(dot(n,L),0.)*.75+lu*.5*pow(max(dot(n,normalize(L+vec3(0,0,1))),0.),22.));return s;}
 /* un'altalena: la stoffa fin lassù, e chi ci sta seduto */
 vec4 alta(vec2 w,int i,float px){
   float m=i==0?1.:-1.,th=i==0?pa.z:pb.z;vec2 q=vec2(w.x*m+PX,w.y-PY);float c0=cos(th),s0=sin(th);vec2 k=mat2(c0,-s0,s0,c0)*q;
@@ -397,17 +418,20 @@ vec4 foglio(vec2 w,vec2 c,float gr,float a,float gi,float se,float px){
   vec3 n=normalize(vec3(sin(gi)*.8+.35*cos(q.y*3.+se*9.),.25*sin(q.x*4.),.6+abs(fo)));
   float r=(q.y+.6)/.125,ri=floor(r),lu2=.30+.18*h1(ri+se*17.),ink=0.;if(ri>=0.&&ri<9.&&q.x<lu2&&q.x>-.42){float y=fract(r)-.5,x=q.x*34.+se*40.+ri*9.;float l=.30*sin(x)*sin(x*.37+ri)+.14*sin(x*2.3);ink=smoothstep(.17+p2*6.,.06,abs(y-l))*step(.16,abs(sin(x*.19+ri*2.)));}
   vec3 z=vec3(.97,.96,.93)*(ld(w,n,.5,0.)*1.5+vec3(.03));z*=1.-.85*ink*smoothstep(.02,.004,px/gr*.25);float al=smoothstep(-p2,p2,m);return vec4(z*al,al);}
+/* la parete di casse: q in metri, tocca = la luce che ci arriva */
+vec3 casse(vec2 q,float px,float se,float ac,vec3 lz){vec2 k=q/.30,ce=floor(k/vec2(1.2,.9)+.5),l=k-ce*vec2(1.2,.9);vec3 n;float al,sp,lu,h=h2(ce+se+9.);cassa(l,ce.x*7.+ce.y*131.+se,px/.30,n,al,sp,lu);
+  vec3 tc=h<.34?vec3(1.,.10,.50):h<.67?VE:AR;return al*2.2*(lz*(.35+.65*max(0.,n.z))+lz*sp*pow(max(0.,n.y*.6+n.z*.6),14.)*1.6+vec3(.04,.07,.10)*(.5+.5*n.y))+tc*lu*step(h2(ce+se+2.),ac)*(.28+.55*bat);}
 vec3 sala(vec2 w,float px){ // il fondo: colonne, drappi
   vec2 q=vec2(w.x-cam.x*.45,w.y-cam.y*.45);vec3 c;
   float g=.46,x=q.x+g*.5,ic=floor(x/g),l=(x-(ic+.5)*g);float R0=.082*(1.-.05*q.y);
   float ap=clamp(su*1.5-abs(ic+.0)*.16,0.,1.);
   float fo=q.x*34.+2.5*sin(q.x*7.)+sin(q.y*2.+q.x*9.)*.5;vec3 n=normalize(vec3(.8*cos(fo),.0,1.));
-  c=vec3(.16,.17,.19)*(.55+.45*sin(fo))*(ld(w,n,.15,.20)+vec3(.022,.032,.040));
+  c=casse(q,px,1.,.10+.5*su,ld(w,vec3(0.,0.,1.),0.,.20)*1.3);
   /* i drappi bianchi che si srotolano quando si prendono per mano */
   {float u=q.x+.23,i2=floor(u/g),x2=u-(i2+.5)*g,h=h1(i2*3.1+4.),fi=1.45-2.6*clamp(su*1.35-.30*h-abs(i2)*.05,0.,1.);float la=.10+.018*sin(q.y*5.+T*2.+h*9.);
-    if(abs(x2)<la&&q.y>fi){float f=x2*130.+sin(q.y*4.+T*1.6+h*7.)*1.7;vec3 n3=normalize(vec3(.7*cos(f),.1,1.));vec3 z=vec3(.92,.93,.96)*(.62+.38*sin(f))*(ld(w,n3,.3,.10)*.85);c=mix(c,z,smoothstep(la,la-px*1.5,abs(x2))*smoothstep(0.,px*3.,q.y-fi));}}
+    if(abs(x2)<la&&q.y>fi){float f=x2*130.+sin(q.y*4.+T*1.6+h*7.)*1.7;vec3 n3=normalize(vec3(.7*cos(f),.1,1.));vec3 z=mix(VE,AR,smoothstep(-.35,.35,x2+i2*g))*(.45+.38*sin(f))*(ld(w,n3,.3,.10)*.55);c=mix(c,z,smoothstep(la,la-px*1.5,abs(x2))*smoothstep(0.,px*3.,q.y-fi));}}
   if(abs(l)<R0+px){float e=l/R0,sc=sin(asin(clamp(e,-1.,1.))*11.);vec3 n4=normalize(vec3(e+.35*cos(asin(clamp(e,-1.,1.))*11.)*.5,0.,sqrt(max(.02,1.-e*e))));
-    vec3 z=vec3(.62,.64,.68)*(.62+.38*sc)*(ld(w,n4,.3,.14)+vec3(.012,.016,.02));c=mix(c,z,smoothstep(R0+px,R0-px,abs(l)));}
+    vec3 z=vec3(.10,.13,.15)*(.62+.38*sc)*(ld(w,n4,.9,.14)+vec3(.012,.03,.035));z+=(mod(ic,2.)<.5?VE:AR)*smoothstep(.0045+px,.0015,abs(abs(l)-R0*.80))*(.35+.5*bat+.6*su);c=mix(c,z,smoothstep(R0+px,R0-px,abs(l)));}
   return c;}
 vec3 mondo(vec2 w,float px,float rif){
   vec3 c=sala(w,px);
@@ -438,12 +462,12 @@ vec3 scena(vec2 p){
   float as=abs(fract(w.x*(1.+pr*-.9)*3.6)-.5);c+=(vec3(.05,.052,.056)*(.6+.4*no(vec2(w.x*40.,z*3.))))*ld(vec2(w.x,TER+.02),vec3(0,1,.2),0.,pr*1.2)*smoothstep(.0,.02+.02*pr,as);
   return c;}
 `,
-      chi: [[0.437, 0.335, 1.85], [0.66, 0.5, 1.75]]
+      chi: [[0.28, 0.56, 1.6], [0.73, 0.31, 1.6]]
     };
   }
   {
-    const GI = [1.0, 0.72, 0.1],
-      BL = [0.15, 0.36, 1.0];
+    const GI = [0.04, 1.0, 0.42],
+      BL = [1.0, 0.42, 0.03];
     /* la moneta: quanto è lontana e quanto ha girato (in mezzi giri). A 6,1 si ferma sulla domanda, a 7,1 mostra la risposta */
     const lo = corsa([[0, 13], [1.6, 9.2], [3.6, 5.6], [5.2, 3.4], [6.1, 1.38], [6.9, 1.34], [7.15, 1.42], [7.6, 1.3], [8.4, 0.3]]),
       gi = t => (t < 6.1 ? -(6.1 - t) * 2.2 - 5 * (1 - Math.exp(-(6.1 - t) * 1.1)) * 0.6 : ss(6.78, 7.16, t)),
@@ -451,10 +475,11 @@ vec3 scena(vec2 p){
       sal = corsa([[0, 0], [6.1, 3.6], [7.1, 3.75], [8.45, 6.5]]);
     MONDI["Madame|Marracash"] = {
       tex: ["statue", "moneta"],
+      neo: 1,
+      due: "due-volevo",
       luci: [GI, BL],
       bt: 0.6,
       lf: 0.75,
-      alta: 0.565,
       esce: '<div class="usc sol" aria-hidden="true"><i></i><i></i><img alt="" src="oro/imm/soldo.webp?1"></div>',
       passo(t, u, bat) {
         const c1 = Math.exp(-Math.max(0, t - 6.1) * 3.2) * ss(6.07, 6.11, t),
@@ -475,9 +500,9 @@ vec3 scena(vec2 p){
 #define TET mix(15.,cam.z+2.6,su)
 /* il cielo in fondo al cortile: prima grigio, poi si apre */
 vec3 cielo(vec2 d){float r=length(d),n=no(d*3.+T*.05)*.5+no(d*7.-T*.07)*.3+no(d*15.)*.2;
-  vec3 g=vec3(.42,.45,.50)*(.55+.75*n);float a=atan(d.y,d.x);
-  vec3 s=mix(vec3(1.05,1.02,.95),vec3(.50,.58,.72),smoothstep(.0,1.3,r+.5*(n-.5)))+ca*.30*max(0.,-d.x+.15)*n+cb*.35*max(0.,d.x+.15)*n;
-  s+=vec3(.5)*smoothstep(.35,.9,.5+.5*sin(a*16.+T*.4))*smoothstep(1.4,.1,r)*.5;s=mix(s,vec3(1.15),smoothstep(.52,.66,n)*.6);
+  vec3 g=vec3(.05,.10,.11)*(.55+.75*n)+mix(VE,AR,smoothstep(-.5,.5,d.x))*n*n*.16;float a=atan(d.y,d.x);
+  vec3 s=mix(vec3(.05,.08,.10),vec3(.015,.03,.045),smoothstep(.0,1.3,r+.5*(n-.5)))+ca*.30*max(0.,-d.x+.15)*n+cb*.35*max(0.,d.x+.15)*n;
+  s+=mix(VE,AR,smoothstep(-.3,.3,d.x))*smoothstep(.55,.95,.5+.5*sin(a*16.+T*.4))*smoothstep(1.4,.1,r)*.5;for(float k=1.;k<4.;k++)s+=mix(VE,AR,smoothstep(-.3,.3,d.x))*.0035/(pow(r-.24*k*(1.+.04*bat),2.)+.0012)*.25;
   return mix(g,s*1.1,su);}
 /* il colore di una finestra: a sinistra chiede lei, a destra risponde lui */
 vec3 dichi(float id,float mu){return mu<.5?ca*inten.x:mu<1.5?cb*inten.y:(id>.5?ca*inten.x:cb*inten.y);}
@@ -491,13 +516,13 @@ vec3 muro(vec3 ro,vec3 rd,float W,out float di){
   if(h.z>TET){di=(TET-ro.z)/rd.z;return vec3(-1);}
   float mu=X?(h.x<0.?0.:1.):(h.y<0.?2.:3.),rn=X?abs(rd.x):abs(rd.y),ru=X?rd.y:rd.x,u=X?h.y:h.x,z=h.z;
   vec2 G=vec2(.5,.66);vec2 ce=vec2(floor(u/G.x),floor(z/G.y)),l=vec2(u,z)-(ce+.5)*G;float id=h2(ce+mu*17.3),q=h2(ce*1.7+mu*5.1+3.),fl,on=accesa(ce,mu,fl);
-  vec3 cl=mix(dichi(q,mu),vec3(1.25,1.2,1.1),.0+.55*su);float px=t*1.25/(min(R.x,R.y*.62)*mira.z)/max(rn,.12);
+  vec3 cl=mix(dichi(q,mu),vec3(1.,.10,.50),step(.80,id)*.85);float px=t*1.25/(min(R.x,R.y*.62)*mira.z)/max(rn,.12);
   /* intonaco: macchie, scrostature, giunti dei pannelli */
   float m=no(vec2(u*2.1+mu*9.,z*.9))*.6+no(vec2(u*7.,z*3.+mu*4.))*.4,sc=smoothstep(.55,.60,no(vec2(u*3.3+mu*31.,z*2.1))*.7+no(vec2(u*17.,z*15.))*.3),co=no(vec2(u*16.,z*.7+mu*3.));
-  float gi2=min(abs(l.y+G.y*.5-.0),abs(l.y-G.y*.5));float ba=.15*(.5+.8*m)*(1.-.45*sc)*(.75+.35*co)*(.55+.45*smoothstep(.006,.014+px,gi2));
-  vec3 c=ba*vec3(.96,.98,1.04)*(vec3(.11,.12,.14)+vec3(.75,.79,.88)*pow(clamp(z/15.,0.,1.),2.)*(.7+.9*su)+su*vec3(.8,.78,.74));
+  float gi2=min(abs(l.y+G.y*.5-.0),abs(l.y-G.y*.5));float ba=.11*(.5+.8*m)*(1.-.45*sc)*(.75+.35*co)*(.55+.45*smoothstep(.006,.014+px,gi2));
+  vec3 c=ba*vec3(.96,.98,1.04)*(vec3(.11,.12,.14)+vec3(.20,.42,.44)*pow(clamp(z/15.,0.,1.),2.)*.7+su*mix(VE,AR,X&&mu>.5?1.:X?0.:smoothstep(-W*.5,W*.5,u))*.35);
   /* la luce delle finestre che cade sul muro attorno */
-  for(int j=-1;j<2;j++)for(int i=-1;i<2;i++){vec2 c2=ce+vec2(i,j);float f2,o2=accesa(c2,mu,f2);if(o2<.5)continue;vec2 d=vec2(u,z)-(c2+.5)*G;float e=length(max(abs(d)-vec2(.10,.16),0.));c+=ba*mix(dichi(h2(c2*1.7+mu*5.1+3.),mu),vec3(1.1),.5*su)*(.9+2.6*f2)*exp(-e*9.)*1.15;}
+  for(int j=-1;j<2;j++)for(int i=-1;i<2;i++){vec2 c2=ce+vec2(i,j);float f2,o2=accesa(c2,mu,f2);if(o2<.5)continue;vec2 d=vec2(u,z)-(c2+.5)*G;float e=length(max(abs(d)-vec2(.10,.16),0.));c+=ba*mix(dichi(h2(c2*1.7+mu*5.1+3.),mu),vec3(1.,.10,.50),.0)*(.9+2.6*f2)*exp(-e*9.)*1.15;}
   c+=ba*(ca*inten.x*(X&&mu>.5?.30:.10)+cb*inten.y*(X&&mu<.5?.30:.10))*smoothstep(0.,4.,pb.z);
   /* la finestra, incassata */
   vec2 b=vec2(.125,.20);float e=max(abs(l.x)-b.x,abs(l.y)-b.y);
@@ -518,12 +543,12 @@ vec3 muro(vec3 ro,vec3 rd,float W,out float di){
     float t2=X?(( W-AG)*sign(rd.x)-ro.x)/rd.x:((W-AG)*sign(rd.y)-ro.y)/rd.y;vec3 h3=ro+rd*t2;float u3=X?h3.y:h3.x,z3=h3.z;
     float kz=ceil(z3/G.y),zs=kz*G.y-.0;
     /* sotto la soletta */
-    if(zs<z){float ts=(zs-ro.z)/rd.z;vec3 hs=ro+rd*ts;float us=X?hs.y:hs.x,cu=floor(us/G.x);if(h2(vec2(cu,mu+.5))>.42){float lu=abs(us-(cu+.5)*G.x),a=smoothstep(.215+px,.215-px,lu);float f0,o0=accesa(vec2(cu,kz-1.),mu,f0);vec3 cc=dichi(h2(vec2(cu,kz-1.)*1.7+mu*5.1+3.),mu);c=mix(c,vec3(.10)*(.5+.6*m)*(vec3(.06)+cc*o0*(.8+2.*f0)+vec3(.5)*su),a);}}
+    if(zs<z){float ts=(zs-ro.z)/rd.z;vec3 hs=ro+rd*ts;float us=X?hs.y:hs.x,cu=floor(us/G.x);if(h2(vec2(cu,mu+.5))>.42){float lu=abs(us-(cu+.5)*G.x),a=smoothstep(.215+px,.215-px,lu);float f0,o0=accesa(vec2(cu,kz-1.),mu,f0);vec3 cc=dichi(h2(vec2(cu,kz-1.)*1.7+mu*5.1+3.),mu);c=mix(c,vec3(.10)*(.5+.6*m)*(vec3(.06)+cc*o0*(.8+2.*f0)+vec3(.06,.10,.11)*su),a);}}
     float cu=floor(u3/G.x);if(h2(vec2(cu,mu+.5))>.42){float lu=abs(u3-(cu+.5)*G.x),zz=z3-floor(z3/G.y)*G.y;if(lu<.215){float ri=max(smoothstep(.005+px,.005,abs(fract(u3*34.)-.5)/34.),max(smoothstep(.009+px,.009-px,abs(zz-.215)),smoothstep(.02+px,.02-px,zz)));ri*=step(zz,.225);float f0,o0=accesa(vec2(cu,floor(z3/G.y)),mu,f0);
-      c=mix(c,vec3(.035,.037,.042)+step(zz,.02)*vec3(.10)*(z3/15.+.2)+vec3(.12)*su,ri*.92);}}}
+      c=mix(c,vec3(.035,.037,.042)+step(zz,.02)*vec3(.06,.09,.10)*(z3/15.+.2)+vec3(.02,.04,.04)*su,ri*.92);}}}
   return c;}
 vec3 metallo(vec2 n,vec2 q,float oc){float y=n.y*1.5+q.y*.35,x=n.x*1.5+q.x*.35;float e=.10+.75*pow(clamp(y*.9+.35,0.,1.),1.5)+.6*exp(-pow((y-.05-x*.35)/.16,2.))+.2*(.5+.5*sin(y*5.2+x*1.3+.6));
-  vec3 c=vec3(.97,.98,1.02)*e*(.15+1.15*pow(oc,1.6))*(.62+.5*su);c+=(ca*inten.x*clamp(-n.x*1.3-.05,0.,1.)+cb*inten.y*clamp(n.x*1.3-.05,0.,1.))*1.1*oc;return c;}
+  vec3 c=vec3(.97,.98,1.02)*e*(.15+1.15*pow(oc,1.6))*(.50+.25*su);c+=(ca*inten.x*clamp(-n.x*1.3-.05,0.,1.)+cb*inten.y*clamp(n.x*1.3-.05,0.,1.))*1.1*oc;return c;}
 /* una moneta che gira: centro e raggio sullo schermo, mezzi giri, asse */
 vec4 moneta(vec2 p,vec2 c,float r,float gi,float as,float px){vec2 q=(p-c)/r;if(dot(q,q)>1.5)return vec4(0);float co=cos(as),si=sin(as);q=mat2(co,-si,si,co)*q;
   float cf=cos(gi),sf=sin(gi),th=.10,pp=px/r;vec4 o=vec4(0);
@@ -537,9 +562,9 @@ vec3 scena(vec2 p0){
   float c0=cos(cam.w),s0=sin(cam.w);vec2 p=mat2(c0,-s0,s0,c0)*p0;float W=1.+5.*su*su;
   vec3 ro=vec3(cam.xy*W*.9,cam.z),rd=normalize(vec3(p+vec2(mira.y,mira.y*.6),mira.z));float di;
   vec3 c=muro(ro,rd,W,di);vec2 sd=rd.xy/rd.z;float tc=(TET-ro.z);vec3 ci=cielo(sd*mix(6.,1.1,su)-ro.xy/tc*2.);
-  if(c.x<0.)c=ci;else{float f=1.-exp(-di*mix(.085,.05,su));c=mix(c,mix(vec3(.13,.14,.16),vec3(.95),su),f*mix(.75,1.,su));}
+  if(c.x<0.)c=ci;else{float f=1.-exp(-di*mix(.085,.05,su));c=mix(c,mix(vec3(.018,.045,.050),mix(VE,AR,smoothstep(-.4,.4,rd.x))*.22,su),f*mix(.75,.9,su));}
   /* la luce del cielo scende nel cortile */
-  c+=mix(vec3(.10,.11,.13),vec3(.5,.49,.47),su)*exp(-length(sd)*mix(3.4,1.4,su));
+  c+=mix(vec3(.03,.07,.075),vec3(.10,.13,.12),su)*exp(-length(sd)*mix(3.4,1.4,su));
   /* i fili tesi tra i palazzi */
   for(int k=0;k<5;k++){float zk=2.2+float(k)*2.7,t=(zk-ro.z)/rd.z;if(t<.1)continue;vec2 h=ro.xy+rd.xy*t;float a=k%2==0?h.x:h.y,b=k%2==0?h.y:h.x,y=.55*sin(float(k)*2.3)+.05*b*b;float w=t/(min(R.x,R.y*.62)*mira.z);if(abs(b)<W)c=mix(c,vec3(.01),.8*smoothstep(.006+w,.006-w*.5,abs(a-y))*(1.-su));}
   float px=1.3/min(R.x,R.y*.62);
@@ -551,12 +576,12 @@ vec3 scena(vec2 p0){
     vec4 m=moneta(p0,P,r,pa.y,pa.z,px);c=mix(c,m.rgb*(1.+.9*pb.x+.9*pb.y)+(ca*pb.x+cb*pb.y)*.25,m.a*smoothstep(13.,11.5,pa.x));}
   return c;}
 `,
-      chi: [[0.27, 0.3, 2.15], [0.585, 0.295, 2.12]]
+      chi: [[0.27, 0.43, 1.35], [0.74, 0.50, 1.4]]
     };
   }
   {
-    const GH = [0.25, 0.82, 1.0],
-      RS = [1.0, 0.1, 0.14];
+    const GH = [0.04, 1.0, 0.42],
+      RS = [1.0, 0.42, 0.03];
     /* si scende con la neve lungo le due catene, dalla luna al mare. Tre colpi: 3,4 il primo, 4,75 il secondo, 6,1 tutti e due insieme */
     const COL = [3.4, 4.75, 6.1],
       cy = corsa([[0, 5.9], [0.5, 5.5], [3.3, 0.86], [3.45, 0.84], [4.7, 0.76], [6.1, 0.72], [7.6, 0.74], [8.4, 0.72]]),
@@ -565,10 +590,11 @@ vec3 scena(vec2 p0){
       lb = corsa([[0, 7.2], [0.9, 6.4], [3.4, 2.0], [4.75, 1.1]]);
     MONDI["Geolier|Shiva"] = {
       tex: ["cuore", "catena"],
+      neo: 1,
+      due: "due-bad",
       luci: [RS, GH],
       bt: 0.675,
       lf: 0.5,
-      alta: 0.93,
       esce: '<div class="usc cuo" aria-hidden="true"><i></i><i></i><img alt="" src="oro/imm/cuorex.webp?1"></div>',
       passo(t, u, bat) {
         const k = COL.map(c => Math.exp(-Math.max(0, t - c) * 3.4) * ss(c - 0.03, c + 0.01, t)),
@@ -598,19 +624,22 @@ vec3 ld(vec2 w,vec3 n,float lus){vec3 s=vec3(0);for(int i=0;i<2;i++){float a=i==
   s+=(i==0?ca*inten.x:cb*inten.y)*(max(dot(n,L),0.)+lus*pow(max(dot(n,normalize(L+vec3(0,0,1))),0.),30.)*1.5)*(a>.5?.075/(d+.05):.16/(d+.12));}return s;}
 float nubi(vec2 p){return no(p)*.5+no(p*2.1+7.)*.28+no(p*4.3+3.)*.15+no(p*9.)*.07;}
 vec3 ferro(vec2 n,vec2 q){float y=n.y*1.25+q.y*.35,x=n.x*1.25+q.x*.35;float e=.03+.62*pow(clamp(y*.9+.25,0.,1.),2.4)+.85*exp(-pow((y-.12-x*.3)/.10,2.))+.5*exp(-pow((y+.45+x*.25)/.16,2.));return vec3(.94,.98,1.06)*e;}
+/* le torri di casse e le finestre, lontane nella pioggia */
+vec3 torri(vec2 q,vec3 c,float base){for(float i=0.;i<3.;i++){float sc=mix(7.5,3.2,i/2.),k=floor(q.x*sc+i*.37),xk=abs((k+.5-i*.37)/sc),h=base+(.30+1.15*h1(k*3.1+i*17.))*(1.-.25*i)*smoothstep(.0,.40,xk);if(q.y<h){vec2 g=vec2(fract(q.x*sc+i*.37),q.y*sc*1.25);vec2 gi=floor(g*4.);float f=h2(vec2(k*7.+gi.x,gi.y));vec2 e=abs(fract(g*4.)-.5);
+  c=mix(vec3(.012,.030,.036),vec3(.004,.008,.012),i/2.)+(f<.09?VE:f<.18?AR:f<.22?vec3(1.,.10,.50):vec3(.02,.03,.035))*smoothstep(.34,.26,max(e.x,e.y))*mix(.35,.8,i/2.);c+=vec3(.05,.10,.11)*smoothstep(.012,.0,h-q.y);}}return c;}
 vec3 fondo(vec2 w,float px){
   /* cielo d'inverno, la luna lassù e sulla riga del mare il Vesuvio da una parte e i palazzi dall'altra */
   vec2 q=vec2(w.x-cam.x*.6,w.y);float n=nubi(vec2(q.x*1.6+T*.05,q.y*2.3));
-  vec3 c=mix(vec3(.075,.088,.11),vec3(.014,.017,.024),smoothstep(0.,2.6,q.y))*(.45+1.1*n);
+  vec3 c=mix(vec3(.020,.058,.060),vec3(.006,.012,.018),smoothstep(0.,2.6,q.y))*(.45+1.1*n)+mix(VE,AR,smoothstep(-.4,.4,q.x))*n*n*.10*exp(-q.y*.8);
   vec2 m=q-vec2(.06,5.35+(cam.y-5.35)*.35);float r=length(m),R0=.46;
-  c+=vec3(.50,.56,.66)*(.055/(r*r+.16))*(.35+.9*n)*.55;
-  if(r<R0+px){vec3 N=vec3(m/R0,sqrt(max(0.,1.-r*r/R0/R0)));float cr=nubi(m*5.+3.),c2=no(m*13.+1.);float z=(.62+.5*smoothstep(.62,.38,cr))*(.86+.2*c2)*(.35+.75*max(0.,dot(N,normalize(vec3(-.45,.3,.8)))));c=mix(c,vec3(1.02,1.03,1.05)*z,smoothstep(R0+px,R0-px,r));}
-  c=mix(c,c*.35+vec3(.10,.11,.13)*n,smoothstep(.50,.72,nubi(vec2(q.x*1.1-T*.09+9.,q.y*3.4)))*smoothstep(R0*2.6,0.,r)*.8);
-  float mo=q.x+.18,v=.245*exp(-pow(abs(mo+.14)/.155,1.25))+.175*exp(-pow(abs(mo-.07)/.13,1.3))-.035*exp(-pow((mo+.14)/.028,2.))+.008*no(vec2(mo*40.,1.));v*=step(mo,.55);
+  vec3 mg=vec3(1.,.10,.50);c+=mg*(.030/(r*r+.16))*(.35+.9*n)*.55;
+  if(r<R0+px){vec3 N=vec3(m/R0,sqrt(max(0.,1.-r*r/R0/R0)));float cr=nubi(m*5.+3.),c2=no(m*13.+1.);float z=(.62+.5*smoothstep(.62,.38,cr))*(.86+.2*c2)*(.35+.75*max(0.,dot(N,normalize(vec3(-.45,.3,.8)))));vec3 al=vec3(.018,.020,.028)*(1.+2.*z);for(float k=0.;k<4.;k++){float e9=abs(r-R0*(.97-k*.235)*(1.+(k>0.?.02*bat:0.)));al+=(k<.5?mg:mix(VE,AR,smoothstep(-.2,.2,m.x)))*(smoothstep(.014,.004,e9)*1.4+.0006/(e9*e9+.0016));}c=mix(c,al,smoothstep(R0+px,R0-px,r));}
+  c=mix(c,c*.35+vec3(.012,.035,.040)*n,smoothstep(.50,.72,nubi(vec2(q.x*1.1-T*.09+9.,q.y*3.4)))*smoothstep(R0*2.6,0.,r)*.8);
+  c=torri(q,c,0.);if(false){float mo=q.x+.18,v=.245*exp(-pow(abs(mo+.14)/.155,1.25))+.175*exp(-pow(abs(mo-.07)/.13,1.3))-.035*exp(-pow((mo+.14)/.028,2.))+.008*no(vec2(mo*40.,1.));v*=step(mo,.55);
   float ic=floor(q.x*26.),pal=q.x>.16?(.035+.13*pow(h1(ic),2.)*smoothstep(.16,.5,q.x)+.05*h1(ic+9.)):0.;float pr=max(v,pal);
   if(q.y<pr+px&&q.y>-.02){vec3 k=vec3(.018,.021,.028)+vec3(.05,.056,.07)*smoothstep(.0,.25,pr-q.y)*0.;if(v>=pal)k+=vec3(.13,.14,.16)*smoothstep(.10,.26,q.y+.05*(no(vec2(mo*60.,q.y*9.))-.5))*(.45+.55*no(vec2(mo*70.+q.y*40.*sign(mo+.14),q.y*12.)));
-    vec2 g=vec2(q.x*130.,q.y*120.),gi=floor(g);if(q.y<.05+.0*pr||pal>v){float on=step(pal>v?.80:.90,h2(gi));k+=vec3(1.,.86,.62)*on*.32*(.6+.4*sin(T*3.+h2(gi)*40.));}c=mix(c,k,smoothstep(pr+px,pr-px,q.y));}
-  c+=vec3(.10,.11,.13)*exp(-abs(q.y)*9.);
+    vec2 g=vec2(q.x*130.,q.y*120.),gi=floor(g);if(q.y<.05+.0*pr||pal>v){float on=step(pal>v?.80:.90,h2(gi));k+=vec3(1.,.86,.62)*on*.32*(.6+.4*sin(T*3.+h2(gi)*40.));}c=mix(c,k,smoothstep(pr+px,pr-px,q.y));}}
+  c+=mix(VE,AR,smoothstep(-.3,.3,q.x))*.10*exp(-abs(q.y)*9.);
   return c;}
 /* le tre scritte si accendono una per colpo */
 float riga(float v){return v<.455?au.x:v<.60?au.y:au.z;}
@@ -654,17 +683,17 @@ vec3 scena(vec2 p){
   if(w.y>0.)c=mondo(w,px);
   else{ /* il mare d'inverno */
     float d=-w.y,z=1./(d+.07);vec2 o=vec2(no(vec2(w.x*z*2.2+T*.35,z*7.-T*.9)),no(vec2(w.x*z*5.-T*.5,z*15.+T*1.3)))-.5;float on=o.x*.65+o.y*.35;
-    vec2 r=vec2(w.x+on*.30*min(d*3.,1.),d*1.05+on*.42*min(d*3.5,1.)+.01);c=mondo(r,px*3.)*mix(.75,.38,smoothstep(0.,.6,d))+vec3(.010,.013,.018);
+    vec2 r=vec2(w.x+on*.30*min(d*3.,1.),d*1.05+on*.42*min(d*3.5,1.)+.01);c=mondo(r,px*3.)*mix(.95,.50,smoothstep(0.,.6,d))+vec3(.010,.013,.018);
     float cr=smoothstep(.20,.34,o.x+.35*o.y);c+=cr*(vec3(.05,.056,.066)+ld(vec2(w.x,.02),vec3(0.,.7,.7),0.)*.16)*smoothstep(0.,.1,d);}
-  c+=neve(w,px)*(vec3(.42,.45,.50)+ld(w,vec3(0,0,1),0.)*.8+vec3(.6)*su);
+  
   return c;}
 `,
-      chi: [[0.318, 0.315, 2.6], [0.715, 0.53, 1.9]]
+      chi: [[0.43, 0.46, 1.25], [0.78, 0.56, 1.4]]
     };
   }
   {
-    const AR = [1.0, 0.4, 0.05],
-      LI = [0.5, 1.0, 0.2];
+    const AR = [1.0, 0.42, 0.03],
+      LI = [0.04, 1.0, 0.42];
     /* i due corrono da una parte e dall'altra del borgo, un salto ogni due colpi; a 6,1 si incontrano in aria davanti alla chiesa */
     const BE = 0.46,
       xa = t => (t < 6.1 ? -14 - (6.1 - t) * 92 - 26 * Math.max(0, 1 - t) : -14 + 3 * ss(6.1, 6.7, t)),
@@ -678,6 +707,7 @@ vec3 scena(vec2 p){
       cy = corsa([[0, 34], [2.1, 40], [2.5, 62], [3, 38], [4.1, 40], [4.9, 84], [5.6, 80], [6.1, 62], [6.25, 64], [6.95, 92], [7.5, 62], [8.1, 34]]);
     MONDI["Tommy Cash|TonyPitony"] = {
       tex: ["borgo", "borgo"],
+      neo: 1,
       luci: [LI, AR],
       bt: BE,
       lf: 0.7,
@@ -713,7 +743,7 @@ struct Cub{float t,g,l,w;};
 bool spr(inout Cub o,vec2 c,vec2 org,vec2 dim,vec2 at,float sc,float gi,float lu,float w){vec2 q=floor((c-org)/sc);if(q.x<0.||q.y<0.||q.x>=dim.x||q.y>=dim.y)return false;if(gi<0.)q.x=dim.x-1.-q.x;vec4 v=tx(vec2(at.x+q.x,at.y+dim.y-1.-q.y));if(v.a<.5)return false;o=Cub(v.r,v.g*lu,1.,w);return true;}
 /* una fila di case: base, di quanto si sposta con la camera, tono */
 bool fila(inout Cub o,vec2 c,float base,float par,float sf,float to,float pass){float y=c.y-base;if(y<0.||y>=100.)return false;float x=c.x-floor(cam.x*(1.-par))+sf;vec2 q=vec2(mod(x,288.),127.-y);vec4 v=tx(q);if(v.a<.5)return false;
-  float wx=c.x,ac=0.;if(par>.99)ac=wx<0.?step(wx,pa.x+6.):step(pb.x-6.,wx);else ac=step(.45,h2(floor(vec2(x/24.,y/22.))+par));ac=max(ac,step(length(c-vec2(0.,58.)),mira.y));
+  float wx=c.x,ac=0.;if(par>.99)ac=wx<0.?step(wx,pa.x+6.):step(pb.x-6.,wx);else ac=step(.30,h2(floor(vec2(x/24.,y/22.))+par));ac=max(ac,step(length(c-vec2(0.,58.)),mira.y));
   o=Cub(v.r*to,v.g*ac*(par>.99?1.:.5*to+.15),par>.99?1.:.35*to,wx<0.?0.:1.);if(v.g>.3&&ac<.5)o.t=.12*to;return true;}
 Cub borgo(vec2 c){
   Cub o;float s=step(c.x,0.);
@@ -757,21 +787,124 @@ vec3 scena(vec2 p){
   Cub k=borgo(c);
   float bev=smoothstep(.40,.17,px); // da lontano lo smusso non si legge
   vec2 a=abs(f);float e=max(a.x,a.y);vec2 nn=step(.34,a)*sign(f)*step(vec2(a.y,a.x)-.001,a);vec3 n=normalize(vec3(nn*.85*bev,1.));
-  vec3 alb=vec3(.97,.985,1.03)*k.t*k.t*.95+.006;
-  vec3 L0=normalize(vec3(-.35,.75,.65));vec3 col=alb*(.30+.62*max(dot(n,L0),0.))*mix(.95,1.55,su);
+  vec3 alb=vec3(.30,.44,.50)*k.t*k.t*.95+.004;
+  vec3 L0=normalize(vec3(-.35,.75,.65));vec3 col=alb*(.30+.62*max(dot(n,L0),0.))*mix(.62,.85,su);
   for(int i=0;i<2;i++){vec3 P=vec3((i==0?pa.xy:pb.xy)+vec2(0.,16.),17.);vec3 L=P-vec3(c+.5+f*.9,0.);float d=dot(L,L);L/=sqrt(d);vec3 q=i==0?ca*inten.x:cb*inten.y;
     col+=q*k.l*(alb*1.6+.02)*(max(dot(n,L),0.)*900./(d+260.))+q*k.l*pow(max(dot(n,normalize(L+vec3(0,0,1))),0.),26.)*bev*(.10+k.t)*240./(d+200.);
     col+=q*.10*exp(-sqrt(d)*.045);}
-  vec3 pr=k.w<.5?ca:k.w<1.5?cb:vec3(1.,.97,.9);col=mix(col,(mix(pr,vec3(1),.03+.35*step(.97,k.t))*(.5+.75*k.t))*(.85+.35*max(dot(n,L0),0.)+.25*bat),clamp(k.g,0.,1.));col+=max(0.,k.g-1.)*vec3(1.1);
+  vec3 pr=k.w<.5?ca:k.w<1.5?cb:vec3(1.,.10,.50);col=mix(col,(mix(pr,vec3(1),.02+.25*step(.97,k.t))*(.5+.75*k.t))*(.85+.35*max(dot(n,L0),0.)+.25*bat),clamp(k.g,0.,1.));col+=max(0.,k.g-1.)*vec3(1.1);
   /* gli spigoli tra un cubetto e l'altro */
   col*=1.-bev*.55*smoothstep(.42,.5,e);
   col+=on*(mix(ca,cb,step(0.,c.x))*.6+.5)*.8;
   /* la luce che esce dal portone */
-  col+=vec3(1.,.95,.86)*cam.z*.55*exp(-length((w-vec2(0.,30.))*vec2(1.,.7))*.045);
+  col+=vec3(1.,.62,.26)*cam.z*.55*exp(-length((w-vec2(0.,30.))*vec2(1.,.7))*.045);
   col+=(mix(ca,cb,smoothstep(-20.,20.,w.x))*.5+.06)*min(au.x,1.)*exp(-length(w-vec2(0.,80.))*.045)*(.5+au.y*1.5);
   return col;}
 `,
       chi: [[0.297, 0.475, 3.0], [0.667, 0.475, 3.0]]
+    };
+  }
+  {
+    /* THE LADY IS A TRAMP, TonyPitony e Ditonellapiaga: la scalinata di Sanremo, qui fatta di casse e sotto la pioggia. I due scendono a tempo di swing incrociandosi, ogni gradino toccato si accende del colore di chi ci passa; in fondo si trovano e si accende tutta. */
+    const VE = [0.04, 1.0, 0.42],
+      RA = [1.0, 0.42, 0.03];
+    const PA = 0.5, // un passo
+      NG = 11,
+      DZ = 0.36,
+      DH = 0.17,
+      /* a che gradino sta e da che parte: f = mezzo passo di ritardo per l'altro */
+      balla = (t, s, f) => {
+        const q = Math.min(NG, Math.max(0, (t - 0.6 - f) / PA)),
+          i = Math.floor(q),
+          r = Math.min(1, (q - i) / 0.62),
+          k = ss(0, 1, r),
+          lato = n => (n >= NG ? 0.2 * s : s * (n % 2 ? -1 : 1) * (0.62 - 0.03 * n)),
+          g = NG - mx(i, Math.min(NG, i + 1), k);
+        return [mx(lato(i), lato(Math.min(NG, i + 1)), k), g * DH + 0.16 * 4 * r * (1 - r) * (q < NG && q > 0 ? 1 : 0), 3 + (g - 0.5) * DZ, i];
+      },
+      cy = corsa([[0, 2.75], [2.2, 2.0], [4.6, 1.1], [6.1, 0.55], [7.2, 1.15], [8.4, 0.75]]),
+      cz = corsa([[0, 4.3], [0.8, 4.2], [3.3, 2.9], [6.1, 1.3], [6.35, 1.45], [7.3, -0.3], [7.7, -0.1], [8.4, 2.1]]),
+      be = corsa([[0, -0.02], [2.2, 0.03], [6.1, -0.02], [7.3, 0.12], [8.4, -0.05]]);
+    MONDI["Ditonellapiaga|TonyPitony"] = {
+      tex: ["statue", "statue"],
+      neo: 1,
+      due: "due-lady",
+      luci: [VE, RA],
+      bt: PA,
+      esce: '<div class="usc mic" aria-hidden="true"><i></i><i></i><img alt="" src="oro/imm/mic.webp?1"></div>',
+      passo(t, u, bat) {
+        const A = balla(t, -1, 0),
+          B = balla(t, 1, 0),
+          c = Math.exp(-Math.max(0, t - 6.1) * 2.8) * ss(6.07, 6.11, t),
+          tr = 0.012 * c,
+          sw = Math.sin((t - 0.6) * (Math.PI / PA)) * (1 - ss(6.9, 7.6, t)),
+          m = ss(0.1, 0.7, t) * (1 + 0.3 * bat + 1.4 * c + 1.8 * ss(7.6, 8.4, t));
+        u("bui", 0);
+        u("cam", 0.10 * sw + tr * Math.sin(t * 83), cy(t) + tr * Math.sin(t * 97), cz(t), 0.035 * sw);
+        u("mira", be(t), 0, 0.92);
+        u("pa", A[0], A[1], A[2]);
+        u("pb", B[0], B[1], B[2]);
+        u("au", A[3], B[3], c);
+        u("ca", ...VE);
+        u("cb", ...RA);
+        u("inten", m, m);
+        u("su", ss(6.1, 7.3, t));
+        u("onda", t > 6.1 && t < 7.4 ? (t - 6.1) * 1.3 : 0);
+      },
+      glsl: `
+const float DZ=.36,DH=.17,Z0=3.,LW=1.02;const float NG=12.;
+const vec3 FU=vec3(1.,.10,.50);
+vec3 ld(vec3 w,vec3 n,float lu){vec3 s=vec3(0);for(int i=0;i<2;i++){vec3 L=(i==0?pa:pb)+vec3(0.,.30,-.16)-w;float d=dot(L,L);L/=sqrt(d);s+=(i==0?ca*inten.x:cb*inten.y)*(max(dot(n,L),0.)+lu*pow(max(dot(n,normalize(L+vec3(0,.2,-1))),0.),24.)*1.6)*.13/(d+.10);}
+  s+=(ca*step(w.x,0.)+cb*step(0.,w.x))*su*.10;return s;}
+/* quanto è acceso un gradino, e di chi */
+vec3 acceso(float i,float x){float k=11.-i,tp=.6+(k-.38)*.5,v=step(tp,T)*step(0.,i);float s=mod(k,2.)<.5?1.:-1.;/* da che parte stava lei */vec3 a=x*-s>0.?ca:cb;float e=T-tp;
+  vec3 c=a*v*(.28+1.5*exp(-max(e,0.)*3.2));float on=smoothstep(0.,.10,T-6.1-.075*i);c=mix(c,mix(ca,cb,smoothstep(-.35,.35,x))*(.75+.75*pow(.5+.5*sin(T*6.283/.5-i*1.1),3.)),on*step(6.1,T));return c*mix(1.,.0,step(NG-.5,i));}
+vec3 cielo(vec2 q){vec3 c=mix(vec3(.022,.060,.062),vec3(.006,.012,.018),smoothstep(-.1,1.1,q.y));float n=no(q*vec2(2.2,3.4)+vec2(T*.1,0.))*.6+no(q*6.-T*.08)*.4;c+=mix(VE,AR,smoothstep(-.5,.5,q.x))*n*n*.12;
+  for(float i=0.;i<3.;i++){float sc=mix(7.5,3.6,i/2.),k=floor(q.x*sc+i*.37),h=.10+.55*h1(k*3.1+i*17.)*smoothstep(.05,.6,abs((k+.5-i*.37)/sc))-.06*i;if(q.y<h){vec2 g=vec2(fract(q.x*sc+i*.37),q.y*sc*1.25),gi=floor(g*4.);float f=h2(vec2(k*7.+gi.x,gi.y));vec2 e=abs(fract(g*4.)-.5);
+    c=vec3(.008,.018,.022)+(f<.09?VE:f<.18?AR:f<.22?FU:vec3(.02,.03,.035))*smoothstep(.34,.26,max(e.x,e.y))*.6;c+=vec3(.05,.10,.11)*smoothstep(.012,.0,h-q.y);}}
+  /* il grande altoparlante acceso in cima: la conchiglia del palco */
+  float r=length(q-vec2(0.,.02));for(float k=0.;k<5.;k++){float R0=.56-k*.105,e=abs(r-R0*(1.+.015*bat));vec3 t=mod(k,2.)<.5?FU:mix(VE,AR,smoothstep(-.2,.2,q.x));c+=t*(smoothstep(.010,.003,e)*1.3+.0012/(e*e+.0016)*.55)*(.35+.5*su+.25*bat);}
+  return c;}
+vec3 giu(vec3 ro,vec3 rd,float px,bool rif,out float td){
+  vec3 c=vec3(0);td=1e4;vec3 n=vec3(0);
+  /* i gradini, dal più vicino */
+  for(float i=0.;i<NG;i++){float z=Z0+i*DZ,t=(z-ro.z)/rd.z;if(t<=0.)continue;vec3 h=ro+rd*t;
+    if(abs(h.x)<LW&&h.y>=i*DH&&h.y<(i+1.)*DH){float y=h.y-i*DH;vec3 a=acceso(i,h.x);float p2=px*t;
+      /* alzata: una fila di casse basse */
+      vec2 k=vec2(h.x/.255,(y-DH*.5)/.17);float id=floor(k.x+.5);k.x-=id;vec2 q=vec2(k.x*.255,y-DH*.46);float d=length(q)/.066;vec3 nn=vec3(0,0,-1);float al=.05;
+      if(d<1.){nn=normalize(vec3(q/.066*(d<.3?-.9:.7),-1.));al=.035+.05*smoothstep(.9,1.,d);}
+      c=al*2.4*(ld(h,nn,1.5)+vec3(.03,.06,.07)+a*.5);c+=a*smoothstep(.10+p2*12.,.02,abs(d-.97))*.55;
+      float b=DH-y;c+=a*(smoothstep(.016+p2,.006,b)*1.7+exp(-b*26.)*.40);c+=vec3(.05,.08,.09)*smoothstep(.014+p2,.004,b);
+      td=t;return c;}
+    /* pedata: bagnata, riflette il gradino sopra */
+    float yt=(i+1.)*DH,t2=(yt-ro.y)/rd.y;if(t2>0.){vec3 g=ro+rd*t2;if(g.z>=z&&g.z<z+DZ&&abs(g.x)<LW){vec3 a=acceso(i,g.x),a2=acceso(i+1.,g.x);float u=(g.z-z)/DZ,w2=no(vec2(g.x*30.,g.z*26.-T*2.));c=vec3(.030,.045,.050)*(ld(g,vec3(0,1,0),2.)*2.2+vec3(.05,.09,.10));
+      c+=a2*(.30+.35*w2)*smoothstep(.1,1.,u)*.55+a*smoothstep(.10,.0,u)*.5;td=t2;return c;}}
+  }
+  /* le due ali di casse ai lati */
+  {float X=LW+.02,t=((rd.x>0.?X:-X)-ro.x)/rd.x;vec3 h=ro+rd*t;float top=max(0.,(h.z-Z0)/DZ)*DH+1.15+.5*h1(floor(h.z/1.2)*3.+step(0.,h.x));if(t>0.&&h.y>0.&&h.y<top&&h.z<Z0+NG*DZ){
+    vec2 k=vec2(h.z,h.y)/.52,ce=floor(k/vec2(1.2,.9)),l=k-(ce+.5)*vec2(1.2,.9);float al,sp,lu,id=h2(ce+7.*step(0.,h.x));vec3 nn;cassa(l,ce.x*7.+ce.y*131.+step(0.,h.x)*17.,px*t/.52/max(abs(rd.x),.15),nn,al,sp,lu);
+    vec3 N=vec3(-sign(rd.x)*nn.z,nn.y,nn.x),tc=id<.3?FU:rd.x<0.?VE:AR;c=al*2.6*(ld(h,normalize(N),sp*2.)*1.3+vec3(.03,.06,.07))+tc*lu*step(h2(ce+2.),.45+.5*su)*(.25+.6*bat);c*=exp(-max(0.,t-2.)*.10);td=t;return c;}}
+  if(rd.y<0.&&!rif){td=-ro.y/rd.y;return vec3(-1.);}
+  return cielo(rd.xy/max(rd.z,.2)*1.15-vec2(ro.x*.1,.42));}
+/* chi balla: la figura è presa dalle statue, a ogni passo cambia posa */
+vec4 figura(vec3 ro,vec3 rd,vec3 P,float n,float lei,float px,float td){float t=(P.z-ro.z)/rd.z;if(t<=0.||t>td+.30)return vec4(0);vec3 h=ro+rd*t;float H=.92;vec2 v=vec2((h.x-P.x)/(H*.5),(h.y-P.y)/H);float la=.16*sin(T*6.2832+lei*3.1416);v.x-=la*v.y*.5;if(abs(v.x)>.5||v.y<0.||v.y>1.)return vec4(0);
+  float fi=T>6.1?(lei>.5?4.:2.):2.+mod(n+lei*2.,4.),mi=mod(n+lei,2.)<.5?1.:-1.;if(T>6.1)mi=lei>.5?-1.:1.;vec4 s=textureLod(st,vec2((fi+clamp(v.x*mi+.5,.004,.996))/6.,1.-v.y),log2(max(1.,800.*px*t/H)));
+  vec2 n2=s.rg*2.-1.;n2.x*=mi;vec3 N=vec3(n2,-sqrt(max(.03,1.-dot(n2,n2))));vec3 k=lei>.5?cb*inten.y:ca*inten.x,k2=lei>.5?ca*inten.x:cb*inten.y;
+  vec3 c=vec3(.012,.02,.024)+k*(.03+1.5*pow(clamp(1.+N.z,0.,1.),1.9))+k*max(0.,N.y)*.40+k2*max(0.,(lei>.5?-N.x:N.x))*.22+vec3(1)*pow(max(0.,dot(N,normalize(vec3(-.3,.7,-.6)))),18.)*.5;c*=.3+.7*s.b;return vec4(c*s.a,s.a);}
+vec3 tutto(vec3 ro,vec3 rd,float px,bool rif,out float td){vec3 c=giu(ro,rd,px,rif,td);if(c.x<0.)return c;bool av=pa.z<pb.z;
+  for(int i=0;i<2;i++){bool a=(i==0)!=av;vec4 f=figura(ro,rd,a?pa:pb,a?au.x:au.y,a?0.:1.,px,td);c=c*(1.-f.a)+f.rgb;}
+  for(int i=0;i<2;i++){vec3 P=(i==0?pa:pb)+vec3(0,.5,.12);float t=dot(P-ro,rd);vec3 d=ro+rd*t-P;c+=(i==0?ca*inten.x:cb*inten.y)*.0030/(dot(d,d)+.03)*(1.-0.);}return c;}
+vec3 scena(vec2 p){
+  float c0=cos(cam.w),s0=sin(cam.w);p=mat2(c0,-s0,s0,c0)*p;vec3 ro=vec3(cam.xyz),rd=normalize(vec3(p.x,p.y*1.+mira.x-.10,mira.z));float px=1.3/(min(R.x,R.y*.62)*mira.z),td;
+  vec3 c=tutto(ro,rd,px,false,td);
+  if(c.x<0.){/* il palco bagnato */vec3 h=ro+rd*td;vec3 r2=vec3(rd.x,-rd.y,rd.z);float w1=no(vec2(h.x*9.,h.z*22.+T*1.4))-.5,w2=no(vec2(h.x*26.,h.z*50.-T*2.))-.5;r2.x+=.05*w1;r2.y+=.05*w1+.03*w2;vec2 ce=cerchi(h.xz);r2.xy+=ce*.02;float t2;c=tutto(h+vec3(0,.001,0),normalize(r2),px*3.,true,t2)*.55;c+=vec3(.03,.045,.05)*ld(h,vec3(0,1,0),1.)*1.6;td=1e4;}
+  /* i fiori di Sanremo: petali fucsia, prima pochi e poi a pioggia */
+  for(int j=0;j<22;j++){float f=float(j),h=h1(f*3.3+1.),h3=h1(f*7.1+2.);if(j>5&&T<6.1)continue;float v=.20+.22*h3,y=j>5?1.25-(T-6.1)*(.55+.9*h)+.9*h3*0.:1.2-fract(T*v*.5+h)*2.4,x=(h3-.5)*1.1+.07*sin(T*2.+f);if(j>5)y=-.55+(1.-exp(-(T-6.1)*3.))*(.5+1.25*h)-(T-6.1)*(T-6.1)*.16,x*=(1.-exp(-(T-6.1)*3.))*1.25;
+    vec2 q=p-vec2(x,y);float a=f+T*(1.5+h),gr=.020+.022*h;if(dot(q,q)>gr*gr*2.)continue;q=mat2(cos(a),-sin(a),sin(a),cos(a))*q/gr;q.x/=max(.25,abs(cos(T*3.*h+f)));float d=length(vec2(q.x*1.5,q.y-.12*q.x*q.x));float m=smoothstep(1.,.86,d);c=mix(c,FU*(.45+.55*smoothstep(-1.,1.,q.y))+vec3(.5,.3,.3)*smoothstep(.15,.0,abs(q.x))*.4,m);}
+  c+=mix(ca,cb,smoothstep(-.1,.1,p.x))*au.z*.05/(dot(p+vec2(0,.25),p+vec2(0,.25))+.05);
+  return c;}
+`,
+      chi: [[0.21, 0.37, 1.5], [0.72, 0.55, 1.5]]
     };
   }
   const CASA = "oro/imm/",
