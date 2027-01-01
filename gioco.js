@@ -1186,7 +1186,7 @@
       e.style.setProperty("--p", B.turbo ? Math.min(1, 1 - turT / G.TURBO.ms) : t / G.TURBO.n);
       e.classList.toggle("pieno", pieno && !B.turbo);
       e.classList.toggle("va", !!B.turbo);
-      /* il tasto bonus, in alto a destra: c'è sempre, si accende quando il canale è pieno */
+      /* il tasto bonus, il puntino sotto al canale: c'è sempre, si accende quando il canale è pieno */
       const s = q(".gx-spa"),
         si = pieno && !B.turbo;
       s.classList.toggle("va", !!B.turbo);
@@ -1239,6 +1239,9 @@
         const a = centro(e);
         schizza(a, "#6fd6ff", 22, 1);
         onda(a, "#6fd6ff", 110, 8);
+        /* si accende: l'asta si allunga e cade sul puntino, che rimbalza */
+        muovi(e, [{ scale: "1", rotate: "0deg" }, { scale: "1.25 .8", rotate: "0deg", offset: 0.18 }, { scale: ".95 1.12", rotate: "-9deg", offset: 0.42 }, { scale: "1.08 .95", rotate: "7deg", offset: 0.66 }, { scale: "1", rotate: "0deg" }], { duration: 620, easing: "ease-out" });
+        muovi(q(".gx-spa"), [{ scale: "1" }, { scale: ".7", offset: 0.18 }, { scale: "1.4", offset: 0.48 }, { scale: ".94", offset: 0.74 }, { scale: "1" }], { duration: 620, easing: "ease-out" });
         guida();
       }, 330 + L.length * 54 + 400);
     },
