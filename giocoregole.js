@@ -248,9 +248,9 @@
 
   /* ---------- chi gioca ---------- */
   const CHI = {
-    droppino: { n: "Droppino", vita: 86, k: ["gold", "trap"], d: "Parte con 1 Hype: ogni volta che canti c'è 1 nota in più." },
-    droppina: { n: "Droppina", vita: 68, k: ["cur", "gold"], d: "La prima Carta base di ogni turno costa un battito in meno." },
-    skizzo: { n: "Skizzo", vita: 73, k: ["lava", "punk"], d: "I nemici partono con Colata 2 e Stonati. Poi Colata 1 su tutti a ogni turno." }
+    droppino: { n: "Droppino", vita: 86, k: ["gold", "trap"], d: "Ogni volta che canti, 1 nota in più." },
+    droppina: { n: "Droppina", vita: 68, k: ["cur", "gold"], d: "Ogni turno la prima Base costa un battito in meno." },
+    skizzo: { n: "Skizzo", vita: 73, k: ["lava", "punk"], d: "I nemici partono Stonati, e ogni turno colano." }
   };
   const GADGET = {
     microfono: { n: "Microfono", d: "Ogni battaglia parte con 1 Hype in più: ogni volta che canti c'è 1 nota in più.", i: "goccia/microfono.webp" },

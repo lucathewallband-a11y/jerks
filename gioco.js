@@ -447,19 +447,25 @@
       vivo = p && p.fase !== "fine";
     if (S.mo && D.stag()) return scena("titolo", ST.casa(vivo ? p : null));
     if (!mie.length) mie = D.mie().filter(id => !id.startsWith("leg")).sort(() => Math.random() - 0.5).slice(0, 3);
+    /* UN LUOGO SOLO (Luca, 1 gen 2027: "un bel tasto dove c'è scritto gioca", "un po' più di amalgama nel menu"): la strada della città, il Silenzio in fondo, chi canta sull'asfalto bagnato. Stesse posizioni della Stagione (giocostagione.js, casa): cambiando modo cambia solo la luce */
+    const gold = tutte.find(id => id.startsWith("gold|")),
+      vt = S.v ? `Silenzio riempito ${S.v === 1 ? "una volta" : S.v + " volte"}` : S.vo ? `Voto più alto: ${S.vo}` : S.m ? `Record: piano ${S.m}` : "";
     scena(
       "titolo",
-      `<div class="gx-ti"><h1 class="gx-sg"><img src="gioco/porta-m.webp?v=1" alt=""><img class="gx-sc2" src="gioco/titolo-m.webp?v=1" alt="Drop the silence"></h1>${D.stag() ? ST.scelta(0) : ""}${daPrendere() ? '<button type="button" class="btn gx-pre" data-scegli>Hai vinto una Gold: aprila</button>' : vivo ? "" : "<p>Sali dieci piani e riempi di musica il Silenzio. Vinci una Gold che non hai.</p>"}${
-        vivo
-          ? `${cartello()}<div class="gx-rip">${figura(p.chi)}<button type="button" class="btn" data-riprendi>Riprendi dal piano ${Math.max(1, Math.min(G.PIANI, p.f + (p.fase === "mappa" ? 1 : 0)))}</button><button type="button" class="btn k" data-abbandona>Ricomincia da capo</button></div>`
-          : `${cartello()}<h2>Con chi sali?</h2><div class="gx-chi">${Object.entries(G.CHI)
-              .map(([k, c]) => `<button type="button" data-chi="${k}" class="ch-${k}" aria-pressed="${k === chi}">${figura(k)}<b>${c.n}</b><i>${ico("r")}${c.vita}</i></button>`)
-              .join("")}</div><p class="gx-de">${G.CHI[chi].d}</p>${
-              mie.length ? `<h2>Portane una delle tue</h2><div class="gx-po">${mie.map(id => cartaH(id, 0, { at: `data-porta="${esc(id)}"`, cl: id === porta ? "sel" : "" })).join("")}</div><p class="gx-de" data-pde>${porta ? esc(D.nome(porta)) + ". " + G.testo(G.mossa(porta)) : ""}</p>` : ""
-            }<button type="button" class="btn gx-via" data-comincia>Sali</button>`
-      }${S.v ? `<p class="gx-re">Silenzio riempito di musica ${S.v === 1 ? "una volta" : S.v + " volte"}</p>` : S.vo ? `<p class="gx-re">Il tuo voto più alto: ${S.vo}</p>` : S.m ? `<p class="gx-re">Il tuo piano più alto: ${S.m}</p>` : ""}</div>`
+      `<div class="sea sal"><div class="sea-w" aria-hidden="true"><img class="sal-si" src="gioco/silenzio.webp?v=1" alt=""><i></i><i></i></div>
+      <div class="sea-a">${D.stag() ? ST.scelta(0) : ""}<h1><img src="gioco/titolo-m.webp?v=1" alt="Drop the silence"></h1>${vt ? `<p>${vt}</p>` : ""}</div>
+      <div class="sea-b">${cartello()}<div class="sea-chi">${
+        vivo ? `<span class="ch-${p.chi}">${figura(p.chi)}</span>` : Object.entries(G.CHI).map(([k, c]) => `<button type="button" data-chi="${k}" class="ch-${k}" aria-label="${c.n}, ${c.vita} di vita. ${esc(c.d)}" aria-pressed="${k === chi}">${figura(k)}</button>`).join("")
+      }</div><p class="sea-d" data-dchi>${vivo ? `<b>Piano ${Math.max(1, Math.min(G.PIANI, p.f + (p.fase === "mappa" ? 1 : 0)))}</b>` : diChi()}</p>
+      <div class="sea-t">${
+        vivo ? '<button type="button" class="sea-x" data-abbandona>Ricomincia</button>' : mie.length ? `<button type="button" class="sea-c" data-miacarta>${miaCarta()}</button>` : "<span></span>"
+      }<button type="button" class="btn sal-g" ${vivo ? "data-riprendi>Riprendi" : "data-comincia>Gioca"}</button>${
+        daPrendere() ? `<button type="button" class="sea-c pronta" data-scegli><span>${cartaH(gold, 0, { tag: "span" })}</span><b>Aprila</b></button>` : gold ? `<button type="button" class="sea-c sal-pr" data-palio><span>${cartaH(gold, 0, { tag: "span" })}</span><b>Premio</b></button>` : "<span></span>"
+      }</div></div></div>`
     );
   };
+  const diChi = () => `<b>${G.CHI[chi].n}</b> <i>${ico("r")}${G.CHI[chi].vita}</i><br>${G.CHI[chi].d}`,
+    miaCarta = () => `<span>${(porta ? [porta] : mie).map(id => cartaH(id, 0, { tag: "span" })).join("")}</span><b>${porta ? esc(D.nome(porta)) : "Tua carta"}</b>`;
 
   /* la stagione: la sua schermata e il mazzo da 50 (giocostagione.js) */
   const ST = window.DRPST({ G, D, q, SC, B0, esc, S: () => S, tutte: () => tutte, chi: () => chi, scena: (...a) => scena(...a), titolo: () => titolo(), salva, conTesto, cartaH, figura, ico, muovi, schizza, centro, TINTA, SU, foglio, GOC });
@@ -2310,15 +2316,19 @@
     if (d.chi) {
       chi = d.chi;
       SC.querySelectorAll("[data-chi]").forEach(x => x.setAttribute("aria-pressed", x === b));
-      const de = q(".gx-de", SC);
-      if (de) de.textContent = G.CHI[chi].d;
+      const de = q("[data-dchi]", SC);
+      if (de) de.innerHTML = diChi();
       return muovi(q(".gx-fi", b), [{ transform: "none" }, { transform: "translateY(-12px) scale(1.06,.96)" }, { transform: "none" }], { duration: 320 });
     }
+    /* una carta del tuo album sale con te: si tocca il ventaglio, si sceglie, e resta lì sola */
+    if ("miacarta" in d) return foglio(`<h2>Porta una carta</h2><div class="gx-po">${mie.map(id => cartaH(id, 0, { at: `data-porta="${esc(id)}"`, cl: id === porta ? "sel" : "" })).join("")}</div><button type="button" class="btn k" data-via>Chiudi</button>`);
     if (d.porta) {
       porta = porta === d.porta ? "" : d.porta;
-      SC.querySelectorAll("[data-porta]").forEach(x => x.classList.toggle("sel", x.dataset.porta === porta));
-      return void (q("[data-pde]").textContent = porta ? D.nome(porta) + ". " + G.testo(G.mossa(porta)) : "Entra nel mazzo insieme alle altre dieci.");
+      viaFoglio();
+      const m = q("[data-miacarta]", SC);
+      return void (m && (m.innerHTML = miaCarta()));
     }
+    if ("palio" in d) return foglio(`<h2>Una Gold che non hai</h2><p>Riempi di musica il Silenzio, al decimo piano.</p><button type="button" class="btn k" data-via>Chiudi</button>`, "pic");
     if ("comincia" in d) {
       if (S.mo && D.stag()) {
         const p = ST.parti(chi);

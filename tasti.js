@@ -202,7 +202,7 @@ void main(){
     /* piccolo, col nome di un artista: apre il DROP con solo la sua roba (banner di buon anno) */
     dropar: { c: [0.11, 0.87, 0.46], im: "tasti/drop.webp?v=1", mini: 1 },
     /* DROP THE SILENCE, il gioco di carte: della famiglia ma piccolo, DROP e CURIOSITY restano i protagonisti (Luca, 1 gen 2027: "un po' più discreto... con calma") */
-    giobt: { c: [0.56, 0.42, 1], im: "tasti/silence.webp?v=1", mini: 1 }
+    giobt: { c: [0.13, 0.89, 0.49], im: "tasti/silence.webp?v=1", mini: 1 }
   };
   let prontoT, gl, sup, pT, pO, uT, uO, vuota;
   /* Preparare una vernice costa caro alla scheda grafica (secondi, su un telefono non nuovo) e intanto si fermava tutta la pagina. Ora si prepara una vernice alla volta, si aspetta che abbia finito senza bloccare niente, le si fa disegnare un punto, e solo allora si usa. Fino a quel momento restano i disegni del foglio di stile. Vale anche per liquido.js */
