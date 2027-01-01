@@ -866,7 +866,7 @@
     a.addColorStop(1, L.k + "00");
     g.fillStyle = a;
     g.fillRect(0, 0, W, H);
-    if (solo || W > 700) {
+    if (solo || (W > 700 && H > 520)) {
       const P = T.pose,
         s = Math.abs(Math.sin(t * 3.4));
       g.save();

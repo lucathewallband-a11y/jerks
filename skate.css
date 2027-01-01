@@ -42,6 +42,7 @@ body.sk-on > :not(#skp, script, style, link) { display: none !important; }
 .sk-pe .btn { width: min(78vw, 300px); }
 @keyframes sksale { from { opacity: 0; transform: translateY(16px); } }
 @media (max-height: 520px) {
+  .sk-sc b, .sk-sc:first-child b { top: 60px; font-size: min(5.4vw, 9vh); }
   .sk-vi { flex-direction: row; gap: 34px; padding-top: 20px; }
   .sk-ca { width: min(30vw, 50vh); }
   .sk-bt { width: 230px; }
