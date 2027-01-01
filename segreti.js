@@ -26,7 +26,7 @@ window.DRPSEG = (() => {
   /* n nome, i indizio da coperto, c colore della vernice */
   const S = {
     cade: { n: "Balorda", i: "Sanremo 2025, il pezzo che ha vinto. Scrivi il titolo in Cerca.", c: VERDE },
-    buio: { n: "Al buio", i: "L'oro puro ne ha 24. Togline 6: tanti tocchi, sull'insegna di Trap Zone.", c: [0.36, 0.3, 0.9] },
+    buio: { n: "Al buio", i: "L'oro puro ne ha 24. Togline 6: tanti tocchi, sulla scritta Novità Trap, in Home.", c: [0.36, 0.3, 0.9] },
     scontro: { n: "Frontale", i: "Juli fa incontrare le voci. In Home due si guardano e basta. Avvicinali.", c: VERDE, c2: ARANCIO },
     fiamme: { n: "Accendini", i: "Ai concerti, chi arriva Ultimo accende il titolo. Tienilo premuto.", c: [1, 0.3, 0.06] },
     theo: { c: GIALLO },

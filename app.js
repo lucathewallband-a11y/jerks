@@ -10557,16 +10557,18 @@
       uoScena("cade");
     })
   );
-  /* 2, 18K: diciotto tocchi sull'insegna di Trap Zone, che a ogni tocco perde luce. Dopo tre secondi senza tocchi si riaccende */ {
-    const h = document.querySelector("#trz h2");
+  /* 2, 18K: diciotto tocchi sulla scritta "Novità Trap", in Home (l'insegna "Trap Zone" è nascosta da lancio.css dalla v733: lì non si poteva più trovare), che a ogni tocco perde luce. Dopo tre secondi senza tocchi si riaccende */ {
+    const box = $("nov-trap");
     let n = 0,
-      t = 0;
+      t = 0,
+      h = null;
     const su = () => {
       n = 0;
-      h.style.opacity = "";
+      if (h) h.style.opacity = "";
     };
-    h.addEventListener("click", () => {
-      if (!uoDa("buio")) return;
+    /* la fila si ridisegna: si ascolta il riquadro, non la scritta */ box.addEventListener("click", e => {
+      h = e.target.closest("h2");
+      if (!h || !uoDa("buio")) return;
       clearTimeout(t);
       n++;
       if (n === 3) uova().catch(() => {});
