@@ -253,13 +253,16 @@ float pi=smoothstep(pie.x,pie.y,P.y);c*=1.-.8*pi*pq;float al2=a*w*al*na*(1.-smoo
   let ap = null;
   /* NITIDEZZA (Luca, 31 dic 2026: "alza tantissimo la qualità della definizione"). Si parte dai pixel veri dello schermo e si scende solo se il telefono salta davvero dei passi, mai sotto 1,6. Prima ci si fermava a 2 e bastava il risparmio energetico, che porta tutto a 30 passi al secondo, per finire a 0,8. La carta ferma e la scena hanno ognuna la sua, e restano buone per la volta dopo */
   const NIT = { carta: 0, scena: 0 }, TOP = () => Math.min(devicePixelRatio || 1, 3), GIU = () => Math.min(devicePixelRatio || 1, 1.6);
-  /* o = {platino, arrivo, trasforma, r rettangolo di partenza, prove} */
+  /* o = {platino, arrivo, trasforma, r rettangolo di partenza, prove, album(rett, bianca) la porta nel suo posto} */
   const apri = (a, o) => new Promise(fine => {
     if (ap) ap();
     const d = D7[a]; if (!d) return fine();
     const prima = document.activeElement, B = crea("div"), tela = crea("canvas"), ch = crea("button", "lgch");
     B.id = "leg"; B.setAttribute("role", "dialog"); B.setAttribute("aria-modal", "true"); B.setAttribute("aria-label", "Carta Leggendaria: " + a);
-    ch.type = "button"; ch.textContent = "Chiudi"; const inv = crea("button", "lgin"); inv.type = "button"; inv.textContent = "Entra"; B.append(tela, ch, inv);
+    ch.type = "button"; ch.textContent = "Chiudi"; const inv = crea("button", "lgin"); inv.type = "button"; B.append(tela, ch, inv);
+    /* la carta appena nata non rifà la scena: va nell'album (Luca, 1 gen 2027: "un'animazione dove la carta viene aggiunta all'album, non fare la ripetizione"). "pl" = la Platinum, "bi" = la bianca, "" = si è aperta dall'album e si entra */
+    let nuova = "", presto = 0; const mai = x => { nuova = o.album ? x : ""; inv.textContent = nuova ? "Metti nell'album" : "Entra"; }; mai(o.trasforma ? "pl" : o.arrivo ? "bi" : "");
+    const posa = () => { const f = crea("div", "lgfe"); f.style.cssText = "visibility:hidden;transform:translate(-50%,-48.5%)"; f.innerHTML = P.mini(a, nuova === "pl"); B.append(f); const r = (f.querySelector(".lgm") || f).getBoundingClientRect(), bi = nuova === "bi"; f.remove(); o.album(r, bi); via("album"); };
     if (o.r) { const x = o.r.left + o.r.width / 2, y = o.r.top + o.r.height / 2; B.style.setProperty("--lx", x + "px"); B.style.setProperty("--ly", y + "px"); B.classList.add("lgda"); }
     document.body.append(B); document.documentElement.classList.add("lgsu"); ch.focus({ preventScroll: true });
     /* ogni quanto lo schermo si ridisegna da solo, misurato prima di disegnare qualcosa: 8, 16 o 33 millesimi */
@@ -267,8 +270,8 @@ float pi=smoothstep(pie.x,pie.y,P.y);c*=1.-.8*pi*pq;float al2=a*w*al*na*(1.-smoo
     let M = null, vivo = true, raf = 0, fase = "", t0 = 0, q = 0, ul = 0, t = 0, pla = o.platino ? 1 : 0, lento = 0, conta = 0;
     /* il dito: dove vuole andare la carta (tx,ty), dov'è (rx,ry), velocità */
     let tieni = 0, premuto = 0, rx = 0, ry = 0, vx = 0, vy = 0, tx = 0, ty = 0, giri = 0, giu = null, fermo = 0;
-    const via = () => { if (!vivo) return; vivo = false; ap = null; cancelAnimationFrame(raf); removeEventListener("resize", mis); document.removeEventListener("keydown", tasto, true); document.removeEventListener("visibilitychange", vis); B.classList.add("lgvia"); document.documentElement.classList.remove("lgsu");
-      setTimeout(() => { B.remove(); const x = M && M.g.getExtension("WEBGL_lose_context"); x && x.loseContext(); }, 260); prima && prima.focus && prima.focus({ preventScroll: true }); fine(); };
+    const via = come => { if (!vivo) return; vivo = false; ap = null; cancelAnimationFrame(raf); removeEventListener("resize", mis); document.removeEventListener("keydown", tasto, true); document.removeEventListener("visibilitychange", vis); B.classList.add("lgvia"); document.documentElement.classList.remove("lgsu");
+      setTimeout(() => { B.remove(); const x = M && M.g.getExtension("WEBGL_lose_context"); x && x.loseContext(); }, 260); come !== "album" && prima && prima.focus && prima.focus({ preventScroll: true }); fine(come === "album" ? come : ""); };
     ap = via;
     const mis = () => { const w = B.clientWidth, h = B.clientHeight; tela.width = Math.round(w * nit); tela.height = Math.round(h * nit); const a = w / h; /* la carta intera sempre dentro, col posto per il tasto */ if (M) M.lontano(Math.max(a > 0.8 ? 6.3 : 5.6, 3.95 / Math.min(a, 1))); };
     const tasto = e => { if (e.key === "Escape") { e.stopPropagation(); e.preventDefault(); via(); } else if (e.key === "Tab") { const L = [...B.querySelectorAll("button")], i = L.indexOf(document.activeElement); e.preventDefault(); L[(i + (e.shiftKey ? L.length - 1 : 1)) % L.length].focus(); } else if (e.target.tagName !== "BUTTON" || e.target === ch) { if (e.key === "ArrowLeft") giri--; else if (e.key === "ArrowRight") giri++; else if (e.key === " " && M && !fase && !(giri % 2)) { entraci(); } else return; e.preventDefault(); } };
@@ -276,7 +279,7 @@ float pi=smoothstep(pie.x,pie.y,P.y);c*=1.-.8*pi*pq;float al2=a*w*al*na*(1.-smoo
     /* si entra quando le quinte del viaggio sono arrivate. Con poca rete si aspetta, e intanto il tasto si riempie: prima dopo 6 secondi partiva la scena vecchia, e Luca sul telefono vedeva sempre quella (1 gen 2027). La scena di prima resta solo a chi il viaggio non ce l'ha, o se le immagini non arrivano proprio */
     let viag = Promise.resolve(), chiesto = 0; const haVia = () => window.DRPVIA && window.DRPVIA.VIAGGI[d.f];
     const entraci = da => { if (!vivo || !M || fase || chiesto || (rid.matches && da === "sola")) return; if (giri % 2) giri++; const v = () => { chiesto = 0; B.classList.remove("lgat"); if (vivo && M && !fase) { B.classList.add("lgsa"); parte("dentro", 1); } }; if (M.pronto) return v(); const m = M; chiesto = 1; B.classList.add("lgat"); Promise.race([viag, new Promise(o => setTimeout(o, 30000))]).then(() => M === m && v()); };
-    inv.addEventListener("click", () => entraci());
+    inv.addEventListener("click", () => (nuova ? posa() : entraci()));
     const vis = () => { ul = 0; if (!document.hidden && vivo && M) { cancelAnimationFrame(raf); raf = requestAnimationFrame(giro); } };
     const DUR = { arrivo: 7.2, dentro: 8.4, platino: 6 };
     const giro = n => {
@@ -289,8 +292,8 @@ float pi=smoothstep(pie.x,pie.y,P.y);c*=1.-.8*pi*pq;float al2=a*w*al*na*(1.-smoo
       if (!giu) { const f = 0.5 * Math.sin(t * 0.9), g = 0.5 * Math.cos(t * 0.7), k = Math.min(1, (t - fermo) / 1.5); tx = 0.16 * f * k * (rid.matches ? 0 : 1); ty = 0.09 * g * k * (rid.matches ? 0 : 1); }
       const my = giri * Math.PI + tx; vx += ((my - ry) * 90 - vx * 13) * dt; vy += ((ty - rx) * 90 - vy * 13) * dt; ry += vx * dt; rx += vy * dt;
       premuto += ((giu && giu.m < 14 && !fase && !(giri % 2) ? 1 : 0) - premuto) * Math.min(1, dt * 7); const S = M.base(t); S.pla = pla; S.cz *= 1 - 0.10 * premuto; S.bt = Math.max(S.bt, premuto * 0.9); S.rx = rx; S.ry = Math.atan2(Math.sin(ry), Math.cos(ry));
-      if (fase) { const f = fase; if (q >= (f === "dentro" ? M.durata : DUR[f])) { fase = ""; if (f === "platino") pla = S.pla = 1; if (f === "arrivo") { fermo = t; /* la prima volta si entra da soli: nessuno deve scoprire che bisogna tenere premuto */ setTimeout(() => !giu && entraci("sola"), 1300); } } else { const kx = S.rx, ky = S.ry; M[f](q, S); if (f !== "dentro") { S.rx += kx * 0.5; S.ry += ky * 0.5; } } }
-      M.disegna(S); B.classList.toggle("lgfa", !!fase);
+      if (fase) { const f = fase; if (q >= (f === "dentro" ? M.durata : DUR[f])) { fase = ""; if (f === "platino") pla = S.pla = 1; if (f === "arrivo") { fermo = t; /* la prima volta si entra da soli: nessuno deve scoprire che bisogna tenere premuto */ presto = 1; setTimeout(() => { presto = 0; !giu && entraci("sola"); }, 1300); } } else { const kx = S.rx, ky = S.ry; M[f](q, S); if (f !== "dentro") { S.rx += kx * 0.5; S.ry += ky * 0.5; } } }
+      M.disegna(S); B.classList.toggle("lgfa", !!fase || !!presto);
     };
     tela.addEventListener("pointerdown", e => { if (giu) return; giu = { id: e.pointerId, x: e.clientX, y: e.clientY, g: giri, t: performance.now(), m: 0, lx: e.clientX, lt: performance.now(), v: 0 }; clearTimeout(tieni); /* come su Pokémon TCG Pocket (Luca, 31 dic 2026): tieni premuta la carta e si entra nella scena */ tieni = setTimeout(() => { if (vivo && M && giu && giu.m < 14 && !fase && !(giri % 2)) { giu.f = 1; tx = ty = 0; entraci(); } }, 420); try { tela.setPointerCapture(e.pointerId); } catch (_) {} });
     tela.addEventListener("pointermove", e => { if (!giu || e.pointerId !== giu.id) return; const w = Math.min(innerWidth, 560), dx = e.clientX - giu.x, dy = e.clientY - giu.y, n = performance.now(); giu.m = Math.max(giu.m, Math.hypot(dx, dy)); giu.v = giu.v * 0.6 + 0.4 * ((e.clientX - giu.lx) / Math.max(1, n - giu.lt)); giu.lx = e.clientX; giu.lt = n; if (!fase || (fase === "dentro" && M.pronto)) { tx = (dx / w) * 2.7; ty = Math.max(-0.6, Math.min(0.6, (dy / w) * 1.5)); } });
@@ -299,10 +302,10 @@ float pi=smoothstep(pie.x,pie.y,P.y);c*=1.-.8*pi*pq;float al2=a*w*al*na*(1.-smoo
       if (!fase) { const k = Math.round(tx / Math.PI + g.v * 0.32); giri += Math.max(-2, Math.min(2, k)); } tx = ty = 0; };
     for (const n of ["touchstart", "contextmenu"]) B.addEventListener(n, e => e.target.tagName !== "BUTTON" && e.preventDefault(), { passive: false }); tela.addEventListener("pointerup", su); tela.addEventListener("pointercancel", su);
     ch.addEventListener("click", via); document.addEventListener("keydown", tasto, true); document.addEventListener("visibilitychange", vis); addEventListener("resize", mis);
-    if (o.prove) { const L = crea("div", "lgpr"); [["Arrivo", () => { pla = 0; parte("arrivo"); }], ["Normale", () => { fase = ""; pla = 0; }], ["Diventa Platinum", () => { pla = 0; parte("platino"); }]].forEach(([n, f]) => { const b = crea("button"); b.type = "button"; b.textContent = n; b.addEventListener("click", f); L.append(b); }); B.append(L); }
+    if (o.prove) { const L = crea("div", "lgpr"); [["Arrivo", () => { mai("bi"); pla = 0; parte("arrivo"); }], ["Normale", () => { mai(""); fase = ""; pla = 0; }], ["Diventa Platinum", () => { mai("pl"); pla = 0; parte("platino"); }]].forEach(([n, f]) => { const b = crea("button"); b.type = "button"; b.textContent = n; b.addEventListener("click", f); L.append(b); }); B.append(L); }
     /* senza scheda grafica, o se la foto non arriva, resta la carta ferma, grande */
     /* mentre la scena si carica si vede già la carta: con poca rete lo schermo non resta mai nero */ const attesa = crea("div", "lgfe"); if (!o.arrivo && !o.trasforma) { attesa.innerHTML = P.mini(a, o.platino); B.prepend(attesa); }
-    const ferma = () => { if (!vivo) return; if (o.pronta) o.pronta(); attesa.remove(); tela.remove(); const f = crea("div", "lgfe"); f.innerHTML = P.mini(a, o.platino); B.prepend(f); };
+    const ferma = () => { if (!vivo) return; if (o.pronta) o.pronta(); attesa.remove(); tela.remove(); const f = crea("div", "lgfe"); f.innerHTML = P.mini(a, o.platino); B.prepend(f); if (nuova) B.classList.add("lgok"); };
     tela.addEventListener("webglcontextlost", e => { e.preventDefault(); if (vivo) { cancelAnimationFrame(raf); M = null; ferma(); } });
     window.LEGGENDA(tela, { ...d, quieto: rid.matches, base: CASA, foto: P.foto(d), piu: d.piu && { ...d.piu, foto: P.piu(d) }, v: P.v, maschera: CASA + d.f + "-sagoma.webp?" + P.v, via: f => "oro/via/" + f + "?" + P.v, logo: "goccia/forma-logo.png" }).then(m => { if (!vivo) return; M = m; mis(); viag = P.viaggi().then(() => vivo && m.viaggio()).catch(() => 0); B.classList.add("lgok"); setTimeout(() => attesa.remove(), 350); if (o.arrivo && !rid.matches) { pla = 0; parte("arrivo"); } else if (o.trasforma) { pla = 0; if (o.pronta) o.pronta(); parte("platino"); } else if (o.entra) entraci(); if (rid.matches && o.trasforma) pla = 1; vis(); }, ferma);
   });
