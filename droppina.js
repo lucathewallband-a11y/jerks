@@ -820,18 +820,24 @@
   let nClip = 0,
     irr = false,
     tem = null;
-  const irrompi = () => {
-    const v = C.chi();
-    if (!v || irr || location.hash !== "#punk" || !puo() || occupato() || pE || (piace(v) && !nuovo("theo")) || performance.now() - toccato > 45e3 || !C.va() || suoi() || !tutto()) return;
-    /* prima quelli girati davvero, poi il resto; mai interviste */
+  /* i pezzi e le copertine della tempesta: prima quelli girati davvero, poi il resto; mai interviste */
+  let irP = null;
+  const irPronte = () => {
+    if (irP && irP.L.length) return irP;
     const L = C.pezzi(x => THEO.test(x[2]) && x[5] === "mv" && !x[0].includes(":"))
       .map(x => [x[0], (x[16] ? 0 : 1) + Math.random() * 0.9])
       .sort((a, b) => a[1] - b[1])
       .map(x => x[0]);
+    return (irP = { L, F: L.slice(0, 8).map(id => Object.assign(new Image(), { src: `https://i.ytimg.com/vi/${id}/mqdefault.jpg` })) });
+  };
+  const irrompi = () => {
+    const v = C.chi();
+    if (!v || irr || location.hash !== "#punk" || !puo() || occupato() || pE || (piace(v) && !nuovo("theo")) || performance.now() - toccato > 45e3 || !C.va() || suoi() || !tutto()) return;
+    const { L, F } = irPronte();
     if (L.length < 3) return;
     irr = true;
-    const qui = v[0],
-      F = L.slice(0, 8).map(id => Object.assign(new Image(), { src: `https://i.ytimg.com/vi/${id}/mqdefault.jpg` }));
+    irP = null;
+    const qui = v[0];
     /* parte solo con le copertine già arrivate: con poca rete niente tempesta vuota */
     Promise.race([Promise.all(F.map(f => f.decode().then(() => f, () => null))), new Promise(z => setTimeout(z, 4000))]).then(R => {
       R = (R || F.map(f => (f.complete && f.naturalWidth ? f : null))).filter(Boolean);
@@ -859,7 +865,7 @@
     iT = setTimeout(() => {
       if (location.hash !== "#punk" || irr || !nuovo("theo")) return;
       irrompi();
-      if (!irr) insisti(1000);
+      if (!irr) insisti(300);
     }, ms);
   };
   /* la chiama app.js a ogni clip nuova di DROP PUNK. Al massimo tre dispetti per visita, uno ogni cento secondi */
@@ -879,11 +885,12 @@
       }
     }
     if (!v) return;
-    /* chi non l'ha ancora trovata la incontra alla seconda clip. Conta il posto nella fila: la prima clip passa quando questo file non è ancora arrivato. A chi scorre di corsa basta poco, a chi resta sulla prima un po' di più */
+    /* chi non l'ha ancora trovata la incontra appena passa alla seconda clip. Conta il posto nella fila: la prima clip passa quando questo file non è ancora arrivato */
     if (!irr && nuovo("theo")) {
       const d = C.dove();
-      insisti(d < 1 ? 15e3 : d < 4 ? 3500 : 1200);
-      if (d > 0) return;
+      /* arriva appena la clip parte, mai dopo averla guardata: YouTube vieta di premiare chi guarda un video (Luca, 1 gen 2027). Sulla prima si preparano solo le copertine */
+      if (d > 0) return insisti(250);
+      if (location.hash === "#punk") irPronte();
     }
     if (!puo()) return;
     if (!irr && !piace(v) && !nuovo("theo") && ++nClip > 3 && Math.random() < 0.22) {

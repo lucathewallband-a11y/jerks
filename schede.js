@@ -102,11 +102,17 @@
 
   /* ---------- le carte ---------- */
   /* LE PIÙ USATE (Luca, 1 gen 2027: "fammi proprio una sezione in bella vista delle carte più utilizzate"): solo partite vere. Conta quante volte si giocano, non solo in quante partite */
+  /* chi è spinto dalle regole del gioco (SPESSO in giocoregole.js) qui è scritto: se no "più usata" sembra solo merito suo */
+  const aiuto = id => {
+    const a = id.split("|")[1],
+      q = id.startsWith("leg") ? 0 : X.G.SPESSO[a];
+    return q ? `Parte con te ${Math.round(q * 10)} volte su 10` : "";
+  };
   const prime = () => {
     const L = CV.filter(c => c.q).sort(piu).slice(0, 9);
     return L.length < 3
       ? ""
-      : `<section class="gxs-top"><div class="gxs-th"><h2>Più usate</h2>${VERE.pochi ? "<span>Prime partite</span>" : ""}</div><div class="gxs-tr">${L.map((c, i) => `<a class="c-${c.k}" href="${link(c.id)}" aria-label="${i + 1}, ${nome(c.id)}, ${vir(c.q)} ${vlt(c.q)} a partita"><span class="gxs-g">${X.D.faccia(c.id)}</span><em>${i + 1}</em><b>${vir(c.q)}</b><small>${vlt(c.q)} a partita</small></a>`).join("")}</div></section>`;
+      : `<section class="gxs-top"><div class="gxs-th"><h2>Più usate</h2>${VERE.pochi ? "<span>Prime partite</span>" : ""}</div><div class="gxs-tr">${L.map((c, i) => `<a class="c-${c.k}" href="${link(c.id)}" aria-label="${i + 1}, ${nome(c.id)}, ${vir(c.q)} ${vlt(c.q)} a partita"><span class="gxs-g">${X.D.faccia(c.id)}</span><em>${i + 1}</em><b>${vir(c.q)}</b><small>${vlt(c.q)} a partita</small>${X.G.SPESSO[c.id.split("|")[1]] ? '<small class="gxs-ai">Parte con te</small>' : ""}</a>`).join("")}</div></section>`;
   };
   const passa = c =>
     /* chi cerca un nome lo trova, qualunque filtro ci sia */
@@ -236,7 +242,7 @@
   const forti = c => {
     const L = X.tutte.filter(id => !F.mat || id.startsWith(F.mat + "|")).map(id => ({ id, v: vita(id, eroe) })).filter(x => x.v != null).sort((a, b) => b.v - a.v || (sig(X.G.mossa(a.id)) < sig(X.G.mossa(b.id)) ? -1 : 1));
     c.innerHTML = `${eroi()}<div class="gxs-q" role="group" aria-label="Materiale"><button type="button" data-fm="" aria-pressed="${!F.mat}">Tutte</button>${Object.entries(MAT).map(([k, n]) => `<button type="button" class="c-${k}" data-fm="${k}" aria-pressed="${F.mat === k}"><i></i>${n}</button>`).join("")}</div>
-    <p class="gxs-sp"><b>Simulazione</b> Quanta vita ti salva in una partita. Stesso voto, stessa forza.</p>
+    <p class="gxs-sp"><b>Simulazione</b> Quanta vita ti salva in una partita. Stesso voto, stessa forza. Il voto è alla mossa, non all'artista.</p>
     ${VOTI.map(n => [n, L.filter(x => Math.round(aVoto(x.v)) === n)]).filter(x => x[1].length).map(([n, Q]) => `<section class="gxs-fa v${n}"><h2 aria-label="Voto ${n}">${n}</h2><div>${Q.map(x => `<a class="c-${x.id.split("|")[0]}" href="${link(x.id)}">${mini(x.id)}<b>${segno(x.v)}</b></a>`).join("")}</div></section>`).join("")}`;
     const s = c.querySelector(".v5, .v4");
     if (s) s.insertAdjacentHTML("beforebegin", '<p class="gxs-so">Da qui in giù, meglio lasciarle</p>');
@@ -344,7 +350,59 @@
     calma: "In DROP CURIOSITY c'è chi non sopporta la fretta.",
     scontro: "In Home ci sono due che si guardano e non si sono mai incontrati."
   };
+  /* IL FASCICOLO (Luca, 1 gen 2027: "in fondo a tutto un altro easter egg, un piccolo file dove se entri ti dice il tuo codice comportamentale, di come ti sei comportato su drop... e ti può dare tutti i suggerimenti, ma solo se ti sei comportato bene"). Lo tiene Skizzo, il guardiano.
+     Guarda solo cose vere, già salvate e che può leggere solo chi le ha fatte: se Skizzo l'ha mai fermato, i suoi drop, i suoi commenti, i suoi concerti. Mai quanti video uno guarda. Non salva niente di nuovo.
+     LA REGOLA (Luca, stesso giorno): "se all'interno del primo mese di drop non hai avuto nessun tipo di richiamo da Skizzo, puoi sbloccare sta cosa". VERDE = 30 giorni dall'iscrizione senza essere mai fermato.
+     Chi viene fermato ricomincia il mese da quel giorno (GIALLO). BIANCO = il mese non è ancora finito. L'account di DRP vede sempre tutto. Se non si riesce a leggere non si giudica */
+  const SOLUZIONI = {
+      cade: "In Cerca scrivi balorda nostalgia.",
+      salta: "Scorri un DROP qualsiasi. Quando Droppina fa di no con la testa, lasciala fare.",
+      theo: "In DROP PUNK passa alla seconda clip.",
+      buio: "In Home tocca 18 volte di fila la scritta Novità Trap.",
+      fiamme: "In Concerti tieni premuto il titolo in alto.",
+      calma: "In DROP CURIOSITY scorri cinque clip in meno di cinque secondi.",
+      scontro: "In Home trascina Droppino addosso a Droppina."
+    },
+    GIORNI = 30;
+  let fogli = false;
+  const fascicolo = async c => {
+    const g = t => new Date(t).toLocaleDateString("it-IT", { day: "numeric", month: "long" }),
+      foglio = (nome, righe, colore, frase, sotto) =>
+        `<div class="gxs-fo"><button type="button" class="hbtn" data-filevia>← Leggendarie</button><div class="gxs-fp"><img src="skizzo/intero.webp?v=1" alt="Skizzo" width="440" height="528"><h2>Codice comportamentale</h2><p class="gxs-fn">${nome}</p>${righe.length ? `<dl>${righe.map(([a, b, no], i) => `<div style="--i:${i}"><dt>${a}</dt><dd${no ? ' class="no"' : ""}>${b}</dd></div>`).join("")}</dl>` : ""}<div class="gxs-ti t-${colore}" style="--i:${righe.length + 1}">${{ v: "Verde", g: "Giallo", b: "Bianco", n: "Chi sei?" }[colore]}</div><p class="gxs-fr" style="--i:${righe.length + 2}">${frase}</p></div>${sotto || ""}</div>`;
+    c.innerHTML = '<p class="gxs-nn">Skizzo sta leggendo.</p>';
+    BOX.scrollTop = 0;
+    const F = window.zapFascicolo ? await window.zapFascicolo().catch(() => undefined) : undefined;
+    if (!fogli || !c.isConnected) return;
+    if (F === undefined) return void (c.innerHTML = foglio("", [], "n", "Il tuo fascicolo adesso non si apre. Riprova tra poco."));
+    if (!F) return void (c.innerHTML = foglio("", [], "n", "Senza un account non so come ti comporti.", '<a class="btn" href="#diary">Entra</a>'));
+    const dr = ((window.zapDr && window.zapDr.get()) || []).filter(x => x[10] === ":").length,
+      ct = (() => {
+        try {
+          return JSON.parse(localStorage.getItem("jerks-kc") || "[]").filter(x => !x.x).length;
+        } catch (_) {
+          return 0;
+        }
+      })(),
+      fine = Math.max(F.da, F.fermo) + GIORNI * 864e5,
+      resta = Math.ceil((fine - F.ora) / 864e5),
+      col = F.capo || resta <= 0 ? "v" : F.fermo ? "g" : "b",
+      righe = [
+        ["Su DRP dal", g(F.da)],
+        ["Fermato da Skizzo", F.fermo ? "Il " + g(F.fermo) : "Mai", col === "g"],
+        ["Drop fatti", dr],
+        ["Commenti scritti", F.commenti == null ? "–" : F.commenti > 29 ? "30 o più" : F.commenti],
+        ["Concerti segnati", ct]
+      ];
+    c.innerHTML = foglio(
+      X.esc(F.nome),
+      righe,
+      col,
+      col === "v" ? "Un mese pulito. Queste te le meriti." : `${col === "g" ? "Ti ho dovuto fermare, quindi il mese riparte." : "Finora tutto bene."} ${resta === 1 ? "Manca 1 giorno" : `Mancano ${resta} giorni`}, poi ti dico come si sbloccano tutte.`,
+      col === "v" && window.DRPUOVA ? `<h2>Come si sbloccano tutte</h2><div class="gxs-le">${window.DRPUOVA.ID.map(k => [k, "leg|" + window.DRPUOVA.carta(k)]).filter(([k, id]) => SOLUZIONI[k] && X.tutte.includes(id)).map(([k, id]) => `<section class="si"><a href="${link(id)}" aria-label="${nome(id)}">${mini(id)}</a><div><h2>${nome(id)}</h2><p>${SOLUZIONI[k]}</p>${window.DRPUOVA.ha(k) ? "<em>Ce l'hai</em>" : ""}</div></section>`).join("")}</div>` : ""
+    );
+  };
   const leggende = c => {
+    if (fogli) return void fascicolo(c);
     const U = window.DRPUOVA,
       L = U ? U.ID.map(k => [k, "leg|" + U.carta(k)]).filter(([k, id]) => INDIZI[k] && X.tutte.includes(id)).sort((a, b) => U.ha(a[0]) - U.ha(b[0])) : [];
     if (!L.length) return void (c.innerHTML = '<p class="gxs-nn">Per ora non ce ne sono.</p>');
@@ -354,7 +412,8 @@
       const si = U.ha(k);
       return `<section class="${si ? "si" : "no"}"><a href="${link(id)}" aria-label="${nome(id)}">${mini(id)}</a><div><h2>${nome(id)}</h2>${si ? "<em>Ce l'hai</em>" : `<p>${INDIZI[k]}</p>`}</div></section>`;
     }).join("")}</div>
-    <h2>Dentro al gioco</h2><p class="gxs-sp">Lì puoi averle tutte in mano, anche senza averle trovate. A volte te ne offrono una quando batti Tormentone o Playback.</p>`;
+    <h2>Dentro al gioco</h2><p class="gxs-sp">Lì puoi averle tutte in mano, anche senza averle trovate. A volte te ne offrono una quando batti Tormentone o Playback.</p>
+    <button type="button" class="gxs-fil" data-file aria-label="tu.txt, un file"><i aria-hidden="true"></i>tu.txt</button>`;
   };
 
   /* ---------- una carta ---------- */
@@ -383,7 +442,7 @@
       .map(([o, n]) => `<div><span>${X.G.PAROLE[o[0] === "P" ? o[1] : o[0]] ? X.G.PAROLE[o[0] === "P" ? o[1] : o[0]][0] : "Vita"}</span><strong>${o === "x" ? "-" : "+"}${n}</strong>${o[0] === "P" ? "<small>a turno</small>" : ""}</div>`)
       .join("")}</div>
     <div class="gxs-az"><button type="button" class="btn" data-contro>Confronta</button><button type="button" class="btn k" data-ascolta>Ascolta</button>${c.k === "leg" && window.DRPUOVA ? '<button type="button" class="btn k" data-legg>Come si sblocca</button>' : ""}</div></div></div>
-    ${FO && voto(c.id, "") != null ? `<h2>Forza</h2><div class="gxs-vv">${PG.map(k => `<div class="ch-${k}">${figura(k)}<strong>${vt(c.id, k)}</strong><small>${segno(vita(c.id, k))} vita</small></div>`).join("")}</div>` : ""}<h2>In partita</h2>${scelta()}<div class="gxs-3">${[["u", "delle partite la usano"], ["v", "di vittorie quando c'è"], ["s", "la sceglie quando esce"]].map(([k, t]) => `<div><strong>${pc(c[k])}</strong>${bar(c[k])}<span>${t}</span></div>`).join("")}</div>
+    ${FO && voto(c.id, "") != null ? `<h2>Forza</h2><div class="gxs-vv">${PG.map(k => `<div class="ch-${k}">${figura(k)}<strong>${vt(c.id, k)}</strong><small>${segno(vita(c.id, k))} vita</small></div>`).join("")}</div>` : ""}<h2>In partita</h2>${aiuto(c.id) ? `<p class="gxs-sp"><b>Regola del gioco</b> ${aiuto(c.id)}.</p>` : ""}${scelta()}<div class="gxs-3">${[["u", "delle partite la usano"], ["v", "di vittorie quando c'è"], ["s", "la sceglie quando esce"]].map(([k, t]) => `<div><strong>${pc(c[k])}</strong>${bar(c[k])}<span>${t}</span></div>`).join("")}</div>
     <div class="gxs-pp">${PG.map((k, i) => `<div class="ch-${k}">${figura(k)}<div><b>${P[k].n}</b>${suoi.includes(k) ? "<small>Nel suo mazzo</small>" : ""}</div><span><strong>${pc(c.ch ? c.ch[i] : null)}</strong>la usa</span><span><strong>${pc(c.vc ? c.vc[i] : null)}</strong>vince</span></div>`).join("")}</div>
     ${W.length ? `<h2>Insieme a</h2><div class="gxs-in">${W.map(([a, b, n]) => [a === c.id ? b : a, n]).map(([id, n]) => `<a href="${link(id)}">${mini(id)}<span class="gxs-v1"><b>${pc(n)}</b><small>delle partite</small></span></a>`).join("")}</div>` : ""}
     <h2>Simili</h2><div class="gxs-in">${simili(c).map(x => `<a href="${link(x.id)}" aria-label="${nome(x.id)}">${mini(x.id)}</a>`).join("")}</div>`;
@@ -467,8 +526,12 @@
       await numeri();
       mostra();
       BOX.scrollTop = y;
-    } else if (d.gt) (tab = d.gt), (metti = null), (MIA = MIA && !MIA.viva ? MIA : null), mostra();
-    else if ("legg" in d) {
+    } else if (d.gt) (tab = d.gt), (fogli = false), (metti = null), (MIA = MIA && !MIA.viva ? MIA : null), mostra();
+    else if ("file" in d || "filevia" in d) {
+      fogli = "file" in d;
+      mostra();
+      if (!fogli) BOX.scrollTop = BOX.scrollHeight;
+    } else if ("legg" in d) {
       tab = "l";
       alto = 0;
       location.hash = "#carte";
@@ -561,6 +624,7 @@
     esci: () => {
       if (!dove && BOX) alto = BOX.scrollTop || alto;
       sfida = null;
+      fogli = false;
     },
     /* la fila in Home */
     prime: async x => {

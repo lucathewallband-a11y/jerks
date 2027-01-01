@@ -127,9 +127,8 @@
     };
   /* chi ha una mossa tutta sua, fuori dalle sei del suo materiale. Glocky (Luca, 1 gen 2027: "fammi più giocabile Glocky"): freestyle, due barre veloci e già la prossima carta in mano */
   const SUE = { Glocky: { c: 1, e: [["d", T, 2], ["p", 1]] } },
-    /* chi sale spesso con te fin dal primo piano, e chi invece si incontra solo salendo, la metà delle volte */
-    SPESSO = { Glocky: 0.8 },
-    DIRADO = ["Nancy Coppola"];
+    /* chi sale spesso con te fin dal primo piano */
+    SPESSO = { Glocky: 0.8 };
   const SIL = "sil|Silenzio";
   let GOCCE = () => 1; // quante gocce ha una carta: lo dice app.js
   const memo = new Map();
@@ -333,7 +332,6 @@
         });
       if (!L.length) continue;
       const id = uno(R, L);
-      if (DIRADO.includes(id.split("|")[1]) && caso(R) < 0.5) continue;
       visti.add(id.split("|")[1]);
       fuori.push(id);
     }
@@ -341,9 +339,8 @@
   };
   const partenza = (R, chi, tutte) => {
     const K = CHI[chi].k,
-      dopo = id => DIRADO.includes(id.split("|")[1]),
-      base = tutte.filter(id => K.includes(id.split("|")[0]) && mossa(id).n < 3 && mossa(id).c === 1 && !dopo(id)),
-      altre = tutte.filter(id => ["gold", "trap", "punk", "lava", "cur"].includes(id.split("|")[0]) && mossa(id).n < 4 && mossa(id).c === 1 && !dopo(id)),
+      base = tutte.filter(id => K.includes(id.split("|")[0]) && mossa(id).n < 3 && mossa(id).c === 1),
+      altre = tutte.filter(id => ["gold", "trap", "punk", "lava", "cur"].includes(id.split("|")[0]) && mossa(id).n < 4 && mossa(id).c === 1),
       amici = tutte.filter(id => !id.startsWith("leg") && caso(R) < (SPESSO[id.split("|")[1]] || 0)),
       visti = new Set(amici.map(id => id.split("|")[1])),
       prendi = (L, q, f) =>
@@ -686,7 +683,7 @@
     if (g === "felpa") (P.max += 10), (P.vita += 10);
   };
   window.DRPGR = {
-    MOSSE, CHI, GADGET, NEMICI, PIANI, SIL, caso, tra, uno, mesci, mossa, valore, testo, PAROLE, termini, nuova, cambia, aperti, chiC, lotta, gioca, passa, piano, faseDi, sente, colpo, costo, vivi, vinta, offri, gadget, metti, fascia,
+    MOSSE, CHI, SPESSO, GADGET, NEMICI, PIANI, SIL, caso, tra, uno, mesci, mossa, valore, testo, PAROLE, termini, nuova, cambia, aperti, chiC, lotta, gioca, passa, piano, faseDi, sente, colpo, costo, vivi, vinta, offri, gadget, metti, fascia,
     gocce: f => {
       GOCCE = f;
       memo.clear();
