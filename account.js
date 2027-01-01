@@ -1576,6 +1576,24 @@ if (!FB) {
       i.src = `https://i.ytimg.com/vi/${v}/mqdefault.jpg`;
       return i;
     };
+  /* IL FASCICOLO DI SKIZZO (schede.js): cosa c'è su di me, e lo leggo solo io. da = quando mi sono iscritto, fermo = l'ultima volta che Skizzo mi ha fermato.
+     null = nessun account. Se il server non risponde dà errore: meglio non giudicare che giudicare a caso */
+  window.zapFascicolo = async () => {
+    await auth.authStateReady();
+    const u = auth.currentUser;
+    if (!u) return null;
+    const [s, k] = await Promise.all([getDocFromServer(szR(u.uid)), cmLeggi("u", u.uid, 30)]),
+      d = s.exists() ? s.data() : null;
+    if (cmS === null) await cmSincro();
+    return {
+      nome: (prof && prof.n) || "Tu",
+      capo: u.uid === FOND,
+      ora: cmOra(),
+      da: Date.parse(u.metadata.creationTime),
+      fermo: d && d.t ? d.t.toMillis() : 0,
+      commenti: k && k.length
+    };
+  };
   /* quante partite di Drop the silence: solo per l'account di DRP (firestore.rules) */
   window.zapSilence = async () => {
     if (!me || me.uid !== FOND) return null;
