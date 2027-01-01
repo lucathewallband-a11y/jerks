@@ -5,9 +5,12 @@ const test = require("node:test"),
   N = +process.env.GIRI || 120;
 /* gioca da solo: vede l'ostacolo, salta a "tempo" secondi da lui con un errore err, tiene il dito più o meno, e ogni tanto si distrae */
 const partita = (luogo, seme, err, dist, sordo, liv, chi, carta) => {
+  const liv0 = (liv || 1) + err * 1000;
   const p = R.pista(luogo, seme, liv, chi, carta),
     s = R.nuovo(p),
-    gauss = () => (Math.random() + Math.random() + Math.random() - 1.5) * 1.6,
+    /* il caso parte dal seme: la stessa prova dà sempre lo stesso risultato */
+    caso = (x => () => ((x = (x * 1664525 + 1013904223) >>> 0), x / 4294967296))(Math.round(seme * 7919 + liv0 * 104729) + 1),
+    gauss = () => (caso() + caso() + caso() - 1.5) * 1.6,
     F = [
       ...p.cose,
       /* i gap: si salta vicino al bordo della rampa */
@@ -25,7 +28,7 @@ const partita = (luogo, seme, err, dist, sordo, liv, chi, carta) => {
       const giusto = f.tiene || (f.gobba ? R.MEDIO : R.POCO),
         /* chi non ha capito il vademecum preme sempre uguale */
         premuto = sordo ? 0.2 : Math.max(0.03, giusto + gauss() * err * 0.8);
-      return { ...f, e: gauss() * err, no: Math.random() < dist, tiene: premuto, giusto };
+      return { ...f, e: gauss() * err, no: caso() < dist, tiene: premuto, giusto };
     });
   let giu = 0;
   for (let i = 0; i < 120 * 90 && !s.fine; i++) {
@@ -41,7 +44,7 @@ const partita = (luogo, seme, err, dist, sordo, liv, chi, carta) => {
     }
     giu -= R.DT;
     /* in volo fa un giro o due */
-    if (s.alto && !s.gira && s.giri < (s.inEvo ? (err < 0.03 ? 4 : err < 0.08 ? 3 : err < 0.12 ? 2 : 1) : err < 0.08 ? 2 : err < 0.12 ? 1 : i % 2) && (s.inEvo || s.vy < 700 - s.giri * 700) && Math.random() < 0.2) tocco = true;
+    if (s.alto && !s.gira && s.giri < (s.inEvo ? (err < 0.03 ? 4 : err < 0.08 ? 3 : err < 0.12 ? 2 : 1) : err < 0.08 ? 2 : err < 0.12 ? 1 : i % 2) && (s.inEvo || s.vy < 700 - s.giri * 700) && caso() < 0.2) tocco = true;
     R.passo(s, { tocco, giu: giu > 0 });
     for (const e of s.ev) /^(super|evoluzione|gap|combo|giro|lancio|entra|aggancia|cade)/.test(e) && ((s.conta = s.conta || {})[e.replace(/\d.*/, "")] = (s.conta[e.replace(/\d.*/, "")] || 0) + 1);
     s.passi = (s.passi || 0) + 1;
