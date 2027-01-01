@@ -38,7 +38,7 @@ if (!FB) {
     throw e;
   });
   const { initializeApp } = mApp;
-  const { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, onAuthStateChanged, signOut } = mAuth;
+  const { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, onAuthStateChanged, signOut, reauthenticateWithPopup, deleteUser } = mAuth;
   const {
     getFirestore,
     doc,
@@ -1204,15 +1204,28 @@ if (!FB) {
     }
     return true;
   };
-  const GIOCO = ["796451b8f05ac574", "e094e0aed8c4e2c4"],
-    /* chi, droppando, prende subito la carta (prende in app.js): impronta di "carte:" + nickname */ PRESTO = ["2b7ea7135432d51a", "e039e84083435f6b"];
+  /* ACCOUNT DI PROVA RIPORTATO A ZERO (Luca, 1 gen 2027: "come il primo utente che entra"). aggiorna/azzera.py lo svuota online; quando questo telefono vede che il profilo non c'è più butta anche le copie che ha, prima che risalgano, e DRP riparte dall'iscrizione. Solo per questi account (impronta di "zero:" + codice utente): a chiunque altro non si cancella mai niente */
+  const RIPARTE = ["cc8bdd859453ddb6"];
+  const daCapo = async u => {
+    if (localStorage.getItem("jerks-us") !== u.uid || !RIPARTE.includes(await avImp("zero:" + u.uid))) return false;
+    try {
+      if ((await getDocFromServer(doc(db, "profiles", u.uid))).exists()) return false;
+    } catch (_) {
+      return true; // senza rete non si sa: meglio non salvare niente
+    }
+    [localStorage, sessionStorage].forEach(s => Object.keys(s).forEach(k => k.startsWith("jerks-") && s.removeItem(k)));
+    location.reload();
+    return true;
+  };
+  const GIOCO = ["796451b8f05ac574"],
+    /* chi, droppando, prende subito la carta (prende in app.js): impronta di "carte:" + nickname */ PRESTO = ["e039e84083435f6b"];
   /* chi aveva già un nickname lo prenota entrando; se è di un altro glielo si dice nel Diary */ const nomeEntra = async (u, n) => {
     try {
       const d = await nomeDi(n, u);
       if (!d.vecchie && !d.mio && !d.altri) await setDoc(nomeR(n), { u, t: serverTimestamp() });
       if (me && me.uid === u && prof && prof.n === n) $("pmsg").textContent = d.altri ? PRESO : "";
       /* a chi Luca ha dato il gioco prima degli altri: solo se il nickname è davvero suo. Qui c'è l'impronta, mai il nome */
-      if (!d.vecchie && !d.altri && me && me.uid === u && GIOCO.includes(await avImp("gioco:" + nomeK(n)))) window.zapGioco(true);
+      if (!d.vecchie && !d.altri && me && me.uid === u && (u === FOND || GIOCO.includes(await avImp("gioco:" + nomeK(n))))) window.zapGioco(true);
       if (!d.vecchie && !d.altri && me && me.uid === u && PRESTO.includes(await avImp("carte:" + nomeK(n)))) window.zapPresto(true);
     } catch (e) {
       console.warn("jerks nome", e);
@@ -1576,6 +1589,24 @@ if (!FB) {
       i.src = `https://i.ytimg.com/vi/${v}/mqdefault.jpg`;
       return i;
     };
+  /* IL FASCICOLO DI SKIZZO (schede.js): cosa c'è su di me, e lo leggo solo io. da = quando mi sono iscritto, fermo = l'ultima volta che Skizzo mi ha fermato.
+     null = nessun account. Se il server non risponde dà errore: meglio non giudicare che giudicare a caso */
+  window.zapFascicolo = async () => {
+    await auth.authStateReady();
+    const u = auth.currentUser;
+    if (!u) return null;
+    const [s, k] = await Promise.all([getDocFromServer(szR(u.uid)), cmLeggi("u", u.uid, 30)]),
+      d = s.exists() ? s.data() : null;
+    if (cmS === null) await cmSincro();
+    return {
+      nome: (prof && prof.n) || "Tu",
+      capo: u.uid === FOND,
+      ora: cmOra(),
+      da: Date.parse(u.metadata.creationTime),
+      fermo: d && d.t ? d.t.toMillis() : 0,
+      commenti: k && k.length
+    };
+  };
   /* quante partite di Drop the silence: solo per l'account di DRP (firestore.rules) */
   window.zapSilence = async () => {
     if (!me || me.uid !== FOND) return null;
@@ -2774,7 +2805,7 @@ if (!FB) {
       szO = false;
     }
   }
-  /* via subito tutto quello che vedono gli altri; il resto lo fa GitHub */ const szElimina = async (u, perche) => {
+  /* via subito tutto quello che vedono gli altri; il resto lo fa GitHub. Torna gli errori */ const viaPubblico = async u => {
     const n = prof && prof.n;
     prof = null;
     clearTimeout(pt);
@@ -2790,7 +2821,6 @@ if (!FB) {
         await b.commit();
       }
     };
-    szFoglio(2, "", perche);
     const p = async () => {
       const b = writeBatch(db);
       b.delete(doc(db, "profiles", u.uid));
@@ -2798,14 +2828,52 @@ if (!FB) {
       await b.commit();
       if (n) await deleteDoc(nomeR(n));
     };
-    (await Promise.allSettled([p(), via("commenti"), via("vostri"), via("articoli"), Promise.race([avSpegni(), new Promise(r => setTimeout(r, 2500))])])).forEach(
-      x => x.reason && console.warn("jerks schizzo", x.reason)
-    );
+    const no = (
+      await Promise.allSettled([p(), via("commenti"), via("vostri"), via("articoli"), Promise.race([avSpegni(), new Promise(r => setTimeout(r, 2500))])])
+    ).filter(x => x.reason);
+    no.forEach(x => console.warn("jerks via", x.reason));
+    return no;
+  };
+  const szElimina = async (u, perche) => {
+    szFoglio(2, "", perche);
+    await viaPubblico(u);
     ["jerks-us", "jerks-dirty", "jerks-drd", "jerks-pd", "jerks-mood"].forEach(k => localStorage.removeItem(k));
     memVia();
     if (auth.currentUser === u) await signOut(auth);
   };
   $("szo").addEventListener("click", () => ($("schizzo").hidden = true));
+  /* CANCELLA L'ACCOUNT, da soli. Prima Google conferma chi è, poi la richiesta ("addii/{utente}"), poi sparisce quello che vedono gli altri e infine l'accesso.
+     Il resto dei dati lo toglie aggiorna/schizzo.py al primo giro. Se la richiesta non si riesce a scrivere non si tocca niente. */
+  $("addb").addEventListener("click", () => {
+    $("addk").disabled = false;
+    $("addm").textContent = "Google ti chiede di confermare che sei tu.";
+    $("addf").hidden = false;
+  });
+  $("addk").addEventListener("click", async () => {
+    const u = auth.currentUser;
+    if (!u || u.uid === FOND) return;
+    const M = $("addm");
+    $("addk").disabled = true;
+    let chiesto = false;
+    try {
+      await reauthenticateWithPopup(u, G);
+      M.textContent = "Un attimo…";
+      await setDoc(doc(db, "addii", u.uid), { t: serverTimestamp() });
+      chiesto = true;
+      await viaPubblico(u);
+      await deleteUser(u);
+    } catch (e) {
+      console.warn("jerks addio", e);
+      if (!chiesto) {
+        $("addk").disabled = false;
+        M.textContent = /closed-by-user|cancelled/.test(e.code || "") ? "Non hai confermato. È tutto come prima." : "Non è andata. Scrivi a drp.italia.app@gmail.com e lo facciamo noi.";
+        return;
+      }
+      await signOut(auth).catch(() => {});
+    }
+    [localStorage, sessionStorage].forEach(s => Object.keys(s).forEach(k => k.startsWith("jerks-") && s.removeItem(k)));
+    location.replace("./");
+  });
   // Codice di condotta (Luca, 30 dic 2026: "quando ti iscrivi"): chi non ha ancora un profilo lo accetta prima che l'account nasca. Chi dice no esce, e non resta niente.
   // Il profilo che esiste è la prova del sì. Torna true = dentro, false = fuori, null = non si sa (senza rete).
   let paSi = null;
@@ -3103,7 +3171,7 @@ if (!FB) {
   onAuthStateChanged(auth, async u => {
     if (!u) paVia(false), window.DRPBV && window.DRPBV.via();
     /* chi è già stato dentro da questo telefono entra subito */ const amm = u && localStorage.getItem("jerks-us") !== u.uid ? await ammesso(u) : null;
-    if (amm === false || auth.currentUser !== u) return;
+    if (amm === false || (u && (await daCapo(u))) || auth.currentUser !== u) return;
     me = u;
     drN.clear();
     window.zapOspite = !u;
@@ -3129,6 +3197,7 @@ if (!FB) {
     $("acc").hidden = !!u;
     $("gdin").hidden = !!u;
     $("gout").hidden = !u;
+    $("addb").hidden = !u || u.uid === FOND;
     $("pedit").hidden = !u;
     $("avb").disabled = true;
     if (!u) $("fpick").hidden = true;

@@ -13,6 +13,54 @@
     i.style.setProperty("--m", c);
     fondo.append((L[c] = i));
   }
+  /* il mondo di pioggia (pioggia.css): la città sta qui dietro, le lastre diventano la luce che prende il colore della sezione */
+  if (D.documentElement.classList.contains("notte")) {
+    const c = D.createElement("div"),
+      p = D.createElement("div");
+    c.id = "citta";
+    const luci = D.createElement("div");
+    luci.className = "luci";
+    luci.append(...fondo.children);
+    c.append(luci);
+    c.insertAdjacentHTML("beforeend", '<div class="onda"></div><div class="nebbia"></div><div class="bagliore"></div><div class="cerchi">' + [[8, 4, 0], [58, 7, 0.9], [34, 2, 1.7], [76, 3, 2.2], [20, 9, 1.3]].map(([x, y, t]) => `<b style="left:${x}%;bottom:${y}%;animation-delay:-${t}s"></b>`).join("") + "</div>");
+    p.className = "pgg";
+    p.innerHTML = "<i></i><i></i>";
+    const v = D.createElement("div");
+    v.className = "velo";
+    fondo.append(c, v, p);
+    /* si parte dalla strada, coi riflessi, e scorrendo si sale verso i tetti: si sposta un'immagine già pronta, non si ridisegna */
+    let g = 0,
+      lato = 0;
+    const scendi = () => {
+      g = 0;
+      v.style.opacity = Math.min(1, scrollY / innerHeight).toFixed(2); // all'apertura è accesa, più giù si abbassa: lì si legge
+      const h = D.documentElement.scrollHeight - innerHeight;
+      c.style.transform = `translate3d(${lato}%,${(-33.333 * Math.min(1, Math.max(0, h > 0 ? 1 - (0.8 * scrollY) / h : 1))).toFixed(3)}%,0)`;
+    };
+    addEventListener("scroll", () => g || (g = requestAnimationFrame(scendi)), { passive: true });
+    addEventListener("resize", scendi);
+    /* con un'altra pagina sopra la città non si vede: si ferma */
+    addEventListener("hashchange", () => setTimeout(() => fondo.classList.toggle("sotto", !!D.querySelector(".mvp.on, .dv.on")), 400));
+    /* col mouse la città si sposta appena, come quando giri la testa */
+    if (matchMedia("(hover:hover) and (prefers-reduced-motion:no-preference)").matches) addEventListener("pointermove", e => ((lato = ((0.5 - e.clientX / innerWidth) * 3.4).toFixed(2)), g || (g = requestAnimationFrame(scendi))), { passive: true });
+    /* se il telefono fatica mentre scorri, pioggia e luci si fermano da sole (.piano) e non ripartono */
+    let n = 0,
+      t0 = 0,
+      lenti = 0;
+    const conta = t => {
+      if (t0 && t - t0 < 400) {
+        n++;
+        if (t - t0 > 27) lenti++;
+      }
+      t0 = t;
+      if (n < 90) return requestAnimationFrame(conta);
+      if (lenti > 40) return fondo.classList.add("piano");
+      n = lenti = t0 = 0;
+      setTimeout(() => addEventListener("scroll", () => requestAnimationFrame(conta), { once: true, passive: true }), 4000);
+    };
+    addEventListener("scroll", () => requestAnimationFrame(conta), { once: true, passive: true });
+    scendi();
+  }
   D.body.prepend(fondo);
   const dentro = new Set();
   const vedi = () => {

@@ -173,7 +173,8 @@ void main(){
       gl.texParameteri(gl.TEXTURE_2D, k, v);
     return t;
   };
-  const H = D.documentElement;
+  const H = D.documentElement,
+    notte = H.classList.contains("notte");
   const prepara = () => {
     gl = sup.getContext("webgl2", { alpha: true, antialias: false, premultipliedAlpha: true });
     if (!gl) return false;
@@ -185,7 +186,13 @@ void main(){
     const g = gl,
       fai = (fs, nomi, poi) => B0.programma(g, fs, nomi).then(x => gl === g && poi(x), e => console.warn("liquido", e));
     /* una alla volta: prima il fondo, poi i contorni, poi le carte */
-    fai(FONDO, ["T", "H", "q", "C", "R", "S", "U"], x => {
+    if (notte) {
+      /* col mondo di pioggia il fondo è la città (pioggia.css): il mare di metallo non si prepara nemmeno */
+      setTimeout(() => {
+        H.classList.add("liquido");
+        avanti();
+      });
+    } else fai(FONDO, ["T", "H", "q", "C", "R", "S", "U"], x => {
       [pF, uF] = x;
       H.classList.add("liquido");
       casa();
@@ -840,5 +847,5 @@ void main(){
     cerca();
     avanti();
   });
-  window.DRPQ = { prova, quieto, L: () => L, nitido: v => (v && ((nitido = v), rifai()), nitido) };
+  window.DRPQ = { prova, quieto, /* il tasto Fusione alza la riga: i contorni vanno rimessi al loro posto */ rifai, L: () => L, nitido: v => (v && ((nitido = v), rifai()), nitido) };
 });

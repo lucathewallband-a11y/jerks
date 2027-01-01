@@ -296,6 +296,12 @@ window.DRPSU = zitto => {
       abb = si ? 0 : 1;
       if (A) va(MU.gain, 0.62 * abb, 0.6), va(SF.gain, si ? 0.4 : 0.85, 0.4);
     },
+    /* per un momento si sente come da sotto l'acqua */
+    ovatta: ms => {
+      if (!A || !ora) return;
+      va(FI.frequency, 420, 0.06);
+      setTimeout(() => A && va(FI.frequency, tetto, 0.12), ms);
+    },
     stato: () => ({ A, ora, vuole, vol: MU && MU.gain.value }),
     griglia,
     /* da quanto suona il brano, in ms: chi si muove a tempo parte da qui */

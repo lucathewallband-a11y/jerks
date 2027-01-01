@@ -26,8 +26,8 @@
     u: ["Più usate", c => c.u, c => [pc(c.u), "delle partite"]],
     v: ["Più vincenti", c => c.v, c => [pc(c.v), "vittorie"]],
     s: ["Più scelte", c => c.s, c => [pc(c.s), "quando esce"]],
-    d: ["Danni", c => c.d, c => [c.d || "–", c.tt ? "danni a tutti" : "danni"]],
-    b: ["Danni per battito", c => c.db, c => [vir(c.db), "danni a battito"]],
+    d: ["Note", c => c.d, c => [c.d || "–", c.tt ? "note a tutti" : "note"]],
+    b: ["Note per battito", c => c.db, c => [vir(c.db), "note a battito"]],
     sc: ["Scudo", c => c.sc, c => [c.sc || "–", "scudo"]],
     k: ["Colata", c => c.co, c => [c.co || "–", "Colata"]],
     n: ["Gocce", c => c.n, c => [c.n, c.n === 1 ? "goccia" : "gocce"]],
@@ -35,7 +35,7 @@
     a: ["Dalla A alla Z", null, c => [pc(c.u), "delle partite"]]
   };
   const FA = {
-    d: ["Danni", o => o === "d" || o === "da"],
+    d: ["Note", o => o === "d" || o === "da"],
     da: ["A tutti", o => o.length > 1 && o[1] === "a"],
     s: ["Scudo", o => o === "s" || o === "Ps"],
     k: ["Colata", o => o === "k" || o === "ka"],
@@ -102,11 +102,17 @@
 
   /* ---------- le carte ---------- */
   /* LE PIÙ USATE (Luca, 1 gen 2027: "fammi proprio una sezione in bella vista delle carte più utilizzate"): solo partite vere. Conta quante volte si giocano, non solo in quante partite */
+  /* chi è spinto dalle regole del gioco (SPESSO in giocoregole.js) qui è scritto: se no "più usata" sembra solo merito suo */
+  const aiuto = id => {
+    const a = id.split("|")[1],
+      q = id.startsWith("leg") ? 0 : X.G.SPESSO[a];
+    return q ? `Parte con te ${Math.round(q * 10)} volte su 10` : "";
+  };
   const prime = () => {
     const L = CV.filter(c => c.q).sort(piu).slice(0, 9);
     return L.length < 3
       ? ""
-      : `<section class="gxs-top"><div class="gxs-th"><h2>Più usate</h2>${VERE.pochi ? "<span>Prime partite</span>" : ""}</div><div class="gxs-tr">${L.map((c, i) => `<a class="c-${c.k}" href="${link(c.id)}" aria-label="${i + 1}, ${nome(c.id)}, ${vir(c.q)} ${vlt(c.q)} a partita"><span class="gxs-g">${X.D.faccia(c.id)}</span><em>${i + 1}</em><b>${vir(c.q)}</b><small>${vlt(c.q)} a partita</small></a>`).join("")}</div></section>`;
+      : `<section class="gxs-top"><div class="gxs-th"><h2>Più usate</h2>${VERE.pochi ? "<span>Prime partite</span>" : ""}</div><div class="gxs-tr">${L.map((c, i) => `<a class="c-${c.k}" href="${link(c.id)}" aria-label="${i + 1}, ${nome(c.id)}, ${vir(c.q)} ${vlt(c.q)} a partita"><span class="gxs-g">${X.D.faccia(c.id)}</span><em>${i + 1}</em><b>${vir(c.q)}</b><small>${vlt(c.q)} a partita</small>${X.G.SPESSO[c.id.split("|")[1]] ? '<small class="gxs-ai">Parte con te</small>' : ""}</a>`).join("")}</div></section>`;
   };
   const passa = c =>
     /* chi cerca un nome lo trova, qualunque filtro ci sia */
@@ -163,7 +169,7 @@
   const combo = c => {
     const W = coppie().slice(0, 24),
       T = DA.t.map(([d, L, p]) => [d, L.filter(dentro), p]).filter(t => t[1].length).slice(0, 3);
-    c.innerHTML = `${T.length ? `<h2>I turni più forti</h2><div class="gxs-tu">${T.map(([d, L, p]) => `<div class="ch-${p}">${figura(p)}<p><strong>${d}</strong>danni</p><span class="gxs-s">${L.slice(0, 6).map(id => `<a href="${link(id)}" aria-label="${nome(id)}">${mini(id)}</a>`).join("")}</span></div>`).join("")}</div>` : ""}${W.length ? `<h2>Giocate nello stesso turno</h2><div class="gxs-ww">${W.map(w => coppia(...w)).join("")}</div>` : ""}`;
+    c.innerHTML = `${T.length ? `<h2>I turni più forti</h2><div class="gxs-tu">${T.map(([d, L, p]) => `<div class="ch-${p}">${figura(p)}<p><strong>${d}</strong>note</p><span class="gxs-s">${L.slice(0, 6).map(id => `<a href="${link(id)}" aria-label="${nome(id)}">${mini(id)}</a>`).join("")}</span></div>`).join("")}</div>` : ""}${W.length ? `<h2>Giocate nello stesso turno</h2><div class="gxs-ww">${W.map(w => coppia(...w)).join("")}</div>` : ""}`;
   };
   const chi = c => {
     const H = new Map(DA.chi.map(r => [r[0], r])),
@@ -236,7 +242,7 @@
   const forti = c => {
     const L = X.tutte.filter(id => !F.mat || id.startsWith(F.mat + "|")).map(id => ({ id, v: vita(id, eroe) })).filter(x => x.v != null).sort((a, b) => b.v - a.v || (sig(X.G.mossa(a.id)) < sig(X.G.mossa(b.id)) ? -1 : 1));
     c.innerHTML = `${eroi()}<div class="gxs-q" role="group" aria-label="Materiale"><button type="button" data-fm="" aria-pressed="${!F.mat}">Tutte</button>${Object.entries(MAT).map(([k, n]) => `<button type="button" class="c-${k}" data-fm="${k}" aria-pressed="${F.mat === k}"><i></i>${n}</button>`).join("")}</div>
-    <p class="gxs-sp"><b>Simulazione</b> Quanta vita ti salva in una partita. Stesso voto, stessa forza.</p>
+    <p class="gxs-sp"><b>Simulazione</b> Quanta vita ti salva in una partita. Stesso voto, stessa forza. Il voto è alla mossa, non all'artista.</p>
     ${VOTI.map(n => [n, L.filter(x => Math.round(aVoto(x.v)) === n)]).filter(x => x[1].length).map(([n, Q]) => `<section class="gxs-fa v${n}"><h2 aria-label="Voto ${n}">${n}</h2><div>${Q.map(x => `<a class="c-${x.id.split("|")[0]}" href="${link(x.id)}">${mini(x.id)}<b>${segno(x.v)}</b></a>`).join("")}</div></section>`).join("")}`;
     const s = c.querySelector(".v5, .v4");
     if (s) s.insertAdjacentHTML("beforebegin", '<p class="gxs-so">Da qui in giù, meglio lasciarle</p>');
@@ -261,9 +267,9 @@
       t = tratti(m),
       D = MIA.mazzo.length > 5 ? fatto(MIA.mazzo) : [],
       p = D.length && perche(m, MIA).filter(([q, i, j]) => Math.abs(q) >= 1.5 && q > 0 === v >= 0 && D[j] > FO.m[j] && CHIARI.some(c => c[0] === i && c[1] === j && !!c[2] === q > 0)).sort((a, b) => Math.abs(b[0]) - Math.abs(a[0]))[0];
-    if (p) return HAI[p[2]] + (p[0] > 0 ? ", servono colpi" : "");
+    if (p) return HAI[p[2]] + (p[0] > 0 ? ", servono note" : "");
     if (v < 0.5) return v > -2.5 ? "Averla o no è uguale" : "Allunga il mazzo e basta";
-    return t[7] ? "Vale per tutta la battaglia" : t[2] ? "Alza tutti i colpi dopo" : m.e.some(x => x[0][0] === "w") ? "Chi è Stonato ti fa meno male" : m.e.some(x => x[0][0] === "v") ? "Scoperto, ogni colpo vale di più" : t[1] ? "Ti tiene in vita" : t[6] ? "L'Hype conta a ogni colpo" : t[4] ? "Ne peschi subito un'altra" : m.c === 0 ? "Non costa battiti" : "Fa male subito";
+    return t[7] ? "Vale per tutta la battaglia" : t[2] ? "Poi canti sempre più forte" : m.e.some(x => x[0][0] === "w") ? "Chi è Stonato ti toglie meno vita" : m.e.some(x => x[0][0] === "v") ? "Scoperto, ogni nota vale di più" : t[1] ? "Ti tiene in vita" : t[6] ? "L'Hype conta ogni volta che canta" : t[4] ? "Ne peschi subito un'altra" : m.c === 0 ? "Non costa battiti" : "Si sente subito";
   };
   const prendo = c => {
     MIA = MIA || leggiMia();
@@ -292,17 +298,17 @@
   /* COME SI VINCE: cosa fa ogni nemico, coi numeri di giocoregole.js, e chi lo ferma (dalla stessa misura) */
   const DOVE = { ronzio: [1, 5], skip: [1, 9], muto: [1, 9], fischio: [1, 9], buffering: [3, 9], tacche: [3, 9], pausa: [6, 9], tormentone: [4, 9], playback: [4, 9] },
     CHEFARE = {
-      ronzio: "Da solo è niente, in tre fa male. Buttane giù uno alla volta.",
+      ronzio: "Da solo è niente, in tre pesa. Riempine uno alla volta.",
       skip: "Quando si copre, il turno dopo peschi una carta in meno.",
       muto: "Quando si copre, il turno dopo hai un battito in meno.",
-      buffering: "Due turni fermo, poi colpisce fortissimo. Prima colpisci, al terzo turno lo scudo.",
-      fischio: "Ogni volta che lo colpisci perdi 2 di vita.",
+      buffering: "Due turni fermo, poi ti toglie tantissima vita. Prima canta, al terzo turno lo scudo.",
+      fischio: "Ogni volta che canti per lui perdi 2 di vita.",
       tacche: "Parte piano e sale a ogni turno. Chiudila in fretta.",
-      pausa: "Prima ti lascia Scoperto, poi colpisce. Lo scudo tienilo per il secondo turno.",
-      tormentone: "Più dura, più fa male. Hype e Scoperto per chiudere prima.",
-      playback: "Rifà il tuo colpo più forte. Colpi piccoli quando sta per copiarti."
+      pausa: "Prima ti lascia Scoperto, poi ti toglie vita. Lo scudo tienilo per il secondo turno.",
+      tormentone: "Più dura, più vita ti toglie. Hype e Scoperto per chiudere prima.",
+      playback: "Ti rifà contro la tua voce più forte. Poche note quando sta per copiarti."
     },
-    FASI = ["Carica, poi colpisce forte. Guarda cosa arriva e paralo.", "Zittisce il genere che hai suonato di più: al turno dopo costa un battito in più. Mescola.", "Un colpo enorme che cala di 4 a ogni carta che giochi. Tante carte, anche piccole."];
+    FASI = ["Carica, poi ti toglie tanta vita. Guarda cosa arriva e copriti.", "Zittisce il genere che hai suonato di più: al turno dopo costa un battito in più. Mescola.", "Un silenzio enorme che cala di 4 a ogni carta che giochi. Tante carte, anche piccole."];
   const mosse = (g, a, b) =>
     g
       .map(o => {
@@ -344,7 +350,59 @@
     calma: "In DROP CURIOSITY c'è chi non sopporta la fretta.",
     scontro: "In Home ci sono due che si guardano e non si sono mai incontrati."
   };
+  /* IL FASCICOLO (Luca, 1 gen 2027: "in fondo a tutto un altro easter egg, un piccolo file dove se entri ti dice il tuo codice comportamentale, di come ti sei comportato su drop... e ti può dare tutti i suggerimenti, ma solo se ti sei comportato bene"). Lo tiene Skizzo, il guardiano.
+     Guarda solo cose vere, già salvate e che può leggere solo chi le ha fatte: se Skizzo l'ha mai fermato, i suoi drop, i suoi commenti, i suoi concerti. Mai quanti video uno guarda. Non salva niente di nuovo.
+     LA REGOLA (Luca, stesso giorno): "se all'interno del primo mese di drop non hai avuto nessun tipo di richiamo da Skizzo, puoi sbloccare sta cosa". VERDE = 30 giorni dall'iscrizione senza essere mai fermato.
+     Chi viene fermato ricomincia il mese da quel giorno (GIALLO). BIANCO = il mese non è ancora finito. L'account di DRP vede sempre tutto. Se non si riesce a leggere non si giudica */
+  const SOLUZIONI = {
+      cade: "In Cerca scrivi balorda nostalgia.",
+      salta: "Scorri un DROP qualsiasi. Quando Droppina fa di no con la testa, lasciala fare.",
+      theo: "In DROP PUNK passa alla seconda clip.",
+      buio: "In Home tocca 18 volte di fila la scritta Novità Trap.",
+      fiamme: "In Concerti tieni premuto il titolo in alto.",
+      calma: "In DROP CURIOSITY scorri cinque clip in meno di cinque secondi.",
+      scontro: "In Home trascina Droppino addosso a Droppina."
+    },
+    GIORNI = 30;
+  let fogli = false;
+  const fascicolo = async c => {
+    const g = t => new Date(t).toLocaleDateString("it-IT", { day: "numeric", month: "long" }),
+      foglio = (nome, righe, colore, frase, sotto) =>
+        `<div class="gxs-fo"><button type="button" class="hbtn" data-filevia>← Leggendarie</button><div class="gxs-fp"><img src="skizzo/intero.webp?v=1" alt="Skizzo" width="440" height="528"><h2>Codice comportamentale</h2><p class="gxs-fn">${nome}</p>${righe.length ? `<dl>${righe.map(([a, b, no], i) => `<div style="--i:${i}"><dt>${a}</dt><dd${no ? ' class="no"' : ""}>${b}</dd></div>`).join("")}</dl>` : ""}<div class="gxs-ti t-${colore}" style="--i:${righe.length + 1}">${{ v: "Verde", g: "Giallo", b: "Bianco", n: "Chi sei?" }[colore]}</div><p class="gxs-fr" style="--i:${righe.length + 2}">${frase}</p></div>${sotto || ""}</div>`;
+    c.innerHTML = '<p class="gxs-nn">Skizzo sta leggendo.</p>';
+    BOX.scrollTop = 0;
+    const F = window.zapFascicolo ? await window.zapFascicolo().catch(() => undefined) : undefined;
+    if (!fogli || !c.isConnected) return;
+    if (F === undefined) return void (c.innerHTML = foglio("", [], "n", "Il tuo fascicolo adesso non si apre. Riprova tra poco."));
+    if (!F) return void (c.innerHTML = foglio("", [], "n", "Senza un account non so come ti comporti.", '<a class="btn" href="#diary">Entra</a>'));
+    const dr = ((window.zapDr && window.zapDr.get()) || []).filter(x => x[10] === ":").length,
+      ct = (() => {
+        try {
+          return JSON.parse(localStorage.getItem("jerks-kc") || "[]").filter(x => !x.x).length;
+        } catch (_) {
+          return 0;
+        }
+      })(),
+      fine = Math.max(F.da, F.fermo) + GIORNI * 864e5,
+      resta = Math.ceil((fine - F.ora) / 864e5),
+      col = F.capo || resta <= 0 ? "v" : F.fermo ? "g" : "b",
+      righe = [
+        ["Su DRP dal", g(F.da)],
+        ["Fermato da Skizzo", F.fermo ? "Il " + g(F.fermo) : "Mai", col === "g"],
+        ["Drop fatti", dr],
+        ["Commenti scritti", F.commenti == null ? "–" : F.commenti > 29 ? "30 o più" : F.commenti],
+        ["Concerti segnati", ct]
+      ];
+    c.innerHTML = foglio(
+      X.esc(F.nome),
+      righe,
+      col,
+      col === "v" ? "Un mese pulito. Queste te le meriti." : `${col === "g" ? "Ti ho dovuto fermare, quindi il mese riparte." : "Finora tutto bene."} ${resta === 1 ? "Manca 1 giorno" : `Mancano ${resta} giorni`}, poi ti dico come si sbloccano tutte.`,
+      col === "v" && window.DRPUOVA ? `<h2>Come si sbloccano tutte</h2><div class="gxs-le">${window.DRPUOVA.ID.map(k => [k, "leg|" + window.DRPUOVA.carta(k)]).filter(([k, id]) => SOLUZIONI[k] && X.tutte.includes(id)).map(([k, id]) => `<section class="si"><a href="${link(id)}" aria-label="${nome(id)}">${mini(id)}</a><div><h2>${nome(id)}</h2><p>${SOLUZIONI[k]}</p>${window.DRPUOVA.ha(k) ? "<em>Ce l'hai</em>" : ""}</div></section>`).join("")}</div>` : ""
+    );
+  };
   const leggende = c => {
+    if (fogli) return void fascicolo(c);
     const U = window.DRPUOVA,
       L = U ? U.ID.map(k => [k, "leg|" + U.carta(k)]).filter(([k, id]) => INDIZI[k] && X.tutte.includes(id)).sort((a, b) => U.ha(a[0]) - U.ha(b[0])) : [];
     if (!L.length) return void (c.innerHTML = '<p class="gxs-nn">Per ora non ce ne sono.</p>');
@@ -354,7 +412,8 @@
       const si = U.ha(k);
       return `<section class="${si ? "si" : "no"}"><a href="${link(id)}" aria-label="${nome(id)}">${mini(id)}</a><div><h2>${nome(id)}</h2>${si ? "<em>Ce l'hai</em>" : `<p>${INDIZI[k]}</p>`}</div></section>`;
     }).join("")}</div>
-    <h2>Dentro al gioco</h2><p class="gxs-sp">Lì puoi averle tutte in mano, anche senza averle trovate. A volte te ne offrono una quando batti Tormentone o Playback.</p>`;
+    <h2>Dentro al gioco</h2><p class="gxs-sp">Lì puoi averle tutte in mano, anche senza averle trovate. A volte te ne offrono una quando vinci con Tormentone o Playback.</p>
+    <button type="button" class="gxs-fil" data-file aria-label="tu.txt, un file"><i aria-hidden="true"></i>tu.txt</button>`;
   };
 
   /* ---------- una carta ---------- */
@@ -378,12 +437,12 @@
       tt = (k, v) => Math.max(1, ...C.map(v)),
       max = { d: tt("d", x => x.d), b: tt("b", x => x.db), sc: tt("sc", x => x.sc), co: tt("co", x => x.co) };
     E.innerHTML = `<div class="gxs-k c-${c.k}"><div class="gxs-k1">${X.D.faccia(c.id)}</div><div class="gxs-k2"><h1>${nome(c.id)}</h1><p class="gxs-tx">${X.G.testo(m)}</p><div class="gxs-o gxs-du" role="group" aria-label="Versione"><button type="button" data-su="0" aria-pressed="${!su}">Base</button><button type="button" data-su="1" aria-pressed="${!!su}">Potenziata</button></div>
-    <div class="gxs-4">${numero("Battiti", m.c)}${numero("Gocce", c.k === "leg" ? "Max" : c.n)}${S.d ? numero("Danni", S.d, (S.d / max.d) * 100, su ? 0 : posto(c, x => x.d)) + numero("A battito", vir(S.db), (S.db / max.b) * 100, su ? 0 : posto(c, x => x.db)) : ""}${S.sc ? numero("Scudo", S.sc, (S.sc / max.sc) * 100, su ? 0 : posto(c, x => x.sc)) : ""}${S.co ? numero("Colata", S.co, (S.co / max.co) * 100, su ? 0 : posto(c, x => x.co)) + numero("Danni in tutto", (S.co * (S.co + 1)) / 2) : ""}${m.e
+    <div class="gxs-4">${numero("Battiti", m.c)}${numero("Gocce", c.k === "leg" ? "Max" : c.n)}${S.d ? numero("Note", S.d, (S.d / max.d) * 100, su ? 0 : posto(c, x => x.d)) + numero("A battito", vir(S.db), (S.db / max.b) * 100, su ? 0 : posto(c, x => x.db)) : ""}${S.sc ? numero("Scudo", S.sc, (S.sc / max.sc) * 100, su ? 0 : posto(c, x => x.sc)) : ""}${S.co ? numero("Colata", S.co, (S.co / max.co) * 100, su ? 0 : posto(c, x => x.co)) + numero("Note in tutto", (S.co * (S.co + 1)) / 2) : ""}${m.e
       .filter(([o]) => !["d", "da", "s", "k", "ka"].includes(o))
       .map(([o, n]) => `<div><span>${X.G.PAROLE[o[0] === "P" ? o[1] : o[0]] ? X.G.PAROLE[o[0] === "P" ? o[1] : o[0]][0] : "Vita"}</span><strong>${o === "x" ? "-" : "+"}${n}</strong>${o[0] === "P" ? "<small>a turno</small>" : ""}</div>`)
       .join("")}</div>
     <div class="gxs-az"><button type="button" class="btn" data-contro>Confronta</button><button type="button" class="btn k" data-ascolta>Ascolta</button>${c.k === "leg" && window.DRPUOVA ? '<button type="button" class="btn k" data-legg>Come si sblocca</button>' : ""}</div></div></div>
-    ${FO && voto(c.id, "") != null ? `<h2>Forza</h2><div class="gxs-vv">${PG.map(k => `<div class="ch-${k}">${figura(k)}<strong>${vt(c.id, k)}</strong><small>${segno(vita(c.id, k))} vita</small></div>`).join("")}</div>` : ""}<h2>In partita</h2>${scelta()}<div class="gxs-3">${[["u", "delle partite la usano"], ["v", "di vittorie quando c'è"], ["s", "la sceglie quando esce"]].map(([k, t]) => `<div><strong>${pc(c[k])}</strong>${bar(c[k])}<span>${t}</span></div>`).join("")}</div>
+    ${FO && voto(c.id, "") != null ? `<h2>Forza</h2><div class="gxs-vv">${PG.map(k => `<div class="ch-${k}">${figura(k)}<strong>${vt(c.id, k)}</strong><small>${segno(vita(c.id, k))} vita</small></div>`).join("")}</div>` : ""}<h2>In partita</h2>${aiuto(c.id) ? `<p class="gxs-sp"><b>Regola del gioco</b> ${aiuto(c.id)}.</p>` : ""}${scelta()}<div class="gxs-3">${[["u", "delle partite la usano"], ["v", "di vittorie quando c'è"], ["s", "la sceglie quando esce"]].map(([k, t]) => `<div><strong>${pc(c[k])}</strong>${bar(c[k])}<span>${t}</span></div>`).join("")}</div>
     <div class="gxs-pp">${PG.map((k, i) => `<div class="ch-${k}">${figura(k)}<div><b>${P[k].n}</b>${suoi.includes(k) ? "<small>Nel suo mazzo</small>" : ""}</div><span><strong>${pc(c.ch ? c.ch[i] : null)}</strong>la usa</span><span><strong>${pc(c.vc ? c.vc[i] : null)}</strong>vince</span></div>`).join("")}</div>
     ${W.length ? `<h2>Insieme a</h2><div class="gxs-in">${W.map(([a, b, n]) => [a === c.id ? b : a, n]).map(([id, n]) => `<a href="${link(id)}">${mini(id)}<span class="gxs-v1"><b>${pc(n)}</b><small>delle partite</small></span></a>`).join("")}</div>` : ""}
     <h2>Simili</h2><div class="gxs-in">${simili(c).map(x => `<a href="${link(x.id)}" aria-label="${nome(x.id)}">${mini(x.id)}</a>`).join("")}</div>`;
@@ -401,8 +460,8 @@
       ["Voto", x => voto(x.id, ""), x => (x == null ? "–" : Math.round(x))],
       ["Battiti", x => x.c, x => x, 1],
       ["Gocce", x => x.n, x => (x > 7 ? "Max" : x)],
-      ["Danni", x => x.d],
-      ["Danni a battito", x => x.db, vir],
+      ["Note", x => x.d],
+      ["Note a battito", x => x.db, vir],
       ["Scudo", x => x.sc],
       ["Colata", x => x.co],
       ["Usata", x => x.u, pc],
@@ -467,8 +526,12 @@
       await numeri();
       mostra();
       BOX.scrollTop = y;
-    } else if (d.gt) (tab = d.gt), (metti = null), (MIA = MIA && !MIA.viva ? MIA : null), mostra();
-    else if ("legg" in d) {
+    } else if (d.gt) (tab = d.gt), (fogli = false), (metti = null), (MIA = MIA && !MIA.viva ? MIA : null), mostra();
+    else if ("file" in d || "filevia" in d) {
+      fogli = "file" in d;
+      mostra();
+      if (!fogli) BOX.scrollTop = BOX.scrollHeight;
+    } else if ("legg" in d) {
       tab = "l";
       alto = 0;
       location.hash = "#carte";
@@ -561,6 +624,7 @@
     esci: () => {
       if (!dove && BOX) alto = BOX.scrollTop || alto;
       sfida = null;
+      fogli = false;
     },
     /* la fila in Home */
     prime: async x => {
