@@ -41,38 +41,41 @@
     clamp = (x, a, b) => Math.max(a, Math.min(b, x)),
     liscio = x => x * x * (3 - 2 * x);
   let el, cv, g, W, H, K, DP, scena, giro, ult, foto = {}, strati = {}, vivo = false, muto = localStorage.getItem("jerks-skz") === "1", ultimo = "", dove = "";
-  /* LE 7 PROVE DI OGNI CITTÀ (Luca, 2 gen 2027): ogni vittoria apre la prossima, finite tutte la città è platinata. Con l'account restano nell'account; senza, finché l'app è aperta: chi entra da lì se le porta dietro */
+  /* I LIVELLI VINTI (Luca, 2 gen 2027): ogni vittoria apre il prossimo, finiti tutti la città è platinata. Restano SEMPRE sul telefono, con o senza account, e chi entra se li porta dietro. Prima, senza account, stavano solo nella scheda aperta: chi la chiudeva o ne apriva un'altra ripartiva dal primo ("mi fa rigiocare sempre il primo") */
   const STANZA = {}; // ogni skater ha la sua (Luca)
   const TAPPE = "jerks-skt",
-    tappe = () => {
-      let m = {};
+    STRADE = "jerks-sksv",
+    diScheda = k => {
       try {
-        m = JSON.parse(sessionStorage.getItem(TAPPE)) || {};
-      } catch (_) {}
-      if (D.ospite()) return m;
-      if (Object.keys(m).length) {
-        D.salva({ ...D.leggi(), t: Date.now(), sk: m });
-        sessionStorage.removeItem(TAPPE);
+        return JSON.parse(sessionStorage.getItem(k)) || {};
+      } catch (_) {
+        return {};
       }
+    },
+    /* quello che era rimasto nella scheda passa nel telefono: di ogni città vale il livello più alto, con la sua strada */
+    tappe = () => {
+      const G = D.leggi(),
+        m = diScheda(TAPPE);
+      if (!Object.keys(m).length) return G.sk || {};
+      const sk = { ...G.sk },
+        sv = { ...G.sv },
+        v = diScheda(STRADE);
+      for (const q in m) if ((+m[q] || 0) > (+sk[q] || 0)) (sk[q] = +m[q]), v[q] && (sv[q] = v[q]);
+      D.salva({ ...G, t: Date.now(), sk, sv });
+      try {
+        sessionStorage.removeItem(TAPPE);
+        sessionStorage.removeItem(STRADE);
+      } catch (_) {}
       return D.leggi().sk || {};
     },
-    /* le strade prese sulla mappa: {città: "021-..."}. Nell'account stanno in "sv" */
-    STRADE = "jerks-sksv",
-    strade = () => {
-      let v = {};
-      try {
-        v = JSON.parse(sessionStorage.getItem(STRADE)) || {};
-      } catch (_) {}
-      return { ...D.leggi().sv, ...v };
-    },
+    /* le strade prese sulla mappa: {città: "021-..."} */
+    strade = () => (tappe(), D.leggi().sv || {}),
     avanza = (q, n, c) => {
       const m = { ...tappe() },
         f = m[q] || 0;
       if (f >= n) return;
       m[q] = n;
       const sv = { ...strade(), [q]: (R.segue(f, strade()[q]) + (c === undefined ? "-" : c)).padStart(n, "-") };
-      if (D.ospite()) return sessionStorage.setItem(TAPPE, JSON.stringify(m)), sessionStorage.setItem(STRADE, JSON.stringify(sv));
-      sessionStorage.removeItem(STRADE);
       D.salva({ ...D.leggi(), t: Date.now(), sk: m, sv });
     },
     prova = q => Math.min(R.PROVE, (tappe()[q] || 0) + 1),
@@ -3643,13 +3646,9 @@
   /* la finestra della camera, nell'immagine della casa (700 x 900) */
   const FIN = { napoli: [438, 178, 94, 114], pavia: [463, 414, 84, 104], roma: [470, 366, 80, 158], bologna: [464, 215, 77, 118] };
   const LETTO = { entra: 1.0, dentro: 1.3, chiude: 1.55, accende: 1.75, zoom: 1.8, lampada: 2.1, salta: 2.5, coperta: 3.1, buio: 3.85, esce: 4.6, carta: 4.95 }; // secondi
-  /* DA CHI SI DORME (Luca, 2 gen 2027: "a volte sono nella loro stanza, a volte nella stanza di un altro", "nella stanza, ma non nel letto"): una volta su tre si va da un amico, che dorme già nel suo letto, e si sta per terra nel sacco */
-  let notti = 0;
-  const daChi = l => {
-    const A1 = chi().filter(x => x !== l);
-    if (++notti % 3 !== 2 || !A1.length) return l;
-    return A1[Math.floor(Math.random() * A1.length)];
-  };
+  /* DA CHI SI DORME (Luca, 2 gen 2027: "se Gab vince la partita a Roma, entra nel suo letto e basta. Se vince la partita a Pavia, va a dormire a casa di Gaia"): ogni città ha il suo padrone di casa. Da un altro si sta "nella stanza, ma non nel letto": il padrone è nel letto, l'ospite per terra nel sacco */
+  const PADRONE = { napoli: "napoli", roma: "roma", pavia: "modena", bologna: "bologna" },
+    daChi = (l, q) => PADRONE[q] || l;
   /* la scena di casa: dove sta la finestra, e chi ci dorme */
   const aCasa = (l, Z, altro) => {
     const S = (scena = { k: "vinta", l, q: Z.q, t: 0, v: 0, P: T.pose.festa, oro: Z.oro, dy: 0, da: l, ...altro });
@@ -3659,7 +3658,7 @@
       f = FIN[Z.q];
     S.fx = W / 2 - 350 * u + (f[0] + f[2] / 2) * u;
     S.fy = y0 - 900 * u + 15 * K * k + 2 + (f[1] + f[3] / 2) * u;
-    const d = daChi(l);
+    const d = daChi(l, Z.q);
     if (d !== l)
       Promise.all([carica("stanza-" + d), T.pronto(d) ? 0 : carica("tizio-" + d).then(i => T.metti(d, i))]).then(([i]) => {
         STANZA[d] = i;
@@ -4152,23 +4151,7 @@
       g.globalAlpha = 1;
     }
     if (q > E.coperta - 0.1 && !S.tu) (S.tu = 1), fai("terra");
-    /* la guardia arriva tardi: passa davanti, si ferma a prendere fiato, se ne va */
-    const gv = q - E.esce - 0.1;
-    if (gv > 0 && gv < 6) {
-      /* in orizzontale a destra c'è la carta: si ferma prima e torna indietro */
-      const torna = W > H && gv >= 2.6,
-        fin = W * (W > H ? 0.3 : 0.42),
-        gx = -60 * K + (gv < 1.6 ? (gv / 1.6) * fin : gv < 2.6 ? fin : fin + ((gv - 2.6) / 2) * W * (torna ? -1 : 1)),
-        corre = !(gv >= 1.6 && gv < 2.6),
-        a = t * 12,
-        ga = b => [Math.cos(b) * 17, -Math.max(0, Math.sin(b)) * 15, Math.cos(b) * 16];
-      g.save();
-      /* con la carta passa più avanti, sotto ai tasti: mai coperto a metà */
-      g.translate(gx, W > H ? y0 + 34 * K : S.c ? H * 0.975 : y0 + 16 * K);
-      g.scale(K * 1.5 * (torna ? -1 : 1), K * 1.5);
-      T.disegna(g, "vigile", corre ? { b: [0, -27 - Math.abs(Math.sin(a)) * 4], s: 24, c: -10, pd: ga(a), pa: ga(a + Math.PI), md: [Math.cos(a) * -20, 20], ma: [Math.cos(a) * 20, 20], t: [0, 0, 0] } : { b: [-4, -23], s: 58, c: -44 + Math.sin(t * 12) * 9, pd: [-12, 0, 0], pa: [13, 0, 0], md: [10, 23], ma: [13, 22], t: [0, 0, 0] }, t, { piedi: 1 });
-      g.restore();
-    }
+    /* qui la guardia non c'è (Luca, 2 gen 2027: "sei andato a casa, io non la voglio vedere la guardia") */
     g.restore();
     if (S.c && q > E.carta && !S.s2) (S.s2 = 1), schizza(S.fx, S.fy, L.k, 40, 420), fai("piena");
     /* senza carta si va dritti ai record */
