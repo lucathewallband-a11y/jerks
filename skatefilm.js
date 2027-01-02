@@ -11,7 +11,7 @@
     piano = matchMedia("(prefers-reduced-motion: reduce)");
   /* le inquadrature, in secondi */
   const A = 0, B = 2.5, C = 5.05, D = 6.45, E = 7.55, TUB = 9.05, TAGLIO = 9.8, G = 10.7, P = 12.75, F = 13.95, DURA = 16.3;
-  const VIG = /*VIG*/{"testa":[0,0,456,413,228.0,246.0],"busto":[460,0,211,242,105.0,182.0],"braccio":[675,0,75,233,34.0,35.0],"gamba":[754,0,92,155,46.0,34.0],"scarpa":[850,0,90,104,45.0,25.0]};
+  const VIG = /*VIG*/{"testa":[0,0,488,390,244.0,212.0],"busto":[492,0,214,267,107.0,182.0],"braccio":[710,0,77,233,36.0,35.0],"gamba":[791,0,92,156,46.0,35.0],"scarpa":[887,0,90,104,45.0,25.0]};
   const TESTI = [["Le guardie!", C + 0.72, D + 0.55], ["A casa.", G + 0.75, P - 0.1], ["Occhio alle pozzanghere.", P + 0.3, F + 0.85]];
   const SUONI = [[0.1, "striscia"], [1.1, "gira"], [2.1, "volo"], [B + 0.1, "gira"], [B + 0.85, "salto"], [B + 1.75, "volo"], [C + 0.62, "sirena"], [D + 0.1, "vecchio"], [E + 0.34, "salto"], [E + 0.4, "gira"], [E + 0.98, "terra"], [TUB, "striscia"], [G + 0.28, "volo"], [G + 0.5, "gira"], [P, "terra"], [P + 0.3, "pozza"], [F + 0.05, "striscia"], [F + 0.75, "pozza"], [F + 1.2, "goccia"]];
   let I = null, ch = "", prima = -1, part = [], g, W, H, K, DP, T, l, t, O, zf;
@@ -36,7 +36,7 @@
   const prepara = async q => {
     const c = q.W + "x" + q.H + "x" + q.DP;
     if (I && ch === c) return;
-    const [ar, tu, ga, bo, bu, lu, vi] = await Promise.all(["film-arco", "film-tubo", "film-galleria", "film-bocca", "acq-buio", "acq-luce", "film-guardia"].map(n => q.carica(n)));
+    const [ar, tu, ga, bo, bu, lu, vi] = await Promise.all(["film-arco", "film-tubo", "film-galleria", "film-bocca", "acq-buio", "acq-luce", "film-guardia2"].map(n => q.carica(n)));
     /* l'arco sfocato, per il primo piano: piccolo, poi tirato grande */
     const sf = foglio(90, 68),
       z = sf.getContext("2d");
@@ -148,7 +148,7 @@
     g.save();
     g.translate(x, y);
     g.scale(s, s);
-    T.disegna(g, "vigile", corsaG(f, tor), t, { piedi: 1 });
+    T.disegna(g, "guardia", corsaG(f, tor), t, { piedi: 1 });
     g.restore();
     if (tor) cono(x + 26 * s, y - 44 * s, Math.sin(f * 0.5) * 0.09 - 0.03, 330 * s, 74 * s, 0.62), luce(I.to, x + 26 * s, y - 44 * s, 26 * s, 0.8);
   };
@@ -776,7 +776,7 @@
     pg.c = mix(-12, 20, sci);
     pg.ma = [mix(pg.ma[0], 20, sci), mix(pg.ma[1], -34, sci)];
     pg.md = [mix(pg.md[0], -30, sci), mix(pg.md[1], -20 + 14 * Math.sin(u * 30), sci)];
-    T.disegna(g, "vigile", pg, t, { piedi: 1 });
+    T.disegna(g, "guardia", pg, t, { piedi: 1 });
     g.restore();
     if (sci > 0.2) spruzza(gx, y0, Math.ceil(dt * 120 * sci), -180, -240, 200, 4.5, 0.5);
     ombra(x, y0 + 3 * K, 40 * K * zf, 0.55);

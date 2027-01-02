@@ -371,6 +371,31 @@
       s.connect(f).connect(v).connect(SF);
       s.start();
     },
+    /* il gatto sulla porta: un miagolio corto, fatto al momento */
+    miao = () => {
+      window.DRPSKLOG && window.DRPSKLOG("miao", 0);
+      if (!A || muto) return;
+      const t = A.currentTime,
+        o = A.createOscillator(),
+        f = A.createBiquadFilter(),
+        v = A.createGain();
+      o.type = "sawtooth";
+      o.frequency.setValueAtTime(520, t);
+      o.frequency.linearRampToValueAtTime(830, t + 0.13);
+      o.frequency.linearRampToValueAtTime(590, t + 0.42);
+      f.type = "bandpass";
+      f.Q.value = 2.2;
+      f.frequency.setValueAtTime(900, t);
+      f.frequency.linearRampToValueAtTime(2300, t + 0.16);
+      f.frequency.linearRampToValueAtTime(1000, t + 0.42);
+      v.gain.setValueAtTime(0.0001, t);
+      v.gain.linearRampToValueAtTime(0.16, t + 0.06);
+      v.gain.linearRampToValueAtTime(0.1, t + 0.26);
+      v.gain.linearRampToValueAtTime(0.0001, t + 0.44);
+      o.connect(f).connect(v).connect(SF);
+      o.start(t);
+      o.stop(t + 0.46);
+    },
     /* di quanti semitoni si sposta un suono scritto in Mi: le gocce salgono e scendono sulle note dell'accordo, il resto va sulla fondamentale */
     altezza = (q, n, ac) => {
       if (["cade", "vinta", "persa", "tasto", "volo", "turbo", "vecchio", "sirena", "porta", "birra"].includes(q)) return 0;
@@ -417,7 +442,7 @@
   };
   const FONDI = {};
   const fondo = async (l, n, z1, fo, ch) => {
-    const [lo, vi, ca, la, bi, si, cn, ac, po, ve, ...co] = await Promise.all([carica(fo + "-lontano"), carica(fo + "-vicino"), carica("casa-" + POSTI[l].casa), carica("lattina"), carica("birra"), carica("siga"), carica("canna"), carica("acqua"), carica("tizio-vigile"), carica("tizio-vecchio"), ...POSTI[l].cose.map(carica)]),
+    const [lo, vi, ca, la, bi, si, cn, ac, po, ve, ...co] = await Promise.all([carica(fo + "-lontano"), carica(fo + "-vicino"), carica("casa-" + POSTI[l].casa), carica("lattina"), carica("birra"), carica("siga"), carica("canna"), carica("acqua"), carica("tizio-guardia"), carica("tizio-vecchio"), ...POSTI[l].cose.map(carica)]),
       fa = (im, met, pxm) => {
         const s = (met * K * DP) / pxm,
           c = foglio(im.width * s, im.height * s);
@@ -482,7 +507,7 @@
       uc = u.getContext("2d", { willReadFrequently: true });
     uc.drawImage(o.lo.c, 0, 2, o.lo.w, 6, 0, 0, 1, 1);
     o.cielo = `rgb(${[...uc.getImageData(0, 0, 1, 1).data].slice(0, 3)})`;
-    T.metti("vigile", po);
+    T.metti("guardia", po);
     T.metti("vecchio", ve);
     /* la casa, spenta e accesa: 100 punti al metro, appoggiata 25 punti sopra il bordo */
     o.ca = [0, 1].map(i => {
@@ -1922,7 +1947,7 @@
       g.save();
       g.translate(x, y0 + 4 * K);
       g.scale(-sc, sc);
-      T.disegna(g, "vigile", T.mescola(passo, fisso, liscio(att)), t, { piedi: 1 });
+      T.disegna(g, "guardia", T.mescola(passo, fisso, liscio(att)), t, { piedi: 1 });
       g.restore();
     }
     /* LO SKATER: scende dai tetti alle sue spalle */
@@ -2865,7 +2890,7 @@
     g.drawImage(im, -l / 2, -l / 2, l, l);
     g.restore();
   };
-  /* il vigile di cartone: corre, sbuffa, resta indietro. Divisa inventata, nessuno stemma */
+  /* LE GUARDIE che hanno spento la musica (Luca, 2 gen 2027): casco nero, cuffie chiuse, sulla visiera una traccia rossa quasi piatta. Divisa inventata, nessuno stemma */
   const inseguono = (t, Z, fx, y0) => {
     const tf = Z.tf - GRIDO;
     if (tf < 0) return;
@@ -2882,14 +2907,7 @@
     g.save();
     g.translate(x, y0 + 4 * K);
     g.scale(K * 1.06, K * 1.06);
-    T.disegna(g, "vigile", T.mescola(corre, stop, liscio(q)), t, { piedi: 1 });
-    /* la fatica: due gocce di sudore */
-    if (q > 0.2)
-      for (let i = 0; i < 3; i++) {
-        const k = (t * 1.7 + i / 3) % 1;
-        g.fillStyle = `rgba(150,215,255,${1 - k})`;
-        g.fill(sagoma(3.4, 30 + k * 20 + i * 4, -84 - Math.sin(k * 3.1) * 16 + i * 8));
-      }
+    T.disegna(g, "guardia", T.mescola(corre, stop, liscio(q)), t, { piedi: 1 });
     g.restore();
   };
   /* LE GUARDIE DIETRO: più sei nei guai più sono vicine. Corrono sulla stessa strada */
@@ -2915,7 +2933,7 @@
     const ic = Math.sin(clamp((Z.inc || 0) / 0.9, 0, 1) * Math.PI);
     g.rotate(ic * 0.95);
     g.translate(0, ic * 12);
-    T.disegna(g, "vigile", { b: [0, -27 - Math.abs(Math.sin(f)) * 4], s: 30 + ic * 30, c: -14, pd: gamba(f), pa: gamba(f + Math.PI), md: [20, -6 + Math.sin(f) * 5], ma: [30, -12 + Math.cos(f) * 5], t: [0, 0, 0] }, t, { piedi: 1 });
+    T.disegna(g, "guardia", { b: [0, -27 - Math.abs(Math.sin(f)) * 4], s: 30 + ic * 30, c: -14, pd: gamba(f), pa: gamba(f + Math.PI), md: [20, -6 + Math.sin(f) * 5], ma: [30, -12 + Math.cos(f) * 5], t: [0, 0, 0] }, t, { piedi: 1 });
     g.restore();
   };
   /* le luci della sirena: morbide, si danno il cambio piano. Mai lampeggi */
@@ -3665,7 +3683,7 @@
   };
   /* la finestra della camera, nell'immagine della casa (700 x 900) */
   const FIN = { napoli: [438, 178, 94, 114], pavia: [463, 414, 84, 104], roma: [470, 366, 80, 158], bologna: [464, 215, 77, 118] };
-  const LETTO = { entra: 1.0, dentro: 1.3, chiude: 1.55, accende: 1.75, zoom: 1.8, lampada: 2.1, salta: 2.5, coperta: 3.1, buio: 3.85, esce: 4.6, carta: 4.95 }; // secondi
+  const LETTO = { gatto: 0.72, entra: 1.9, dentro: 2.2, chiude: 2.45, accende: 2.65, zoom: 2.7, lampada: 3.0, salta: 3.4, coperta: 4.0, buio: 4.9, esce: 5.6, carta: 5.95 }; // secondi
   /* DA CHI SI DORME (Luca, 2 gen 2027: "se Gab vince la partita a Roma, entra nel suo letto e basta. Se vince la partita a Pavia, va a dormire a casa di Gaia"): ogni città ha il suo padrone di casa. Da un altro si sta "nella stanza, ma non nel letto": il padrone è nel letto, l'ospite per terra nel sacco */
   const PADRONE = { napoli: "napoli", roma: "roma", pavia: "modena", bologna: "bologna" },
     daChi = (l, q) => PADRONE[q] || l;
@@ -3679,6 +3697,7 @@
     S.fx = W / 2 - 350 * u + (f[0] + f[2] / 2) * u;
     S.fy = y0 - 900 * u + 15 * K * k + 2 + (f[1] + f[3] / 2) * u;
     const d = daChi(l, Z.q);
+    T.gatto(d) || carica("gatto-" + d).then(i => T.mettiGatto(d, i), () => 0);
     if (d !== l)
       Promise.all([carica("stanza-" + d), T.pronto(d) ? 0 : carica("tizio-" + d).then(i => T.metti(d, i))]).then(([i]) => {
         STANZA[d] = i;
@@ -3777,7 +3796,7 @@
   };
   const SCARSO = 0.5,
     FERMO = 6; // secondi senza toccare
-  /* CI SEI QUASI: lui continua a skateare, il vigile si ferma a prendere fiato e resta indietro */
+  /* CI SEI QUASI: lui continua a skateare, la guardia si ferma a prendere fiato e resta indietro */
   const scampa = (t, dt) => {
     const S = scena,
       e = liscio(clamp(S.t / 0.8, 0, 1)),
@@ -3786,7 +3805,7 @@
       v = 330 * liscio(clamp(S.t / 0.5, 0, 1)),
       P = T.pose,
       k = GR * K,
-      molle = liscio(clamp((S.t - 0.7) / 0.5, 0, 1)); // il vigile molla
+      molle = liscio(clamp((S.t - 0.7) / 0.5, 0, 1)); // la guardia molla
     S.cx += v * dt;
     S.vx += v * molle * dt;
     S.sale = S.sale0 + ((W > H ? 0.04 : 0.16) - S.sale0) * e;
@@ -3804,7 +3823,7 @@
       g.save();
       g.translate(vx, y0 + 4 * K);
       g.scale(k * 0.98, k * 0.98);
-      T.disegna(g, "vigile", T.mescola({ b: [0, -27 - Math.abs(Math.sin(a)) * 4], s: 28, c: -12, pd: ga(a), pa: ga(a + Math.PI), md: [20, -6 + Math.sin(a) * 5], ma: [30, -12 + Math.cos(a) * 5], t: [0, 0, 0] }, { b: [-4, -23], s: 58, c: -44 + Math.sin(t * 12) * 9, pd: [-12, 0, 0], pa: [13, 0, 0], md: [10, 23], ma: [13, 22], t: [0, 0, 0] }, molle), t, { piedi: 1 });
+      T.disegna(g, "guardia", T.mescola({ b: [0, -27 - Math.abs(Math.sin(a)) * 4], s: 28, c: -12, pd: ga(a), pa: ga(a + Math.PI), md: [20, -6 + Math.sin(a) * 5], ma: [30, -12 + Math.cos(a) * 5], t: [0, 0, 0] }, { b: [-4, -23], s: 58, c: -44 + Math.sin(t * 12) * 9, pd: [-12, 0, 0], pa: [13, 0, 0], md: [10, 23], ma: [13, 22], t: [0, 0, 0] }, molle), t, { piedi: 1 });
       g.restore();
     }
     const giro = (S.t - 0.35) % 1.15;
@@ -3819,7 +3838,7 @@
     disSch(dt, H + 40);
   };
   const CASA = () => clamp((H * 0.52) / (444 * K), 0.7, 1.5);
-  /* L'ARRESTO (Luca: "se perdi il poliziotto ti arresta"): una mano sulla spalla, la tavola sotto al braccio, la faccia di chi se l'è cercata. Il vigile ha più fiatone di lui. Niente violenza */
+  /* L'ARRESTO (Luca: "se perdi il poliziotto ti arresta"): una mano sulla spalla, la tavola sotto al braccio, la faccia di chi se l'è cercata. La guardia ha più fiatone di lui. Niente violenza */
   const arresto = (t, dt) => {
     const S = scena,
       L = LU[S.l];
@@ -3846,13 +3865,7 @@
       g.save();
       g.translate(vx, y0 + 4 * K);
       g.scale(k * 0.98, k * 0.98);
-      T.disegna(g, "vigile", { b: [0, -26 + fiato * 1.2], s: 20 + fiato * 5, c: -6 + fiato * 7, pd: [-10, 0, 0], pa: [11, 0, 0], md: [-4, 26], ma: [34, 0 + fiato * 1.5], t: [0, 0, 0] }, t, { piedi: 1 });
-      /* il fiatone: goccioline */
-      for (let i = 0; i < 3; i++) {
-        const q = (t * 1.3 + i / 3) % 1;
-        g.fillStyle = `rgba(150,215,255,${1 - q})`;
-        g.fill(sagoma(3.2, -26 - q * 16 - i * 4, -88 - Math.sin(q * 3.1) * 16 + i * 7));
-      }
+      T.disegna(g, "guardia", { b: [0, -26 + fiato * 1.2], s: 20 + fiato * 5, c: -6 + fiato * 7, pd: [-10, 0, 0], pa: [11, 0, 0], md: [-4, 26], ma: [34, 0 + fiato * 1.5], t: [0, 0, 0] }, t, { piedi: 1 });
       g.restore();
     };
     /* lui: in piedi, la testa che fa no piano */
@@ -4038,6 +4051,14 @@
       T.testa(g, S.l, q > E.coperta + 0.2 ? "c" : "v");
       g.restore();
     }
+    /* il gatto aspetta seduto per terra, poi salta sul letto e si acciambella ai piedi */
+    {
+      /* se c'è un ospite nel sacco a pelo si acciambella sopra di lui, lontano dalle facce */
+      const s = clamp((q - E.coperta - 0.2) / 0.4, 0, 1),
+        gx = x + (osp ? 18 + 22 * s : 79 - 18 * s) * u,
+        gy = b - (3 + (osp ? 9 : 17) * s + Math.sin(s * Math.PI) * 12) * u;
+      T.gatto(pa, g, s >= 1 ? "dorme" : s > 0 ? "corre" : "siede", gx, gy, 0.4 * u, osp ? 1 : -1, 0, s >= 1 ? 1 + Math.sin(t * 1.9) * 0.018 : 1);
+    }
     /* il buio, e la lampada che ci fa il suo cerchio */
     if (luce < 0.99) {
       g.globalCompositeOperation = "multiply";
@@ -4141,7 +4162,8 @@
     const e = 1 - (1 - clamp(q / 0.9, 0, 1)) ** 2,
       den = liscio(clamp((q - E.entra) / 0.3, 0, 1)),
       fs = clamp(k * K * 1.05, 0.75, 1.6) * (1 - den * 0.22),
-      x = -W * 0.2 + W * 0.7 * e,
+      fuori = Math.min(W * 0.24, 150 * fs), // si ferma davanti alla porta, il gatto gli corre incontro
+      x = -W * 0.2 + (W * 0.7 - fuori) * e + fuori * den,
       lui = () => {
         g.save();
         g.translate(x, y0 + 8 - den * 8);
@@ -4149,6 +4171,20 @@
         T.disegna(g, S.l, T.mescola(P.corre, P.festa, liscio(clamp((q - 0.5) / 0.3, 0, 1)) * (1 - den)), t, { oro: S.oro, faccia: "v", vento: -0.14 * (1 - e) });
         g.restore();
       };
+    /* IL GATTO DI CASA (Luca, 2 gen 2027: "il gatto sempre simile al padrone di casa"): esce appena si apre, fa un salto di gioia, e rientrano insieme */
+    const pd = daChi(S.l, S.q),
+      micio = () => {
+        const u = q - E.gatto,
+          va = liscio(clamp(u / 0.34, 0, 1)),
+          gioia = u - 0.34,
+          torna = liscio(clamp((q - E.entra + 0.06) / 0.3, 0, 1)),
+          gx = W / 2 - (fuori - 62 * fs) * va * (1 - torna),
+          corre = gioia < 0 || torna > 0,
+          su = gioia > 0 && gioia < 0.64 ? Math.abs(Math.sin((gioia / 0.32) * Math.PI)) * 20 * fs : 0;
+        T.gatto(pd, g, corre ? (Math.floor(t * 11) % 2 ? "corre" : "corre2") : su > 3 ? "corre" : "siede", gx, y0 + 8 - 8 * Math.max(den, 1 - va) - su, fs * 1.1, torna > 0 ? 1 : -1, su > 3 ? 0.5 : 0);
+      },
+      dentro = q - E.gatto < 0.16 || den > 0.5;
+    q > E.gatto && q < E.chiude && dentro && micio();
     den > 0.5 && q < E.chiude && lui();
     batt();
     g.restore();
@@ -4159,6 +4195,8 @@
       g.fill();
       lui();
     }
+    q > E.gatto && !dentro && micio();
+    if (q > E.gatto && !S.mi) (S.mi = 1), miao();
     if (q > E.chiude && !S.b) (S.b = 1), fai("porta");
     if (q > E.lampada && !S.la) (S.la = 1), fai("tasto");
     /* la finestra si accende */
