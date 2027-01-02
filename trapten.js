@@ -55,7 +55,8 @@
   const SU = window.DRPSU(() => !!muto),
     VD = "#21e27c",
     LAVA = "#ff5a1f";
-  let VR = null; // la vernice
+  let VR = null, // la vernice
+    AIU = null; // i due assistenti (aiutanti.js): ogni aggancio è solo un avviso, il gioco va uguale anche senza
 
   /* ---------- salvataggio ---------- */
   const carica = () => {
@@ -117,6 +118,8 @@
 
   /* ---------- pezzi ---------- */
   const scena = (n, h) => {
+      AIU && AIU.chiudi();
+      AIU = null;
       el.dataset.s = n;
       q(".tt-s").innerHTML = h;
       q(".tt-s").scrollTop = 0;
@@ -339,10 +342,37 @@
       q(".tt-gr").append(...K);
       posa();
       stato();
+      assistenti();
       M.p || (inSt ? avviso("s" + M.l, ...ST.regola()) : avviso(c));
       if (R.perso(M)) return fine();
       /* la prima volta di sempre: una coppia si accende da sola, così si capisce senza leggere */
       if (!S.l && !M.p && !inSt) setTimeout(() => vivo && M && !M.p && su < 0 && accendi(), 900);
+    },
+    /* l'aiuto vero (la goccia su una cassa) solo nei muri che hanno gli aiuti: mai in quelli duri né in "Senza rete" */
+    assistenti = () => {
+      AIU && AIU.chiudi();
+      AIU = null;
+      if (!window.DRPAIU || !q(".tt-ca .tt-pr")) return;
+      AIU = window.DRPAIU.trap({
+        dove: q(".tt-ca"),
+        aiuta: inSt ? (R.DATE[M.l - 1].i ?? 2) > 0 && localStorage.getItem("jerks-ttd") !== "1" : localStorage.getItem("jerks-ttd") !== "1",
+        vivo: () => vivo && !!M && el.dataset.s === "muro",
+        stato: () => {
+          const n = R.mosse(M).length;
+          return { fermo: blocco || !!q(".tt-re") || !!arma || !!q(".tt-c.ai") || !!q(".tt-av"), mosse: n, sola: n === 1, piu: M.a > 0, lava: M.z > 0, drop: R.pieno(M) };
+        },
+        cassa: () => (migliore() || [-1])[0],
+        casella: i => K[i],
+        /* dove guardare; una cassa fuori dalla vista si va a cercarla */
+        centro: i => {
+          const v = q(".tt-vi"),
+            y = Math.floor(i / C) * (v.clientWidth / C);
+          if (y < v.scrollTop || y + 40 > v.scrollTop + v.clientHeight) v.scrollTop = Math.max(0, y - v.clientHeight * 0.4);
+          return centro(i);
+        },
+        tasto: k => (r => [r.left + r.width / 2, r.top + r.height * 0.45])(q(`[data-${k}]`).getBoundingClientRect()),
+        goccia: (a, b, c) => (piano() ? Promise.resolve() : Promise.resolve(VR.lancia(a, b, c, 420, 15, 60)).then(() => vivo && (VR.schizza(b, c, 14, 0.55), VR.onda(b, c, 46, 7, 1))))
+      });
     },
     /* il carattere della città, le prime volte che ci si gioca; poi lo ripete il "?" */
     avviso = (c, titolo = CITTA[c][2], testo = CITTA[c][3], volte = 3) => {
@@ -499,6 +529,7 @@
     const i = K.indexOf(b);
     if (blocco || i < 0 || M.s[i] !== "0") return;
     spegniLuce();
+    AIU && AIU.tocca(centro(i));
     sola();
     if (arma) return arma === "lava" ? versa(i) : sgancia(i);
     /* il marmo è chiuso: trema e dice da solo che non è ora */
@@ -512,6 +543,7 @@
         vanno = R.va(M.n[su], M.n[i]);
       scegli(i);
       SU.fai(vanno ? "no" : "presa", i % 3);
+      if (vanno && AIU) AIU.sbaglia();
       if (vanno) for (const x of [a, b]) x.classList.remove("no"), void x.offsetWidth, x.classList.add("no");
       return;
     }
@@ -605,8 +637,10 @@
       }, arriva);
     });
     const prima = M.n.length - e.file.length * C;
+    const serie = M.d || 0;
     M = sua().p = e.M;
     sulTel(e.vuoto ? null : M);
+    AIU && !e.vuoto && AIU.unite({ file: e.file.length, pieno: R.pieno(M) && serie < R.carica(M), serie: serie > 2 && !M.d && L.length === 2 });
     /* la piena: l'onda passa e lascia tre numeri in fondo */
     const piena = () => {
       if (!e.porta) return;
@@ -680,6 +714,7 @@
     K.push(...L);
     q(".tt-gr").append(...L);
     posa();
+    AIU && AIU.aggiunti();
     SU.bene(-1);
     SU.fai("pesca", 5);
     fila = 0;
@@ -731,6 +766,7 @@
   /* ---------- finali ---------- */
   const vittoria = () => {
     blocco = true;
+    AIU && AIU.vinto();
     if (inSt) {
       const ultima = ST.fatta();
       salva();
@@ -780,6 +816,7 @@
   };
   const fine = arreso => {
     blocco = true;
+    AIU && AIU.perso();
     const n = R.accese(M),
       prima = S.u,
       { su, apre } = inSt ? {} : incassa(M);
@@ -847,7 +884,8 @@
       d.className = "tt-re";
       d.setAttribute("role", "dialog");
       d.setAttribute("aria-label", "Come si gioca");
-      d.innerHTML = `<div><section>${mini("77", [0, 1], 2)}${mini("46", [0, 1], 2)}<p>Uguali, o che fanno 10</p></section><section>${mini("3..7", [0, 3], 4)}${mini("8.5.2.419", [0, 4], 3, ["M.5 .5L1.5 1.5"])}<p>Anche da lontano, se in mezzo è spento</p></section><section>${mini("5279.16", [3, 5], 4, ["M3.5 .5H4.2", "M-.2 1.5H1.5"])}<p>Anche a capo, sulla fila sotto</p></section>${M && M.b >= 0 && (M.q || M.z >= 0 || M.g >= 0) ? `<section class="ci-${CITTA[M.b][0]}"><b class="tt-ca2">${inSt ? ST.regola()[0] : CITTA[M.b][2]}</b><p>${inSt ? ST.regola()[1] : CITTA[M.b][3]}</p></section>` : ""}${M && R.carica(M) > 20 ? "" : `<section>${mini("3782", [0, 1], 2)}<span class="tt-gv pie"><i></i></span><p>${M ? R.carica(M) : R.CARICA} coppie da 10 di fila caricano il DROP: scegli un numero e spariscono tutti</p></section>`}<section><span class="tt-to">${ICO.piu}</span><p>Riscrive in fondo i numeri rimasti</p></section><button type="button" class="btn" data-ok>Ok</button></div>`;
+      d.innerHTML = `<div><section>${mini("77", [0, 1], 2)}${mini("46", [0, 1], 2)}<p>Uguali, o che fanno 10</p></section><section>${mini("3..7", [0, 3], 4)}${mini("8.5.2.419", [0, 4], 3, ["M.5 .5L1.5 1.5"])}<p>Anche da lontano, se in mezzo è spento</p></section><section>${mini("5279.16", [3, 5], 4, ["M3.5 .5H4.2", "M-.2 1.5H1.5"])}<p>Anche a capo, sulla fila sotto</p></section>${M && M.b >= 0 && (M.q || M.z >= 0 || M.g >= 0) ? `<section class="ci-${CITTA[M.b][0]}"><b class="tt-ca2">${inSt ? ST.regola()[0] : CITTA[M.b][2]}</b><p>${inSt ? ST.regola()[1] : CITTA[M.b][3]}</p></section>` : ""}${M && R.carica(M) > 20 ? "" : `<section>${mini("3782", [0, 1], 2)}<span class="tt-gv pie"><i></i></span><p>${M ? R.carica(M) : R.CARICA} coppie da 10 di fila caricano il DROP: scegli un numero e spariscono tutti</p></section>`}<section><span class="tt-to">${ICO.piu}</span><p>Riscrive in fondo i numeri rimasti</p></section><button type="button" class="btn" data-ok>Ok</button>${window.DRPAIU ? `<button type="button" class="aiu-sp" data-aiu>${window.DRPAIU.acceso() ? "Spegni gli assistenti" : "Accendi gli assistenti"}</button>` : ""}</div>`;
+      window.DRPAIU && window.DRPAIU.stile();
       el.append(d);
       q("[data-ok]", d).focus({ preventScroll: true });
     };
@@ -873,6 +911,12 @@
       return muto ? SU.zitti() : SU.accendi();
     }
     if ("come" in d || "ok" in d) return SU.fai("tocco"), come();
+    if ("aiu" in d) {
+      const si = !window.DRPAIU.acceso();
+      window.DRPAIU.accendi(si);
+      b.textContent = si ? "Spegni gli assistenti" : "Accendi gli assistenti";
+      return SU.fai("tocco"), void (el.dataset.s === "muro" && !blocco && assistenti());
+    }
     if ("arresa" in d) return SU.fai("tocco"), arresa();
     if ("basta" in d) return q(".tt-re").remove(), blocco || fine(1);
     if ("lava" in d) return blocco || (scegli(-1), spegniLuce(), SU.fai("mira"), punta(arma === "lava" ? "" : "lava"));
@@ -931,6 +975,8 @@
       document.removeEventListener("visibilitychange", nascosta);
       document.body.classList.remove("gio-on", "tt-on");
       q(".tt-re") && q(".tt-re").remove();
+      AIU && AIU.chiudi();
+      AIU = null;
       el.remove();
       M = null;
       K = [];

@@ -7868,6 +7868,7 @@
         pezzoJs(con("skategiro.js")),
         pezzoJs(con("skatetizi.js")),
         window.DRPGC || pezzoJs(con("giocogoccia.js")), // la mappa delle città
+        window.DRPAIU || pezzoJs(con("aiutanti.js")).catch(() => 0), // i due assistenti
         pezzoJs(con("skatestagione.js")).catch(() => 0), // la season
         pezzoJs(con("skatefilm.js")).catch(() => 0),
         pezzoJs(con("skateacquaregole.js")).then(() => pezzoJs(con("skateacqua.js"))).catch(() => 0),
@@ -7913,6 +7914,7 @@
         window.DRPSU || pezzoJs(con("giocosuoni.js")),
         window.DRPVE || pezzoJs(con("giocovernice.js")),
         window.DRPGC || pezzoJs(con("giocogoccia.js")),
+        window.DRPAIU || pezzoJs(con("aiutanti.js")).catch(() => 0),
         datiP,
         czP
       ]).then(() => pezzoJs(con("trapten.js"))),
