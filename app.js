@@ -1943,7 +1943,8 @@
             : !pkT
               ? v[5] === "short" || (giraPk(v) && v[5] !== "talk" && v[5] !== "story")
               : v[5] !== "short" && tipoV(v) === pkT && (pkT !== "Video ufficiali" || giraPk(v));
-  const via = new Set();
+  const via = new Set(),
+    /* gli artisti tolti con la mossa di Riky (avatar.js): fuori finché non si cambia DROP */ spaccati = new Set();
   /* i pezzi scelti da Drop vanno davanti, poi DRP continua da solo */ let coda = null,
     /* gli id che hanno aperto questo DROP perché scelti (un tasto, Droppino), non usciti da soli: stanno ai primi posti della fila */ scelti = [];
   const suona = (ids, h) => {
@@ -1999,6 +2000,7 @@
           i =>
             inDrop(DZ[i]) &&
             !via.has(DZ[i][0]) &&
+            !(spaccati.size && nomiV(DZ[i]).some(a => spaccati.has(nomeP(a)))) &&
             (pkMode || soloA || (zsrc === "tt") === DZ[i][0].startsWith("tt:")) &&
             !(soloA && DZ[i][21] && ids.has(DZ[i][0]))
         ),
@@ -2072,6 +2074,7 @@
   };
   const buildZap = () => {
     codaS.clear();
+    spaccati.clear();
     if (zsrc === "tt" && !V.some(v => v[0].startsWith("tt:"))) zsrc = "yt";
     if (io) io.disconnect();
     io = new IntersectionObserver(
@@ -2744,6 +2747,23 @@
     addSlides(L, da);
   };
   window.zapCalma = {
+    tema: () => $("zap").classList.contains("on") && pkMode,
+    /* LA MOSSA DELLO SKATER (avatar.js): gli si dà la fila di adesso e lui dice chi viene dopo. Non è un voto: i gusti non cambiano */
+    mossa: scegli => {
+      if (cur < 0 || calma) return false;
+      const nomi = i => nomiV(DZ[i]).map(nomeP),
+        visto = i => window.zapSeenHas(DZ[i][0]),
+        noti = new Set([...DV.filter(v => window.zapSeenHas(v[0])), ...[...fav, ...dr.map(x => x.slice(11))].map(byId).filter(Boolean)].flatMap(v => nomiV(v).map(nomeP))),
+        /* tutti i pezzi di questo DROP, anche quelli che di solito non ci girano (audio, live): a chi resta su un artista ne servono di più */
+        larga = DV.map((_, i) => i).filter(i => (!DV[i][20] || pkMode === "Indietano") && pkMode && inPk(DV[i]) && DV[i][5] !== "talk" && DV[i][5] !== "story" && !via.has(DV[i][0]) && !bad.includes(DV[i][0])),
+        x = scegli({ fila: batch(), larga, passati: order.slice(0, cur + 1), nomi, uscita: i => DZ[i][15] || "", visto, noti, insieme: i => nomi(i).length > 1 || !!ospitiT(DZ[i][1])[0] });
+      if (!x) return false;
+      (x.via || []).forEach(a => spaccati.add(a));
+      if (visione) visione.automatico = true;
+      rifai([x.i, ...batch().filter(i => i !== x.i)]);
+      goTo(cur + 1);
+      return true;
+    },
     pezzi: f => DV.filter(f),
     va: () => !!(P && pReady && !ytWait && !isTT() && P.getPlayerState && P.getPlayerState() === 1),
     vaiA: goTo,
@@ -5368,6 +5388,7 @@
     if (!on && !ferma) outTo = h === "#u" ? "#diary" : h || "#home";
     if (on) $("zap").dataset.z = pkMode || "";
     $("zap").classList.toggle("on", on);
+    window.DRPAV && window.DRPAV.mostra(on && pkMode);
     document.body.classList.toggle("zapping", on);
     if (on) {
       if (cur < 0) {
@@ -10072,7 +10093,8 @@
     ).join("");
   };
   // Artisti per l'immagine del profilo: prima quelli del mio album, poi dalla A alla Z.
-  window.zapFig = a => figImg(a, ARTS().get(a) || []);
+  /* "~napoli" = uno skater (avatar.js) */
+  window.zapFig = a => (a[0] === "~" ? (window.DRPAV ? window.DRPAV.volto(a) : "") : figImg(a, ARTS().get(a) || []));
   window.zapFigL = (q, on) => {
     q = q.trim().toLowerCase();
     const mio = a => (alb.includes(a) ? 0 : 1);
