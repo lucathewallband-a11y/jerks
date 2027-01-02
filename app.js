@@ -7791,6 +7791,8 @@
     /* lo skater romano (skate.js): chi sta in DROP MUNDI, e come si chiama il tasto */
     mundi: a => (a ? MND.a.has(nomeP(a)) : MND.a.size && MUNDI),
     ospite: () => window.zapOspite === true,
+    /* chi ha fatto DRP prova subito lo skater e la città ancora chiusi (Luca, 2 gen 2027). Non dà platino né carte */
+    prova: () => !!(window.zapCm && window.zapCm.capo && window.zapCm.capo()),
     /* le finestre dell'accesso stanno sotto al gioco: si entra dalla Home */
     entra: () => {
       location.hash = "#home";

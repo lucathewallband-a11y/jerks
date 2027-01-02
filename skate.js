@@ -6,13 +6,13 @@
   const R = window.DRPSKR,
     T = window.DRPTIZI,
     D = window.DRPGIO,
-    IMG = window.DRPSKIMG || (f => "skate/" + f + "?v=9"),
+    IMG = window.DRPSKIMG || (f => "skate/" + f + "?v=11"),
     LU = {
       napoli: { n: "LAVA", m: "lava", k: "#2aa9f5", sc: "#0b3c63", terra: ["#1c2634", "#0b1018"], filo: "#9fdcff", dice: "Uè, guagliò!", cose: ["scooter", "coni"] },
       modena: { n: "PUNK", m: "punk", k: "#ff4f9a", sc: "#5c1235", terra: ["#3a3442", "#15121b"], filo: "#ffc2dc", dice: "Ma va' là!", cose: ["bidone", "gomme"] },
       roma: { n: "MUNDI", m: "mundi", k: "#e0223f", sc: "#4d0b17", tx: "#ffcb2e", terra: ["#35262a", "#140c0f"], filo: "#ffd977", dice: "Aò, 'ndo corri?", cose: ["rocchio", "scooter"] },
       /* il primo da sbloccare: è di chi platina la sua città (citta). suona = il pezzo che usa finché non ha il suo */
-      bologna: { n: "EMILIO", m: "trap", k: "#9a6cff", sc: "#2a1560", terra: ["#332c3e", "#120f18"], filo: "#d9c6ff", dice: "Sócc'mel!", cose: ["bidone", "gomme"], citta: "bologna", suona: "modena", pronto: 0 }
+      bologna: { n: "EMILIO", m: "trap", k: "#9a6cff", sc: "#2a1560", terra: ["#332c3e", "#120f18"], filo: "#d9c6ff", dice: "Sócc'mel!", cose: ["bidone", "gomme"], citta: "bologna", suona: "modena", pronto: 1 }
     },
     ORD = ["napoli", "modena", "roma", "bologna"],
     /* PRIMA LO SKATER, POI L'AMBIENTE (Luca: "scegli prima lo skater e poi dopo scegli l'ambiente dove farlo skateare"). Carta, colore e musica sono dello skater; strada, casa e vecchietto del posto.
@@ -20,7 +20,7 @@
        UNA CITTÀ AL MESE: dal = "AAAA-MM-GG", prima di quel giorno non si vede proprio. Una riga entra qui solo coi suoi disegni già nel repo */
     POSTI = {
       roma: { n: "Roma", s: "Salite e discese", k: "#e0223f", terra: ["#35262a", "#140c0f"], filo: "#ffd977", dice: "Aò, 'ndo corri?", cose: ["roma-rocchio", "roma-scooter"], casa: "roma" },
-      napoli: { n: "Napoli", s: "Salite e discese", k: "#2aa9f5", terra: ["#1c2634", "#0b1018"], filo: "#9fdcff", dice: "Uè, guagliò!", cose: ["napoli-scooter", "napoli-coni"], casa: "napoli" },
+      napoli: { n: "Napoli", s: "Salite e discese", zone: 3, k: "#2aa9f5", terra: ["#1c2634", "#0b1018"], filo: "#9fdcff", dice: "Uè, guagliò!", cose: ["napoli-scooter", "napoli-coni"], casa: "napoli" },
       pavia: { n: "Pavia", s: "Tutta piatta, durissima", k: "#ff4f9a", terra: ["#3a2f3c", "#15101a"], filo: "#ffc2dc", dice: "Va' pian, neh!", cose: ["modena-bidone", "modena-gomme"], casa: "modena" },
       bologna: { n: "Bologna", s: "Sotto i portici", chiusa: "Platina Napoli, Roma e Pavia", k: "#9a6cff", terra: ["#332c3e", "#120f18"], filo: "#d9c6ff", dice: "Va' pian, cinno!", cose: ["modena-bidone", "modena-gomme"], casa: "bologna", chiuso: 1 }
     },
@@ -69,26 +69,20 @@
     /* le città che si vedono: Roma segue DROP MUNDI, quelle nuove arrivano nel loro giorno */
     citta = () => Object.keys(POSTI).filter(q => (q !== "roma" || D.mundi()) && (!POSTI[q].dal || oggi() >= POSTI[q].dal)),
     /* una città chiusa si apre con le tre di base platinate */
-    aperta = q => !POSTI[q].chiuso || ["napoli", "roma", "pavia"].every(platino),
+    aperta = q => !POSTI[q].chiuso || (D.prova && D.prova()) || ["napoli", "roma", "pavia"].every(platino),
     GOC = "M12 1.5C13.6 6.6 20 10.6 20 16a8 8 0 0 1-16 0C4 10.6 10.4 6.6 12 1.5z",
-    gocce7 = (q, ora) => `<i class="sk-g7${platino(q) ? " pl" : ""}" aria-label="${tappe()[q] || 0} prove su 7">${Array.from({ length: R.PROVE }, (_, i) => `<svg viewBox="0 0 24 25.5" class="${i < (tappe()[q] || 0) ? "si" : i + 1 === ora ? "ora" : ""}"><path d="${GOC}"/></svg>`).join("")}</i>`,
-    /* LA NOTTE PASSA: ogni prova è un'ora più avanti, l'ultima è l'alba. m = la luce che filtra, s = quella che si alza dall'orizzonte */
-    ORE = [
-      ["Mezzanotte."],
-      ["L'una.", "#9db8ff", "#06122e"],
-      ["Le due.", "#c79cff", "#1a0a33"],
-      ["Le tre.", "#86e6cf", "#04241f"],
-      ["Le quattro.", "#ff9fb0", "#300a1a"],
-      ["Le cinque.", "#93aee6", "#1b2f5c"],
-      ["L'alba.", "#ffd0a8", "#7a3a3a"]
-    ],
+    gocce7 = (q, ora, va) => `<i class="sk-g7${platino(q) ? " pl" : ""}" aria-label="${tappe()[q] || 0} livelli su ${R.PROVE}">${Array.from({ length: R.PROVE }, (_, i) => `<svg viewBox="0 0 24 25.5" class="${i + 1 === va ? "si va" : i < (tappe()[q] || 0) ? "si" : i + 1 === ora ? "ora" : ""}"><path d="${GOC}"/></svg>`).join("")}</i>`,
+    /* LA LUCE CAMBIA a ogni livello: m = la luce che filtra, s = quella che si alza dall'orizzonte. Le zone 2 e 3 hanno già la loro nel disegno */
+    TINTE = [[], ["#9db8ff", "#06122e"], ["#c79cff", "#1a0a33"], ["#86e6cf", "#04241f"], ["#ff9fb0", "#300a1a"], ["#93aee6", "#1b2f5c"], ["#ffc08a", "#3a1a0a"], ["#8fd0ff", "#062a3a"], ["#e0a0ff", "#2a0a3a"], ["#ffd0a8", "#7a3a3a"]],
+    /* TRE ZONE PER CITTÀ (Luca: "non farle sembrare monotone"): livelli 1-3, 4-6, 7-10. POSTI[q].zone = quante ne sono disegnate */
+    zona = (q, n) => Math.min(POSTI[q].zone || 1, n < 4 ? 1 : n < 7 ? 2 : 3),
     /* la carta lungo la strada, una sola volta per ogni prova dalla quinta in su */
     CARTE = ["gold", "punk", "trap", "lava"],
     biglT = (q, n) => "sk-" + q + "-" + n,
     trovabile = (q, n) => n >= 5 && !(D.leggi().c || []).some(x => x[0] === biglT(q, n));
   /* chi si può scegliere: Roma segue DROP MUNDI, nome compreso: senza i suoi artisti non c'è */
   const migliaia = n => String(n).replace(/\B(?=(\d{3})+$)/g, ".");
-  const chi = () => ORD.filter(l => (l !== "roma" || D.mundi()) && (!LU[l].citta || (LU[l].pronto && platino(LU[l].citta))));
+  const chi = () => ORD.filter(l => (l !== "roma" || D.mundi()) && (!LU[l].citta || (LU[l].pronto && (platino(LU[l].citta) || (D.prova && D.prova())))));
   /* la settimana comincia il lunedì */
   const sett = () => {
       const d = new Date();
@@ -236,8 +230,11 @@
   };
   /* l'accordo che suona fra d secondi, e la prossima riga di sedicesimi */
   const accordo = (l, t) => BRANI[pezzo(l)][2][Math.floor(((t % BRANI[pezzo(l)][1]) + BRANI[pezzo(l)][1]) % BRANI[pezzo(l)][1] / (240 / BRANI[pezzo(l)][0]))] || [4, 8, 11],
+    /* SI SENTE SOTTO AL DITO (Luca, 2 gen 2027: "appagante a livello tattile"): ogni cosa ha il suo colpo, dove il telefono lo permette */
+    VIBRA = { salto: 9, terra: 14, goccia: 6, sale: 8, striscia: 10, pozza: [12, 20, 12], cade: [40, 30, 60], volo: [10, 30, 18], piena: [20, 40, 20, 40, 50], tasto: 7, vinta: [20, 50, 20, 50, 70] },
     fai = (q, n = 0) => {
       window.DRPSKLOG && window.DRPSKLOG(q, n);
+      VIBRA[q] && navigator.vibrate && navigator.vibrate(VIBRA[q]);
       if (!A || muto || !SUO || !DOVE[q]) return;
       let t = A.currentTime,
         semi = 0,
@@ -307,6 +304,8 @@
   /* gli strati già alla misura dello schermo, coi loro riflessi per terra: durante la corsa si copiano e basta */
   const prepara = async (chi, l) => {
     const n = prova(l),
+      z1 = zona(l, n),
+      fo = z1 > 1 ? l + z1 : l,
       ch = l + W + "x" + H + "p" + n + "d" + DP;
     const [ti, fr] = await Promise.all([carica("tizio-" + chi), carica("fronte-" + chi)]);
     /* la sua cameretta arriva mentre si corre: serve solo alla fine */
@@ -314,12 +313,12 @@
     carica("coperta").then(i => (STANZA.coperta = i), () => 0);
     T.pronto(chi) || (T.metti(chi, ti), T.mettiFronte(chi, fr));
     if (strati[l] && strati[l].ch === ch) return strati[l];
-    const [lo, vi, ca, la, bi, si, cn, ac, po, ve, ...co] = await Promise.all([carica(l + "-lontano"), carica(l + "-vicino"), carica("casa-" + POSTI[l].casa), carica("lattina"), carica("birra"), carica("siga"), carica("canna"), carica("acqua"), carica("tizio-vigile"), carica("tizio-vecchio"), ...POSTI[l].cose.map(carica)]),
+    const [lo, vi, ca, la, bi, si, cn, ac, po, ve, ...co] = await Promise.all([carica(fo + "-lontano"), carica(fo + "-vicino"), carica("casa-" + POSTI[l].casa), carica("lattina"), carica("birra"), carica("siga"), carica("canna"), carica("acqua"), carica("tizio-vigile"), carica("tizio-vecchio"), ...POSTI[l].cose.map(carica)]),
       fa = (im, met, pxm) => {
         const s = (met * K * DP) / pxm,
           c = foglio(im.width * s, im.height * s);
         const cc = c.getContext("2d"),
-          [, lm, ls] = ORE[n - 1];
+          [lm, ls] = z1 > 1 ? [] : TINTE[n - 1] || [];
         cc.drawImage(im, 0, 0, c.width, c.height);
         /* LA PELLICOLA (Luca, 2 gen 2027: "dagli un super filtro", "pesante"): neri chiusi, colori lavati, gialli da lampione, verde malato. Il grosso sta già dentro alle immagini */
         cc.globalCompositeOperation = "overlay";
@@ -526,19 +525,20 @@
   };
 
   /* ---------- pioggia e vernice ---------- */
-  const gocce = Array.from({ length: 110 }, () => [Math.random(), Math.random(), 0.5 + Math.random() * 0.5]),
+  const gocce = Array.from({ length: 190 }, () => [Math.random(), Math.random(), 0.5 + Math.random() * 0.5]),
     cerchi = Array.from({ length: 12 }, () => [Math.random(), Math.random(), Math.random()]);
   /* PIÙ SONO VICINI, PIÙ PIOVE (Luca: "piove, stanno arrivando le guardie"). q = quanto piove, da 0 a 1 */
   const piove = (t, y0, sp, q = 0.6) => {
     if (piano.matches || q < 0.02) return;
-    g.strokeStyle = `rgba(190,222,255,${0.14 + 0.16 * q})`;
+    g.strokeStyle = `rgba(190,222,255,${Math.min(0.36, 0.14 + 0.16 * q)})`;
     g.lineWidth = 0.8 + 0.7 * q;
+    const lu = 1 + Math.max(0, q - 0.8) * 0.9;
     g.beginPath();
-    for (const [a, b, c] of gocce.slice(0, Math.ceil(gocce.length * Math.min(1, q)))) {
+    for (const [a, b, c] of gocce.slice(0, Math.ceil(110 * Math.min(1.7, q)))) {
       const y = ((b + t * c * 1.5) % 1) * (H + 60) - 30,
         x = (((a - (sp * c) / W) % 1) + 1) % 1 * (W + 60) - 30 - y * 0.1;
       g.moveTo(x, y);
-      g.lineTo(x - 3.4 - c, y + 22 * c + 8);
+      g.lineTo(x - (3.4 + c) * lu, y + (22 * c + 8) * lu);
     }
     g.stroke();
     g.lineWidth = 1;
@@ -552,6 +552,43 @@
       g.beginPath();
       g.ellipse(x, y, 3 + f * 20, 1 + f * 5.4, 0, 0, 7);
       g.stroke();
+    }
+    g.globalAlpha = 1;
+  };
+  /* DOVE PIOVE FORTE SI VEDE PEGGIO (Luca, 2 gen 2027: "la pioggia ti disturba la grafica"): scrosci a ondate, foschia e gocce sul vetro. Gli ostacoli restano sempre leggibili: la foschia non passa mai un quinto */
+  const VETRO = Array.from({ length: 9 }, (_, i) => [(i * 0.618 + 0.07) % 1, (i * 0.37) % 1, 0.6 + ((i * 7) % 5) / 7]);
+  let gocciaV;
+  const vetro = (t, f, leggero) => {
+    if (f < 0.05 || piano.matches) return;
+    g.fillStyle = `rgba(150,178,205,${0.2 * f})`;
+    g.fillRect(0, 0, W, H);
+    if (leggero) return;
+    if (!gocciaV) {
+      gocciaV = foglio(48, 72);
+      const z = gocciaV.getContext("2d"),
+        q = z.createRadialGradient(20, 46, 2, 24, 44, 22);
+      q.addColorStop(0, "rgba(255,255,255,.05)");
+      q.addColorStop(0.7, "rgba(200,225,245,.16)");
+      q.addColorStop(1, "rgba(235,246,255,.55)");
+      z.fillStyle = q;
+      z.beginPath();
+      z.moveTo(24, 2);
+      z.bezierCurveTo(28, 22, 44, 32, 44, 48);
+      z.arc(24, 48, 20, 0, Math.PI);
+      z.bezierCurveTo(4, 32, 20, 22, 24, 2);
+      z.fill();
+      z.fillStyle = "rgba(255,255,255,.75)";
+      z.beginPath();
+      z.ellipse(17, 40, 3, 6, 0.4, 0, 7);
+      z.fill();
+    }
+    for (const [a, b, c] of VETRO) {
+      const q = t * 0.16 * c + b,
+        n = Math.floor(q),
+        y = (q - n) ** 2.2,
+        k = 0.34 * c * Math.min(1, W / 380);
+      g.globalAlpha = f * Math.min(1, (1 - y) * 4);
+      g.drawImage(gocciaV, ((a + n * 0.29) % 1) * W, y * H * 1.05 - 40, 48 * k * 1.4, 72 * k * (1.4 + y * 1.6));
     }
     g.globalAlpha = 1;
   };
@@ -1387,7 +1424,7 @@
     if (u > S.torcia) lampi(t, tra(S.torcia, S.torcia + 0.6));
     piove(t, y0, cx * K * 0.7, (Z.pio = 0.7));
     /* le parole */
-    for (const [d, x, y] of [[ORE[Z.n - 1][0], 0.35, 1.7], ["Da adesso niente skate.", 1.95, 3.95], [DICE[Z.l], 4.5, 7.1], ["La goccia è l'allarme: arrivano le guardie.", S.accende + 0.15, S.torcia - 0.1]])
+    for (const [d, x, y] of [["Mezzanotte.", 0.35, 1.7], ["Da adesso niente skate.", 1.95, 3.95], [DICE[Z.l], 4.5, 7.1], ["La goccia è l'allarme: arrivano le guardie.", S.accende + 0.15, S.torcia - 0.1]])
       if (u > x && u < y) narra(d, Math.min(u - x, y - u));
     if (u < 0.4) (g.fillStyle = `rgba(4,6,9,${1 - u / 0.4})`), g.fillRect(0, 0, W, H);
     if (u >= S.fine) {
@@ -1455,6 +1492,7 @@
       Z.p0 = s.punti;
       Z.xp = s.x;
       Z.yp = s.y;
+      if (Z.tocco || Z.spinta) Z.ult = s.t;
       R.passo(s, { tocco: Z.tocco, giu: Z.giu, spinta: Z.spinta, annulla: Z.annulla });
       if (s.punti > Z.p0) guadagna(Z, s.punti - Z.p0);
       Z.tocco = Z.spinta = Z.annulla = false;
@@ -1780,7 +1818,7 @@
     Z.leggero || nastro(g, Z.o.pp, cx * 1.55 * K * DP, H * DP - Z.o.pp.h * (W > H ? 0.62 : 0.8));
     g.setTransform(DP, 0, 0, DP, 0, 0);
     /* dopo la prima volta: solo l'ora, e si corre */
-    if (fuga && !Z.narra && Z.tf > 0.25 && Z.tf < 2.6) narra("Livello " + Z.n + ". " + ORE[Z.n - 1][0], Math.min(Z.tf - 0.25, 2.6 - Z.tf));
+    if (fuga && !Z.narra && Z.tf > 0.25 && Z.tf < 2.6) narra("Livello " + Z.n + ". " + ((R.TEMI[Z.n - 1] || {}).n || ""), Math.min(Z.tf - 0.25, 2.6 - Z.tf));
     if (fuga && Z.narra) {
       const q = Z.tf - GRIDO;
       if (q > 0.3 && q < 2.5) narra("Torna a casa!", Math.min(q - 0.3, 2.5 - q));
@@ -1796,11 +1834,17 @@
     Z.ln = (Z.ln || 0) + ((turbo ? 1 : 0) - (Z.ln || 0)) * (1 - Math.exp(-dt * 5));
     if (Z.ln > 0.02) strisce(t, Z.ln, y0, L);
     Z.pio = (Z.pio || 0) + ((fuga && Z.tf < GRIDO + 0.15 ? 0.7 : fuga ? 0.9 : s.volo ? 0.6 : 0.6 + 0.4 * s.guai) - (Z.pio || 0)) * (1 - Math.exp(-dt * (fuga ? 5 : 1.6)));
-    piove(t, y0, cx * K * 0.7, Z.pio);
+    /* ogni città ha la sua pioggia, ogni livello la cambia */
+    const ac = Z.p.pioggia || 0.6,
+      on = 0.5 + 0.5 * Math.sin(t * 0.9) * Math.sin(t * 0.37 + 1),
+      fo = fuga ? 0 : clamp(ac - 0.75, 0, 0.75) * (0.45 + 0.85 * on);
+    vetro(t, fo, Z.leggero);
+    piove(t, y0, cx * K * 0.7, fuga ? Z.pio : Z.pio * (0.25 + 1.05 * ac) * (1 + fo * 0.5));
     g.globalAlpha = fuga ? ff : 1;
     ff > 0 && misura(Z, L, dt, t);
     ff > 0 && puntiH(Z, dt);
     fuga || disCombo(Z, dt, y0);
+    disDita(Z, dt);
     g.globalAlpha = 1;
     if (Z.fine) {
       Z.fine -= dt;
@@ -2474,6 +2518,51 @@
     };
   /* IL PUNTEGGIO: grande, sotto alla goccia, e sale senza mai saltare. Le cifre sono larghe uguali, così il numero non balla */
   /* I PUNTI CHE VOLANO (Luca: "ogni volta che c'è una skill, l'animazione va dalla skill fatta dal personaggio verso il punteggio"): il numero nasce sullo skater, sale nel punteggio, e solo quando arriva il punteggio cresce */
+  /* LA VERNICE SOTTO AL DITO: dove si tocca nasce un cerchio che si riempie finché si preme. Poco, medio, tanto: a ogni misura un colpo. Lasciato, scoppia; se il dito corre, schizza in avanti */
+  const ditate = [];
+  const disDita = (Z, dt) => {
+    const k = LU[Z.l].k;
+    for (const d of ditate) {
+      d.t += dt;
+      if (d.giu) {
+        const n = d.t >= R.TANTO * 0.92 ? 3 : d.t >= R.MEDIO * 0.92 ? 2 : 1;
+        if (n !== d.n) (d.n = n), (d.b = 1), n > 1 && navigator.vibrate && navigator.vibrate(n * 4);
+        d.b = Math.max(0, d.b - dt * 7);
+        d.p = clamp(d.t / R.TANTO, 0, 1);
+        const r = 40 + 16 * d.p + 9 * d.b;
+        g.globalAlpha = 0.28;
+        g.fillStyle = k;
+        g.beginPath();
+        g.arc(d.x, d.y, r * (0.3 + 0.7 * d.p), 0, 7);
+        g.fill();
+        g.globalAlpha = 0.95;
+        g.lineCap = "round";
+        g.lineWidth = 5 + 3 * d.b;
+        g.strokeStyle = n === 3 ? "#fff" : k;
+        g.beginPath();
+        g.arc(d.x, d.y, r, -Math.PI / 2, -Math.PI / 2 + 6.283 * Math.max(0.04, d.p));
+        g.stroke();
+        if (!Z.giu) (d.giu = 0), (d.t = 0), schizza(d.x, d.y, k, 8 + Math.round(12 * d.p), 190 + 150 * d.p);
+      } else if (d.va) {
+        if (d.va === 1) (d.va = 2), schizza(d.x, d.y, k, 16, 220, 520);
+        g.globalAlpha = clamp(1 - d.t / 0.3, 0, 1);
+        g.fillStyle = k;
+        const e = 1 - (1 - clamp(d.t / 0.26, 0, 1)) ** 3;
+        g.beginPath();
+        g.ellipse(d.x + 90 * e, d.y, 30 + 90 * e, 9 * (1 - e * 0.7), 0, 0, 7);
+        g.fill();
+      } else {
+        g.globalAlpha = 0.8 * clamp(1 - d.t / 0.32, 0, 1);
+        g.lineWidth = 6 * clamp(1 - d.t / 0.32, 0.1, 1);
+        g.strokeStyle = k;
+        g.beginPath();
+        g.arc(d.x, d.y, 44 + 60 * (1 - (1 - clamp(d.t / 0.32, 0, 1)) ** 3), 0, 7);
+        g.stroke();
+      }
+    }
+    while (ditate.length && !ditate[0].giu && ditate[0].t > 0.34) ditate.shift();
+    g.globalAlpha = 1;
+  };
   const guadagna = (Z, n) => {
     const V = (Z.vola = Z.vola || []),
       u = V[V.length - 1];
@@ -2481,7 +2570,7 @@
     if (u && u.t < 0.34) return void ((u.n += n), (u.k = 1));
     /* se l'ultimo sta ancora partendo, gli lascia il posto */
     for (const v of V) if (v.t < 0.62) v.t = 0.62;
-    V.push({ n, t: 0, k: 1, x: Math.max(84, Z.fx + 62 * K), y: Math.max((W > H ? 190 : 214) + sicuro(), Z.y0 - ((Z.s.y || 0) + 222) * K * (Z.zt || 1)), s: V.length % 2 ? 1 : -1 });
+    V.push({ n, t: 0, k: 1, x: Math.max(84, Z.fx + 62 * K), y: Math.max(226 + sicuro(), Z.y0 - ((Z.s.y || 0) + 222) * K * (Z.zt || 1)), s: V.length % 2 ? 1 : -1 });
     if (V.length > 7) (V[1].n += V[0].n), V.shift();
   };
   const volano = (Z, dt, tx, ty) => {
@@ -2510,6 +2599,8 @@
         continue;
       }
       resta += v.n;
+      /* sotto alla barra il numero si scioglie in gocce: barra, lattine e combo restano pulite */
+      const su = clamp((y - 178 - sicuro()) / 24, 0, 1);
       /* la codina di gocce */
       if (q > 0)
         for (let i = 1; i < 6; i++) {
@@ -2521,7 +2612,7 @@
           g.arc(o * o * v.x + 2 * o * b * cx + b * b * tx, o * o * y1 + 2 * o * b * (y1 - 40) + b * b * ty, (6 - i) * (0.6 + grande * 0.3), 0, 7);
           g.fill();
         }
-      g.globalAlpha = 1;
+      g.globalAlpha = su;
       g.save();
       g.translate(x, y);
       g.scale(nasce * (1 + v.k * 0.25) * (1 - e * 0.35), nasce * (1 + v.k * 0.25) * (1 - e * 0.35));
@@ -2623,6 +2714,9 @@
       g.rotate(-0.05);
       g.scale(0.7 + 0.3 * k, 0.7 + 0.3 * k);
       g.font = `900 ${Math.min(34, W * 0.078)}px Archivo,sans-serif`;
+      /* le scritte lunghe si stringono: mai fuori dallo schermo */
+      const lw = g.measureText(Z.nome.n).width + 40;
+      if (lw > W - 20) g.scale((W - 20) / lw, (W - 20) / lw);
       g.lineJoin = "round";
       g.lineWidth = 8;
       g.strokeStyle = "rgba(5,7,10,.85)";
@@ -2837,8 +2931,8 @@
       const n = Z.netta || 0;
       if (n > 2 && !Z.tr) (Z.gr = ((Z.sal = (Z.sal || 0) + 1), n > 12 && Z.sal % 3 === 0) ? 2 : n > 6 && Z.sal % 2 ? 1 : 0), (Z.tt = 0.1);
     }
-    if (e === "salto" && navigator.vibrate) navigator.vibrate(8);
     if (e === "salto") schizza(sx - 16 * K, sy + 4, L.k, 6, 110, -s.v * 0.4);
+    if (e === "terra" && s.cad <= 0) alza("acqua", sx - 10, sy + 3, 7, 210 + s.v * 0.12, -70);
     if (e === "terra" && s.cad <= 0) alza("polvere", sx, sy + 4, Math.round(4 + clamp((Z.vg || 0) / 90, 0, 12)), 150 + (Z.vg || 0) * 0.12, -40);
     if (e === "terra" && s.cad <= 0 && Z.passata && !s.birra) {
       /* ostacolo passato e atterraggio pulito: la strada risponde */
@@ -2933,6 +3027,8 @@
           osp && tr ? "<p>Bella, eh? Senza account non è tua.</p>" : ""
         }${c || tr ? (osp ? `<button type="button" class="btn" data-entra>${tr ? "Entra" : "Entra e tienila"}</button>` : '<button type="button" class="btn" data-album>Mettila nell\'album</button>') : ""}<button type="button" class="btn k" data-record>Record</button></div></div>`;
       } else ui.innerHTML = "";
+      /* LE DIECI GOCCE: quella di stanotte si riempie appena si accende la finestra */
+      if (!plat) ui.insertAdjacentHTML("beforeend", `<div class="sk-ok" style="--q:${LETTO.accende}s;--k:${LU[l].k}">${gocce7(Z.q, 0, Z.n)}</div>`);
       S.c = c || tr || plat;
       S.album = tr || c;
       if (osp && tr) S.tr = [biglT(Z.q, Z.n), tr];
@@ -2959,14 +3055,15 @@
     fai("sirena");
     /* chiunque gioca finisce sullo schermo dei record (Luca) */
     setTimeout(() => vivo && scena === S && apriRecord(fatto), 3200);
-    /* L'ARRESTO SOLO A CHI VA DAVVERO MALE (Luca, 2 gen 2027: "fallo quando sei veramente basso di punteggio"): con la goccia piena per più di SCARSO ci si è quasi, le guardie restano indietro. Su 659 sconfitte finte è una su quattro che finisce in manette (perse.js) */
+    /* L'ARRESTO SOLO A CHI VA DAVVERO MALE (Luca, 2 gen 2027: "devi essere proprio scarso o ti sei fermato"): meno di metà goccia, oppure il dito fermo da un pezzo. Chi gioca normale ci finisce 2 volte su 100 */
     const n = Z.p.serve - Z.s.prese;
-    if (Z.s.preso || Z.s.prese < Z.p.serve * SCARSO || n < 1) return;
+    if (Z.s.preso || Z.s.prese < Z.p.serve * SCARSO || Z.s.t - (Z.ult || 0) > FERMO || n < 1) return;
     S.quasi = n;
     S.vx = S.v0 = 0;
     el.querySelector(".sk-pe").insertAdjacentHTML("afterbegin", `<p>${n === 1 ? "Mancava 1 lattina." : "Mancavano " + n + " lattine."}</p>`);
   };
-  const SCARSO = 0.78;
+  const SCARSO = 0.5,
+    FERMO = 6; // secondi senza toccare
   /* CI SEI QUASI: lui continua a skateare, il vigile si ferma a prendere fiato e resta indietro */
   const scampa = (t, dt) => {
     const S = scena,
@@ -3631,7 +3728,8 @@
     /* da dove parte il dito: se scorre a destra è una spinta */
     gesto = { x: e.clientX, y: e.clientY, t: e.timeStamp, px: e.clientX, pt: e.timeStamp, terra: scena.s.terra };
     if (scena.tf < FUGA) scena.salta = true;
-    else scena.tocco = scena.giu = true;
+    else (scena.tocco = scena.giu = true), ditate.push({ x: gesto.x, y: gesto.y, t: 0, giu: 1 });
+    if (ditate.length > 4) ditate.shift();
     suoni();
   };
   /* TOCCO O SPINTA: il salto parte subito, senza aspettare di capire. Se nei primi centesimi il dito corre a destra il salto si annulla prima che si veda, e diventa una spinta.
@@ -3648,6 +3746,8 @@
       if (dx > (presto ? 14 : 34) && dx > dy * 1.7 && (presto || v > 0.35)) {
         if (presto && gesto.terra) (scena.annulla = !scena.tocco), (scena.tocco = scena.giu = false);
         scena.spinta = true;
+        const u = ditate[ditate.length - 1];
+        if (u && u.giu) (u.giu = 0), (u.va = 1), (u.t = 0);
         gesto = null;
         return;
       }

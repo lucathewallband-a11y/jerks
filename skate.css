@@ -123,8 +123,8 @@ html:has(body.sk-on), body.sk-on { overscroll-behavior: none; }
 /* la storia d'apertura: chi l'ha già vista la salta */
 .sk-salta { position: absolute; right: 16px; top: calc(72px + env(safe-area-inset-top, 0px)); }
 /* le 7 prove: 7 gocce sotto alla città, finite tutte sono di platino */
-.sk-g7 { display: flex; justify-content: center; gap: 6px; margin-top: 12px; }
-.sk-g7 svg { width: 24px; height: 25px; fill: rgba(6, 9, 14, 0.62); stroke: rgba(255, 255, 255, 0.5); stroke-width: 2; overflow: visible; }
+.sk-g7 { display: flex; justify-content: center; gap: 5px; margin-top: 12px; }
+.sk-g7 svg { width: min(22px, 6.4vw); height: 24px; fill: rgba(6, 9, 14, 0.62); stroke: rgba(255, 255, 255, 0.5); stroke-width: 2; overflow: visible; }
 .sk-g7 .si { fill: #22e07a; stroke: #05070a; }
 .sk-g7 .ora { stroke: #fff; stroke-width: 3; animation: skora 1.3s ease-in-out infinite alternate; }
 @keyframes skora { to { transform: translateY(-4px); } }
@@ -146,7 +146,7 @@ html:has(body.sk-on), body.sk-on { overscroll-behavior: none; }
 .sk-led h2:has(button) { display: flex; align-items: center; justify-content: space-between; }
 .sk-led h2 button { flex: none; width: 44px; height: 44px; padding: 0; border: 0; background: none; }
 .sk-led h2 svg { display: block; width: 26px; margin: auto; fill: none; stroke: #fff; stroke-width: 3.4; stroke-linecap: round; stroke-linejoin: round; }
-.sk-lv { display: grid; grid-template-columns: repeat(7, 1fr); margin: 0 0 8px; }
+.sk-lv { display: grid; grid-template-columns: repeat(10, 1fr); margin: 0 0 8px; }
 .sk-lv button { position: relative; height: 46px; padding: 0; border: 0; background: none; color: #fff; }
 .sk-lv svg { display: block; width: 38px; max-width: 100%; margin: auto; fill: #121a27; stroke: #3a485c; stroke-width: 1.4; overflow: visible; }
 .sk-lv b { position: absolute; left: 0; right: 0; top: 20px; font-size: 16px; font-weight: 900; line-height: 1; }
@@ -161,4 +161,11 @@ html:has(body.sk-on), body.sk-on { overscroll-behavior: none; }
 .sk-pel b { position: absolute; inset: 0 -40%; opacity: 0.5; background: linear-gradient(90deg, transparent 21%, rgba(240, 236, 190, 0.5) 21% calc(21% + 1px), transparent calc(21% + 1px) 47.3%, rgba(0, 0, 0, 0.7) 47.3% calc(47.3% + 1px), transparent calc(47.3% + 1px) 48.1%, rgba(240, 236, 190, 0.3) 48.1% calc(48.1% + 1px), transparent calc(48.1% + 1px) 76%, rgba(240, 236, 190, 0.38) 76% calc(76% + 1px), transparent calc(76% + 1px)); animation: skgraffi 2.6s steps(1) infinite; }
 @keyframes skgrana { 0% { transform: none; } 17% { transform: translate(-37px, 61px); } 33% { transform: translate(52px, -28px); } 50% { transform: translate(-71px, -49px); } 67% { transform: translate(23px, 77px); } 83% { transform: translate(84px, 19px); } }
 @keyframes skgraffi { 0% { transform: none; } 9% { transform: translateX(2px); } 20% { transform: translateX(-3px); } 31% { transform: translateX(9%); } 42% { transform: translateX(8.6%); } 57% { transform: translateX(-12%); } 66% { transform: translateX(-11.7%); } 80% { transform: translateX(4%); } 92% { transform: translateX(4.4%); } }
-@media (prefers-reduced-motion: reduce) { .sk-pel i, .sk-pel b, .sk-g7 .ora { animation: none; } }
+/* la goccia del livello vinto: cade dall'alto, schiaccia e si riempie */
+.sk-ok { position: absolute; left: 0; right: 0; top: calc(64px + env(safe-area-inset-top, 0px)); pointer-events: none; }
+.sk-ok .sk-g7 { margin: 0; }
+@media (orientation: landscape) and (max-height: 560px) { .sk-ok { top: 18px; } }
+.sk-g7 .va { fill: var(--k, #22e07a); stroke: #fff; transform-origin: 50% 100%; animation: skcade 0.62s var(--q, 1s) both cubic-bezier(0.3, 0, 0.6, 1), skva 0.3s var(--q, 1s) both; }
+@keyframes skcade { 0% { transform: translateY(-90px) scale(1.5); } 55% { transform: translateY(0) scale(1.7, 0.7); } 75% { transform: scale(0.85, 1.35); } 100% { transform: scale(1.18); } }
+@keyframes skva { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .sk-g7 .va { animation: none; } .sk-pel i, .sk-pel b, .sk-g7 .ora { animation: none; } }
