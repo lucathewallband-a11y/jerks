@@ -1295,7 +1295,7 @@
       ui = el.querySelector(".sk-ui");
     S.passo = n;
     if (n === 2) {
-      ui.innerHTML = `<div class="sk-ti">${window.DRPSKST ? '<div class="skst-m" role="group"><button type="button" aria-pressed="true">Città</button><button type="button" data-season aria-pressed="false">Season</button></div>' : ""}<h2>Dove skatei?</h2><div class="sk-no" aria-live="polite"></div></div><div class="sk-gi"><div class="sk-fa sk-po">${citta()
+      ui.innerHTML = `<div class="sk-ti">${window.DRPSKST ? '<div class="skst-m" role="group"><button type="button" aria-pressed="true">Città</button><button type="button" data-season aria-pressed="false">Season</button></div>' : "<h2>Dove skatei?</h2>"}<div class="sk-no" aria-live="polite"></div></div><div class="sk-gi"><div class="sk-fa sk-po">${citta()
         .map(q => `<button type="button" data-po="${q}" style="--k:${POSTI[q].k};background-image:url(${IMG("posto-" + q + ".webp")})"${!aperta(q) ? ` class="no" aria-label="${POSTI[q].n}, ancora chiusa"` : platino(q) ? ' class="pl"' : ""}>${aperta(q) ? "" : OMBRA}<span>${POSTI[q].n}</span></button>`)
         .join("")}</div><div class="sk-av"><button type="button" class="sk-ind" data-chi aria-label="Cambia skater"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><button type="button" class="btn" data-va>Skatea</button></div></div>`;
       /* il film e i tubi arrivano mentre si sceglie dove: quando si parte ci sono già */
@@ -3681,7 +3681,7 @@
         }${c || tr ? (osp ? `<button type="button" class="btn" data-entra>${tr ? "Entra" : "Entra e tienila"}</button>` : `<button type="button" class="btn" data-album>${[tr, c, c2].filter(Boolean).length > 1 ? "Mettile" : "Mettila"} nell'album</button>`) : ""}<button type="button" class="btn k" data-record>Record</button></div></div>`;
       } else ui.innerHTML = "";
       /* LE DIECI GOCCE: quella di stanotte si riempie appena si accende la finestra */
-      if (!plat) ui.insertAdjacentHTML("beforeend", `<div class="sk-ok" style="--q:${LETTO.accende}s;--k:${LU[l].k}">${gocce7(Z.q, 0, Z.n)}</div>`);
+      if (!plat && !M0.esito) ui.insertAdjacentHTML("beforeend", `<div class="sk-ok" style="--q:${LETTO.accende}s;--k:${LU[l].k}">${gocce7(Z.q, 0, Z.n)}</div>`);
       S.c = c || tr || plat;
       S.album = tr || c;
       if (osp && tr) S.tr = [biglT(Z.q, Z.n), tr];

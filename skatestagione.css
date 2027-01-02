@@ -63,4 +63,4 @@
 }
 @media (prefers-reduced-motion: reduce) { .skst-l, .skst-p i { animation: none; } }
 /* lo stesso interruttore sopra alla scelta della città */
-.sk-ti .skst-m { justify-content: center; margin: -10px 0 4px; }
+.sk-ti .skst-m { justify-content: center; margin: -6px 0 8px; }
