@@ -325,7 +325,7 @@
     }
     return [0, 0];
   };
-  const nuovo = p => ({ p, liv: p.prova || 1, carta: false, t: 0, x: 0, y: 0, vy: 0, v: V0, terra: true, su: null, prese: 0, di: 0, cad: 0, inv: 0, tiene: false, attesa: 0, aria: 0, gira: 0, giri: 0, alto: false, lat: 0, turbo: 0, birra: 0, spi: 0, ric: 0, spinte: 0, bevute: p.birre.map(() => 0), sorsi: (p.acque || []).map(() => 0), fresco: 0, guai: 0.3, preso: 0, punti: 0, presi: 0, fine: "", ev: [], via: p.gocce.map(() => 0), cadute: 0, lan: 1, combo: 0, filo: 0, man: 0, mani: 0, meglio: 0, puliti: 0, sup: false, evo: 0, evoluzioni: 0 });
+  const nuovo = p => ({ p, liv: p.prova || 1, carta: false, t: 0, x: 0, y: 0, vy: 0, v: V0, terra: true, su: null, prese: 0, di: 0, cad: 0, inv: 0, tiene: false, attesa: 0, aria: 0, gira: 0, giri: 0, alto: false, lat: 0, turbo: 0, birra: 0, spi: 0, ric: 0, spinte: 0, bevute: p.birre.map(() => 0), sorsi: (p.acque || []).map(() => 0), fresco: 0, guai: 0.3, preso: 0, punti: 0, presi: 0, fine: "", ev: [], via: p.gocce.map(() => 0), cadute: 0, crepe: 0, lan: 1, combo: 0, filo: 0, man: 0, mani: 0, meglio: 0, puliti: 0, sup: false, evo: 0, evoluzioni: 0 });
   /* LA VITA EXTRA (Luca, 2 gen 2027): si riparte sulla stessa pista, rifatta nuova (p), un pezzo prima di dove è finita e mai oltre metà strada, lontano dalle cose e con le guardie staccate. s = la corsa persa. Le lattine prese fin lì restano, e quelle che mancano le mette la carta bruciata: chi raccoglie come prima ce la fa. Non si rivota per Gold Top (gara) */
   const META = 0.5,
     rialza = (p, s) => {
@@ -367,7 +367,7 @@
     s.trick = 0;
     const dentro = c => c.x + c.w > s.x0 && c.x < s.x;
     if (!s.p.fine || s.fine || !(s.alto || [s.p.cose, s.p.bagni, s.p.buche].some(q => (q || []).some(dentro)))) return;
-    s.guai = Math.max(0, s.guai - 0.2);
+    stacca(s, 0.2);
     s.ev.push("semina");
     s.turbo > 0 || energia(s);
   };
@@ -388,14 +388,45 @@
     s.ev.push("lega" + k);
   };
   /* LE GUARDIE (Luca: "scappa dalla polizia", "se perdi il poliziotto ti arresta"): guai va da 0 (seminate) a 1 (ti prendono). Cadute e malus le fanno avvicinare, correre pulito le stanca, lo scatto e la spinta le staccano */
+  /* LA GUARDIA ADDOSSO (Luca, 2 gen 2027: "quando il poliziotto sta a contatto con te, crea uno skill gap, fallo diventare un po' più complicato e fallo perdere un po' di più questo che sta continuando a spammare cose a caso"): da ADDOSSO in su non si stanca più da sola. Un errore e ti prende; ogni ostacolo saltato giusto la stacca, e sotto a SEMINATA è fatta. SPRECO = quanto si avvicina a ogni salto fatto nel vuoto */
+  const ADDOSSO = 0.66,
+    SEMINATA = 0.46,
+    SPRECO = 0.08,
+    /* chi martella lo schermo: ogni tocco riempie la foga, che scende da sola; passato FOGA ogni tocco in più chiama la guardia. In volo dalle rampe i giri non contano */
+    FOGA = 3.2,
+    CALMA = 1.7;
   const guaio = (s, k) => {
     s.guai = Math.min(1, s.guai + k);
+    if (s.guai >= ADDOSSO && !s.addosso && !s.fine && !s.volo && s.p.fine) (s.addosso = 1), s.ev.push("addosso");
     if (s.guai < 1 || s.fine || s.volo || s.x > s.p.fine - 500) return (s.guai = Math.min(s.guai, 0.99));
+    arresta(s);
+  };
+  const arresta = s => {
     s.fine = "persa";
-    s.preso = 1;
+    s.preso = s.guai = 1;
     s.turbo = s.combo = s.man = 0;
     s.ev.push("presa");
   };
+  /* LO SKATE SI ROMPE (Luca, 2 gen 2027: "se cadi 4 volte ti si rompe lo skate e la guardia ti acchiappa"): ogni caduta è una crepa, alla quarta si spezza, anche a un passo da casa. Con la vita extra la tavola è nuova */
+  const ROMPE = 4;
+  /* si stacca solo così */
+  const stacca = (s, k) => {
+    s.guai = Math.max(0, s.guai - k);
+    if (s.addosso && s.guai < SEMINATA) (s.addosso = 0), s.ev.push("seminata");
+  };
+  /* un salto serve se sotto, o dove arriva, c'era qualcosa; se ha preso una lattina; o se porta su una via. Gli altri sono tocchi a caso: uno ogni tanto si perdona */
+  const SERVE = ["cose", "bagni", "buche", "vie", "birre", "rampe", "gobbe", "panni"],
+    atterra = s => {
+      if (!s.salta || s.cad > 0) return;
+      s.salta = 0;
+      const p = s.p;
+      if (!p.fine || s.fine || s.volo || s.x > p.fine - 500) return;
+      const serve = s.utile || SERVE.some(k => (p[k] || []).some(c => c.x + (c.w || 0) > s.x0 - 40 && c.x < s.x + 90));
+      s.utile = 0;
+      if (serve) return (s.vuoti = Math.max(0, (s.vuoti || 0) - 0.5));
+      s.vuoti = (s.vuoti || 0) + 1;
+      if (s.vuoti > 1) guaio(s, SPRECO * (s.addosso ? 1.6 : 1)), s.ev.push("vuoto");
+    };
   /* un passo. d = {tocco: appena premuto, giu: premuto, spinta: il dito è scorso a destra, annulla: quel dito aveva appena fatto partire un salto, che non vale} */
   const SCIVOLA = 0.5;
   const passo = (s, d) => {
@@ -403,7 +434,7 @@
     s.ev.length = 0;
     s.t += DT;
     if (s.preso) d = {};
-    s.guai = Math.max(0, s.guai - DT * (s.turbo > 0 ? 0.3 : s.cad > 0 || s.birra > 0 ? 0 : 0.03 * (1 - 0.8 * (p.q || 0))));
+    stacca(s, DT * (s.turbo > 0 ? (s.addosso ? 0.12 : 0.3) : s.addosso || s.cad > 0 || s.birra > 0 ? 0 : 0.03 * (1 - 0.8 * (p.q || 0))));
     if (s.fresco > 0) s.fresco -= DT;
     if (s.sciv > 0) s.sciv -= DT;
     const meta = (p.luogo ? corre(s.x, p.luogo) : V0) * (p.vk || 1) * (s.birra > 0 ? PIANO : s.turbo > 0 ? FORTE : 1) * (s.spi > 0 ? (s.terra ? 1.34 : 1.2) : 1) * s.lan * (s.man > 0 ? 1.06 : 1) * (1 + (s.sciv > 0 && s.terra && !s.su ? (0.08 + 0.14 * (p.pioggia || 0)) * (s.sciv / SCIVOLA) : 0)) * (s.inEvo ? 1.1 : s.alto ? 1.05 : 1) * (1 + Math.min(s.combo, 10) * 0.008) * (1 - (s.terra && !s.su ? Math.max(-0.5, Math.min(0.5, terra(p, s.x)[1])) * 0.22 : 0));
@@ -419,6 +450,11 @@
     else s.v += ((s.cad > 0 ? meta * 0.72 : meta) - s.v) * Math.min(1, DT * (s.cad > 0 ? 9 : s.spi > 0 ? 14 : 7));
     if (s.cad > 0) s.cad -= DT;
     else if (s.inv > 0) s.inv -= DT;
+    s.foga = Math.max(0, (s.foga || 0) - DT * CALMA);
+    if (d.tocco && !s.alto && !s.volo && !(s.su && s.su.via) && ++s.foga > FOGA && s.p.fine) {
+      guaio(s, 0.06);
+      s.ev.push("foga");
+    }
     s.attesa = d.tocco ? PRIMA : s.attesa - DT;
     if (s.spi > 0) s.spi -= DT;
     if (s.ric > 0) s.ric -= DT;
@@ -431,7 +467,7 @@
       s.spi = s.terra || d.annulla ? SPINTA : SPINTA * 0.7;
       s.ric = RICARICA;
       s.spinte++;
-      s.guai = Math.max(0, s.guai - 0.06);
+      s.addosso || stacca(s, 0.06);
       if (s.birra > 0) s.birra = Math.max(0.01, s.birra - 1);
       s.ev.push("spinta");
     }
@@ -512,6 +548,8 @@
         s.saltato = true;
         s.gira = 0;
         s.x0 = s.x;
+        s.salta = 1;
+        s.utile = 0;
         s.trick = 0;
         s.ev.push("salto");
       } else if (d.tocco && !s.gira) {
@@ -535,6 +573,7 @@
           s.terra = true;
           s.su = c;
           s.y = quota(c, s.x);
+          s.salta = 0;
           s.ev.push("sale");
           lega(s, "grind");
           semina(s);
@@ -542,6 +581,7 @@
           s.terra = true;
           s.y = h;
           s.ev.push("terra");
+          atterra(s);
           /* SI SCIVOLA (Luca: "piove e si scivola"): sul bagnato, appena si atterra, la tavola slitta in avanti per un attimo */
           if (s.cad <= 0) s.sciv = SCIVOLA;
           semina(s);
@@ -574,6 +614,7 @@
           s.y = q;
           s.vy = s.gira = s.man = 0;
           s.saltato = false;
+          s.salta = 0;
           c.presa = 1;
           s.ev.push(t ? "entra" : "aggancia");
           lega(s, t ? "tunnel" : "cavo");
@@ -622,6 +663,7 @@
         s.lan = 0.8;
         s.inv = 1;
         s.cadute++;
+        s.crepe++;
         s.puliti = 0;
         s.inEvo = s.sup = false;
         s.colpa = c;
@@ -635,7 +677,9 @@
         s.perse = via;
         s.ev.push("cade");
         if (s.trick) (s.trick = 0), guaio(s, 0.06);
-        guaio(s, 0.3 + 0.3 * (p.q || 0));
+        /* con la guardia addosso una caduta è l'arresto */
+        if (s.crepe >= ROMPE) return s.ev.push("spezza"), arresta(s), s;
+        guaio(s, s.addosso ? 1 : 0.3 + 0.3 * (p.q || 0));
       }
     }
     if (s.cad <= 0 && !s.volo)
@@ -659,7 +703,7 @@
         s.sorsi[i] = 1;
         s.birra = s.ric = 0;
         s.fresco = 6;
-        s.guai = Math.max(0, s.guai - 0.15);
+        stacca(s, 0.15);
         s.ev.push("acqua" + i);
       });
     /* i panni stesi: ci sbatte la testa chi ha premuto troppo. Lo ributtano giù e lo rallentano un attimo */
@@ -677,14 +721,14 @@
     if (p.carta && !s.carta && s.cad <= 0 && !s.terra && Math.abs(p.carta.x - s.x) < 54 && Math.abs(p.carta.y - s.y - 56) < 48) (s.carta = true), s.ev.push("carta");
     /* un ostacolo saltato è un anello della combo */
     if (!s.terra && s.cad <= 0)
-      for (const c of p.cose) if (!c.su && !c.fatto && s.x > c.x + c.w - 8 && s.x < c.x + c.w + 30) (c.fatto = 1), lega(s, "salto");
+      for (const c of p.cose) if (!c.su && !c.fatto && s.x > c.x + c.w - 8 && s.x < c.x + c.w + 30) (c.fatto = 1), lega(s, "salto"), s.addosso && stacca(s, 0.09);
     while (s.di < p.gocce.length && p.gocce[s.di].x < s.x - 60) s.di++;
     if (s.cad <= 0)
       for (let i = s.di; i < p.gocce.length && p.gocce[i].x < s.x + 46; i++) {
         const g = p.gocce[i],
           b = s.y + 50;
         if (!s.via[i] && Math.abs(g.x - s.x) < 42 && Math.abs(g.y - b) < 66) {
-          s.via[i] = 1;
+          s.via[i] = s.utile = 1;
           const n = s.alto ? Math.min(3, 1 + s.giri) : 1;
           s.prese += n;
           punti(s, 50 * n * n);
@@ -747,7 +791,7 @@
       const n = fatti && M[fatti - 1][segue(fatti, x)[fatti - 1]];
       return n ? n.v : [0, 1, 2].filter(c => M[fatti][c]);
     };
-  const R = { TOSTO, mappa, segue, aperte, DT, LUNGA, arcoA, cima, volo, POCO, MEDIO, TANTO, pista, nuovo, rialza, passo, terra, COSE, LUOGHI, RAMPA, ALTA, SERVONO, TURBO, BIRRA, RICARICA, APRE, FONDO, FILO, quota, aperta, pendio, SKILL, MILIONE, PROVE, TEMI };
+  const R = { ROMPE, TOSTO, mappa, segue, aperte, DT, LUNGA, arcoA, cima, volo, POCO, MEDIO, TANTO, pista, nuovo, rialza, passo, terra, COSE, LUOGHI, RAMPA, ALTA, SERVONO, TURBO, BIRRA, RICARICA, APRE, FONDO, FILO, quota, aperta, pendio, SKILL, MILIONE, PROVE, TEMI };
   if (typeof module !== "undefined") module.exports = R;
   else window.DRPSKR = R;
 })();
