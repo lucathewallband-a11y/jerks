@@ -8,7 +8,7 @@ CHIACCHIERE = re.compile(
     r"making|dietro le quinte|intervista|interview|podcast|reaction|reagisce|q&a|nuovo album|nuovo disco|nuovo singolo|out now|fuori ora|"
     r"disponibile|unboxing|karaoke|strumentale|instrumental|sped up|slowed|8d|cover|medley|il film|documentario|docufilm|track by track|"
     r"racconta|commento|livestream|diretta|full album|album completo|playlist|mix|dj set|type beat|tutorial|challenge|concerto|"
-    r"versioni?|annuncio|presenta|auguri|recap|aftermovie|extended|loop|radio edit|coming soon|data zero|instore)\b", re.I)
+    r"versioni?|annuncio|tour ?diary|plug-?ins?|compressor|analyzer|enhancer|maximizer|clipper|oscilloscope|daw|presenta|auguri|recap|aftermovie|extended|loop|radio edit|coming soon|data zero|instore)\b", re.I)
 # Parole che possono stare anche nel titolo di una canzone ("Auguri amore"): se c'è scritto "video ufficiale" è una canzone.
 AMBIGUE = {"auguri", "version", "versione", "versioni", "loop", "mix", "spot", "promo", "diretta", "challenge", "commento", "annuncio", "racconta", "puntata", "tour"}
 UFFICIALE = re.compile(r"\b(official (music )?video|video ?clip ufficiale|video ufficiale)\b", re.I)
@@ -18,6 +18,12 @@ def chiacchiere(titolo):
     """Vero se il titolo sembra di un'intervista, un trailer, un annuncio o una cover, non di un brano."""
     trovate = {m[0].lower() for m in CHIACCHIERE.finditer(titolo)}
     return bool(trovate - AMBIGUE if UFFICIALE.search(titolo) else trovate)
+
+
+def di_sicuro_no(titolo):
+    """Dei titoli fermati da chiacchiere(), quelli su cui non c'è dubbio: trailer, podcast, vlog, annunci di tour. Gli altri li guarda Luca nel backoffice."""
+    trovate = {m[0].lower() for m in CHIACCHIERE.finditer(titolo)}
+    return not UFFICIALE.search(titolo) and bool(trovate - AMBIGUE or trovate & {"tour", "promo", "spot", "annuncio", "diretta", "puntata"})
 
 
 FERMO = re.compile(r"\b(audio|visual|visualizer|visualiser|lyrics?|testo|pseudo ?video)\b", re.I)
