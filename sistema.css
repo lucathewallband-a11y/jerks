@@ -2136,6 +2136,26 @@ body {
     width: clamp(25px, 2.5vw, 32px);
   }
 }
+/* la goccia che batte mentre una pagina pesante arriva (aspetta in app.js) */
+.aspetta {
+  position: fixed;
+  z-index: 7990;
+  left: 50%;
+  top: 50%;
+  width: 46px;
+  height: 46px;
+  margin: -23px;
+  border-radius: 0 50% 50% 50%;
+  background: radial-gradient(circle at 35% 35%, #9dffc9, #21e27c 45%, #0d7d42);
+  rotate: 45deg;
+  opacity: 0;
+  pointer-events: none;
+  animation: aspetta 0.9s 0.35s ease-in-out infinite alternate;
+}
+@keyframes aspetta {
+  from { opacity: 0.35; scale: 0.8; }
+  to { opacity: 1; scale: 1; }
+}
 /* mentre il gioco si carica, sotto al liquido che si apre c'è il buio e non la Home */
 body.giocando > :is(main, .bar, .dock) {
   visibility: hidden;
