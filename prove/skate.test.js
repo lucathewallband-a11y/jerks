@@ -83,9 +83,10 @@ for (const l of Object.keys(R.LUOGHI)) {
       male = q(0.13, 0.25),
       sordo = q(0.07, 0.06, 1);
     console.log(l, "normale: vince, scatti, lattine, tempo di corsa forte, cadute", bene.map(x => x.toFixed(2)).join(" "), "| prime partite", prima.map(x => x.toFixed(2)).join(" "), "| distratto", male.map(x => x.toFixed(2)).join(" "), "| preme sempre uguale", sordo.map(x => x.toFixed(2)).join(" "));
+    /* chi comincia vince meno di prima: dal 2 gen 2027 alla quarta caduta lo skate si rompe. Era 0.7 */
     /* Pavia è la difficile (Luca: "difficilissima da fare") */
     const dura = l === "pavia";
-    ok.ok(bene[0] > (dura ? 0.75 : 0.9) && prima[0] > (dura ? 0.15 : 0.7) && male[0] >= (dura ? 0 : 0.2) && male[0] < (dura ? 0.5 : 0.65) && sordo[2] < bene[2] - 0.02 && bene[1] >= 3);
+    ok.ok(bene[0] > (dura ? 0.75 : 0.9) && prima[0] > (dura ? 0.15 : 0.6) && male[0] >= (dura ? 0 : 0.2) && male[0] < (dura ? 0.5 : 0.65) && sordo[2] < bene[2] - 0.02 && bene[1] >= 3);
   });
   test(l + ": chi non tocca perde", () => ok.equal(partita(l, 3, 0, 1).fine, "persa"));
 }
