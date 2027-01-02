@@ -50,16 +50,16 @@ test("Skate Drop: chi molla a metà perde, chi esce subito no", () => {
 });
 test("Skate Drop a livelli: più su si arriva, più vale, e Pavia vale di più", () => {
   const v = (l, p, w, c) => A.livello(l, p, 30, 45, w, c);
-  ok.deepEqual([v(1, 30, true), v(5, 30, true), v(7, 30, true), v(7, 45, true), v(1, 0, false)], [11, 45, 57, 65, 0]);
-  ok.deepEqual([v(1, 30, true, "pavia"), v(7, 30, true, "pavia"), v(7, 99, true, "pavia")], [21, 91, 99]);
+  ok.deepEqual([v(1, 30, true), v(5, 30, true), v(10, 30, true), v(10, 45, true), v(1, 0, false)], [12, 46, 71, 79, 0]);
+  ok.deepEqual([v(1, 30, true, "pavia"), v(10, 30, true, "pavia"), v(10, 99, true, "pavia")], [17, 92, 100]);
   for (const c of ["napoli", "pavia", undefined])
-    for (let l = 1; l <= 7; l++) {
+    for (let l = 1; l <= 10; l++) {
       ok.ok(v(l, 29, false, c) < v(l, 30, true, c) && v(l, 0, false, c) <= v(l, 29, false, c));
-      if (l < 7) ok.ok(v(l + 1, 30, true, c) > v(l, 30, true, c));
+      if (l < 10) ok.ok(v(l + 1, 30, true, c) > v(l, 30, true, c));
     }
   const n = A.fila().length;
   A.skate({ t: 40, prese: 30, fine: "vinta", liv: 1, p: { luogo: "pavia", serve: 30, gocce: Array(45) } });
-  ok.deepEqual(A.fila()[n].slice(0, 3), ["k", 21, 1]);
+  ok.deepEqual(A.fila()[n].slice(0, 3), ["k", 17, 1]);
 });
 test("Skate Drop: vincere un livello facile non abbassa, perderlo sì", () => {
   const r = { ...A.nuova(), k: 6000, kn: 9 };
