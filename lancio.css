@@ -938,6 +938,12 @@ main > .trz {
   grid-row: 2;
   margin-top: calc(var(--l) * -0.225);
 }
+/* BOLO DROP (2 gen 2027): la quarta goccia chiude il triangolo in un rombo, con la punta tra PUNK e LAVA */
+.tri3 > .dropbo {
+  grid-area: 3 / 1 / 4 / 3;
+  justify-self: center;
+  margin-top: calc(var(--l) * -0.225);
+}
 .tri3:has(> .droprm[hidden]) > :is(.droppk, .dropin) {
   margin-top: 0;
 }
@@ -968,6 +974,10 @@ main > .trz {
 .vivo.droprm b {
   color: #ffcb2e; /* "giallo rossa come la magica" (Luca, 1 gen 2027): solo i due colori, mai stemmi */
   text-shadow: 0 1px 2px rgba(50, 0, 12, 0.6);
+}
+.vivo.dropbo b {
+  color: #f4ecff;
+  text-shadow: 0 1px 2px rgba(30, 8, 70, 0.6);
 }
 .tut {
   margin-top: 34px;

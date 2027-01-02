@@ -171,6 +171,7 @@ main .mo {
 #nov-punk,
 #nov-lava,
 #nov-mundi,
+#nov-bolo,
 #apk,
 .lvz .t10 {
   margin-top: var(--sez);
@@ -1350,7 +1351,10 @@ body {
 .droprm {
   --c: #e0223f;
 }
-:is(.dropgo, .dropcu, .droptr, .droppk, .dropin, .droprm) {
+.dropbo {
+  --c: #9a6cff;
+}
+:is(.dropgo, .dropcu, .droptr, .droppk, .dropin, .droprm, .dropbo) {
   --g: 84px; /* larghezza della goccia */
   --qx: 50%; /* dove sta: da lì parte la luce */
   --qy: 34%;
@@ -1368,7 +1372,7 @@ body {
 .due > * {
   margin: 0;
 }
-:is(.dropgo, .dropcu, .droptr, .droppk, .dropin, .droprm)::after {
+:is(.dropgo, .dropcu, .droptr, .droppk, .dropin, .droprm, .dropbo)::after {
   content: "";
   position: absolute;
   inset: 0;
@@ -1392,12 +1396,12 @@ body {
   pointer-events: none;
 }
 /* le copertine restano sullo sfondo, la luce del colore sta dietro alla goccia */
-:is(.dropgo, .dropcu, .droptr, .droppk, .dropin, .droprm) .dgi::after {
+:is(.dropgo, .dropcu, .droptr, .droppk, .dropin, .droprm, .dropbo) .dgi::after {
   background:
     radial-gradient(circle at var(--qx) var(--qy), color-mix(in srgb, var(--c) 46%, transparent), transparent min(52%, 330px)),
     linear-gradient(rgba(10, 10, 11, 0.42), rgba(10, 10, 11, 0.66) 45%, rgba(10, 10, 11, 0.95));
 }
-:is(.dropgo, .dropcu, .droptr, .droppk, .dropin, .droprm) b {
+:is(.dropgo, .dropcu, .droptr, .droppk, .dropin, .droprm, .dropbo) b {
   color: #fff;
   background: none;
   text-shadow: 0 2px 18px rgba(0, 0, 0, 0.55);
@@ -1406,7 +1410,7 @@ body {
   color: var(--c);
 }
 /* la goccia */
-:is(.dropgo, .dropcu, .droptr, .droppk, .dropin, .droprm) .orb {
+:is(.dropgo, .dropcu, .droptr, .droppk, .dropin, .droprm, .dropbo) .orb {
   width: var(--g);
   height: auto;
   border-radius: 0;
@@ -1600,17 +1604,17 @@ body {
 }
 /* telefoni fermi a iOS 15: niente color-mix, quindi bordo pieno e velo semplice */
 @supports not (color: color-mix(in srgb, red, blue)) {
-  :is(.dropgo, .dropcu, .droptr, .droppk, .dropin, .droprm)::after {
+  :is(.dropgo, .dropcu, .droptr, .droppk, .dropin, .droprm, .dropbo)::after {
     background: var(--c);
   }
-  :is(.dropgo, .dropcu, .droptr, .droppk, .dropin, .droprm) .dgi::after {
+  :is(.dropgo, .dropcu, .droptr, .droppk, .dropin, .droprm, .dropbo) .dgi::after {
     background: linear-gradient(rgba(10, 10, 11, 0.42), rgba(10, 10, 11, 0.66) 45%, rgba(10, 10, 11, 0.95));
   }
 }
 
 /* ---------- tasti DROP di vernice viva (tasti.js mette .vivo) ----------
    La tela esce dal tasto: sotto ci sono le colature. Il nome diventa nero, perché ora il tasto è tutto del suo colore. */
-.vivo:is(.dropgo, .dropcu, .droptr, .droppk, .dropin, .droprm) {
+.vivo:is(.dropgo, .dropcu, .droptr, .droppk, .dropin, .droprm, .dropbo) {
   overflow: visible;
   background: none;
   box-shadow: none;
@@ -1637,7 +1641,7 @@ body {
   opacity: 1;
   transition: opacity 0.5s;
 }
-.vivo:is(.dropgo, .dropcu, .droptr, .droppk, .dropin, .droprm) :is(b, small) {
+.vivo:is(.dropgo, .dropcu, .droptr, .droppk, .dropin, .droprm, .dropbo) :is(b, small) {
   color: #07090a;
   background: none;
   -webkit-text-fill-color: currentColor;
