@@ -59,15 +59,29 @@ test("un muro salvato rotto non entra", () => {
   for (const x of [null, {}, muro("12a"), muro("12", "0"), muro("12", "11"), { ...muro("12"), a: -1 }, { ...muro("12"), n: "<b>" }]) ok.ok(!R.buono(x));
 });
 
-test("la mappa: si divide due volte, e la strada presa chiude le altre", () => {
-  ok.equal(R.SEMI.length, R.TANTI);
-  ok.deepEqual([...Array(10).keys()].map(R.LARGA), [1, 1, 2, 2, 2, 4, 4, 4, 4, 4]);
-  ok.deepEqual(R.aperte(0, ""), [0]);
-  ok.deepEqual(R.aperte(2, ""), [0, 1]);
-  ok.deepEqual(R.aperte(3, "1"), [1]);
-  ok.deepEqual(R.aperte(5, "1"), [2, 3]);
-  ok.deepEqual(R.aperte(9, "10"), [2]);
-  ok.deepEqual(R.aperte(17, ""), [0, 1, 2, 3], "chi c'era già sceglie adesso");
-  ok.equal(R.via(7, 2), "10");
-  ok.equal(R.nuovo(200, 0, undefined, 18).l, 200);
+test("la mappa: venti gocce diverse, strade che si dividono, quattro carte in cima", () => {
+  for (let g = 0; g < 20; g++) {
+    const M = R.mappa(g);
+    ok.equal(M.length, 10);
+    ok.ok(M[9].every(Boolean), "quattro carte");
+    M.forEach((L, r) =>
+      L.forEach((q, c) => {
+        if (!q) return;
+        ok.ok(r === 9 ? !q.v.length : q.v.length && q.v.every(d => M[r + 1][d] && Math.abs(d - c) < 2), "ogni tappa porta da qualche parte");
+        ok.ok(!r || M[r - 1].some(p => p && p.v.includes(c)), "e ci si arriva");
+      })
+    );
+    M[0].forEach((q, c) => q && ok.ok(R.porta(M, 0, c).length > 1, "all'inizio non è già deciso"));
+  }
+  ok.notDeepEqual(R.mappa(0), R.mappa(1));
+});
+
+test("la mappa: si va solo dove porta la strada presa", () => {
+  const M = R.mappa(0),
+    a = R.aperte(0, "");
+  ok.deepEqual(a, [0, 1, 2, 3].filter(c => M[0][c]));
+  ok.deepEqual(R.aperte(1, String(a[0])), M[0][a[0]].v);
+  ok.deepEqual(R.aperte(17, ""), [0, 1, 2, 3].filter(c => R.mappa(1)[7][c]), "chi c'era già sceglie adesso");
+  ok.equal(R.segue(7, "01"), "-------", "la strada della mappa di prima non vale più");
+  ok.ok(R.duro(0, 5, M[5].findLastIndex(Boolean)) >= R.duro(0, 0, a[0]));
 });
