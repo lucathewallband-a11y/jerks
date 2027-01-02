@@ -119,6 +119,7 @@ I pesi sono tutti in cima a [`gusti.js`](gusti.js), in `PESI`. L'ispirazione è 
 | `regole.html` | "La Bibbia di DRP": tutte le regole per chi la usa. Se cambia una regola nel codice (carte, livelli, limiti) va cambiata anche lì |
 | `condizioni.html`, `privacy.html` | Condizioni d'uso e privacy. Ogni dato nuovo che si salva va scritto nella privacy prima di pubblicare |
 | `backoffice/` | Il backoffice (pagina `backoffice/`, tasto nel Diary dell'account di DRP): cose da decidere, musica, persone, registro delle mosse, stato dei giri. Non contiene dati: li danno le regole di Firestore solo a quell'account. Proposte, commenti e articoli li cambia subito; quello che sta nei file del repo lo chiede con un comando in `comandi`, che `aggiorna/ufficio.py` esegue al giro dopo e sa disfare. Fuori apposta: "Artista che chiede di uscire", che cancella i volti e non si annulla |
+| `avatar.js`, `skate/avatar-*.webp` | I cinque skater come immagine del profilo. Chi ne ha uno trova nel suo DROP un tasto con la sua mossa (`scegli`, provata da `prove/avatar.test.js`): decide solo il prossimo video, non tocca gusti, carte o classifiche |
 | `gusti.js` | L'algoritmo del DROP: solo calcoli, senza pagina né rete |
 | `benvenuto.js`, `benvenuto.css` | Le cinque domande a chi si è appena iscritto. Si caricano solo in quel momento |
 | `giro.js`, `giro.css` | Il giro guidato del DROP (`window.DRPGIRO(passo)` in app.js): un tasto alla volta, una goccia e una frase corta, mai sopra al video. Mentre è aperto `body` ha la classe `dgiro` |
