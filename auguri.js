@@ -437,20 +437,27 @@ void main(){
       disegna(calmo && t0 ? DURA + 1 : t, calmo ? 2 : f / 1e3);
       if (t > 2.3 || (calmo && t0)) n.classList.add("su");
     };
+    /* le immagini grandi entrano una alla volta: tutte insieme fermavano la pagina quasi un secondo mentre si apre */
+    let fila = Promise.resolve();
+    const turno = f => {
+      const p = fila.then(() => new Promise(k => setTimeout(k, 30))).then(() => vivo && f());
+      fila = p.catch(() => {});
+      return p;
+    };
     const carica = () => {
       const nn = ["anno/l-20.webp?v=1", "anno/l-27.webp?v=1", "anno/l-buon.webp?v=1", "anno/n-20.webp?v=1", "anno/n-27.webp?v=1", "mondo/lotta.webp?v=3"].map(x => tenace(x));
       const ff = CHI.map((a, i) =>
-        Promise.all([tenace(a.foto || yt(a.yt)), tenace("anno/m-" + a.f + ".webp?v=2")]).then(([f, m]) => {
+        Promise.all([tenace(a.foto || yt(a.yt)), tenace("anno/m-" + a.f + ".webp?v=2")]).then(async ([f, m]) => {
+          const c = await turno(() => uno(a, f, m));
+          await turno(() => metti(i + 1, c));
           if (!vivo) return;
-          const c = uno(a, f, m);
-          metti(i + 1, c);
           c.width = 0;
           arrivo[i] = saliti[i] || (inizio ? Math.max(0.01, (performance.now() - inizio) / 1e3) : 0.01);
           saliti[i] = arrivo[i];
         })
       );
       Promise.all(nn).then(async v => {
-        [0, 4, 5, 6, 7, 8].forEach((p, i) => vivo && metti(p, v[i]));
+        await Promise.all([0, 4, 5, 6, 7, 8].map((p, i) => turno(() => metti(p, v[i]))));
         /* si aspetta che l'intro sia finita e, al massimo due secondi, le foto */
         await Promise.race([Promise.allSettled(ff), new Promise(k => setTimeout(k, 2e3))]);
         const via_ = () => {

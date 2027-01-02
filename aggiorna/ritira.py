@@ -49,7 +49,7 @@ def ritira(nome, prova=False):
     suoi = [a for a in oro if norm(a) in nomi]
     resta = {a: v for a, v in oro.items() if a not in suoi}
     usate = {v[2] for v in resta.values() if len(v) > 3}
-    via += [f"oro/{v[2]:03d}.webp" for v in (oro[a] for a in suoi) if len(v) > 3 and v[2] not in usate]
+    via += [f"oro/{c}{v[2]:03d}.webp" for v in (oro[a] for a in suoi) if len(v) > 3 and v[2] not in usate for c in ("", "s/")]
     if suoi:
         scritti["oro.json"] = json.dumps(resta, ensure_ascii=False, separators=(",", ":"))
 

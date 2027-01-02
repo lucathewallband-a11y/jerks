@@ -6354,9 +6354,9 @@ nav.tab a[href="#diary"] {
   --lu: 255, 196, 96;
   --n1: #fff4cf;
   --n2: #d99b35;
-  --sg: url(oro/d/sagoma.webp?2);
-  --bu: url(oro/d/busto.webp?2);
-  --bo: url(oro/d/bordo.webp?2);
+  --sg: url(oro/d/m/sagoma.webp?2);
+  --bu: url(oro/d/m/busto.webp?2);
+  --bo: url(oro/d/m/bordo.webp?2);
   position: relative;
   display: block;
   width: 100%;
@@ -6643,27 +6643,27 @@ nav.tab a[href="#diary"] {
 }
 /* DA 1 A 7 GOCCE (Luca, 31 dic 2026: "deve essere abbastanza visivamente che ti deve colpire", "guarda quante gocce c'ha sta carta"). Vere gocce lucide del colore della carta; più ne hai, più sono grandi e accese. Una striscia sola per tipo, sette righe: sulla pagina resta un pezzo solo */
 .dc {
-  --gi: url(oro/d/gocce-gold.webp?2);
+  --gi: url(oro/d/m/gocce-gold.webp?2);
   --gn: url(oro/d/num-gold.webp?1);
 }
 .k-punk {
-  --gi: url(oro/d/gocce-punk.webp?2);
+  --gi: url(oro/d/m/gocce-punk.webp?2);
   --gn: url(oro/d/num-punk.webp?1);
 }
 .k-lava {
-  --gi: url(oro/d/gocce-lava.webp?2);
+  --gi: url(oro/d/m/gocce-lava.webp?2);
   --gn: url(oro/d/num-lava.webp?1);
 }
 .k-trap {
-  --gi: url(oro/d/gocce-trap.webp?2);
+  --gi: url(oro/d/m/gocce-trap.webp?2);
   --gn: url(oro/d/num-trap.webp?1);
 }
 .k-cur {
-  --gi: url(oro/d/gocce-cur.webp?3);
+  --gi: url(oro/d/m/gocce-cur.webp?3);
   --gn: url(oro/d/num-cur.webp?2);
 }
 .k-fus {
-  --gi: url(oro/d/gocce-fus.webp?2);
+  --gi: url(oro/d/m/gocce-fus.webp?2);
   --gn: url(oro/d/num-fus.webp?1);
 }
 .dc .gcc7 {
@@ -11869,7 +11869,7 @@ html.lgsu body {
   --lu: 167, 123, 255;
   --n1: #ffffff;
   --n2: #c3a8ff;
-  --gi: url(oro/d/gocce-sta.webp?1);
+  --gi: url(oro/d/m/gocce-sta.webp?1);
   --gn: url(oro/d/num-sta.webp?1);
 }
 /* GLI ARTISTI DISEGNATI (Luca, 1 gen 2027): il tavolo ha già le sue luci, quindi niente filtri né bagliori sopra. La pioggia passa davanti */
@@ -12195,4 +12195,34 @@ html.lgsu body {
 }
 #dol button.fin:disabled::after {
   content: "Doni finiti";
+}
+/* la carta grande (.gr, app.js) coi pezzi grandi */
+.dc.gr {
+  --sg: url(oro/d/sagoma.webp?2);
+  --bu: url(oro/d/busto.webp?2);
+  --bo: url(oro/d/bordo.webp?2);
+}
+.dc.gr {
+  --gi: url(oro/d/gocce-gold.webp?2);
+}
+.gr.k-punk {
+  --gi: url(oro/d/gocce-punk.webp?2);
+}
+.gr.k-lava {
+  --gi: url(oro/d/gocce-lava.webp?2);
+}
+.gr.k-trap {
+  --gi: url(oro/d/gocce-trap.webp?2);
+}
+.gr.k-cur {
+  --gi: url(oro/d/gocce-cur.webp?3);
+}
+.gr.k-fus {
+  --gi: url(oro/d/gocce-fus.webp?2);
+}
+.dc.fuori .l::before {
+  animation: none;
+}
+.gr.k-sta {
+  --gi: url(oro/d/gocce-sta.webp?1);
 }
