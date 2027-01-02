@@ -2,8 +2,8 @@
 # Ogni mattina cerca su tutto YouTube i pezzi nuovi di chi sta in registi.json e in produttori.json e mette su DRP quelli sicuri.
 # La lancia GitHub (.github/workflows/aggiorna.yml): lavora solo il primo giro dopo le ORA. Prova senza scrivere: python3 -B aggiorna/talenti.py --prova
 # ENTRA DA SOLO solo se: il credito è scritto nella descrizione, il canale è di chi canta o della sua etichetta, c'è un videoclip girato, è roba italiana,
-#   niente esclusi, niente AI, niente Short. Tutto il resto finisce nell'elenco "da guardare" in cima alla pagina del lancio e in talenti.json.
-# talenti.json: data = ultimo giro; prossimo = da chi ripartire domani; trovati = chi è entrato e grazie a chi; dubbi = da guardare.
+#   niente esclusi, niente AI, niente Short. Tutto il resto finisce nell'elenco "da guardare" in cima alla pagina del lancio e in talenti.json: nel backoffice Luca lo approva o lo scarta.
+# talenti.json: data = ultimo giro; prossimo = da chi ripartire domani; trovati = chi è entrato e grazie a chi; dubbi = da guardare, qui ci scrive anche aggiorna.py.
 # Nello stesso giro rilegge i crediti dei pezzi già su DRP e li aggiunge ai "video" dei due elenchi, che così restano aggiornati.
 import collections, concurrent.futures, datetime, itertools, json, re, sys, unicodedata
 
@@ -187,7 +187,8 @@ def main():
             chiavi.add(chiave(p["artista"], p["titolo"]))
             pronti.append((p, t, chi))
         elif no.startswith("a mano"):
-            dubbi.append(dict(giorno=oggi, link="https://youtu.be/" + i, titolo=f"{t['nome']} | {t['titolo']}", grazie=chi, perche=no[8:]))
+            dubbi.append(dict(giorno=oggi, link="https://youtu.be/" + i, titolo=f"{t['nome']} | {t['titolo']}", grazie=chi, perche=no[8:], durata=t["durata"],
+                              **{k: v for k, v in [("g", next((generi["top", n] for n, _, _ in cr if generi.get(("top", n))), ""))] if v}))
     with concurrent.futures.ThreadPoolExecutor(8) as ex:
         mossi = list(ex.map(lambda x: si_muove(x[0]["link"][-11:]), pronti))
     entrati = []

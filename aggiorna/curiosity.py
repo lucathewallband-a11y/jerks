@@ -72,6 +72,17 @@ def verticale(i):
         return False
 
 
+def leggera(i):
+    """La copertina hq720 pesa un quarto di quella verticale: si usa nelle schede piccole solo se, tagliata in mezzo, è la stessa immagine."""
+    from PIL import Image, ImageChops, ImageOps, ImageStat
+    try:
+        a, b = (ImageOps.fit(Image.open(io.BytesIO(apri(f"https://i.ytimg.com/{u}", 1))).convert("RGB"), (45, 80), Image.BOX)
+                for u in (f"vi/{i}/oardefault.jpg", f"vi_webp/{i}/hq720.webp"))
+        return sum(ImageStat.Stat(ImageChops.difference(a, b)).mean) / 3 < 9
+    except OSError:
+        return False
+
+
 def main():
     adesso, vietato = datetime.datetime.now(ROMA), esclusi()
     C, salta, D = leggi("curiosity.json"), set(leggi("aggiorna/salta.json")), leggi("contenuti.json")
@@ -105,6 +116,8 @@ def main():
         x = dict(id=e["id"], artista=chi, titolo=titolo, canale=CANALI[e["canale"]], data=e["quando"].date().isoformat())
         if verticale(e["id"]):
             x["v"] = 1
+            if leggera(e["id"]):
+                x["q"] = 1
         if e["id"] not in corti:
             x["largo"] = 1
         nuove.append(x)
