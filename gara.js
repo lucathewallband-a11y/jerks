@@ -19,8 +19,6 @@
       q = e === "v" ? 85 + 15 * lim(vita / 60, 0, 1) : +f > 10 ? { 6: 30, 8: 50 }[+o] || 22 : 2 * (+f || 0);
     return Math.round(lim(q - 5 * rifatte(B), 0, 100));
   };
-  /* Stagione. Le date avanti sono più dure e valgono di più; quelle già perse hanno i nemici più deboli e valgono meno */
-  const data = (g, vinta, k, B) => Math.round(lim((vinta ? 60 + 4 * g - 2 * Math.min(5, k || 0) : 3 * (g - 1)) - 5 * rifatte(B || []), 0, 100));
   /* Skate Drop: appena piena 40, tutte le gocce 100 */
   const pista = (prese, serve, tutte, vinta) => Math.round(lim(vinta ? 40 + (60 * (prese - serve)) / Math.max(1, tutte - serve) : (20 * prese) / serve, 0, 100));
   /* coi livelli (s.liv, dieci per città; senza, vale il voto di sopra): conta fin dove si arriva. Il primo vale 12, il quinto 46, il decimo 71. Pavia (s.p.luogo) è molto più dura: il suo primo vale 17, il decimo 92. Le gocce in più aggiungono fino a 8.
@@ -60,7 +58,6 @@
     forza = (r, n) => ((r && r.f) || 0) / 400 + carte(n) / 4;
   const API = {
     salita,
-    data,
     pista,
     livello,
     dopo,
@@ -82,7 +79,7 @@
     silenzio: (p, esito, riga) => {
       if (p.gara || !(p.di || []).length) return;
       p.gara = 1;
-      p.st ? metti("s", data(p.st.g, esito === "v", p.st.k, p.di), esito === "v") : metti("s", salita(riga), esito === "v", 1);
+      metti("s", salita(riga), esito === "v", p.st ? 0 : 1); // la Stagione è la stessa partita: stesso voto
     },
     /* da skate.js. Chi molla a metà ha perso; chi esce subito non ha giocato */
     skate: s => {

@@ -1,8 +1,8 @@
-/* DROP THE SILENCE, LA STAGIONE (Luca, 1 gen 2027: "lo facciamo seasonal con un deck personalizzabile... un limite di 50 carte dove tu le devi inserire, dal comune fino al platinum, senza la platinum e la leggendaria dello stesso artista").
-   Le regole del mazzo stanno in giocoregole.js (STAG), qui ci sono la schermata della stagione e quella dove si fa il mazzo.
-   Una stagione è un mese: dieci date, ogni data è una salita un po' più dura. A fine mese si riparte dalla prima e cambiano le carte prestate; mazzo e carte restano.
+/* DROP THE SILENCE, LA STAGIONE (Luca, 2 gen 2027: "rendessi la versione seasonal uguale alla versione classica, rendendo la classica quella dominante").
+   La partita è quella classica (giocoregole.js, gioco.js): una modifica là vale anche qui. Di suo la stagione ha quello che sta in questo file: il mese, le dieci date, il viale con le dieci porte, le tre carte in palio, e il mazzo da 50 che Luca ha scelto di tenere (le regole del mazzo sono in STAG, giocoregole.js).
+   Una stagione è un mese: dieci date, ogni data è una partita intera, un po' più dura della prima. Perdi e riprovi la stessa data. A fine mese si riparte dalla prima e cambiano le carte prestate; mazzo e carte restano.
    Si usano le carte dell'album (D.mieS); chi ne ha poche completa con quelle prestate, uguali per tutti.
-   S.mo = 1 se si sta giocando la stagione, S.pa = la partita dell'altro modo, messa da parte. S.se = {m "2027-01", g la prossima data}, S.mz = il mazzo, [carte] */
+   S.mo = 1 se si sta giocando la stagione, S.pa = la partita dell'altro modo, messa da parte. S.se = {m "2027-01", g la prossima data}, S.mz = il mazzo, [carte], S.vs = le carte vinte */
 window.DRPST = X => {
   "use strict";
   const { G, D, q, SC, B0, esc, ico, GOC } = X,
@@ -19,14 +19,14 @@ window.DRPST = X => {
       if (!S.se || S.se.m !== mese()) S.se = { m: mese(), g: 1 };
       return S.se;
     };
-  let mie = new Set(),
-    pool = [],
-    filtro = "";
   /* LE CARTE DELLA STAGIONE: S.vs = {mese: artista}, 0 = vinto e ancora da scegliere */
   const vinte = () => Object.values(X.S().vs || {}).filter(Boolean).map(a => "sta|" + a),
     attesa = () => Object.keys(X.S().vs || {}).find(m => !X.S().vs[m] && G.STAGIONI[m]) || "",
     premio = m => (G.STAGIONI[m] || []).map(a => "sta|" + a);
-  let presa = "";
+  let presa = "",
+    mie = new Set(),
+    pool = [],
+    filtro = "";
   /* IL PREMIO: le tre carte in fondo al viale, con tutte e dieci le porte accese. Una sta davanti, si tocca un'altra e passa avanti lei. v = si sceglie davvero */
   const trio = (m, v) => {
     const a = (X.S().vs || {})[m],
@@ -70,7 +70,6 @@ window.DRPST = X => {
     if (!S.mz.length) S.mz = G.completa([], pool, X.chi());
   };
   const M = () => X.S().mz;
-  const goccia = (n, c = "") => `<span class="st-g ${c}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${GOC}"/></svg><b>${n}</b></span>`;
   const scelta = st => `<div class="st-sc" role="group">${["Salita", "Stagione"].map((t, i) => `<button type="button" data-modo="${i}" aria-pressed="${i === st}">${t}</button>`).join("")}</div>`;
   /* L'INGRESSO (Luca, 1 gen 2027: "la season deve essere la cosa più figa del mondo"). Un luogo solo: il viale della città di casse sotto la pioggia, dieci porte d'acciaio grandi come palazzi, una per data, e in fondo il Silenzio.
      Le porte fatte restano verdi, quella di stasera batte in rosa, le altre sono spente. Immagini in gioco/season/ (pioggia/season.py e posa.py della cartella del progetto): la città, e per ogni porta la sola luce, in grigio, da colorare qui */
@@ -78,26 +77,22 @@ window.DRPST = X => {
     if (!p) prepara();
     const s = se(),
       g = p ? p.st.g : Math.min(s.g, T.date),
-      L = M(),
-      ok = G.regolare(L),
       tutte = s.g > T.date && !p,
-      anno = L.find(G.ePla),
-      forti = [...L].sort((a, b) => b.startsWith("sta|") - a.startsWith("sta|") || G.peso(b) - G.peso(a)).filter(id => id !== anno),
-      tre = [forti[0], anno || forti[1], forti[anno ? 1 : 2]].filter(Boolean),
       vinta = (X.S().vs || {})[s.m],
       pr = premio(s.m),
-      reg = G.SERATE[p ? p.st.r : G.serataDi(s.m, g)],
-      f = G.spinte(p ? p.st.k : s.k),
-      c = L.length && !ok ? stato(L) : "";
+      pronta = attesa(),
+      L = M(),
+      anno = L.find(G.ePla),
+      forti = [...L].sort((a, b) => b.startsWith("sta|") - a.startsWith("sta|") || G.peso(b) - G.peso(a)).filter(id => id !== anno),
+      tre = [forti[0], anno || forti[1], forti[anno ? 1 : 2]].filter(Boolean);
     setTimeout(accendi, 0, Math.min(s.g, T.date + 1), g);
-    return `<div class="sea"><div class="sea-w" aria-hidden="true"><canvas></canvas><canvas class="sea-l"></canvas><i></i><i></i></div>
-      <div class="sea-a">${scelta(1)}<h1>${nome(s.m)}</h1><p>${tutte ? "Tutte e dieci fatte" : `Data ${g}, ` + (restano() === 1 ? "ultimo giorno" : `ancora ${restano()} giorni`)}</p></div>
-      <div class="sea-b"><div class="sea-chi">${
-        p ? `<span class="ch-${p.chi}">${X.figura(p.chi)}</span>` : Object.entries(G.CHI).map(([k, x]) => `<button type="button" data-chi="${k}" class="ch-${k}" aria-label="${x.n}, ${T.vita[k] || x.vita} di vita. ${esc(x.d)}" aria-pressed="${k === X.chi()}">${X.figura(k)}</button>`).join("")
-      }</div>
-      <button type="button" class="sea-r" data-serate><b>${reg.n}</b><span>${reg.d}</span></button>
-      ${p ? "" : `<p class="sea-d"><b>${G.CHI[X.chi()].n}</b><br>${G.CHI[X.chi()].d}${f ? `<br>Nemici più deboli del ${Math.round(f * 100)}%.` : ""}</p>`}
-      <div class="sea-t">${p ? '<button type="button" class="sea-x" data-abbandona>Ricomincia</button>' : `<button type="button" class="sea-c" data-costruisci aria-label="Il tuo mazzo, ${G.pesa(L)} gocce su ${T.gocce}"><span>${tre.map(id => X.cartaH(id, 0, { tag: "span" })).join("")}</span><b>${c || "Mazzo"}</b></button>`}<button type="button" class="btn" ${p ? "data-riprendi" : "data-comincia" + (ok ? "" : " disabled")}>${p ? "Riprendi" : "Gioca"}</button>${pr.length ? `<button type="button" class="sea-c${attesa() ? " pronta" : ""}" ${attesa() ? "data-scelgo" : `data-bando="${s.m}"`}><span>${(vinta ? ["sta|" + vinta] : pr).map(id => X.cartaH(id, 0, { tag: "span" })).join("")}</span><b>${attesa() ? "Scegli" : vinta ? "Tua" : "Premio"}</b></button>` : ""}</div></div></div>`;
+    return {
+      fondo: '<canvas></canvas><canvas class="sea-l"></canvas>',
+      testa: `<h1>${nome(s.m)}</h1><p>${tutte ? "Tutte e dieci fatte" : `Data ${g} di ${T.date}, ` + (restano() === 1 ? "ultimo giorno" : `ancora ${restano()} giorni`)}</p>`,
+      ok: G.regolare(L),
+      mazzo: `<button type="button" class="sea-c" data-costruisci aria-label="Il tuo mazzo, ${G.pesa(L)} gocce su ${T.gocce}"><span>${tre.map(id => X.cartaH(id, 0, { tag: "span" })).join("")}</span><b>${stato(L) || "Mazzo"}</b></button>`,
+      premio: pr.length || pronta ? `<button type="button" class="sea-c${pronta ? " pronta" : ""}" ${pronta ? "data-scelgo" : `data-bando="${s.m}"`}><span>${(pronta ? premio(pronta) : vinta ? ["sta|" + vinta] : pr).map(id => X.cartaH(id, 0, { tag: "span" })).join("")}</span><b>${pronta ? "Scegli" : vinta ? "Tua" : "Premio"}</b></button>` : "<span></span>"
+    };
   };
   const foto = {},
     prendi = n => (foto[n] = foto[n] || new Promise(f => { const i = new Image(); i.onload = () => f(i); i.onerror = () => f(null); i.src = `gioco/season/${n}.webp?v=2`; }));
@@ -263,17 +258,12 @@ window.DRPST = X => {
     /* data fatta: si passa alla prossima. Solo nella stagione in cui è cominciata */
     fatta: p => {
       const s = se();
-      if (p.st.m === s.m && p.st.g === s.g) p.ok ? (s.g++, (s.k = 0)) : (s.k = (s.k || 0) + 1);
+      if (p.ok && p.st.m === s.m && p.st.g === s.g) s.g++;
       /* vinta la decima: il mese è tuo. Vale anche se il mese è finito mentre giocavi */
       const S = X.S();
       if (p.ok && p.st.g >= T.date && !(p.st.m in (S.vs ||= {}))) S.vs[p.st.m] = 0;
     },
-    parti: chi => {
-      const S = X.S();
-      if (!G.regolare(S.mz || [])) return null;
-      const p = G.stagione(chi, S.mz, (Math.random() * 2 ** 31) | 0, Math.min(se().g, T.date), se().m, se().k);
-      return p;
-    },
+    parti: (chi, seme) => (G.regolare(X.S().mz || []) ? G.stagione(chi, X.S().mz, seme, Math.min(se().g, T.date), se().m) : null),
     /* i tocchi che sono della stagione: true = ci ha pensato lei */
     tocca: async (b, d) => {
       const S = X.S();
@@ -284,16 +274,11 @@ window.DRPST = X => {
           X.salva();
         }
         X.titolo();
-      } else if ("serate" in d) {
-        const s = se();
-        X.foglio(`<h2>Una regola per ogni data</h2><ol class="st-ser">${Array.from({ length: T.date }, (_, i) => [i + 1, G.SERATE[G.serataDi(s.m, i + 1)]]).map(([n, r]) => `<li${n === Math.min(s.g, T.date) ? ' class="ora"' : ""}><i>${n}</i><b>${r.n}</b><span>${r.d}</span></li>`).join("")}</ol><div class="gx-bt"><button type="button" class="btn" data-via>Ok</button></div>`);
-      } else if (d.regola) X.foglio(`<h2>${G.SERATE[d.regola].n}</h2><p class="st-rd">${G.SERATE[d.regola].d}</p><div class="gx-bt"><button type="button" class="btn" data-via>Ok</button></div>`);
-      else if ("scelgo" in d) scegli();
+      } else if ("scelgo" in d) scegli();
       else if (d.bando) {
         X.foglio(trio(d.bando), "pieno");
         lucePremio(q(".pre", B0));
-      }
-      else if (d.stella) {
+      } else if (d.stella) {
         presa = d.stella;
         davanti(b.closest(".pre"));
         X.SU.fai("presa", 2);
