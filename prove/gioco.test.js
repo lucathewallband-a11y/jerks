@@ -43,9 +43,9 @@ const lotta = (P, tipo) => {
   }
   return B;
 };
-const partita = (chi, seme, porta, data) => {
-  let P = data ? G.stagione(chi, tutte, seme, porta, data, "2027-01") : G.nuova(chi, tutte, seme, porta);
-  A.ok(P.mazzo.length === (porta ? 11 : 10), chi + " " + P.mazzo.length);
+const partita = (chi, seme, porta, data, mazzo) => {
+  let P = data ? G.stagione(chi, mazzo, seme, data, "2027-01") : G.nuova(chi, tutte, seme, porta);
+  A.ok(P.mazzo.length === (data ? 50 : porta ? 11 : 10), chi + " " + P.mazzo.length);
   for (;;) {
     P = JSON.parse(JSON.stringify(P)); // si deve poter chiudere e riprendere
     const L = G.aperti(P),
@@ -60,10 +60,11 @@ const partita = (chi, seme, porta, data) => {
       if (B.fine < 0) return { ok: 0, f: P.f, P };
       if (tipo) return { ok: 1, f: P.f, vita: B.io.vita, t: B.turno, P };
       const O = G.vinta(P, B, t, tutte);
-      A.equal(new Set(O.carte).size, 3 + P.gad.includes("borsa"));
+      A.equal(new Set(O.carte).size, data ? 0 : 3 + P.gad.includes("borsa"));
       G.metti(P, O.gad);
+      if (data) P.mazzo[[...O.su].sort((a, b) => G.mossa(P.mazzo[b][0]).n - G.mossa(P.mazzo[a][0]).n)[0]][1] |= 1; // nella stagione ne sale una delle tue
       const s = [...O.carte].sort((a, b) => G.mossa(b).n - G.mossa(a).n)[0];
-      if (P.mazzo.length < 17) P.mazzo.push([s, 0]);
+      if (s && P.mazzo.length < 17) P.mazzo.push([s, 0]);
     } else if (t === "g") G.metti(P, G.gadget(P));
     else if (t === "r") P.vita < P.max * 0.6 ? (P.vita = Math.min(P.max, P.vita + Math.round(P.max * 0.35))) : (P.mazzo.find(c => !c[1]) || [])[1] === 0 && (P.mazzo.find(c => !c[1])[1] = 1);
     else if (t === "?") {
@@ -72,7 +73,9 @@ const partita = (chi, seme, porta, data) => {
         prendi = (q, min, al = -1) => { const s = G.offri(P, P, tutte, q, false, min).sort((a, b) => G.mossa(b).n - G.mossa(a).n)[0]; A.ok(s); al < 0 ? P.mazzo.push([s, 0]) : P.mazzo.splice(al, 1, [s, 0]); },
         costa = q => (P.vita = Math.max(1, P.vita - q)),
         S = [() => (alza(2), costa(7)), () => ((P.max += 3), (P.vita = Math.min(P.max, P.vita + 10))), () => (prendi(1, 3), P.mazzo.push([G.SIL, 0])), () => prendi(3, 0), () => (costa(12), G.metti(P, G.gadget(P))), () => ((P.max += 5), (P.vita += 5)), () => alza(1), () => prendi(3, 2, P.mazzo.findIndex(c => !c[1])), () => (costa(8), prendi(1, 3))],
-        sani = S.filter((_, i) => P.vita > 25 || ![0, 4, 8].includes(i));
+        /* nella stagione il mazzo non cambia (INS in gioco.js) */
+        ST = [S[0], S[1], () => (alza(3), P.mazzo.push([G.SIL, 0])), () => alza(1), S[4], S[5], S[6], () => (P.vita = Math.min(P.max, P.vita + 12)), () => 0],
+        sani = (data ? ST.slice(0, 8) : S).filter((_, i) => P.vita > 25 || ![0, 4, 8].includes(i));
       G.uno(P, sani)();
     }
     P.f++;
@@ -194,59 +197,85 @@ test("nessun nemico cresce senza tetto: Buffering, Fischio e Playback si fermano
   }
 });
 
-/* LA STAGIONE È LA CLASSICA (Luca, 2 gen 2027: "rendessi la versione seasonal uguale alla versione classica") */
-test("stagione: la prima data è la stessa partita della classica, mossa per mossa", () => {
-  const nuda = x => (delete x.P.st, JSON.stringify(x));
-  for (const chi in G.CHI)
-    for (let i = 0; i < 12; i++) {
-      const era = lancio,
-        a = nuda(partita(chi, i * 7919 + 13));
-      lancio = era;
-      A.equal(nuda(partita(chi, i * 7919 + 13, undefined, 1)), a, chi + " " + i);
-    }
-});
-test("stagione: le regole non guardano mai in che modo si gioca, tranne quanto sono pieni i nemici", () => {
+/* LA STAGIONE È LA CLASSICA COL MAZZO DA 50 (Luca, 2 gen 2027: "rendessi la versione seasonal uguale alla versione classica"; dalla scheda ha tenuto il mazzo e la mano che resta) */
+test("stagione: le regole guardano in che modo si gioca solo per il mazzo, la mano che resta e quanto sono pieni i nemici", () => {
   const f = fs.readFileSync(path.join(__dirname, "../giocoregole.js"), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
-  A.deepEqual(f.match(/^.*\bst\b.*\.st\b.*$|^.*(P|R)\.st\b.*$/gm).map(x => x.trim().slice(0, 24)), ["dura = P.st ? durezza(P.", "P.st = { g, m, c: 1 };", "if (!P.st || P.st.c) ret", "P.st = { g: P.st.g, m: P"]);
-  for (let g = 2; g <= G.STAG.date; g++) A.ok(G.durezza(g) > G.durezza(g - 1));
-  A.equal(G.durezza(1), 1);
+  A.deepEqual(f.match(/^.*(P|R)\.st\b.*$/gm).map(x => x.trim().slice(0, 24)), ["dura = P.st ? durezza(P.", "if (P.st) {", "if (P.st) B.mano.sort((a", "const tiene = c => B.R.s", "B.R.st ? B.mazzo.splice(", "if (P.st) return { carte", "P.st = { g, m, c: 1 };", "if (!P.st || P.st.c) ret", "P.st = { g: P.st.g, m: P"]);
+  /* turbo, raggio, battiti, vita: come nella classica */
+  for (const chi in G.CHI) {
+    const P = G.stagione(chi, G.completa([], tutte, chi), 7, 1, "2027-01"), N = G.nuova(chi, tutte, 7), [B] = G.lotta(P, ["muto"]), [C] = G.lotta(N, ["muto"]);
+    A.deepEqual([P.vita, P.max, P.mappa.length, B.batt, B.mano.length], [N.vita, N.max, N.mappa.length, C.batt, C.mano.length]);
+    for (let i = 0; i < G.TURBO.n; i++) G.aTempo(B);
+    A.ok(G.accendi(B), chi);
+  }
 });
-test("stagione: le date aperte col mazzo da 50 vanno avanti con la partita classica", () => {
-  const nomi = new Set(), M = tutte.filter(id => !nomi.has(G.artista(id)) && nomi.add(G.artista(id))).slice(0, 50),
-    P = { ...G.nuova("droppina", tutte, 7), mazzo: M.map((id, i) => [id, i < 4 ? 1 : 0]), vita: 31, max: 50, dr: 9, fase: "premio", pr: { carte: [], su: [5, 6, 7], gad: "borsa", preso: 1, co: 1 }, st: { g: 4, m: "2027-01", r: "pogo", k: 2 } };
+test("stagione: le date aperte con le regole di prima vanno avanti col loro mazzo", () => {
+  const M = G.completa([], tutte, "droppina"),
+    P = { ...G.nuova("droppina", tutte, 7), mazzo: M.map((id, i) => [id, i < 4 ? 1 : 0]), vita: 31, max: 50, dr: 9, fase: "premio", pr: { carte: [], su: [5, 6, 7], gad: "borsa" }, st: { g: 4, m: "2027-01", r: "pogo", k: 2 } };
   for (let i = 0; i < 2; i++) G.cambia(P, tutte, () => false);
-  A.deepEqual([P.st, P.vita, P.max, P.dr, P.mazzo.length, P.mazzo.filter(c => c[1]).length, P.pr.su], [{ g: 4, m: "2027-01", c: 1 }, 49, 68, undefined, 50, 4, undefined]);
-  A.deepEqual([P.pr.carte.length, P.pr.gad, P.pr.preso], [3, "borsa", 1]);
-  const [B] = G.lotta(P, ["pausa"]);
-  A.equal(B.mano.length, 5);
-  G.passa(B);
-  A.equal(B.mano.length, 5);
+  A.deepEqual([P.st, P.vita, P.max, P.dr, P.mazzo.length, P.mazzo.filter(c => c[1]).length, P.pr], [{ g: 4, m: "2027-01", c: 1 }, 49, 68, undefined, 50, 4, { carte: [], su: [5, 6, 7], gad: "borsa" }]);
 });
-test("Platinum: tutto quello che fa la Leggendaria, e in più la sua mossa", () => {
-  for (const leg of tutte.filter(x => x.startsWith("leg|"))) {
-    const id = "pla" + leg.slice(3), m = G.mossa(id, 1), g = G.mossa(leg, 1);
-    /* LUCA, 1 gen 2027: "la Platinum deve essere più forte della leggendaria" */
+test("stagione: il mazzo è di 50 carte diverse, entro le gocce, mai Platinum e Leggendaria dello stesso artista", () => {
+  const S = G.STAG, presto = G.prestito(tutte, "2027-01");
+  /* con l'album vuoto le prestate bastano, in ogni mese dell'anno e con chiunque */
+  for (let m = 1; m < 13; m++) for (const chi in G.CHI) {
+    const L = G.completa([], G.prestito(tutte, "2027-" + String(m).padStart(2, "0")), chi);
+    A.ok(G.regolare(L), m + " " + chi + " " + L.length + " carte, " + G.pesa(L) + " gocce");
+  }
+  A.deepEqual(presto, G.prestito(tutte, "2027-01"));
+  A.notDeepEqual(presto, G.prestito(tutte, "2027-02"));
+  const leg = tutte.filter(x => x.startsWith("leg|")), pla = leg.map(x => "pla" + x.slice(3)), L = G.completa([], [...pla, ...tutte], "droppino");
+  A.ok(G.regolare(L));
+  const i = L.findIndex(x => x.startsWith("pla|")), due = L.map((x, j) => (j === (i ? 0 : 1) ? "leg" + L[i].slice(3) : x));
+  A.ok(!G.regolare(due), "Platinum e Leggendaria insieme");
+  A.ok(!G.regolare(L.slice(1)));
+  A.ok(!G.regolare([...tutte].sort((a, b) => G.peso(b) - G.peso(a)).slice(0, S.carte)), "le 50 più forti non ci stanno");
+  /* completa tiene quello che hai scelto */
+  A.equal(L.filter(G.ePla).length, 1, "una Platinum sola");
+  A.ok(!G.regolare(L.map((x, j) => (j === (i ? 0 : 1) ? pla.find(y => y !== L[i]) : x))), "due Platinum");
+  const miei = [pla[0], leg[1], presto[0]];
+  A.deepEqual(G.completa(miei, [...pla, ...tutte], "skizzo").slice(0, 3), miei);
+  for (const id of pla) {
+    const m = G.mossa(id, 1);
+    /* LUCA, 1 gen 2027: "la Platinum deve essere più forte della leggendaria": fa tutto quello che fa lei, potenziata, e in più la sua mossa */
+    const g = G.mossa("leg" + id.slice(3), 1);
     A.ok(m.og && !/undefined|NaN/.test(G.testo(m)), id);
     A.deepEqual([m.c, m.e, m.u], [g.c, g.e, g.u], id);
     /* da quando la giochi le sue carte ne scatenano un'altra */
-    const P = G.stagione("droppino", tutte, 11, id, 1, "2027-01"), [B] = G.lotta(P, ["pausa"]), p = { u: B.u(), id, su: 1 };
-    A.ok(P.mazzo.some(c => c[0] === id));
+    const M = G.completa([id], [...pla, ...tutte], "droppino"), [B] = G.lotta(G.stagione("droppino", M, 11, 1), ["pausa"]), p = { u: B.u(), id, su: 1 };
+    A.ok(G.regolare(M), id);
     B.mano.push(p);
-    B.batt = 9;
+    A.ok(m.og.q.n || M.filter(x => x !== id && G.fa(m.og.q, G.mossa(x))).length > 5, id + ": mazzo senza carte per lei");
     B.ne[0].vita = B.ne[0].max = 900;
     G.gioca(B, p.u, 0);
     let n = 0;
-    for (const x of tutte.filter(x => !x.startsWith("leg")).slice(0, 60)) {
+    for (const x of M.filter(x => x !== id).slice(0, 15)) {
       const u = B.u();
       B.batt = 9;
       B.ne[0].vita = B.ne[0].max = 900;
-      B.mano = [{ u, id: x, su: 0 }];
+      B.mano.push({ u, id: x, su: 0 });
       const acceso = G.gioca(B, u, 0).some(y => y.t === "onore");
       A.equal(acceso, !!G.fa(m.og.q, G.mossa(x), B.suonate), id + " " + x);
       n += acceso;
     }
     A.ok(n > 1, id + " non si accende mai");
   }
+});
+test("stagione: le potenziate escono per prime, le date sono sempre più dure, il Silenzio non si perde in fondo", () => {
+  const L = G.completa([], tutte, "droppino"), P = G.stagione("droppino", L, 7, 1);
+  A.equal(P.mazzo.length, 50);
+  P.mazzo.slice(10, 14).forEach(c => (c[1] = 1));
+  const [B] = G.lotta(P, ["skip"]);
+  A.equal(B.mano.filter(c => c.su).length, 4);
+  let prima = 0;
+  for (let g = 1; g <= G.STAG.date; g++) { const [X] = G.lotta(G.stagione("droppino", L, 7, g), ["silenzio"]); A.ok(X.ne[0].vita >= prima); prima = X.ne[0].vita; if (g > 1) A.ok(G.durezza(g) > G.durezza(g - 1)); }
+  A.ok(prima > G.lotta(G.stagione("droppino", L, 7, 1), ["silenzio"])[0].ne[0].vita + 4);
+  const Q = G.stagione("droppina", L, 7, 1), [X] = G.lotta(Q, ["silenzio"]);
+  G.passa(X);
+  A.ok([...X.mano, ...X.mazzo.slice(-10)].some(c => c.id === G.SIL));
+  const O = G.vinta(P, Object.assign(B, { fine: 1 }), "b", tutte);
+  A.deepEqual([O.carte.length, O.su.length, O.su.every(i => !P.mazzo[i][1])], [0, 3, true]);
+  A.ok(JSON.stringify(P).length < 6000);
 });
 
 test("ogni carta del gioco ha il suo voto in giocoforza.json", () => {
@@ -256,6 +285,12 @@ test("ogni carta del gioco ha il suo voto in giocoforza.json", () => {
   A.ok(senza.length < 20, senza.length + " carte senza voto: rifare giocoforza.json");
 });
 
+test("stagione: la Platinum esce a caso, non sempre nella prima mano", () => {
+  const M = G.completa(["pla|Olly"], tutte, "droppino");
+  let n = 0;
+  for (let i = 0; i < 400; i++) n += G.lotta(G.stagione("droppino", M, i * 31 + 1, 1), ["pausa"])[0].mano.some(c => G.ePla(c.id));
+  A.ok(n > 15 && n < 80, n + " volte su 400");
+});
 test("carte della stagione: tre a mese, tutte diverse, e crescono solo giocandole", () => {
   const L = Object.values(G.STAGIONI).flat(), nomi = new Set(tutte.filter(x => !x.startsWith("leg|")).map(G.artista));
   for (const m in G.STAGIONI) A.equal(G.STAGIONI[m].length, 3, m);
@@ -266,7 +301,8 @@ test("carte della stagione: tre a mese, tutte diverse, e crescono solo giocandol
     A.ok(!/undefined|NaN/.test(G.testo(G.mossa("sta|" + a, 1))), a);
     A.equal(G.peso("sta|" + a), gocce[a] || 1);
   }
-  const id = "sta|" + L[0], P = G.stagione("droppino", tutte, 11, id, 1, "2027-01"), [B] = G.lotta(P, ["pausa"]), c = { u: B.u(), id, su: 0 };
+  const id = "sta|" + L[0], M = G.completa([id], tutte, "droppino"), P = G.stagione("droppino", M, 11, 1), [B] = G.lotta(P, ["pausa"]), c = { u: B.u(), id, su: 0 };
+  A.ok(G.regolare(M));
   const prima = G.mossa(id, 0).e[0][1];
   B.ne[0].vita = B.ne[0].max = 900;
   for (let i = 1; i < 4; i++) {
@@ -277,7 +313,7 @@ test("carte della stagione: tre a mese, tutte diverse, e crescono solo giocandol
   }
   G.vinta(P, B, "b", tutte);
   A.equal(P.mazzo.find(x => x[0] === id)[1], 6, "resta cresciuta nella battaglia dopo");
-  A.equal(G.stagione("droppino", tutte, 12, id, 2, "2027-01").mazzo.find(x => x[0] === id)[1], 0, "alla data dopo riparte");
+  A.equal(G.stagione("droppino", M, 12, 2).mazzo.find(x => x[0] === id)[1], 0, "alla data dopo riparte");
 });
 
 test("Fusioni: un effetto solo, una carta per due artisti, ognuna fa quello che dice", () => {
@@ -320,6 +356,30 @@ test("Fusioni: un effetto solo, una carta per due artisti, ognuna fa quello che 
   A.equal(v - r.n.vita, q * 2);
   G.gioca(r.B, 991, 0);
   A.equal(v - r.n.vita, q * 3);
+  /* nel mazzo tiene il posto di tutti e due */
+  const nn = tutte.map(G.artista), fu = `fus|${nn[3]}|${nn[9]}`, M = G.completa([fu], tutte, "droppino");
+  A.ok(G.regolare(M));
+  A.ok(M.every(id => id === fu || ![nn[3], nn[9]].includes(G.artista(id))));
+  A.ok(!G.regolare([...M.slice(0, 49), tutte[3]]) || M.length !== 50);
+  /* album pieno, con tante Fusioni: il mazzo si completa sempre */
+  const tante = nn.flatMap((a, i) => [1, 2, 5].map(d => `fus|${a}|${nn[(i + d) % nn.length]}`)).filter(x => new Set(G.artisti(x)).size === 2);
+  for (const chi in G.CHI) A.ok(G.regolare(G.completa([], [...tante, ...tutte, "pla|ANNA", "pla|Olly"], chi)), chi);
+});
+
+test("Stagione: le carte non giocate restano in mano e si torna a cinque; nella Salita si scartano", () => {
+  const M = G.completa([], tutte, "droppino");
+  for (const st of [1, 0]) {
+    const P = st ? G.stagione("droppino", M, 7, 1) : G.nuova("droppino", tutte, 7), [B] = G.lotta(P, ["muto"]);
+    B.io.vita = B.io.max = 999; B.ne[0].vita = B.ne[0].max = 999;
+    const c = B.mano.find(c => G.costo(B, c) <= B.batt && !G.mossa(c.id).e.some(e => e[0] === "p"));
+    G.gioca(B, c.u, 0);
+    B.mano.push({ u: 999, id: G.SIL, su: 0 });
+    const restano = B.mano.filter(c => c.id !== G.SIL).map(c => c.u);
+    G.passa(B);
+    A.equal(B.mano.length, 5 - 0);
+    A.equal(restano.every(u => B.mano.some(c => c.u === u)), !!st);
+    A.ok(!B.mano.some(c => c.u === 999));
+  }
 });
 
 /* gli artisti cantano, non fanno danni (Luca, 1 gen 2027) */
@@ -330,10 +390,9 @@ test("nei testi del gioco nessuno fa danni", () => {
   for (const [o, n, t] of [["d", 1], ["d", 7], ["d", 3, 2], ["da", 5]]) A.match(G.testo({ k: "gold", e: [[o, n, t]] }), /^Canta \d+ not[ae]/);
 });
 
-/* quanto è dura ogni data, e con ogni carta che si può portare: DATE=1 GIRI=300 node --test prove/gioco.test.js */
+/* quanto è dura ogni data, col mazzo di chi comincia (tutte prestate) e con uno forte: DATE=1 GIRI=100 node --test prove/gioco.test.js */
 test("difficoltà della stagione", { skip: !process.env.DATE }, () => {
-  const N = +process.env.GIRI || 150, v = (d, porta) => Math.round((Object.keys(G.CHI).reduce((t, chi) => t + Array.from({ length: N }, (_, i) => partita(chi, i * 7919 + 13, porta, d).ok).filter(Boolean).length, 0) / N / 3) * 100);
-  console.log("senza carta, per data:", [1, 4, 7, 10].map(d => d + ": " + v(d) + "%").join("  "));
-  const P = [...Object.values(G.STAGIONI)[0].map(a => "sta|" + a), ...["Olly", "Macello", "ANNA", "Juli"].map(a => "pla|" + a), ...[1, 2, 3, 4].map(i => "fus|" + G.artista(tutte[i * 9]) + "|" + G.artista(tutte[i * 9 + 1]))];
-  for (const p of P) console.log(p, [1, 10].map(d => v(d, p) + "%").join("  "));
+  const N = +process.env.GIRI || 60, pla = tutte.filter(x => x.startsWith("leg|")).map(x => "pla" + x.slice(3)), sta = Object.values(G.STAGIONI)[0].map(a => "sta|" + a),
+    mazzi = { prestato: chi => G.completa([], G.prestito(tutte, "2027-01"), chi), forte: chi => G.completa([sta[0], "pla|Olly"], [...pla, ...tutte], chi) };
+  for (const k in mazzi) console.log(k, (process.env.DATE === "1" ? [1, 4, 7, 10] : process.env.DATE.split(",").map(Number)).map(d => d + ": " + Object.keys(G.CHI).map(chi => Math.round((Array.from({ length: N }, (_, i) => partita(chi, i * 7919 + 13, undefined, d, mazzi[k](chi)).ok).filter(Boolean).length / N) * 100)).join("/") + "%").join("  "));
 });
