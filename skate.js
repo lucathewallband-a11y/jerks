@@ -3682,7 +3682,7 @@
       if (c || tr || plat) {
         ui.innerHTML = `<div class="sk-vi${["", "", " due", " due tre"][[tr, c, c2].filter(Boolean).length] || ""}" style="--dx:${Math.round(S.fx - W / 2)}px;--dy:${Math.round(fy - H * 0.42)}px;--q:${LETTO.carta}s">${plat ? `<div class="sk-pl"><svg viewBox="0 0 24 25.5"><path d="${GOC}"/></svg><b>${POSTI[Z.q].n} platinata</b></div>` : ""}${c || tr ? `<div class="sk-cc">${[tr, c, c2].filter(Boolean).map(x => `<div class="sk-ca">${D.faccia(x.k + "|" + x.a)}${D.segno(x)}</div>`).join("")}</div>` : ""}<div class="sk-bt">${
           osp && tr ? "<p>Bella, eh? Senza account non è tua.</p>" : ""
-        }${c || tr ? (osp ? `<button type="button" class="btn" data-entra>${tr ? "Entra" : "Entra e tienila"}</button>` : "") : ""}<button type="button" class="btn${osp && (c || tr) ? " k" : ""}" data-mappa>Continua</button><div class="sk-b2">${(c || tr) && !osp ? '<button type="button" class="btn k" data-album>Album</button>' : ""}<button type="button" class="btn k" data-record>Record</button></div></div></div>`;
+        }${c || tr ? (osp ? `<button type="button" class="btn" data-entra>${tr ? "Entra" : "Entra e tienila"}</button>` : "") : ""}<button type="button" class="btn${osp && (c || tr) ? " k" : ""}" data-mappa>Continua</button><div class="sk-b2">${(c || tr) && !osp ? '<button type="button" class="btn k" data-album>Album</button>' : ""}${M0.esito ? "" : '<button type="button" class="btn k" data-record>Record</button>'}</div></div></div>`;
       } else ui.innerHTML = "";
       /* LE DIECI GOCCE: quella di stanotte si riempie appena si accende la finestra */
       if (!plat && !M0.esito) ui.insertAdjacentHTML("beforeend", `<div class="sk-ok" style="--q:${LETTO.accende}s;--k:${LU[l].k}">${gocce7(Z.q, 0, Z.n)}</div>`);
