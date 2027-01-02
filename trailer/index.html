@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>DRP, il trailer</title>
+<!-- La pagina del link che si manda agli amici (tasto "Manda" in testa alla Home, trailer.js): vive da sola, senza il resto dell'app. L'anteprima è trailer/anteprima.jpg: se cambia, usare un nome nuovo -->
+<meta name="description" content="Il trailer di DRP. Drop the music."><meta name="theme-color" content="#05080d">
+<meta property="og:site_name" content="DRP"><meta property="og:type" content="video.other"><meta property="og:locale" content="it_IT"><meta property="og:url" content="https://drpitalia.it/trailer/"><meta property="og:title" content="DRP, il trailer"><meta property="og:description" content="Drop the music">
+<meta property="og:image" content="https://drpitalia.it/trailer/anteprima.jpg"><meta property="og:image:type" content="image/jpeg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta property="og:video" content="https://drpitalia.it/trailer/trailer.mp4"><meta property="og:video:type" content="video/mp4"><meta property="og:video:width" content="720"><meta property="og:video:height" content="1280"><meta name="twitter:card" content="summary_large_image">
+<style>
+@font-face{font-family:Archivo;src:url(../font/archivo.woff2) format("woff2");font-weight:100 900;font-stretch:62% 125%;font-display:swap}
+*{box-sizing:border-box}html,body{height:100%;margin:0;background:#04070b;color:#fff;font:700 16px/1 Archivo,system-ui,sans-serif;overflow:hidden}
+.s{position:fixed;inset:-40px;background:url(inizio.webp?v=1) center/cover;filter:blur(28px) brightness(.4)}
+video{position:fixed;inset:0;width:100%;height:100%;object-fit:contain}
+button,a{position:fixed;display:flex;align-items:center;justify-content:center;min-height:46px;padding:0 20px;border-radius:12px;color:#fff;font:inherit;text-decoration:none;cursor:pointer;border:1px solid rgba(255,255,255,.28);background:rgba(8,12,17,.6)}
+#a{top:calc(14px + env(safe-area-inset-top));left:14px}#e{top:calc(14px + env(safe-area-inset-top));right:14px;background:#16c763;border-color:#16c763;color:#04120a}
+#r{left:14px;bottom:calc(18px + env(safe-area-inset-bottom))}:focus-visible{outline:3px solid #21e27c;outline-offset:2px}[hidden]{display:none}
+</style></head>
+<body><div class="s"></div><video id="v" playsinline muted autoplay preload="auto" poster="inizio.webp?v=1" src="trailer.mp4?v=2"></video>
+<button type="button" id="a">Audio</button><a id="e" href="../">Entra in DRP</a><button type="button" id="r" hidden>Rivedi</button>
+<script>{const $=i=>document.getElementById(i),v=$("v"),da=()=>{v.muted=false;v.currentTime=0;$("a").hidden=true;$("r").hidden=true;v.play().catch(()=>{})};$("a").onclick=da;$("r").onclick=da;v.onended=()=>$("r").hidden=false;
+/* chi arriva da qui il trailer l'ha visto: entrando in DRP non riparte, e nemmeno l'intro */$("e").onclick=()=>{try{localStorage.setItem("jerks-trailer","1");sessionStorage.setItem("jerks-in","1")}catch(_){}}}</script>
+</body></html>
