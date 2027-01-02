@@ -1685,6 +1685,9 @@
     sch = [];
     scena = { k: "corsa", l, q, o, p, seme, s: vita ? R.rialza(p, vita.s) : R.nuovo(p), t: 0, res: 0, P: T.pose.corre, v: 0, tocco: false, giu: false, pieno: 0, scossa: 0, cam: 0, spi: 1.2, ri: 0, serie: 0, su: [], piena: false, tf: 0, zo: 1.5, tr: 0, scia: [], vento: 0, alza: 0, acc: 0, parla: null, oro: REC.oro(q + "-" + n), n, onde: [], muri: [], luci: 0, lar: 0, filo: 0, ultimo: -9 };
     scena.come = C0;
+    /* i consigli del Drop Pass (passcoach.js): mai nella season, e mai di nuovo nei record se hanno parlato prima della vita extra */
+    scena.co = vita ? vita.co : 0;
+    scena.all = window.DRPALL && window.DRPALL.acceso() && !C0.esito ? window.DRPALL.skate({ el, R, Z: scena }) : null;
     vita ? (scena.tf = FUGA) : (scena.s.x = -FUGA * 345);
     if ((film && (primo || acq)) || (da && !window.DRPSKFILM && !viste.has(l))) {
       viste.add(l);
@@ -2184,7 +2187,8 @@
       R.passo(s, { tocco: Z.tocco, giu: Z.giu, spinta: Z.spinta, annulla: Z.annulla });
       if (s.punti > Z.p0) guadagna(Z, s.punti - Z.p0);
       Z.tocco = Z.spinta = Z.annulla = false;
-      for (const e of s.ev) evento(e);
+      Z.all && Z.all.dito(s);
+      for (const e of s.ev) Z.all && Z.all.evento(e), evento(e);
       if (s.cad > 0) Z.sopra = Z.passata = null;
       else if (!s.terra) {
         const c = p.cose.find(c => !c.su && s.x > c.x - 4 && s.x < c.x + c.w + 4);
@@ -3815,7 +3819,7 @@
   let fatto = null;
   const chiude = Z => {
     Z.come && Z.come.esito && Z.come.esito(Z.s.fine === "vinta", Z);
-    fatto = { vita: Z.s.vita, c: Z.come, p: Z.s.punti, v: Z.n || 1, l: Z.l, q: Z.q, vinta: Z.s.fine === "vinta" };
+    fatto = { co: Z.co, vita: Z.s.vita, c: Z.come, p: Z.s.punti, v: Z.n || 1, l: Z.l, q: Z.q, vinta: Z.s.fine === "vinta" };
     (fatto.vinta || !Z.s.vita) && cadute(Z.q + "-" + (Z.come && Z.come.esito ? "s" : "") + (Z.n || 1), fatto.vinta ? 0 : 1);
   };
   /* la finestra della camera, nell'immagine della casa (700 x 900) */
@@ -3845,6 +3849,7 @@
   };
   const vinta = (l, Z) => {
     chiude(Z);
+    Z.all && Z.all.chiudi();
     /* prima si va avanti, poi la carta: un intoppo nella pesca non deve mai fermare chi ha vinto */
     const M0 = Z.come || {},
       prima = platino(Z.q);
@@ -3897,6 +3902,8 @@
     const vi = Z.s.vita || (Z.come && Z.come.esito) ? "" : window.DRPDOP.tasto();
     S.Z = Z;
     el.querySelector(".sk-ui").innerHTML = `<div class="sk-pe">${vi}<button type="button" class="btn${vi ? " k" : ""}" data-ancora>Rigioca</button>` + '<button type="button" class="btn k" data-record>' + (Z.come && Z.come.esito ? "Season" : "Record") + "</button></div>";
+    const al = Z.all ? Z.all.perso() : { h: "", bt: "" };
+    el.querySelector(".sk-pe").insertAdjacentHTML("afterbegin", al.h + al.bt);
     S.parla = null;
     S.P = Z.P;
     fai("sirena");
@@ -3913,7 +3920,7 @@
         C.salta = () => C.t > 0.4 && C.t < LETTO.carta - 0.1 && (C.t = LETTO.carta - 0.05);
       });
     };
-    setTimeout(avanti, vi ? 7000 : 2600);
+    setTimeout(avanti, al.h ? 15000 : vi || al.bt ? 7000 : 2600);
     /* L'ARRESTO SOLO A CHI VA DAVVERO MALE (Luca, 2 gen 2027: "devi essere proprio scarso o ti sei fermato"): meno di metà goccia, oppure il dito fermo da un pezzo. Chi gioca normale ci finisce 2 volte su 100 */
     const n = Z.p.serve - Z.s.prese;
     if (Z.s.preso || Z.s.prese < Z.p.serve * SCARSO || Z.s.t - (Z.ult || 0) > FERMO || n < 1) return;
@@ -4634,7 +4641,7 @@
     const b = q + "-" + (f ? f.v : prova(q));
 
     /* si firma se si entra tra i primi cinquanta, e solo se si è arrivati a casa (Luca, 2 gen 2027: "se il punteggio è alto ma non arrivi a casa non puoi salvare la partita") */
-    scena = { k: "record", b, l, q, f, t: 0, v: 0, sale: 0, nome: f && f.vinta && !f.vita && !f.firmato && f.p >= 100 && REC.posto(f.p, b) <= 50 ? Array.from({ length: 5 }, (_, i) => Math.max(0, ROTA.indexOf((REC.ultimo() || "A")[i] || " "))) : null, cas: 0, mio: (f && f.firmato) || null };
+    scena = { k: "record", b, l, q, f, t: 0, v: 0, sale: 0, nome: f && f.vinta && !f.vita && !f.co && !f.firmato && f.p >= 100 && REC.posto(f.p, b) <= 50 ? Array.from({ length: 5 }, (_, i) => Math.max(0, ROTA.indexOf((REC.ultimo() || "A")[i] || " "))) : null, cas: 0, mio: (f && f.firmato) || null };
     sch = [];
     disegnaRecord();
     fai("tasto");
@@ -4830,7 +4837,8 @@
     if ("record" in d) return scena.k === "corsa" && !scena.ferma && !scena.s.fine ? 0 : apriRecord(scena.k === "scelta" ? null : fatto);
     if ("salta" in d && scena) scena.salta = true;
     if ("vita" in d) return vita();
-    if ("ancora" in d) el.querySelector(".sk-co").className = "sk-co", corri(ultimo, dove);
+    if ("consigli" in d) window.DRPALL.skAccendi();
+    if ("ancora" in d || "consigli" in d) el.querySelector(".sk-co").className = "sk-co", corri(ultimo, dove);
     if ("scegli" in d) el.querySelector(".sk-co").className = "sk-co", apriScelta();
     if ("album" in d) D.album(scena.album, el.querySelector(".sk-ca").getBoundingClientRect());
     if ("entra" in d) scena.tr && D.prendi(...scena.tr), D.entra();

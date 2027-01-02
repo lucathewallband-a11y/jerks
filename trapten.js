@@ -56,6 +56,7 @@
     VD = "#21e27c",
     LAVA = "#ff5a1f";
   let VR = null, // la vernice
+    ALL = null, // i consigli del Drop Pass (passcoach.js), solo per chi ce l'ha
     AIU = null; // i due assistenti (aiutanti.js): ogni aggancio è solo un avviso, il gioco va uguale anche senza
 
   /* ---------- salvataggio ---------- */
@@ -114,7 +115,8 @@
   /* ---------- pezzi ---------- */
   const scena = (n, h) => {
       AIU && AIU.chiudi();
-      AIU = null;
+      ALL && ALL.chiudi();
+      AIU = ALL = null;
       el.dataset.s = n;
       q(".tt-s").innerHTML = h;
       q(".tt-s").scrollTop = 0;
@@ -338,6 +340,7 @@
       posa();
       stato();
       assistenti();
+      allena();
       M.p || (inSt ? avviso("s" + M.l, ...ST.regola()) : avviso(c));
       if (R.perso(M)) return fine();
       /* la prima volta di sempre: una coppia si accende da sola, così si capisce senza leggere */
@@ -367,6 +370,37 @@
         },
         tasto: k => (r => [r.left + r.width / 2, r.top + r.height * 0.45])(q(`[data-${k}]`).getBoundingClientRect()),
         goccia: (a, b, c) => (piano() ? Promise.resolve() : Promise.resolve(VR.lancia(a, b, c, 420, 15, 60)).then(() => vivo && (VR.schizza(b, c, 14, 0.55), VR.onda(b, c, 46, 7, 1))))
+      });
+    },
+    /* i consigli del Drop Pass: mai nella season. Il muro in cui ne arriva uno (M.co) non fa record */
+    allena = () => {
+      if (!window.DRPALL || !window.DRPALL.acceso() || inSt) return;
+      ALL = window.DRPALL.trap({
+        el,
+        R,
+        dove: q(".tt-ca"),
+        M: () => M,
+        libero: () => vivo && !!M && !blocco && !arma && !q(".tt-re") && el.dataset.s === "muro",
+        casella: i => K[i],
+        tasto: k => q(`[data-${k}]`),
+        mostra: (L, sotto) => {
+          const v = q(".tt-vi"),
+            lato = v.clientWidth / C,
+            Y = L.map(i => Math.floor(i / C) * lato),
+            a = Math.min(...Y),
+            b = Math.max(...Y) + lato;
+          if (a < v.scrollTop || b > v.scrollTop + v.clientHeight - sotto) {
+            q(".tt-gr").style.marginBottom = sotto + "px"; // le ultime file devono poter salire sopra al fumetto
+            v.scrollTo({ top: Math.max(0, Math.min(a - 20, b - v.clientHeight + sotto + 20)), behavior: piano() ? "auto" : "smooth" });
+          }
+        },
+        segna: () => {
+          scegli(-1);
+          spegniLuce();
+          M = sua().p = { ...M, co: 1 };
+          sulTel(M);
+          stato();
+        }
       });
     },
     /* il carattere della città, le prime volte che ci si gioca; poi lo ripete il "?" */
@@ -416,7 +450,7 @@
       M.v = Math.max(+M.v || 0, 1 - R.accese(M) / (M.m || R.LIV(M.l).n));
       pr && pr.style.setProperty("--su", Math.min(1, M.v));
       q(".tt-ca strong").textContent = num(M.p);
-      if (!inSt && M.p > S.r && !M.e) q("[data-rec]").innerHTML = ICO.coppa + num(M.p);
+      if (!inSt && M.p > S.r && !M.e && !M.co) q("[data-rec]").innerHTML = ICO.coppa + num(M.p);
       const fermo = !R.mosse(M).length;
       [["piu", M.a, "Aggiungi i numeri rimasti"], ["luce", M.i, "Mostra una coppia"]].forEach(([k, n, t]) => {
         const b = q(`[data-${k}]`);
@@ -542,6 +576,7 @@
       if (vanno) for (const x of [a, b]) x.classList.remove("no"), void x.offsetWidth, x.classList.add("no");
       return;
     }
+    ALL && ALL.coppia(M, [su, i]);
     coppia(e, su, i);
   };
   /* LA VERNICE (Luca, 2 gen 2027: "più droppiana"), la stessa di Drop the silence: parte dalla prima cassa, vola all'altra, scoppia all'arrivo e la scia resta appesa e cola. Passa per la strada vera, a capo compreso. Il gioco non la aspetta mai */
@@ -633,6 +668,7 @@
     });
     const prima = M.n.length - e.file.length * C;
     const serie = M.d || 0;
+    ALL && ALL.mossa();
     M = sua().p = e.M;
     sulTel(e.vuoto ? null : M);
     AIU && !e.vuoto && AIU.unite({ file: e.file.length, pieno: R.pieno(M) && serie < R.carica(M), serie: serie > 2 && !M.d && L.length === 2 });
@@ -697,6 +733,7 @@
     spegniLuce();
     scegli(-1);
     const da = M.n.length;
+    ALL && (ALL.piu(M, N), ALL.mossa());
     M = sua().p = N;
     K.forEach(b => b.classList.remove("nu"));
     const L = [...N.n.slice(da)].map((n, k) => {
@@ -770,7 +807,7 @@
     }
     const l = M.l,
       p = M.p,
-      rec = p > S.r && !M.e, // con la vita extra niente record
+      rec = p > S.r && !M.e && !M.co, // con la vita extra o coi consigli niente record
       fin = finita(), // già arrivati in fondo: si rigioca per il record
       r = (l - 1) % R.PASSO,
       b = M.b ?? aperte()[0],
@@ -837,7 +874,7 @@
       prima = S.u,
       { su, apre } = inSt ? {} : incassa(M);
     if (inSt) ST.persa();
-    else S = { ...S, r: M.e ? S.r : Math.max(S.r, M.p), t: apre ? 0 : S.t + 1, p: null };
+    else S = { ...S, r: M.e || M.co ? S.r : Math.max(S.r, M.p), t: apre ? 0 : S.t + 1, p: null };
     if (apre) tappa = undefined;
     salva();
     spegniLuce();
@@ -849,7 +886,8 @@
       const vi = io.e || arreso || apre ? "" : window.DRPDOP.tasto(),
         s = soglia(),
         cima = (io.l - 1) % R.PASSO === R.PASSO - 1;
-      q(".tt-ba").innerHTML = `<div class="tt-ko"><p>${apre ? `Livello ${io.l + 1} aperto` : n === 1 ? "Ne restava 1" : "Ne restavano " + n}</p>${inSt || finita() ? "" : `<div class="tt-so" style="--da:${prima / s};--a:${apre ? 1 : S.u / s}"><i></i><b>+${num(su)}</b><span>${num(apre ? s : S.u)} / ${num(s)}</span></div>${cima ? "<small>La carta si vince finendo il muro</small>" : ""}`}${vi}${apre ? '<button type="button" class="btn" data-mappa>Avanti</button>' : `<button type="button" class="btn${vi ? " k" : ""}" data-gioca>Riprova</button><button type="button" class="tt-x" data-mappa>${inSt ? "Season" : "Mappa"}</button>`}</div>`;
+      const sb = ALL ? ALL.fine(io) : "";
+      q(".tt-ba").innerHTML = `<div class="tt-ko">${sb}<p>${apre ? `Livello ${io.l + 1} aperto` : n === 1 ? "Ne restava 1" : "Ne restavano " + n}</p>${inSt || finita() ? "" : `<div class="tt-so" style="--da:${prima / s};--a:${apre ? 1 : S.u / s}"><i></i><b>+${num(su)}</b><span>${num(apre ? s : S.u)} / ${num(s)}</span></div>${cima ? "<small>La carta si vince finendo il muro</small>" : ""}`}${vi}${apre ? '<button type="button" class="btn" data-mappa>Avanti</button>' : `<button type="button" class="btn${vi ? " k" : ""}" data-gioca>Riprova</button><button type="button" class="tt-x" data-mappa>${inSt ? "Season" : "Mappa"}</button>`}</div>`;
       if (apre && !piano()) {
         const z = q(".tt-so").getBoundingClientRect();
         setTimeout(() => vivo && M === io && VR.schizza([z.right - 20, z.top + z.height / 2], VD, 34, 1), 700);
@@ -992,7 +1030,8 @@
       document.body.classList.remove("gio-on", "tt-on");
       q(".tt-re") && q(".tt-re").remove();
       AIU && AIU.chiudi();
-      AIU = null;
+      ALL && ALL.chiudi();
+      AIU = ALL = null;
       el.remove();
       M = null;
       K = [];

@@ -5787,18 +5787,19 @@
     pasP =
       pasP ||
       Promise.all(
-        ["pass.css", "pass.js"].map(
-          (_, i) =>
+        ["pass.css", "passcoach.css", "pass.js", "passregole.js"].map(
+          f =>
             new Promise((ok, no) => {
-              const e = document.createElement(i ? "script" : "link");
+              const js = f.endsWith("js"),
+                e = document.createElement(js ? "script" : "link");
               e.onload = ok;
               e.onerror = no;
-              if (i) e.src = con("pass.js");
-              else ((e.rel = "stylesheet"), (e.href = con("pass.css")));
+              if (js) e.src = con(f);
+              else ((e.rel = "stylesheet"), (e.href = con(f)));
               document.head.append(e);
             })
         )
-      );
+      ).then(() => pezzoJs(con("passcoach.js"))); // i consigli nei giochi
     pasP.then(
       () => {
         window.DRPPASS.metti(pasSi);
@@ -5810,7 +5811,7 @@
   window.zapPass = si => {
     if (si === pasSi) return;
     pasSi = si;
-    si ? localStorage.setItem("jerks-dpa", "1") : ["jerks-dpa", "jerks-dpf"].forEach(k => localStorage.removeItem(k));
+    si ? localStorage.setItem("jerks-dpa", "1") : ["jerks-dpa", "jerks-dpf", "jerks-dpc", "jerks-dpk"].forEach(k => localStorage.removeItem(k));
     pasFai();
     if (!si && location.hash === "#pass") location.replace("#home");
   };
