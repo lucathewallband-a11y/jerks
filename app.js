@@ -5669,6 +5669,8 @@
     syncDr();
     ctDice();
   };
+  /* i muri duri di Trap Ten, letti da trapten.js */
+  window.zapTen = si => (si ? localStorage.setItem("jerks-ttd", "1") : localStorage.removeItem("jerks-ttd"));
   const syncDr = () => {
     const b = $("zdr");
     if (cur < 0 || !order.length) return;
@@ -6166,6 +6168,30 @@
         return v && (k === "cur" ? { a, id: v[0], s: "", cu: 1 } : { ...daV(v, ""), a, k, d: 1 });
       })
       .filter(Boolean);
+  /* I DOPPIONI (Luca, 2 gen 2027: "i doppioni li usiamo per avere vite extra quando perdiamo dei giochi e li bruciamo"). GI.dp = "tGeolier=3.1|lOlly=2", vinti e bruciati: i due conti salgono e basta, così da due telefoni un doppione bruciato non torna. È una riga sola, corta (DPLUN): nell'account lo spazio è contato. La lettera è il materiale: solo Gold, Trap, Punk e Lava. MAI doppioni di carte della season, Leggendarie e Platinum ("quelle sono carte uniche", Luca), e nemmeno di Fusioni, Carte base e carte a tiratura. Cinque copie al massimo */
+  const DPM = { g: "gold", t: "trap", p: "punk", l: "lava" },
+    DPMAX = 5,
+    DPLUN = 3000,
+    dpLeggi = t => new Map((typeof t === "string" ? t.split("|") : []).map(x => /^([gtpl].+)=(\d+)(?:\.(\d+))?$/.exec(x)).filter(Boolean).map(m => [m[1], [+m[2], +m[3] || 0]])),
+    dpScrivi = M => [...M].map(([k, [v, b]]) => k + "=" + v + (b ? "." + b : "")).join("|"),
+    dpK = c => c.k[0] + c.a,
+    dpVivi = (k, M = dpLeggi(GI.dp)) => (([v, b]) => Math.max(0, v - b))(M.get(k) || [0, 0]),
+    /* quante copie ne ho: 0 se la carta non è mia */
+    copie = (c, mia = 1) => (!c || c.cu || c.b || !KK.includes(kC(c)) ? mia : mia + Math.max(0, dpVivi(kC(c)[0] + c.a) - (c.dq ? 1 : 0))),
+    /* ceduta l'ultima in uno scambio, ma con un doppione da parte: la carta è ancora mia, ed è quel doppione (dq) */
+    dpResta = L => {
+      if (zero || !GI.dp) return L;
+      const ho = new Set(L.map(oroK));
+      return [
+        ...L,
+        ...[...dpLeggi(GI.dp).keys()]
+          .filter(x => DPM[x[0]] && dpVivi(x) && !ho.has(x.slice(1) + "|" + DPM[x[0]]))
+          .map(x => ({ ...daDono({ a: x.slice(1), i: "dp__" + DPM[x[0]] }), dq: 1 }))
+          .filter(c => c.t)
+      ];
+    },
+    /* le mie carte di questi materiali, con quante copie: i,[artista, materiale] */
+    dpMie = () => mieOro(1).filter(c => KK.includes(kC(c)) && !ritirato(c.a) && !gioNo(kC(c) + "|" + c.a)).map(c => ({ a: c.a, k: kC(c), n: copie(c) }));
   /* LA CARTA DELL'ANNO (Luca, 1 gen 2027: "la carta speciale di quest'anno, che purtroppo l'avremo soltanto in 3", "arancione", "ho solo 2 doni per quella carta specifica"): il record di Ultimo a Tor Vergata. Ce l'ha lui, e chi la riceve coi suoi due doni (il conto lo fa account.js). Sta fuori da mieOro: così non entra in scambi, gioco, registro e posti dell'album, e chi non ce l'ha non vede niente */
   const REC = "TorVergata2026__record",
     recC = () => ({ id: "TorVergata2026", a: "Ultimo", k: "record", t: "", mi: 0, w: 0, s: "", d: 1 });
@@ -6203,9 +6229,11 @@
     gioVinte().forEach(c => c.cu || metti(c));
     carteT().forEach(([a, k, [id, t, mi, w, x, s, , d]]) => metti({ a, k, id, t, mi, w, s, ...(d ? { d: 1 } : { x }) }));
     if (zero && !vere) postiK().forEach(([, v, k]) => metti({ ...daV(v, ""), k }));
-    return regola(
-      [...o.values()].sort((a, b) => (a.s < b.s ? 1 : a.s > b.s ? -1 : 0)),
-      zero ? null : REG
+    return dpResta(
+      regola(
+        [...o.values()].sort((a, b) => (a.s < b.s ? 1 : a.s > b.s ? -1 : 0)),
+        zero ? null : REG
+      )
     );
   };
   /* SCAMBI (Luca, 31 dic 2026: "in base a come fanno gli scambi in NBA"). REG = il mio registro su Firestore, "carte/{utente}": c = {carta: video} quelle che ho, h = {carta: quando} quelle vinte o donate già contate.
@@ -6614,6 +6642,8 @@
     });
   };
   /* i posti di un capitolo: {a, h carta vinta (html del tasto), s già puntata, v il pezzo da cui prenderla} */
+  /* quante copie (Luca, 2 gen 2027: "un numerino... secondo quanti doppioni hai"): in alto a destra, due carte una dietro l'altra. Il numero grande in basso resta quello delle gocce */
+  const dpSegno = n => (n > 1 ? `<i class="adp" role="img" aria-label="Ne hai ${n}"><b>${n}</b></i>` : "");
   const albPosti = (t, soli) => {
     if (t === "fu") {
       /* le Fusioni le disegna fusAlbum: una casella per ogni suo pezzo */
@@ -6630,7 +6660,7 @@
       .map((x, i) => {
         const j = M.get(x),
           ha = j !== undefined && albHa(x, i);
-        return { a: x.split("|")[0], c: ha ? L[j] : null, h: ha ? (soli ? "1" : cu ? cuBtn(L[j], j) : btnH(L[j], j)) : "", s: S.has(x), v: P.get(x) };
+        return { a: x.split("|")[0], c: ha ? L[j] : null, h: ha ? (soli ? "1" : cu ? cuBtn(L[j], j) : btnH(L[j], j)) : "", n: ha && !cu ? dpSegno(copie(L[j])) : "", s: S.has(x), v: P.get(x) };
       });
   };
   let albP = null;
@@ -7591,14 +7621,45 @@
       o.sk = { ...a.sk };
       for (const q in b.sk) o.sk[q] = Math.max(+o.sk[q] || 0, +b.sk[q] || 0);
     }
+    /* la season di Skate Drop: vale la data più avanti; le tavole vinte ci sono tutte, e chi ha scelto da un telefono ha scelto */
+    if (a.ss && b.ss) o.ss = a.ss.m === b.ss.m ? { m: a.ss.m, g: Math.max(a.ss.g, b.ss.g) } : a.ss.m > b.ss.m ? a.ss : b.ss;
+    else if (a.ss || b.ss) o.ss = a.ss || b.ss;
+    if (a.st || b.st) {
+      o.st = { ...a.st, ...b.st };
+      for (const m in o.st) o.st[m] = (a.st || {})[m] || (b.st || {})[m] || 0;
+    }
     /* Trap Ten: il livello e il record più alti; il muro lasciato a metà è quello toccato per ultimo */
     if (a.tt || b.tt) {
       const x = a.tt || {},
         y = b.tt || {};
       o.tt = { ...((y.w || 0) >= (x.w || 0) ? y : x), l: Math.max(x.l || 0, y.l || 0), r: Math.max(x.r || 0, y.r || 0), x: ((y.l || 0) > (x.l || 0) || ((y.l || 0) === (x.l || 0) && (y.w || 0) >= (x.w || 0)) ? y : x).x || "" };
+      /* la season: il mese più nuovo, poi la data più avanti. Le carte vinte si sommano, una già scelta non si cambia */
+      const A = x.se,
+        B = y.se,
+        V = { ...y.vs, ...x.vs };
+      if (A && B) o.tt.se = A.m !== B.m ? (A.m > B.m ? A : B) : A.g !== B.g ? (A.g > B.g ? A : B) : o.tt.se;
+      else if (A || B) o.tt.se = A || B;
+      for (const m in V) V[m] = (x.vs || {})[m] || (y.vs || {})[m] || "";
+      if (Object.keys(V).length) o.tt.vs = V;
+    }
+    /* i doppioni: di ogni carta il conto più alto dei vinti e dei bruciati */
+    if (a.dp || b.dp) {
+      const M = dpLeggi(a.dp);
+      dpLeggi(b.dp).forEach(([v, n], k) => M.set(k, (x => [Math.max(v, x[0]), Math.max(n, x[1])])(M.get(k) || [0, 0])));
+      o.dp = dpScrivi(M);
     }
     return o;
   };
+  /* i: 0 = vinto, 1 = bruciato */
+  const dpSomma = (c, i) => {
+      const k = dpK(c),
+        M = dpLeggi(GI.dp),
+        x = [...(M.get(k) || [0, 0])];
+      x[i]++;
+      M.set(k, x);
+      giMetti(giUnisci(GI, { ...GI, t: Date.now(), dp: dpScrivi(M) }));
+      memo();
+    };
   const giMetti = o => {
       GI = o && typeof o === "object" && o.t ? o : {};
       GI.t ? localStorage.setItem("jerks-gi", JSON.stringify(GI)) : localStorage.removeItem("jerks-gi");
@@ -7769,6 +7830,11 @@
       }
     );
   };
+  /* lo stesso controllo per gli altri due giochi (2 gen 2027: con DRP aperta da prima di una pubblicazione Trap Ten faceva la vernice e tornava in Home). false = la pagina si sta ricaricando, e riapre il gioco da sola */
+  const aggiornata = () =>
+    Promise.race([quale(), new Promise(f => setTimeout(f, 2500))])
+      .catch(() => 0)
+      .then(v => !(v && prendi(v)));
   /* SKATE DROP, il gioco degli skater (Luca, 1 gen 2027): skate.js e i suoi, scaricati solo quando si apre */
   let skP = null,
     skOn = false;
@@ -7777,33 +7843,44 @@
     skOn = on;
     if (!on) return void (window.DRPSK && window.DRPSK.chiudi());
     aspetta(() => !skOn || document.body.classList.contains("sk-on"));
-    skP =
-      skP ||
+    if (!skP)
+      return void aggiornata().then(si => {
+        if (!si || !skOn) return;
+        skP = skP || skCarica();
+        skEntra();
+      });
+    skEntra();
+  };
+  const skCarica = () =>
       Promise.all([
-        new Promise((ok, ko) => {
-          const c = document.createElement("link");
-          c.rel = "stylesheet";
-          c.onload = ok;
-          c.onerror = () => ko(Error("skate.css"));
-          c.href = con("skate.css");
-          document.head.append(c);
-        }),
+        ...["skate.css", "skatestagione.css"].map(
+          f =>
+            new Promise((ok, ko) => {
+              const c = document.createElement("link");
+              c.rel = "stylesheet";
+              c.onload = ok;
+              c.onerror = () => ko(Error(f));
+              c.href = con(f);
+              document.head.append(c);
+            })
+        ),
+        pezzoJs(con("doppioni.js")),
         pezzoJs(con("skategiro.js")),
         pezzoJs(con("skatetizi.js")),
+        window.DRPGC || pezzoJs(con("giocogoccia.js")), // la mappa delle città
+        pezzoJs(con("skatestagione.js")).catch(() => 0), // la season
         pezzoJs(con("skatefilm.js")).catch(() => 0),
         pezzoJs(con("skateacquaregole.js")).then(() => pezzoJs(con("skateacqua.js"))).catch(() => 0),
         datiP,
         czP,
         mndP
-      ]).then(() => pezzoJs(con("skate.js")));
-    skP.then(
-      () => skOn && window.DRPSK.apri(),
-      () => {
+      ]).then(() => pezzoJs(con("skate.js"))),
+    skEntra = () =>
+      skP.then(() => skOn && window.DRPSK.apri()).catch(() => {
+        if (window.DRPSK) return;
         skP = null;
         if (skOn) location.replace("#home");
-      }
-    );
-  };
+      });
   /* TRAP TEN, il gioco di Trap Zone (Luca, 2 gen 2027): si scarica solo quando si apre. I suoni sono quelli di Drop the silence */
   let ttP = null,
     ttOn = false;
@@ -7812,8 +7889,15 @@
     ttOn = on;
     if (!on) return void (window.DRPTEN && window.DRPTEN.chiudi());
     aspetta(() => !ttOn || document.body.classList.contains("tt-on"));
-    ttP =
-      ttP ||
+    if (!ttP)
+      return void aggiornata().then(si => {
+        if (!si || !ttOn) return;
+        ttP = ttP || ttCarica();
+        ttEntra();
+      });
+    ttEntra();
+  };
+  const ttCarica = () =>
       Promise.all([
         new Promise((ok, ko) => {
           const c = document.createElement("link");
@@ -7823,21 +7907,21 @@
           c.href = con("trapten.css");
           document.head.append(c);
         }),
+        pezzoJs(con("doppioni.js")),
         pezzoJs(con("traptenregole.js")),
+        pezzoJs(con("traptenstagione.js")),
         window.DRPSU || pezzoJs(con("giocosuoni.js")),
         window.DRPVE || pezzoJs(con("giocovernice.js")),
         window.DRPGC || pezzoJs(con("giocogoccia.js")),
         datiP,
         czP
-      ]).then(() => pezzoJs(con("trapten.js")));
-    ttP.then(
-      () => ttOn && window.DRPTEN.apri(),
-      () => {
+      ]).then(() => pezzoJs(con("trapten.js"))),
+    ttEntra = () =>
+      ttP.then(() => ttOn && window.DRPTEN.apri()).catch(() => {
+        if (window.DRPTEN) return;
         ttP = null;
         if (ttOn) location.replace("#home");
-      }
-    );
-  };
+      });
   /* nel gioco non entra chi è escluso (MAI, VIA) o ritirato, nemmeno con una carta già vinta: quella resta nell'album (Luca, 31 dic 2026) */
   let gioL = [];
   const gioNo = id => id.split("|").slice(1).some(a => a && FUORI.test(a));
@@ -7912,11 +7996,36 @@
     },
     /* pescata: è scritta subito, prima della festa: chiudere e riaprire non la cambia. Poi "tieni" la mette al sicuro tra le altre */
     prendi: (w, c) => {
+      if (c.dp) return dpSomma(c, 0);
       giMetti(giUnisci(GI, { ...GI, t: Date.now(), c: [...(GI.c || []), [w, c.k, c.a]] }));
       localStorage.setItem("jerks-orov", JSON.stringify([...new Set([...oroVis(), c.k === "cur" ? oroK({ a: c.a, cu: 1 }) : c.a + "|" + c.k])].slice(-400)));
       memo();
       tieniOra();
     },
+    /* un doppione di queste carte (L = quelle che possono uscire, già mie), null se non ce n'è. Si riconosce da dp: "prendi" lo mette tra i doppioni */
+    doppia: (m, ok) => {
+      const M = dpLeggi(GI.dp),
+        pieno = (GI.dp || "").length > DPLUN, // riga piena: solo di carte che ci stanno già
+        L = dpMie().filter(c => c.n < DPMAX && m.includes(c.k) && (!pieno || M.has(dpK(c))) && (!ok || ok(c)));
+      if (!L.length) return null;
+      const { a, k } = L[Math.floor(Math.random() * L.length)];
+      return { a, k, dp: 1 };
+    },
+    /* la carta di una vittoria: nuova (N = le carte che mancano) o doppione. Pochi doppioni all'inizio, di più quando l'album si riempie: da 1 su 12 a metà delle volte; sempre, quando non manca più niente */
+    pesca: (N, m, ok) => {
+      const ho = dpMie().filter(c => m.includes(c.k) && (!ok || ok(c))).length,
+        d = !N.length || Math.random() < (ho && 0.08 + (0.42 * ho) / (ho + N.length)) ? window.DRPGIO.doppia(m, ok) : null;
+      return d || (N.length ? N[Math.floor(Math.random() * N.length)] : null);
+    },
+    /* quelli che si possono bruciare: mai l'ultima copia. Prima quelli con meno gocce */
+    doppioni: () => dpMie().filter(c => c.n > 1).sort((a, b) => (GOCC[a.a] || 1) - (GOCC[b.a] || 1) || b.n - a.n),
+    brucia: c => {
+      if (!window.DRPGIO.doppioni().some(x => x.a === c.a && x.k === c.k)) return false;
+      dpSomma(c, 1);
+      return true;
+    },
+    /* il segno su una carta: quante copie ne hai. Con una sola non c'è */
+    segno: c => dpSegno((dpMie().find(x => x.a === c.a && x.k === c.k) || { n: 1 }).n),
     /* il maxischermo: il videoclip di quell'artista, da dopo l'attacco. Chi ha solo interviste non ne ha */
     pezzo: id => {
       const a = id.split("|")[1];
@@ -10001,6 +10110,27 @@
   // Invito a entrare (Luca, 28 dic 2026): chi non è entrato tiene cuori e droppati solo sul telefono. Dal terzo salvataggio glielo si dice, una volta sola ("jerks-inv"),
   // e mai sopra un video: si aspetta che lo chiuda. Chi ha già avuto un account qui ("jerks-us") sa già come si entra. zapOspite lo dice il modulo Firebase in fondo.
   let invT = 0;
+  const invS = [$("invt").textContent, $("invd").textContent],
+    invL = $("invm").innerHTML,
+    invApri = ([t, d]) => {
+      $("invt").textContent = t;
+      $("invd").textContent = d;
+      $("invm").innerHTML = invL;
+      $("inv").hidden = false;
+    };
+  // "Entra" apre subito l'accesso (Luca, 2 gen 2027: portava al Diary, e su computer il tasto di Google restava sotto all'album). "drpentra" fa partire l'account se ancora non c'è.
+  window.DRPENTRA = () => {
+    dispatchEvent(new Event("drpentra"));
+    invApri(["Entra in DRP", "Con il tuo account Google. Carte, preferiti e droppati li ritrovi su ogni dispositivo."]);
+  };
+  document.addEventListener("click", e => {
+    const a = e.target.closest('a[href="#diary"]');
+    if (!a || a.textContent.trim() !== "Entra" || e.metaKey || e.ctrlKey || e.shiftKey || window.zapOspite === false) return;
+    /* chi ha già l'account su questo dispositivo, mentre si carica: va al suo Diary come sempre */
+    if (window.zapOspite === undefined && !window.DRPROTTO && localStorage.getItem("jerks-us")) return;
+    e.preventDefault();
+    window.DRPENTRA();
+  });
   const invita = () => {
     clearTimeout(invT);
     const L = k => {
@@ -10027,7 +10157,7 @@
         return;
       }
       localStorage.setItem("jerks-inv", "1");
-      $("inv").hidden = false;
+      invApri(invS);
     };
     invT = setTimeout(prova, 900);
   };

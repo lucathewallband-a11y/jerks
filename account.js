@@ -16,10 +16,11 @@ if (!FB) {
   /* prima la Home, poi l'account: con poca rete Firebase le rubava la banda proprio all'apertura. I tre pezzi insieme, non uno dopo l'altro */
   /* chi tocca "Entra" o apre il Diary prima ancora che l'account ci sia: si parte subito, e il tasto dice che sta arrivando (la finestra di Google su iPhone si apre solo col tocco, quindi non la si può aprire dopo da sola) */
   const gin = document.getElementById("gin"),
-    ginT = gin.textContent;
+    ginT = gin.textContent,
+    ginS = t => (gin.textContent = document.getElementById("invg").textContent = t);
   let presto = null;
   const attimo = () => {
-    gin.textContent = "Un attimo…";
+    ginS("Un attimo…");
     presto && presto();
   };
   gin.addEventListener("click", attimo);
@@ -28,13 +29,14 @@ if (!FB) {
     if (window.DRPDATI || location.hash === "#diary") return ok();
     addEventListener("hashchange", () => location.hash === "#diary" && ok());
     addEventListener("jerks-dati", ok, { once: true });
+    addEventListener("drpentra", ok, { once: true });
     setTimeout(ok, 6000);
   });
   const [mApp, mAuth, mFs] = await Promise.all(["app.js", "auth.js", "firestore.js"].map(f => import(FV + f))).catch(e => {
     /* senza rete il tasto non resta su "Un attimo…" */
     window.DRPROTTO = true;
     dispatchEvent(new Event("drprotto"));
-    gin.textContent = ginT;
+    ginS(ginT);
     gin.addEventListener("click", () => location.reload(), { once: true });
     gin.removeEventListener("click", attimo);
     throw e;
@@ -314,7 +316,7 @@ if (!FB) {
         const d = GA.dopo(
           r,
           x,
-          (window.DRPGIO.leggi().c || []).filter(c => c[1] !== "cur").map(c => c[2] + "|" + c[1])
+          (window.DRPGIO.leggi().c || []).filter(c => c[1] !== "cur" && !/^k\./.test(c[0])).map(c => c[2] + "|" + c[1])
         );
         const t = x[0],
           n = { [t]: d[t], [t + "n"]: d[t + "n"], v: d.v, c: d.c, f: d.f, ["t" + t]: serverTimestamp() };
@@ -1384,7 +1386,8 @@ if (!FB) {
     return true;
   };
   const GIOCO = ["796451b8f05ac574"],
-    /* chi, droppando, prende subito la carta (prende in app.js): impronta di "carte:" + nickname */ PRESTO = ["e039e84083435f6b"];
+    /* chi, droppando, prende subito la carta (prende in app.js): impronta di "carte:" + nickname */ PRESTO = ["e039e84083435f6b"],
+    /* chi a Trap Ten è già esperto e trova muri più duri: impronta di "ten:" + nickname */ TOSTO = ["a4043cfe332190db"];
   /* chi aveva già un nickname lo prenota entrando; se è di un altro glielo si dice nel Diary */ const nomeEntra = async (u, n) => {
     try {
       const d = await nomeDi(n, u);
@@ -1393,6 +1396,7 @@ if (!FB) {
       /* a chi Luca ha dato il gioco prima degli altri: solo se il nickname è davvero suo. Qui c'è l'impronta, mai il nome */
       if (!d.vecchie && !d.altri && me && me.uid === u && (u === FOND || GIOCO.includes(await avImp("gioco:" + nomeK(n))))) window.zapGioco(true);
       if (!d.vecchie && !d.altri && me && me.uid === u && PRESTO.includes(await avImp("carte:" + nomeK(n)))) window.zapPresto(true);
+      if (!d.vecchie && !d.altri && me && me.uid === u) window.zapTen(TOSTO.includes(await avImp("ten:" + nomeK(n))));
     } catch (e) {
       console.warn("jerks nome", e);
     }
@@ -3073,14 +3077,19 @@ if (!FB) {
   $("pano").addEventListener("click", () => paVia(false));
   getRedirectResult(auth).catch(() => {});
   gin.removeEventListener("click", attimo);
-  if (gin.textContent !== ginT) gin.textContent = ginT;
+  if (gin.textContent !== ginT) ginS(ginT);
   $("gin").addEventListener("click", async () => {
     try {
       await signInWithPopup(auth, G);
     } catch (e) {
-      if (/popup|cancelled|operation-not-supported/i.test(e.code || "") && !/closed-by-user/.test(e.code || ""))
-        signInWithRedirect(auth, G);
-      else $("accm").textContent = $("invm").textContent = "Non è andata. Riprova.";
+      const c = e.code || "";
+      /* due tocchi di fila: la finestra di Google è già aperta */
+      if (/cancelled-popup/.test(c)) return;
+      /* il giro senza finestra non torna indietro su Safari, Chrome e Firefox di oggi (il login sta su un altro dominio): si usa solo dove le finestre non esistono */
+      if (/operation-not-supported/.test(c)) return void signInWithRedirect(auth, G);
+      $("accm").textContent = $("invm").textContent = /popup-blocked/.test(c)
+        ? "Il browser ha bloccato la finestra di Google. Tocca di nuovo, o consenti le finestre a comparsa per DRP."
+        : "Non è andata. Riprova.";
     }
   });
   // Avvisi personali: "avvisi/{utente}" = {k tipi accesi: u uscite, a amici e risposte ai commenti, c concerti; c città; d telefoni {impronta: {e,p,a,t}}; t}. Li manda GitHub due volte al giorno (aggiorna/avvisi.py).
@@ -3382,6 +3391,7 @@ if (!FB) {
         window.zapZeroVia();
         window.zapGioco(false);
         window.zapPresto(false);
+        window.zapTen(false);
         window.zapOro.via();
         localStorage.removeItem("jerks-drd");
         window.zapAlbum.set([]);

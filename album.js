@@ -44,7 +44,7 @@
     pezzi = pag => F.slice((pag - 1) * N, pag * N);
   const tasca = (p, i) => {
     if (!p) return '<div class="atas niente"></div>';
-    if (p.h) return `<div class="atas${p.no ? "" : " apre"}" data-a="${esc(p.a)}">${p.h}</div>`;
+    if (p.h) return `<div class="atas${p.no ? "" : " apre"}" data-a="${esc(p.a)}">${p.h}${p.n || ""}</div>`;
     return `<div class="atas aman${p.s ? " att" : ""}" data-a="${esc(p.a)}"><button type="button" data-man="${i}" aria-label="${p.s ? "Si apre venerdì" : "Ti manca"}: ${esc(p.a)}"><span class="dc k-${C[2]} asag">${D.sagoma(p.a)}</span><b${p.a.length > 11 ? ' class="lu"' : ""}>${esc(p.a)}</b>${p.s ? "<i>venerdì</i>" : ""}</button></div>`;
   };
   const copertina = () => {

@@ -1207,6 +1207,10 @@
     right: 16px;
     margin: 0;
   }
+  /* chi non è entrato ha "Entra con Google" qui accanto: non deve finire sotto alla lastra */
+  .dv .pg > #acc {
+    max-width: min(640px, calc(min(52%, 640px) - 40px));
+  }
   .lgs {
     gap: 14px 10px;
     padding: 20px 14px;
@@ -1743,4 +1747,215 @@
 /* scorrendo, tutto passa sotto alla barra in alto */
 #gdp2 .mvtop {
   z-index: 8;
+}
+
+/* I DOPPIONI (doppioni.js, Luca 2 gen 2027). Quante copie hai: due cartine una dietro l'altra, in alto a destra. Forma e posto diversi dal numero delle gocce, che sta grande in basso */
+
+.adp {
+  position: absolute;
+  right: -3%;
+  top: -2.5%;
+  z-index: 4;
+  width: 25%;
+  aspect-ratio: 0.8;
+  container-type: inline-size;
+  font-style: normal;
+  pointer-events: none;
+}
+.adp::before,
+.adp b {
+  position: absolute;
+  inset: 0;
+  border-radius: 17cqw;
+  background: linear-gradient(160deg, #fff, #dfe5ec 55%, #aeb8c4);
+  box-shadow:
+    0 0 0 6cqw #05070a,
+    0 8cqw 16cqw rgba(0, 0, 0, 0.6);
+}
+.adp::before {
+  content: "";
+  transform: rotate(-16deg) translate(-9cqw, 1cqw);
+  background: #7d8896;
+}
+.adp b {
+  transform: rotate(5deg);
+  display: block;
+  text-align: center;
+  font-size: 82cqw;
+  font-weight: 900;
+  line-height: 122cqw;
+  letter-spacing: -0.04em;
+  color: #05070a;
+}
+/* sulla carta vinta, grande: più piccolo, non deve gareggiare con le gocce */
+:is(.sk-ca, .tt-carta) .adp {
+  right: -2%;
+  top: -2%;
+  width: 16%;
+}
+.dp-t svg {
+  width: 30px;
+  height: 26px;
+  margin: -4px 9px -4px 0;
+  flex: none;
+}
+.dp-t rect {
+  fill: #05120a;
+  stroke: #eafff3;
+  stroke-width: 1.8;
+}
+.dp-f {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  background: rgba(3, 5, 8, 0.72);
+  pointer-events: auto;
+  touch-action: manipulation;
+  animation: dpvia 0.2s both;
+}
+@keyframes dpvia {
+  from {
+    opacity: 0;
+  }
+}
+.dp-p {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  width: min(100%, 620px);
+  padding: 22px 0 calc(14px + env(safe-area-inset-bottom, 0px));
+  border-radius: 28px 28px 0 0;
+  background: linear-gradient(#1a212a, #0b0f14 40%);
+  box-shadow:
+    inset 0 2px 0 rgba(255, 255, 255, 0.16),
+    0 0 0 2px #05070a,
+    0 -20px 50px rgba(0, 0, 0, 0.6);
+  animation: dpsu 0.34s cubic-bezier(0.2, 0.9, 0.25, 1) both;
+  transition: opacity 0.25s;
+}
+@keyframes dpsu {
+  from {
+    transform: translateY(60%);
+  }
+}
+.dp-p h2 {
+  margin: 0;
+  font-size: clamp(22px, 6.2vw, 28px);
+  font-weight: 900;
+  letter-spacing: -0.035em;
+  color: #fff;
+}
+.dp-r {
+  display: flex;
+  gap: 14px;
+  width: 100%;
+  padding: 18px 22px 14px;
+  overflow: auto hidden;
+  touch-action: pan-x;
+  scrollbar-width: none;
+}
+.dp-r.po {
+  justify-content: center;
+}
+.dp-r::-webkit-scrollbar {
+  display: none;
+}
+.dp-r button {
+  position: relative;
+  flex: none;
+  width: clamp(92px, 27vw, 132px);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  opacity: 0.5;
+  transform: scale(0.92);
+  transition:
+    transform 0.22s cubic-bezier(0.2, 1.5, 0.4, 1),
+    opacity 0.2s;
+}
+.dp-r button[aria-pressed="true"] {
+  opacity: 1;
+  transform: translateY(-5px) scale(1.04);
+}
+.dp-r button:focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: 5px;
+  border-radius: 8px;
+}
+.dp-c {
+  display: block;
+}
+.dp-p > .btn {
+  justify-content: center;
+  width: min(78vw, 300px);
+  min-height: 52px;
+  margin: 0;
+  font-size: 18px;
+}
+.dp-x {
+  min-height: 44px;
+  padding: 0 20px;
+  border: 0;
+  background: none;
+  color: #fff;
+  font: inherit;
+  font-size: 16px;
+  font-weight: 800;
+}
+.dp-f.arde .dp-p {
+  opacity: 0;
+}
+.dp-g {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: min(54vw, 36vh, 300px);
+  aspect-ratio: 800/1184;
+  translate: -50% -54%;
+}
+.dp-br {
+  position: absolute;
+  inset: 0;
+  filter: drop-shadow(0 0 5px #ff7a2a) drop-shadow(0 0 16px var(--c));
+}
+.dp-br i {
+  position: absolute;
+  inset: 0;
+}
+.dp-sc {
+  position: absolute;
+  width: var(--g);
+  height: var(--g);
+  border-radius: 50%;
+  background: var(--c);
+  animation: dpsc 0.85s ease-out both;
+}
+@keyframes dpsc {
+  to {
+    transform: translate(var(--x), var(--y)) scale(0.2);
+    opacity: 0;
+  }
+}
+@media (max-height: 520px) {
+  .dp-p {
+    gap: 4px;
+    padding-top: 10px;
+  }
+  .dp-r {
+    padding: 12px 22px 8px;
+  }
+  .dp-r button {
+    width: clamp(70px, 25vh, 110px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dp-f,
+  .dp-p {
+    animation: none;
+  }
 }

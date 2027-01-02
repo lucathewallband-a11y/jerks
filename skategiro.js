@@ -326,6 +326,31 @@
     return [0, 0];
   };
   const nuovo = p => ({ p, liv: p.prova || 1, carta: false, t: 0, x: 0, y: 0, vy: 0, v: V0, terra: true, su: null, prese: 0, di: 0, cad: 0, inv: 0, tiene: false, attesa: 0, aria: 0, gira: 0, giri: 0, alto: false, lat: 0, turbo: 0, birra: 0, spi: 0, ric: 0, spinte: 0, bevute: p.birre.map(() => 0), sorsi: (p.acque || []).map(() => 0), fresco: 0, guai: 0.3, preso: 0, punti: 0, presi: 0, fine: "", ev: [], via: p.gocce.map(() => 0), cadute: 0, lan: 1, combo: 0, filo: 0, man: 0, mani: 0, meglio: 0, puliti: 0, sup: false, evo: 0, evoluzioni: 0 });
+  /* LA VITA EXTRA (Luca, 2 gen 2027): si riparte sulla stessa pista, rifatta nuova (p), un pezzo prima di dove è finita e mai oltre metà strada, lontano dalle cose e con le guardie staccate. s = la corsa persa. Le lattine prese fin lì restano, e quelle che mancano le mette la carta bruciata: chi raccoglie come prima ce la fa. Non si rivota per Gold Top (gara) */
+  const META = 0.5,
+    rialza = (p, s) => {
+      const n = nuovo(p),
+        via = [...p.cose, ...p.buche, ...p.bagni, ...p.rampe, ...p.panni].filter(c => !c.su),
+        libero = x => !via.some(c => c.x < x + 430 && c.x + (c.w || 0) > x - 60) && !p.birre.some(b => Math.abs(b.x - x - 100) < 260);
+      let x = Math.max(0, Math.min(s.x - 250, p.fine * META));
+      for (let k = x; k > Math.max(0, x - 2200); k -= 20)
+        if (libero(k)) {
+          x = k;
+          break;
+        }
+      const resta = p.gocce.filter(g => g.x > x).length,
+        dopo = p.gocce.filter((g, i) => g.x > x && s.via[i]).length;
+      n.x = x;
+      n.y = terra(p, x)[0];
+      n.inv = 2;
+      n.guai = 0;
+      n.punti = s.punti;
+      n.cadute = s.cadute;
+      n.carta = s.carta;
+      n.prese = Math.max(0, s.prese - dopo, Math.ceil(p.serve - (resta * p.serve * 0.95) / p.gocce.length));
+      n.vita = n.gara = 1;
+      return n;
+    };
   /* una lattina in più nella carica: a cinque parte lo scatto */
   const energia = s => {
     if (++s.lat < SERVONO) return;
@@ -675,7 +700,54 @@
     }
     return s;
   };
-  const R = { DT, LUNGA, arcoA, cima, volo, POCO, MEDIO, TANTO, pista, nuovo, passo, terra, COSE, LUOGHI, RAMPA, ALTA, SERVONO, TURBO, BIRRA, RICARICA, APRE, FONDO, FILO, quota, aperta, pendio, SKILL, MILIONE, PROVE, TEMI };
+  /* LA MAPPA DI OGNI CITTÀ (Luca, 2 gen 2027: "fammi la ramificazione anche su Dropskate", "i percorsi farli sempre a salire"): dieci piani dal basso in alto, uno per livello, tre strade che si dividono e si ritrovano all'ultimo. Sempre la stessa per tutti.
+     righe[r][c] = {x posto 0-1, v [colonne dove porta], t 1 = tosta}. Una tosta chiede il 5% di lattine in più (misurato: si vince come due livelli più su) e dà due carte. Mai al primo né agli ultimi due, e a ogni bivio c'è sempre anche una strada normale.
+     piega = quanto le strade vanno di lato: Roma e Napoli a saliscendi, Bologna dolce, Pavia dritta */
+  const TOSTO = 1.05,
+    PIEGA = { napoli: 0.13, roma: 0.11, bologna: 0.06, pavia: 0.015 },
+    disegni = {},
+    mappa = q => {
+      for (let s = 1; !disegni[q]; s++) {
+        let z = [...q].reduce((a, c) => (a * 31 + c.charCodeAt(0)) % 99991, 7) * 131 + s * 7919;
+        const C = () => (z = (z * 16807) % 2147483647) / 2147483647,
+          tra = (a, b) => a + Math.floor(C() * (b - a + 1)),
+          M = Array.from({ length: PROVE }, () => Array(3).fill(null)),
+          passi = [];
+        for (let w = 0; w < 5; w++) {
+          let c = w < 3 ? [0, 2, 1][w] : tra(0, 2);
+          for (let r = 0; r < PROVE; r++) {
+            M[r][c] = M[r][c] || { v: [] };
+            if (r === PROVE - 1) break;
+            let n = r === PROVE - 2 ? 1 : Math.max(0, Math.min(2, c + tra(-1, 1)));
+            if (passi.some(([a, b, d]) => a === r && ((b > c && d < n) || (b < c && d > n) || (b === n && d === c && b !== d)))) n = c;
+            passi.push([r, c, n]);
+            if (!M[r][c].v.includes(n)) M[r][c].v.push(n);
+            c = n;
+          }
+        }
+        M.forEach((L, r) =>
+          L.forEach((n, c) => {
+            if (!n) return;
+            n.v.sort();
+            n.x = r === PROVE - 1 ? 0.5 : +((c + 0.5) / 3 + (C() - 0.5) * 2 * (PIEGA[q] === undefined ? 0.08 : PIEGA[q])).toFixed(3);
+            n.t = r > 0 && r < PROVE - 2 && C() < 0.34 ? 1 : 0;
+          })
+        );
+        const T = M.flat().filter(n => n && n.t).length,
+          bivi = M.slice(0, -2).flat().filter(n => n && n.v.length > 1).length;
+        if (T >= 5 && T <= 7 && bivi >= 7 && M[0].every(Boolean) && M.slice(1, -2).some(L => L.some(n => !n)) && M.every((L, r) => r === PROVE - 1 || L.every(n => !n || n.v.some(d => M[r + 1][d] && !M[r + 1][d].t)))) disegni[q] = M;
+      }
+      return disegni[q];
+    },
+    /* la strada presa: una cifra a piano, "-" = non si sa (chi aveva già vinto prima della mappa): da lì si va dappertutto */
+    segue = (fatti, x) => ((x || "").length === fatti ? x || "" : "-".repeat(fatti)),
+    aperte = (q, fatti, x) => {
+      const M = mappa(q);
+      if (fatti >= PROVE) return [];
+      const n = fatti && M[fatti - 1][segue(fatti, x)[fatti - 1]];
+      return n ? n.v : [0, 1, 2].filter(c => M[fatti][c]);
+    };
+  const R = { TOSTO, mappa, segue, aperte, DT, LUNGA, arcoA, cima, volo, POCO, MEDIO, TANTO, pista, nuovo, rialza, passo, terra, COSE, LUOGHI, RAMPA, ALTA, SERVONO, TURBO, BIRRA, RICARICA, APRE, FONDO, FILO, quota, aperta, pendio, SKILL, MILIONE, PROVE, TEMI };
   if (typeof module !== "undefined") module.exports = R;
   else window.DRPSKR = R;
 })();

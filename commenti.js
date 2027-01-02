@@ -671,7 +671,7 @@ window.DRPC = (() => {
       const v = el("div", "cmo");
       if (window.zapOspite) {
         const b = el("button", "btn", "Entra");
-        b.addEventListener("click", () => via(() => (location.hash = "#diary")));
+        b.addEventListener("click", () => via(() => (window.DRPENTRA ? window.DRPENTRA() : (location.hash = "#diary"))));
         v.append(el("p", "", "Entra per leggere i commenti e dire la tua."), b);
       } else window.DRPATT(v);
       if (box.id === "cfog") $("ccnt").textContent = "";

@@ -22,24 +22,31 @@
     return o.join("");
   };
   const va = (a, b) => +a === +b || +a + +b === 10;
-  /* le casse accese che una cassa vede: otto strade, la prima accesa di ognuna */
+  /* IL CARATTERE DELLE CITTÀ (Luca, 2 gen 2027: "differenziale anche per caratteristiche come le abbiamo fatte su Skate Drop"). I numeri vanno sempre a due a due allo stesso modo, cambia il muro:
+     0 Napoli, lava: una volta a muro si cancella un numero a scelta (z). 1 Roma, marmo: alcune casse sono chiuse (q "1") e si aprono quando se ne spegne una accanto. 2 Bologna, portici: attraverso alcune casse (q "2") si vede anche da accese. 3 Pavia, il Ticino: ogni FIUME coppie (h) la piena porta tre numeri in fondo, g volte */
+  const FIUME = 5,
+    tipo = (M, i) => (M.q && M.q[i]) || "0",
+    lati = i => [i - C, i + C, ...(i % C ? [i - 1] : []), ...(i % C < C - 1 ? [i + 1] : [])];
+  /* le casse accese che una cassa vede: otto strade, la prima accesa di ognuna; sotto a un portico si vede anche quella dopo */
   const vede = (M, i) => {
     const T = M.n.length,
-      o = [],
+      o = new Set(),
       r = Math.floor(i / C),
       c = i % C,
+      ferma = j => M.s[j] === "0" && (o.add(j), tipo(M, j) !== "2"),
       giu = (dr, dc) => {
-        for (let y = r + dr, x = c + dc; y >= 0 && x >= 0 && x < C && y * C + x < T; y += dr, x += dc) if (M.s[y * C + x] === "0") return o.push(y * C + x);
+        for (let y = r + dr, x = c + dc; y >= 0 && x >= 0 && x < C && y * C + x < T; y += dr, x += dc) if (ferma(y * C + x)) return;
       };
-    for (let j = i + 1; j < T; j++) if (M.s[j] === "0") { o.push(j); break; }
-    for (let j = i - 1; j >= 0; j--) if (M.s[j] === "0") { o.push(j); break; }
+    for (let j = i + 1; j < T; j++) if (ferma(j)) break;
+    for (let j = i - 1; j >= 0; j--) if (ferma(j)) break;
     [[1, 0], [-1, 0], [1, 1], [-1, -1], [1, -1], [-1, 1]].forEach(d => giu(...d));
-    return [...new Set(o)];
+    return [...o];
   };
-  const coppia = (M, i, j) => i !== j && M.s[i] === "0" && M.s[j] === "0" && va(M.n[i], M.n[j]) && vede(M, i).includes(j);
+  const libera = (M, i) => M.s[i] === "0" && tipo(M, i) !== "1";
+  const coppia = (M, i, j) => i !== j && libera(M, i) && libera(M, j) && va(M.n[i], M.n[j]) && vede(M, i).includes(j);
   const mosse = M => {
     const o = [];
-    for (let i = 0; i < M.n.length; i++) if (M.s[i] === "0") for (const j of vede(M, i)) if (j > i && va(M.n[i], M.n[j])) o.push([i, j]);
+    for (let i = 0; i < M.n.length; i++) if (libera(M, i)) for (const j of vede(M, i)) if (j > i && libera(M, j) && va(M.n[i], M.n[j])) o.push([i, j]);
     return o;
   };
   const accese = M => M.s.split("0").length - 1;
@@ -50,31 +57,60 @@
       dc = (j % C) - (i % C);
     return dr === 0 ? { q: dc - 1 } : dc === 0 || Math.abs(dc) === dr ? { q: dr - 1 } : { q: j - i - 1, giro: 1 };
   };
-  /* spegne una coppia. Torna il muro nuovo e cosa è successo: file cadute, numeri finiti, punti */
-  const spegni = (M, i, j) => {
-    if (!coppia(M, i, j)) return null;
-    const s = [...M.s];
-    s[i] = s[j] = "1";
-    const q = strada(i, j).q,
+  /* casse spente: cadono le file vuote, si aprono i marmi accanto, a Pavia sale il fiume. Torna il muro nuovo e cosa è successo: file cadute, numeri finiti, punti, marmi aperti (posti di prima), numeri portati dal fiume */
+  /* IL DROP (Luca, 2 gen 2027: "migliora soprattutto la meccanica"). CARICA coppie da 10 di fila e il DROP è pieno: si sceglie un numero e spariscono tutti i suoi. Una coppia di numeri uguali rompe la serie; pieno, resta pieno finché non si usa. Chi tocca a caso non ci arriva quasi mai, chi guarda e mette in ordine sì */
+  const CARICA = 6,
+    carica = M => M.c || CARICA,
+    pieno = M => (M.d || 0) >= carica(M);
+  const via = (M, L, q, come) => {
+    const s = [...M.s],
+      t = M.q && [...M.q],
+      aperti = [],
       file = [];
+    L.forEach(i => (s[i] = "1"));
+    if (t) for (const i of L) for (const j of lati(i)) if (t[j] === "1") (t[j] = "0"), s[j] === "0" && aperti.push(j);
     for (let r = 0; r * C < s.length; r++) {
       const R = s.slice(r * C, r * C + C);
       if (!R.includes("0")) file.push(r);
     }
-    const tiene = k => !file.includes(Math.floor(k / C)),
-      n = [...M.n].filter((_, k) => tiene(k)).join(""),
-      s2 = s.filter((_, k) => tiene(k)).join(""),
-      su = (q ? 40 : 10) + file.length * 100,
+    const tiene = (_, k) => !file.includes(Math.floor(k / C)),
+      n = [...M.n].filter(tiene).join(""),
+      s2 = s.filter(tiene).join(""),
+      su = (come === "lava" ? 0 : come ? L.length * 20 : q ? 40 : 10) + file.length * 100,
       vuoto = !s2.includes("0"),
       N = { ...M, n: n, s: s2, f: Math.max(0, M.f - file.filter(r => r * C < M.f).length * C), p: M.p + su + (vuoto ? 500 + 100 * M.a : 0) };
-    return { M: N, file, su, q, vuoto, finiti: [...new Set([M.n[i], M.n[j]])].filter(d => ![...n].some((x, k) => x === d && s2[k] === "0")) };
+    if (t) N.q = t.filter(tiene).join("");
+    if (!come) N.d = pieno(M) ? carica(M) : +M.n[L[0]] + +M.n[L[1]] === 10 ? (M.d || 0) + 1 : 0;
+    let porta = 0;
+    if (M.g && !come) {
+      N.h = (M.h || 0) + 1;
+      if (N.h >= FIUME && !vuoto) {
+        const r = caso(M.p * 31 + M.n.length * 7 + M.l),
+          d = () => 1 + Math.floor(r() * 9),
+          a = d();
+        let b = d();
+        while (va(a, b)) b = d();
+        porta = 3;
+        Object.assign(N, { n: n + a + b + d(), s: s2 + "000", h: 0, g: M.g - 1 });
+        if (N.q) N.q += "000";
+      }
+    }
+    return { M: N, file, su, q, vuoto, aperti, porta, finiti: [...new Set(L.map(i => M.n[i]))].filter(d => ![...N.n].some((x, k) => x === d && N.s[k] === "0")) };
+  };
+  const spegni = (M, i, j) => (coppia(M, i, j) ? via(M, [i, j], strada(i, j).q) : null);
+  /* la lava cancella un numero solo, qualunque sia */
+  const spacca = (M, i) => (M.z && M.s[i] === "0" ? via({ ...M, z: M.z - 1 }, [i], 0, "lava") : null);
+  /* il DROP: via tutte le casse accese con quel numero, marmo compreso */
+  const drop = (M, d) => {
+    const L = [...M.n].map((x, i) => i).filter(i => M.n[i] === String(d) && M.s[i] === "0");
+    return pieno(M) && L.length ? { ...via({ ...M, d: 0 }, L, 0, "drop"), L } : null;
   };
   const aggiungi = M => {
     if (!M.a || !accese(M)) return null;
     const r = [...M.n].filter((_, k) => M.s[k] === "0").join("");
-    return { ...M, n: M.n + r, s: M.s + "0".repeat(r.length), a: M.a - 1, f: M.n.length };
+    return { ...M, n: M.n + r, s: M.s + "0".repeat(r.length), ...(M.q ? { q: M.q + "0".repeat(r.length) } : {}), a: M.a - 1, f: M.n.length };
   };
-  const perso = M => !M.a && accese(M) > 0 && !mosse(M).length;
+  const perso = M => !M.a && !M.z && !pieno(M) && accese(M) > 0 && !mosse(M).length;
   /* quali numeri ci sono ancora */
   const restano = M => "123456789".split("").map(d => [...M.n].some((x, k) => x === d && M.s[k] === "0"));
   /* LA MAPPA A GOCCIA (Luca, 2 gen 2027): duecento livelli, venti gocce da dieci. Dalla punta la strada si divide due volte e in fondo ci sono quattro carte: dove si va decide quale si vince. Una tappa è "riga.posto", la strada fatta è una fila di 0 e 1 (sinistra, destra). Più a destra = muri più duri, e carte con più gocce */
@@ -131,15 +167,89 @@
     },
     /* di quanti livelli è più duro: più a destra di più, e i tosti ancora di più */
     duro = (g, r, c) => c * 4 + (mappa(g)[r][c].t === "e" ? 10 : 0);
-  const nuovo = (l, t = 0, seme, piu = 0) => {
-    const e = Math.min(l + piu, Math.max(l, TANTI)),
+  /* quanto pesa il carattere di ogni città, tarato coi giocatori finti (strumento citta.js) */
+  const CARATTERE = [
+    (n, r, a) => ({ z: 2, a: Math.min(a, 2) - (a < 3) }),
+    (n, r) => ({ q: sparge(n, r, "1", Math.round(n / 7)) }),
+    (n, r) => ({ q: sparge(n, r, "2", Math.round(n / 13)) }),
+    (n, r, a) => ({ g: 4, h: 0, a: a - 1 })
+  ];
+  /* casse speciali sparse, mai due attaccate */
+  const sparge = (n, r, k, quante) => {
+    const q = Array(n).fill("0");
+    for (let g = 0; quante && g < 400; g++) {
+      const i = Math.floor(r() * n);
+      if (q[i] === "0" && !lati(i).some(j => q[j] === k)) (q[i] = k), quante--;
+    }
+    return q.join("");
+  };
+  /* duro = per chi è già esperto (Luca, 2 gen 2027: "aumentare lo skill gap considerevolmente, bello grosso"): muri di 60 livelli più avanti e due file più lunghi, un "+" in meno (a Napoli una lava), il DROP con 8 coppie, nessun aiuto */
+  const nuovo = (l, t = 0, seme, piu = 0, b = -1, tosto = 0) => {
+    const e = Math.min(l + piu + (tosto ? 60 : 0), Math.max(l, TANTI)),
       L = LIV(e),
       S = SEMI[Math.min(e, SEMI.length) - 1],
-      x = seme ?? (S ? S[(l > SEMI.length ? t + l : t) % S.length] : l * 7919 + t * 104729);
-    return { l, n: scrivi(x, L.n), s: "0".repeat(L.n), a: L.a, i: AIUTI, p: 0, f: 0 };
+      x = seme ?? (S ? S[(l > SEMI.length ? t + l : t) % S.length] : l * 7919 + t * 104729),
+      n = L.n + (b === 3 ? C : 0) + (tosto ? C * 2 : 0), // Pavia è una fila più lunga
+      M = { l, m: n, n: scrivi(x, n), s: "0".repeat(n), a: L.a, i: tosto ? 0 : AIUTI, p: 0, f: 0, ...(CARATTERE[b] ? { b, ...CARATTERE[b](n, caso(x * 31 + b), L.a) } : {}) };
+    if (tosto) {
+      M.c = 8;
+      if (M.z) M.z = 1;
+      if (M.g) M.g = 5;
+      if (b !== 0 && b !== 3) M.a--;
+    }
+    return M;
   };
+  /* LA SEASON (Luca, 2 gen 2027: "anche sugli altri due fai le season in stile Drop the silence"). Dura un mese: dieci date, una fila della gradinata a testa, e ogni data ha la sua regola. I muri sono uguali per tutti e cambiano ogni mese; chi perde ne trova un altro della stessa data.
+     b = la città, f = file da nove, a = quanti "+", z lava, q = [una cassa di marmo ogni tot, un portico ogni tot], g = quante volte sale il Ticino, c = coppie per il DROP, i = aiuti. Tarate coi giocatori finti (citta.js STAG=1) */
+  const DATE = [
+      { n: "Lava", d: "Cancella due numeri", b: 0, f: 5, a: 1, z: 2 },
+      { n: "Portici", d: "Ci si vede attraverso", b: 2, f: 4, a: 2, q: [0, 9] },
+      { n: "Marmo", d: "Si apre spegnendo accanto", b: 1, f: 4, a: 2, q: [6, 0] },
+      { n: "Ticino", d: "Ogni 5 coppie porta 3 numeri", b: 3, f: 5, a: 2, g: 4 },
+      { n: "Senza rete", d: "Niente aiuti e niente DROP", b: 0, f: 5, a: 2, c: 99, i: 0 },
+      { n: "Due gocce", d: "DROP con 4 coppie, ma un + solo", b: 0, f: 6, a: 1, c: 4 },
+      { n: "Marmo sotto i portici", d: "Il marmo si apre, i portici si attraversano", b: 2, f: 5, a: 1, q: [7, 11] },
+      { n: "Cava", d: "Marmo ovunque, e una lava", b: 1, f: 6, a: 1, q: [4, 0], z: 1 },
+      { n: "Piena", d: "Il Ticino sale sette volte", b: 3, f: 6, a: 2, g: 7 },
+      { n: "Tutto insieme", d: "Lava, marmo, portici e Ticino", b: 1, f: 6, a: 0, q: [6, 12], g: 5, z: 1, i: 0 }
+    ],
+    /* le tre carte di ogni mese, chi vince ne tiene una. Mai toccare un mese già cominciato. Non ci sono le sette Leggendarie né le carte della season di Drop the silence (stagioni.json, aggiorna/stagioni.py le salta) */
+    PREMI = {
+      "01": ["Kid Yugi", "Shiva", "Tony Boy"],
+      "02": ["Simba La Rue", "Artie 5ive", "Nerissima Serpe"],
+      "03": ["Tony Effe", "Marracash", "Diss Gacha"],
+      "04": ["Baby Gang", "Guè", "Astro"],
+      "05": ["Rondodasosa", "Tedua", "Pyrex"],
+      "06": ["Nayt", "Madame", "Flaco G"],
+      "07": ["Vegas Jones", "Salmo", "Tokyo"],
+      "08": ["VillaBanks", "G.Mineiro", "Enzo Benz"],
+      "09": ["NABI", "DrefGold", "Disme"],
+      10: ["Skinny", "LILCR", "Lito"],
+      11: ["twentyone21", "Faneto", "KETA"],
+      12: ["GionnyScandal", "Latrelle", "Khodi"]
+    },
+    parola = t => [...t].reduce((a, c) => Math.imul(a ^ c.charCodeAt(0), 16777619) >>> 0, 2166136261),
+    /* mese "2027-01", g da 1 a 10, t = quante volte si è già perso */
+    data = (mese, g, t = 0, tosto = 0) => {
+      const o = DATE[g - 1],
+        x = parola(mese + "/" + g + "/" + t),
+        r = caso(x ^ 0x5bd1e995),
+        n = (o.f + (tosto ? 1 : 0)) * C,
+        M = { l: g, se: 1, b: o.b, m: n, n: scrivi(x, n), s: "0".repeat(n), a: o.a, i: tosto ? 0 : (o.i ?? AIUTI), p: 0, f: 0 };
+      if (o.z) M.z = o.z;
+      if (o.g) (M.g = o.g), (M.h = 0);
+      if (o.c || tosto) M.c = o.c ? o.c + (tosto && o.c < 20 ? 2 : 0) : 8;
+      if (o.q) {
+        const a = sparge(n, r, "1", o.q[0] ? Math.round(n / o.q[0]) : 0),
+          b = sparge(n, r, "2", o.q[1] ? Math.round(n / o.q[1]) : 0);
+        M.q = [...a].map((k, i) => (k === "0" ? b[i] : k)).join("");
+      }
+      return M;
+    };
+  /* i punti messi da parte che aprono una tappa senza finire il muro. Un muro perso ne fa circa 1.300 (strumento punti.js): ci vogliono quattro partite, sei per chi ha i muri duri */
+  const soglia = tosto => (tosto ? 8000 : 5000);
   /* un muro salvato: se non torna, si riparte */
-  const buono = M => !!M && typeof M.n === "string" && typeof M.s === "string" && /^[1-9]{1,2000}$/.test(M.n) && /^[01]+$/.test(M.s) && M.n.length === M.s.length && M.s.includes("0") && [M.l, M.a, M.i, M.p, M.f].every(x => Number.isInteger(x) && x >= 0) && M.l > 0;
-  const R = { C, LIV, AIUTI, SEMI, caso, va, vede, coppia, mosse, accese, strada, spegni, aggiungi, perso, restano, TANTI, PASSO, goccia, mappa, porta, segue, aperte, duro, nuovo, buono, scrivi };
+  const buono = M => !!M && typeof M.n === "string" && typeof M.s === "string" && /^[1-9]{1,2000}$/.test(M.n) && /^[01]+$/.test(M.s) && M.n.length === M.s.length && M.s.includes("0") && [M.l, M.a, M.i, M.p, M.f].every(x => Number.isInteger(x) && x >= 0) && M.l > 0 && (M.q === undefined || (typeof M.q === "string" && /^[012]+$/.test(M.q) && M.q.length === M.n.length)) && [M.z, M.g, M.h, M.d, M.c, M.m].every(x => x === undefined || (Number.isInteger(x) && x >= 0));
+  const R = { C, LIV, AIUTI, SEMI, caso, va, vede, coppia, mosse, accese, strada, spegni, spacca, drop, pieno, carica, CARICA, tipo, libera, FIUME, CARATTERE, aggiungi, perso, restano, TANTI, PASSO, goccia, mappa, porta, segue, aperte, duro, nuovo, DATE, PREMI, data, soglia, buono, scrivi };
   typeof module === "object" && module.exports ? (module.exports = R) : (radice.DRPTENR = R);
 })(typeof window === "object" ? window : globalThis);

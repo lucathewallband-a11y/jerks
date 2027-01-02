@@ -44,6 +44,8 @@ body.sk-on > :not(#skp, script, style, link) { display: none !important; }
 /* la carta esce dalla porta di casa */
 @keyframes skcarta { from { opacity: 0; transform: perspective(900px) translate(var(--dx, 0), var(--dy, 20vh)) rotateY(-360deg) scale(0.08); } 12% { opacity: 1; } 75% { transform: perspective(900px) translateY(12px) rotateY(0) scale(1.05); } to { opacity: 1; transform: none; } }
 .sk-bt { display: flex; flex-direction: column; align-items: stretch; gap: 10px; width: min(78vw, 300px); animation: sksale 0.35s calc(var(--q, 1.25s) + 0.8s) both; }
+.sk-b2 { display: flex; gap: 10px; }
+.sk-b2 .btn { flex: 1; min-width: 0; }
 .sk-bt .btn, .sk-pe .btn { justify-content: center; min-height: 50px; margin: 0; }
 .sk-pe { justify-content: flex-end; gap: 12px; padding-bottom: calc(9vh + env(safe-area-inset-bottom, 0px)); animation: sksale 0.3s 0.35s both; }
 .sk-pe .btn { width: min(78vw, 300px); }
@@ -182,3 +184,48 @@ html:has(body.sk-on), body.sk-on { overscroll-behavior: none; }
 #skp[data-s="corsa"]:not(:has(.sk-salta)) .sk-pel { visibility: visible; }
 @media (min-aspect-ratio: 1/1) { .sk-fa button[aria-pressed="true"] { transform: none; } }
 @media (max-height: 520px) and (min-width: 840px) { .sk-rc:not(.nome) { padding-left: 112px; } }
+/* LA MAPPA DELLA CITTÀ: misure e movimenti di quella di Drop the silence, si sale dal basso */
+.sk-ma { position: absolute; inset: 0; z-index: 1; overflow: hidden auto; overscroll-behavior: contain; scrollbar-width: none; touch-action: pan-y; background: #070b12 50% / cover no-repeat; -webkit-overflow-scrolling: touch; }
+.sk-ma::-webkit-scrollbar { display: none; }
+.sk-mm { position: relative; margin: 0 auto; }
+.sk-mf { position: absolute; inset: 0; background: 50% 100% / 100% 100% no-repeat; }
+.sk-mc { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; }
+.sk-mc.si { opacity: 1; transition: opacity 0.2s; }
+.sk-ri, .sk-goc { position: absolute; pointer-events: none; }
+.sk-goc { top: 0; width: 64px; height: 92px; z-index: 2; }
+.sk-mt { position: sticky; top: 0; z-index: 3; height: 0; text-align: center; pointer-events: none; }
+.sk-mt::before { content: ""; position: absolute; inset: 0 0 auto; height: calc(150px + env(safe-area-inset-top, 0px)); background: linear-gradient(rgba(5, 8, 12, 0.94) 62%, transparent); }
+.sk-mt > * { position: relative; }
+.sk-mt h2 { margin: 0; padding-top: calc(13px + env(safe-area-inset-top, 0px)); font-size: 30px; line-height: 38px; font-weight: 900; font-stretch: 115%; letter-spacing: -0.04em; }
+.sk-mt .sk-g7 { margin-top: 16px; }
+.sk-np { position: absolute; z-index: 1; translate: -50% -50%; width: 56px; height: 56px; padding: 0; border: 0; border-radius: 50%; background: none; color: #fff; font-family: inherit; }
+.sk-np::before { content: ""; position: absolute; inset: -5px -3px; border-radius: 50%; background: radial-gradient(closest-side, var(--k), transparent); opacity: 0.6; }
+.sk-np img { position: absolute; left: -2px; top: -4px; width: 60px; height: 60px; filter: brightness(0.85) drop-shadow(0 5px 5px rgba(0, 0, 0, 0.6)); }
+.sk-np b { position: absolute; inset: 22px 0 auto; font-size: 19px; line-height: 1; font-weight: 900; letter-spacing: -0.04em; text-align: center; }
+.sk-np.to b { top: 20px; }
+.sk-np.fa { cursor: pointer; }
+.sk-np.fa:not(.to) b { color: #5dffa6; }
+.sk-np.ora { cursor: pointer; }
+.sk-np.ora img { filter: drop-shadow(0 0 1.5px #fff) drop-shadow(0 0 9px rgba(255, 255, 255, 0.75)); }
+.sk-np.ora > * { animation: sknp 1.3s ease-in-out infinite; }
+.sk-np.ora::after { content: ""; position: absolute; left: 6%; right: 6%; bottom: -5px; height: 14px; border-radius: 50%; border: 2px solid #fff; animation: sknpa 1.6s ease-out infinite; }
+@keyframes sknp { 50% { transform: translateY(-5px) scale(1.14); } }
+@keyframes sknpa { from { transform: scale(0.5); opacity: 1; } to { transform: scale(1.5); opacity: 0; } }
+.sk-io { position: absolute; z-index: 2; width: 92px; height: 110px; translate: -50% -100%; pointer-events: none; transform-origin: 50% 96%; }
+.sk-pt { position: absolute; left: 50%; width: 74px; translate: -50% -50%; filter: brightness(0.5); }
+.sk-pt svg { display: block; width: 100%; fill: #e6f1f8; stroke: #8fb3c9; stroke-width: 0.8; }
+.sk-pt.si { filter: drop-shadow(0 0 16px #bfe6ff); }
+.sk-ml { position: sticky; bottom: 0; z-index: 3; margin-top: -66px !important; display: flex; justify-content: center; align-items: center; gap: 5px; margin: 0; padding: 26px 10px calc(env(safe-area-inset-bottom, 0px) + 14px); background: linear-gradient(transparent, rgba(5, 8, 12, 0.96) 24px); font-size: 16px; font-weight: 700; color: #d5dbe3; pointer-events: none; }
+.sk-ml b { font-weight: 900; color: #fff; margin-right: -4px; }
+.sk-ml img { width: 26px; height: 26px; }
+.sk-ma.cade { pointer-events: none; }
+.sk-ma.cade :is(.sk-np, .sk-io) { opacity: 0; }
+.sk-ma.cade.toccata .sk-np { animation: sknps 0.38s calc(0.07s + var(--r) * 0.095s) cubic-bezier(0.2, 1.6, 0.4, 1) both; }
+.sk-ma.cade.toccata .sk-io { animation: sknps 0.4s 0.2s cubic-bezier(0.2, 1.6, 0.4, 1) both; }
+@keyframes sknps { from { transform: scale(0); opacity: 0; } 40% { opacity: 1; } to { transform: none; opacity: 1; } }
+#skp[data-s="mappa"] > canvas, #skp[data-s="mappa"] .sk-pel { visibility: hidden; }
+.sk-vi.tre .sk-cc { gap: 10px; }
+.sk-vi.tre .sk-ca { width: min(29vw, 27vh, 220px); }
+@media (min-width: 560px) { .sk-mf { -webkit-mask-image: linear-gradient(90deg, transparent, #000 16%, #000 84%, transparent); mask-image: linear-gradient(90deg, transparent, #000 16%, #000 84%, transparent); } }
+@media (max-height: 480px) { .sk-mt::before { height: 92px; } .sk-mt h2 { font-size: 24px; line-height: 30px; padding-top: 8px; } .sk-mt .sk-g7 { margin-top: 4px; } .sk-ml { left: 0; } }
+@media (prefers-reduced-motion: reduce) { .sk-np.ora > *, .sk-np.ora::after { animation: none; } }
