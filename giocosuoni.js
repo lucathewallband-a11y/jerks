@@ -180,7 +180,7 @@ window.DRPSU = zitto => {
     },
     sopra = (d, i, t = 0) => {
       const V = accordo(t).filter(x => x > d);
-      return V[i % V.length];
+      return V.length ? V[i % V.length] : d; // già in cima: resta lì
     },
     /* la nota della frase cade su quella dell'accordo più vicina; se la frase si muove si muove anche lei */
     posa = (d, t = 0) => accordo(t).reduce((m, x) => (Math.abs(x - d) < Math.abs(m - d) ? x : m)),
