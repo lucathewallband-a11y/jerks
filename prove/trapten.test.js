@@ -161,3 +161,11 @@ test("i punti aprono una tappa: cinquemila, di più coi muri duri", () => {
   ok.equal(R.soglia(0), 5000);
   ok.equal(R.soglia(1), 8000);
 });
+
+test("le carte in palio: una goccia in più a ogni città, finché ce ne sono", () => {
+  ok.deepEqual(R.scala([2, 2, 3, 1, 7, 4, 2]), [1, 2, 3, 4]);
+  ok.deepEqual(R.scala([5, 2, 3, 1, 1, 7]), [1, 2, 3, 5], "finite quelle da 4");
+  ok.deepEqual(R.scala([2, 2, 3, 3]), [2, 2, 3, 3].sort());
+  ok.deepEqual(R.scala([6, 1]), [1, 6]);
+  ok.deepEqual(R.scala([]), []);
+});
