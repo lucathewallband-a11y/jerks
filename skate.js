@@ -3665,7 +3665,7 @@
   };
   /* la finestra della camera, nell'immagine della casa (700 x 900) */
   const FIN = { napoli: [438, 178, 94, 114], pavia: [463, 414, 84, 104], roma: [470, 366, 80, 158], bologna: [464, 215, 77, 118] };
-  const LETTO = { entra: 1.0, dentro: 1.3, chiude: 1.55, accende: 1.75, zoom: 1.8, lampada: 2.1, salta: 2.5, coperta: 3.1, buio: 3.85, esce: 4.6, carta: 4.95 }; // secondi
+  const LETTO = { entra: 1.0, dentro: 1.3, chiude: 1.55, accende: 1.75, zoom: 1.8, lampada: 2.1, salta: 2.5, coperta: 3.1, buio: 3.85, esce: 4.6, carta: 5.75 }; // secondi
   /* DA CHI SI DORME (Luca, 2 gen 2027: "se Gab vince la partita a Roma, entra nel suo letto e basta. Se vince la partita a Pavia, va a dormire a casa di Gaia"): ogni città ha il suo padrone di casa. Da un altro si sta "nella stanza, ma non nel letto": il padrone è nel letto, l'ospite per terra nel sacco */
   const PADRONE = { napoli: "napoli", roma: "roma", pavia: "modena", bologna: "bologna" },
     daChi = (l, q) => PADRONE[q] || l;
@@ -4084,6 +4084,24 @@
     g.fill();
   };
   /* A CASA: entra, la porta si chiude, la finestra si accende e lo si vede buttarsi nel letto. Fuori smette di piovere e la guardia passa e se ne va. Poi dalla finestra esce la carta */
+  /* LA GOCCIA TROVATA NEL FILM È LA CARTA (la storia di DRP, Luca, 2 gen 2027): entra in casa con lui, veglia accesa nella stanza, esce dalla finestra, si apre e dentro c'è la carta. Qui il posto delle carte, misurato una volta sola: da lì nascono */
+  const postoCarta = S => {
+    const cc = el.querySelector(".sk-cc"),
+      R0 = e => {
+        let x = 0,
+          y = 0;
+        for (let n = e; n && n !== el; n = n.offsetParent) (x += n.offsetLeft), (y += n.offsetTop);
+        return [x + e.offsetWidth / 2, y + e.offsetHeight / 2];
+      };
+    if (!cc) return null;
+    const c = R0(cc);
+    for (const e of cc.children) {
+      const p = R0(e);
+      e.style.setProperty("--dx", Math.round(c[0] - p[0]) + "px");
+      e.style.setProperty("--dy", Math.round(c[1] - p[1]) + "px");
+    }
+    return (S.gc = c);
+  };
   const festa = (t, dt) => {
     const S = scena,
       L = LU[S.l],
@@ -4099,6 +4117,7 @@
       z = 1 + (ZM - 1) * vic,
       y0 = mondo(S.q, 2400, t),
       P = T.pose;
+    const voce = !piano.matches && S.c && S.album && window.DRPSKFILM && DRPSKFILM.voce;
     const buio = g.createLinearGradient(0, 0, 0, H);
     buio.addColorStop(0, "rgba(4,6,10,.62)");
     buio.addColorStop(1, "rgba(4,6,10,.2)");
@@ -4147,6 +4166,7 @@
         g.translate(x, y0 + 8 - den * 8);
         g.scale(fs, fs);
         T.disegna(g, S.l, T.mescola(P.corre, P.festa, liscio(clamp((q - 0.5) / 0.3, 0, 1)) * (1 - den)), t, { oro: S.oro, faccia: "v", vento: -0.14 * (1 - e) });
+        voce && voce(g, -53 + Math.sin(t * 3.1) * 3, -122 + Math.cos(t * 2.3) * 4, 9.5, t);
         g.restore();
       };
     den > 0.5 && q < E.chiude && lui();
@@ -4179,7 +4199,27 @@
     if (q > E.coperta - 0.1 && !S.tu) (S.tu = 1), fai("terra");
     /* qui la guardia non c'è (Luca, 2 gen 2027: "sei andato a casa, io non la voglio vedere la guardia") */
     g.restore();
-    if (S.c && q > E.carta && !S.s2) (S.s2 = 1), schizza(S.fx, S.fy, L.k, 40, 420), fai("piena");
+    const gc = voce && q > E.accende && q < E.carta + 0.7 ? S.gc || postoCarta(S) : S.gc;
+    if (gc && voce && q > E.accende && q < E.carta + 0.7) {
+      const v = liscio(clamp((q - E.esce) / 0.75, 0, 1)),
+        sx = S.fx + mx * vic + f[2] * u * 0.3 * z,
+        sy = S.fy + my * vic - f[3] * u * 0.27 * z,
+        r0 = f[2] * u * 0.055 * z * liscio(clamp((q - E.accende) / 0.3, 0, 1)),
+        r1 = Math.min(W * 0.11, H * 0.075),
+        pr = clamp((q - E.esce - 0.75) / (E.carta - E.esce - 0.75), 0, 1),
+        x = sx + (gc[0] - sx) * v + Math.sin(v * Math.PI) * W * 0.07,
+        y = sy + (gc[1] - sy) * v + Math.sin(t * 2.6) * 2,
+        r = r0 + (r1 - r0) * v;
+      if (q < E.carta) voce(g, x, y, r * (1 + 0.14 * pr), t, pr);
+      else voce.apri(g, gc[0], gc[1], r1 * 1.14, t, (q - E.carta) / 0.7);
+    }
+    if (S.c && q > E.carta && !S.s2) {
+      S.s2 = 1;
+      const p = gc || [S.fx, S.fy];
+      schizza(p[0], p[1], L.k, 26, 420);
+      gc && schizza(p[0], p[1], "#ffc24a", 26, 380);
+      fai("piena");
+    }
     /* senza carta si va dritti ai record */
     if (!S.c && q > E.esce + 0.9 && !S.rec) (S.rec = 1), apriRecord(fatto);
     disSch(dt, H + 40);

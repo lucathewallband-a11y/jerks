@@ -13,7 +13,9 @@
   const A = 0, B = 2.5, C = 5.05, D = 6.45, E = 7.55, TUB = 9.05, TAGLIO = 9.8, G = 10.7, P = 12.75, F = 13.95, DURA = 16.3;
   const VIG = /*VIG*/{"testa":[0,0,456,413,228.0,246.0],"busto":[460,0,211,242,105.0,182.0],"braccio":[675,0,75,233,34.0,35.0],"gamba":[754,0,92,155,46.0,34.0],"scarpa":[850,0,90,104,45.0,25.0]};
   const TESTI = [["Le guardie!", C + 0.72, D + 0.55], ["A casa.", G + 0.75, P - 0.1], ["Occhio alle pozzanghere.", P + 0.3, F + 0.85]];
-  const SUONI = [[0.1, "striscia"], [1.1, "gira"], [2.1, "volo"], [B + 0.1, "gira"], [B + 0.85, "salto"], [B + 1.75, "volo"], [C + 0.62, "sirena"], [D + 0.1, "vecchio"], [E + 0.34, "salto"], [E + 0.4, "gira"], [E + 0.98, "terra"], [TUB, "striscia"], [G + 0.28, "volo"], [G + 0.5, "gira"], [P, "terra"], [P + 0.3, "pozza"], [F + 0.05, "striscia"], [F + 0.75, "pozza"], [F + 1.2, "goccia"]];
+  const PRESA = 1.72; // quando prende la goccia che brilla
+  const SUONI = [[0.1, "striscia"], [1.1, "gira"], [PRESA, "goccia"], [2.1, "volo"], [B + 0.1, "gira"], [B + 0.85, "salto"], [B + 1.75, "volo"], [C + 0.62, "sirena"], [D + 0.1, "vecchio"], [E + 0.34, "salto"], [E + 0.4, "gira"], [E + 0.98, "terra"], [TUB, "striscia"], [G + 0.28, "volo"], [G + 0.5, "gira"], [P, "terra"], [P + 0.3, "pozza"], [F + 0.05, "striscia"], [F + 0.75, "pozza"], [F + 1.2, "goccia"]];
+  let ADESSO = 0;
   let I = null, ch = "", prima = -1, part = [], g, W, H, K, DP, T, l, t, O, zf;
   const foglio = (w, h) => {
     const c = document.createElement("canvas");
@@ -108,12 +110,96 @@
     g.ellipse(x, y, r, r * 0.14, 0, 0, 7);
     g.fill();
   };
+  /* LA VOCE (la storia di DRP, Luca, 2 gen 2027): una goccia d'oro con dentro una voce, le barrette che si muovono. La trova nell'acquedotto, le guardie lo inseguono per quella, a casa si apre ed è la carta. Le barrette cantano piano, mai lampi. r = raggio, ap = quanto si sta aprendo */
+  const SAG = (() => {
+    const p = new Path2D();
+    p.moveTo(0, -1.62);
+    p.bezierCurveTo(0.24, -1.02, 1, -0.52, 1, 0.12);
+    p.arc(0, 0.12, 1, 0, PI);
+    p.bezierCurveTo(-1, -0.52, -0.24, -1.02, 0, -1.62);
+    p.closePath();
+    return p;
+  })();
+  let ORO = null;
+  const voce = (g, x, y, r, t, ap = 0, nudo = 0) => {
+    if (!ORO) {
+      const a = (ORO = foglio(128, 128)).getContext("2d"),
+        s = a.createRadialGradient(64, 64, 0, 64, 64, 64);
+      s.addColorStop(0, "rgba(255,206,110,.75)");
+      s.addColorStop(0.3, "rgba(255,186,80,.3)");
+      s.addColorStop(1, "rgba(255,170,60,0)");
+      a.fillStyle = s;
+      a.fillRect(0, 0, 128, 128);
+    }
+    const a0 = g.globalAlpha,
+      R = r * (3.1 + 0.25 * Math.sin(t * 3.2) + ap * 1.4);
+    g.save();
+    g.translate(x, y);
+    g.globalCompositeOperation = "lighter";
+    nudo || g.drawImage(ORO, -R, -R, R * 2, R * 2);
+    g.globalCompositeOperation = "source-over";
+    g.rotate(Math.sin(t * 2.1) * 0.1 * (1 - ap));
+    const w = 1 + 0.05 * Math.sin(t * 5.3) + ap * 0.06 * Math.sin(t * 46);
+    g.scale(r * w, r * (2 - w));
+    const q = g.createLinearGradient(-0.8, -1.2, 0.8, 1.1);
+    q.addColorStop(0, "#fff0c4");
+    q.addColorStop(0.42, "#ffc24a");
+    q.addColorStop(1, "#b86a10");
+    g.fillStyle = q;
+    g.fill(SAG);
+    g.fillStyle = "rgba(70,30,0,.82)";
+    for (let i = -2; i <= 2; i++) {
+      const h = (0.2 + 0.34 * Math.abs(Math.sin(t * (4.3 + i * 0.7) + i * 1.9))) * (1 - Math.abs(i) * 0.14);
+      g.beginPath();
+      g.roundRect(i * 0.28 - 0.085, 0.1 - h, 0.17, h * 2, 0.085);
+      g.fill();
+    }
+    g.fillStyle = "rgba(255,255,246,.85)";
+    g.beginPath();
+    g.ellipse(-0.42, -0.45, 0.13, 0.27, 0.5, 0, 7);
+    g.fill();
+    g.restore();
+    g.globalAlpha = a0;
+  };
+  /* si apre in due gusci e dentro c'è la carta: k da 0 a 1 */
+  voce.apri = (g, x, y, r, t, k) => {
+    const a0 = g.globalAlpha,
+      e = 1 - (1 - k) ** 3;
+    for (const d of [-1, 1]) {
+      g.save();
+      g.translate(x + d * r * 1.7 * e, y + r * (0.9 * k * k - 0.15 * e));
+      g.rotate(d * 0.85 * e);
+      g.beginPath();
+      g.rect(d < 0 ? -r * 5 : 0, -r * 5, r * 5, r * 10);
+      g.clip();
+      g.globalAlpha = a0 * (1 - k) ** 0.7;
+      voce(g, 0, 0, r, t, 1, 1);
+      g.restore();
+    }
+    g.save();
+    g.globalAlpha = a0 * (1 - k);
+    g.globalCompositeOperation = "lighter";
+    g.drawImage(ORO, x - r * (5 + 3 * e), y - r * (5 + 3 * e), r * (10 + 6 * e), r * (10 + 6 * e));
+    g.globalCompositeOperation = "source-over";
+    g.strokeStyle = "#ffce6e";
+    g.lineWidth = r * 0.28 * (1 - k);
+    g.beginPath();
+    g.arc(x, y, r * (1 + 4.2 * e), 0, 7);
+    g.stroke();
+    g.restore();
+  };
   const tizio = (x, y, s, posa, o = {}) => {
+    /* dopo che l'ha presa gli vola dietro alla testa, e si riflette con lui */
+    const e = tra(ADESSO, PRESA, PRESA + 0.3),
+      mia = () => e && (o.mostra === undefined ? voce(g, -53 + Math.sin(t * 3.1) * 3, -122 + Math.cos(t * 2.3) * 4, 9.5 * e, t) : o.mostra > 0.02 && voce(g, 25, -55 + Math.sin(t * 4) * 1.5, 9 * o.mostra, t));
     g.save();
     g.translate(x, y);
     o.giro && g.rotate(o.giro);
     g.scale((o.verso || 1) * s, s * (o.sy || 1));
+    o.mostra === undefined && mia();
     T.disegna(g, l, posa, t, o);
+    /* nel primo piano ce l'ha in mano, e la nasconde appena arriva la torcia */
+    o.mostra !== undefined && mia();
     g.restore();
   };
   const P_ = (a, b, k) => T.mescola(T.pose[a], T.pose[b], k);
@@ -279,6 +365,30 @@
         spruzza(x - dir * 20 * sc, y, Math.ceil(dt * 90 * (0.3 + k)), -dir * 190 * sc, -120 * sc, 110 * sc, Math.min(7, 5 * sc), 0.45);
       }
     });
+    /* la goccia che brilla, sospesa nel buio: viene incontro, lui ci passa dentro e se la prende */
+    {
+      const zP = mix(27, 1.9, (PRESA / (B - A)) ** 0.72),
+        zg = zP + (PRESA - u) * 3.6,
+        aP = PRESA * 3.9 + 0.6,
+        ss = F0 / Math.max(1.2, zg),
+        gx = hx + Math.sin(aP) * 1.7 * ss * (1 - 0.35 * (PRESA / (B - A))),
+        gy = hy + (0.35 + 0.12 * Math.sin(u * 4)) * ss;
+      if (u < PRESA) {
+        luce(I.am, gx, hy + 1.55 * ss, ss * 1.1, 0.45, ss * 0.16);
+        voce(g, gx, gy, ss * 0.27, t);
+      } else {
+        const e = (u - PRESA) / 0.5;
+        if (e < 1) {
+          g.strokeStyle = `rgba(255,206,110,${0.7 * (1 - e)})`;
+          g.lineWidth = ss * 0.09 * (1 - e);
+          g.beginPath();
+          g.arc(x, y - 1.3 * s, s * (0.5 + 1.9 * Math.sqrt(e)), 0, 7);
+          g.stroke();
+          luce(I.am, x, y - 1.3 * s, s * 2.6, 0.7 * (1 - e));
+        }
+        if (u - PRESA < 0.07) for (let i = 0; i < 4; i++) spruzza(x, y - 1.3 * s, 6, (i - 1.5) * 190, -260, 260, 5, 0.6);
+      }
+    }
     gocce(dt, 900);
   };
   /* B. il tubo gigante: su da una parte, su dall'altra, e poi il giro intero. 90 punti al metro, raggio 4 */
@@ -340,7 +450,7 @@
     luce(I.am, W * 0.8, H * 0.2, W * 0.4, 0.5);
     const fa = w < 0.34 ? "v" : w < 0.62 ? "l" : w < 1.02 ? "s" : "l",
       po = T.mescola(T.davanti.fermo, { ...T.davanti.carica, md: [-20, -14], ma: [20, -14] }, botta);
-    tizio(x, y + 84 * sc, sc, po, { lato: 0, faccia: fa, alza: 0.16 * botta * Math.max(0, 1 - (w - 0.62) * 2), testa: -5 * to, vento: 0.05 * botta });
+    tizio(x, y + 84 * sc, sc, po, { lato: 0, faccia: fa, alza: 0.16 * botta * Math.max(0, 1 - (w - 0.62) * 2), testa: -5 * to, vento: 0.05 * botta, mostra: 1 - tra(w, 0.66, 0.82) });
     /* la luce della torcia: entra da sinistra e gli scivola addosso */
     if (to > 0) {
       const ly = H * (0.5 + 0.1 * Math.sin(w * 6));
@@ -845,7 +955,7 @@
     ({ W, H, K, DP, l, T } = q);
     O = q;
     t = u;
-    u = clamp(u, 0, DURA);
+    u = ADESSO = clamp(u, 0, DURA);
     dt = clamp(dt || 0, 0, 0.05);
     zf = W > H ? 1.25 : 1.38;
     let n = 0;
@@ -867,5 +977,5 @@
   };
   /* col labirinto, dentro al tubo il colore è già nelle immagini come da lui: lì la pellicola del gioco va a zero */
   const pellicola = (u, labirinto) => (labirinto && u >= TUB && u < G ? 0 : 0.5);
-  window.DRPSKFILM = { pellicola, dura: DURA, taglio: TAGLIO, prepara, disegna, citta: u => (u < G || (u >= P && u < F) ? null : strada(u)) };
+  window.DRPSKFILM = { voce, pellicola, dura: DURA, taglio: TAGLIO, prepara, disegna, citta: u => (u < G || (u >= P && u < F) ? null : strada(u)) };
 })();
