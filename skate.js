@@ -3813,16 +3813,24 @@
     }
     return o.cpk;
   };
+  /* la coperta arriva sotto al mento, mai sulla faccia (Luca, 2 gen 2027): prima si stende lei, poi si posa la testa */
+  const COP = 28,
+    stendi = (c, x, b, u, w) => {
+      const a = c.width * 0.245, // dove comincia e dove finisce nell'immagine
+        z = c.width * 0.802,
+        h = (w * c.height) / c.width;
+      g.drawImage(c, a, 0, z - a, c.height, x + COP * u, b - h, 73.8 * u - COP * u, h);
+    };
   /* l'amico dorme già, nel suo letto */
   const dormono = (S, x, b, u, w, t, pa) => {
+    const c = coperta(strati[S.q], pa);
+    c && stendi(c, x, b, u, w);
     g.save();
-    g.translate(x + 23 * u, b - 39 * u + Math.sin(t * 1.7) * 0.3 * u);
+    g.translate(x + 21 * u, b - 39 * u + Math.sin(t * 1.7) * 0.3 * u);
     g.rotate(-0.42);
     g.scale(0.56 * u, 0.56 * u);
     T.testa(g, pa, "c");
     g.restore();
-    const c = coperta(strati[S.q], pa);
-    c && g.drawImage(c, x, b - (w * c.height) / c.width, w, (w * c.height) / c.width);
   };
   /* e lui per terra, nel sacco a pelo del suo colore */
   const sacco = (S, x, b, u, t, c, occhi) => {
@@ -3840,13 +3848,15 @@
     g.beginPath();
     g.roundRect(x + 5 * u, b - 12 * u, 22 * u, 11 * u, 4 * u);
     g.fill();
-    g.save();
-    g.translate(x + 23 * u, b - 15 * u);
-    g.rotate(-0.5);
-    g.scale(0.52 * u, 0.52 * u);
-    T.testa(g, S.l, occhi ? "c" : "v");
-    g.restore();
-    if (c < 0.05) return;
+    const capo = () => {
+      g.save();
+      g.translate(x + 23 * u, b - 15 * u);
+      g.rotate(-0.5);
+      g.scale(0.52 * u, 0.52 * u);
+      T.testa(g, S.l, occhi ? "c" : "v");
+      g.restore();
+    };
+    if (c < 0.05) return capo();
     const gr = g.createLinearGradient(0, a, 0, b);
     gr.addColorStop(0, misto(k, "#ffffff", 0.16));
     gr.addColorStop(0.55, misto(k, "#0a0c12", 0.2));
@@ -3869,6 +3879,7 @@
       g.quadraticCurveTo(X1 + 2.2 * u, (a + b) / 2, X1, b - 1.5 * u);
       g.stroke();
     }
+    capo();
   };
   const camera = (S, x, y, w, h, q, t) => {
     const pa = S.da || S.l, // il padrone di casa
@@ -3903,32 +3914,39 @@
       ly = b - (osp ? 9 : 30) * u + rimb;
     const giu = clamp((q - E.salta) / (E.coperta - 0.12 - E.salta), 0, 1),
       dorme = q >= E.coperta - 0.12;
+    /* l'ospite si mette dall'altra parte: la testa sotto ai piedi del letto, così non copre chi dorme */
+    const specchio = () => (g.translate(2 * x + w, 0), g.scale(-1, 1));
     if (q >= E.salta && !dorme) {
       /* il tuffo nel letto */
       g.save();
-      g.translate(x + (98 - 60 * giu) * u, ly - 4 * u - Math.sin(giu * 3.14) * 26 * u);
+      g.translate(x + (osp ? 112 - 43 * giu : 98 - 60 * giu) * u, ly - 4 * u - Math.sin(giu * 3.14) * 26 * u);
       g.scale(-0.5 * u, 0.5 * u);
       g.rotate(-1.25 * liscio(giu));
       T.disegna(g, S.l, { ...T.pose.festa, b: [0, -28], pd: [-9, 0, 0], pa: [12, -6, 0] }, t, { piedi: 1, faccia: "v" });
       g.restore();
     }
-    if (dorme && osp) sacco(S, x, b + rimb, u, t, liscio(clamp((q - E.coperta) / 0.35, 0, 1)), q > E.coperta + 0.2);
+    if (dorme && osp) {
+      g.save();
+      specchio();
+      sacco(S, x, b + rimb, u, t, liscio(clamp((q - E.coperta) / 0.35, 0, 1)), q > E.coperta + 0.2);
+      g.restore();
+    }
     else if (dorme) {
       const c = liscio(clamp((q - E.coperta) / 0.35, 0, 1)),
         re = Math.sin(t * 2.2) * 0.8 * u;
-      g.save();
-      g.translate(lx + 17 * u, ly - 9 * u);
-      g.rotate(-0.42);
-      g.scale(0.56 * u, 0.56 * u);
-      T.testa(g, S.l, q > E.coperta + 0.2 ? "c" : "v");
-      g.restore();
       /* la coperta sale, col colore dello skater, e respira con lui */
       coperta(o, S.l);
       const su = 1 + (Math.sin(t * 2.2) * 0.012 + 0.01) * c;
       g.save();
       g.translate(x + (1 - c) * 44 * u, b - 10 * u + (1 - c) * 3 * u);
       g.scale(1, su);
-      o.cpk && g.drawImage(o.cpk, 0, 10 * u - (w * o.cpk.height) / o.cpk.width, w, (w * o.cpk.height) / o.cpk.width);
+      o.cpk && stendi(o.cpk, 0, 10 * u, u, w);
+      g.restore();
+      g.save();
+      g.translate(lx + 15 * u, ly - 9 * u);
+      g.rotate(-0.42);
+      g.scale(0.56 * u, 0.56 * u);
+      T.testa(g, S.l, q > E.coperta + 0.2 ? "c" : "v");
       g.restore();
     }
     /* il buio, e la lampada che ci fa il suo cerchio */
