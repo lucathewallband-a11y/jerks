@@ -111,6 +111,8 @@
       const via = L => L.filter(x => !no || x.a !== no.a),
         A = via(premi(l)),
         ok = x => (!no || x.a !== no.a) && (!A.length || l !== "roma" || D.mundi(x.a));
+      /* l'app era già aperta da prima dei doppioni: si pesca alla vecchia maniera */
+      if (!D.pesca) return (L => (L.length ? L[Math.floor(Math.random() * L.length)] : null))(A.length ? A : via(CARTE.flatMap(k => D.premi(k))));
       return D.pesca(A.length ? A : via(CARTE.flatMap(k => D.premi(k))), !A.length ? CARTE : l === "roma" ? ["gold", "trap", "punk"] : [LU[l].m], ok);
     };
 
@@ -3628,11 +3630,12 @@
   };
   const vinta = (l, Z) => {
     chiude(Z);
+    /* prima si va avanti, poi la carta: un intoppo nella pesca non deve mai fermare chi ha vinto */
     const M0 = Z.come || {},
-      c = pesca(l),
-      c2 = M0.tosto && c ? pesca(l, c) : null; // le tappe toste danno due carte
-    const prima = platino(Z.q);
+      prima = platino(Z.q);
     M0.esito || avanza(Z.q, Z.n, M0.c);
+    const c = pesca(l),
+      c2 = M0.tosto && c ? pesca(l, c) : null; // le tappe toste danno due carte
     const plat = !prima && platino(Z.q);
     /* scritta subito: chiudere a metà non la cambia */
     if (c) D.prendi(M0.esito || Z.s.vita ? "k." + Date.now().toString(36) : biglV(Z.q, Z.n), c);
@@ -3650,12 +3653,13 @@
       if (c || tr || plat) {
         ui.innerHTML = `<div class="sk-vi${["", "", " due", " due tre"][[tr, c, c2].filter(Boolean).length] || ""}" style="--dx:${Math.round(S.fx - W / 2)}px;--dy:${Math.round(fy - H * 0.42)}px;--q:${LETTO.carta}s">${plat ? `<div class="sk-pl"><svg viewBox="0 0 24 25.5"><path d="${GOC}"/></svg><b>${POSTI[Z.q].n} platinata</b></div>` : ""}${c || tr ? `<div class="sk-cc">${[tr, c, c2].filter(Boolean).map(x => `<div class="sk-ca">${D.faccia(x.k + "|" + x.a)}${D.segno(x)}</div>`).join("")}</div>` : ""}<div class="sk-bt">${
           osp && tr ? "<p>Bella, eh? Senza account non è tua.</p>" : ""
-        }${c || tr ? (osp ? `<button type="button" class="btn" data-entra>${tr ? "Entra" : "Entra e tienila"}</button>` : `<button type="button" class="btn" data-album>${[tr, c, c2].filter(Boolean).length > 1 ? "Mettile" : "Mettila"} nell'album</button>`) : ""}<button type="button" class="btn k" data-record>Record</button></div></div>`;
+        }${c || tr ? (osp ? `<button type="button" class="btn" data-entra>${tr ? "Entra" : "Entra e tienila"}</button>` : "") : ""}<button type="button" class="btn${osp && (c || tr) ? " k" : ""}" data-mappa>Continua</button><div class="sk-b2">${(c || tr) && !osp ? '<button type="button" class="btn k" data-album>Album</button>' : ""}<button type="button" class="btn k" data-record>Record</button></div></div></div>`;
       } else ui.innerHTML = "";
       /* LE DIECI GOCCE: quella di stanotte si riempie appena si accende la finestra */
       if (!plat) ui.insertAdjacentHTML("beforeend", `<div class="sk-ok" style="--q:${LETTO.accende}s;--k:${LU[l].k}">${gocce7(Z.q, 0, Z.n)}</div>`);
       S.c = c || tr || plat;
       S.album = tr || c;
+      S.plat = plat;
       if (osp && tr) S.tr = [biglT(Z.q, Z.n), tr];
       /* un tocco salta alla fine */
       S.salta = () => {
@@ -4528,7 +4532,8 @@
       return apriMappa(scena.l, scena.q, { x: scena.fx0, cx: scena.cx });
     }
     if (d.piano !== undefined) return vaiTappa(b);
-    if ("mappa" in d) return apriMappa(ultimo, dove);
+    /* AVANTI SUBITO (Luca, 2 gen 2027: "non ti fa andare avanti per vincere le carte"): dalla carta si torna alla mappa, con la prossima tappa accesa. Città finita = si sceglie la prossima */
+    if ("mappa" in d) return scena.k === "vinta" && scena.plat ? ((el.querySelector(".sk-co").className = "sk-co"), tornaCitta()) : apriMappa(ultimo, dove);
     if (d.rullo) return giraRullo(+d.rullo, +d.su);
     if (d.lettera !== undefined) return REC.scrivi(d.lettera);
     if (d.liv || d.citta) {
@@ -4619,6 +4624,15 @@
   window.DRPSK = {
     apri: () => {
       if (vivo) return;
+      /* DRP ERA GIÀ APERTA QUANDO È USCITA LA VERSIONE NUOVA: la pagina è di prima, il gioco è di adesso e certi pezzi non ci sono (mappa che non arriva, carta che non esce). Ci si ricarica una volta sola e si rientra qui */
+      if (!window.DRPGC || !D.pesca || !D.doppia || !window.DRPDOP) {
+        let gia = 1;
+        try {
+          gia = Date.now() - (+sessionStorage.getItem("jerks-skn") || 0) < 6e4;
+          sessionStorage.setItem("jerks-skn", Date.now());
+        } catch (_) {}
+        if (!gia) return location.replace(location.pathname + "?v=" + Date.now() + "#skate");
+      }
       vivo = true;
       sc0 = scrollY;
       if (!el) {
