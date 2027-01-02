@@ -13,9 +13,10 @@
       modena: { n: "Gaia", m: "punk", k: "#ff4f9a", sc: "#5c1235", terra: ["#3a3442", "#15121b"], filo: "#ffc2dc", dice: "Ma va' là!", cose: ["bidone", "gomme"] },
       roma: { n: "Gab", m: "mundi", k: "#e0223f", sc: "#4d0b17", tx: "#ffcb2e", terra: ["#35262a", "#140c0f"], filo: "#ffd977", dice: "Aò, 'ndo corri?", cose: ["rocchio", "scooter"] },
       /* il primo da sbloccare: è di chi platina la sua città (citta). suona = il pezzo che usa finché non ha il suo */
-      bologna: { n: "Emilio", m: "trap", k: "#9a6cff", sc: "#2a1560", terra: ["#332c3e", "#120f18"], filo: "#d9c6ff", dice: "Sócc'mel!", cose: ["bidone", "gomme"], citta: "bologna", suona: "modena", pronto: 1 }
+      bologna: { n: "Emilio", m: "trap", k: "#9a6cff", sc: "#2a1560", terra: ["#332c3e", "#120f18"], filo: "#d9c6ff", dice: "Sócc'mel!", cose: ["bidone", "gomme"], citta: "bologna", suona: "modena", pronto: 1 },
+      genova: { n: "Max", m: "gold", k: "#ff7a2e", sc: "#5a2208", terra: ["#22303a", "#0b1218"], filo: "#ffd0a8", dice: "Belin!", cose: ["cassette", "bitta"], citta: "genova", suona: "napoli", pronto: 1 }
     },
-    ORD = ["napoli", "modena", "roma", "bologna"],
+    ORD = ["napoli", "modena", "roma", "bologna", "genova"],
     /* PRIMA LO SKATER, POI L'AMBIENTE (Luca: "scegli prima lo skater e poi dopo scegli l'ambiente dove farlo skateare"). Carta, colore e musica sono dello skater; strada, casa e vecchietto del posto.
        Bologna si apre platinando le altre tre, e platinata dà il suo skater: fino ad allora è un'ombra.
        UNA CITTÀ AL MESE: dal = "AAAA-MM-GG", prima di quel giorno non si vede proprio. Una riga entra qui solo coi suoi disegni già nel repo */
@@ -23,19 +24,20 @@
       roma: { n: "Roma", zone: 3, s: "Salite e discese", k: "#e0223f", terra: ["#35262a", "#140c0f"], filo: "#ffd977", dice: "Aò, 'ndo corri?", cose: ["roma-rocchio", "roma-scooter"], casa: "roma" },
       napoli: { n: "Napoli", s: "Salite e discese", zone: 3, k: "#2aa9f5", terra: ["#1c2634", "#0b1018"], filo: "#9fdcff", dice: "Uè, guagliò!", cose: ["napoli-scooter", "napoli-coni"], casa: "napoli" },
       pavia: { n: "Pavia", zone: 3, s: "Tutta piatta, durissima", k: "#ff4f9a", terra: ["#3a2f3c", "#15101a"], filo: "#ffc2dc", dice: "Va' pian, neh!", cose: ["modena-bidone", "modena-gomme"], casa: "modena" },
-      bologna: { n: "Bologna", zone: 3, s: "Sotto i portici", chiusa: "Platina Napoli, Roma e Pavia", k: "#9a6cff", terra: ["#332c3e", "#120f18"], filo: "#d9c6ff", dice: "Va' pian, cinno!", cose: ["modena-bidone", "modena-gomme"], casa: "bologna", chiuso: 1 }
+      bologna: { n: "Bologna", zone: 3, s: "Sotto i portici", chiusa: "Platina Napoli, Roma e Pavia", k: "#9a6cff", terra: ["#332c3e", "#120f18"], filo: "#d9c6ff", dice: "Va' pian, cinno!", cose: ["modena-bidone", "modena-gomme"], casa: "bologna", chiuso: 1 },
+      genova: { n: "Genova", zone: 3, s: "Su e giù per i vicoli", chiusa: "Platina Napoli, Roma e Pavia", k: "#ff7a2e", terra: ["#22303a", "#0b1218"], filo: "#ffd0a8", dice: "Belin, piano!", cose: ["genova-cassette", "genova-bitta"], casa: "genova", chiuso: 1 }
     },
-    SKILLN = { napoli: "Con lo scatto spacca tutto", modena: "Salta due volte", roma: "Corre di più e plana", bologna: "Tunnel e cavi sempre aperti" },
+    SKILLN = { napoli: "Con lo scatto spacca tutto", modena: "Salta due volte", roma: "Corre di più e plana", bologna: "Tunnel e cavi sempre aperti", genova: "La combo dura il doppio" },
     incastro = (l, q) => ({ ...LU[l], terra: POSTI[q].terra, filo: POSTI[q].filo, dice: POSTI[q].dice }),
     FUGA = 3.7, // quanto dura la fuga all'inizio
     GRIDO = 0.95, // quando gridano "Piove!"
     /* LA STORIA (Luca, 2 gen 2027: "dammene molta di più", poi "la goccia è semplicemente un allarme per tornare a casa", "fai che piove comunque"): piove, a mezzanotte lo skate è vietato, lo skater dipinge la goccia sul divieto, è l'allarme, e arrivano le guardie.
        La prima corsa di ogni skater; poi resta solo la fuga. Un tocco la salta */
     STORIA = { foglio: 1.9, scende: 3.95, dipinge: 5.3, accende: 7.7, alza: 8.3, torcia: 10.1, fine: 11.5 },
-    DICE = { napoli: "Lui fermo non ci sa stare.", modena: "Lei i divieti non li legge.", roma: "Lui ai divieti ci ride sopra.", bologna: "Lui passa sempre da sotto." },
+    DICE = { napoli: "Lui fermo non ci sa stare.", modena: "Lei i divieti non li legge.", roma: "Lui ai divieti ci ride sopra.", bologna: "Lui passa sempre da sotto.", genova: "Lui ai divieti fa l'occhiolino." },
     viste = new Set(),
     usciti = new Set(), // gli acquedotti già passati: dopo una sconfitta in città non si rifanno
-    MOSSA = { napoli: "gira", modena: "presa", roma: "capriola", bologna: "gira" },
+    MOSSA = { napoli: "gira", modena: "presa", roma: "capriola", bologna: "gira", genova: "presa" },
     piano = matchMedia("(prefers-reduced-motion: reduce)"),
     raf = f => requestAnimationFrame(f),
     clamp = (x, a, b) => Math.max(a, Math.min(b, x)),
@@ -1246,7 +1248,7 @@
       gira: n % 3 === 0 && q < 1 ? q : 0,
       faccia: via ? (lato < 0.3 ? "v" : "s") : q < 1 ? "s" : gesto > 0.5 ? (l === "modena" ? "b" : "v") : batte ? "c" : occhi,
       fiato: re * 0.008 - giu * 0.05,
-      testa: via ? 0 : Math.sin(t * 1.2) * 1.6 + (occhi === "l" ? -3 : occhi === "r" ? 3 : 0) + gesto * [5, -6, 7, 5][n],
+      testa: via ? 0 : Math.sin(t * 1.2) * 1.6 + (occhi === "l" ? -3 : occhi === "r" ? 3 : 0) + gesto * [5, -6, 7, 5, -5][n],
       piega: via ? 0 : Math.sin(t * 1.2 + 0.6) * 0.7,
       ruote: scena.cx / 4.2,
       vento: Math.sin(t * 2.3) * 0.028 + gesto * Math.sin(t * 9) * 0.03 - via * 0.14,
@@ -1326,7 +1328,7 @@
     L.forEach(async l => {
       await prepara(l, S.q).catch(() => 0);
       const c = el.querySelector(`[data-fa=${l}] canvas`);
-      if (c && scena === S) T.faccia(c.getContext("2d"), l, { napoli: 108, modena: 110, roma: 118, bologna: 112 }[l], { napoli: 138, modena: 150, roma: 146, bologna: 146 }[l], { napoli: 156, modena: 128, roma: 128, bologna: 138 }[l]);
+      if (c && scena === S) T.faccia(c.getContext("2d"), l, { napoli: 108, modena: 110, roma: 118, bologna: 112, genova: 112 }[l], { napoli: 138, modena: 150, roma: 146, bologna: 146, genova: 132 }[l], { napoli: 156, modena: 128, roma: 128, bologna: 138, genova: 136 }[l]);
     });
   };
   const apriScelta = async () => {
@@ -1425,7 +1427,7 @@
     return url;
   };
   /* quale pezzo di ogni quartiere si vede sul telefono: 0 sinistra, 1 destra */
-  const PUNTO = { napoli: [0.5, 0.48, 0.62], roma: [0.5, 0.7, 0.5], pavia: [0.5, 0.5, 0.34], bologna: [0.5, 0.5, 0.5] };
+  const PUNTO = { napoli: [0.5, 0.48, 0.62], roma: [0.5, 0.7, 0.5], pavia: [0.5, 0.5, 0.34], bologna: [0.5, 0.5, 0.5], genova: [0.5, 0.5, 0.45] };
   const apriMappa = async (l, q, da) => {
     const S = (scena = { k: "mappa", l, q, da, t: 0, v: 0 });
     ultimo = l;
@@ -3387,7 +3389,8 @@
     napoli: [{ tavola: 1 }, { tavola: 2 }, { tavola: 2, giro: 1 }],
     modena: [{ tavola: 0, presa: 1 }, { tavola: 1, volta: 1 }, { tavola: 1, presa: 1, giro: 1 }],
     roma: [{ tavola: 0, volta: 1 }, { tavola: 1, presa: 1 }, { tavola: 1, giro: 1 }],
-    bologna: [{ tavola: 1, volta: 1 }, { tavola: 2, presa: 1 }, { tavola: 2, giro: 1 }]
+    bologna: [{ tavola: 1, volta: 1 }, { tavola: 2, presa: 1 }, { tavola: 2, giro: 1 }],
+    genova: [{ tavola: 2 }, { tavola: 1, volta: 1, presa: 1 }, { tavola: 1, volta: 1, giro: 1 }]
   };
   const colora = Z => Z.muri.push({ ...macchia(), t: 0, x: Z.cx * 0.6 + Z.fx / K + 20, y: 105 + Math.random() * 50, r: 30 + (Z.gr || 0) * 13, c: Z.muri.length % 3 === 2 ? "#22e07a" : LU[Z.l].k });
   /* LE EVOLUZIONI, solo dalle rampe accese: capriola con la presa, tavola che gira due volte, capriola col giro, doppia capriola */
@@ -3669,10 +3672,10 @@
     (fatto.vinta || !Z.s.vita) && cadute(Z.q + "-" + (Z.come && Z.come.esito ? "s" : "") + (Z.n || 1), fatto.vinta ? 0 : 1);
   };
   /* la finestra della camera, nell'immagine della casa (700 x 900) */
-  const FIN = { napoli: [438, 178, 94, 114], pavia: [463, 414, 84, 104], roma: [470, 366, 80, 158], bologna: [464, 215, 77, 118] };
+  const FIN = { napoli: [438, 178, 94, 114], pavia: [463, 414, 84, 104], roma: [470, 366, 80, 158], bologna: [464, 215, 77, 118], genova: [443, 378, 84, 118] };
   const LETTO = { entra: 1.0, dentro: 1.3, chiude: 1.55, accende: 1.75, zoom: 1.8, lampada: 2.1, salta: 2.5, coperta: 3.1, buio: 3.85, esce: 4.6, carta: 5.75 }; // secondi
   /* DA CHI SI DORME (Luca, 2 gen 2027: "se Gab vince la partita a Roma, entra nel suo letto e basta. Se vince la partita a Pavia, va a dormire a casa di Gaia"): ogni città ha il suo padrone di casa. Da un altro si sta "nella stanza, ma non nel letto": il padrone è nel letto, l'ospite per terra nel sacco */
-  const PADRONE = { napoli: "napoli", roma: "roma", pavia: "modena", bologna: "bologna" },
+  const PADRONE = { napoli: "napoli", roma: "roma", pavia: "modena", bologna: "bologna", genova: "genova" },
     daChi = (l, q) => PADRONE[q] || l;
   /* la scena di casa: dove sta la finestra, e chi ci dorme */
   const aCasa = (l, Z, altro) => {
