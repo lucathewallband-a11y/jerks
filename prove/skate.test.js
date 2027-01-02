@@ -89,6 +89,43 @@ for (const l of Object.keys(R.LUOGHI)) {
   });
   test(l + ": chi non tocca perde", () => ok.equal(partita(l, 3, 0, 1).fine, "persa"));
 }
+/* Luca, 2 gen 2027: chi tocca a caso non arriva a casa, e alla quarta caduta lo skate si rompe */
+test("chi tocca a caso viene preso, chi gioca bene no", () => {
+  for (const l of Object.keys(R.LUOGHI)) {
+    let presi = 0;
+    for (let k = 1; k <= N; k++) {
+      const s = R.nuovo(R.pista(l, k * 97, 4)),
+        r = (z => () => (z = (z * 16807) % 2147483647) / 2147483647)(k * 7919);
+      let giu = 0;
+      for (let i = 0; i < 120 * 90 && !s.fine; i++) {
+        const tocco = r() < 5 / 120;
+        if (tocco) giu = 4 + r() * 40;
+        R.passo(s, { tocco, giu: giu-- > 0 });
+      }
+      presi += !!s.preso;
+    }
+    ok.ok(presi / N > 0.9, l + " presi " + presi + "/" + N);
+    const bravi = [...Array(N)].filter((_, i) => partita(l, i * 31 + 5, 0.045, 0.025, 0, 1).preso).length;
+    ok.ok(bravi / N < 0.05, l + " bravi presi " + bravi);
+  }
+});
+test("alla quarta caduta lo skate si rompe, anche a un passo da casa; con la vita extra è nuovo", () => {
+  const p = R.pista("roma", 5, 1),
+    s = R.nuovo(p);
+  for (let k = 1; k <= 4; k++) {
+    s.guai = s.addosso = s.inv = s.cad = 0;
+    s.x = p.fine - 400 + k;
+    s.y = R.terra(p, s.x)[0];
+    s.terra = true;
+    s.su = null;
+    p.cose.push({ c: "coni", x: s.x - 20, w: 60, h: 60 });
+    for (let i = 0; i < 6 && s.crepe < k; i++) R.passo(s, {});
+    ok.equal(s.crepe, k);
+    ok.equal(s.fine, k < 4 ? "" : "persa");
+  }
+  ok.equal(s.preso, 1);
+  ok.equal(R.rialza(R.pista("roma", 5, 1), s).crepe, 0);
+});
 test("poco, medio, tanto: tre salti ben diversi, e si sale subito", () => {
   const alto = giu => {
     const s = R.nuovo({ cose: [], birre: [], gocce: [], gobbe: [], fine: 1e6, serve: 1 });

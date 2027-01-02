@@ -2919,29 +2919,22 @@
     g.restore();
   };
   /* le luci della sirena: morbide, si danno il cambio piano. Mai lampeggi */
-  /* due macchie di colore dipinte una volta sola, piccole, e poi stirate: rifare la sfumatura a ogni fotogramma rallentava il gioco proprio con la guardia vicina */
-  let LUCI = null;
+  /* stanno in due fogli sopra al disegno, che cambiano solo trasparenza: rifarle dentro al disegno a ogni fotogramma rallentava il gioco proprio con la guardia vicina */
+  let luci = null;
   const lampi = (t, a) => {
-    const u = (Math.sin(t * 4.4) + 1) / 2,
-      R0 = Math.max(W * 0.85, H * 0.5);
-    LUCI ||= ["40,90,255", "255,30,60"].map(c => {
-      const f = foglio(64, 128),
-        z = f.getContext("2d"),
-        q = z.createRadialGradient(0, 64, 0, 0, 64, 64);
-      q.addColorStop(0, `rgba(${c},1)`);
-      q.addColorStop(1, `rgba(${c},0)`);
-      z.fillStyle = q;
-      z.fillRect(0, 0, 64, 128);
-      return f;
-    });
-    g.globalCompositeOperation = "lighter";
-    for (const [i, k, y] of [[0, u, 0.34], [1, 1 - u, 0.6]]) {
-      g.globalAlpha = a * (0.1 + 0.42 * k * a);
-      g.drawImage(LUCI[i], -W * 0.05, H * y - R0, R0, R0 * 2);
-    }
-    g.globalAlpha = 1;
-    g.globalCompositeOperation = "source-over";
-  };
+      const u = (Math.sin(t * 4.4) + 1) / 2;
+      luci = [0.1 + 0.42 * u * a, 0.1 + 0.42 * (1 - u) * a].map(x => a * x);
+    },
+    accendi = () => {
+      let L = el.querySelectorAll(".sk-lu");
+      if (!L.length) {
+        if (!luci) return;
+        cv.insertAdjacentHTML("afterend", '<i class="sk-lu"></i><i class="sk-lu r"></i>');
+        L = el.querySelectorAll(".sk-lu");
+      }
+      L.forEach((e, k) => (e.style.opacity = luci ? luci[k].toFixed(3) : 0));
+      luci = null;
+    };
   /* IL VECCHIETTO (Luca: "il vecchietto che devi schivare, che dice: ah, piano con lo skate"). Brontola e agita il bastone; se gli arrivi addosso non si fa niente, si arrabbia e basta */
   const nonno = (c, x, y0, t, Z, s) => {
     const d = c.x + c.w / 2 - s.x,
@@ -4504,6 +4497,7 @@
     /* nei tubi il colore è già dentro alle immagini */
     if (scena.conLab && scena.st !== undefined) pelk = fatica || neiTubi(scena) ? 0 : scena.film.pellicola(scena.st, true);
     pellicola(pelk);
+    accendi();
   };
   const misure = () => {
     W = el.clientWidth;
