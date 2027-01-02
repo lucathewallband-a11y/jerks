@@ -555,8 +555,8 @@
    Stessa forma, stessa strada, titolo in metallo, chi gioca davanti, tasto di vernice. Base per ogni gioco: <a class="ante gbx" id href> con dentro <span class="an"> (.gb-p.p0, .p2, .p1 = chi sta davanti, p1 è quello in mezzo; img.gb-t = il titolo) e <span class="giobt" data-im="la goccia del tasto">. Misure in cqw. Le accende app.js. Titolo e goccia si fanno con jerks/giochi/ */
 .gbx .gb-t { left: 50%; top: 3.4cqw; width: 52cqw; height: auto; translate: -50% 0; filter: drop-shadow(0 1cqw 2.4cqw rgba(3, 6, 10, 0.9)); }
 .gb-p { bottom: 20cqw; height: 52cqw; translate: -50% 0; }
-.gb-p img { display: block; position: relative; width: auto; height: 100%; max-width: none; background: var(--mn) center / 100% 100% no-repeat; }
-.gb-p img.ok { background: none; }
+.gb-p > img { display: block; position: relative; width: auto; height: 100%; max-width: none; background: var(--mn) center / 100% 100% no-repeat; }
+.gb-p > img.ok { background: none; }
 .gb-p::before { content: ""; position: absolute; left: -4%; right: -4%; bottom: -1.6cqw; height: 4.6cqw; background: radial-gradient(closest-side, rgba(0, 0, 0, 0.85), transparent); }
 .gb-p.p0 { left: 21cqw; bottom: 24cqw; height: 44cqw; }
 .gb-p.p1 { left: 50cqw; }
@@ -582,9 +582,9 @@
 .gb-l.l2 { left: 4cqw; top: 29cqw; rotate: -20deg; }
 .gb-n { left: 66cqw; top: 33cqw; width: 30cqw; text-align: center; font-size: 7.2cqw; line-height: 1; font-weight: 900; font-stretch: 115%; letter-spacing: -0.04em; color: #fff; opacity: 0; text-shadow: 0 0.6cqw 0 #0b3f78, 0 0 2.4cqw rgba(3, 12, 26, 0.8); }
 /* il tasto senza scheda grafica: la stessa vernice, in un'immagine (jerks/giochi/vern.js) */
-#skt .giobt:not(.vivo) { background: none; box-shadow: none; }
-#skt .giobt:not(.vivo)::before { content: ""; position: absolute; z-index: -1; left: -2.75%; top: -13.5%; width: 105.5%; height: 155.7%; background: url(tasti/gioca-ora.webp?v=1) center / 100% 100% no-repeat; }
-#skt .giobt:not(.vivo) .orb { background: none; }
+.gbx .giobt:not(.vivo) { background: none; box-shadow: none; }
+.gbx .giobt:not(.vivo)::before { content: ""; position: absolute; z-index: -1; left: -2.75%; top: -13.5%; width: 105.5%; height: 155.7%; background: url(tasti/gioca-ora.webp?v=1) center / 100% 100% no-repeat; }
+.gbx .giobt:not(.vivo) .orb { background: none; }
 #skt.via .p0 img { animation: gbrido 3.4s ease-in-out infinite; transform-origin: 50% 100%; }
 #skt.via .p2 img { animation: gbrido 3.4s 0.12s ease-in-out infinite; transform-origin: 50% 100%; }
 #skt.via .p1 img { animation: gbsalta 3.4s infinite; }
@@ -638,7 +638,32 @@
   #skt.via .l2 { --x: 20cqw; --y: 15cqw; }
   .gb-n { left: 39cqw; top: 4cqw; width: 20cqw; font-size: 4.4cqw; }
 }
-@media (prefers-reduced-motion: reduce) { #skt.via .an * { animation: none; } }
+/* Trap Ten: le casse 4 e 6 fanno dieci, la vernice scoppia e la carta Trap salta fuori. La carta è vera, la mette app.js (tenCarta) */
+#tentt { margin-top: 26px; }
+#tentt .gb-t { width: 54cqw; }
+#tentt .p0 { --mn: url(data:image/webp;base64,UklGRrADAABXRUJQVlA4WAoAAAAQAAAAJwAAJwAAQUxQSE0BAAABmS8wRPQ/RiFFtm3VdvY6935mDGlW8bHpQhoQy8xoWXHaEEmWPan0gezHc8TD2i1Ya5+ICZgALDjomAmTps2YNWeeFkihWkfc95RpbDNFsmDCtJgxq86bQ9Ua0YJii0zfV8U5f7W2rHpvQWaGWIjqAANGx51w0UewxypDFpK6gAEDhkAa6OiEeshrbz2RsWGYANllyK0sHtgShXGYVB4GxqW4Tj7Ilhu5CTcCLyEvchNiAS4S0amj8BKZnGgJC3ARV9FpshflAYy2hfEp0Qu4GefmmyOyxMczJxmfjVF0CokXgZtwIxZunAq2kQb6AppCAwk0JkaZwSEZiJz3wRsLWuPqKFVBISNlsZv57w8oZChKoiRl8Mtvx5hOaLS61E3X3AM/HMXMdFDsDUlhRGnLGnYm2TKZPbLCDJwU20wnmJ7w1Hc73GYaWT/qyAAAVlA4IDwCAAAwCgCdASooACgAPslQn0unpKKhrizI8BkJagDKhiM943fG9aTgTpAmeBVo2XJl9/cUWNZirAqMCN/bqotiLbrnpN2YXMV68NDtQ43L1B/LDZkbsTt/Fek14AAA/uxJbKMhE2oJ/zKlbB/Cx0o772/qxvbagKmcbGIbLFBCzbIpQG+wVb1Pvj7NlCKtQ36qaE05dFApob9RQMqTt9TOtrsmJvii1OjFAUZBU+lrq1Rmq1t4AWS3szd1lq9XmUug54eaQPkdUtvLIBAI+vkgkw/JVXX+gs4RGooRH3aKhAArZEMb6dF+/idb3GarKtHfXktakZulZrPvErwGf9MysMfWpNXd9TeOhaqun4oOTG5fsPNAi2xaUhsh8t8cN+w0O0dCSdsXVSxm50o3I620l/HaD9n3TpB5TcBOkGlh4Y1M0ngtrm34Rdl1BTNMT/xE0mOsjezc0Kkryz3H71ztw9I+zQ7X88PUQ9I43o47GEQAB+7j7X/GgD90Lyax97a8Hc2H5Y+OEQXMC7+vMCjTN8sM9j873tIFdw7JHaNU7ormS6pgNm27g3O1Lcyhp7bDgfnH8R3vfuvzTfekqZUYjxv0ktE0b/Hxb5mh7QdmwOuQQO6ZENGSyMveDdKNC72DDM2/n6iODoELmkcrAZA9acy8V3SOFKOQ3/PWC6jnf1Hd3YIIcVC8Sx+7ltzax/JnDi7H4R/VygPmHvw9DfjBGiDjds+8YdhSJMszQFTEt9UXkvUT8moVA7QYB66AAA==); left: 22cqw; bottom: 22cqw; height: 41cqw; }
+#tentt .p2 { --mn: url(data:image/webp;base64,UklGRtQDAABXRUJQVlA4WAoAAAAQAAAAJwAAKAAAQUxQSFIBAAABmS8wRPQ/0CHFtm3Vju59/4dBxbGLi2KNHYjDBqQJDI7Rpg+pKk0tYLRowwwv8PmMUX7vnHfej5iACXCRcMcZNwfH7MihA89AFNmJU+cuXLrn5Ogh6ValJROc7K/wQnTm1AmzI6lWLD6fi+jdarerTcjDPWgKQZaphVzj6MIOZ8KqMreSgACyvAcoFNAUkoyL6LVo0r1QkpOjBwSQ/b1Q4EI7MgkF98j4WoAQyQQIMYNQVTEmRsWYGBVjYlQKxZgYmhRTKRRCqIESAFUIpRj9f5kUqhSVQylUKWpSSCnKe9AcmIumQyU6eVamKJlC1PqplQbggSBAgOluGZFK4E6M+Abe61HH8VJBggQIvVfltRrXBu0bsAzfDQvdIJ17AM78gnwOG7LnHedcyKvwWcjJ6DEvr4xDqVutAmhR7x8NAfcAVeYlwdNYt7zXYtMfgRjpAVZQOCBcAgAA8AoAnQEqKAApAD7RYqROqCWjIic4DbEAGglqAMPNWrY+Z23ejKf4D6W5moyjyRqI8ScJW2Ck4SWwt8NM9btKOS30b8qUlw7dtQPMa9B/ic2PoX66Iz4O9psi485C1oAAAP73v+qN34Dp27VpBARAw3P6FN1/097sNtzP+/RZrXINSr5eqLGGi3cloNSvHUeof/yYIVu0PPPQbhZROAknrPCh1q14XX4lSOGpztr0LzQpOod/htitONXt/KN7+lP4XvhHBo6UO8V5L3Sw9AMjzCk6IGJIsoQ207PZaZfQnfIcmnUp66K9iRH5BnO+gOLpMBES3AX5jyxttCdJQHL6mf1fZEPVe0eltPzzq3Km12UynTuWyFzviH+zBai9Us9lhTdGEBzDH7dygoHS5A8S1d6In+gexPY1twDXgsqx8QHQOD63ZPVPHkvwtzaBm7y7wluxCxgCth424Zb331fQ3oBkGOp+v/id+jH1j1BP9uR0Fyd3lG9ecUXtVj7etJqma0Uzqed8MLIViLyBBo2aiy80pNKdTW11fO5dmDeRafM5tUgSZ9+JNM/yCvf98iINbF8ishvnauQjDM2DlwaWGT5Nkw0p5y0HQZHaR2CbT0A7zH8nKqbd49/HQ0TSCMQGA1yFIkSnEfeSUuYYwSSPfTXBWFeQvq2UZVwqPgd8WMfdwoDln6Xa3hrmONrmF4R7LhQ1otv2W01HbOQEdOwOr1NRo/+5F9FpyKn5YFz42KmZIsqB7+CYQyedprz5iyBkBc7C1sMgRDzAdCKCtqEdby4exPk2rsV3n3wAAA==); left: 78cqw; bottom: 22cqw; height: 41cqw; }
+#tentt .p0 img { rotate: -5deg; }
+#tentt .p2 img { rotate: 5deg; }
+#tentt .p1 { bottom: 17cqw; width: 35cqw; height: 53cqw; container-type: inline-size; }
+#tentt .p1 > .dc { width: 100%; rotate: -4deg; transform-origin: 50% 92%; filter: drop-shadow(0 1cqw 3cqw rgba(2, 5, 3, 0.8)); }
+#tentt .gb-s { bottom: 17cqw; width: 84cqw; height: 52cqw; margin-left: -42cqw; }
+#tentt .gb-n { top: 25cqw; left: 72cqw; font-size: 13cqw; text-shadow: 0 0.8cqw 0 #0b6b3a, 0 0 2.4cqw rgba(3, 20, 12, 0.9); }
+#tentt.via .p0 img { animation: gbrido 3.4s ease-in-out infinite; transform-origin: 50% 100%; }
+#tentt.via .p2 img { animation: gbrido 3.4s 0.12s ease-in-out infinite; transform-origin: 50% 100%; }
+#tentt.via .p1 > .dc { animation: gbsalta 3.4s infinite; }
+#tentt.via .p1::before { animation: gbombra 3.4s infinite; }
+#tentt.via .gb-s { animation: gbschizzo 3.4s infinite; }
+#tentt.via .gb-n { animation: gbpunti 3.4s infinite; }
+@media (min-width: 700px) {
+  #tentt .gb-t { width: 34cqw; }
+  #tentt .p0 { left: 15cqw; bottom: 5cqw; height: 26cqw; }
+  #tentt .p2 { left: 47cqw; bottom: 5cqw; height: 26cqw; }
+  #tentt .p1 { left: 31cqw; bottom: 2.5cqw; width: 23cqw; height: 35cqw; }
+  #tentt .gb-s { left: 31cqw; bottom: 2cqw; width: 54cqw; height: 34cqw; margin-left: -27cqw; }
+  #tentt .gb-n { left: 42cqw; top: 2cqw; font-size: 7.4cqw; }
+}
+@media (prefers-reduced-motion: reduce) { .gbx.via .an * { animation: none; } }
 /* la luce dei tasti cade sulla strada attorno, così non sembrano appoggiati sopra */
 .notte :is(.btn:not(.k), .hp:not(.hs), .topad .dma .go, .schips .on, .yrs button.on):not(.mazi .btn) {
   color: #11130b;
