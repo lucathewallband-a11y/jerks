@@ -6,7 +6,7 @@
 # La copertina resta su YouTube: qui c'è solo il suo indirizzo. Se cambia l'indirizzo dell'app, cambiare SITO e rilanciare.
 import concurrent.futures, datetime, html, os, re, urllib.error, urllib.request
 
-from comune import REPO, ROMA, due_anni, esclusi, leggi
+from comune import REPO, ROMA, esclusi, leggi, numeri, scelte
 
 SITO = "https://lucathewallband-a11y.github.io/jerks/"
 CARTELLA = os.path.join(REPO, "v")
@@ -54,7 +54,7 @@ def main():
             prima[f] = h.read()
 
     vivi, D = {}, leggi("contenuti.json")
-    due = due_anni(D, leggi("mipiace.json"))
+    due = scelte(D, numeri(), leggi("catalogo.json"))[0]
     for x in D:
         m = re.search(r"(?:v=|youtu\.be/|shorts/|embed/)([\w-]{11})", x["link"])
         if m and not scaduto(x["uscita"], oggi.isoformat(), 2 if x["link"] in due else 1) and not vietato(x["artista"] + ", " + x["titolo"]):
