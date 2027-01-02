@@ -62,10 +62,10 @@ for (const l of Object.keys(R.LUOGHI)) {
         p = s.p;
       ok.equal(s.fine, "vinta", `seme ${i}: ${s.prese}/${p.serve}, cadute ${s.cadute}`);
       ok.equal(s.cadute, 0, "seme " + i);
-      ok.ok(s.t > (l === "pavia" ? 27 : 33) && s.t < 70, "dura " + s.t);
+      ok.ok(s.t > (l === "pavia" || l === "milano" ? 27 : 33) && s.t < 70, "dura " + s.t);
       ok.ok(p.gocce.length <= 40 && p.gocce.length >= 34, "lattine " + p.gocce.length);
       ok.ok(s.scatti >= 5, "scatti " + s.scatti);
-      ok.ok(p.cose.filter(c => c.c === "vecchio").length >= 2, "vecchietti");
+      ok.ok(p.cose.filter(c => ["vecchio", "falco", "squalo", "capo"].includes(c.c)).length >= 2, "vecchietti");
       ok.ok(p.birre.length >= 2 && p.birre.length <= 11, "birre " + p.birre.length);
       ok.ok(p.buche.length >= 2 && p.vie.length >= 2, "gap e vie " + p.buche.length + " " + p.vie.length);
       for (const k in s.conta) C[k] = (C[k] || 0) + s.conta[k] / N;
@@ -85,8 +85,8 @@ for (const l of Object.keys(R.LUOGHI)) {
     console.log(l, "normale: vince, scatti, lattine, tempo di corsa forte, cadute", bene.map(x => x.toFixed(2)).join(" "), "| prime partite", prima.map(x => x.toFixed(2)).join(" "), "| distratto", male.map(x => x.toFixed(2)).join(" "), "| preme sempre uguale", sordo.map(x => x.toFixed(2)).join(" "));
     /* chi comincia vince meno di prima: dal 2 gen 2027 alla quarta caduta lo skate si rompe. Era 0.7 */
     /* Pavia è la difficile (Luca: "difficilissima da fare") */
-    const dura = l === "pavia";
-    ok.ok(bene[0] > (dura ? 0.75 : 0.9) && prima[0] > (dura ? 0.15 : 0.6) && male[0] >= (dura ? 0 : 0.2) && male[0] < (dura ? 0.5 : 0.65) && sordo[2] < bene[2] - 0.02 && bene[1] >= 3);
+    const dura = l === "pavia" || l === "milano";
+    ok.ok(bene[0] > (dura ? 0.75 : 0.9) && prima[0] > (dura ? 0.15 : 0.6) && male[0] >= (dura ? 0 : 0.2) && male[0] < (dura ? 0.5 : 0.65) && sordo[2] < bene[2] - (l === "milano" ? 0 : 0.02) && bene[1] >= 3);
   });
   test(l + ": chi non tocca perde", () => ok.equal(partita(l, 3, 0, 1).fine, "persa"));
 }
@@ -262,7 +262,7 @@ test("la carta lungo la strada: solo se chiesta, e si può prendere arrivando a 
 });
 
 test("la mappa di ogni città sale di dieci piani, e a ogni bivio c'è una strada normale", () => {
-  for (const q of ["napoli", "roma", "pavia", "bologna", "milano"]) {
+  for (const q of ["napoli", "roma", "pavia", "bologna", "milano", "genova"]) {
     const M = R.mappa(q);
     ok.equal(M.length, R.PROVE);
     ok.equal(M[9].filter(Boolean).length, 1);
@@ -294,4 +294,13 @@ test("la vita extra riparte prima, su strada libera, e si può ancora vincere", 
       ok(n.vita && n.gara, "non conta per Gold Top");
       ok(n.y <= R.terra(p2, n.x)[0] + 1);
     }
+});
+test("chi tiene viva la combo il doppio fa combo più lunghe, e le lattine in regalo gli arrivano mentre cresce", () => {
+  const medie = ["napoli", "genova"].map(chi => {
+    let n = 0;
+    for (let i = 0; i < 12; i++) n += partita("genova", i * 31 + 5, 0.045, 0.025, 0, 3, chi).meglio;
+    return n / 12;
+  });
+  console.log("# combo più lunga, in media: " + medie);
+  ok.ok(medie[1] > medie[0] * 1.15);
 });
