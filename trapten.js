@@ -97,7 +97,7 @@
     carte = () => {
       const g = gocciaOra();
       if (presa(g)) return [];
-      const L = D.premi("trap").map(c => ({ ...c, g: D.gocce(c.a) })),
+      const L = D.premi("trap", R.POTENZIATE).map(c => ({ ...c, g: c.g || D.gocce(c.a) })),
         ha = S.gn === g ? S.gc : [],
         ora = ha.map(a => L.find(c => c.a === a)).filter(Boolean);
       let o = ora;
@@ -123,11 +123,11 @@
       a.setAttribute("href", n === "titolo" ? "#home" : "#trapten");
     },
     /* la carta in palio resta coperta fino a quando la vinci (Luca, 2 gen 2027: "non spoilerarla", poi "falla un po' meglio a livello grafico"): è la carta Trap vera senza nessuno dentro. Al posto del volto una goccia di vetro che si riempie mentre il muro si svuota; sotto, le dieci tappe che la aprono. n = le sue gocce, 0 se non si sa ancora; r = tappe già fatte */
-    coperta = (n, r, chi = "trap|?") =>
+    coperta = (n, r, chi = "trap|?", pz) =>
       `<span class="tt-pr" aria-hidden="true">${D.faccia(chi)
         .replace(/<div class="r2 go">.*?<\/div>/, '<div class="tt-gv"><i></i></div>')
         .replace('<div class="n">?</div>', `<div class="tt-di">${Array.from({ length: R.PASSO }, (_, i) => `<svg class="${i < r ? "si" : i === r ? "qui" : ""}" viewBox="0 0 24 25"><path d="${GOC}"/></svg>`).join("")}</div>`)
-        .replace(/<div class="gcc7".*?<\/div>/, n ? `<div class="gcc7" style="--g:${n}"></div>` : '<div class="tt-bo">?</div>')}</span>`,
+        .replace(/<div class="gcc7".*?<\/div>/, n ? `<div class="gcc7${pz ? " pz7" : ""}" style="--g:${n}"></div>` : '<div class="tt-bo">?</div>')}</span>`,
     /* la carta di questa strada: finché ci si può ancora dividere non si sa quale */
     sulla = (r, c) => {
       const L = carte(),
@@ -210,7 +210,7 @@
         if (qui) h += `<span class="tt-io" style="left:${x}px;top:${y(r)}px" aria-hidden="true"><img src="goccia/felpa-verde.webp?v=96" alt=""><svg viewBox="0 0 460 552"><g transform="translate(186 280) scale(-1 1)"><path d="${OCCHI}"/></g><g transform="translate(273 280)"><path d="${OCCHI}"/></g></svg></span>`;
       })
     );
-    for (let c = 0; c < 4 && L.length; c++) h += `<span class="tt-me ci-${CITTA[c][0]}${vive.has(c) ? "" : " no"}" style="left:${X((c + 0.5) / 4)}px;top:${cY}px;--su:${Math.min(1, r0 / R.PASSO)}">${coperta(L[Math.min(c, L.length - 1)].g, r0)}</span>`;
+    for (let c = 0; c < 4 && L.length; c++) h += `<span class="tt-me ci-${CITTA[c][0]}${vive.has(c) ? "" : " no"}" style="left:${X((c + 0.5) / 4)}px;top:${cY}px;--su:${Math.min(1, r0 / R.PASSO)}">${(x => coperta(x.g, r0, undefined, x.pz))(L[Math.min(c, L.length - 1)])}</span>`;
     ma.insertAdjacentHTML("beforeend", h);
     ma.style.setProperty("--by", base.y + "px");
     const fo = q(".tt-fo"),
@@ -311,7 +311,7 @@
       }
       if (S.p.b === undefined) S.p.b = c; // un muro di prima della mappa: prende la strada toccata
       const pr = sulla(r, c);
-      apri(S.p, nuovo, pr ? coperta(pr.g, r) : "");
+      apri(S.p, nuovo, pr ? coperta(pr.g, r, undefined, pr.pz) : "");
     },
     /* il muro in pagina. Nella season in alto c'è la carta del mese, e le goccine sono le date */
     apri = (m, nuovo, k = ST.coperta()) => {
@@ -791,7 +791,7 @@
       if (!c && l < R.TANTI) return mappa();
       scena(
         "vinta",
-        `<div class="tt-fn">${c ? `<div class="tt-carta">${D.faccia(c.k + "|" + c.a)}${D.segno(c)}</div>` : ""}<div class="tt-pt"><b>${num(p)}</b>${rec ? "<span>Record</span>" : ""}</div><div class="tt-bt">${c ? (D.ospite() ? '<button type="button" class="btn" data-entra>Entra e tienila</button>' : c.dp ? "" : '<button type="button" class="btn" data-album>Mettila nell\'album</button>') : ""}<button type="button" class="btn${c && (!c.dp || D.ospite()) ? " k" : ""}" data-mappa>${l < R.TANTI ? "Livello " + (l + 1) : "Mappa"}</button></div></div>`
+        `<div class="tt-fn">${c ? `<div class="tt-carta">${D.faccia(c.k + "|" + c.a, c.pz)}${D.segno(c)}</div>` : ""}<div class="tt-pt"><b>${num(p)}</b>${rec ? "<span>Record</span>" : ""}</div><div class="tt-bt">${c ? (D.ospite() ? '<button type="button" class="btn" data-entra>Entra e tienila</button>' : c.dp ? "" : '<button type="button" class="btn" data-album>Mettila nell\'album</button>') : ""}<button type="button" class="btn${c && (!c.dp || D.ospite()) ? " k" : ""}" data-mappa>${l < R.TANTI ? "Livello " + (l + 1) : "Mappa"}</button></div></div>`
       );
     });
   };

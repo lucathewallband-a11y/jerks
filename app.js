@@ -6378,12 +6378,14 @@
     gioVinte().forEach(c => c.cu || metti(c));
     carteT().forEach(([a, k, [id, t, mi, w, x, s, , d]]) => metti({ a, k, id, t, mi, w, s, ...(d ? { d: 1 } : { x }) }));
     if (zero && !vere) postiK().forEach(([, v, k]) => metti({ ...daV(v, ""), k }));
-    return dpResta(
-      regola(
+    const P = potMie(),
+      L = regola(
         [...o.values()].sort((a, b) => (a.s < b.s ? 1 : a.s > b.s ? -1 : 0)),
         zero ? null : REG
-      )
-    );
+      ),
+      ho = new Set(L.map(oroK));
+    /* chi cede in uno scambio la Trap normale tiene la potenziata, che è un'altra carta */
+    return dpResta(P.size ? [...L, ...gioVinte().filter(c => !c.cu && c.k === "trap" && P.has(c.a) && !ho.has(oroK(c)) && ho.add(oroK(c)))] : L).map(c => (P.has(c.a) && kC(c) === "trap" ? { ...c, pz: 1 } : c));
   };
   /* SCAMBI (Luca, 31 dic 2026: "in base a come fanno gli scambi in NBA"). REG = il mio registro su Firestore, "carte/{utente}": c = {carta: video} quelle che ho, h = {carta: quando} quelle vinte o donate già contate.
      In h e non in c = l'ho ceduta. In c ma non fra le mie = l'ho presa con uno scambio (sc). Una carta è "artista|materiale" */
@@ -6616,7 +6618,7 @@
     const [z, st] = nomeZ(a, 15.5, 73.5);
     const M = x.g && (k === "sta" ? window.DRPGR : MOS.has(k + "|" + a)) ? window.DRPGR.mossa(k + "|" + a) : 0,
       F = M ? mosF(k, M) : x.g && a !== RITI && "schizzo";
-    return `<div class="dc k-${k}${x.co ? " co" : ""}${x.sg ? " sg" : ""}${F ? (mosS(a) ? " nv7 sp7" : " nv7") : ""}${M ? " mo7" : ""}"${M && (x.p || x.v) ? ` data-t="${[x.p, x.v && x.v.toLowerCase()].filter(Boolean).join(" · ")}"` : ""} style="${F ? `--pt:${mosS(a) ? 100 - MOP[F][0] : MOP[F][0]}cqw ${MOP[F][1]}cqw;` : ""}--z:${z.toFixed(1)}cqw;--s:${st}%;--d:${-(x.i || 0) * 1.3}s"><img class="f" alt="" fetchpriority="high" loading="lazy" src="${F ? `oro/m/p/${k}-${F}-f.webp?${k === "cur" ? 3 : 2}` : kImg(k + "-fondo")}">${cartaF(a, x.co || x.sg, k)}<img class="d" alt="" fetchpriority="high" loading="lazy" src="${kImg(k + "-cornice")}"><div class="h"></div>${k === "sta" && DIS["sta|" + a] && !x.co && !x.sg ? `<img class="esce9" alt="" loading="lazy" src="oro/c/p/${DIS["sta|" + a][0]}.webp?1"><i class="foil9"></i>` : ""}${F ? `<img class="vv7" alt="" loading="lazy" src="oro/m/p/${k}-${F}-v.webp?${k === "cur" ? 2 : 1}">` : ""}<div class="n">${esc(a)}</div>${k === "sta" && M ? `<div class="sta7">${esc(mesN(window.DRPGR.meseDi(a)))}</div>` : ""}${x.g && a !== RITI ? gocceH(a) : ""}${M ? mosE(M) + `<div class="cst7" role="img" aria-label="Costa ${M.c} ${M.c === 1 ? "battito" : "battiti"}">${M.c}</div>` : `${x.p ? '<div class="p">' + x.p + '</div>' : ""}<div class="v">${KN[k]}${x.v ? " · " + x.v : ""}</div>`}<div class="l"></div></div>`;
+    return `<div class="dc k-${k}${x.co ? " co" : ""}${x.sg ? " sg" : ""}${F ? (mosS(a) ? " nv7 sp7" : " nv7") : ""}${M ? " mo7" : ""}"${M && (x.p || x.v) ? ` data-t="${[x.p, x.v && x.v.toLowerCase()].filter(Boolean).join(" · ")}"` : ""} style="${F ? `--pt:${mosS(a) ? 100 - MOP[F][0] : MOP[F][0]}cqw ${MOP[F][1]}cqw;` : ""}--z:${z.toFixed(1)}cqw;--s:${st}%;--d:${-(x.i || 0) * 1.3}s"><img class="f" alt="" fetchpriority="high" loading="lazy" src="${F ? `oro/m/p/${k}-${F}-f.webp?${k === "cur" ? 3 : 2}` : kImg(k + "-fondo")}">${cartaF(a, x.co || x.sg, k)}<img class="d" alt="" fetchpriority="high" loading="lazy" src="${kImg(k + "-cornice")}"><div class="h"></div>${k === "sta" && DIS["sta|" + a] && !x.co && !x.sg ? `<img class="esce9" alt="" loading="lazy" src="oro/c/p/${DIS["sta|" + a][0]}.webp?1"><i class="foil9"></i>` : ""}${F ? `<img class="vv7" alt="" loading="lazy" src="oro/m/p/${k}-${F}-v.webp?${k === "cur" ? 2 : 1}">` : ""}<div class="n">${esc(a)}</div>${k === "sta" && M ? `<div class="sta7">${esc(mesN(window.DRPGR.meseDi(a)))}</div>` : ""}${x.g && a !== RITI ? (x.pz && (GOCC[a] || 1) < POT ? potH(POT) : gocceH(a)) : ""}${M ? mosE(M) + `<div class="cst7" role="img" aria-label="Costa ${M.c} ${M.c === 1 ? "battito" : "battiti"}">${M.c}</div>` : `${x.p ? '<div class="p">' + x.p + '</div>' : ""}<div class="v">${KN[k]}${x.v ? " · " + x.v : ""}</div>`}<div class="l"></div></div>`;
   };
   /* LA CARTA DEI FATTI, solo nella goccia gialla in Home (Luca, 2 gen 2027: "tipo carte curiosity e carte musica"): gialla, con l'artista e il fatto. Immagini fatte dalle verdi con jerks/lancio/giallo.py */
   const curioH = (a, f) => {
@@ -6694,8 +6696,12 @@
     gocceH = a => gocceN(GOCC[a] || 1),
     /* la Fusione vale quanto i suoi due artisti insieme: la media, arrotondata in su */
     gocceF = (a, b) => gocceN(Math.ceil(((GOCC[a] || 1) + (GOCC[b] || 1)) / 2));
+  /* LE POTENZIATE di Trap Ten (Luca, 2 gen 2027: "farla un po' bustata, crea qualche carta in più da 4 gocce"): la stessa carta Trap dell'artista, portata a 4 gocce. Le gocce vere restano quelle dei dischi: per questo qui sono verdi, col segno TEN. Si vincono solo lì, in GI.c hanno un 4 in fondo; per scambi, Gold Top, doppioni e Drop the silence sono la carta Trap di sempre */
+  const POT = 4,
+    potMie = () => new Set((GI.c || []).filter(x => x[1] === "trap" && x[3] === POT).map(x => x[2])),
+    potH = n => gocceN(n).replace("gcc7", "gcc7 pz7") + '<i class="pzs7" aria-hidden="true"><svg viewBox="0 0 24 25"><path d="M12 1.6c3.5 4.9 7.6 9.2 7.6 14a7.6 7.6 0 0 1-15.2 0c0-4.8 4.1-9.1 7.6-14z"/></svg>TEN</i>';
   const oroH = (c, i = 0) =>
-    cartaH(kC(c), c.a, { i, g: 1, v: c.sc ? "DA UNO SCAMBIO" : c.x ? c.x + " CI CREDONO" : "", p: esc(c.t) });
+    cartaH(kC(c), c.a, { i, g: 1, pz: c.pz, v: c.sc ? "DA UNO SCAMBIO" : c.x ? c.x + " CI CREDONO" : "", p: esc(c.t) });
   const sigH = (c, t) => cartaH(kC(c), c.a, { sg: 1, p: t });
   const chiH = a => cartaH(kDi(a), a, { co: 1 });
   const btnH = (c, i) =>
@@ -8119,9 +8125,9 @@
     fuoriS: id => !window.DRPGR.artisti(id).every(a => gioL.some(x => x.split("|")[1] === a)),
     /* non è tra le 151, o è uscito da DRP: nelle partite già aperte se ne mette una simile */
     fuori: id => !gioL.includes(id),
-    faccia: id => {
+    faccia: (id, pz) => {
       const [k, a, b] = id.split("|");
-      return k === "leg" || k === "pla" ? legMini(a, 2027, k === "pla") : k === "fus" ? (c => fusH(c.a, c.b, c.t))(gioT.get(id) || { a, b, t: "" }) : cartaH(k, a, { g: 1 });
+      return k === "leg" || k === "pla" ? legMini(a, 2027, k === "pla") : k === "fus" ? (c => fusH(c.a, c.b, c.t))(gioT.get(id) || { a, b, t: "" }) : cartaH(k, a, { g: 1, pz });
     },
     nome: id => {
       const [k, a, b] = id.split("|");
@@ -8139,16 +8145,19 @@
     },
     /* LA CARTA DI CHI BATTE IL SILENZIO (Luca, 1 gen 2027: "una carta gold che non possiedi... una a caso, random"): tutte le Gold dell'album che non ha, non solo gli artisti del gioco. Vuoto = le ha tutte */
     gocce: a => GOCC[a] || 1,
-    premi: (m = "gold") => {
-      const ho = new Set(mieOro(1).map(oroK));
+    /* pot = gli artisti con la carta potenziata (solo Trap Ten): si vince anche avendo già quella normale */
+    premi: (m = "gold", pot = []) => {
+      const ho = new Set(mieOro(1).map(oroK)),
+        P = potMie(),
+        piu = a => pot.includes(a) && (GOCC[a] || 1) < POT;
       return postiK()
-        .filter(([a, , k]) => k === m && !ho.has(a + "|" + m) && !ceduta(a + "|" + m) && !ritirato(a) && !gioNo(m + "|" + a))
-        .map(([a]) => ({ a, k: m }));
+        .filter(([a, , k]) => k === m && (piu(a) ? !P.has(a) : !ho.has(a + "|" + m)) && !ceduta(a + "|" + m) && !ritirato(a) && !gioNo(m + "|" + a))
+        .map(([a]) => (piu(a) ? { a, k: m, pz: 1, g: POT } : { a, k: m }));
     },
     /* pescata: è scritta subito, prima della festa: chiudere e riaprire non la cambia. Poi "tieni" la mette al sicuro tra le altre */
     prendi: (w, c) => {
       if (c.dp) return dpSomma(c, 0);
-      giMetti(giUnisci(GI, { ...GI, t: Date.now(), c: [...(GI.c || []), [w, c.k, c.a]] }));
+      giMetti(giUnisci(GI, { ...GI, t: Date.now(), c: [...(GI.c || []), [w, c.k, c.a, ...(c.pz ? [POT] : [])]] }));
       localStorage.setItem("jerks-orov", JSON.stringify([...new Set([...oroVis(), c.k === "cur" ? oroK({ a: c.a, cu: 1 }) : c.a + "|" + c.k])].slice(-400)));
       memo();
       tieniOra();

@@ -169,3 +169,9 @@ test("le carte in palio: una goccia in più a ogni città, finché ce ne sono", 
   ok.deepEqual(R.scala([6, 1]), [1, 6]);
   ok.deepEqual(R.scala([]), []);
 });
+
+test("le potenziate: quindici, mai tra i premi della season", () => {
+  const S = Object.values(R.PREMI).flat();
+  ok.equal(new Set(R.POTENZIATE).size, 15);
+  ok.ok(!R.POTENZIATE.some(a => S.includes(a)));
+});
