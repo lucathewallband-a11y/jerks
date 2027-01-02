@@ -209,5 +209,38 @@
    "merch/skizzo-adesivo.webp"
   ],
   "gruppo": "Skizzo"
+ },
+ {
+  "nome": "Skate da dita blu",
+  "stato": "In arrivo",
+  "colore": "#c3d6ee",
+  "img": [
+   "merch/dita-blu.webp",
+   "merch/dita-blu-montato.webp",
+   "merch/dita-blu-mano.webp"
+  ],
+  "gruppo": "Skate"
+ },
+ {
+  "nome": "Skate da dita rosa",
+  "stato": "In arrivo",
+  "colore": "#f3c9dc",
+  "img": [
+   "merch/dita-rosa.webp",
+   "merch/dita-rosa-montato.webp",
+   "merch/dita-rosa-mano.webp"
+  ],
+  "gruppo": "Skate"
+ },
+ {
+  "nome": "Skate da dita rosso",
+  "stato": "In arrivo",
+  "colore": "#f2cdb4",
+  "img": [
+   "merch/dita-rossa.webp",
+   "merch/dita-rossa-montato.webp",
+   "merch/dita-rossa-mano.webp"
+  ],
+  "gruppo": "Skate"
  }
 ]
