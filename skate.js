@@ -439,7 +439,7 @@
     const di = daChi(chi, l);
     T.gatto(di) || carica("gatto-" + di).then(i => T.mettiGatto(di, i), () => 0);
     di !== chi && carica("stanza-" + di).then(i => (STANZA[di] = i), () => 0);
-    T.pronto(di) || carica("tizio-" + di);
+    T.pronto(di) || (carica("tizio-" + di), carica("fronte-" + di));
     T.pronto(chi) || (T.metti(chi, ti), T.mettiFronte(chi, fr));
     if (strati[l] && strati[l].ch === ch) return strati[l];
     /* la season chiama tutti gli skater insieme: la città si disegna una volta sola */
@@ -3704,7 +3704,7 @@
     const d = daChi(l, Z.q);
     T.gatto(d) || carica("gatto-" + d).then(i => T.mettiGatto(d, i), () => 0);
     if (d !== l)
-      Promise.all([carica("stanza-" + d), T.pronto(d) ? 0 : carica("tizio-" + d).then(i => T.metti(d, i))]).then(([i]) => {
+      Promise.all([carica("stanza-" + d), T.pronto(d) ? 0 : Promise.all([carica("tizio-" + d), carica("fronte-" + d)]).then(([i, f]) => (T.metti(d, i), T.mettiFronte(d, f)))]).then(([i]) => {
         STANZA[d] = i;
         /* solo se è arrivata prima che si veda la camera */
         if (S.t < LETTO.accende - 0.1) S.da = d;
