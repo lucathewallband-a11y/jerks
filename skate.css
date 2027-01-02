@@ -45,6 +45,7 @@ body.sk-on > :not(#skp, script, style, link) { display: none !important; }
 .sk-bt .btn, .sk-pe .btn { justify-content: center; min-height: 50px; margin: 0; }
 .sk-pe { justify-content: flex-end; gap: 12px; padding-bottom: calc(9vh + env(safe-area-inset-bottom, 0px)); animation: sksale 0.3s 0.35s both; }
 .sk-pe .btn { width: min(78vw, 300px); }
+.sk-pe p { margin: 0 0 6px; font-size: clamp(22px, 6.4vw, 30px); font-weight: 900; color: #fff6e2; text-shadow: 0 2px 0 #05070a, 0 0 14px #05070a; }
 @keyframes sksale { from { opacity: 0; transform: translateY(16px); } }
 @media (max-height: 520px) {
   .sk-ti { top: 14px; }
@@ -85,14 +86,26 @@ body.sk-on > :not(#skp, script, style, link) { display: none !important; }
 .sk-led li.vuota b { color: rgba(255, 255, 255, 0.24); }
 .sk-led p { margin: 0; font-size: 26px; font-weight: 900; color: #ffd257; }
 .sk-led p.tu { margin-top: 10px; color: #fff; }
-.sk-nm { display: flex; justify-content: center; gap: 8px; margin: 12px 0 14px; }
-.sk-nm i { display: grid; place-items: center; width: clamp(44px, 14vw, 62px); height: clamp(54px, 17vw, 74px); border-radius: 10px; background: #0d1420; box-shadow: inset 0 0 0 2px #2d3a4c; font-style: normal; font-size: clamp(30px, 10vw, 46px); font-weight: 900; line-height: 1; color: #fff; }
-.sk-nm i.ora { box-shadow: inset 0 0 0 3px var(--k); }
+/* il carattere a pallini dello schermo, disegnato da noi (led.py) */
+@font-face { font-family: SkLed; src: url(skate/led.woff2?v=1) format("woff2"); font-display: block; }
+.sk-led h2, .sk-led li b, .sk-led li span, .sk-led li em, .sk-led > p, .sk-nm p, .sk-lv b { font-family: SkLed, Archivo, sans-serif; font-weight: 400; letter-spacing: 0; text-transform: uppercase; -webkit-text-stroke: 0.045em currentColor; }
+.sk-nm { display: flex; justify-content: center; gap: clamp(5px, 2vw, 10px); margin: 10px 0 16px; pointer-events: auto; touch-action: none; user-select: none; -webkit-user-select: none; }
+.sk-nm > div { flex: 1; max-width: 76px; }
+.sk-nm button { display: block; width: 100%; height: 44px; padding: 0; border: 0; background: none; }
+.sk-nm button svg { display: block; width: 24px; margin: auto; fill: none; stroke: #7f90a8; stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; }
+.sk-nm button:active svg, .sk-nm .ora button svg { stroke: #fff; }
+.sk-nm section { --a: clamp(44px, 7.4vh, 62px); height: calc(var(--a) * 2.5); overflow: hidden; border-radius: 10px; background: #04060b; box-shadow: inset 0 0 0 2px #2d3a4c; cursor: ns-resize; -webkit-mask: none; }
+.sk-nm .ora section { box-shadow: inset 0 0 0 3px var(--k), 0 0 22px color-mix(in srgb, var(--k) 60%, transparent); }
+.sk-led .sk-nm p { margin: calc(var(--a) * -1.28) 0 0; font-size: calc(var(--a) * 0.82); color: #fff; }
+.sk-nm i { display: grid; place-items: center; height: var(--a); font-style: normal; line-height: 1; opacity: 0.24; }
+.sk-nm i:nth-child(3) { opacity: 1; text-shadow: 0 0 16px var(--k); }
+.sk-nm .ora i:nth-child(3) { animation: skcas 1.5s ease-in-out infinite; }
+@keyframes skcas { 50% { opacity: 0.45; } }
 .sk-nm.no { animation: skno 0.35s; }
 @keyframes skno { 25%, 75% { transform: translateX(-9px); } 50% { transform: translateX(9px); } }
-.sk-ab { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; margin-bottom: 14px; }
-.sk-ab button { min-height: 44px; padding: 0; border: 0; border-radius: 9px; background: #182232; color: #fff; font-size: 20px; font-weight: 800; }
-.sk-ab button:active { background: var(--k); }
+.sk-led li.mio { animation: skmio 1.8s ease-in-out infinite; }
+@keyframes skmio { 50% { box-shadow: 0 0 26px var(--k); filter: brightness(1.22); } }
+@media (prefers-reduced-motion: reduce) { .sk-nm .ora i, .sk-led li.mio { animation: none !important; } }
 .sk-led .btn { justify-content: center; width: 100%; min-height: 50px; margin: 0; }
 .sk-rb { display: flex; flex-direction: column; gap: 10px; width: min(78vw, 300px); }
 .sk-rb .btn { justify-content: center; min-height: 50px; margin: 0; }
@@ -100,7 +113,7 @@ body.sk-on > :not(#skp, script, style, link) { display: none !important; }
   .sk-av { width: 210px; } .sk-no span { margin-top: 4px; font-size: 15px; } .sk-sal { margin: 0 auto; min-height: 36px; }
   .sk-rc { flex-direction: row; justify-content: center; align-items: center; gap: 26px; padding-top: 14px; padding-bottom: 12px; }
   .sk-led { padding: 8px 12px; } .sk-led h2 { font-size: 26px; margin-bottom: 4px; } .sk-led li { height: 34px; font-size: 18px; } .sk-rb { width: 210px; }
-  .sk-rc.nome .sk-led { width: min(70vw, 560px); } .sk-nm { margin: 4px 0 8px; } .sk-nm i { width: 44px; height: 44px; font-size: 28px; } .sk-led p { display: none; } .sk-ab { grid-template-columns: repeat(14, 1fr); gap: 4px; margin-bottom: 8px; } .sk-ab button { min-height: 38px; font-size: 16px; } .sk-led .btn { min-height: 40px; }
+  .sk-rc.nome .sk-led { width: min(70vw, 560px); } .sk-nm { margin: 0 0 6px; } .sk-nm button { height: 36px; } .sk-nm section { --a: 44px; height: 76px; } .sk-led .sk-nm p { display: block; margin-top: -72px; } .sk-led p { display: none; } .sk-led .btn { min-height: 40px; }
 }
 .sk-re { margin-left: auto; margin-right: 8px; }
 #skp:not([data-s="scelta"]) .sk-re { visibility: hidden; }
@@ -110,8 +123,8 @@ html:has(body.sk-on), body.sk-on { overscroll-behavior: none; }
 /* la storia d'apertura: chi l'ha già vista la salta */
 .sk-salta { position: absolute; right: 16px; top: calc(72px + env(safe-area-inset-top, 0px)); }
 /* le 7 prove: 7 gocce sotto alla città, finite tutte sono di platino */
-.sk-g7 { display: flex; justify-content: center; gap: 6px; margin-top: 12px; }
-.sk-g7 svg { width: 24px; height: 25px; fill: rgba(6, 9, 14, 0.62); stroke: rgba(255, 255, 255, 0.5); stroke-width: 2; overflow: visible; }
+.sk-g7 { display: flex; justify-content: center; gap: 5px; margin-top: 12px; }
+.sk-g7 svg { width: min(22px, 6.4vw); height: 24px; fill: rgba(6, 9, 14, 0.62); stroke: rgba(255, 255, 255, 0.5); stroke-width: 2; overflow: visible; }
 .sk-g7 .si { fill: #22e07a; stroke: #05070a; }
 .sk-g7 .ora { stroke: #fff; stroke-width: 3; animation: skora 1.3s ease-in-out infinite alternate; }
 @keyframes skora { to { transform: translateY(-4px); } }
@@ -133,7 +146,7 @@ html:has(body.sk-on), body.sk-on { overscroll-behavior: none; }
 .sk-led h2:has(button) { display: flex; align-items: center; justify-content: space-between; }
 .sk-led h2 button { flex: none; width: 44px; height: 44px; padding: 0; border: 0; background: none; }
 .sk-led h2 svg { display: block; width: 26px; margin: auto; fill: none; stroke: #fff; stroke-width: 3.4; stroke-linecap: round; stroke-linejoin: round; }
-.sk-lv { display: grid; grid-template-columns: repeat(7, 1fr); margin: 0 0 8px; }
+.sk-lv { display: grid; grid-template-columns: repeat(10, 1fr); margin: 0 0 8px; }
 .sk-lv button { position: relative; height: 46px; padding: 0; border: 0; background: none; color: #fff; }
 .sk-lv svg { display: block; width: 38px; max-width: 100%; margin: auto; fill: #121a27; stroke: #3a485c; stroke-width: 1.4; overflow: visible; }
 .sk-lv b { position: absolute; left: 0; right: 0; top: 20px; font-size: 16px; font-weight: 900; line-height: 1; }
@@ -148,4 +161,11 @@ html:has(body.sk-on), body.sk-on { overscroll-behavior: none; }
 .sk-pel b { position: absolute; inset: 0 -40%; opacity: 0.5; background: linear-gradient(90deg, transparent 21%, rgba(240, 236, 190, 0.5) 21% calc(21% + 1px), transparent calc(21% + 1px) 47.3%, rgba(0, 0, 0, 0.7) 47.3% calc(47.3% + 1px), transparent calc(47.3% + 1px) 48.1%, rgba(240, 236, 190, 0.3) 48.1% calc(48.1% + 1px), transparent calc(48.1% + 1px) 76%, rgba(240, 236, 190, 0.38) 76% calc(76% + 1px), transparent calc(76% + 1px)); animation: skgraffi 2.6s steps(1) infinite; }
 @keyframes skgrana { 0% { transform: none; } 17% { transform: translate(-37px, 61px); } 33% { transform: translate(52px, -28px); } 50% { transform: translate(-71px, -49px); } 67% { transform: translate(23px, 77px); } 83% { transform: translate(84px, 19px); } }
 @keyframes skgraffi { 0% { transform: none; } 9% { transform: translateX(2px); } 20% { transform: translateX(-3px); } 31% { transform: translateX(9%); } 42% { transform: translateX(8.6%); } 57% { transform: translateX(-12%); } 66% { transform: translateX(-11.7%); } 80% { transform: translateX(4%); } 92% { transform: translateX(4.4%); } }
-@media (prefers-reduced-motion: reduce) { .sk-pel i, .sk-pel b, .sk-g7 .ora { animation: none; } }
+/* la goccia del livello vinto: cade dall'alto, schiaccia e si riempie */
+.sk-ok { position: absolute; left: 0; right: 0; top: calc(64px + env(safe-area-inset-top, 0px)); pointer-events: none; }
+.sk-ok .sk-g7 { margin: 0; }
+@media (orientation: landscape) and (max-height: 560px) { .sk-ok { top: 18px; } }
+.sk-g7 .va { fill: var(--k, #22e07a); stroke: #fff; transform-origin: 50% 100%; animation: skcade 0.62s var(--q, 1s) both cubic-bezier(0.3, 0, 0.6, 1), skva 0.3s var(--q, 1s) both; }
+@keyframes skcade { 0% { transform: translateY(-90px) scale(1.5); } 55% { transform: translateY(0) scale(1.7, 0.7); } 75% { transform: scale(0.85, 1.35); } 100% { transform: scale(1.18); } }
+@keyframes skva { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .sk-g7 .va { animation: none; } .sk-pel i, .sk-pel b, .sk-g7 .ora { animation: none; } }
