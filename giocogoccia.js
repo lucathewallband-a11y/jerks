@@ -359,7 +359,7 @@ window.DRPGC = D0 => {
       Q.W = W;
       fili.forEach(f => Q.metti(punti(f, R), f.s === "ora" ? 1 : 0, f.s === "fa" ? 1 : 0, f.t0, f.t1));
       nodi.forEach(n => Q.metti([[n.x, n.y, n.r, 0]], n.s === "ora" ? 1 : 0, n.s === "fa" ? 1 : 0, n.t, n.t, 9));
-      corona(Q, base.x, base.y, R, nodi);
+      base && corona(Q, base.x, base.y, R, nodi); // senza base: solo strade e tappe (Trap Ten)
       /* telefono lento: un po' meno nitida, subito pronta */
       const k = performance.now() - t0 > 130 ? Math.min(1.5, nitida()) : nitida(),
         [F, E] = sotto(I, W, H, LW, { W, LH, x: 0, y: 0 });
