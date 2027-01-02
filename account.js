@@ -233,6 +233,9 @@ if (!FB) {
     gtN = 0,
     fzM = null,
     fzT = 0,
+    fzQ = 0 /* quante righe si sono lette, e quando */,
+    fzD = 0,
+    fzA = "",
     fzU = "";
   const GA = window.DRPGARA,
     fzCarte = u => {
@@ -262,12 +265,16 @@ if (!FB) {
       const r = fzM.get(me.uid) || GA.nuova();
       return [r.s / 100, r.k / 100, GA.carte(fzCarte(me.uid).length)];
     },
-    /* i primi ottanta ai giochi, più la mia riga. Chi ha solo carte arriva da oroU */
-    fzLeggi = async () => {
+    /* i primi ai giochi, più la mia riga. Chi ha solo carte arriva da oroU. In Home si vedono in tre e ne bastano venti, gli ottanta servono alla pagina: ogni riga è una lettura, e sono 50.000 al giorno per tutta l'app. Per dieci minuti non si rilegge */
+    fzLeggi = async (n = 20) => {
       const u = me.uid;
+      if (fzM && fzA === u && fzQ >= n && Date.now() - fzD < 6e5) return fzPrima();
       try {
-        const [L, io] = await Promise.all([getDocs(query(collection(db, "forza"), orderBy("f", "desc"), limit(80))), getDoc(doc(db, "forza", u))]);
+        const [L, io] = await Promise.all([getDocs(query(collection(db, "forza"), orderBy("f", "desc"), limit(n))), getDoc(doc(db, "forza", u))]);
         if (!me || me.uid !== u) return;
+        fzQ = n;
+        fzA = u;
+        fzD = Date.now();
         fzM = new Map(L.docs.map(d => [d.id, d.data()]));
         if (io.exists()) fzM.set(u, io.data());
         fzPrima();
@@ -345,7 +352,15 @@ if (!FB) {
   const gtPag = () => {
     if (location.hash !== "#goldtop") return;
     if (!me) $("gtbox").innerHTML = '<a class="btn" href="#diary">Entra</a>';
-    else if (gtL) gtFai($("gtbox"), 50).catch(e => console.warn("jerks goldtop", e));
+    else if (gtL) {
+      const fai = () => gtFai($("gtbox"), 50).catch(e => console.warn("jerks goldtop", e));
+      if (!fzM || fzQ >= 80) return void fai();
+      fzLeggi(80).then(() => {
+        if (!me || !gtL) return;
+        gtConta();
+        fai();
+      });
+    }
   };
   window.zapGoldTop = gtPag;
   const scout = async () => {
