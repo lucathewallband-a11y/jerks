@@ -806,15 +806,36 @@
     g.globalAlpha = a;
     g.translate(W / 2, W > H ? H * 0.915 : H * 0.885);
     g.scale(1.16 - 0.16 * a, 1.16 - 0.16 * a);
-    g.lineJoin = "round";
-    g.lineWidth = c * 0.3;
-    g.strokeStyle = "rgba(4,6,9,.88)";
-    g.fillStyle = "#fff6e2";
+    g.shadowColor = "rgba(3,8,4,.95)";
+    g.shadowBlur = c * 0.5 * DP;
+    g.fillStyle = "#fff";
     R.forEach((q, i) => {
       const y = (i - (R.length - 1) / 2) * c * 1.1;
-      g.strokeText(q, 0, y);
+      g.fillText(q, 0, y);
       g.fillText(q, 0, y);
     });
+    g.restore();
+  };
+  /* il titolo, lo stesso della copertina in Home */
+  const titolo = u => {
+    const a = tra(u, 0.35, 0.75) * (1 - tra(u, 2.05, 2.4));
+    if (a < 0.01) return;
+    const c = W > H ? clamp(H * 0.15, 40, 110) : W * 0.145,
+      y = W > H ? H * 0.2 : Math.max(150, H * 0.2);
+    g.save();
+    const o = g.createLinearGradient(0, 0, 0, y + c * 1.6);
+    o.addColorStop(0, "rgba(4,9,5,.9)");
+    o.addColorStop(0.55, "rgba(4,9,5,.66)");
+    o.addColorStop(1, "rgba(4,9,5,0)");
+    g.globalAlpha = a;
+    g.fillStyle = o;
+    g.fillRect(0, 0, W, y + c * 1.6);
+    g.font = `900 ${Math.round(c)}px Archivo, system-ui, sans-serif`;
+    if ("letterSpacing" in g) g.letterSpacing = -c * 0.045 + "px";
+    g.textAlign = "center";
+    g.textBaseline = "middle";
+    g.fillStyle = "#fff";
+    g.fillText("Skate Drop", W / 2, y + (1 - tra(u, 0.35, 0.75)) * 16);
     g.restore();
   };
   const SCENE = [[A, scenaA], [B, scenaB], [C, scenaC], [D, scenaD], [E, scenaE], [TUB, scenaT], [G, scenaG], [P, scenaP], [F, scenaF]];
@@ -835,22 +856,9 @@
     prima = u;
     g.save();
     nuovoPiano();
-    /* la pellicola salta un dente a ogni taglio, e balla appena. Dove sotto c'è la città resta ferma */
-    const ferma = n >= 6 && n !== 7,
-      e = u - da,
-      salto = !ferma && n !== 5 && e < 0.1 && n ? (1 - e / 0.1) * -H * 0.09 : 0;
-    if (!ferma) g.translate(Math.sin(u * 71) * 0.6, Math.sin(u * 53) * 0.9 + salto);
     fai(u, dt);
     nuovoPiano();
-    if (salto < -1) (g.fillStyle = "#000"), g.fillRect(0, H + salto - 5, W, -salto + 6);
-    /* il segno del cambio rullo, in alto a destra */
-    for (const a of [C - 0.5, TAGLIO - 0.5, P - 0.5])
-      if (u > a && u < a + 0.13) {
-        g.fillStyle = "rgba(214,120,32,.8)";
-        g.beginPath();
-        g.ellipse(W * 0.9, H * (W > H ? 0.3 : 0.15), 8, 10, 0.2, 0, 7);
-        g.fill();
-      }
+    titolo(u);
     for (const [d, a, b] of TESTI) if (u > a && u < b) scrivi(d, Math.min(u - a, b - u));
     if (u < 0.45) (g.fillStyle = `rgba(0,2,2,${1 - u / 0.45})`), g.fillRect(0, 0, W, H);
     g.restore();
@@ -858,6 +866,6 @@
     g.globalCompositeOperation = "source-over";
   };
   /* col labirinto, dentro al tubo il colore è già nelle immagini come da lui: lì la pellicola del gioco va a zero */
-  const pellicola = (u, labirinto) => (labirinto && u >= TUB && u < G ? 0 : 1);
+  const pellicola = (u, labirinto) => (labirinto && u >= TUB && u < G ? 0 : 0.5);
   window.DRPSKFILM = { pellicola, dura: DURA, taglio: TAGLIO, prepara, disegna, citta: u => (u < G || (u >= P && u < F) ? null : strada(u)) };
 })();
