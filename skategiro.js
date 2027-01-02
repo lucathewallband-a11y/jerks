@@ -336,6 +336,16 @@
     if (++s.puliti >= 2 && !s.sup) (s.sup = true), s.ev.push("super");
     s.ev.push("turbo");
   };
+  /* I TRICK SERVONO A SCAPPARE (Luca: "belli i trick ma dagli un senso"): fatto sopra a qualcosa e chiuso bene, le guardie perdono terreno e si carica una tacca dello scatto. Fatto nel vuoto vale solo i punti */
+  const semina = s => {
+    if (!s.trick || s.cad > 0) return;
+    s.trick = 0;
+    const dentro = c => c.x + c.w > s.x0 && c.x < s.x;
+    if (!s.p.fine || s.fine || !(s.alto || [s.p.cose, s.p.bagni, s.p.buche].some(q => (q || []).some(dentro)))) return;
+    s.guai = Math.max(0, s.guai - 0.2);
+    s.ev.push("semina");
+    s.turbo > 0 || energia(s);
+  };
   /* una via è aperta? */
   const aperta = s => (s.p.sk || 0).vie || s.turbo > 0 || s.lat >= APRE;
   /* I PUNTI (Luca: "uno skill gap di punteggio", "il punteggio più alto che puoi fare in una partita tipo 1 milione"): scala da sala giochi. Correre e basta vale poco, le cose difficili tanto, e la combo moltiplica forte.
@@ -476,11 +486,14 @@
         s.tiene = true;
         s.saltato = true;
         s.gira = 0;
+        s.x0 = s.x;
+        s.trick = 0;
         s.ev.push("salto");
       } else if (d.tocco && !s.gira) {
         s.gira = 1e-3;
         if ((p.sk || 0).doppio) (s.vy = Math.max(s.vy, 660)), (s.tiene = true), s.ev.push("doppio");
         s.ev.push("gira");
+        s.trick = 1;
         lega(s, "mossa");
       }
     }
@@ -499,12 +512,14 @@
           s.y = quota(c, s.x);
           s.ev.push("sale");
           lega(s, "grind");
+          semina(s);
         } else if (s.y <= h) {
           s.terra = true;
           s.y = h;
           s.ev.push("terra");
           /* SI SCIVOLA (Luca: "piove e si scivola"): sul bagnato, appena si atterra, la tavola slitta in avanti per un attimo */
           if (s.cad <= 0) s.sciv = SCIVOLA;
+          semina(s);
           for (const b of p.buche || [])
             if (!b.fatto && s.saltato && s.x > b.x + b.w && s.x < b.x + b.w + 420) {
               b.fatto = 1;
@@ -594,6 +609,7 @@
         s.prese -= via;
         s.perse = via;
         s.ev.push("cade");
+        if (s.trick) (s.trick = 0), guaio(s, 0.06);
         guaio(s, 0.3 + 0.3 * (p.q || 0));
       }
     }

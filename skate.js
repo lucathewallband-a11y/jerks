@@ -6,7 +6,7 @@
   const R = window.DRPSKR,
     T = window.DRPTIZI,
     D = window.DRPGIO,
-    IMG = window.DRPSKIMG || (f => "skate/" + f + "?v=12"),
+    IMG = window.DRPSKIMG || (f => "skate/" + f + "?v=13"),
     LU = {
       napoli: { n: "LAVA", m: "lava", k: "#2aa9f5", sc: "#0b3c63", terra: ["#1c2634", "#0b1018"], filo: "#9fdcff", dice: "Uè, guagliò!", cose: ["scooter", "coni"] },
       modena: { n: "PUNK", m: "punk", k: "#ff4f9a", sc: "#5c1235", terra: ["#3a3442", "#15121b"], filo: "#ffc2dc", dice: "Ma va' là!", cose: ["bidone", "gomme"] },
@@ -21,8 +21,8 @@
     POSTI = {
       roma: { n: "Roma", zone: 3, s: "Salite e discese", k: "#e0223f", terra: ["#35262a", "#140c0f"], filo: "#ffd977", dice: "Aò, 'ndo corri?", cose: ["roma-rocchio", "roma-scooter"], casa: "roma" },
       napoli: { n: "Napoli", s: "Salite e discese", zone: 3, k: "#2aa9f5", terra: ["#1c2634", "#0b1018"], filo: "#9fdcff", dice: "Uè, guagliò!", cose: ["napoli-scooter", "napoli-coni"], casa: "napoli" },
-      pavia: { n: "Pavia", s: "Tutta piatta, durissima", k: "#ff4f9a", terra: ["#3a2f3c", "#15101a"], filo: "#ffc2dc", dice: "Va' pian, neh!", cose: ["modena-bidone", "modena-gomme"], casa: "modena" },
-      bologna: { n: "Bologna", s: "Sotto i portici", chiusa: "Platina Napoli, Roma e Pavia", k: "#9a6cff", terra: ["#332c3e", "#120f18"], filo: "#d9c6ff", dice: "Va' pian, cinno!", cose: ["modena-bidone", "modena-gomme"], casa: "bologna", chiuso: 1 }
+      pavia: { n: "Pavia", zone: 3, s: "Tutta piatta, durissima", k: "#ff4f9a", terra: ["#3a2f3c", "#15101a"], filo: "#ffc2dc", dice: "Va' pian, neh!", cose: ["modena-bidone", "modena-gomme"], casa: "modena" },
+      bologna: { n: "Bologna", zone: 3, s: "Sotto i portici", chiusa: "Platina Napoli, Roma e Pavia", k: "#9a6cff", terra: ["#332c3e", "#120f18"], filo: "#d9c6ff", dice: "Va' pian, cinno!", cose: ["modena-bidone", "modena-gomme"], casa: "bologna", chiuso: 1 }
     },
     SKILLN = { napoli: "Con lo scatto spacca tutto", modena: "Salta due volte", roma: "Corre di più e plana", bologna: "Tunnel e cavi sempre aperti" },
     incastro = (l, q) => ({ ...LU[l], terra: POSTI[q].terra, filo: POSTI[q].filo, dice: POSTI[q].dice }),
@@ -214,7 +214,7 @@
     FI.frequency.cancelScheduledValues(0);
     /* durante la fuga la musica è ovattata: si apre quando tocca a te */
     FI.frequency.value = scena.tf < FUGA ? 480 : 19000;
-    MU.gain.value = scena.st < STORIA.accende ? 0 : 0.8;
+    MU.gain.value = scena.film ? 0.45 : scena.st < STORIA.accende ? 0 : 0.8;
     ora = o;
   };
   /* quanta musica: da 0 a 2, con quanto è piena la goccia. Col turbo si apre tutta */
@@ -1101,7 +1101,8 @@
     /* chi ha faticato nella corsa prima riparte con un disegno più leggero */
     if (fatica && DP > 1.35) misure();
     const n = prova(q),
-      o = await prepara(l, q);
+      FM = da && !viste.size && window.DRPSKFILM,
+      [o, film] = await Promise.all([prepara(l, q), FM && FM.prepara({ W, H, K, DP, l, carica }).then(() => FM, () => null)]);
     if (!vivo) return;
     REC.scarica(q + "-" + n);
     el.dataset.s = "corsa";
@@ -1111,9 +1112,10 @@
     sch = [];
     scena = { k: "corsa", l, q, o, p, s: R.nuovo(p), t: 0, res: 0, P: T.pose.corre, v: 0, tocco: false, giu: false, pieno: 0, scossa: 0, cam: 0, spi: 1.2, ri: 0, serie: 0, su: [], piena: false, tf: 0, zo: 1.5, tr: 0, scia: [], vento: 0, alza: 0, acc: 0, parla: null, oro: REC.oro(q + "-" + n), n, onde: [], muri: [], luci: 0, lar: 0, filo: 0, ultimo: -9 };
     scena.s.x = -FUGA * 345;
-    if (da && !viste.has(l)) {
+    if (da && (window.DRPSKFILM ? film : !viste.has(l))) {
       viste.add(l);
       scena.st = 0;
+      scena.film = film;
       scena.narra = true;
       el.querySelector(".sk-ui").innerHTML = '<button class="hbtn sk-salta" data-salta>Salta</button>';
     }
@@ -1247,6 +1249,35 @@
     g.arc(0, 0.12, 0.7, 2.5, 3.5);
     g.stroke();
     g.restore();
+  };
+  /* IL FILM DELLA FUGA (skatefilm.js): l'acquedotto, le guardie, la strada bagnata. Dove si vede la città la disegna il gioco, così l'ultimo fotogramma è già la corsa */
+  const ilFilm = (t, dt) => {
+    const Z = scena,
+      s = Z.s,
+      F = Z.film,
+      fx = W * (W > H ? 0.66 : 0.74),
+      xe = -(FUGA - GRIDO) * 345;
+    let u = (Z.st = Math.min(F.dura, Z.st + Math.min(dt, 0.05)));
+    if (Z.salta) (u = Z.st = F.dura), (Z.salta = false);
+    const x = u < F.dura ? F.citta(u) : 0;
+    Z.bassa = liscio(GRIDO / 1.6);
+    Z.fx = fx;
+    Z.v = 0;
+    if (x !== null) {
+      s.x = xe + x;
+      s.y = 0;
+      Z.cx = s.x - fx / K;
+      Z.y0 = mondo(Z.q, Z.cx + (Z.sf || 0), t, ZF(), fx, 1, 1.3);
+      g.setTransform(DP, 0, 0, DP, 0, 0);
+    }
+    if (u < F.dura) return F.disegna(g, u, dt, { W, H, K, DP, l: Z.l, T, suono: n => (n === "pozza" ? sciacqua() : fai(n)) });
+    if (A) (MU.gain.value = 0.8), (FI.frequency.value = 480);
+    Z.st = Z.film = undefined;
+    Z.pio = 0.7;
+    Z.luci = 1;
+    Z.lar = 1.3;
+    Z.tf = GRIDO - 1e-4;
+    Z.daFilm = 1;
   };
   const storia = (t, dt) => {
     const Z = scena,
@@ -1461,7 +1492,7 @@
     g.restore();
   };
   const corsa = (t, dt) => {
-    if (scena.st !== undefined) return storia(t, dt);
+    if (scena.st !== undefined) return scena.film ? ilFilm(t, dt) : storia(t, dt);
     const Z = scena,
       s = Z.s,
       p = Z.p,
@@ -1698,6 +1729,7 @@
     Z.alza += (clamp(-vv * 0.2, -0.1, 0.24) - (Z.atte > 0 ? 0.14 : 0) - Z.alza) * (1 - Math.exp(-dt * 16));
     const faccia = s.cad > 0 || (s.inv > 0.5 && s.cadute) || s.birra > 1.4 || (Z.bagnato = Math.max(0, (Z.bagnato || 0) - dt)) > 0 ? "m" : s.fine === "vinta" ? "v" : s.fine === "persa" ? "m" : !s.terra || turbo || (fuga && Z.tf > GRIDO && Z.tf < 3) ? "s" : Z.gode > 0 ? "v" : "";
     Z.gode = Math.max(0, (Z.gode || 0) - dt);
+    Z.inc = Math.max(0, (Z.inc || 0) - dt);
     const sx = fx,
       [hh, pend] = R.terra(p, s.x),
       inc = s.cad > 0 ? 0 : s.su ? -Math.atan((R.quota(s.su, s.x + 9) - R.quota(s.su, s.x - 9)) / 18) : s.man > 0 ? -0.2 : m === P.coda && s.terra ? -0.17 : m === P.punta && s.terra ? 0.13 : s.terra ? -Math.atan(pend) : 0;
@@ -2229,7 +2261,7 @@
     if (tf < 0) return;
     const q = clamp((tf - 1.5) / 0.5, 0, 1),
       f = t * 13,
-      x = -W * 0.35 + (W * (W > H ? 0.79 : 0.71)) * (1 - (1 - clamp(tf / 0.9, 0, 1)) ** 3) + Math.sin(t * 3) * 5 - Math.max(0, tf - 1.6) ** 1.6 * 420 * K,
+      x = (Z.daFilm ? W * (W > H ? 0.2 : 0.13) : -W * 0.35) + (Z.daFilm ? W * (W > H ? 0.24 : 0.23) : W * (W > H ? 0.79 : 0.71)) * (1 - (1 - clamp(tf / 0.9, 0, 1)) ** 3) + Math.sin(t * 3) * 5 - Math.max(0, tf - 1.6) ** 1.6 * 420 * K,
       gamba = a => [Math.cos(a) * 17, -Math.max(0, Math.sin(a)) * 15, Math.cos(a) * 16],
       corre = { b: [0, -27 - Math.abs(Math.sin(f)) * 4], s: 26, c: -12, pd: gamba(f), pa: gamba(f + Math.PI), md: [Math.cos(f) * -22, 18], ma: [26, -24 + Math.sin(t * 17) * 7], t: [0, 0, 0] },
       stop = { b: [-4, -23], s: 62, c: -46 + Math.sin(t * 12) * 9, pd: [-12, 0, 0], pa: [13, 0, 0], md: [10, 23], ma: [13, 22], t: [0, 0, 0] };
@@ -2251,11 +2283,12 @@
     g.restore();
   };
   /* LE GUARDIE DIETRO: più sei nei guai più sono vicine. Corrono sulla stessa strada */
+  const ic0 = Z => Math.sin(clamp((Z.inc || 0) / 0.9, 0, 1) * Math.PI) * 26;
   const guardia = (t, Z, X, Y, W0) => {
     const s = Z.s,
       /* dal 30% in su si vedono entrare dal bordo, e da lì sono sempre più vicine (Luca: "un 30% che sta per perdere, inizia a vedere le guardie") */
       bordo = (Z.fx - W0) / K,
-      d = s.guai < 0.3 ? bordo + 70 + (0.3 - s.guai) * 400 : 70 + (bordo + 10 - 70) * (1 - clamp((s.guai - 0.3) / 0.6, 0, 1)),
+      d = ic0(Z) + (s.guai < 0.3 ? bordo + 70 + (0.3 - s.guai) * 400 : 70 + (bordo + 10 - 70) * (1 - clamp((s.guai - 0.3) / 0.6, 0, 1))),
       wx = s.x - d,
       x = X(wx);
     if (x < W0 - 60 * K) return;
@@ -2269,7 +2302,10 @@
     g.save();
     g.translate(x, y + 4 * K);
     g.scale(K * 1.5, K * 1.5);
-    T.disegna(g, "vigile", { b: [0, -27 - Math.abs(Math.sin(f)) * 4], s: 30, c: -14, pd: gamba(f), pa: gamba(f + Math.PI), md: [20, -6 + Math.sin(f) * 5], ma: [30, -12 + Math.cos(f) * 5], t: [0, 0, 0] }, t, { piedi: 1 });
+    const ic = Math.sin(clamp((Z.inc || 0) / 0.9, 0, 1) * Math.PI);
+    g.rotate(ic * 0.95);
+    g.translate(0, ic * 12);
+    T.disegna(g, "vigile", { b: [0, -27 - Math.abs(Math.sin(f)) * 4], s: 30 + ic * 30, c: -14, pd: gamba(f), pa: gamba(f + Math.PI), md: [20, -6 + Math.sin(f) * 5], ma: [30, -12 + Math.cos(f) * 5], t: [0, 0, 0] }, t, { piedi: 1 });
     g.restore();
   };
   /* le luci della sirena: morbide, si danno il cambio piano. Mai lampeggi */
@@ -2927,9 +2963,16 @@
     }
     if (e === "salto") {
       alza("polvere", sx - 24 * K, sy + 4, 5, 110, -50);
-      /* quattro secondi puliti valgono il primo trick, poi sempre più grossi */
-      const n = Z.netta || 0;
-      if (n > 2 && !Z.tr) (Z.gr = ((Z.sal = (Z.sal || 0) + 1), n > 12 && Z.sal % 3 === 0) ? 2 : n > 6 && Z.sal % 2 ? 1 : 0), (Z.tt = 0.1);
+      /* OGNI TRICK HA UN PERCHÉ: nasce da quello che c'è sotto. Ostacolo = la tavola gira, pozzanghera = presa coi piedi in salvo, vuoto = quello grosso. Un salto a vuoto resta un salto */
+      const c = q => (q || []).some(c => c.x + c.w > s.x && c.x < s.x + s.v * 0.55);
+      const g1 = c(Z.p.buche) ? 2 : c(Z.p.bagni) ? 1 : c(Z.p.cose.filter(c => !c.su)) ? 0 : -1;
+      if (g1 >= 0 && !Z.tr) (Z.gr = g1), (Z.tt = 0.1);
+    }
+    if (e === "semina") {
+      /* le guardie inciampano, e una goccia vola nella carica */
+      Z.inc = 0.9;
+      onda(Z, s.x, s.y + 30, "#22e07a", 90);
+      for (let i = 0; i < 3; i++) Z.su.push({ x: sx - i * 10 * K, y: sy - 60 * K, t: -i * 0.06 });
     }
     if (e === "salto") schizza(sx - 16 * K, sy + 4, L.k, 6, 110, -s.v * 0.4);
     if (e === "terra" && s.cad <= 0) alza("acqua", sx - 10, sy + 3, 7, 210 + s.v * 0.12, -70);
@@ -2997,6 +3040,31 @@
   /* la finestra della camera, nell'immagine della casa (700 x 900) */
   const FIN = { napoli: [438, 178, 94, 114], pavia: [463, 414, 84, 104], roma: [470, 366, 80, 158], bologna: [464, 215, 77, 118] };
   const LETTO = { entra: 1.0, dentro: 1.3, chiude: 1.55, accende: 1.75, zoom: 1.8, lampada: 2.1, salta: 2.5, coperta: 3.1, buio: 3.85, esce: 4.6, carta: 4.95 }; // secondi
+  /* DA CHI SI DORME (Luca, 2 gen 2027: "a volte sono nella loro stanza, a volte nella stanza di un altro", "nella stanza, ma non nel letto"): una volta su tre si va da un amico, che dorme già nel suo letto, e si sta per terra nel sacco */
+  let notti = 0;
+  const daChi = l => {
+    const A1 = chi().filter(x => x !== l);
+    if (++notti % 3 !== 2 || !A1.length) return l;
+    return A1[Math.floor(Math.random() * A1.length)];
+  };
+  /* la scena di casa: dove sta la finestra, e chi ci dorme */
+  const aCasa = (l, Z, altro) => {
+    const S = (scena = { k: "vinta", l, q: Z.q, t: 0, v: 0, P: T.pose.festa, oro: Z.oro, dy: 0, da: l, ...altro });
+    const k = CASA(),
+      y0 = H * (W > H ? 0.82 : 0.75),
+      u = (60 * K * k) / 100,
+      f = FIN[Z.q];
+    S.fx = W / 2 - 350 * u + (f[0] + f[2] / 2) * u;
+    S.fy = y0 - 900 * u + 15 * K * k + 2 + (f[1] + f[3] / 2) * u;
+    const d = daChi(l);
+    if (d !== l)
+      Promise.all([carica("stanza-" + d), T.pronto(d) ? 0 : carica("tizio-" + d).then(i => T.metti(d, i))]).then(([i]) => {
+        STANZA[d] = i;
+        /* solo se è arrivata prima che si veda la camera */
+        if (S.t < LETTO.accende - 0.1) S.da = d;
+      }, () => 0);
+    return S;
+  };
   const vinta = (l, Z) => {
     chiude(Z);
     const C = presa(l) ? [] : premi(l),
@@ -3013,14 +3081,8 @@
     if (tr && !osp) D.prendi(biglT(Z.q, Z.n), tr);
     colata(LU[l].k, () => {
       el.dataset.s = "vinta";
-      const S = (scena = { k: "vinta", l, q: Z.q, t: 0, v: 0, P: T.pose.festa, oro: Z.oro, dy: 0 });
-      const k = CASA(),
-        y0 = H * (W > H ? 0.82 : 0.75),
-        u = (60 * K * k) / 100,
-        f = FIN[Z.q],
-        fy = y0 - 900 * u + 15 * K * k + 2 + (f[1] + f[3] / 2) * u;
-      S.fx = W / 2 - 350 * u + (f[0] + f[2] / 2) * u;
-      S.fy = fy;
+      const S = aCasa(l, Z),
+        fy = S.fy;
       const ui = el.querySelector(".sk-ui");
       if (c || tr || plat) {
         ui.innerHTML = `<div class="sk-vi${c && tr ? " due" : ""}" style="--dx:${Math.round(S.fx - W / 2)}px;--dy:${Math.round(fy - H * 0.42)}px;--q:${LETTO.carta}s">${plat ? `<div class="sk-pl"><svg viewBox="0 0 24 25.5"><path d="${GOC}"/></svg><b>${POSTI[Z.q].n} platinata</b></div>` : ""}${c || tr ? `<div class="sk-cc">${[tr, c].filter(Boolean).map(x => `<div class="sk-ca">${D.faccia(x.k + "|" + x.a)}</div>`).join("")}</div>` : ""}<div class="sk-bt">${
@@ -3053,8 +3115,18 @@
     S.parla = null;
     S.P = Z.P;
     fai("sirena");
-    /* chiunque gioca finisce sullo schermo dei record (Luca) */
-    setTimeout(() => vivo && scena === S && apriRecord(fatto), 3200);
+    /* chiunque gioca finisce sullo schermo dei record (Luca). Chi è scappato prima torna a dormire ("dammela più spesso l'animazione che torna a dormire a casa") */
+    setTimeout(() => {
+      if (!vivo || scena !== S) return;
+      if (!S.quasi) return apriRecord(fatto);
+      colata(LU[l].k, () => {
+        if (!vivo || scena !== S) return;
+        el.dataset.s = "vinta";
+        const C = aCasa(l, Z, { perso: 1 });
+        el.querySelector(".sk-ui").innerHTML = "";
+        C.salta = () => C.t > 0.4 && C.t < LETTO.carta - 0.1 && (C.t = LETTO.carta - 0.05);
+      });
+    }, 2600);
     /* L'ARRESTO SOLO A CHI VA DAVVERO MALE (Luca, 2 gen 2027: "devi essere proprio scarso o ti sei fermato"): meno di metà goccia, oppure il dito fermo da un pezzo. Chi gioca normale ci finisce 2 volte su 100 */
     const n = Z.p.serve - Z.s.prese;
     if (Z.s.preso || Z.s.prese < Z.p.serve * SCARSO || Z.s.t - (Z.ult || 0) > FERMO || n < 1) return;
@@ -3166,8 +3238,84 @@
     disSch(dt, H + 40);
   };
   /* LA CAMERA, vista dalla finestra (Luca: "se vinci entri a casa, ti metti nel letto e ti si vede dalla finestra"): x y w h = la finestra, q = secondi */
+  /* la coperta col colore di chi ci dorme sotto */
+  const coperta = (o, l) => {
+    const cp = STANZA.coperta;
+    if (cp && (!o.cpk || o.cpk.l !== l)) {
+      const k = foglio(cp.width, cp.height),
+        z = k.getContext("2d");
+      z.drawImage(cp, 0, 0);
+      z.globalCompositeOperation = "multiply";
+      z.fillStyle = misto(LU[l].k, "#ffffff", 0.12);
+      z.fillRect(0, 0, k.width, k.height);
+      z.globalCompositeOperation = "destination-in";
+      z.drawImage(cp, 0, 0);
+      o.cpk = k;
+      k.l = l;
+    }
+    return o.cpk;
+  };
+  /* l'amico dorme già, nel suo letto */
+  const dormono = (S, x, b, u, w, t, pa) => {
+    g.save();
+    g.translate(x + 23 * u, b - 39 * u + Math.sin(t * 1.7) * 0.3 * u);
+    g.rotate(-0.42);
+    g.scale(0.56 * u, 0.56 * u);
+    T.testa(g, pa, "c");
+    g.restore();
+    const c = coperta(strati[S.q], pa);
+    c && g.drawImage(c, x, b - (w * c.height) / c.width, w, (w * c.height) / c.width);
+  };
+  /* e lui per terra, nel sacco a pelo del suo colore */
+  const sacco = (S, x, b, u, t, c, occhi) => {
+    const k = LU[S.l].k,
+      re = Math.sin(t * 2.2) * 0.5 * u * c,
+      x0 = x + 30 * u,
+      x1 = x + (30 + 56 * c) * u,
+      a = b - 15 * u - re;
+    g.fillStyle = "rgba(0,0,0,.45)";
+    g.beginPath();
+    g.ellipse(x + 50 * u, b - 1.5 * u, 40 * u, 3 * u, 0, 0, 7);
+    g.fill();
+    /* il cuscino: lo zaino */
+    g.fillStyle = misto(k, "#0a0c12", 0.66);
+    g.beginPath();
+    g.roundRect(x + 5 * u, b - 12 * u, 22 * u, 11 * u, 4 * u);
+    g.fill();
+    g.save();
+    g.translate(x + 23 * u, b - 15 * u);
+    g.rotate(-0.5);
+    g.scale(0.52 * u, 0.52 * u);
+    T.testa(g, S.l, occhi ? "c" : "v");
+    g.restore();
+    if (c < 0.05) return;
+    const gr = g.createLinearGradient(0, a, 0, b);
+    gr.addColorStop(0, misto(k, "#ffffff", 0.16));
+    gr.addColorStop(0.55, misto(k, "#0a0c12", 0.2));
+    gr.addColorStop(1, misto(k, "#0a0c12", 0.62));
+    g.fillStyle = gr;
+    g.beginPath();
+    g.moveTo(x0, b - 1 * u);
+    g.quadraticCurveTo(x0 - 5 * u, a + 5 * u, x0 + 3 * u, a + 1 * u);
+    g.bezierCurveTo(x0 + 20 * u * c, a - 3 * u, x1 - 16 * u * c, a + 4 * u, x1 - 3 * u, a + 5 * u);
+    g.quadraticCurveTo(x1 + 3 * u, a + 9 * u, x1, b - 1 * u);
+    g.closePath();
+    g.fill();
+    /* le cuciture e la cerniera */
+    g.strokeStyle = misto(k, "#0a0c12", 0.5);
+    g.lineWidth = 0.7 * u;
+    for (let i = 1; i < 5; i++) {
+      const X1 = x0 + ((x1 - x0) * i) / 5;
+      g.beginPath();
+      g.moveTo(X1, a + (1 + i * 0.7) * u);
+      g.quadraticCurveTo(X1 + 2.2 * u, (a + b) / 2, X1, b - 1.5 * u);
+      g.stroke();
+    }
+  };
   const camera = (S, x, y, w, h, q, t) => {
-    const L = LU[S.l],
+    const pa = S.da || S.l, // il padrone di casa
+      osp = pa !== S.l,
+      L = LU[pa],
       E = LETTO,
       u = w / 92,
       b = y + h,
@@ -3179,7 +3327,7 @@
     g.rect(x, y, w, h);
     g.clip();
     /* la camera è dipinta (stanza.py): letto, lampada, dischi, cassa, lucine */
-    const st = STANZA[S.l];
+    const st = STANZA[pa];
     g.fillStyle = "#8a4a1e";
     g.fillRect(x, y, w, h);
     st && g.drawImage(st, x, b - (w * st.height) / st.width, w, (w * st.height) / st.width);
@@ -3191,9 +3339,10 @@
     g.scale(0.44 * u, 0.44 * u);
     T.pezzo(g, S.l, "tavola0", 0, 0, 0.05, 1, S.oro ? 2 : 0);
     g.restore();
+    osp && dormono(S, x, b, u, w, t, pa);
     const rimb = q > E.coperta - 0.12 && q < E.coperta + 0.35 ? Math.sin((q - E.coperta + 0.12) * 14) * 2.4 * (1 - (q - E.coperta + 0.12) / 0.47) * u : 0,
       lx = x + 6 * u,
-      ly = b - 30 * u + rimb;
+      ly = b - (osp ? 9 : 30) * u + rimb;
     const giu = clamp((q - E.salta) / (E.coperta - 0.12 - E.salta), 0, 1),
       dorme = q >= E.coperta - 0.12;
     if (q >= E.salta && !dorme) {
@@ -3205,7 +3354,8 @@
       T.disegna(g, S.l, { ...T.pose.festa, b: [0, -28], pd: [-9, 0, 0], pa: [12, -6, 0] }, t, { piedi: 1, faccia: "v" });
       g.restore();
     }
-    if (dorme) {
+    if (dorme && osp) sacco(S, x, b + rimb, u, t, liscio(clamp((q - E.coperta) / 0.35, 0, 1)), q > E.coperta + 0.2);
+    else if (dorme) {
       const c = liscio(clamp((q - E.coperta) / 0.35, 0, 1)),
         re = Math.sin(t * 2.2) * 0.8 * u;
       g.save();
@@ -3215,19 +3365,7 @@
       T.testa(g, S.l, q > E.coperta + 0.2 ? "c" : "v");
       g.restore();
       /* la coperta sale, col colore dello skater, e respira con lui */
-      const cp = STANZA.coperta;
-      if (cp && (!o.cpk || o.cpk.l !== S.l)) {
-        const k = foglio(cp.width, cp.height),
-          z = k.getContext("2d");
-        z.drawImage(cp, 0, 0);
-        z.globalCompositeOperation = "multiply";
-        z.fillStyle = misto(L.k, "#ffffff", 0.12);
-        z.fillRect(0, 0, k.width, k.height);
-        z.globalCompositeOperation = "destination-in";
-        z.drawImage(cp, 0, 0);
-        o.cpk = k;
-        k.l = S.l;
-      }
+      coperta(o, S.l);
       const su = 1 + (Math.sin(t * 2.2) * 0.012 + 0.01) * c;
       g.save();
       g.translate(x + (1 - c) * 44 * u, b - 10 * u + (1 - c) * 3 * u);
@@ -3831,6 +3969,7 @@
       const l = scena && scena.l;
       if (l) {
         const o = await prepara(l, scena.q || l);
+        if (scena.film) await scena.film.prepara({ W, H, K, DP, l, carica }).catch(() => 0);
         if (scena.o) (scena.o = o), (scena.gg = null);
       }
     }, 160);
