@@ -32,6 +32,8 @@ if (!FB) {
   });
   const [mApp, mAuth, mFs] = await Promise.all(["app.js", "auth.js", "firestore.js"].map(f => import(FV + f))).catch(e => {
     /* senza rete il tasto non resta su "Un attimo…" */
+    window.DRPROTTO = true;
+    dispatchEvent(new Event("drprotto"));
     gin.textContent = ginT;
     gin.addEventListener("click", () => location.reload(), { once: true });
     gin.removeEventListener("click", attimo);
@@ -230,6 +232,7 @@ if (!FB) {
   /* Gold Top: gtL = [[utente, carte]] in ordine. In Home i primi tre, nella pagina #goldtop i primi cinquanta (Luca, 1 gen 2027: "la top 50... poi vedi tutti"): i profili si leggono solo per quelli che si vedono */
   /* fzM = le righe "forza" (gara.js), null finché le regole non ci sono: allora l'ordine è quello delle sole carte, come prima */
   let gtL = null,
+    gtKo = false,
     gtN = 0,
     fzM = null,
     fzT = 0,
@@ -351,8 +354,9 @@ if (!FB) {
   };
   const gtPag = () => {
     if (location.hash !== "#goldtop") return;
-    if (!me) $("gtbox").innerHTML = '<a class="btn" href="#diary">Entra</a>';
-    else if (gtL) {
+    if (!me) window.zapOspite ? ($("gtbox").innerHTML = '<a class="btn" href="#diary">Entra</a>') : window.DRPATT($("gtbox"));
+    else if (!gtL) window.DRPATT($("gtbox"), gtKo);
+    else {
       const fai = () => gtFai($("gtbox"), 50).catch(e => console.warn("jerks goldtop", e));
       if (!fzM || fzQ >= 80) return void fai();
       fzLeggi(80).then(() => {
@@ -410,6 +414,7 @@ if (!FB) {
       oroU = O;
       await fzLeggi();
       if (!me) return;
+      gtKo = false;
       gtConta();
       await gtFai($("scr"), 3);
       if (!me) return;
@@ -417,6 +422,8 @@ if (!FB) {
       gtPag();
     } catch (e) {
       console.warn("jerks scout", e);
+      gtKo = true;
+      gtPag();
     } finally {
       scO = false;
       if (scR) {
@@ -3492,6 +3499,7 @@ if (!FB) {
       $("scout").hidden = true;
       $("scr").innerHTML = "";
       gtL = null;
+      gtKo = false;
       gtPag();
       $("svis").hidden = true;
       skin($("tu"), 0);
