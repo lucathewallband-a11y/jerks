@@ -58,6 +58,7 @@ body.sk-on > :not(#skp, script, style, link) { display: none !important; }
   .sk-bt { width: 230px; }
   .sk-pe { align-items: flex-end; justify-content: center; padding: 60px 8vw 16px; }
   .sk-pe .btn { width: 230px; }
+  .sk-pe p { width: 230px; font-size: 22px; text-align: center; }
 }
 @media (prefers-reduced-motion: reduce) { .sk-co { display: none; } .sk-ca, .sk-bt, .sk-pe, .sk-no b { animation: none; } }
 /* dove: tre posti, a incastro con chi skatea */

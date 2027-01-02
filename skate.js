@@ -33,6 +33,7 @@
     STORIA = { foglio: 1.9, scende: 3.95, dipinge: 5.3, accende: 7.7, alza: 8.3, torcia: 10.1, fine: 11.5 },
     DICE = { napoli: "Lui fermo non ci sa stare.", modena: "Lei i divieti non li legge.", roma: "Lui ai divieti ci ride sopra.", bologna: "Lui passa sempre da sotto." },
     viste = new Set(),
+    usciti = new Set(), // gli acquedotti già passati: dopo una sconfitta in città non si rifanno
     MOSSA = { napoli: "gira", modena: "presa", roma: "capriola", bologna: "gira" },
     piano = matchMedia("(prefers-reduced-motion: reduce)"),
     raf = f => requestAnimationFrame(f),
@@ -1101,10 +1102,12 @@
     /* chi ha faticato nella corsa prima riparte con un disegno più leggero */
     if (fatica && DP > 1.35) misure();
     const n = prova(q),
-      FM = da && !viste.size && window.DRPSKFILM,
-      [o, film] = await Promise.all([prepara(l, q), FM && FM.prepara({ W, H, K, DP, l, carica }).then(() => FM, () => null)]);
+      primo = da && !viste.size,
+      AQ = window.DRPSKFILM && !usciti.has(q + "-" + n) && window.DRPSKACQ,
+      FM = (primo || AQ) && window.DRPSKFILM,
+      [o, film, acq] = await Promise.all([prepara(l, q), FM && FM.prepara({ W, H, K, DP, l, carica }).then(() => FM, () => null), AQ && AQ.prepara({ W, H, K, DP, l, T, carica }).then(() => AQ, () => null)]);
     if (!vivo) return;
-    REC.scarica(q + "-" + n);
+    REC.scarica(q + "-" + n, 10);
     el.dataset.s = "corsa";
     el.style.setProperty("--k", LU[l].k);
     el.querySelector(".sk-ui").innerHTML = "";
@@ -1112,10 +1115,13 @@
     sch = [];
     scena = { k: "corsa", l, q, o, p, s: R.nuovo(p), t: 0, res: 0, P: T.pose.corre, v: 0, tocco: false, giu: false, pieno: 0, scossa: 0, cam: 0, spi: 1.2, ri: 0, serie: 0, su: [], piena: false, tf: 0, zo: 1.5, tr: 0, scia: [], vento: 0, alza: 0, acc: 0, parla: null, oro: REC.oro(q + "-" + n), n, onde: [], muri: [], luci: 0, lar: 0, filo: 0, ultimo: -9 };
     scena.s.x = -FUGA * 345;
-    if (da && (window.DRPSKFILM ? film : !viste.has(l))) {
+    if ((film && (primo || acq)) || (da && !window.DRPSKFILM && !viste.has(l))) {
       viste.add(l);
-      scena.st = 0;
       scena.film = film;
+      scena.lab = scena.conLab = film && acq && acq.apri({ liv: n, citta: q, l, T, oro: scena.oro });
+      /* il film intero la prima volta; dopo si parte già dentro ai tubi */
+      scena.st = primo || !scena.lab ? 0 : film.taglio;
+      if (scena.st) for (let i = 0; i < 40 && !scena.lab.scalda(); i++);
       scena.narra = true;
       el.querySelector(".sk-ui").innerHTML = '<button class="hbtn sk-salta" data-salta>Salta</button>';
     }
@@ -1251,14 +1257,85 @@
     g.restore();
   };
   /* IL FILM DELLA FUGA (skatefilm.js): l'acquedotto, le guardie, la strada bagnata. Dove si vede la città la disegna il gioco, così l'ultimo fotogramma è già la corsa */
+  /* L'ACQUEDOTTO (Luca: "per ogni fuga ci sta uno skill gap di uscita", "come se fossero dei piccoli labirinti tutti quanti fatti di acciaio"): sta in skateacqua.js. Il film si ferma ai tubi, si gioca, e da lì il film riprende. Chi esce pulito parte con le guardie lontane e una o due lattine già nella goccia */
+  const neiTubi = Z => !!Z && !!Z.lab && Z.st !== undefined && Z.st >= Z.film.taglio - 0.011;
+  const SUONA = { salto: "salto", terra: "terra", spinta: "sale", bene: "gira", male: "volo", giu: "sale", vola: "volo", giro: "gira", inciampa: "cade", urto: "cade", frena: "striscia", preso: "sirena", fuori: "volo", parete: "terra" },
+    BATTE = { parete: 30, urto: [40, 30, 50], fuori: [20, 40, 30] };
+  /* dal film ai tubi e ritorno: l'ultimo fotogramma si scioglie nel primo di dopo */
+  const velo = (Z, dt) => {
+    const v = Z.velo;
+    if (!v) return;
+    if (dt < 0 || (v.t += dt) > 0.3 || v.c.width !== cv.width || v.c.height !== cv.height) return void (Z.velo = null);
+    g.setTransform(1, 0, 0, 1, 0, 0);
+    g.globalAlpha = 1 - liscio(v.t / 0.3);
+    g.drawImage(v.c, 0, 0);
+    g.globalAlpha = 1;
+    g.setTransform(DP, 0, 0, DP, 0, 0);
+  };
+  const ferma = Z => {
+    const c = foglio(cv.width, cv.height);
+    c.getContext("2d").drawImage(cv, 0, 0);
+    Z.velo = { c, t: 0 };
+  };
+  const tubi = (Z, dt) => {
+    const M = Z.lab;
+    if (!Z.tl && Z.conFilm) ferma(Z);
+    Z.tl = (Z.tl || 0) + dt;
+    M.passo(dt);
+    for (const e of M.ev) {
+      if (e === "goccia") fai("goccia", (Z.gl = (Z.gl || 0) + 1));
+      else if (e === "schizzo") sciacqua();
+      else SUONA[e] && fai(SUONA[e]);
+      BATTE[e] && navigator.vibrate && navigator.vibrate(BATTE[e]);
+    }
+    M.ev.length = 0;
+    g.setTransform(DP, 0, 0, DP, 0, 0);
+    M.disegna(g, dt);
+    velo(Z, dt);
+    g.setTransform(DP, 0, 0, DP, 0, 0);
+    disDita(Z, dt);
+    sch = [];
+    /* la sola cosa da sapere, e solo nel primo */
+    if (Z.n < 3 && Z.tl < 3.4) {
+      g.globalAlpha = clamp(Math.min(Z.tl - 0.3, 3.4 - Z.tl) * 4, 0, 1);
+      const c = Math.round(W > H ? clamp(H * 0.08, 20, 38) : clamp(W * 0.08, 22, 42)),
+        y = H * (W > H ? 0.915 : 0.885);
+      g.font = `900 ${c}px Archivo, system-ui, sans-serif`;
+      g.textAlign = "center";
+      g.textBaseline = "middle";
+      g.lineJoin = "round";
+      g.lineWidth = c * 0.3;
+      g.strokeStyle = "rgba(4,6,9,.88)";
+      g.fillStyle = "#fff6e2";
+      g.strokeText("Segui l'acqua.", W / 2, y);
+      g.fillText("Segui l'acqua.", W / 2, y);
+      g.globalAlpha = 1;
+    }
+    if (!M.fine && !Z.salta) return;
+    usciti.add(Z.q + "-" + Z.n);
+    if (M.fine) {
+      Z.dote = M.fine.distacco > 0.9 ? 2 : M.fine.distacco > 0.45 ? 1 : 0;
+      Z.s.guai = 0.2 * (1 - M.fine.distacco);
+    }
+    Z.salta = false;
+    Z.lab = null;
+    Z.st = Z.film.taglio;
+    Z.uscito = Z.t;
+    ferma(Z);
+    ditate.length = 0;
+  };
   const ilFilm = (t, dt) => {
     const Z = scena,
       s = Z.s,
       F = Z.film,
+      LA = Z.lab,
       fx = W * (W > H ? 0.66 : 0.74),
       xe = -(FUGA - GRIDO) * 345;
-    let u = (Z.st = Math.min(F.dura, Z.st + Math.min(dt, 0.05)));
-    if (Z.salta) (u = Z.st = F.dura), (Z.salta = false);
+    if (neiTubi(Z)) return tubi(Z, dt);
+    LA && LA.scalda();
+    const fino = LA ? F.taglio - 0.01 : F.dura;
+    let u = (Z.st = Math.min(fino, Z.st + Math.min(dt, 0.05)));
+    if (Z.salta) (u = Z.st = fino), (Z.salta = false);
     const x = u < F.dura ? F.citta(u) : 0;
     Z.bassa = liscio(GRIDO / 1.6);
     Z.fx = fx;
@@ -1270,7 +1347,8 @@
       Z.y0 = mondo(Z.q, Z.cx + (Z.sf || 0), t, ZF(), fx, 1, 1.3);
       g.setTransform(DP, 0, 0, DP, 0, 0);
     }
-    if (u < F.dura) return F.disegna(g, u, dt, { W, H, K, DP, l: Z.l, T, suono: n => (n === "pozza" ? sciacqua() : fai(n)) });
+    if (u < F.dura) Z.conFilm = 1;
+    if (u < F.dura) return velo(Z, F.disegna(g, u, dt, { W, H, K, DP, l: Z.l, T, labirinto: !!Z.conLab, suono: n => (n === "pozza" ? sciacqua() : fai(n)) }) || dt);
     if (A) (MU.gain.value = 0.8), (FI.frequency.value = 480);
     Z.st = Z.film = undefined;
     Z.pio = 0.7;
@@ -1502,6 +1580,13 @@
     Z.vero = null;
     /* LA FUGA (Luca, 1 gen 2027: "lui sta scappando dalla polizia e deve tornare a casa"): sempre uguale, tre secondi, un tocco la salta */
     const fuga = Z.tf < FUGA;
+    /* quello che si è meritato nell'acquedotto entra nella goccia appena tocca a te */
+    if (Z.dote && !fuga) {
+      s.prese += Z.dote;
+      for (let i = 0; i < Z.dote; i++) Z.su.push({ x: FX(), y: Z.y0 - 90 * K, t: -i * 0.25 });
+      fai("goccia", 6);
+      Z.dote = 0;
+    }
     if (fuga) {
       const prima = Z.tf;
       Z.tf = Math.min(FUGA, Z.tf + Math.min(dt, 0.05) * (Z.salta ? 6 : 1));
@@ -3557,26 +3642,43 @@
         } catch (_) {}
       },
       buono = n => /^[A-Z0-9!]{1,5}$/.test(n) && !(window.PULITO && window.PULITO.guarda(n, true));
-    let tutti = {}, // uno schermo per ogni città e livello: {"roma-3": [{n, p, l, id}]}
-      quando = {},
-      manda = false;
+    /* LETTURE CONTATE: il piano gratis è uno solo per tutta DRP. Ogni schermo {t quando, n quante righe chieste, r righe} resta sul telefono: un quarto d'ora per guardarlo, un'ora per partire (lì servono solo i primi dieci, per l'oro) */
+    const cop = leggi("jerks-skc", {});
+    let manda = false,
+      att = 0;
     /* i miei, su questo telefono: {n, p, l, v, k chiave, via mandato} */
     const miei = () => leggi("jerks-skr", []);
     const lista = b => {
       const M = miei().filter(r => r.q + "-" + r.v === b),
-        X = tutti[b] || [],
+        X = (cop[b] || {}).r || [],
         ho = new Set(X.map(r => r.id));
       return [...X, ...M.filter(r => !ho.has(r.k))].filter(r => buono(r.n)).sort((a, b) => b.p - a.p || (a.id ? -1 : 1)).slice(0, 50);
     };
-    const scarica = async (b, f) => {
-      if (PROVA || (!f && Date.now() - (quando[b] || 0) < 60000)) return;
-      quando[b] = Date.now();
+    const scarica = async (b, n = 50) => {
+      const c = cop[b] || { t: 0, n: 0, r: [] };
+      if (PROVA || (c.n >= n && Date.now() - c.t < (n > 10 ? 9e5 : 36e5))) return;
+      /* segnato subito: due richieste insieme non partono, e un rifiuto conta come letto */
+      cop[b] = { ...c, t: Date.now(), n };
       try {
-        const r = await fetch(DOVE + "/skate/" + b + ":runQuery", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ structuredQuery: { from: [{ collectionId: "r" }], orderBy: [{ field: { fieldPath: "p" }, direction: "DESCENDING" }], limit: 50 } }) });
-        if (!r.ok) return;
-        tutti[b] = (await r.json()).filter(x => x.document).map(({ document: d }) => ({ id: d.name.split("/").pop(), n: d.fields.n.stringValue, p: +d.fields.p.integerValue, l: d.fields.l.stringValue }));
-        ridai();
-      } catch (_) {}
+        const r = await fetch(DOVE + "/skate/" + b + ":runQuery", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ structuredQuery: { from: [{ collectionId: "r" }], orderBy: [{ field: { fieldPath: "p" }, direction: "DESCENDING" }], limit: n } }) });
+        if (r.ok) {
+          const N = (await r.json()).filter(x => x.document).map(({ document: d }) => ({ id: d.name.split("/").pop(), n: d.fields.n.stringValue, p: +d.fields.p.integerValue, l: d.fields.l.stringValue })),
+            ho = new Set(N.map(x => x.id)),
+            /* coi soli primi dieci, sotto restano le righe di prima */
+            fondo = N.length === 10 ? N[9].p : -1;
+          cop[b] = { t: Date.now(), n, ok: 1, r: n > 10 ? N : [...N, ...c.r.filter(x => !ho.has(x.id) && x.p <= fondo)] };
+          ridai();
+        }
+        /* gli ultimi sedici schermi bastano */
+        salva("jerks-skc", Object.fromEntries(Object.entries(cop).sort((a, b) => b[1].t - a[1].t).slice(0, 16)));
+      } catch (_) {
+        cop[b] = c;
+      }
+    };
+    /* chi sfoglia i livelli: si legge solo dove ci si ferma */
+    const guarda = b => {
+      clearTimeout(att);
+      att = setTimeout(() => scarica(b), 450);
     };
     const spedisci = async () => {
       if (PROVA || manda) return;
@@ -3589,7 +3691,6 @@
             if (r.ok) {
               salva("jerks-skr", miei().map(y => (y.k === x.k ? { ...y, k: id, via: 1 } : y)));
               if (scena && scena.mio && scena.mio.k === x.k) scena.mio.k = id;
-              delete quando[x.q + "-" + x.v];
               break;
             }
             /* 409: posto già preso, un altro. 403: regole non ancora pubblicate, alla prossima */
@@ -3597,19 +3698,19 @@
           }
       } catch (_) {}
       manda = false;
-      scena && scena.b && scarica(scena.b);
     };
     const ridai = () => scena && scena.k === "record" && disegnaRecord();
     return {
       lista,
       scarica,
+      guarda,
       buono,
       prova: PROVA,
       /* che posto prenderebbe */
       posto: (p, b) => lista(b).filter(r => r.p >= p).length + 1,
       oro: b => {
         const M = new Set(miei().map(r => r.k));
-        return !!tutti[b] && lista(b).slice(0, 10).some(r => M.has(r.id || r.k));
+        return !!(cop[b] || {}).ok && lista(b).slice(0, 10).some(r => M.has(r.id || r.k));
       },
       ultimo: () => leggi("jerks-skn", ""),
       firma: (n, f) => {
@@ -3835,6 +3936,8 @@
     } else ({ vinta: festa, presa: arresto, record: schermo })[scena.k](t, dt);
     const pq = fatica ? 0 : scena.k === "corsa" && scena.tf >= FUGA ? 0.55 : scena.k === "scelta" || scena.k === "record" || scena.k === "vinta" ? 0.6 : 1;
     pelk += (pq - pelk) * (1 - Math.exp(-dt * 4));
+    /* nei tubi il colore è già dentro alle immagini */
+    if (scena.conLab && scena.st !== undefined) pelk = fatica || neiTubi(scena) ? 0 : scena.film.pellicola(scena.st, true);
     pellicola(pelk);
   };
   const misure = () => {
@@ -3865,7 +3968,9 @@
     dito = e.pointerId;
     /* da dove parte il dito: se scorre a destra è una spinta */
     gesto = { x: e.clientX, y: e.clientY, t: e.timeStamp, px: e.clientX, pt: e.timeStamp, terra: scena.s.terra };
-    if (scena.tf < FUGA) scena.salta = true;
+    if (neiTubi(scena)) (scena.giu = true), scena.lab.giu(), ditate.push({ x: gesto.x, y: gesto.y, t: 0, giu: 1 });
+    /* chi sta ancora toccando quando esce dai tubi non salta la scena senza volerlo */
+    else if (scena.tf < FUGA) scena.salta = !(scena.t - scena.uscito < 1.2);
     else (scena.tocco = scena.giu = true), ditate.push({ x: gesto.x, y: gesto.y, t: 0, giu: 1 });
     if (ditate.length > 4) ditate.shift();
     suoni();
@@ -3874,7 +3979,7 @@
      Un dito che trema, scende o striscia piano resta un salto: serve una corsa vera, più larga che alta */
   let gesto = null;
   const scorre = e => {
-    if (!gesto || e.pointerId !== dito || !scena || scena.k !== "corsa" || scena.tf < FUGA) return;
+    if (!gesto || e.pointerId !== dito || !scena || scena.k !== "corsa" || (scena.tf < FUGA && !neiTubi(scena))) return;
     for (const q of (e.getCoalescedEvents && e.getCoalescedEvents().length && e.getCoalescedEvents()) || [e]) {
       const dx = q.clientX - gesto.x,
         dy = Math.abs(q.clientY - gesto.y),
@@ -3883,7 +3988,7 @@
         presto = dt < 130;
       if (dx > (presto ? 14 : 34) && dx > dy * 1.7 && (presto || v > 0.35)) {
         if (presto && gesto.terra) (scena.annulla = !scena.tocco), (scena.tocco = scena.giu = false);
-        scena.spinta = true;
+        neiTubi(scena) ? scena.lab.spinta() : (scena.spinta = true);
         const u = ditate[ditate.length - 1];
         if (u && u.giu) (u.giu = 0), (u.va = 1), (u.t = 0);
         gesto = null;
@@ -3938,7 +4043,7 @@
       scena.b = q + "-" + n;
       fai("tasto");
       disegnaRecord();
-      return REC.scarica(scena.b);
+      return REC.guarda(scena.b);
     }
     if ("record" in d && scena.tr) {
       const S = scena,
@@ -3970,6 +4075,7 @@
       if (l) {
         const o = await prepara(l, scena.q || l);
         if (scena.film) await scena.film.prepara({ W, H, K, DP, l, carica }).catch(() => 0);
+        if (scena.lab) scena.lab.misura({ W, H, K, DP });
         if (scena.o) (scena.o = o), (scena.gg = null);
       }
     }, 160);
@@ -3989,10 +4095,12 @@
       return posto(Q[(Q.indexOf(scena.q) + (e.key === "ArrowRight" ? 1 : Q.length - 1)) % Q.length]);
     }
     if (scena && scena.k === "scelta" && !scena.va && (e.key === "ArrowLeft" || e.key === "ArrowRight")) scegli(scena.L[(scena.L.indexOf(scena.l) + (e.key === "ArrowRight" ? 1 : scena.L.length - 1)) % scena.L.length]);
+    if (e.key === "ArrowRight" && !e.repeat && neiTubi(scena)) scena.lab.spinta();
     if (e.key === "ArrowRight" && scena && scena.k === "corsa" && !e.repeat && scena.tf >= FUGA) scena.spinta = true;
     if ((e.key === " " || e.key === "ArrowUp") && scena && scena.k === "corsa" && !scena.ferma) {
       e.preventDefault();
-      if (scena.tf < FUGA) e.repeat || (scena.salta = true);
+      if (neiTubi(scena)) e.repeat || ((scena.giu = true), scena.lab.giu());
+      else if (scena.tf < FUGA) e.repeat || (scena.salta = !(scena.t - scena.uscito < 1.2));
       else {
         if (!e.repeat) scena.tocco = true;
         scena.giu = true;
@@ -4005,6 +4113,7 @@
     if (vivo && A && !muto && A.state !== "running") A.resume().catch(() => {});
     gesto = null;
     scena && (scena.giu = false);
+    neiTubi(scena) && scena.lab.su();
   };
   window.DRPSK = {
     apri: () => {
@@ -4029,8 +4138,9 @@
           ultW = e.timeStamp;
           if (Math.abs(e.deltaX) < Math.abs(e.deltaY) * 1.2 && !e.shiftKey) return;
           giri += Math.abs(e.deltaX || e.deltaY) * (e.deltaMode ? 20 : 1);
-          if (data || giri < 18 || !scena || scena.k !== "corsa" || scena.tf < FUGA) return;
-          data = scena.spinta = true;
+          if (data || giri < 18 || !scena || scena.k !== "corsa" || (scena.tf < FUGA && !neiTubi(scena))) return;
+          data = true;
+          neiTubi(scena) ? scena.lab.spinta() : (scena.spinta = true);
           suoni();
         }, { passive: false });
         addEventListener("pointermove", rulloVa);
@@ -4038,6 +4148,7 @@
         addEventListener("pointercancel", rulloSu);
         addEventListener("pointerup", lascia);
         addEventListener("pointercancel", lascia);
+        addEventListener("keyup", e => (e.key === " " || e.key === "ArrowUp") && lascia());
         el.addEventListener("click", clicca);
         /* IL COLPO VERO SULL'IPHONE (Luca: "trova un escamotage"): lì una pagina non può far vibrare, ma un interruttore di sistema toccato dal dito sì. Ce n'è uno trasparente grande come lo schermo, solo in corsa: il salto lo comanda sempre pointerdown, lui dà solo il colpo */
         if (!navigator.vibrate && "switch" in HTMLInputElement.prototype) {
@@ -4092,6 +4203,7 @@
     },
     /* solo per le prove */
     stato: () => scena,
+    rec: REC,
     premi
   };
 })();

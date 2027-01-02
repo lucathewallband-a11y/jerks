@@ -36,7 +36,7 @@
   const prepara = async q => {
     const c = q.W + "x" + q.H + "x" + q.DP;
     if (I && ch === c) return;
-    const [ar, tu, ga, bo, bu, lu, vi] = await Promise.all(["arco", "tubo", "galleria", "bocca", "buio", "luce", "guardia"].map(n => q.carica("film-" + n)));
+    const [ar, tu, ga, bo, bu, lu, vi] = await Promise.all(["film-arco", "film-tubo", "film-galleria", "film-bocca", "acq-buio", "acq-luce", "film-guardia"].map(n => q.carica(n)));
     /* l'arco sfocato, per il primo piano: piccolo, poi tirato grande */
     const sf = foglio(90, 68),
       z = sf.getContext("2d");
@@ -59,7 +59,7 @@
       y.fillRect(0, 0, 128, 128);
       return a;
     };
-    I = { ar, tu, ga, bo, bu, lu, lz: foglio(q.W / 2, q.H / 2), vi, sf: sf2, am: alone(255, 186, 92), ve: alone(60, 230, 140), to: alone(255, 226, 160) };
+    I = { ar, tu, ga, bo, bu, lu, lz: foglio(q.W / 2, q.H / 2), vi, sf: sf2, am: alone(255, 186, 92), ve: alone(60, 230, 140), to: alone(255, 226, 160), az: alone(150, 215, 240) };
     ch = c;
   };
   const luce = (im, x, y, r, a = 1, ry = r) => {
@@ -467,7 +467,8 @@
   const scenaT = (u, dt) => {
     const v = W > H,
       w = u - TUB,
-      dopo = tra(u, TAGLIO + 0.05, G),
+      /* chi arriva dal labirinto ha già la luce dell'uscita in faccia */
+      dopo = O.labirinto ? (u >= TAGLIO ? 1 : 0) : tra(u, TAGLIO - 0.3, TAGLIO + 0.45),
       Z = 1.72 * K * zf,
       y0 = H * 0.62,
       alt = y0 - 260 * Z,
@@ -513,7 +514,7 @@
     g.globalCompositeOperation = "lighter";
     g.drawImage(I.lz, 0, 0, W, (I.lz.height / kk));
     g.globalCompositeOperation = "source-over";
-    if (dopo > 0) luce(I.ve, W * 1.04, y0 - 90 * Z, W * (0.3 + 0.9 * dopo), 0.8 * dopo, 150 * Z * (0.5 + dopo));
+    if (dopo > 0) (luce(I.az, W * 1.04, y0 - 90 * Z, W * (0.3 + (O.labirinto ? 0.5 : 0.9) * dopo), (O.labirinto ? 0.85 : 0.6) * dopo, 150 * Z * (0.5 + dopo)), pioggia(u, dopo * tra(u, TAGLIO - 0.1, TAGLIO + 0.3), 0.9, [W * 0.55, y0 - 232 * Z, W * 0.5, 232 * Z]));
     cono(-20, y0 - 80 * Z + Math.sin(w * 7) * 9, 0.05 * Math.sin(w * 5), W * 0.7, 56 * Z, 0.4 * (1 - dopo * 0.5));
     if (u > TAGLIO - 0.35) guardiaL(W * mix(-0.3, v ? 0.06 : -0.02, tra(u, TAGLIO - 0.35, TAGLIO + 0.3)) - dopo * W * 0.2, y0, K * 1.5 * zf * 0.8, t * 15, 1);
     ombra(fx, y0 + 2, 42 * Z);
@@ -522,8 +523,10 @@
     gocce(dt, 1100, y0 + 20, 60);
     w < 0.3 && passa(-W * 0.1 - tra(w, 0, 0.3) * W * 1.2, W * 1.15);
   };
-  const pioggia = (u, forza, obl = 0.16) => {
+  const pioggia = (u, forza, obl = 0.16, dentro) => {
     if (piano.matches) return;
+    g.save();
+    if (dentro) g.beginPath(), g.rect(...dentro), g.clip();
     g.strokeStyle = `rgba(196,236,222,${0.3 * forza})`;
     g.lineWidth = 1.1;
     g.beginPath();
@@ -535,6 +538,7 @@
       g.lineTo(x - obl * 26 * c, y + 26 * c + 8);
     }
     g.stroke();
+    g.restore();
   };
   /* G. la bocca del tubo: sbuca sulla strada, e per un attimo il tempo rallenta. Immagine a 72 punti al metro */
   const Y0 = () => H * (W > H ? 0.82 : 0.789);
@@ -853,5 +857,7 @@
     g.globalAlpha = 1;
     g.globalCompositeOperation = "source-over";
   };
-  window.DRPSKFILM = { dura: DURA, taglio: TAGLIO, prepara, disegna, citta: u => (u < G || (u >= P && u < F) ? null : strada(u)) };
+  /* col labirinto, dentro al tubo il colore è già nelle immagini come da lui: lì la pellicola del gioco va a zero */
+  const pellicola = (u, labirinto) => (labirinto && u >= TUB && u < G ? 0 : 1);
+  window.DRPSKFILM = { pellicola, dura: DURA, taglio: TAGLIO, prepara, disegna, citta: u => (u < G || (u >= P && u < F) ? null : strada(u)) };
 })();
