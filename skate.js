@@ -128,9 +128,9 @@
      PIÙ LA GOCCIA SI RIEMPIE, PIÙ LA MUSICA È PIENA: chi cade perde gli strati e la sente ovattata. Salti, atterraggi e gocce sono note dell'accordo che sta suonando (BRANI: battiti, durata del giro, le tre note di ogni battuta) */
   const BRANI = {"napoli":[168,22.8571,[[4,8,11],[9,1,4],[1,4,8],[11,3,6],[4,8,11],[9,1,4],[6,9,1],[11,3,6],[9,1,4],[4,8,11],[11,3,6],[1,4,8],[9,1,4],[4,8,11],[6,9,1],[11,3,6]]],"modena":[180,21.3333,[[1,4,8],[1,4,8],[9,1,4],[11,3,6],[1,4,8],[4,8,11],[9,1,4],[8,11,3],[1,4,8],[9,1,4],[4,8,11],[11,3,6],[1,4,8],[9,1,4],[6,9,1],[8,11,3]]],"roma":[174,22.069,[[4,8,11],[11,3,6],[1,4,8],[9,1,4],[4,8,11],[11,3,6],[9,1,4],[11,3,6],[4,8,11],[8,11,3],[9,1,4],[11,3,6],[1,4,8],[8,11,3],[9,1,4],[11,3,6]]]},
     DOVE = {"salto":[0.1,0.3],"terra":[0.55,0.42],"sale":[1.12,0.5],"gira":[1.77,0.5],"goccia":[2.42,0.8],"piena":[3.37,1.1],"cade":[4.62,1.0],"volo":[5.77,1.1],"vinta":[7.02,3.6],"persa":[10.77,1.5],"tasto":[12.42,0.15],"striscia":[12.72,0.9],"presa":[13.77,0.6],"capriola":[14.52,0.7],"lattina":[15.37,0.6],"turbo":[16.12,1.5],"vecchio":[17.77,0.9],"sirena":[18.82,2.5],"porta":[21.47,1.3],"birra":[22.92,1.1]},
-    SUV = "?v=2";
+    SUV = "?v=3";
   const pezzo = l => LU[l].suona || l;
-  let A, US, MU, FI, SF, str, ora = null, cane = 0;
+  let A, US, MU, FI, SF, str, strS, strN = 0, ora = null, cane = 0;
   const memoS = new Map(),
     prendiS = n => {
       if (!memoS.has(n))
@@ -165,7 +165,15 @@
       k.attack.value = 0.004;
       k.release.value = 0.16;
       US = A.createGain();
-      k.connect(US).connect(A.destination);
+      /* nei momenti pieni l'uscita passava il massimo (misurato 1,6) e il telefono tagliava le onde, cioè aggiungeva note storte: un freno in fondo la tiene sotto, forte quanto prima */
+      US.gain.value = 0.66;
+      const fr = A.createDynamicsCompressor();
+      fr.threshold.value = -5;
+      fr.knee.value = 3;
+      fr.ratio.value = 20;
+      fr.attack.value = 0.001;
+      fr.release.value = 0.09;
+      k.connect(US).connect(fr).connect(A.destination);
       MU = A.createGain();
       MU.gain.value = 0.8;
       FI = A.createBiquadFilter();
@@ -187,6 +195,8 @@
         s.loopEnd = DOVE.striscia[0] + DOVE.striscia[1] - 0.05;
         s.connect(str).connect(SF);
         s.start(0, s.loopStart);
+        strS = s;
+        strN = 0;
       }, () => 0);
     }
     if (A.state !== "running") A.resume().catch(() => {});
@@ -198,7 +208,7 @@
       if (A !== a0 || !vivo || muto || document.hidden || A.currentTime > t0) return;
       const l = scena && scena.k === "corsa" && scena.l;
       A.close && A.close().catch(() => {});
-      A = ora = SUO = str = null;
+      A = ora = SUO = str = strS = null;
       memoS.clear();
       suoni();
       l && musica(l);
@@ -290,13 +300,15 @@
       if (!A || muto) return;
       const t = A.currentTime,
         v = A.createGain(),
-        d = A.createWaveShaper();
+        d = A.createWaveShaper(),
+        /* il rombo finisce sulla fondamentale dell'accordo */
+        fo = 440 * 2 ** ((((((ora ? accordo(ora.l, t - ora.T + 0.06)[0] : 4) - 8 + 12) % 12) + 32) - 69) / 12);
       d.curve = Float32Array.from({ length: 257 }, (_, i) => Math.tanh(((i - 128) / 128) * 3));
       v.gain.setValueAtTime(0.0001, t);
       v.gain.exponentialRampToValueAtTime(0.62, t + 0.006);
       v.gain.setValueAtTime(0.62, t + 0.07);
       v.gain.exponentialRampToValueAtTime(0.0001, t + 0.42);
-      for (const [a, b, k] of [[190, 88, 0.8], [96, 52, 0.7]]) {
+      for (const [a, b, k] of [[fo * 4, fo * 2, 0.8], [fo * 2, fo, 0.7]]) {
         const o = A.createOscillator(),
           q = A.createGain();
         o.type = "triangle";
@@ -344,8 +356,9 @@
         v = 1;
       if (ora) {
         const r = 15 / BRANI[pezzo(ora.l)][0];
+        ringhiera();
         if (q === "goccia" || ["gira", "piena", "presa", "capriola", "lattina"].includes(q)) t = ora.T + Math.ceil((t - ora.T) / r - 0.15) * r;
-        semi = altezza(q, n, accordo(ora.l, t - ora.T));
+        semi = altezza(q, n, accordo(ora.l, t - ora.T + r * 0.7)); // a un soffio dal cambio vale già l'accordo nuovo
       } else if (q === "goccia") semi = altezza(q, n, [4, 8, 11]);
       const s = A.createBufferSource(),
         g = A.createGain();
@@ -380,13 +393,15 @@
       window.DRPSKLOG && window.DRPSKLOG("miao", 0);
       if (!A || muto) return;
       const t = A.currentTime,
+        /* Si, Sol diesis, Mi, portati sull'accordo che suona */
+        k = ora ? 2 ** (altezza("miao", 0, accordo(ora.l, t - ora.T)) / 12) : 1,
         o = A.createOscillator(),
         f = A.createBiquadFilter(),
         v = A.createGain();
       o.type = "sawtooth";
-      o.frequency.setValueAtTime(520, t);
-      o.frequency.linearRampToValueAtTime(830, t + 0.13);
-      o.frequency.linearRampToValueAtTime(590, t + 0.42);
+      o.frequency.setValueAtTime(493.9 * k, t);
+      o.frequency.linearRampToValueAtTime(830.6 * k, t + 0.13);
+      o.frequency.linearRampToValueAtTime(659.3 * k, t + 0.42);
       f.type = "bandpass";
       f.Q.value = 2.2;
       f.frequency.setValueAtTime(900, t);
@@ -400,14 +415,36 @@
       o.start(t);
       o.stop(t + 0.46);
     },
-    /* di quanti semitoni si sposta un suono scritto in Mi: le gocce salgono e scendono sulle note dell'accordo, il resto va sulla fondamentale */
+    /* LE NOTE DI OGNI SUONO (Luca, 2 gen 2027: "se non è armonica anche sui giochi stai sbagliando qualcosa"), 0 = Do, la prima è la più bassa. Sono scritti in Mi: un suono si sposta tutto intero sull'accordo, e solo dove nessuna sua nota esce dalla scala. Vinta e persa suonano a musica finita e restano in Mi */
+    NOTE = { salto: [4], terra: [4, 11], sale: [4, 11], gira: [4, 11], piena: [4, 8, 11], cade: [4], volo: [4], tasto: [4], striscia: [11], presa: [4, 8], capriola: [4, 11], lattina: [11], turbo: [4, 11, 8], vecchio: [4, 8, 11], sirena: [4, 11], porta: [4, 8, 11], birra: [4, 11, 8], miao: [4, 8, 11] },
+    SCALA = [1, 3, 4, 6, 8, 9, 11],
+    sposta = {},
     altezza = (q, n, ac) => {
-      if (["cade", "vinta", "persa", "tasto", "volo", "turbo", "vecchio", "sirena", "porta", "birra"].includes(q)) return 0;
-      const base = ((ac[0] - 4 + 17) % 12) - 5;
-      if (q !== "goccia") return base;
-      const L = [...ac.map(x => (x - 4 + 12) % 12), ...ac.map(x => ((x - 4 + 12) % 12) + 12)].sort((a, b) => a - b),
-        k = n % (2 * L.length - 2);
-      return L[k < L.length ? k : 2 * L.length - 2 - k];
+      if (q === "goccia") {
+        /* le gocce salgono e scendono sulle note dell'accordo */
+        const L = [...ac.map(x => (x - 4 + 12) % 12), ...ac.map(x => ((x - 4 + 12) % 12) + 12)].sort((a, b) => a - b),
+          k = n % (2 * L.length - 2);
+        return L[k < L.length ? k : 2 * L.length - 2 - k];
+      }
+      const N = NOTE[q],
+        c = q + ac;
+      if (!N) return 0;
+      if (c in sposta) return sposta[c];
+      let m = -99,
+        s = 0;
+      for (let d = -6; d < 7; d++) {
+        const Q = N.map(x => (x + d + 12) % 12);
+        if (!Q.every(x => SCALA.includes(x))) continue;
+        const v = Q.reduce((v, x) => v + (ac.includes(x) ? 3 : ac.some(y => (x - y + 12) % 12 === 1 || (y - x + 12) % 12 === 1) ? -9 : 0), 0) / N.length + (ac.includes(Q[0]) ? 1 : 0) + (Q[0] === ac[0] ? 0.5 : 0) - Math.abs(d) * 0.09;
+        if (v > m) (m = v), (s = d);
+      }
+      return (sposta[c] = s);
+    },
+    /* la ringhiera fischia una nota lunga: segue gli accordi mentre ci si sta sopra */
+    ringhiera = () => {
+      if (!strS || !A) return;
+      const d = ora ? altezza("striscia", 0, accordo(ora.l, A.currentTime - ora.T + 0.03)) : 0;
+      if (d !== strN) (strN = d), strS.playbackRate.setTargetAtTime(2 ** (d / 12), A.currentTime, 0.012);
     };
 
   /* ---------- immagini ---------- */
@@ -2457,6 +2494,7 @@
     if (!Z.ferma) {
       if (s.su) schizza(sx - 12 * K, Y(s.y), L.k, Math.random() < dt * 60 ? 3 : 0, 190, -s.v * 0.3);
       if (str && !!s.su !== !!Z.str) (Z.str = !!s.su), va(str.gain, s.su ? 1 : 0, 0.05);
+      s.su && ringhiera();
       if (turbo && s.terra && Math.random() < dt * 50) schizza(sx - 20 * K, Y(s.y), Math.random() < 0.6 ? "#22e07a" : L.k, 2, 170, -s.v * 0.5);
       livello(s.prese / p.serve, s.cad > 0 || fuga || s.birra > 0, turbo);
     }
