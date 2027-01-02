@@ -11,17 +11,26 @@
 .lan.altra {
   margin-top: min(9svh, 84px);
 }
+/* la goccia: fondo scuro, carta, vetro davanti. --r = la sua misura (lancio.js usa la stessa: altezza / 2,68). La goccia è larga 1,72 r e alta 2,163 r, col centro della pancia a 1,35 r dall'alto; sotto ci stanno le colate. Goccia e tasto stanno uno sotto l'altro e non si toccano mai (Luca, 1 gen 2027: "evitiamo sovrapposizioni di grafiche"; prova: tocca.js) */
 .lno {
+  --lh: clamp(300px, 47svh, 540px);
+  --r: calc(var(--lh) / 2.68);
+  --gt: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-.86 -1.303 1.72 2.163'%3E%3Cpath d='M0-1.303L.646-.568A.86.86 0 1 1-.646-.568z'/%3E%3C/svg%3E") 50% / 100% 100% no-repeat;
   position: relative;
   z-index: 0;
   display: block;
   flex: none;
   width: calc(100% + var(--lato) * 2);
-  height: calc((clamp(284px, 50svh, 590px) + 26px) * 0.8);
-  margin: 0 calc(var(--lato) * -1);
+  height: var(--lh);
+  margin: 0 calc(var(--lato) * -1) 10px;
+  overflow-x: clip; /* l'alone non deve mai allargare la pagina */
   color: #fff;
-  text-align: center;
   text-decoration: none;
+}
+@supports not (overflow-x: clip) {
+  .lnr::before {
+    display: none;
+  }
 }
 .lno canvas {
   position: absolute;
@@ -30,111 +39,111 @@
   height: 100%;
   opacity: 0;
   transition: opacity 0.7s;
+  pointer-events: none;
 }
 .lno.viva canvas {
   opacity: 1;
 }
-/* dove sta la goccia nel suo spazio e quanto è grande: le legge anche lancio.js. Goccia, nome e tasto stanno uno sotto l'altro e non si toccano mai (Luca, 1 gen 2027: "evitiamo sovrapposizioni di grafiche"; prova: tocca.js). Il nome sta sotto, mai sopra al volto */
-.lan {
-  --gx: 0.67;
-  --gk: 0.831;
-}
-/* l'alone non deve mai allargare la pagina: sul telefono diventava più larga dello schermo */
-.lno {
-  overflow-x: clip;
-}
-@supports not (overflow-x: clip) {
-  .lnr::before {
-    display: none;
-  }
-}
-/* la goccia ferma, finché la vernice viva non è pronta: stessa misura, stesso ritaglio. Cornice, colate e vetro: sfondi/goccia-riserva-*.webp */
+/* dentro al vetro: buio, col colore che sale dal fondo */
+.lnb,
 .lnr {
   position: absolute;
-  left: calc(var(--gx) * 100%);
-  bottom: calc(var(--h, 400px) * var(--gk) * 0.2435);
-  height: calc(var(--h, 400px) * var(--gk) * 0.9404);
-  aspect-ratio: 1.48 / 2.163;
+  left: 50%;
+  top: calc(var(--r) * 0.047);
+  width: calc(var(--r) * 1.72);
+  height: calc(var(--r) * 2.163);
   translate: -50% 0;
+}
+.lnb {
+  scale: 0.965;
+  background: radial-gradient(52% 44% at 50% 60%, color-mix(in srgb, var(--lc) 92%, #fff), color-mix(in srgb, var(--lc) 42%, #06120c) 52%, color-mix(in srgb, var(--lc) 12%, #07090c));
+  -webkit-mask: var(--gt);
+  mask: var(--gt);
+}
+.lan {
+  --lc: #1cde75;
+  --li: url("sfondi/ampolla-verde.webp?v=1");
+}
+.lan.altra {
+  --lc: #ffb80d;
+  --li: url("sfondi/ampolla-giallo.webp?v=1");
+}
+/* la carta: intera, in piedi nella pancia, galleggia piano */
+.lnc {
+  position: absolute;
+  left: 50%;
+  top: calc(var(--r) * 1.285);
+  width: calc(var(--r) * 1.04);
+  translate: -50% -50%;
+  font-style: normal;
+  opacity: 0.001; /* non zero: i suoi pezzi devono essere già dipinti quando tocca a lei */
+  pointer-events: none;
+}
+.lnc.su {
+  opacity: 1;
+}
+.lno:not(.viva) .lnc {
+  transition: opacity 0.6s;
+}
+.lnc > .dc {
+  animation: lnc-su 3.43s ease-in-out infinite alternate;
+}
+.lno:not(.viva) .lnc > .dc {
+  animation: none;
+}
+/* solo su e giù: girandola in 3D il telefono la ridisegna sgranata, e qui conta che sia nitida */
+@keyframes lnc-su {
+  from {
+    transform: translateY(1.5%);
+  }
+  to {
+    transform: translateY(-1.5%);
+  }
+}
+/* il vetro fermo, finché la vernice viva non è pronta: stessa misura */
+.lnr {
+  z-index: 1;
   transition: opacity 0.7s;
 }
 .lnr::before {
   content: "";
   position: absolute;
-  inset: 4% -46% -12%;
-  background: radial-gradient(closest-side, rgba(28, 222, 117, 0.3) 45%, rgba(28, 222, 117, 0.08) 75%, transparent);
+  z-index: -1;
+  inset: -4% -34% -14%;
+  background: radial-gradient(closest-side, transparent 52%, color-mix(in srgb, var(--lc) 26%, transparent) 62%, transparent);
 }
 .lnr::after {
   content: "";
   position: absolute;
-  left: -24.32%;
-  top: -17.43%;
-  width: 148.65%;
-  height: 143.32%;
-  background: url("sfondi/goccia-riserva-verde.webp?v=2") 50% / 145.45% 100% no-repeat;
-}
-.altra .lnr::before {
-  background: radial-gradient(closest-side, rgba(255, 184, 13, 0.3) 45%, rgba(255, 184, 13, 0.08) 75%, transparent);
-}
-.altra .lnr::after {
-  background-image: url("sfondi/goccia-riserva-giallo.webp?v=2");
-}
-.lnf {
-  position: absolute;
-  inset: 0;
-  overflow: hidden;
-  background: #131518;
-  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-.74 -1.423 1.48 2.163'%3E%3Cpath d='M0-1.423L.632-.385A.74.74 0 1 1-.632-.385z'/%3E%3C/svg%3E") 50% / 97.5% 97.5% no-repeat;
-  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-.74 -1.423 1.48 2.163'%3E%3Cpath d='M0-1.423L.632-.385A.74.74 0 1 1-.632-.385z'/%3E%3C/svg%3E") 50% / 97.5% 97.5% no-repeat;
-}
-.lnf img {
-  position: absolute;
-  max-width: none;
-  clip-path: circle(0 at var(--cx) var(--cy));
-  transition: clip-path 0.7s ease-out;
-}
-/* la nuova si apre dal centro, come l'onda: mai due volti uno sull'altro */
-.lnf img.su {
-  clip-path: circle(var(--cr) at var(--cx) var(--cy));
+  left: -16.28%;
+  top: -4.3%;
+  width: 132.56%;
+  height: 126.68%;
+  background: var(--li) 50% / 100% 100% no-repeat;
 }
 .lno.viva .lnr {
   opacity: 0;
 }
-.lnt {
-  position: absolute;
-  left: var(--lato);
-  bottom: calc(var(--h, 400px) * var(--gk) * 0.565); /* all'altezza del volto */
-  translate: 0 50%;
-  width: calc(100% * var(--gx) - var(--h, 400px) * var(--gk) * 0.33 - var(--lato) - 12px);
-  text-align: left;
+/* la carta dei fatti: gialla come DROP CURIOSITY, sotto al nome c'è il fatto (il titolo della clip). Si vede solo qui: quella che si vince resta la Carta base verde */
+.k-curio {
+  --tx: #fff7e0;
+  --mu: #e0b85c;
+  --et: #ffcf4a;
+  --lu: 255, 194, 26;
+  --n1: #fff6d8;
+  --n2: #ffc21a;
 }
-.altra .lnt {
-  right: var(--lato);
-  left: auto;
-  width: calc(100% * (1 - var(--gx)) - var(--h, 400px) * var(--gk) * 0.33 - var(--lato) - 12px);
-  text-align: right;
+.dc.k-curio .n {
+  top: 93cqw;
 }
-.lnt {
-  transition:
-    opacity 0.17s,
-    transform 0.5s var(--ease);
-}
-.zitta .lnt {
-  opacity: 0;
-  transform: translateY(9px);
-}
-.lnt b {
-  display: -webkit-box;
-  overflow: hidden;
-  -webkit-box-orient: vertical;
+.dc.k-curio .p {
+  top: 110.5cqw;
+  left: 10cqw;
+  right: 10cqw;
+  font-size: 6.9cqw;
+  font-weight: 750;
+  line-height: 1.16;
   -webkit-line-clamp: 3;
-}
-.lnt b {
-  font-size: var(--nf);
-  font-weight: 900;
-  font-stretch: 108%;
-  line-height: 1.02;
-  letter-spacing: -0.03em;
 }
 .lan > :is(.dropgo, .cur) {
   z-index: 2;
@@ -607,9 +616,6 @@ button.lno {
 .lan.altra {
   margin-top: 30px;
 }
-.lno {
-  height: clamp(190px, 31svh, 380px);
-}
 .lan.due :is(.dropgo, .dropcu) {
   height: 92px;
   --n: clamp(17px, 4.7vw, 32px);
@@ -632,27 +638,6 @@ button.lno {
 }
 .giobt {
   height: 54px;
-}
-/* LA GOCCIA E BASTA (Luca, 1 gen 2027: "leva le scritte alza e senti questa"): al centro, grande, sotto il nome di chi canta, poi il tasto. Uguale su telefono e computer */
-.lan {
-  --gx: 0.5;
-  --gk: 0.831;
-  --nf: clamp(22px, 7vw, 38px); /* il nome dell'artista */
-}
-.lno {
-  height: clamp(236px, 40svh, 480px);
-  margin-bottom: calc(var(--nf) * 1.02 + 16px);
-}
-.lnt,
-.altra .lnt {
-  inset: 100% var(--lato) auto;
-  translate: none;
-  width: auto;
-  text-align: center;
-}
-.lnt b {
-  -webkit-line-clamp: 1;
-  padding-bottom: 0.12em;
 }
 .solo-voce {
   position: absolute;
@@ -783,10 +768,9 @@ button.lno {
   }
   .lan {
     --alto: clamp(380px, 54svh, 560px);
-    --nf: 38px;
   }
   .lno {
-    height: clamp(320px, 52svh, 560px);
+    --lh: clamp(380px, 58svh, 620px);
   }
   .lan.due > :is(.dropgo, .cur) {
     justify-self: center;
@@ -837,9 +821,6 @@ button.lno {
 .lnr::before {
   animation: lnr-luce 3.43s ease-in-out infinite;
 }
-.lnf img {
-  animation: lnr-foto 11s ease-in-out infinite alternate;
-}
 .lnr > .lng {
   position: absolute;
   left: var(--x);
@@ -847,13 +828,10 @@ button.lno {
   width: 7%;
   aspect-ratio: 1 / 1.4;
   border-radius: 50% 50% 50% 50% / 66% 66% 34% 34%;
-  background: radial-gradient(circle at 34% 60%, #fff 0 8%, transparent 22%), #1cde75;
+  background: radial-gradient(circle at 34% 60%, #fff 0 8%, transparent 22%), var(--lc);
   opacity: 0;
   animation: lnr-cade 5.4s linear infinite;
   animation-delay: var(--r);
-}
-.altra .lnr > .lng {
-  background: radial-gradient(circle at 34% 60%, #fff 0 8%, transparent 22%), #ffb80d;
 }
 @keyframes lnr-sta {
   50% {
@@ -863,11 +841,6 @@ button.lno {
 @keyframes lnr-luce {
   50% {
     opacity: 0.55;
-  }
-}
-@keyframes lnr-foto {
-  to {
-    transform: translate(-1.2%, 1%) scale(1.06);
   }
 }
 @keyframes lnr-cade {
@@ -998,4 +971,42 @@ main > .trz {
 }
 .tut {
   margin-top: 34px;
+}
+
+/* TASTI SQUADRATI (Luca, 2 gen 2027: "non è meglio farlo quadrato rispetto a farlo oblungo?"). Un blocco compatto largo come la goccia, angoli appena smussati; non più una pillola da bordo a bordo */
+:root {
+  --fam: 16px;
+}
+.lan.due > :is(.dropgo, .cur) {
+  justify-self: center;
+  width: min(100%, 264px);
+}
+.lan.due :is(.dropgo, .dropcu) {
+  height: 104px;
+  padding: 0 14px 0 16px;
+  gap: 12px;
+  --n: 19px;
+}
+.lan.due :is(.dropgo, .dropcu) small {
+  margin-top: 9px;
+  font-size: 19px;
+  white-space: nowrap;
+}
+@media (min-width: 600px) {
+  .lan.due > :is(.dropgo, .cur) {
+    width: 350px;
+  }
+  .lan.due :is(.dropgo, .dropcu) {
+    height: 138px;
+    padding: 0 20px 0 22px;
+    gap: 16px;
+    --n: 25px;
+  }
+  .lan.due :is(.dropgo, .dropcu, .vivo) {
+    --g: 76px;
+  }
+  .lan.due :is(.dropgo, .dropcu) small {
+    margin-top: 12px;
+    font-size: 25px;
+  }
 }

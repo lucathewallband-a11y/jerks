@@ -115,6 +115,16 @@ body.tt-on.gio-on > #ttp { display: flex !important; }
 .tt-me .tt-pr { filter: drop-shadow(0 0 9px var(--k)); }
 /* e il muro si svuota lì */
 .tt-dove { position: absolute; inset: 0; z-index: -1; pointer-events: none; background: linear-gradient(rgba(4, 7, 11, 0.66), rgba(4, 7, 11, 0.38) 60%, rgba(4, 7, 11, 0.9)), var(--lo) var(--px) 100% / cover no-repeat; -webkit-mask-image: linear-gradient(transparent, #000 90px); mask-image: linear-gradient(transparent, #000 90px); }
+/* a muro finito: le casse si riaccendono dal basso e il quartiere con loro. Si muovono solo opacità e posizione */
+.tt-dove::after { content: ""; position: absolute; inset: 0; opacity: 0; background: radial-gradient(120% 60% at 50% 100%, color-mix(in srgb, var(--k) 42%, transparent), transparent 75%), linear-gradient(transparent 70%, rgba(4, 7, 11, 0.7)), var(--lo) var(--px) 100% / cover no-repeat; }
+.tt-dove.viva::after { opacity: 1; transition: opacity 1s 0.15s ease-in-out; }
+.tt-lu { position: absolute; left: 0; right: 0; bottom: 0; z-index: 2; }
+#ttp .tt-vi.viva { background: none; box-shadow: none; -webkit-mask: none; mask: none; }
+.tt-ba.via { opacity: 0; pointer-events: none; transition: opacity 0.3s; }
+.tt-lu > i { position: absolute; left: 0; right: 0; top: 0; height: var(--l); background: url(ten/cassa.webp?v=1) 0 0 / var(--l) var(--l); translate: 0 calc(var(--y) * var(--l)); animation: ttsu 0.3s calc(var(--r) * var(--o)) ease-out both; }
+.tt-lu > i > i { position: absolute; inset: 0; background: radial-gradient(circle, #fff 0 5%, color-mix(in srgb, var(--k) 72%, #fff) 15%, color-mix(in srgb, var(--k) 78%, transparent) 31%, color-mix(in srgb, var(--k) 42%, transparent) 46%, color-mix(in srgb, var(--k) 14%, transparent) 70%) 0 0 / var(--l) var(--l); animation: ttacc 0.5s calc(var(--r) * var(--o) + 0.12s) ease-in-out both; }
+@keyframes ttsu { from { opacity: 0; transform: translateY(40%); } }
+@keyframes ttacc { from { opacity: 0; } }
 @media (max-height: 480px) { .tt-ci { height: 74px; } .tt-ci b { font-size: 14px; } }
 
 /* le tappe spuntano quando ci arriva l'acqua */
