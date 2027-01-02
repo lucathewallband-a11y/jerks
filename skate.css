@@ -232,9 +232,15 @@ html:has(body.sk-on), body.sk-on { overscroll-behavior: none; }
 @media (min-width: 560px) { .sk-mf { -webkit-mask-image: linear-gradient(90deg, transparent, #000 16%, #000 84%, transparent); mask-image: linear-gradient(90deg, transparent, #000 16%, #000 84%, transparent); } }
 @media (max-height: 480px) { .sk-mt::before { height: 92px; } .sk-mt h2 { font-size: 24px; line-height: 30px; padding-top: 8px; } .sk-mt .sk-g7 { margin-top: 4px; } .sk-ml { left: 0; } }
 @media (prefers-reduced-motion: reduce) { .sk-np.ora > *, .sk-np.ora::after { animation: none; } }
-/* MILANO, IL LIVELLO FINALE: una fascia larga sopra alle altre quattro */
+/* in cinque (da quando c'è Max): ci stanno tutti in una riga anche sui telefoni stretti */
 @media (max-aspect-ratio: 1/1) {
-  .sk-po:has([data-po="milano"]) { flex-wrap: wrap; justify-content: center; width: calc(4 * clamp(68px, 21.4vw, 112px) + 27px); }
+  .sk-fa:has(> :nth-child(5)) { gap: 7px; }
+  .sk-fa:has(> :nth-child(5)) button { width: clamp(54px, 16.8vw, 100px); border-radius: 17px; }
+  .sk-fa:has(> :nth-child(5)) button > span { font-size: clamp(12px, 3.5vw, 15px); }
+}
+/* MILANO, IL LIVELLO FINALE: una fascia larga sopra alle altre cinque */
+@media (max-aspect-ratio: 1/1) {
+  .sk-po:has([data-po="milano"]) { flex-wrap: wrap; justify-content: center; width: calc(5 * clamp(54px, 16.8vw, 100px) + 29px); }
   .sk-po [data-po="milano"], .sk-po [data-po="milano"][aria-pressed="true"] { order: -1; width: 100%; aspect-ratio: auto; height: clamp(54px, 9vh, 84px); background-position: center 62%; }
   .sk-po [data-po="milano"] > span { font-size: 17px; padding-bottom: 10px; }
   .sk-po [data-po="milano"].no svg { position: absolute; right: 14px; top: 10px; width: 34px; margin: 0; }

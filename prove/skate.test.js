@@ -262,7 +262,7 @@ test("la carta lungo la strada: solo se chiesta, e si può prendere arrivando a 
 });
 
 test("la mappa di ogni città sale di dieci piani, e a ogni bivio c'è una strada normale", () => {
-  for (const q of ["napoli", "roma", "pavia", "bologna", "milano"]) {
+  for (const q of ["napoli", "roma", "pavia", "bologna", "milano", "genova"]) {
     const M = R.mappa(q);
     ok.equal(M.length, R.PROVE);
     ok.equal(M[9].filter(Boolean).length, 1);
@@ -294,4 +294,13 @@ test("la vita extra riparte prima, su strada libera, e si può ancora vincere", 
       ok(n.vita && n.gara, "non conta per Gold Top");
       ok(n.y <= R.terra(p2, n.x)[0] + 1);
     }
+});
+test("chi tiene viva la combo il doppio fa combo più lunghe, e le lattine in regalo gli arrivano mentre cresce", () => {
+  const medie = ["napoli", "genova"].map(chi => {
+    let n = 0;
+    for (let i = 0; i < 12; i++) n += partita("genova", i * 31 + 5, 0.045, 0.025, 0, 3, chi).meglio;
+    return n / 12;
+  });
+  console.log("# combo più lunga, in media: " + medie);
+  ok.ok(medie[1] > medie[0] * 1.15);
 });

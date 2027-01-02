@@ -55,6 +55,8 @@
       gomme: [48, 45],
       rocchio: [90, 46],
       onda: [92, 48],
+      cassette: [66, 46], // le cassette del pesce, a Genova
+      bitta: [46, 44], // dove si legano le barche
       vecchio: [34, 66], // il vecchietto col bastone: "piano con lo skate"
       valigie: [62, 46],
       monopattino: [88, 46],
@@ -72,11 +74,13 @@
     pavia: { no: ["bidone", "gomme", "onda"], va: 1.22, acqua: 1, onda: 0, duro: 0.55, vale: 1.1, passo: 1, gap: ["Gap del Ticino", "Gap del Ponte", "Gap delle Torri", "Gap della Nebbia"] },
     /* sotto i portici: strada quasi piatta, si parte già svegli */
     bologna: { no: ["bidone", "gomme", "onda"], va: 0.79, acqua: 0.3, onda: 0.35, duro: 0.25, vale: 1.05, passo: 0.93, gap: ["Gap dei Portici", "Gap delle Torri", "Gap del Canale", "Gap dei Colli"] },
+    /* i vicoli che salgono e scendono: le salite più ripide di tutte, e dal mare piove forte */
+    genova: { no: ["cassette", "bitta", "onda"], va: 1, acqua: 0.75, onda: 1.3, duro: 0.3, vale: 1.1, passo: 0.9, gap: ["Gap del Molo", "Gap dei Caruggi", "Gap della Lanterna", "Gap della Sopraelevata"] },
     /* MILANO, IL LIVELLO FINALE (Luca: "da dove la pioggia ha cominciato a cadere, quello è il livello finale del gioco"): diluvia sempre, e ci sono i manager (capi) */
     milano: { no: ["valigie", "monopattino", "onda"], va: 1.12, acqua: 1.05, onda: 0.7, duro: 0.35, vale: 1.25, passo: 1, capi: 1, gap: ["Gap dei Navigli", "Gap del Tram", "Gap dei Grattacieli", "Gap delle Guglie"] }
   };
-  /* LE SKILL ("ogni skater ha una skill diversa"): LAVA con lo scatto acceso spacca gli ostacoli; PUNK salta due volte e le sue combo valgono di più; MUNDI corre più di tutti e plana col dito giù; il bolognese trova tunnel e cavi sempre aperti, e gli serve qualche lattina in più */
-  const SKILL = { napoli: { forza: 1, v: 1, combo: 1 }, modena: { doppio: 1, v: 1, combo: 1.2 }, roma: { plana: 1, v: 1.06, combo: 1 }, bologna: { vie: 1, v: 1, combo: 1, serve: 1.03 } };
+  /* LE SKILL ("ogni skater ha una skill diversa"): LAVA con lo scatto acceso spacca gli ostacoli; PUNK salta due volte e le sue combo valgono di più; MUNDI corre più di tutti e plana col dito giù; il bolognese trova tunnel e cavi sempre aperti, e gli serve qualche lattina in più; GENOVA tiene viva la combo il doppio (filo), ma ogni anello vale meno, sennò il record sarebbe sempre suo */
+  const SKILL = { napoli: { forza: 1, v: 1, combo: 1 }, modena: { doppio: 1, v: 1, combo: 1.2 }, roma: { plana: 1, v: 1.06, combo: 1 }, bologna: { vie: 1, v: 1, combo: 1, serve: 1.03 }, genova: { filo: 2, v: 1, combo: 0.6 } };
   /* quanto è alta una via (binario, tunnel, cavo) in x */
   const quota = (c, x) => {
     const u = Math.max(0, Math.min(1, (x - c.x) / c.w)),
@@ -105,6 +109,7 @@
       roma: [0.92, 0.925, 1, 1.17, 0.825, 0.85, 1.205, 1.05, 1.211, 1.075],
       pavia: [1.077, 1.075, 1.128, 1.26, 0.923, 1.05, 1.2, 1.132, 1.237, 1.135],
       bologna: [0.88, 1.025, 1, 1.27, 0.825, 0.825, 1.179, 1.1, 1.25, 1.075],
+      genova: [0.9, 1, 1.075, 1.2, 0.85, 0.9, 1.2, 0.975, 1.256, 1.051],
       milano: [1.05, 1.075, 1.175, 1.3, 0.95, 1.025, 1.25, 1.06, 1.235, 1.12]
     },
     TEMI = [
@@ -404,8 +409,10 @@
   /* un altro anello della combo */
   const lega = (s, k) => {
     s.combo++;
-    s.filo = FILO;
+    s.filo = FILO * ((s.p.sk || 0).filo || 1);
     s.meglio = Math.max(s.meglio, s.combo);
+    /* chi la tiene viva il doppio non aspetta che finisca: le lattine in regalo arrivano mentre cresce, alle stesse soglie */
+    if ((s.p.sk || 0).filo && (s.combo === 4 || s.combo === 7 || s.combo === 12 || (s.combo > 12 && s.combo % 8 === 4))) s.prese++;
     punti(s, (VALE[k] || 40) * Math.min(12, 1 + (s.combo - 1) * 0.5) * ((s.p.sk || 0).combo || 1));
     s.ev.push("lega" + k);
   };
@@ -651,7 +658,7 @@
     if (!s.terra) s.mani = 0;
     if (s.combo && s.terra && !s.su && s.man <= 0 && (s.filo -= DT) <= 0) {
       const n = s.combo,
-        b = n >= 12 ? 3 : n >= 7 ? 2 : n >= 4 ? 1 : 0;
+        b = (p.sk || 0).filo ? 0 : n >= 12 ? 3 : n >= 7 ? 2 : n >= 4 ? 1 : 0;
       s.combo = 0;
       s.prese += b;
       if (n >= 4) punti(s, n * n * 25);
@@ -776,7 +783,7 @@
      righe[r][c] = {x posto 0-1, v [colonne dove porta], t 1 = tosta}. Una tosta chiede il 5% di lattine in più (misurato: si vince come due livelli più su) e dà due carte. Mai al primo né agli ultimi due, e a ogni bivio c'è sempre anche una strada normale.
      piega = quanto le strade vanno di lato: Roma e Napoli a saliscendi, Bologna dolce, Pavia dritta */
   const TOSTO = 1.05,
-    PIEGA = { milano: 0.17, napoli: 0.13, roma: 0.11, bologna: 0.06, pavia: 0.015 },
+    PIEGA = { milano: 0.17, napoli: 0.13, roma: 0.11, bologna: 0.06, pavia: 0.015, genova: 0.15 },
     disegni = {},
     mappa = q => {
       for (let s = 1; !disegni[q]; s++) {
