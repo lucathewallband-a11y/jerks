@@ -10107,6 +10107,183 @@ b.von {
     margin-top: -27px;
   }
 }
+/* LO SKATER DEL PROFILO (avatar.js): il suo tasto nel suo DROP, in alto a destra; col video largo scende sotto al video, a sinistra. Mai sopra al player */
+#zsk {
+  right: 23px;
+  top: calc(var(--zt) - 2px);
+  width: 54px;
+  height: 54px;
+  padding: 0;
+  overflow: visible;
+  background: none;
+  border: 0;
+}
+#zsk[hidden] {
+  display: none;
+}
+#zsk img {
+  display: block;
+  width: 54px;
+  height: 54px;
+  border-radius: 50%;
+  box-shadow: 0 0 0 2px #05070a, 0 0 0 4px var(--k);
+}
+#zsk b {
+  position: absolute;
+  top: 62px;
+  left: 50%;
+  translate: -50% 0;
+  font: 800 12px/1.05 Archivo, system-ui, sans-serif;
+  text-align: center;
+  color: #fff;
+}
+#zsk.va img {
+  animation: zskva 0.42s cubic-bezier(0.3, 1.4, 0.5, 1);
+}
+#zsk.no img {
+  animation: zskno 0.36s ease;
+}
+@keyframes zskva {
+  30% {
+    transform: scale(0.84, 0.78);
+  }
+  62% {
+    transform: translateY(-9px) scale(1.06, 1.12);
+  }
+}
+@keyframes zskno {
+  25%,
+  75% {
+    transform: translateX(-5px);
+  }
+  50% {
+    transform: translateX(5px);
+  }
+}
+@media (max-aspect-ratio: 3/4) {
+  #zap.lar #zsk {
+    top: calc(var(--zt) + var(--zh) / 2 + 28.13vw - 25px);
+    right: auto;
+    left: 17px;
+  }
+}
+@media (min-aspect-ratio: 3/4) {
+  #zsk {
+    right: calc(50% - var(--zw) / 2 - 94px);
+  }
+  #zap.lar #zsk {
+    right: 30px;
+  }
+}
+@media (min-aspect-ratio: 3/4) and (max-height: 600px) {
+  #zap#zap #zsk {
+    right: auto;
+    left: calc(27px + env(safe-area-inset-left, 0px));
+    top: calc(var(--zt) + 6px);
+  }
+}
+@media (max-aspect-ratio: 3/4) and (max-height: 640px) {
+  #zap.lar:has(#zsk:not([hidden])) .sl .info :is(h3, .a) {
+    white-space: nowrap;
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+}
+/* telefoni piccoli, video verticale: sopra a Droppa c'è poco posto */
+@media (max-aspect-ratio: 3/4) and (max-height: 700px) {
+  #zap:not(.lar) #zsk {
+    top: calc(var(--zt) - 4px);
+    right: 29px;
+    width: 42px;
+    height: 42px;
+  }
+  #zap:not(.lar) #zsk img {
+    width: 42px;
+    height: 42px;
+  }
+  #zap:not(.lar) #zsk b {
+    top: 50%;
+    left: auto;
+    right: 52px;
+    translate: 0 -50%;
+    text-align: right;
+  }
+  #zap.lar #zsk,
+  #zap.lar #zsk img {
+    width: 46px;
+    height: 46px;
+  }
+  #zap.lar #zsk b {
+    top: 50%;
+    left: 56px;
+    translate: 0 -50%;
+    text-align: left;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #zsk img {
+    animation: none !important;
+  }
+}
+/* "Cambia faccia": i quattro in testa all'elenco, ognuno con la sua mossa */
+.avsk {
+  grid-column: 1/-1;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+  gap: 4px 18px;
+  margin-bottom: 14px;
+}
+.avsk button {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 76px;
+  padding: 6px 4px;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.avsk img {
+  flex: none;
+  width: 60px;
+  height: 60px;
+  border-radius: 50%;
+}
+.avsk .own img {
+  box-shadow: 0 0 0 2px #05070a, 0 0 0 5px var(--y);
+}
+.avsk span {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: baseline;
+  gap: 2px 8px;
+}
+.avsk b {
+  font-size: 17px;
+}
+.avsk i {
+  font: 800 12px/1 Archivo, system-ui, sans-serif;
+  color: color-mix(in srgb, var(--k) 70%, #fff);
+}
+.avsk small {
+  grid-column: 1/-1;
+  font-style: normal;
+  font-size: 14px;
+  line-height: 1.3;
+  color: #cfd8e2;
+}
+#flist .avsk :is(span, small) {
+  overflow: visible;
+  white-space: normal;
+  text-overflow: clip;
+}
+.avsk strong {
+  color: #fff;
+}
 /* Diary: l'attività, come messaggi appuntati */
 #cma,
 #cmb,
