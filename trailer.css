@@ -1,0 +1,155 @@
+/* Il trailer di DRP (trailer.js): a tutto schermo la prima volta, e la finestra in testa alla Home */
+#trl {
+  position: relative;
+  margin: 0 0 18px;
+}
+/* il Buon 2027 sale sotto alla barra quando è il primo: qui il primo è il trailer */
+#trl ~ .topad:has(.ngy) {
+  margin-top: 0;
+}
+.trl-c {
+  position: relative;
+  display: block;
+  width: 100%;
+  aspect-ratio: 16/10;
+  max-height: 54vh;
+  padding: 0;
+  border: 0;
+  border-radius: 16px;
+  overflow: hidden;
+  background: #05080d;
+  color: #fff;
+  font: inherit;
+  cursor: pointer;
+}
+.trl-c img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 45%;
+}
+.trl-c::after {
+  content: "";
+  position: absolute;
+  inset: 40% 0 0;
+  background: linear-gradient(transparent, rgba(4, 7, 11, 0.86));
+}
+.trl-c b {
+  position: absolute;
+  z-index: 1;
+  left: 64px;
+  bottom: 20px;
+  font-size: clamp(22px, 6vw, 30px);
+  font-weight: 800;
+  line-height: 1;
+}
+.trl-c svg {
+  position: absolute;
+  z-index: 1;
+  left: 15px;
+  bottom: 13px;
+  width: 38px;
+  height: 52px;
+  transition: transform 0.2s;
+}
+.trl-c:active svg {
+  transform: scale(0.93);
+}
+.trl-c:focus-visible,
+.trl-m:focus-visible {
+  outline: 3px solid #21e27c;
+  outline-offset: 3px;
+}
+.trl-m {
+  position: absolute;
+  z-index: 2;
+  right: 12px;
+  bottom: 10px;
+  min-height: 44px;
+  padding: 0 16px;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  border-radius: 12px;
+  background: rgba(8, 12, 17, 0.72);
+  color: #fff;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+@media (min-width: 800px) {
+  .trl-c {
+    aspect-ratio: 21/8;
+  }
+}
+#trf {
+  position: fixed;
+  inset: 0;
+  z-index: 100000;
+  overflow: hidden;
+  background: #04070b center/cover no-repeat;
+  color: #fff;
+  touch-action: manipulation;
+  outline: 0;
+  transition: opacity 0.35s;
+}
+#trf.via {
+  opacity: 0;
+  pointer-events: none;
+}
+#trf .trf-s {
+  position: absolute;
+  inset: -40px;
+  background: center/cover no-repeat;
+  filter: blur(28px) brightness(0.4);
+}
+#trf video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  /* mai tagliato: le scritte arrivano ai lati */
+  object-fit: contain;
+}
+#trf button {
+  position: absolute;
+  min-height: 44px;
+  padding: 0 18px;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  border-radius: 12px;
+  background: rgba(8, 12, 17, 0.6);
+  color: #fff;
+  font:
+    700 16px/1 Archivo,
+    system-ui,
+    sans-serif;
+  cursor: pointer;
+}
+#trf button:focus-visible {
+  outline: 3px solid #21e27c;
+  outline-offset: 2px;
+}
+#trf .trf-x {
+  top: calc(14px + env(safe-area-inset-top));
+  right: 14px;
+}
+#trf .trf-a {
+  top: calc(14px + env(safe-area-inset-top));
+  left: 14px;
+}
+#trf i {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 3px;
+  background: #21e27c;
+  transform: scaleX(0);
+  transform-origin: 0 50%;
+}
+@media (prefers-reduced-motion: reduce) {
+  #trf,
+  .trl-c svg {
+    transition: none;
+  }
+}

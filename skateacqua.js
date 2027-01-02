@@ -78,7 +78,7 @@
   const apri = o => {
     const liv = clamp(Math.round(o.liv || 1), 1, 10),
       n = o.lab || Math.ceil(liv / 2),
-      CI = ["napoli", "roma", "pavia", "bologna"],
+      CI = ["napoli", "roma", "pavia", "bologna", "genova"],
       seme = o.seme !== undefined ? o.seme : Math.max(0, CI.indexOf(o.citta)) * 2 + ((liv + 1) % 2) + (CI.indexOf(o.citta) < 0 ? 8 + String(o.citta || "").length : 0),
       p = R.fai(n, seme),
       s = R.nuova(p),
@@ -923,6 +923,8 @@
         g.globalAlpha = 1;
       }
       g.scale(sxV < 0 ? -1 : 1, 1);
+      /* la goccia che brilla, trovata nel film, gli vola dietro */
+      window.DRPSKFILM && DRPSKFILM.voce && DRPSKFILM.voce(g, -53 + Math.sin(t * 3.1) * 3, -122 + Math.cos(t * 2.3) * 4, 9.5, t);
       T.disegna(g, o.l, { ...posa, b: [posa.b[0], posa.b[1] + bob + att * 5] }, t, { lato: Math.abs(sxV) > 0.98 ? 1 : Math.abs(sxV), ruote: s.s / 4.2, oro: o.oro, faccia: pr || male > 0 ? "m" : s.aria || s.volo || ingiro || (D < 260 && Math.sin(t * 1.3) > 0) ? "s" : bene > 0.2 ? "v" : "", vento: -0.1 - clamp(vel - 1, 0, 1) * 0.16 + Math.sin(t * 11) * 0.02, alza: s.aria || s.volo ? 0.16 : 0, gira: s.aria && s.h > 30 && s.tenuto < 5 ? 0 : 0 });
       g.restore();
       /* scia d'acqua e scintille delle ruote */

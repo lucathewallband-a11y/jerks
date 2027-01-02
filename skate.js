@@ -13,9 +13,10 @@
       modena: { n: "Gaia", m: "punk", k: "#ff4f9a", sc: "#5c1235", terra: ["#3a3442", "#15121b"], filo: "#ffc2dc", dice: "Ma va' là!", cose: ["bidone", "gomme"] },
       roma: { n: "Gab", m: "mundi", k: "#e0223f", sc: "#4d0b17", tx: "#ffcb2e", terra: ["#35262a", "#140c0f"], filo: "#ffd977", dice: "Aò, 'ndo corri?", cose: ["rocchio", "scooter"] },
       /* il primo da sbloccare: è di chi platina la sua città (citta). suona = il pezzo che usa finché non ha il suo */
-      bologna: { n: "Emilio", m: "trap", k: "#9a6cff", sc: "#2a1560", terra: ["#332c3e", "#120f18"], filo: "#d9c6ff", dice: "Sócc'mel!", cose: ["bidone", "gomme"], citta: "bologna", suona: "modena", pronto: 1 }
+      bologna: { n: "Emilio", m: "trap", k: "#9a6cff", sc: "#2a1560", terra: ["#332c3e", "#120f18"], filo: "#d9c6ff", dice: "Sócc'mel!", cose: ["bidone", "gomme"], citta: "bologna", suona: "modena", pronto: 1 },
+      genova: { n: "Max", m: "gold", k: "#ff7a2e", sc: "#5a2208", terra: ["#22303a", "#0b1218"], filo: "#ffd0a8", dice: "Belin!", cose: ["cassette", "bitta"], citta: "genova", suona: "napoli", pronto: 1 }
     },
-    ORD = ["napoli", "modena", "roma", "bologna"],
+    ORD = ["napoli", "modena", "roma", "bologna", "genova"],
     /* PRIMA LO SKATER, POI L'AMBIENTE (Luca: "scegli prima lo skater e poi dopo scegli l'ambiente dove farlo skateare"). Carta, colore e musica sono dello skater; strada, casa e vecchietto del posto.
        Bologna si apre platinando le altre tre, e platinata dà il suo skater: fino ad allora è un'ombra.
        UNA CITTÀ AL MESE: dal = "AAAA-MM-GG", prima di quel giorno non si vede proprio. Una riga entra qui solo coi suoi disegni già nel repo */
@@ -23,56 +24,60 @@
       roma: { n: "Roma", zone: 3, s: "Salite e discese", k: "#e0223f", terra: ["#35262a", "#140c0f"], filo: "#ffd977", dice: "Aò, 'ndo corri?", cose: ["roma-rocchio", "roma-scooter"], casa: "roma" },
       napoli: { n: "Napoli", s: "Salite e discese", zone: 3, k: "#2aa9f5", terra: ["#1c2634", "#0b1018"], filo: "#9fdcff", dice: "Uè, guagliò!", cose: ["napoli-scooter", "napoli-coni"], casa: "napoli" },
       pavia: { n: "Pavia", zone: 3, s: "Tutta piatta, durissima", k: "#ff4f9a", terra: ["#3a2f3c", "#15101a"], filo: "#ffc2dc", dice: "Va' pian, neh!", cose: ["modena-bidone", "modena-gomme"], casa: "modena" },
-      bologna: { n: "Bologna", zone: 3, s: "Sotto i portici", chiusa: "Platina Napoli, Roma e Pavia", k: "#9a6cff", terra: ["#332c3e", "#120f18"], filo: "#d9c6ff", dice: "Va' pian, cinno!", cose: ["modena-bidone", "modena-gomme"], casa: "bologna", chiuso: 1 }
+      bologna: { n: "Bologna", zone: 3, s: "Sotto i portici", chiusa: "Platina Napoli, Roma e Pavia", k: "#9a6cff", terra: ["#332c3e", "#120f18"], filo: "#d9c6ff", dice: "Va' pian, cinno!", cose: ["modena-bidone", "modena-gomme"], casa: "bologna", chiuso: 1 },
+      genova: { n: "Genova", zone: 3, s: "Su e giù per i vicoli", chiusa: "Platina Napoli, Roma e Pavia", k: "#ff7a2e", terra: ["#22303a", "#0b1218"], filo: "#ffd0a8", dice: "Belin, piano!", cose: ["genova-cassette", "genova-bitta"], casa: "genova", chiuso: 1 }
     },
-    SKILLN = { napoli: "Con lo scatto spacca tutto", modena: "Salta due volte", roma: "Corre di più e plana", bologna: "Tunnel e cavi sempre aperti" },
+    SKILLN = { napoli: "Con lo scatto spacca tutto", modena: "Salta due volte", roma: "Corre di più e plana", bologna: "Tunnel e cavi sempre aperti", genova: "La combo dura il doppio" },
     incastro = (l, q) => ({ ...LU[l], terra: POSTI[q].terra, filo: POSTI[q].filo, dice: POSTI[q].dice }),
     FUGA = 3.7, // quanto dura la fuga all'inizio
     GRIDO = 0.95, // quando gridano "Piove!"
     /* LA STORIA (Luca, 2 gen 2027: "dammene molta di più", poi "la goccia è semplicemente un allarme per tornare a casa", "fai che piove comunque"): piove, a mezzanotte lo skate è vietato, lo skater dipinge la goccia sul divieto, è l'allarme, e arrivano le guardie.
        La prima corsa di ogni skater; poi resta solo la fuga. Un tocco la salta */
     STORIA = { foglio: 1.9, scende: 3.95, dipinge: 5.3, accende: 7.7, alza: 8.3, torcia: 10.1, fine: 11.5 },
-    DICE = { napoli: "Lui fermo non ci sa stare.", modena: "Lei i divieti non li legge.", roma: "Lui ai divieti ci ride sopra.", bologna: "Lui passa sempre da sotto." },
+    DICE = { napoli: "Lui fermo non ci sa stare.", modena: "Lei i divieti non li legge.", roma: "Lui ai divieti ci ride sopra.", bologna: "Lui passa sempre da sotto.", genova: "Lui ai divieti fa l'occhiolino." },
     viste = new Set(),
     usciti = new Set(), // gli acquedotti già passati: dopo una sconfitta in città non si rifanno
-    MOSSA = { napoli: "gira", modena: "presa", roma: "capriola", bologna: "gira" },
+    MOSSA = { napoli: "gira", modena: "presa", roma: "capriola", bologna: "gira", genova: "presa" },
     piano = matchMedia("(prefers-reduced-motion: reduce)"),
     raf = f => requestAnimationFrame(f),
     clamp = (x, a, b) => Math.max(a, Math.min(b, x)),
     liscio = x => x * x * (3 - 2 * x);
   let el, cv, g, W, H, K, DP, scena, giro, ult, foto = {}, strati = {}, vivo = false, muto = localStorage.getItem("jerks-skz") === "1", ultimo = "", dove = "";
-  /* LE 7 PROVE DI OGNI CITTÀ (Luca, 2 gen 2027): ogni vittoria apre la prossima, finite tutte la città è platinata. Con l'account restano nell'account; senza, finché l'app è aperta: chi entra da lì se le porta dietro */
+  /* I LIVELLI VINTI (Luca, 2 gen 2027): ogni vittoria apre il prossimo, finiti tutti la città è platinata. Restano SEMPRE sul telefono, con o senza account, e chi entra se li porta dietro. Prima, senza account, stavano solo nella scheda aperta: chi la chiudeva o ne apriva un'altra ripartiva dal primo ("mi fa rigiocare sempre il primo") */
   const STANZA = {}; // ogni skater ha la sua (Luca)
   const TAPPE = "jerks-skt",
-    tappe = () => {
-      let m = {};
+    STRADE = "jerks-sksv",
+    diScheda = k => {
       try {
-        m = JSON.parse(sessionStorage.getItem(TAPPE)) || {};
-      } catch (_) {}
-      if (D.ospite()) return m;
-      if (Object.keys(m).length) {
-        D.salva({ ...D.leggi(), t: Date.now(), sk: m });
-        sessionStorage.removeItem(TAPPE);
+        return JSON.parse(sessionStorage.getItem(k)) || {};
+      } catch (_) {
+        return {};
       }
+    },
+    /* quello che era rimasto nella scheda passa nel telefono: di ogni città vale il livello più alto, con la sua strada */
+    tappe = () => {
+      const G = D.leggi(),
+        m = diScheda(TAPPE);
+      if (!Object.keys(m).length) return G.sk || {};
+      const sk = { ...G.sk },
+        sv = { ...G.sv },
+        v = diScheda(STRADE);
+      for (const q in m) if ((+m[q] || 0) > (+sk[q] || 0)) (sk[q] = +m[q]), v[q] && (sv[q] = v[q]);
+      D.salva({ ...G, t: Date.now(), sk, sv });
+      try {
+        sessionStorage.removeItem(TAPPE);
+        sessionStorage.removeItem(STRADE);
+      } catch (_) {}
       return D.leggi().sk || {};
     },
-    /* le strade prese sulla mappa: {città: "021-..."}. Nell'account stanno in "sv" */
-    STRADE = "jerks-sksv",
-    strade = () => {
-      let v = {};
-      try {
-        v = JSON.parse(sessionStorage.getItem(STRADE)) || {};
-      } catch (_) {}
-      return { ...D.leggi().sv, ...v };
-    },
+    /* le strade prese sulla mappa: {città: "021-..."} */
+    strade = () => (tappe(), D.leggi().sv || {}),
     avanza = (q, n, c) => {
       const m = { ...tappe() },
         f = m[q] || 0;
       if (f >= n) return;
       m[q] = n;
       const sv = { ...strade(), [q]: (R.segue(f, strade()[q]) + (c === undefined ? "-" : c)).padStart(n, "-") };
-      if (D.ospite()) return sessionStorage.setItem(TAPPE, JSON.stringify(m)), sessionStorage.setItem(STRADE, JSON.stringify(sv));
-      sessionStorage.removeItem(STRADE);
       D.salva({ ...D.leggi(), t: Date.now(), sk: m, sv });
     },
     prova = q => Math.min(R.PROVE, (tappe()[q] || 0) + 1),
@@ -1243,7 +1248,7 @@
       gira: n % 3 === 0 && q < 1 ? q : 0,
       faccia: via ? (lato < 0.3 ? "v" : "s") : q < 1 ? "s" : gesto > 0.5 ? (l === "modena" ? "b" : "v") : batte ? "c" : occhi,
       fiato: re * 0.008 - giu * 0.05,
-      testa: via ? 0 : Math.sin(t * 1.2) * 1.6 + (occhi === "l" ? -3 : occhi === "r" ? 3 : 0) + gesto * [5, -6, 7, 5][n],
+      testa: via ? 0 : Math.sin(t * 1.2) * 1.6 + (occhi === "l" ? -3 : occhi === "r" ? 3 : 0) + gesto * [5, -6, 7, 5, -5][n],
       piega: via ? 0 : Math.sin(t * 1.2 + 0.6) * 0.7,
       ruote: scena.cx / 4.2,
       vento: Math.sin(t * 2.3) * 0.028 + gesto * Math.sin(t * 9) * 0.03 - via * 0.14,
@@ -1316,14 +1321,13 @@
         `<button type="button" data-fa="${l}" aria-label="${nome(l)}" style="--k:${LU[l].k};--sc:${LU[l].sc}"><canvas width="220" height="220"></canvas></button>`
     ).join("")}${citta()
       .filter(q => LU[q] && LU[q].citta === q && !L.includes(q))
-      .slice(0, 1)
       .map(q => `<button type="button" class="no" data-arriva aria-label="Lo skater di ${POSTI[q].n}, si vince lì" style="--k:${LU[q].k};--sc:#1a1230">${OMBRA}<span>${POSTI[q].n}</span></button>`)
       .join("")}</div><button type="button" class="btn" data-dove>Scegli dove</button></div>`;
     scegli(S.l || (L.includes(ultimo) ? ultimo : L[0]), 1);
     L.forEach(async l => {
       await prepara(l, S.q).catch(() => 0);
       const c = el.querySelector(`[data-fa=${l}] canvas`);
-      if (c && scena === S) T.faccia(c.getContext("2d"), l, { napoli: 108, modena: 110, roma: 118, bologna: 112 }[l], { napoli: 138, modena: 150, roma: 146, bologna: 146 }[l], { napoli: 156, modena: 128, roma: 128, bologna: 138 }[l]);
+      if (c && scena === S) T.faccia(c.getContext("2d"), l, { napoli: 108, modena: 110, roma: 118, bologna: 112, genova: 112 }[l], { napoli: 138, modena: 150, roma: 146, bologna: 146, genova: 132 }[l], { napoli: 156, modena: 128, roma: 128, bologna: 138, genova: 136 }[l]);
     });
   };
   const apriScelta = async () => {
@@ -1422,7 +1426,7 @@
     return url;
   };
   /* quale pezzo di ogni quartiere si vede sul telefono: 0 sinistra, 1 destra */
-  const PUNTO = { napoli: [0.5, 0.48, 0.62], roma: [0.5, 0.7, 0.5], pavia: [0.5, 0.5, 0.34], bologna: [0.5, 0.5, 0.5] };
+  const PUNTO = { napoli: [0.5, 0.48, 0.62], roma: [0.5, 0.7, 0.5], pavia: [0.5, 0.5, 0.34], bologna: [0.5, 0.5, 0.5], genova: [0.5, 0.5, 0.45] };
   const apriMappa = async (l, q, da) => {
     const S = (scena = { k: "mappa", l, q, da, t: 0, v: 0 });
     ultimo = l;
@@ -1584,6 +1588,7 @@
     libera([q]);
     casse.libera();
     REC.scarica(q + "-" + n, 10);
+    window.DRPAIU && window.DRPAIU.strada.pronti();
     el.dataset.s = "corsa";
     el.style.setProperty("--k", LU[l].k);
     el.querySelector(".sk-ui").innerHTML = "";
@@ -2130,6 +2135,8 @@
       fx = fuga ? (f0 + (W * (W > H ? 0.66 : 0.74) - f0) * fe) * (1 - ff) + FX() * ff : FX() + (Z.gua || 0) * W * 0.24;
     Z.gua = (Z.gua || 0) + ((fuga || s.volo ? 0 : liscio(clamp((s.guai - 0.26) / 0.5, 0, 1))) - (Z.gua || 0)) * (1 - Math.exp(-dt * 2.4));
     Z.fx = fx;
+    Z.morso = Math.max(0, (Z.morso || 0) - dt);
+    Z.ad = (Z.ad || 0) + ((s.addosso && !s.volo ? 1 : 0) - (Z.ad || 0)) * (1 - Math.exp(-dt * 5));
     const pv = R.pendio(s.x + 160, Z.q) * (W > H ? 0.5 : 1);
     Z.pend = (Z.pend || 0) + (pv - (Z.pend || 0)) * (1 - Math.exp(-dt * 5));
     /* a picco lo skater sale sullo schermo: sotto si vede dove si va a finire */
@@ -2173,6 +2180,8 @@
     g.fillRect(W0, y0, Wz - W0, 1.5);
     g.globalAlpha = 1;
     pozze(p.bagni, X, y0, W0, Wz, t);
+    /* i due assistenti (aiutanti.js): solo disegno, sempre dietro a ostacoli, lattine e skater */
+    !fuga && window.DRPAIU && window.DRPAIU.strada.disegna({ g, R, Z, K, DP, X, Y, dt: Z.ferma ? 0 : dt, W, H });
     p.carta && !s.carta && cartina(g, X(p.carta.x), Y(p.carta.y + Math.sin(t * 3) * 5), K * 0.95, t, L.k);
     if (fuga) inseguono(t, Z, fx, y0);
     else if (s.guai > 0.35 && !s.volo) guardia(t, Z, X, Y, W0);
@@ -2321,7 +2330,7 @@
       s.terra && !piano.matches && g.translate(0, Math.sin(t * 71) * 0.22);
       const tk = Z.tr ? trucco(Z) : null;
       tk && tk.giro && capriola((Z.tr * tk.giro) % 1);
-      T.disegna(g, Z.l, Z.P, t, { oro: Z.oro, gira: tk ? (tk.tavola * Z.tr) % 1 : 0, specchio: tk && tk.volta ? Math.cos(Z.tr * 6.283) || 0.01 : 0, ruote: s.x / 4.2, faccia, vento: Z.vento, alza: Z.alza });
+      T.disegna(g, Z.l, Z.P, t, { oro: Z.oro, crepe: s.crepe, gira: tk ? (tk.tavola * Z.tr) % 1 : 0, specchio: tk && tk.volta ? Math.cos(Z.tr * 6.283) || 0.01 : 0, ruote: s.x / 4.2, faccia, vento: Z.vento, alza: Z.alza });
     };
     if (!Z.leggero && hh < 2 && hh > -1) {
       /* lo specchio per terra */
@@ -2400,6 +2409,18 @@
       if (turbo && s.terra && Math.random() < dt * 50) schizza(sx - 20 * K, Y(s.y), Math.random() < 0.6 ? "#22e07a" : L.k, 2, 170, -s.v * 0.5);
       livello(s.prese / p.serve, s.cad > 0 || fuga || s.birra > 0, turbo);
     }
+    /* quanto è rotta la tavola: a ogni caduta si vede grande, sopra di lui */
+    if (Z.rott && (Z.rott.t += dt) < 1.25) {
+      const q = Z.rott.t,
+        en = Math.min(1, q / 0.16),
+        k = K * 2.5 * (en + 0.18 * Math.sin(en * Math.PI));
+      g.save();
+      g.globalAlpha = Math.min(1, (1.25 - q) * 4);
+      g.translate(clamp(X(s.x), 105 * K, W - 105 * K), Math.max(H * 0.27, Y(s.y) - 205 * K) + (q < 0.16 ? 0 : Math.sin(q * 46) * 3 * K * Math.max(0, 0.5 - q)));
+      g.scale(k, k);
+      T.asse(g, Z.l, Z.rott.n, Z.oro);
+      g.restore();
+    }
     for (const q of Z.su) {
       /* le gocce prese volano nella goccia in alto */
       q.t += dt / 0.45;
@@ -2424,7 +2445,7 @@
       if (q > 0.3 && q < 2.5) narra("Torna a casa!", Math.min(q - 0.3, 2.5 - q));
     } else if (Z.narra) (Z.narra = false), (el.querySelector(".sk-ui").innerHTML = "");
     if (fuga) Z.tf > GRIDO && lampi(t, Math.min(1, (Z.tf - GRIDO) * 2) * (1 - ff));
-    else if (Z.gua > 0.02) lampi(t, Z.gua * 0.85);
+    else if (Z.gua > 0.02) lampi(t, Math.min(1, Z.gua * (0.7 + 0.3 * Z.ad)));
     /* la canna e la sigaretta: un velo di nebbia che passa */
     Z.nebbia = Math.max(0, (Z.nebbia || 0) - dt);
     if (Z.nebbia > 0) {
@@ -2881,7 +2902,7 @@
     const s = Z.s,
       /* dal 30% in su si vedono entrare dal bordo, e da lì sono sempre più vicine (Luca: "un 30% che sta per perdere, inizia a vedere le guardie") */
       bordo = (Z.fx - W0) / K,
-      d = ic0(Z) + (s.guai < 0.3 ? bordo + 70 + (0.3 - s.guai) * 400 : 70 + (bordo + 10 - 70) * (1 - clamp((s.guai - 0.3) / 0.6, 0, 1))),
+      d = ic0(Z) + (s.guai < 0.3 ? bordo + 70 + (0.3 - s.guai) * 400 : 70 + (bordo + 10 - 70) * (1 - clamp((s.guai - 0.3) / 0.6, 0, 1))) - 26 * (Z.ad || 0) - 22 * Math.sin(Math.PI * clamp((Z.morso || 0) * 2, 0, 1)),
       wx = s.x - d,
       x = X(wx);
     if (x < W0 - 60 * K) return;
@@ -2902,20 +2923,22 @@
     g.restore();
   };
   /* le luci della sirena: morbide, si danno il cambio piano. Mai lampeggi */
+  /* stanno in due fogli sopra al disegno, che cambiano solo trasparenza: rifarle dentro al disegno a ogni fotogramma rallentava il gioco proprio con la guardia vicina */
+  let luci = null;
   const lampi = (t, a) => {
-    const u = (Math.sin(t * 4.4) + 1) / 2;
-    g.globalCompositeOperation = "lighter";
-    for (const [c, k, y] of [["40,90,255", u, 0.34], ["255,30,60", 1 - u, 0.6]]) {
-      const q = g.createRadialGradient(-W * 0.05, H * y, 0, -W * 0.05, H * y, Math.max(W * 0.85, H * 0.5));
-      q.addColorStop(0, `rgba(${c},${0.1 + 0.42 * k * a})`);
-      q.addColorStop(1, `rgba(${c},0)`);
-      g.globalAlpha = a;
-      g.fillStyle = q;
-      g.fillRect(0, 0, W, H);
-    }
-    g.globalAlpha = 1;
-    g.globalCompositeOperation = "source-over";
-  };
+      const u = (Math.sin(t * 4.4) + 1) / 2;
+      luci = [0.1 + 0.42 * u * a, 0.1 + 0.42 * (1 - u) * a].map(x => a * x);
+    },
+    accendi = () => {
+      let L = el.querySelectorAll(".sk-lu");
+      if (!L.length) {
+        if (!luci) return;
+        cv.insertAdjacentHTML("afterend", '<i class="sk-lu"></i><i class="sk-lu r"></i>');
+        L = el.querySelectorAll(".sk-lu");
+      }
+      L.forEach((e, k) => (e.style.opacity = luci ? luci[k].toFixed(3) : 0));
+      luci = null;
+    };
   /* IL VECCHIETTO (Luca: "il vecchietto che devi schivare, che dice: ah, piano con lo skate"). Brontola e agita il bastone; se gli arrivi addosso non si fa niente, si arrabbia e basta */
   const nonno = (c, x, y0, t, Z, s) => {
     const d = c.x + c.w / 2 - s.x,
@@ -3365,7 +3388,8 @@
     napoli: [{ tavola: 1 }, { tavola: 2 }, { tavola: 2, giro: 1 }],
     modena: [{ tavola: 0, presa: 1 }, { tavola: 1, volta: 1 }, { tavola: 1, presa: 1, giro: 1 }],
     roma: [{ tavola: 0, volta: 1 }, { tavola: 1, presa: 1 }, { tavola: 1, giro: 1 }],
-    bologna: [{ tavola: 1, volta: 1 }, { tavola: 2, presa: 1 }, { tavola: 2, giro: 1 }]
+    bologna: [{ tavola: 1, volta: 1 }, { tavola: 2, presa: 1 }, { tavola: 2, giro: 1 }],
+    genova: [{ tavola: 2 }, { tavola: 1, volta: 1, presa: 1 }, { tavola: 1, volta: 1, giro: 1 }]
   };
   const colora = Z => Z.muri.push({ ...macchia(), t: 0, x: Z.cx * 0.6 + Z.fx / K + 20, y: 105 + Math.random() * 50, r: 30 + (Z.gr || 0) * 13, c: Z.muri.length % 3 === 2 ? "#22e07a" : LU[Z.l].k });
   /* LE EVOLUZIONI, solo dalle rampe accese: capriola con la presa, tavola che gira due volte, capriola col giro, doppia capriola */
@@ -3438,6 +3462,7 @@
       schizza(sx, sy, "#e2f8ff", 8, 260, 20);
       Z.scossa = Math.max(Z.scossa || 0, 0.5);
       Z.bagnato = 1.1;
+      window.DRPAIU && window.DRPAIU.strada.sbaglia(Z.p.bagni.find(b => s.x > b.x && s.x < b.x + b.w));
       return sciacqua();
     }
     if (e.startsWith("birra")) {
@@ -3551,6 +3576,7 @@
     if (e === "gira") (Z.gr = (Z.netta || 0) > 18 ? 2 : (Z.netta || 0) > 10 ? 1 : 0), (Z.tt = 0), (Z.tr = 1e-3), (Z.gode = 0.9), colora(Z), schizza(sx, sy - 20 * K, L.k, 8, 200);
     fai(e === "gira" ? MOSSA[Z.l] : e);
     if (e === "cade") {
+      window.DRPAIU && window.DRPAIU.strada.sbaglia(s.colpa);
       if (s.colpa && s.colpa.c === "vecchio") (Z.parla = { c: s.colpa, t: 0, d: L.dice }), fai("vecchio");
       Z.tr = 0;
     }
@@ -3560,6 +3586,14 @@
       const c = q => (q || []).some(c => c.x + c.w > s.x && c.x < s.x + s.v * 0.55);
       const g1 = c(Z.p.buche) ? 2 : c(Z.p.bagni) ? 1 : c(Z.p.cose.filter(c => !c.su)) ? 0 : -1;
       if (g1 >= 0 && !Z.tr) (Z.gr = g1), (Z.tt = 0.1);
+    }
+    /* LA GUARDIA ADDOSSO: la strada si stringe, lei allunga la mano a ogni errore. Seminata, inciampa e resta indietro */
+    if (e === "addosso") fai("sirena"), (Z.morso = 0.5);
+    if ((e === "vuoto" || e === "foga") && s.guai > 0.35) Z.morso = 0.5;
+    if (e === "seminata") {
+      Z.inc = 0.9;
+      onda(Z, s.x, s.y + 30, "#22e07a", 150, 1);
+      fai("capriola");
     }
     if (e === "semina") {
       /* le guardie inciampano, e una goccia vola nella carica */
@@ -3580,6 +3614,8 @@
     if (e === "terra" || e === "sale") (Z.atte = 0.1), e === "terra" && s.cad <= 0 && schizza(sx, sy + 2, L.k, Math.round(8 + Z.pieno * 18), 190 + Z.pieno * 90, -s.v * 0.4);
     if (e === "cade") {
       Z.serie = Z.netta = 0;
+      Z.rott = { t: 0, n: s.crepe };
+      schizza(sx, sy, "#b07a44", 6 + s.crepe * 4, 300);
       alza("polvere", sx, sy + 4, 16, 240, -40);
       Z.piena = s.prese >= Z.p.serve;
       schizza(sx, sy - 40 * K, L.k, 14 + (s.perse || 0) * 6, 330);
@@ -3635,15 +3671,11 @@
     (fatto.vinta || !Z.s.vita) && cadute(Z.q + "-" + (Z.come && Z.come.esito ? "s" : "") + (Z.n || 1), fatto.vinta ? 0 : 1);
   };
   /* la finestra della camera, nell'immagine della casa (700 x 900) */
-  const FIN = { napoli: [438, 178, 94, 114], pavia: [463, 414, 84, 104], roma: [470, 366, 80, 158], bologna: [464, 215, 77, 118] };
-  const LETTO = { entra: 1.0, dentro: 1.3, chiude: 1.55, accende: 1.75, zoom: 1.8, lampada: 2.1, salta: 2.5, coperta: 3.1, buio: 3.85, esce: 4.6, carta: 4.95 }; // secondi
-  /* DA CHI SI DORME (Luca, 2 gen 2027: "a volte sono nella loro stanza, a volte nella stanza di un altro", "nella stanza, ma non nel letto"): una volta su tre si va da un amico, che dorme già nel suo letto, e si sta per terra nel sacco */
-  let notti = 0;
-  const daChi = l => {
-    const A1 = chi().filter(x => x !== l);
-    if (++notti % 3 !== 2 || !A1.length) return l;
-    return A1[Math.floor(Math.random() * A1.length)];
-  };
+  const FIN = { napoli: [438, 178, 94, 114], pavia: [463, 414, 84, 104], roma: [470, 366, 80, 158], bologna: [464, 215, 77, 118], genova: [443, 378, 84, 118] };
+  const LETTO = { entra: 1.0, dentro: 1.3, chiude: 1.55, accende: 1.75, zoom: 1.8, lampada: 2.1, salta: 2.5, coperta: 3.1, buio: 3.85, esce: 4.6, carta: 5.75 }; // secondi
+  /* DA CHI SI DORME (Luca, 2 gen 2027: "se Gab vince la partita a Roma, entra nel suo letto e basta. Se vince la partita a Pavia, va a dormire a casa di Gaia"): ogni città ha il suo padrone di casa. Da un altro si sta "nella stanza, ma non nel letto": il padrone è nel letto, l'ospite per terra nel sacco */
+  const PADRONE = { napoli: "napoli", roma: "roma", pavia: "modena", bologna: "bologna", genova: "genova" },
+    daChi = (l, q) => PADRONE[q] || l;
   /* la scena di casa: dove sta la finestra, e chi ci dorme */
   const aCasa = (l, Z, altro) => {
     const S = (scena = { k: "vinta", l, q: Z.q, t: 0, v: 0, P: T.pose.festa, oro: Z.oro, dy: 0, da: l, ...altro });
@@ -3653,7 +3685,7 @@
       f = FIN[Z.q];
     S.fx = W / 2 - 350 * u + (f[0] + f[2] / 2) * u;
     S.fy = y0 - 900 * u + 15 * K * k + 2 + (f[1] + f[3] / 2) * u;
-    const d = daChi(l);
+    const d = daChi(l, Z.q);
     if (d !== l)
       Promise.all([carica("stanza-" + d), T.pronto(d) ? 0 : carica("tizio-" + d).then(i => T.metti(d, i))]).then(([i]) => {
         STANZA[d] = i;
@@ -3838,7 +3870,13 @@
       b = { b: [0, S.l === "roma" ? -33 : -28], s: 6, c: 10 + no * 4, pd: [-8, 0, 0], pa: [9, 0, 0], md: [-15, 24], ma: [10, 30], t: [0, 0, 0] };
     T.disegna(g, S.l, b, t, { piedi: 1, faccia: "m", testa: no * 5, vento: Math.sin(t * 2) * 0.02 });
     /* la tavola sotto al braccio */
-    T.pezzo(g, S.l, "tavola0", -11, b.b[1] - 3, 1.32, 0.9, S.oro ? 2 : 0);
+    if (S.Z && S.Z.s.crepe) {
+      g.save();
+      g.translate(-11, b.b[1] - 3);
+      g.rotate(1.32);
+      T.asse(g, S.l, S.Z.s.crepe, S.oro);
+      g.restore();
+    } else T.pezzo(g, S.l, "tavola0", -11, b.b[1] - 3, 1.32, 0.9, S.oro ? 2 : 0);
     g.restore();
     vig();
     g.setTransform(DP, 0, 0, DP, 0, 0);
@@ -4053,6 +4091,24 @@
     g.fill();
   };
   /* A CASA: entra, la porta si chiude, la finestra si accende e lo si vede buttarsi nel letto. Fuori smette di piovere e la guardia passa e se ne va. Poi dalla finestra esce la carta */
+  /* LA GOCCIA TROVATA NEL FILM È LA CARTA (la storia di DRP, Luca, 2 gen 2027): entra in casa con lui, veglia accesa nella stanza, esce dalla finestra, si apre e dentro c'è la carta. Qui il posto delle carte, misurato una volta sola: da lì nascono */
+  const postoCarta = S => {
+    const cc = el.querySelector(".sk-cc"),
+      R0 = e => {
+        let x = 0,
+          y = 0;
+        for (let n = e; n && n !== el; n = n.offsetParent) (x += n.offsetLeft), (y += n.offsetTop);
+        return [x + e.offsetWidth / 2, y + e.offsetHeight / 2];
+      };
+    if (!cc) return null;
+    const c = R0(cc);
+    for (const e of cc.children) {
+      const p = R0(e);
+      e.style.setProperty("--dx", Math.round(c[0] - p[0]) + "px");
+      e.style.setProperty("--dy", Math.round(c[1] - p[1]) + "px");
+    }
+    return (S.gc = c);
+  };
   const festa = (t, dt) => {
     const S = scena,
       L = LU[S.l],
@@ -4068,6 +4124,7 @@
       z = 1 + (ZM - 1) * vic,
       y0 = mondo(S.q, 2400, t),
       P = T.pose;
+    const voce = !piano.matches && S.c && S.album && window.DRPSKFILM && DRPSKFILM.voce;
     const buio = g.createLinearGradient(0, 0, 0, H);
     buio.addColorStop(0, "rgba(4,6,10,.62)");
     buio.addColorStop(1, "rgba(4,6,10,.2)");
@@ -4116,6 +4173,7 @@
         g.translate(x, y0 + 8 - den * 8);
         g.scale(fs, fs);
         T.disegna(g, S.l, T.mescola(P.corre, P.festa, liscio(clamp((q - 0.5) / 0.3, 0, 1)) * (1 - den)), t, { oro: S.oro, faccia: "v", vento: -0.14 * (1 - e) });
+        voce && voce(g, -53 + Math.sin(t * 3.1) * 3, -122 + Math.cos(t * 2.3) * 4, 9.5, t);
         g.restore();
       };
     den > 0.5 && q < E.chiude && lui();
@@ -4146,25 +4204,29 @@
       g.globalAlpha = 1;
     }
     if (q > E.coperta - 0.1 && !S.tu) (S.tu = 1), fai("terra");
-    /* la guardia arriva tardi: passa davanti, si ferma a prendere fiato, se ne va */
-    const gv = q - E.esce - 0.1;
-    if (gv > 0 && gv < 6) {
-      /* in orizzontale a destra c'è la carta: si ferma prima e torna indietro */
-      const torna = W > H && gv >= 2.6,
-        fin = W * (W > H ? 0.3 : 0.42),
-        gx = -60 * K + (gv < 1.6 ? (gv / 1.6) * fin : gv < 2.6 ? fin : fin + ((gv - 2.6) / 2) * W * (torna ? -1 : 1)),
-        corre = !(gv >= 1.6 && gv < 2.6),
-        a = t * 12,
-        ga = b => [Math.cos(b) * 17, -Math.max(0, Math.sin(b)) * 15, Math.cos(b) * 16];
-      g.save();
-      /* con la carta passa più avanti, sotto ai tasti: mai coperto a metà */
-      g.translate(gx, W > H ? y0 + 34 * K : S.c ? H * 0.975 : y0 + 16 * K);
-      g.scale(K * 1.5 * (torna ? -1 : 1), K * 1.5);
-      T.disegna(g, "vigile", corre ? { b: [0, -27 - Math.abs(Math.sin(a)) * 4], s: 24, c: -10, pd: ga(a), pa: ga(a + Math.PI), md: [Math.cos(a) * -20, 20], ma: [Math.cos(a) * 20, 20], t: [0, 0, 0] } : { b: [-4, -23], s: 58, c: -44 + Math.sin(t * 12) * 9, pd: [-12, 0, 0], pa: [13, 0, 0], md: [10, 23], ma: [13, 22], t: [0, 0, 0] }, t, { piedi: 1 });
-      g.restore();
-    }
+    /* qui la guardia non c'è (Luca, 2 gen 2027: "sei andato a casa, io non la voglio vedere la guardia") */
     g.restore();
-    if (S.c && q > E.carta && !S.s2) (S.s2 = 1), schizza(S.fx, S.fy, L.k, 40, 420), fai("piena");
+    const gc = voce && q > E.accende && q < E.carta + 0.7 ? S.gc || postoCarta(S) : S.gc;
+    if (gc && voce && q > E.accende && q < E.carta + 0.7) {
+      const v = liscio(clamp((q - E.esce) / 0.75, 0, 1)),
+        sx = S.fx + mx * vic + f[2] * u * 0.3 * z,
+        sy = S.fy + my * vic - f[3] * u * 0.27 * z,
+        r0 = f[2] * u * 0.055 * z * liscio(clamp((q - E.accende) / 0.3, 0, 1)),
+        r1 = Math.min(W * 0.11, H * 0.075),
+        pr = clamp((q - E.esce - 0.75) / (E.carta - E.esce - 0.75), 0, 1),
+        x = sx + (gc[0] - sx) * v + Math.sin(v * Math.PI) * W * 0.07,
+        y = sy + (gc[1] - sy) * v + Math.sin(t * 2.6) * 2,
+        r = r0 + (r1 - r0) * v;
+      if (q < E.carta) voce(g, x, y, r * (1 + 0.14 * pr), t, pr);
+      else voce.apri(g, gc[0], gc[1], r1 * 1.14, t, (q - E.carta) / 0.7);
+    }
+    if (S.c && q > E.carta && !S.s2) {
+      S.s2 = 1;
+      const p = gc || [S.fx, S.fy];
+      schizza(p[0], p[1], L.k, 26, 420);
+      gc && schizza(p[0], p[1], "#ffc24a", 26, 380);
+      fai("piena");
+    }
     /* senza carta si va dritti ai record */
     if (!S.c && q > E.esce + 0.9 && !S.rec) (S.rec = 1), apriRecord(fatto);
     disSch(dt, H + 40);
@@ -4403,8 +4465,8 @@
     el.dataset.s = "record";
     const b = q + "-" + (f ? f.v : prova(q));
 
-    /* si firma se si entra tra i primi cinquanta */
-    scena = { k: "record", b, l, q, f, t: 0, v: 0, sale: 0, nome: f && !f.vita && !f.firmato && f.p >= 100 && REC.posto(f.p, b) <= 50 ? Array.from({ length: 5 }, (_, i) => Math.max(0, ROTA.indexOf((REC.ultimo() || "A")[i] || " "))) : null, cas: 0, mio: (f && f.firmato) || null };
+    /* si firma se si entra tra i primi cinquanta, e solo se si è arrivati a casa (Luca, 2 gen 2027: "se il punteggio è alto ma non arrivi a casa non puoi salvare la partita") */
+    scena = { k: "record", b, l, q, f, t: 0, v: 0, sale: 0, nome: f && f.vinta && !f.vita && !f.firmato && f.p >= 100 && REC.posto(f.p, b) <= 50 ? Array.from({ length: 5 }, (_, i) => Math.max(0, ROTA.indexOf((REC.ultimo() || "A")[i] || " "))) : null, cas: 0, mio: (f && f.firmato) || null };
     sch = [];
     disegnaRecord();
     fai("tasto");
@@ -4482,6 +4544,7 @@
     /* nei tubi il colore è già dentro alle immagini */
     if (scena.conLab && scena.st !== undefined) pelk = fatica || neiTubi(scena) ? 0 : scena.film.pellicola(scena.st, true);
     pellicola(pelk);
+    accendi();
   };
   const misure = () => {
     W = el.clientWidth;

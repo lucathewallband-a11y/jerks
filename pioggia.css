@@ -328,6 +328,16 @@
   border-color: #ff5a70;
   color: #ffcb2e;
 }
+.notte .ha .hs[href="#liguria"] {
+  background: linear-gradient(#ff8a3c, #c4460c);
+  border-color: #ffb37a;
+  color: #fff;
+}
+.notte .ha .hs[href="#bolo"] {
+  background: linear-gradient(#8a5cf2, #5a30b8);
+  border-color: #b795ff;
+  color: #fff;
+}
 @media (min-aspect-ratio: 1/1) {
   .notte #zap {
     background:
@@ -479,6 +489,21 @@
 }
 .notte .gx-to::after {
   display: none;
+}
+/* LA TORRE SPENTA (la storia di DRP, Luca, 2 gen 2027): la più alta, senza una luce, coi piedi nell'acqua. I rivoli salgono fino al Silenzio, che ci sta sopra. Solo immagine: jerks/pioggia/torre/ */
+.notte .gx-ma:not(.ma-st) > .gx-to {
+  --to: url(mondo/torre.webp?v=1);
+  background:
+    linear-gradient(rgba(6, 9, 5, 0.22), rgba(6, 9, 5, 0.22)),
+    var(--to) 50% 0 / cover no-repeat, var(--cit) 50% 100% / cover no-repeat;
+}
+.notte .gx-ma:not(.ma-st) > .gx-to::before {
+  display: none;
+}
+@media (min-width: 700px) {
+  .notte .gx-ma:not(.ma-st) > .gx-to {
+    --to: url(mondo/torre-pc.webp?v=1);
+  }
 }
 .notte #gio .gx-bg > i {
   opacity: 0.35;

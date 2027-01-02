@@ -14,6 +14,9 @@ body.sk-on > :not(#skp, script, style, link) { display: none !important; }
 .sk-vb input { position: absolute; inset: 0; width: 100% !important; height: 100% !important; margin: 0 !important; opacity: 0 !important; appearance: auto !important; -webkit-appearance: auto !important; pointer-events: none; }
 #skp[data-s="corsa"] .sk-vb { display: block; }
 .sk-ui { position: absolute; inset: 0; z-index: 2; pointer-events: none; }
+/* le luci delle guardie: cambia solo la trasparenza */
+.sk-lu { position: absolute; inset: 0; z-index: 1; pointer-events: none; opacity: 0; will-change: opacity; background: radial-gradient(circle max(85vw, 50vh) at -5% 34%, rgb(40, 90, 255), rgba(40, 90, 255, 0)); }
+.sk-lu.r { background: radial-gradient(circle max(85vw, 50vh) at -5% 60%, rgb(255, 30, 60), rgba(255, 30, 60, 0)); }
 .sk-ui button { pointer-events: auto; font-family: inherit; }
 /* la scelta: titolo e nome in alto, le tre facce in basso come in un picchiaduro */
 .sk-ti { position: absolute; left: 12px; right: 12px; top: calc(68px + env(safe-area-inset-top, 0px)); text-align: center; transition: opacity 0.2s; }
@@ -229,3 +232,9 @@ html:has(body.sk-on), body.sk-on { overscroll-behavior: none; }
 @media (min-width: 560px) { .sk-mf { -webkit-mask-image: linear-gradient(90deg, transparent, #000 16%, #000 84%, transparent); mask-image: linear-gradient(90deg, transparent, #000 16%, #000 84%, transparent); } }
 @media (max-height: 480px) { .sk-mt::before { height: 92px; } .sk-mt h2 { font-size: 24px; line-height: 30px; padding-top: 8px; } .sk-mt .sk-g7 { margin-top: 4px; } .sk-ml { left: 0; } }
 @media (prefers-reduced-motion: reduce) { .sk-np.ora > *, .sk-np.ora::after { animation: none; } }
+/* in cinque (da quando c'è Max): ci stanno tutti in una riga anche sui telefoni stretti */
+@media (max-aspect-ratio: 1/1) {
+  .sk-fa:has(> :nth-child(5)) { gap: 7px; }
+  .sk-fa:has(> :nth-child(5)) button { width: clamp(54px, 16.8vw, 100px); border-radius: 17px; }
+  .sk-fa:has(> :nth-child(5)) button > span { font-size: clamp(12px, 3.5vw, 15px); }
+}
