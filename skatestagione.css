@@ -62,3 +62,5 @@
   .skst-v [data-po="1"] { transform: translateX(105%) scale(0.8) rotate(7deg); }
 }
 @media (prefers-reduced-motion: reduce) { .skst-l, .skst-p i { animation: none; } }
+/* lo stesso interruttore sopra alla scelta della città */
+.sk-ti .skst-m { justify-content: center; margin: -10px 0 4px; }

@@ -1,7 +1,7 @@
 /* SKATE DROP, LA SEASON (Luca, 2 gen 2027: "anche sugli altri due fai le season in stile Drop the silence"; prima: "ogni mese uno skater e una mappa diversa").
    Dura un mese, nella città del mese: dieci date su una strada sola che sale, si parte dal basso. Ogni data ha la sua pista, sempre quella e uguale per tutti: si impara. Chi vince la decima sceglie UNA tavola su tre, sua per sempre, e da lì skatea con quella in tutto il gioco.
    Non tocca livelli, platino e record: le corse le fa partire skate.js con DRPSK.corsa e l'esito torna qui.
-   In "jerks-gi": ss = {m "2027-01", g la prossima data}, sv = {mese: tavola scelta 1-3, 0 = da scegliere}, sb = la tavola in uso "2027-01-2". Da due telefoni li unisce giUnisci (app.js); senza account restano finché l'app è aperta.
+   In "jerks-gi": ss = {m "2027-01", g la prossima data}, st = {mese: tavola scelta 1-3, 0 = da scegliere}, sb = la tavola in uso "2027-01-2". Da due telefoni li unisce giUnisci (app.js); senza account restano finché l'app è aperta.
    Immagini in skate/season/, le fa jerks/skate/season/salita/ nella cartella del progetto */
 (() => {
   "use strict";
@@ -12,7 +12,7 @@
     OSP = "jerks-sks",
     /* I MESI: q = la città, sale = i disegni della strada, semi = la pista di ogni data (misurate: dalla più facile alla più dura), tavole = [nome, colore della scia]. Mai cambiare un mese già cominciato. Un mese senza riga usa l'ultima, con piste nuove */
     MESI = {
-      "2027-01": { q: "bologna", semi: [/*SEMI*/], tavole: [["Portici", "#ff6a3c"], ["Due torri", "#9a6cff"], ["La salita", "#14e27a"]] }
+      "2027-01": { q: "bologna", semi: [1011, 2196, 3270, 4344, 5307, 6196, 7418, 8270, 9381, 10270], tavole: [["Portici", "#ff6a3c"], ["Due torri", "#9a6cff"], ["La salita", "#14e27a"]] }
     },
     GOC = "M12 1.5C13.6 6.6 20 10.6 20 16a8 8 0 0 1-16 0C4 10.6 10.4 6.6 12 1.5z",
     piano = matchMedia("(prefers-reduced-motion: reduce)"),
@@ -36,7 +36,7 @@
       if (D.ospite()) return s;
       if (Object.keys(s).length) {
         sessionStorage.removeItem(OSP);
-        D.salva({ ...D.leggi(), t: Date.now(), ...s, sv: { ...s.sv, ...D.leggi().sv } });
+        D.salva({ ...D.leggi(), t: Date.now(), ...s, st: { ...s.st, ...D.leggi().st } });
       }
       return D.leggi();
     },
@@ -49,7 +49,7 @@
       const s = leggi().ss;
       return s && s.m === mese() ? s : { m: mese(), g: 1 };
     },
-    vinte = () => leggi().sv || {},
+    vinte = () => leggi().st || {},
     attesa = () => Object.keys(vinte()).find(m => !vinte()[m]) || "",
     /* quelle che si possono ancora vincere: [mese del disegno, numero] */
     mie = () => Object.entries(vinte()).filter(x => x[1]).map(([m, k]) => vero(m) + "-" + k),
@@ -140,7 +140,7 @@
     a.globalCompositeOperation = "lighter";
     luci.forEach((im, i) => {
       if (!im || i + 1 > fatte) return;
-      a.globalAlpha = 0.85;
+      a.globalAlpha = v === "pc" ? 0.5 : 0.85;
       a.drawImage(tinta(im, festa ? FESTA[i % 4] : VERDE, 0.25), 0, 0, A.width, A.height);
     });
     if (luci[ora - 1]) {
@@ -268,7 +268,7 @@
     carte = k ? [tavola(vero(m) + "-" + k)] : premio(m);
     /* le ha già tutte: la season resta vinta e basta */
     if (!carte.length) {
-      if (v) scrivi({ sv: { ...vinte(), [m]: 9 } });
+      if (v) scrivi({ st: { ...vinte(), [m]: 9 } });
       return v ? casa() : 0;
     }
     presa = (carte[1] || carte[0]).id;
@@ -316,7 +316,7 @@
     const s = leggi().ss || {};
     if (!v || (s.m === m && s.g > n) || (s.m && s.m > m)) return;
     nuova = m === mese() ? n : 0;
-    scrivi({ ss: { m, g: n + 1 }, ...(n === DATE && !(m in vinte()) ? { sv: { ...vinte(), [m]: 0 } } : {}) });
+    scrivi({ ss: { m, g: n + 1 }, ...(n === DATE && !(m in vinte()) ? { st: { ...vinte(), [m]: 0 } } : {}) });
   };
   const giu = () => {
     cancelAnimationFrame(giro);
@@ -344,14 +344,14 @@
     if ("ok" in d) return casa();
     if ("usa" in d) return scrivi({ sb: leggi().sb === presa ? "" : presa }), usa(), avanti();
     if ("tieni" in d) {
-      scrivi({ sv: { ...vinte(), [attesa()]: +presa.slice(8) }, sb: presa });
+      scrivi({ st: { ...vinte(), [attesa()]: +presa.slice(8) }, sb: presa });
       usa();
       X.fai("vinta");
       el.classList.add("preso");
       setTimeout(() => el && casa(), piano.matches ? 0 : 1100);
     }
   };
-  const prepara = l => X.skater(l).catch(() => 0);
+  const prepara = l => X.skater(l, MESI[vero(mese())].q).catch(() => 0);
   /* X = {casa: dove si attacca, R, LU, POSTI, SKILLN, chi(), l(), nome(l), scegli(l), skater(l), fai(suono), corsa(l, q, {n, seme, esito, poi}), livelli()} */
   const apri = x => {
     X = x;
@@ -377,5 +377,5 @@
     } else casa();
     giro = requestAnimationFrame(gira);
   };
-  window.DRPSKST = { apri, chiudi: giu, usa, aperta: () => !!el, stato: () => ({ ...se(), sv: vinte(), sb: leggi().sb || "", ora }), DATE, MESI, seme };
+  window.DRPSKST = { apri, chiudi: giu, usa, aperta: () => !!el, stato: () => ({ ...se(), st: vinte(), sb: leggi().sb || "", ora }), DATE, MESI, seme };
 })();
