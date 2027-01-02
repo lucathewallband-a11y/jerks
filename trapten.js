@@ -7,6 +7,7 @@
     C = R.C,
     MUTO = "jerks-ttm",
     QUI = "jerks-ttp",
+    QUIS = "jerks-ttq", // lo stesso, per il muro della season
     GOC = "M12 1.6c3.5 4.9 7.6 9.2 7.6 14a7.6 7.6 0 0 1-15.2 0c0-4.800 4.100-9.100 7.600-14z",
     q = (s, e = el) => e.querySelector(s),
     num = n => n.toLocaleString("it-IT", { useGrouping: "always" }),
@@ -24,6 +25,10 @@
     },
     piano = () => matchMedia("(prefers-reduced-motion: reduce)").matches,
     vibra = n => navigator.vibrate && navigator.vibrate(n);
+  /* dove si sta giocando: i 200 livelli (S) o la season (ST.z, in traptenstagione.js). Il muro aperto è sempre sua.p */
+  let ST = null,
+    inSt = false;
+  const sua = () => (inSt ? ST.z() : S);
   let el = null,
     vivo = false,
     muto = leggi(MUTO, 0),
@@ -46,15 +51,18 @@
   const carica = () => {
       const o = D.leggi().tt || {},
         x = leggi(QUI, null);
-      S = { x: /^[-0-3]{0,10}$/.test(o.x) ? o.x : "", gn: Number.isInteger(o.gn) ? o.gn : -1, gc: Array.isArray(o.gc) ? o.gc.filter(a => typeof a === "string").slice(0, 4) : [], l: Math.max(0, o.l | 0), r: Math.max(0, o.r | 0), t: Math.max(0, o.t | 0), p: R.buono(o.p) ? o.p : null };
+      S = { x: /^[-0-3]{0,10}$/.test(o.x) ? o.x : "", gn: Number.isInteger(o.gn) ? o.gn : -1, gc: Array.isArray(o.gc) ? o.gc.filter(a => typeof a === "string").slice(0, 4) : [], l: Math.max(0, o.l | 0), r: Math.max(0, o.r | 0), t: Math.max(0, o.t | 0), se: o.se, vs: o.vs || {}, p: R.buono(o.p) ? o.p : null };
       /* il telefono sa le ultime mosse, l'account sa se si è andati avanti altrove */
       if (x && x.w >= (o.w || 0) && R.buono(x.p)) S.p = x.p;
+      ST.carica(leggi(QUIS, null), o.w || 0);
       if (S.p && (S.p.l !== Math.min(S.l + 1, R.TANTI) || (S.p.b >= 0 && !aperte().includes(S.p.b)))) S.p = null;
     },
+    sulTel = m => (inSt ? tieni(QUIS, { w: Date.now(), m: S.se.m, g: S.se.g, p: m }) : tieni(QUI, { w: Date.now(), p: m })),
     salva = () => {
       const w = Date.now();
       tieni(QUI, S.p ? { w, p: S.p } : null);
-      D.salva({ ...D.leggi(), t: w, tt: { l: S.l, r: S.r, t: S.t, w, x: S.x, ...(S.gn >= 0 ? { gn: S.gn, gc: S.gc } : {}), ...(S.p ? { p: S.p } : {}) } });
+      tieni(QUIS, S.se && S.se.p ? { w, m: S.se.m, g: S.se.g, p: S.se.p } : null);
+      D.salva({ ...D.leggi(), t: w, tt: { l: S.l, r: S.r, t: S.t, w, x: S.x, ...(S.gn >= 0 ? { gn: S.gn, gc: S.gc } : {}), ...(S.p ? { p: S.p } : {}), ...(S.se ? { se: S.se } : {}), ...(Object.keys(S.vs).length ? { vs: S.vs } : {}) } });
     },
     /* in fondo a ogni goccia una carta sola: il biglietto è della goccia. Quelli di prima ("tt-7", uno per livello) restano nell'album di chi li ha */
     biglietto = g => "tt-g" + (g + 1),
@@ -92,12 +100,12 @@
       q(".tt-s").innerHTML = h;
       q(".tt-s").scrollTop = 0;
       const a = q(".hbtn[href]");
-      a.textContent = n === "titolo" ? "← Home" : n === "mappa" ? "← Trap Ten" : "← Mappa";
+      a.textContent = n === "titolo" ? "← Home" : n === "mappa" || n === "stagione" ? "← Trap Ten" : inSt ? "← Season" : "← Mappa";
       a.setAttribute("href", n === "titolo" ? "#home" : "#trapten");
     },
     /* la carta in palio resta coperta fino a quando la vinci (Luca, 2 gen 2027: "non spoilerarla", poi "falla un po' meglio a livello grafico"): è la carta Trap vera senza nessuno dentro. Al posto del volto una goccia di vetro che si riempie mentre il muro si svuota; sotto, le dieci tappe che la aprono. n = le sue gocce, 0 se non si sa ancora; r = tappe già fatte */
-    coperta = (n, r) =>
-      `<span class="tt-pr" aria-hidden="true">${D.faccia("trap|?")
+    coperta = (n, r, chi = "trap|?") =>
+      `<span class="tt-pr" aria-hidden="true">${D.faccia(chi)
         .replace(/<div class="r2 go">.*?<\/div>/, '<div class="tt-gv"><i></i></div>')
         .replace('<div class="n">?</div>', `<div class="tt-di">${Array.from({ length: R.PASSO }, (_, i) => `<svg class="${i < r ? "si" : i === r ? "qui" : ""}" viewBox="0 0 24 25"><path d="${GOC}"/></svg>`).join("")}</div>`)
         .replace(/<div class="gcc7".*?<\/div>/, n ? `<div class="gcc7" style="--g:${n}"></div>` : '<div class="tt-bo">?</div>')}</span>`,
@@ -108,13 +116,14 @@
       return !L.length ? null : k.length > 1 ? { g: 0 } : L[Math.min(k[0], L.length - 1)];
     },
     titolo = () => {
+      inSt = false;
       M = null;
       vinta = null;
       carica();
       SU.musica("mappa");
       scena(
         "titolo",
-        `<div class="tt-ti"><h1><img src="ten/titolo.webp?v=1" width="856" height="533" alt="Trap Ten"></h1><div class="tt-mu" aria-hidden="true"><img src="ten/muro.webp?v=1" alt=""></div><div class="tt-gi"><p><b>Livello ${Math.min(S.l + 1, R.TANTI)}</b>Uguali, o che fanno 10</p><div class="tt-ta">${S.p ? '<button type="button" class="tt-x" data-ricomincia>Ricomincia</button>' : "<span></span>"}<button type="button" class="btn tt-go" ${S.p ? "data-gioca" : "data-mappa"}>${S.p ? "Riprendi" : "Gioca"}</button><button type="button" class="tt-x" data-mappa>Mappa</button></div></div></div>`
+        `<div class="tt-ti">${ST.scelta(0)}<h1><img src="ten/titolo.webp?v=1" width="856" height="533" alt="Trap Ten"></h1><div class="tt-mu" aria-hidden="true"><img src="ten/muro.webp?v=1" alt=""></div><div class="tt-gi"><p><b>Livello ${Math.min(S.l + 1, R.TANTI)}</b>Uguali, o che fanno 10</p><div class="tt-ta">${S.p ? '<button type="button" class="tt-x" data-ricomincia>Ricomincia</button>' : "<span></span>"}<button type="button" class="btn tt-go" ${S.p ? "data-gioca" : "data-mappa"}>${S.p ? "Riprendi" : "Gioca"}</button><button type="button" class="tt-x" data-mappa>Mappa</button></div></div></div>`
       );
     };
 
@@ -263,6 +272,7 @@
     },
     /* c = la tappa toccata sulla mappa. Lo stesso muro lasciato a metà si riprende, su un'altra strada se ne fa uno nuovo */
     gioca = (nuovo, c) => {
+      if (inSt) return apri(ST.muro(nuovo), nuovo);
       const l = Math.min(S.l + 1, R.TANTI),
         r = (l - 1) % R.PASSO;
       if (c === undefined) c = S.p && S.p.b >= 0 ? S.p.b : tappa;
@@ -274,7 +284,16 @@
         salva();
       }
       if (S.p.b === undefined) S.p.b = c; // un muro di prima della mappa: prende la strada toccata
-      M = S.p;
+      const pr = sulla(r, c);
+      apri(S.p, nuovo, pr ? coperta(pr.g, r) : "");
+    },
+    /* il muro in pagina. Nella season in alto c'è la carta del mese, e le goccine sono le date */
+    apri = (m, nuovo, k = ST.coperta()) => {
+      const c = m.b,
+        z = ICO.lava,
+        lava = m.z >= 0 ? `<button type="button" class="tt-to lava" data-lava>${z}<b></b></button>` : "",
+        fiume = m.g >= 0 ? `<span class="tt-fiume" role="img">${ICO.onda}<b></b></span>` : "";
+      M = m;
       arma = "";
       su = -1;
       fila = 0;
@@ -282,11 +301,9 @@
       vinta = null;
       SU.capo();
       SU.musica("lotta");
-      const pr = sulla(r, c),
-        k = pr ? coperta(pr.g, r) : "";
       scena(
         "muro",
-        `<div class="tt-ca${k ? "" : " senza"}"><span><strong aria-live="polite">${num(M.p)}</strong>${CITTA[c][1]} ${M.l}</span>${k}<span class="de"><b data-rec>${ICO.coppa}${num(S.r)}</b>Record</span></div><ol class="tt-nu" aria-label="Numeri rimasti">${[1, 2, 3, 4, 5, 6, 7, 8, 9].map(n => `<li data-d="${n}"><svg viewBox="0 0 24 25" aria-hidden="true"><path d="${GOC}"/></svg><b>${n}</b></li>`).join("")}</ol><div class="tt-vi"><div class="tt-gr"></div></div><div class="tt-ba">${M.z >= 0 ? `<button type="button" class="tt-to lava" data-lava>${ICO.lava}<b></b></button>` : M.g >= 0 ? `<span class="tt-fiume" role="img">${ICO.onda}<b></b></span>` : "<span></span>"}<button type="button" class="tt-dp" data-drop><span class="tt-gv"><i></i></span><b></b></button><button type="button" class="tt-to" data-piu>${ICO.piu}<b></b></button><button type="button" class="tt-to" data-luce>${ICO.luce}<b></b></button></div>`
+        `<div class="tt-ca${k ? "" : " senza"}"><span><strong aria-live="polite">${num(M.p)}</strong>${inSt ? "Data" : CITTA[c][1]} ${M.l}</span>${k}<span class="de">${inSt ? `<b>${ST.nome()}</b>Season` : `<b data-rec>${ICO.coppa}${num(S.r)}</b>Record`}</span></div><ol class="tt-nu" aria-label="Numeri rimasti">${[1, 2, 3, 4, 5, 6, 7, 8, 9].map(n => `<li data-d="${n}"><svg viewBox="0 0 24 25" aria-hidden="true"><path d="${GOC}"/></svg><b>${n}</b></li>`).join("")}</ol><div class="tt-vi"><div class="tt-gr"></div></div><div class="tt-ba${lava && fiume ? " cinque" : ""}">${lava + fiume || "<span></span>"}<button type="button" class="tt-dp" data-drop><span class="tt-gv"><i></i></span><b></b></button><button type="button" class="tt-to" data-piu>${ICO.piu}<b></b></button><button type="button" class="tt-to" data-luce>${ICO.luce}<b></b></button></div>`
       );
       /* si gioca dentro alla città scelta */
       q(".tt-s").insertAdjacentHTML("afterbegin", `<i class="tt-dove ci-${CITTA[c][0]}" aria-hidden="true"></i>`);
@@ -294,10 +311,10 @@
       q(".tt-gr").append(...K);
       posa();
       stato();
-      M.p || avviso(c);
+      M.p || (inSt ? avviso("s" + M.l, ...ST.regola()) : avviso(c));
       if (R.perso(M)) return fine();
       /* la prima volta di sempre: una coppia si accende da sola, così si capisce senza leggere */
-      if (!S.l && !M.p) setTimeout(() => vivo && M && !M.p && su < 0 && accendi(), 900);
+      if (!S.l && !M.p && !inSt) setTimeout(() => vivo && M && !M.p && su < 0 && accendi(), 900);
     },
     /* il carattere della città, le prime volte che ci si gioca; poi lo ripete il "?" */
     avviso = (c, titolo = CITTA[c][2], testo = CITTA[c][3], volte = 3) => {
@@ -311,7 +328,7 @@
         localStorage.setItem("jerks-ttc", JSON.stringify(V));
       } catch (_) {}
       q(".tt-av") && q(".tt-av").remove();
-      q(".tt-vi").insertAdjacentHTML("beforeend", `<p class="tt-av ci-${CITTA[c] ? CITTA[c][0] : "drop"}"><b>${titolo}</b>${testo}</p>`);
+      q(".tt-vi").insertAdjacentHTML("beforeend", `<p class="tt-av ci-${CITTA[c] ? CITTA[c][0] : inSt && c[0] === "s" && c !== "serie" ? CITTA[M.b][0] : "drop"}"><b>${titolo}</b>${testo}</p>`);
       const a = q(".tt-av");
       setTimeout(() => a.remove(), 6000);
     },
@@ -345,7 +362,7 @@
       M.v = Math.max(+M.v || 0, 1 - R.accese(M) / (M.m || R.LIV(M.l).n));
       pr && pr.style.setProperty("--su", Math.min(1, M.v));
       q(".tt-ca strong").textContent = num(M.p);
-      if (M.p > S.r && !M.e) q("[data-rec]").innerHTML = ICO.coppa + num(M.p);
+      if (!inSt && M.p > S.r && !M.e) q("[data-rec]").innerHTML = ICO.coppa + num(M.p);
       const fermo = !R.mosse(M).length;
       [["piu", M.a, "Aggiungi i numeri rimasti"], ["luce", M.i, "Mostra una coppia"]].forEach(([k, n, t]) => {
         const b = q(`[data-${k}]`);
@@ -362,10 +379,11 @@
       dr.style.setProperty("--su", d / R.carica(M));
       q("b", dr).textContent = pi ? "DROP" : d + "/" + R.carica(M);
       dr.classList.toggle("pieno", pi);
+      dr.style.visibility = R.carica(M) > 20 ? "hidden" : "";
       dr.disabled = !pi;
       dr.setAttribute("aria-label", pi ? "DROP: scegli un numero, spariscono tutti" : `DROP: ${d} coppie da 10 di fila su ${R.carica(M)}`);
       if (pi) avviso("pieno", "DROP", "Scegli un numero: spariscono tutti");
-      else if (d === 2) avviso("serie", "DROP", R.carica(M) + " coppie da 10 di fila", 2);
+      else if (d === 2 && R.carica(M) < 20) avviso("serie", "DROP", R.carica(M) + " coppie da 10 di fila", 2);
       if (la) {
         q("b", la).textContent = M.z;
         la.setAttribute("aria-label", `Lava, cancella un numero: ${M.z}`);
@@ -539,8 +557,8 @@
       }, arriva);
     });
     const prima = M.n.length - e.file.length * C;
-    M = S.p = e.M;
-    tieni(QUI, { w: Date.now(), p: e.vuoto ? null : M });
+    M = sua().p = e.M;
+    sulTel(e.vuoto ? null : M);
     /* la piena: l'onda passa e lascia tre numeri in fondo */
     const piena = () => {
       if (!e.porta) return;
@@ -562,7 +580,7 @@
     blocco = true;
     const via = K.filter((_, k) => e.file.includes(Math.floor(k / C)));
     setTimeout(() => {
-      if (!vivo || S.p !== M) return;
+      if (!vivo || sua().p !== M) return;
       SU.fai("giu");
       /* la fila caduta va a riempire la goccia sulla carta */
       const pr = q(".tt-pr"),
@@ -579,7 +597,7 @@
       });
     }, arriva + 110);
     setTimeout(() => {
-      if (!vivo || S.p !== M) return;
+      if (!vivo || sua().p !== M) return;
       via.forEach(b => b.remove());
       K = K.filter(b => !via.includes(b));
       blocco = false;
@@ -602,7 +620,7 @@
     spegniLuce();
     scegli(-1);
     const da = M.n.length;
-    M = S.p = N;
+    M = sua().p = N;
     K.forEach(b => b.classList.remove("nu"));
     const L = [...N.n.slice(da)].map((n, k) => {
       const b = casella(n, 0, 1);
@@ -648,8 +666,8 @@
     },
     aiuto = () => {
       if (blocco || !M.i || !R.mosse(M).length || q(".tt-c.ai")) return;
-      M = S.p = { ...M, i: M.i - 1 };
-      tieni(QUI, { w: Date.now(), p: M });
+      M = sua().p = { ...M, i: M.i - 1 };
+      sulTel(M);
       accendi();
       SU.fai("mira");
       stato();
@@ -658,6 +676,12 @@
   /* ---------- finali ---------- */
   const vittoria = () => {
     blocco = true;
+    if (inSt) {
+      const ultima = ST.fatta();
+      salva();
+      stato();
+      return scopre(ultima, () => (SU.fai("vinta"), ST.casa(1)));
+    }
     const l = M.l,
       p = M.p,
       rec = p > S.r && !M.e, // con la vita extra niente record
@@ -675,7 +699,18 @@
     if (c) D.prendi(w, c);
     vinta = c;
     stato();
-    /* la goccia è piena: se è la decima tappa la carta si apre, se no si accende la sua goccina */
+    scopre(c, () => {
+      SU.fai("vinta");
+      /* senza carta si torna subito sulla mappa, con la tappa nuova accesa */
+      if (!c && l < R.TANTI) return mappa();
+      scena(
+        "vinta",
+        `<div class="tt-fn">${c ? `<div class="tt-carta">${D.faccia(c.k + "|" + c.a)}${D.segno(c)}</div>` : ""}<div class="tt-pt"><b>${num(p)}</b>${rec ? "<span>Record</span>" : ""}</div><div class="tt-bt">${c ? (D.ospite() ? '<button type="button" class="btn" data-entra>Entra e tienila</button>' : c.dp ? "" : '<button type="button" class="btn" data-album>Mettila nell\'album</button>') : ""}<button type="button" class="btn${c && (!c.dp || D.ospite()) ? " k" : ""}" data-mappa>${l < R.TANTI ? "Livello " + (l + 1) : "Mappa"}</button></div></div>`
+      );
+    });
+  };
+  /* la goccia è piena: se è la decima tappa la carta si apre, se no si accende la sua goccina */
+  const scopre = (c, poi) => {
     const pr = q(".tt-pr");
     if (pr && !piano()) {
       const z = pr.getBoundingClientRect(),
@@ -686,20 +721,13 @@
       SU.bene(1);
       setTimeout(() => vivo && (VR.schizza(m, VD, c ? 40 : 18, c ? 1.2 : 0.6), c && VR.onda(m, VD, 130, 20, 1)), c ? 620 : 200);
     }
-    setTimeout(() => vivo && colata(() => {
-      SU.fai("vinta");
-      /* senza carta si torna subito sulla mappa, con la tappa nuova accesa */
-      if (!c && l < R.TANTI) return mappa();
-      scena(
-        "vinta",
-        `<div class="tt-fn">${c ? `<div class="tt-carta">${D.faccia(c.k + "|" + c.a)}${D.segno(c)}</div>` : ""}<div class="tt-pt"><b>${num(p)}</b>${rec ? "<span>Record</span>" : ""}</div><div class="tt-bt">${c ? (D.ospite() ? '<button type="button" class="btn" data-entra>Entra e tienila</button>' : c.dp ? "" : '<button type="button" class="btn" data-album>Mettila nell\'album</button>') : ""}<button type="button" class="btn${c && (!c.dp || D.ospite()) ? " k" : ""}" data-mappa>${l < R.TANTI ? "Livello " + (l + 1) : "Mappa"}</button></div></div>`
-      );
-    }), pr && !piano() ? (c ? 820 : 480) : 0);
+    setTimeout(() => vivo && colata(poi), pr && !piano() ? (c ? 820 : 480) : 0);
   };
   const fine = () => {
     blocco = true;
     const n = R.accese(M);
-    S = { ...S, r: M.e ? S.r : Math.max(S.r, M.p), t: S.t + 1, p: null };
+    if (inSt) ST.persa();
+    else S = { ...S, r: M.e ? S.r : Math.max(S.r, M.p), t: S.t + 1, p: null };
     salva();
     spegniLuce();
     const io = M;
@@ -708,7 +736,7 @@
       SU.fai("persa");
       el.dataset.s = "persa";
       const vi = io.e ? "" : window.DRPDOP.tasto();
-      q(".tt-ba").innerHTML = `<div class="tt-ko"><p>${n === 1 ? "Ne restava 1" : "Ne restavano " + n}</p>${vi}<button type="button" class="btn${vi ? " k" : ""}" data-gioca>Riprova</button><button type="button" class="tt-x" data-mappa>Mappa</button></div>`;
+      q(".tt-ba").innerHTML = `<div class="tt-ko"><p>${n === 1 ? "Ne restava 1" : "Ne restavano " + n}</p>${vi}<button type="button" class="btn${vi ? " k" : ""}" data-gioca>Riprova</button><button type="button" class="tt-x" data-mappa>${inSt ? "Season" : "Mappa"}</button></div>`;
       q(".tt-ko .btn").focus({ preventScroll: true });
     }, 700);
   };
@@ -718,7 +746,7 @@
     if (!io || io.e || !R.perso(io)) return;
     const c = await window.DRPDOP.chiedi(el, x => SU.fai(x === "fuoco" ? "colata" : "presa", 1));
     if (!c || !vivo || M !== io) return;
-    M = S.p = { ...io, a: 2, e: 1 };
+    M = sua().p = { ...io, a: 2, e: 1 };
     salva();
     SU.fai("via");
     gioca();
@@ -744,11 +772,12 @@
       d.className = "tt-re";
       d.setAttribute("role", "dialog");
       d.setAttribute("aria-label", "Come si gioca");
-      d.innerHTML = `<div><section>${mini("77", [0, 1], 2)}${mini("46", [0, 1], 2)}<p>Uguali, o che fanno 10</p></section><section>${mini("3..7", [0, 3], 4)}${mini("8.5.2.419", [0, 4], 3, ["M.5 .5L1.5 1.5"])}<p>Anche da lontano, se in mezzo è spento</p></section><section>${mini("5279.16", [3, 5], 4, ["M3.5 .5H4.2", "M-.2 1.5H1.5"])}<p>Anche a capo, sulla fila sotto</p></section>${M && M.b >= 0 && (M.q || M.z >= 0 || M.g >= 0) ? `<section class="ci-${CITTA[M.b][0]}"><b class="tt-ca2">${CITTA[M.b][2]}</b><p>${CITTA[M.b][3]}</p></section>` : ""}<section>${mini("3782", [0, 1], 2)}<span class="tt-gv pie"><i></i></span><p>${M ? R.carica(M) : R.CARICA} coppie da 10 di fila caricano il DROP: scegli un numero e spariscono tutti</p></section><section><span class="tt-to">${ICO.piu}</span><p>Riscrive in fondo i numeri rimasti</p></section><button type="button" class="btn" data-ok>Ok</button></div>`;
+      d.innerHTML = `<div><section>${mini("77", [0, 1], 2)}${mini("46", [0, 1], 2)}<p>Uguali, o che fanno 10</p></section><section>${mini("3..7", [0, 3], 4)}${mini("8.5.2.419", [0, 4], 3, ["M.5 .5L1.5 1.5"])}<p>Anche da lontano, se in mezzo è spento</p></section><section>${mini("5279.16", [3, 5], 4, ["M3.5 .5H4.2", "M-.2 1.5H1.5"])}<p>Anche a capo, sulla fila sotto</p></section>${M && M.b >= 0 && (M.q || M.z >= 0 || M.g >= 0) ? `<section class="ci-${CITTA[M.b][0]}"><b class="tt-ca2">${inSt ? ST.regola()[0] : CITTA[M.b][2]}</b><p>${inSt ? ST.regola()[1] : CITTA[M.b][3]}</p></section>` : ""}${M && R.carica(M) > 20 ? "" : `<section>${mini("3782", [0, 1], 2)}<span class="tt-gv pie"><i></i></span><p>${M ? R.carica(M) : R.CARICA} coppie da 10 di fila caricano il DROP: scegli un numero e spariscono tutti</p></section>`}<section><span class="tt-to">${ICO.piu}</span><p>Riscrive in fondo i numeri rimasti</p></section><button type="button" class="btn" data-ok>Ok</button></div>`;
       el.append(d);
       q("[data-ok]", d).focus({ preventScroll: true });
     };
 
+  ST = window.DRPTENS({ R, D, q, S: () => S, salva, scena, coperta, mia: v => (inSt = v), ferma: () => ((M = null), (vinta = null)), carica, gioca: n => gioca(n), SU, schizza: (...a) => VR.schizza(...a), onda: (...a) => VR.onda(...a), VD, piano, vivo: () => vivo, occhi: OCCHI, buono: R.buono });
   const clicca = e => {
     SU.sveglia();
     const b = e.target.closest("button, a"),
@@ -758,9 +787,9 @@
     if (b.getAttribute("href") === "#trapten") {
       /* dal muro al menu: il muro resta lì, lo si riprende */
       e.preventDefault();
-      if (S.p) salva();
+      if (sua().p) salva();
       SU.fai("tocco");
-      return el.dataset.s === "mappa" ? titolo() : mappa();
+      return ["mappa", "stagione"].includes(el.dataset.s) ? titolo() : inSt ? ST.casa() : mappa();
     }
     if ("muto" in d) {
       muto = muto ? 0 : 1;
@@ -772,7 +801,9 @@
     if ("lava" in d) return blocco || (scegli(-1), spegniLuce(), SU.fai("mira"), punta(arma === "lava" ? "" : "lava"));
     if ("drop" in d) return blocco || !R.pieno(M) || (scegli(-1), spegniLuce(), SU.fai("mira"), punta(arma === "drop" ? "" : "drop"));
     if ("tappa" in d) return vai(b);
-    if ("mappa" in d) return SU.fai("tocco"), mappa();
+    if ("livelli" in d) return SU.fai("tocco"), titolo();
+    if (ST.tocca(b, d)) return;
+    if ("mappa" in d) return SU.fai("tocco"), inSt ? ST.casa() : mappa();
     if ("vita" in d) return vita();
     if ("gioca" in d) return SU.fai("via"), gioca();
     if ("ricomincia" in d) return SU.fai("via"), gioca(1);
@@ -787,8 +818,8 @@
       else if (el.dataset.s === "titolo") location.hash = "#home";
       else q(".hbtn[href]").click();
     },
-    misura = () => (VR.misura(), el.dataset.s === "mappa" ? !blocco && mappa() : M && q(".tt-gr") && posa()),
-    nascosta = () => document.hidden && vivo && M && S.p && salva();
+    misura = () => (VR.misura(), el.dataset.s === "mappa" ? !blocco && mappa() : ["stagione", "premio"].includes(el.dataset.s) ? ST.misura() : M && q(".tt-gr") && posa()),
+    nascosta = () => document.hidden && vivo && M && sua().p && salva();
 
   window.DRPTEN = {
     apri: () => {
@@ -813,7 +844,7 @@
     },
     chiudi: () => {
       if (!vivo) return;
-      if (M && S.p) salva();
+      if (M && sua().p) salva();
       vivo = false;
       clearTimeout(cane);
       SU.chiudi();

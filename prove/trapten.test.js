@@ -139,3 +139,20 @@ test("i muri duri: più lunghi, senza aiuti, e si finiscono", () => {
     ok.ok(d.n.length >= a.n.length + 18 && d.i === 0 && R.carica(d) > R.carica(a) && R.buono(d));
   }
 });
+test("la season: dieci date, muri uguali per tutti, tre carte diverse ogni mese", () => {
+  ok.equal(R.DATE.length, 10);
+  for (let g = 1; g <= 10; g++) {
+    const M = R.data("2027-03", g);
+    ok.deepEqual(M, R.data("2027-03", g));
+    ok.ok(R.buono(M) && M.l === g && M.se === 1 && !R.perso(M), "data " + g);
+    ok.notEqual(M.n, R.data("2027-04", g).n);
+    ok.notEqual(M.n, R.data("2027-03", g, 1).n);
+    ok.ok(R.data("2027-03", g, 0, 1).n.length > M.n.length);
+  }
+  const L = Object.values(R.PREMI).flat();
+  ok.equal(L.length, 36);
+  ok.equal(new Set(L).size, 36);
+  /* le carte della season di Drop the silence sono altre */
+  const S = new Set(Object.values(require("../stagioni.json")).flat());
+  ok.deepEqual(L.filter(a => S.has(a)), []);
+});
