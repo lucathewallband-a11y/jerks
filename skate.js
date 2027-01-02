@@ -283,6 +283,32 @@
         o.stop(t + 0.44);
       }
       d.connect(v).connect(US);
+      /* lo schiocco della tavola, secco, un attimo prima del rombo */
+      const N = Math.round(A.sampleRate * 0.07),
+        b = A.createBuffer(1, N, A.sampleRate),
+        w = b.getChannelData(0),
+        c = A.createBufferSource(),
+        f = A.createBiquadFilter(),
+        h = A.createGain();
+      for (let i = 0; i < N; i++) w[i] = (Math.random() * 2 - 1) * (1 - i / N) ** 3;
+      c.buffer = b;
+      f.type = "bandpass";
+      f.frequency.value = 900;
+      f.Q.value = 0.7;
+      h.gain.value = 0.9;
+      c.connect(f).connect(h).connect(US);
+      c.start(t);
+    },
+    /* LA BOTTA (Luca vuole sentire la caduta, e su iPhone un sito non può far vibrare): il fotogramma si ferma un decimo di secondo, lo schermo trema, la cassa rimbomba. k = quanto forte */
+    botta = (Z, k = 1) => {
+      botto();
+      if (piano.matches) return;
+      Z.botta = { t: 0, k };
+      cv.animate &&
+        cv.animate(
+          [0, 1, -0.9, 0.7, -0.5, 0.3, -0.15, 0].map((v, i) => ({ transform: i && i < 7 ? `translate(${(v * 8 * k).toFixed(1)}px, ${(Math.abs(v) * (i % 2 ? 11 : -7) * k).toFixed(1)}px) rotate(${(v * 0.7 * k).toFixed(2)}deg) scale(${(1 + 0.07 * Math.abs(v) * k).toFixed(3)})` : "none" })),
+          { duration: 420, easing: "linear" }
+        );
     },
     fai = (q, n = 0) => {
       window.DRPSKLOG && window.DRPSKLOG(q, n);
@@ -1369,7 +1395,7 @@
       else if (e === "schizzo") sciacqua();
       else SUONA[e] && fai(SUONA[e]);
       BATTE[e] && batti(BATTE[e]);
-      e === "urto" && botto();
+      e === "urto" && botta(Z, 0.8);
     }
     M.ev.length = 0;
     g.setTransform(DP, 0, 0, DP, 0, 0);
@@ -2044,6 +2070,31 @@
     ff > 0 && misura(Z, L, dt, t);
     ff > 0 && puntiH(Z, dt);
     fuga || disCombo(Z, dt, y0);
+    /* i raggi della botta, disegnati come una vignetta */
+    if (Z.urto) {
+      const q = Z.urto,
+        u = (q.t += dt) / 0.2;
+      if (u >= 1) Z.urto = null;
+      else {
+        g.save();
+        g.translate(q.x, q.y);
+        g.rotate(q.a);
+        g.lineCap = "round";
+        for (const [c, w] of [["#07090d", 9], [LU[Z.l].k, 4.5]]) {
+          g.strokeStyle = c;
+          g.lineWidth = w * K * (1 - u * 0.7) * 1.5;
+          g.beginPath();
+          for (let i = 0; i < 9; i++) {
+            const a = i * 0.698,
+              L1 = (i % 2 ? 1 : 0.72) * 120 * K;
+            g.moveTo(Math.cos(a) * L1 * (0.55 + u * 0.45), Math.sin(a) * L1 * (0.55 + u * 0.45));
+            g.lineTo(Math.cos(a) * L1 * (0.75 + u * 0.6), Math.sin(a) * L1 * (0.75 + u * 0.6));
+          }
+          g.stroke();
+        }
+        g.restore();
+      }
+    }
     disDita(Z, dt);
     g.globalAlpha = 1;
     if (Z.fine) {
@@ -3158,7 +3209,9 @@
       alza("polvere", sx, sy + 4, 16, 240, -40);
       Z.piena = s.prese >= Z.p.serve;
       schizza(sx, sy - 40 * K, L.k, 14 + (s.perse || 0) * 6, 330);
-      botto();
+      onda(Z, s.x, s.y + 30, L.k, 170);
+      Z.urto = { x: sx, y: sy - 46 * K, t: 0, a: Math.random() * 6 };
+      botta(Z);
     }
     if (e === "presa") {
       /* la mano sulla spalla */
@@ -4007,7 +4060,13 @@
     const dt = Math.min(0.05, (T1 - ult) / 1000 || 0.016);
     ult = T1;
     if (document.hidden || !scena) return;
-    const t = (T1 - T0) / 1000;
+    const t = (T1 - T0) / 1000,
+      bo = scena.botta;
+    /* il fermo immagine: parte quando il corpo ha già preso il colpo */
+    if (bo && (bo.t += dt) > 0.05) {
+      if (bo.t < 0.05 + 0.11 * bo.k) return;
+      scena.botta = null;
+    }
     scena.t += dt;
     g.setTransform(DP, 0, 0, DP, 0, 0);
     if (scena.k === "scelta") scelta(t, dt);
