@@ -61,7 +61,7 @@ vec3 fine(vec3 c){return c+(h1(gl_FragCoord.xy+T)-.5)*.014;}
     TASTO =
       BASE +
       `uniform vec2 M;       // margine attorno al tasto
-uniform vec4 Z;       // larghezza, altezza, angolo, 1 = triangolo a goccia (PUNK, LAVA, MUNDI e BOLO)
+uniform vec4 Z;       // larghezza, altezza, angolo, 1 = triangolo a goccia (PUNK, LAVA, MUNDI, BOLO e LIGURIA)
 uniform vec4 G;       // buco a goccia: centro, grandezza, quanto respira
 uniform vec4 J[6];    // colature: x, lunghezza, raggio, goccia che cade (distanza)
 uniform vec4 K;       // tocco: x, y, quanto tempo fa, forza
@@ -211,6 +211,7 @@ void main(){
     dropin: { c: [0.1, 0.62, 0.97], im: "tasti/lava.webp?v=1" },
     droprm: { c: [0.86, 0.1, 0.22], im: "tasti/mundi.webp?v=1" },
     dropbo: { c: [0.56, 0.36, 1.12], im: "tasti/bolo.webp?v=1" }, // il viola di Emilio, lo skater di Bologna
+    dropli: { c: [1.06, 0.4, 0.08], im: "tasti/liguria.webp?v=1" }, // l'arancione della Lanterna al tramonto
     /* piccolo, col nome di un artista: apre il DROP con solo la sua roba (banner di buon anno) */
     dropar: { c: [0.11, 0.87, 0.46], im: "tasti/drop.webp?v=1", mini: 1 },
     /* DROP THE SILENCE, il gioco di carte: della famiglia ma piccolo, DROP e CURIOSITY restano i protagonisti (Luca, 1 gen 2027: "un po' più discreto... con calma") */
@@ -320,7 +321,7 @@ void main(){
   const MX = 11,
     MY = 14,
     GIU = 44;
-  const tre = b => b.k === "droppk" || b.k === "dropin" || b.k === "droprm" || b.k === "dropbo";
+  const tre = b => b.k === "droppk" || b.k === "dropin" || b.k === "droprm" || b.k === "dropbo" || b.k === "dropli";
   const misura = b => {
     const r = b.a.getBoundingClientRect();
     if (!r.width) return false;
@@ -338,7 +339,7 @@ void main(){
     b.g = [o.left - r.left + o.width / 2, o.top - r.top + (o.height * 1.423) / 2.163, o.height / 2.163].map(x => x / s);
     const R = caso(b.i * 97 + 11),
       n = TIPI[b.k].mini ? 2 : Math.max(3, Math.min(6, Math.round(b.w / 75)));
-    const lun = tre(b) && { droppk: [0.12, 1, 0.3], dropin: [0.7, 0.2, 0.45], droprm: [0.25, 0.9, 0.1], dropbo: [0.5, 0.15, 1] }[b.k]; // una lunga e due corte, mai in fila uguali
+    const lun = tre(b) && { droppk: [0.12, 1, 0.3], dropin: [0.7, 0.2, 0.45], droprm: [0.25, 0.9, 0.1], dropbo: [0.5, 0.15, 1], dropli: [1, 0.3, 0.6] }[b.k]; // una lunga e due corte, mai in fila uguali
     b.j = Array.from({ length: n }, (_, i) => {
       /* mai oltre 34 px sotto al tasto (per s), goccia che cade compresa: il foglio di stile lascia quello spazio, così un tasto non cola sull'altro (Luca, 30 dic 2026). Una lunga, due medie, le altre appena accennate: in fila uguali sembrano una frangia */
       const g = lun ? lun[i] : [1, 0.2, 0.6, 0.12, 0.8, 0.3][(i * 2 + b.i) % 6];
@@ -540,7 +541,7 @@ void main(){
       return;
     }
     L = [];
-    D.querySelectorAll(".dropgo,.dropcu,.droptr,.droppk,.dropin,.droprm,.dropbo,.dropar,.giobt").forEach(aggiungi);
+    D.querySelectorAll(".dropgo,.dropcu,.droptr,.droppk,.dropin,.droprm,.dropbo,.dropli,.dropar,.giobt").forEach(aggiungi);
     new ResizeObserver(() => {
       L.forEach(b => b.chi && misura(b));
       avanti();

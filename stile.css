@@ -2087,7 +2087,8 @@ body.zapping .wrap svg * {
 }
 /* DROP MUNDI, gli artisti romani (Luca, 1 gen 2027): porpora, sotto a DROP PUNK e DROP LAVA e largo quanto loro due; sul computer tutti e tre in fila */
 .droprm,
-.dropbo {
+.dropbo,
+.dropli {
   position: relative;
   display: flex;
   align-items: center;
@@ -2096,17 +2097,20 @@ body.zapping .wrap svg * {
   text-decoration: none;
 }
 .droprm[hidden],
-.dropbo[hidden] {
+.dropbo[hidden],
+.dropli[hidden] {
   display: none;
 }
 .droprm b,
-.dropbo b {
+.dropbo b,
+.dropli b {
   font-weight: 900;
   font-stretch: 125%;
   letter-spacing: -1px;
 }
 .droprm .dgt i,
-.dropbo .dgt i {
+.dropbo .dgt i,
+.dropli .dgt i {
   width: 190px;
 }
 /* TRAP ZONE (Luca, 28 dic 2026): sezione in Home col tasto TRAP DROP dentro. Nero e cromo; il tondo batte come un 808: un colpo lungo e tre corti */
@@ -4194,6 +4198,7 @@ nav.tab a.on .gr {
 #nov-lava .rowh,
 #nov-mundi .rowh,
 #nov-bolo .rowh,
+#nov-liguria .rowh,
 #u25 .rowh,
 #apd .rowh,
 #apk .rowh,
@@ -4209,6 +4214,7 @@ nav.tab a.on .gr {
 #nov-lava .rowh h2,
 #nov-mundi .rowh h2,
 #nov-bolo .rowh h2,
+#nov-liguria .rowh h2,
 #u25 .rowh h2,
 #apd .rowh h2,
 #apk .rowh h2,
@@ -8475,6 +8481,10 @@ nav.tab a[href="#diary"] {
 }
 #zap[data-z="Mundi"] {
   --zc: 224, 34, 63;
+  --za: 0.8;
+}
+#zap[data-z="Liguria"] {
+  --zc: 255, 122, 46;
   --za: 0.8;
 }
 #zap[data-z="Bolo"] {
