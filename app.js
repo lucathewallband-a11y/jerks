@@ -5551,6 +5551,7 @@
     });
     new IntersectionObserver(([e]) => {
       if (e.isIntersecting) g.querySelectorAll("img[loading]").forEach(i => i.removeAttribute("loading"));
+      if (e.isIntersecting && g.id === "tentt" && !g.dataset.a) (g.dataset.a = 1), tenCarta().catch(() => (g.dataset.a = ""));
     }, { rootMargin: "600px 0px" }).observe(g);
     new IntersectionObserver(([e]) => g.classList.toggle("via", e.isIntersecting), { threshold: 0.35 }).observe(g);
   });
@@ -7568,6 +7569,16 @@
       const [L] = await Promise.all([dati("giococarte"), datiP, czP]),
         ci = new Set([...postiK().map(([a, , k]) => k + "|" + a), ...cuPosti().map(([a]) => "cur|" + a)]);
       return ["gold", "punk", "cur", "lava", "trap"].map(k => [k, (L || []).find(id => id.startsWith(k + "|") && ci.has(id) && !gioNo(id) && !ritirato(id.split("|")[1]))]).filter(x => x[1]).map(([k, id]) => [k, cartaH(k, id.split("|")[1], { g: 1 })]);
+    },
+    /* nel riquadro di Trap Ten: una carta Trap vera, ogni volta un'altra tra quelle del gioco, mai di chi è escluso o ritirato */
+    tenCarta = async () => {
+      const [L] = await Promise.all([dati("giococarte"), datiP, czP]),
+        ci = new Set(postiK().map(([a, , k]) => k + "|" + a)),
+        T = (L || []).filter(id => id.startsWith("trap|") && ci.has(id) && !gioNo(id) && !ritirato(id.slice(5)));
+      /* prima chi ha il volto dipinto: sta nell'app e si vede subito */
+      const H = T.sort(() => Math.random() - 0.5).map(id => cartaH("trap", id.slice(5), { g: 1 })),
+        h = H.find(x => x.includes("oro/c/p/")) || H[0];
+      if (h) document.querySelector("#tentt .p1").innerHTML = h;
     },
     gioPorta = () => {
       document.querySelectorAll(".sogio").forEach(e => (e.hidden = !gioPuo()));
