@@ -7688,6 +7688,7 @@
         }),
         pezzoJs(con("skategiro.js")),
         pezzoJs(con("skatetizi.js")),
+        pezzoJs(con("skatefilm.js")).catch(() => 0),
         datiP,
         czP,
         mndP
