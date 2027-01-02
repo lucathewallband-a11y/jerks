@@ -7781,6 +7781,7 @@
         }),
         pezzoJs(con("skategiro.js")),
         pezzoJs(con("skatetizi.js")),
+        window.DRPGC || pezzoJs(con("giocogoccia.js")), // la mappa delle città
         pezzoJs(con("skatefilm.js")).catch(() => 0),
         pezzoJs(con("skateacquaregole.js")).then(() => pezzoJs(con("skateacqua.js"))).catch(() => 0),
         datiP,

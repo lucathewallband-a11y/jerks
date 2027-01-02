@@ -314,7 +314,7 @@ if (!FB) {
         const d = GA.dopo(
           r,
           x,
-          (window.DRPGIO.leggi().c || []).filter(c => c[1] !== "cur").map(c => c[2] + "|" + c[1])
+          (window.DRPGIO.leggi().c || []).filter(c => c[1] !== "cur" && !/^k\./.test(c[0])).map(c => c[2] + "|" + c[1])
         );
         const t = x[0],
           n = { [t]: d[t], [t + "n"]: d[t + "n"], v: d.v, c: d.c, f: d.f, ["t" + t]: serverTimestamp() };
