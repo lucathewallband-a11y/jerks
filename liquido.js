@@ -709,6 +709,7 @@ void main(){
     TINTE = [
       ["#ctk,#pkz,#nov-punk,#apk,#su-punk,.k-punk,#ctp", ROSA],
       ["#nov-mundi", [0.86, 0.1, 0.22]],
+      ["#nov-bolo", [0.6, 0.42, 1]],
       ["#nov-lava,#lvz,#su-lava,#cop", [0.1, 0.62, 0.97]],
       ["#feat,#merch,#sette,#u25,#sug,#pro", V],
       ["#cup", [1, 0.72, 0.05]]
