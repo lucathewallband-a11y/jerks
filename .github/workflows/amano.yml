@@ -41,5 +41,10 @@ jobs:
       - uses: actions/checkout@v5
         with:
           ref: main
+      - uses: actions/cache/restore@v5   # i numeri di YouTube, che non stanno nel repo (aggiorna/numeri.py)
+        with:
+          path: mipiace.json
+          key: numeri-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: numeri-
       - run: python3 -m venv /tmp/py && /tmp/py/bin/pip install -q pillow==12.0.0
       - run: aggiorna/salva.sh "Comando a mano" "/tmp/py/bin/python -B aggiorna/amano.py" "/tmp/py/bin/python -B aggiorna/aggiorna.py" "/tmp/py/bin/python -B aggiorna/link.py"

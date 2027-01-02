@@ -20,6 +20,7 @@ permissions:
   contents: write
   pages: write
   id-token: write   # per farsi riconoscere da Google
+  actions: write   # per lanciare avvisi.yml, che porta i numeri a Firestore
 concurrency:
   group: aggiorna
 env:
@@ -37,6 +38,14 @@ jobs:
       - uses: actions/checkout@v5
         with:
           ref: main
+      # I numeri di YouTube non stanno nel repo (aggiorna/numeri.py): passano da un lancio all'altro con questa cache, che GitHub butta dopo 7 giorni
+      - uses: actions/cache/restore@v5
+        with:
+          path: mipiace.json
+          key: numeri-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: numeri-
+      - name: Numeri di YouTube di prima
+        run: sha256sum mipiace.json > /tmp/numeri-prima || python3 -B aggiorna/numeri.py rileggi
       - run: python3 -m venv /tmp/py && /tmp/py/bin/pip install -q pillow==12.0.0
       - name: Comandi dati dal backoffice
         run: aggiorna/salva.sh "Comandi del backoffice" "/tmp/py/bin/python -B aggiorna/ufficio.py" "/tmp/py/bin/python -B aggiorna/link.py"
@@ -67,6 +76,18 @@ jobs:
       - name: Carte della Stagione
         if: always()   # una volta al giorno, dagli album usciti nell'ultimo anno
         run: aggiorna/salva.sh "Album riletti" "python3 -B aggiorna/stagioni.py"
+      - name: Numeri cambiati?
+        id: numeri
+        if: always()
+        run: if [ -f mipiace.json ] && ! sha256sum -c --status /tmp/numeri-prima; then echo "nuovi=si" >> "$GITHUB_OUTPUT"; fi
+      - uses: actions/cache/save@v5
+        if: always() && steps.numeri.outputs.nuovi
+        with:
+          path: mipiace.json
+          key: numeri-${{ github.run_id }}-${{ github.run_attempt }}
+      - name: Numeri all'app
+        if: always() && steps.numeri.outputs.nuovi
+        run: gh workflow run avvisi.yml --ref main -f numeri=true -f prova=false || echo "::warning::Li porta il prossimo giro degli avvisi"
       - name: Va tutto?
         if: always()
         run: python3 -B aggiorna/controllo.py

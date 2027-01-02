@@ -10,7 +10,8 @@ import datetime, functools, hashlib, http.server, json, os, shutil, subprocess, 
 
 from avvisi import BASE, CAPO, RADICE, Dati, a, chiedi, da
 from chiuse import settimane
-from comune import REPO, leggi
+from comune import REPO, leggi, numeri as leggi_numeri
+from numeri import riga
 
 ATTESA = 90   # secondi per il verdetto
 PAGINA = """<script type="module">
@@ -33,6 +34,8 @@ def app(D, doni):
     sa chi vince e di che materiale è una carta ("artista|materiale", oroK in app.js). None se Chrome non risponde."""
     esito, fatto = {}, threading.Event()
     pagina = open(os.path.join(REPO, "index.html"), encoding="utf-8").read()
+    numeri = riga(leggi_numeri())   # l'ordine dei pezzi: qui la rete è chiusa, glieli diamo noi
+    pagina = pagina.replace("<head>", '<head><script>window.DRPNUMURL="/numeri"</script>', 1)
     taglio = pagina.index('<script type="module" src="account.js')
     pagina = pagina[:taglio] + PAGINA + pagina[pagina.index("</script>", taglio) + 9:]
 
@@ -49,6 +52,8 @@ def app(D, doni):
         def do_GET(self):
             if self.path == "/lavoro":
                 return self.manda("application/json", json.dumps({"D": D, "doni": doni}))
+            if self.path == "/numeri":
+                return self.manda("application/json", json.dumps({"fields": numeri and {k: a(v) for k, v in numeri.items()} or {}}))
             if self.path == "/":
                 return self.manda("text/html; charset=utf-8", pagina)
             super().do_GET()

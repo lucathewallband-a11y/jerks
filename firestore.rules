@@ -632,6 +632,10 @@ service cloud.firestore {
     match /pubblico/silence {
       allow get: if true;
     }
+    // Mi piace e visualizzazioni di YouTube, che nel repo non possono stare (aggiorna/numeri.py). Li scrive solo GitHub, li legge l'app anche senza account.
+    match /pubblico/numeri {
+      allow get: if true;
+    }
 
     // Chi cancella il suo account dal Diary: {t}. I dati li toglie aggiorna/schizzo.py, poi sparisce anche questa riga.
     match /addii/{uid} {

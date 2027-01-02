@@ -4,12 +4,18 @@
 # Uso: aggiorna/salva.sh "messaggio di riserva" "comando" ["comando" ...]   (PUBBLICA=si: poi chiede anche la pubblicazione del sito)
 set -e
 BOT="github-actions[bot]"
+COPIA=/tmp/numeri-di-prima.json   # mipiace.json sta fuori da git (aggiorna/numeri.py): se il lavoro si rifà o va male, tornano anche i numeri di prima
 export ESITO=/tmp/esito   # qui gli script scrivono il messaggio del commit (esito in comune.py)
+
+numeri() { if [ -f $COPIA ]; then cp $COPIA mipiace.json; else rm -f mipiace.json; fi; }
+rm -f $COPIA; if [ -f mipiace.json ]; then cp mipiace.json $COPIA; fi
+trap '[ $? = 0 ] || numeri' EXIT
 
 giro() {
   local riserva=$1; shift
   for n in 1 2 3 4 5; do
     git fetch -q origin main && git reset -q --hard origin/main
+    numeri
     : > $ESITO
     for comando in "$@"; do $comando; done
     git add -A

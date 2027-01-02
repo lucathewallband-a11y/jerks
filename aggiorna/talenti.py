@@ -8,7 +8,7 @@
 import collections, concurrent.futures, datetime, itertools, json, re, sys, unicodedata
 
 from aggiorna import giudica
-from comune import ROMA, alza_versione, attacca, citati, esclusi, esito, leggi, riepilogo, scrivi, scrivi_contenuti
+from comune import ROMA, alza_versione, attacca, citati, esclusi, esito, leggi, numeri, riepilogo, scrivi, scrivi_contenuti, scrivi_numeri
 from crediti import COMUNI, GIRATO, PRODOTTO, cerca_nomi
 from titoli import FERMO, OSPITI, UFFICIALE, chiacchiere, chiave, nomi_belli
 from youtube import si_muove
@@ -118,7 +118,7 @@ def main():
     oggi, S, E = adesso.date().isoformat(), leggi("aggiorna/talenti.json"), elenchi()
     if not prova and (not ufficiale.attivo() or S["data"] >= oggi or f"{adesso:%H:%M}" < ORA):
         return print("Il giro dei talenti di oggi è fatto" if S["data"] >= oggi else "Non è ora, o manca l'accesso ufficiale")
-    D, M, vietato, salta = leggi("contenuti.json"), leggi("mipiace.json"), esclusi(), set(leggi("aggiorna/salta.json"))
+    D, M, vietato, salta = leggi("contenuti.json"), numeri(), esclusi(), set(leggi("aggiorna/salta.json"))
     canali, etichette = leggi("aggiorna/canali.json"), set(leggi("aggiorna/etichette.json"))
     seguiti = collections.defaultdict(set)   # canale -> gli artisti di cui aggiorna.py prende già tutto
     for a in canali:
@@ -231,8 +231,7 @@ def main():
     if entrati or aggiunti:
         if entrati:
             scrivi_contenuti(D)
-            M["mi"] = dict(sorted(M["mi"].items(), key=lambda k: -k[1]))
-            scrivi("mipiace.json", json.dumps(M))
+            scrivi_numeri(M)
         versione = f" (v{alza_versione()})"
     esito(("Talenti: " + ", ".join(p["artista"] + " - " + p["titolo"] for p, _, _ in entrati)[:150] if entrati else "Giro dei talenti: niente di nuovo") + versione)
 
