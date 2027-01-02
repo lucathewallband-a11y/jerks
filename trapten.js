@@ -321,7 +321,7 @@
       M.v = Math.max(+M.v || 0, 1 - R.accese(M) / R.LIV(M.l).n);
       pr && pr.style.setProperty("--su", Math.min(1, M.v));
       q(".tt-ca strong").textContent = num(M.p);
-      if (M.p > S.r) q("[data-rec]").innerHTML = ICO.coppa + num(M.p);
+      if (M.p > S.r && !M.e) q("[data-rec]").innerHTML = ICO.coppa + num(M.p);
       const fermo = !R.mosse(M).length;
       [["piu", M.a, "Aggiungi i numeri rimasti"], ["luce", M.i, "Mostra una coppia"]].forEach(([k, n, t]) => {
         const b = q(`[data-${k}]`);
@@ -531,14 +531,15 @@
     blocco = true;
     const l = M.l,
       p = M.p,
-      rec = p > S.r,
+      rec = p > S.r && !M.e, // con la vita extra niente record
       fin = finita(), // già arrivati in fondo: si rigioca per il record
       r = (l - 1) % R.PASSO,
       b = M.b ?? aperte()[0],
       g = gocciaOra(),
       w = biglietto(g),
-      c = r === R.PASSO - 1 && !fin ? sulla(r, b) : null;
-    S = { ...S, l: Math.max(S.l, l), x: fin ? S.x : r === R.PASSO - 1 && l < R.TANTI ? "" : R.segue(S.l, S.x) + b, r: Math.max(S.r, p), t: 0, p: null };
+      /* in cima la carta coperta, che è sempre nuova (un doppione solo a chi le ha tutte). Le tappe rosse danno un doppione: la strada dura serve a qualcosa */
+      c = fin ? null : r === R.PASSO - 1 ? sulla(r, b) || D.doppia(["trap"]) : R.mappa(g)[r][b].t === "e" ? D.doppia(["trap"]) : null;
+    S = { ...S, l: Math.max(S.l, l), x: fin ? S.x : r === R.PASSO - 1 && l < R.TANTI ? "" : R.segue(S.l, S.x) + b, r: rec ? p : S.r, t: 0, p: null };
     tappa = undefined;
     salva();
     /* scritta subito: chiudere a metà non la cambia */
@@ -551,14 +552,14 @@
       if (!c && l < R.TANTI) return mappa();
       scena(
         "vinta",
-        `<div class="tt-fn">${c ? `<div class="tt-carta">${D.faccia(c.k + "|" + c.a)}</div>` : ""}<div class="tt-pt"><b>${num(p)}</b>${rec ? "<span>Record</span>" : ""}</div><div class="tt-bt">${c ? (D.ospite() ? '<button type="button" class="btn" data-entra>Entra e tienila</button>' : '<button type="button" class="btn" data-album>Mettila nell\'album</button>') : ""}<button type="button" class="btn${c ? " k" : ""}" data-mappa>${l < R.TANTI ? "Livello " + (l + 1) : "Mappa"}</button></div></div>`
+        `<div class="tt-fn">${c ? `<div class="tt-carta">${D.faccia(c.k + "|" + c.a)}${D.segno(c)}</div>` : ""}<div class="tt-pt"><b>${num(p)}</b>${rec ? "<span>Record</span>" : ""}</div><div class="tt-bt">${c ? (D.ospite() ? '<button type="button" class="btn" data-entra>Entra e tienila</button>' : c.dp ? "" : '<button type="button" class="btn" data-album>Mettila nell\'album</button>') : ""}<button type="button" class="btn${c && (!c.dp || D.ospite()) ? " k" : ""}" data-mappa>${l < R.TANTI ? "Livello " + (l + 1) : "Mappa"}</button></div></div>`
       );
     });
   };
   const fine = () => {
     blocco = true;
     const n = R.accese(M);
-    S = { ...S, r: Math.max(S.r, M.p), t: S.t + 1, p: null };
+    S = { ...S, r: M.e ? S.r : Math.max(S.r, M.p), t: S.t + 1, p: null };
     salva();
     spegniLuce();
     const io = M;
@@ -566,9 +567,21 @@
       if (!vivo || M !== io) return;
       SU.fai("persa");
       el.dataset.s = "persa";
-      q(".tt-ba").innerHTML = `<div class="tt-ko"><p>${n === 1 ? "Ne restava 1" : "Ne restavano " + n}</p><button type="button" class="btn" data-gioca>Riprova</button><button type="button" class="tt-x" data-mappa>Mappa</button></div>`;
+      const vi = io.e ? "" : window.DRPDOP.tasto();
+      q(".tt-ba").innerHTML = `<div class="tt-ko"><p>${n === 1 ? "Ne restava 1" : "Ne restavano " + n}</p>${vi}<button type="button" class="btn${vi ? " k" : ""}" data-gioca>Riprova</button><button type="button" class="tt-x" data-mappa>Mappa</button></div>`;
       q(".tt-ko .btn").focus({ preventScroll: true });
     }, 700);
+  };
+  /* LA VITA EXTRA (Luca, 2 gen 2027): si brucia un doppione e si va avanti sullo stesso muro, con due "+" in più. Una volta sola (M.e): quel muro vale per il livello e per la carta, non per il record. Con due "+" chi guarda bene lo finisce 6 volte su 10, con uno solo 3 */
+  const vita = async () => {
+    const io = M;
+    if (!io || io.e || !R.perso(io)) return;
+    const c = await window.DRPDOP.chiedi(el, x => SU.fai(x === "fuoco" ? "colata" : "presa", 1));
+    if (!c || !vivo || M !== io) return;
+    M = S.p = { ...io, a: 2, e: 1 };
+    salva();
+    SU.fai("via");
+    gioca();
   };
   /* la vernice d'argento che copre il muro vuoto e scopre la carta */
   const colata = poi => {
@@ -618,6 +631,7 @@
     if ("come" in d || "ok" in d) return SU.fai("tocco"), come();
     if ("tappa" in d) return vai(b);
     if ("mappa" in d) return SU.fai("tocco"), mappa();
+    if ("vita" in d) return vita();
     if ("gioca" in d) return SU.fai("via"), gioca();
     if ("ricomincia" in d) return SU.fai("via"), gioca(1);
     if ("piu" in d) return aggiungi();
