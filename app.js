@@ -7689,6 +7689,7 @@
         pezzoJs(con("skategiro.js")),
         pezzoJs(con("skatetizi.js")),
         pezzoJs(con("skatefilm.js")).catch(() => 0),
+        pezzoJs(con("skateacquaregole.js")).then(() => pezzoJs(con("skateacqua.js"))).catch(() => 0),
         datiP,
         czP,
         mndP
