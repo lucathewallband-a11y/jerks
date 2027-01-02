@@ -1158,7 +1158,7 @@
   /* la finestra sulla città scelta: un riquadro come quelli della Home, che alla partenza si apre a tutto schermo */
   const finestra = (y0, e, via) => {
     const w = W > H ? Math.min(W - 40, H * 1.5) : W - 32,
-      su = H < 520 ? H * 0.3 : W > H ? H * 0.3 : Math.max(sic + 200, H * 0.255),
+      su = H < 520 ? H * 0.3 : W > H ? H * 0.3 : Math.max(sic + 234, H * 0.255),
       giu = y0 + (W > H ? H * 0.02 : 26),
       m = (a, b) => a + (b - a) * via,
       s = 0.9 + 0.1 * e,
@@ -1191,12 +1191,25 @@
     scena.giu = via;
     scena.cx = (scena.cx ?? 900 + n * 700) + dt * (26 + 319 * via * via);
     const k1 = (W > H ? H * 0.46 : Math.min(H * 0.36, W * 0.82)) / 122,
-      k = k1 * (1 - via) + GR * K * via * 1,
       x = W / 2 + (1 - e) * (n === 1 ? 0 : n ? W * 0.5 : -W * 0.7),
-      y0 = Math.round(H * (W > H ? 0.79 + 0.03 * via : 0.715 + 0.035 * via)),
       P = T.pose,
       due = (scena.due = clamp((scena.due || 0) + (scena.passo === 2 && scena.qv ? dt : -dt) * 3.2, 0, 1)),
       ed = 1 - (1 - due) ** 3;
+    let k = k1 * (1 - via) + GR * K * via * 1,
+      y0 = Math.round(H * (W > H ? 0.79 + 0.03 * via : 0.715 + 0.035 * via));
+    /* in verticale l'inquadratura finisce sopra ai riquadri delle città, e lo skater ci sta dentro tutto */
+    if (ed > 0 && W <= H) {
+      if (scena.passo === 2 && !((scena.mis = (scena.mis || 0) + 1) % 20 > 1)) {
+        const p = el.querySelector(".sk-po");
+        p && (scena.alto = p.getBoundingClientRect().top - el.getBoundingClientRect().top);
+      }
+      if (scena.alto) {
+        const f = ed * (1 - via),
+          y1 = Math.min(y0, scena.alto - 38);
+        k += (Math.min(k, (y1 - Math.max(sic + 234, H * 0.255) - 12) / 122) - k) * f;
+        y0 = Math.round(y0 + (y1 - y0) * f);
+      }
+    }
     casse.disegna(Math.round(H * (W > H ? 0.79 : 0.715)), LU[l].k, dt);
     if (ed > 0.01 && strati[scena.qv]) {
       const [a, b, c, d, r] = finestra(y0, ed, via),
