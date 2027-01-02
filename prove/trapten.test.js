@@ -32,7 +32,7 @@ test("il + riscrive i rimasti nell'ordine, e finiti i + senza coppie è persa", 
   ok.deepEqual([M.n, M.s, M.a, M.f], ["12345135", "01010000", 0, 5]);
   ok.ok(R.perso(muro("12")) && !R.perso(muro("12", "", { a: 1 })) && !R.perso(muro("19")));
 });
-test("ogni muro dei 60 livelli si può finire", () => {
+test("ogni muro dei 200 livelli si può finire", () => {
   for (let l = 1; l <= R.SEMI.length; l++)
     for (let t = 0; t < R.SEMI[l - 1].length; t++) {
       const r = R.caso(l * 97 + t),
@@ -53,8 +53,21 @@ test("ogni muro dei 60 livelli si può finire", () => {
         }
       ok.ok(vinto, `livello ${l}, muro ${t}`);
     }
-  ok.ok(R.buono(R.nuovo(75, 3)) && R.buono(R.nuovo(1, 99)));
+  ok.ok(R.buono(R.nuovo(275, 3)) && R.buono(R.nuovo(1, 99)));
 });
 test("un muro salvato rotto non entra", () => {
   for (const x of [null, {}, muro("12a"), muro("12", "0"), muro("12", "11"), { ...muro("12"), a: -1 }, { ...muro("12"), n: "<b>" }]) ok.ok(!R.buono(x));
+});
+
+test("la mappa: si divide due volte, e la strada presa chiude le altre", () => {
+  ok.equal(R.SEMI.length, R.TANTI);
+  ok.deepEqual([...Array(10).keys()].map(R.LARGA), [1, 1, 2, 2, 2, 4, 4, 4, 4, 4]);
+  ok.deepEqual(R.aperte(0, ""), [0]);
+  ok.deepEqual(R.aperte(2, ""), [0, 1]);
+  ok.deepEqual(R.aperte(3, "1"), [1]);
+  ok.deepEqual(R.aperte(5, "1"), [2, 3]);
+  ok.deepEqual(R.aperte(9, "10"), [2]);
+  ok.deepEqual(R.aperte(17, ""), [0, 1, 2, 3], "chi c'era già sceglie adesso");
+  ok.equal(R.via(7, 2), "10");
+  ok.equal(R.nuovo(200, 0, undefined, 18).l, 200);
 });
