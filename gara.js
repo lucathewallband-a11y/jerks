@@ -23,10 +23,10 @@
   const data = (g, vinta, k, B) => Math.round(lim((vinta ? 60 + 4 * g - 2 * Math.min(5, k || 0) : 3 * (g - 1)) - 5 * rifatte(B || []), 0, 100));
   /* Skate Drop: appena piena 40, tutte le gocce 100 */
   const pista = (prese, serve, tutte, vinta) => Math.round(lim(vinta ? 40 + (60 * (prese - serve)) / Math.max(1, tutte - serve) : (20 * prese) / serve, 0, 100));
-  /* coi livelli (s.liv, sette per città; senza, vale il voto di sopra): conta fin dove si arriva. Il primo vale 11, il quinto 45, il settimo 57. Pavia (s.p.luogo) è molto più dura: il suo primo vale 21, il settimo 91. Le gocce in più aggiungono fino a 8.
-     Chi perde prende da metà al tutto del livello prima: riprovare quello che non riesce non butta giù */
-  const PAVIA = [2, 4, 6, 8, 10, 14, 20],
-    scala = (l, c) => (l < 1 ? 0 : 100 * (1 - Math.exp(-0.12 * (c === "pavia" ? PAVIA[Math.min(l, 7) - 1] : l)))),
+  /* coi livelli (s.liv, dieci per città; senza, vale il voto di sopra): conta fin dove si arriva. Il primo vale 12, il quinto 46, il decimo 71. Pavia (s.p.luogo) è molto più dura: il suo primo vale 17, il decimo 92. Le gocce in più aggiungono fino a 8.
+     Chi perde prende da metà al tutto del livello prima: riprovare quello che non riesce non butta giù. PAVIA = a quale livello delle altre città somiglia ognuno dei suoi, contando quante volte si vince */
+  const PAVIA = [1.5, 3, 5, 6, 7, 8.5, 10.5, 13, 16, 20],
+    scala = (l, c) => (l < 1 ? 0 : 100 * (1 - Math.exp(-0.125 * (c === "pavia" ? PAVIA[Math.min(l, 10) - 1] : l)))),
     livello = (l, prese, serve, tutte, vinta, c) => Math.round(lim(vinta ? scala(l, c) + 8 * lim((prese - serve) / Math.max(1, tutte - serve), 0, 1) : scala(l - 1, c) * (0.5 + 0.5 * lim(prese / serve, 0, 1)), 0, 100));
   const fila = () => {
       try {
