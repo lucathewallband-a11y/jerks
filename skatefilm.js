@@ -459,8 +459,8 @@
     if (w > 0.98 && w < 1.04) spruzza(fx, y0, 16, -100, -230, 260, 5, 0.5);
     gocce(dt, 1100, y0 + 30, 80);
     passa(W * 1.5 - w * W * 3.1 + W * 0.3, W * 0.17);
-    const c = W * 1.35 - tra(w, 0.9, 1.62) * W * 2.35;
-    passa(c, W * 1.15);
+    /* copre tutto solo nell'istante del taglio, e dall'altra parte finisce di passare */
+    passa(W * (1.35 - clamp((w - 1.16) / 0.34, 0, 1) * 1.6), W * 1.5);
   };
   /* F. dentro al tubo d'acciaio, visto in sezione. Qui si attacca il labirinto, e da qui si riparte */
   /* il tubo è lo stesso del labirinto: buio e luce, 480 x 290 punti del gioco, fondo a 30 dal basso. Dove batte una luce si vede l'acciaio illuminato */
@@ -521,7 +521,7 @@
     tizio(fx, y0, Z, P_("corre", "spinge", u > TAGLIO + 0.2 ? Math.max(0, Math.sin((u - TAGLIO - 0.2) * 8)) * 0.9 : 0), { ruote: w * 46, vento: -0.12, faccia: "" });
     spruzza(fx - 24 * Z, y0, Math.ceil(dt * 70), -430, -80, 110, 3.4, 0.4);
     gocce(dt, 1100, y0 + 20, 60);
-    w < 0.3 && passa(-W * 0.1 - tra(w, 0, 0.3) * W * 1.2, W * 1.15);
+    w < 0.3 && passa(-W * (0.25 + (w / 0.3) * 1.35), W * 1.5);
   };
   const pioggia = (u, forza, obl = 0.16, dentro) => {
     if (piano.matches) return;

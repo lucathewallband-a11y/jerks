@@ -112,6 +112,8 @@ body.sk-on > :not(#skp, script, style, link) { display: none !important; }
 .sk-led .btn { justify-content: center; width: 100%; min-height: 50px; margin: 0; }
 .sk-rb { display: flex; flex-direction: column; gap: 10px; width: min(78vw, 300px); }
 .sk-rb .btn { justify-content: center; min-height: 50px; margin: 0; }
+/* telefoni bassi in verticale (iPhone SE con le barre di Safari): i due tasti stanno dentro lo schermo */
+@media (max-height: 640px) and (min-height: 521px) { .sk-rc { gap: 8px; padding-bottom: 10px; } .sk-led { padding: 8px 12px 10px; } .sk-led li { height: 25px; } .sk-led li canvas { width: 24px; height: 24px; } .sk-led p.tu { margin-top: 4px; } .sk-rb { gap: 6px; } .sk-rb .btn { min-height: 46px; } }
 @media (max-height: 520px) {
   .sk-av { width: 210px; } .sk-no span { margin-top: 4px; font-size: 15px; } .sk-sal { margin: 0 auto; min-height: 36px; }
   .sk-rc { flex-direction: row; justify-content: center; align-items: center; gap: 26px; padding-top: 14px; padding-bottom: 12px; }
