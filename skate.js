@@ -105,11 +105,12 @@
       return ["gold", "trap", "punk"].flatMap(k => D.premi(k)).filter(c => D.mundi(c.a));
     },
     /* finite quelle del suo genere si pesca tra tutte: resta senza solo chi le ha già tutte */
+    /* ogni tanto esce un doppione di una che ha già (dp: 1), di più quando l'album si riempie: lo decide DRPGIO.pesca in app.js */
     pesca = (l, no) => {
       const via = L => L.filter(x => !no || x.a !== no.a),
         A = via(premi(l)),
-        L = A.length ? A : via(CARTE.flatMap(k => D.premi(k)));
-      return L.length ? L[Math.floor(Math.random() * L.length)] : null;
+        ok = x => (!no || x.a !== no.a) && (!A.length || l !== "roma" || D.mundi(x.a));
+      return D.pesca(A.length ? A : via(CARTE.flatMap(k => D.premi(k))), !A.length ? CARTE : l === "roma" ? ["gold", "trap", "punk"] : [LU[l].m], ok);
     };
 
   /* ---------- musica e suoni (Luca, 1 gen 2027: "la stessa tipologia di suoni di Drop the silence, però più ritmato") ----------
@@ -1556,7 +1557,8 @@
   };
   /* come = {n livello, c strada sulla mappa, tosto, seme pista fissa, esito: a chi dirlo al posto di livelli e record (la season)} */
   let come = {};
-  const corri = async (l, q, da, o1) => {
+  /* vita = la corsa appena persa: stessa pista, da un pezzo prima (R.rialza) */
+  const corri = async (l, q, da, o1, vita) => {
     o1 && (come = o1);
     const C0 = come;
     ultimo = l;
@@ -1565,7 +1567,7 @@
     if (fatica && DP > 1.35) misure();
     const n = C0.n || prova(q),
       primo = da && !viste.size,
-      AQ = window.DRPSKFILM && !usciti.has(q + "-" + n) && window.DRPSKACQ,
+      AQ = !vita && window.DRPSKFILM && !usciti.has(q + "-" + n) && window.DRPSKACQ,
       FM = (primo || AQ) && window.DRPSKFILM,
       [o, film, acq] = await Promise.all([prepara(l, q), FM && FM.prepara({ W, H, K, DP, l, carica }).then(() => FM, () => null), AQ && AQ.prepara({ W, H, K, DP, l, T, carica }).then(() => AQ, () => null)]);
     /* mentre si caricava si è scelto altro: vale l'ultima */
@@ -1577,14 +1579,16 @@
     el.dataset.s = "corsa";
     el.style.setProperty("--k", LU[l].k);
     el.querySelector(".sk-ui").innerHTML = "";
-    const p = R.pista(q, C0.seme || window.DRPSKSEME || Math.floor(Math.random() * 1e9) + 1, n, l, !C0.esito && trovabile(q, n));
+    const seme = vita ? vita.seme : C0.seme || window.DRPSKSEME || Math.floor(Math.random() * 1e9) + 1,
+      p = R.pista(q, seme, n, l, vita ? !!vita.p.carta : !C0.esito && trovabile(q, n));
     /* NESSUN LIVELLO È UN MURO: dalla seconda sconfitta di fila ogni volta serve il 5% in meno, fino al 20%. Non si dice. Vinto il livello, si torna alla misura piena */
     p.intero = p.serve;
     p.serve = Math.round(p.serve * (C0.tosto ? R.TOSTO : 1) * (1 - 0.05 * clamp(cadute(q + "-" + (C0.esito ? "s" : "") + n) - 1, 0, 4)));
+    if (vita) p.serve = vita.p.serve;
     sch = [];
-    scena = { k: "corsa", l, q, o, p, s: R.nuovo(p), t: 0, res: 0, P: T.pose.corre, v: 0, tocco: false, giu: false, pieno: 0, scossa: 0, cam: 0, spi: 1.2, ri: 0, serie: 0, su: [], piena: false, tf: 0, zo: 1.5, tr: 0, scia: [], vento: 0, alza: 0, acc: 0, parla: null, oro: REC.oro(q + "-" + n), n, onde: [], muri: [], luci: 0, lar: 0, filo: 0, ultimo: -9 };
+    scena = { k: "corsa", l, q, o, p, seme, s: vita ? R.rialza(p, vita.s) : R.nuovo(p), t: 0, res: 0, P: T.pose.corre, v: 0, tocco: false, giu: false, pieno: 0, scossa: 0, cam: 0, spi: 1.2, ri: 0, serie: 0, su: [], piena: false, tf: 0, zo: 1.5, tr: 0, scia: [], vento: 0, alza: 0, acc: 0, parla: null, oro: REC.oro(q + "-" + n), n, onde: [], muri: [], luci: 0, lar: 0, filo: 0, ultimo: -9 };
     scena.come = C0;
-    scena.s.x = -FUGA * 345;
+    vita ? (scena.tf = FUGA) : (scena.s.x = -FUGA * 345);
     if ((film && (primo || acq)) || (da && !window.DRPSKFILM && !viste.has(l))) {
       viste.add(l);
       scena.film = film;
@@ -1596,7 +1600,7 @@
       el.querySelector(".sk-ui").innerHTML = '<button class="hbtn sk-salta" data-salta>Salta</button>';
     }
     /* il vantaggio dei primi dieci: si parte con lo scatto già acceso */
-    if (scena.oro) scena.s.turbo = R.TURBO;
+    if (scena.oro && !vita) scena.s.turbo = R.TURBO;
     /* arriva dalla scelta: riprende da dov'era, la città non salta */
     if (da) (scena.da = da.x), (scena.sf = da.cx - (scena.s.x - da.x / K));
     musica(l);
@@ -3619,8 +3623,8 @@
   let fatto = null;
   const chiude = Z => {
     Z.come && Z.come.esito && Z.come.esito(Z.s.fine === "vinta", Z);
-    fatto = { c: Z.come, p: Z.s.punti, v: Z.n || 1, l: Z.l, q: Z.q, vinta: Z.s.fine === "vinta" };
-    cadute(Z.q + "-" + (Z.come && Z.come.esito ? "s" : "") + (Z.n || 1), fatto.vinta ? 0 : 1);
+    fatto = { vita: Z.s.vita, c: Z.come, p: Z.s.punti, v: Z.n || 1, l: Z.l, q: Z.q, vinta: Z.s.fine === "vinta" };
+    (fatto.vinta || !Z.s.vita) && cadute(Z.q + "-" + (Z.come && Z.come.esito ? "s" : "") + (Z.n || 1), fatto.vinta ? 0 : 1);
   };
   /* la finestra della camera, nell'immagine della casa (700 x 900) */
   const FIN = { napoli: [438, 178, 94, 114], pavia: [463, 414, 84, 104], roma: [470, 366, 80, 158], bologna: [464, 215, 77, 118] };
@@ -3659,7 +3663,7 @@
     M0.esito || avanza(Z.q, Z.n, M0.c);
     const plat = !prima && platino(Z.q);
     /* scritta subito: chiudere a metà non la cambia */
-    if (c) D.prendi(M0.esito ? "k." + Date.now().toString(36) : biglV(Z.q, Z.n), c);
+    if (c) D.prendi(M0.esito || Z.s.vita ? "k." + Date.now().toString(36) : biglV(Z.q, Z.n), c);
     if (c2) D.prendi("k." + Date.now().toString(36) + "b", c2);
     /* la carta trovata per strada: mai la stessa. Senza account si vede, ma è sua solo se entra da qui */
     const T1 = Z.s.carta && trovabile(Z.q, Z.n) ? CARTE.flatMap(k => D.premi(k)).filter(x => x.a !== (c && c.a) && x.a !== (c2 && c2.a)) : [],
@@ -3672,7 +3676,7 @@
         fy = S.fy;
       const ui = el.querySelector(".sk-ui");
       if (c || tr || plat) {
-        ui.innerHTML = `<div class="sk-vi${["", "", " due", " due tre"][[tr, c, c2].filter(Boolean).length] || ""}" style="--dx:${Math.round(S.fx - W / 2)}px;--dy:${Math.round(fy - H * 0.42)}px;--q:${LETTO.carta}s">${plat ? `<div class="sk-pl"><svg viewBox="0 0 24 25.5"><path d="${GOC}"/></svg><b>${POSTI[Z.q].n} platinata</b></div>` : ""}${c || tr ? `<div class="sk-cc">${[tr, c, c2].filter(Boolean).map(x => `<div class="sk-ca">${D.faccia(x.k + "|" + x.a)}</div>`).join("")}</div>` : ""}<div class="sk-bt">${
+        ui.innerHTML = `<div class="sk-vi${["", "", " due", " due tre"][[tr, c, c2].filter(Boolean).length] || ""}" style="--dx:${Math.round(S.fx - W / 2)}px;--dy:${Math.round(fy - H * 0.42)}px;--q:${LETTO.carta}s">${plat ? `<div class="sk-pl"><svg viewBox="0 0 24 25.5"><path d="${GOC}"/></svg><b>${POSTI[Z.q].n} platinata</b></div>` : ""}${c || tr ? `<div class="sk-cc">${[tr, c, c2].filter(Boolean).map(x => `<div class="sk-ca">${D.faccia(x.k + "|" + x.a)}${D.segno(x)}</div>`).join("")}</div>` : ""}<div class="sk-bt">${
           osp && tr ? "<p>Bella, eh? Senza account non è tua.</p>" : ""
         }${c || tr ? (osp ? `<button type="button" class="btn" data-entra>${tr ? "Entra" : "Entra e tienila"}</button>` : `<button type="button" class="btn" data-album>${[tr, c, c2].filter(Boolean).length > 1 ? "Mettile" : "Mettila"} nell'album</button>`) : ""}<button type="button" class="btn k" data-record>Record</button></div></div>`;
       } else ui.innerHTML = "";
@@ -3698,13 +3702,17 @@
     chiude(Z);
     el.dataset.s = "persa";
     const S = (scena = { k: "presa", l, q: Z.q, t: 0, v: 0, oro: Z.oro, cx: Z.cx + (Z.sf || 0), fx: Z.fx, z: Z.zt || 1, pend: Z.pend || 0, bassa: 1, sale: Z.sale || 0, y0: Z.y0, sale0: Z.sale || 0 });
-    el.querySelector(".sk-ui").innerHTML = '<div class="sk-pe"><button type="button" class="btn" data-ancora>Rigioca</button><button type="button" class="btn k" data-record>' + (Z.come && Z.come.esito ? "Season" : "Record") + "</button></div>";
+    /* la vita extra: una a corsa, mai in quelle della season. Con il tasto sullo schermo si aspetta di più prima di andare avanti */
+    const vi = Z.s.vita || (Z.come && Z.come.esito) ? "" : window.DRPDOP.tasto();
+    S.Z = Z;
+    el.querySelector(".sk-ui").innerHTML = `<div class="sk-pe">${vi}<button type="button" class="btn${vi ? " k" : ""}" data-ancora>Rigioca</button>` + '<button type="button" class="btn k" data-record>' + (Z.come && Z.come.esito ? "Season" : "Record") + "</button></div>";
     S.parla = null;
     S.P = Z.P;
     fai("sirena");
     /* chiunque gioca finisce sullo schermo dei record (Luca). Chi è scappato prima torna a dormire ("dammela più spesso l'animazione che torna a dormire a casa") */
-    setTimeout(() => {
+    const avanti = () => {
       if (!vivo || scena !== S) return;
+      if (S.sceglie) return void setTimeout(avanti, 1500);
       if (!S.quasi) return apriRecord(fatto);
       colata(LU[l].k, () => {
         if (!vivo || scena !== S) return;
@@ -3713,13 +3721,24 @@
         el.querySelector(".sk-ui").innerHTML = "";
         C.salta = () => C.t > 0.4 && C.t < LETTO.carta - 0.1 && (C.t = LETTO.carta - 0.05);
       });
-    }, 2600);
+    };
+    setTimeout(avanti, vi ? 7000 : 2600);
     /* L'ARRESTO SOLO A CHI VA DAVVERO MALE (Luca, 2 gen 2027: "devi essere proprio scarso o ti sei fermato"): meno di metà goccia, oppure il dito fermo da un pezzo. Chi gioca normale ci finisce 2 volte su 100 */
     const n = Z.p.serve - Z.s.prese;
     if (Z.s.preso || Z.s.prese < Z.p.serve * SCARSO || Z.s.t - (Z.ult || 0) > FERMO || n < 1) return;
     S.quasi = n;
     S.vx = S.v0 = 0;
     el.querySelector(".sk-pe").insertAdjacentHTML("afterbegin", `<p>${n === 1 ? "Mancava 1 lattina." : "Mancavano " + n + " lattine."}</p>`);
+  };
+  const vita = async () => {
+    const S = scena;
+    if (!S || S.k !== "presa" || S.sceglie) return;
+    S.sceglie = 1;
+    const c = await window.DRPDOP.chiedi(el, x => fai(x === "fuoco" ? "volo" : "tasto"));
+    S.sceglie = 0;
+    if (!c || !vivo || scena !== S) return;
+    S.sceglie = 1; // la scena dopo è la corsa: lo schermo dei record non deve arrivarci sopra
+    colata(LU[S.l].k, () => scena === S && corri(S.l, S.q, null, null, S.Z));
   };
   const SCARSO = 0.5,
     FERMO = 6; // secondi senza toccare
@@ -4375,7 +4394,7 @@
     const b = q + "-" + (f ? f.v : prova(q));
 
     /* si firma se si entra tra i primi cinquanta */
-    scena = { k: "record", b, l, q, f, t: 0, v: 0, sale: 0, nome: f && !f.firmato && f.p >= 100 && REC.posto(f.p, b) <= 50 ? Array.from({ length: 5 }, (_, i) => Math.max(0, ROTA.indexOf((REC.ultimo() || "A")[i] || " "))) : null, cas: 0, mio: (f && f.firmato) || null };
+    scena = { k: "record", b, l, q, f, t: 0, v: 0, sale: 0, nome: f && !f.vita && !f.firmato && f.p >= 100 && REC.posto(f.p, b) <= 50 ? Array.from({ length: 5 }, (_, i) => Math.max(0, ROTA.indexOf((REC.ultimo() || "A")[i] || " "))) : null, cas: 0, mio: (f && f.firmato) || null };
     sch = [];
     disegnaRecord();
     fai("tasto");
@@ -4567,6 +4586,7 @@
     }
     if ("record" in d) return scena.k === "corsa" && !scena.ferma && !scena.s.fine ? 0 : apriRecord(scena.k === "scelta" ? null : fatto);
     if ("salta" in d && scena) scena.salta = true;
+    if ("vita" in d) return vita();
     if ("ancora" in d) el.querySelector(".sk-co").className = "sk-co", corri(ultimo, dove);
     if ("scegli" in d) el.querySelector(".sk-co").className = "sk-co", apriScelta();
     if ("album" in d) D.album(scena.album, el.querySelector(".sk-ca").getBoundingClientRect());
