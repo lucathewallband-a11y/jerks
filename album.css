@@ -1207,6 +1207,10 @@
     right: 16px;
     margin: 0;
   }
+  /* chi non è entrato ha "Entra con Google" qui accanto: non deve finire sotto alla lastra */
+  .dv .pg > #acc {
+    max-width: min(640px, calc(min(52%, 640px) - 40px));
+  }
   .lgs {
     gap: 14px 10px;
     padding: 20px 14px;
