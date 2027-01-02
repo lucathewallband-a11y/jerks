@@ -1384,7 +1384,8 @@ if (!FB) {
     return true;
   };
   const GIOCO = ["796451b8f05ac574"],
-    /* chi, droppando, prende subito la carta (prende in app.js): impronta di "carte:" + nickname */ PRESTO = ["e039e84083435f6b"];
+    /* chi, droppando, prende subito la carta (prende in app.js): impronta di "carte:" + nickname */ PRESTO = ["e039e84083435f6b"],
+    /* chi a Trap Ten è già esperto e trova muri più duri: impronta di "ten:" + nickname */ TOSTO = ["a4043cfe332190db"];
   /* chi aveva già un nickname lo prenota entrando; se è di un altro glielo si dice nel Diary */ const nomeEntra = async (u, n) => {
     try {
       const d = await nomeDi(n, u);
@@ -1393,6 +1394,7 @@ if (!FB) {
       /* a chi Luca ha dato il gioco prima degli altri: solo se il nickname è davvero suo. Qui c'è l'impronta, mai il nome */
       if (!d.vecchie && !d.altri && me && me.uid === u && (u === FOND || GIOCO.includes(await avImp("gioco:" + nomeK(n))))) window.zapGioco(true);
       if (!d.vecchie && !d.altri && me && me.uid === u && PRESTO.includes(await avImp("carte:" + nomeK(n)))) window.zapPresto(true);
+      if (!d.vecchie && !d.altri && me && me.uid === u) window.zapTen(TOSTO.includes(await avImp("ten:" + nomeK(n))));
     } catch (e) {
       console.warn("jerks nome", e);
     }
@@ -3382,6 +3384,7 @@ if (!FB) {
         window.zapZeroVia();
         window.zapGioco(false);
         window.zapPresto(false);
+        window.zapTen(false);
         window.zapOro.via();
         localStorage.removeItem("jerks-drd");
         window.zapAlbum.set([]);

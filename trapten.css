@@ -36,14 +36,27 @@ body.tt-on.gio-on > #ttp { display: flex !important; }
 .tt-ta .btn { min-height: clamp(62px, 9.2dvh, 80px); padding: 0 8px; font-size: 31px; font-weight: 900; letter-spacing: -0.03em; }
 #ttp .tt-go { background: linear-gradient(178deg, #6bffb0, #21e27c 42%, #0fae58 60%, #1fd774); }
 .tt-x { min-height: 58px; padding: 0; border: 0; background: none; color: #e3eaf2; font-size: 14px; font-weight: 750; }
-/* la carta in palio: cornice Trap, dentro tutto argento. Si vedono solo le sue gocce */
-.tt-pr { position: relative; display: block; filter: drop-shadow(0 0 12px rgba(222, 230, 240, 0.45)); }
-.tt-ve { position: absolute; inset: 3.4% 4.6% 3.2%; z-index: 9; overflow: hidden; border-radius: 5px; background: linear-gradient(118deg, #fff, #b4bbc6 28%, #eef2f6 44%, #767e8c 60%, #c9d0d9 80%, #8a92a0); }
-.tt-ve .go { position: absolute; left: 25%; top: 17%; width: 50%; fill: #0c0f14; filter: drop-shadow(0 1px 0 rgba(255, 255, 255, 0.9)); }
-.tt-ve .ri { fill: var(--v); filter: none; clip-path: inset(calc(96% - var(--su, 0) * 92%) 0 0); transition: clip-path 0.8s cubic-bezier(0.4, 0, 0.3, 1) 0.15s; }
-.tt-gc { position: absolute; left: 4%; right: 4%; bottom: 12%; display: flex; justify-content: center; }
-.tt-gc svg { flex: 0 1 15%; min-width: 0; fill: #0c0f14; }
-.tt-ca .tt-pr { height: clamp(96px, 18dvh, 164px); aspect-ratio: 0.662; }
+/* la carta in palio: la carta Trap vera, chiusa. Dentro una goccia di vetro (ten/goccia-*.webp, Blender: goccia.py) che si riempie di vernice; il pelo del liquido è un'onda usata come maschera */
+@property --su { syntax: "<number>"; inherits: true; initial-value: 0; }
+.tt-pr { position: relative; display: block; container-type: inline-size; transition: --su 0.9s cubic-bezier(0.3, 0, 0.2, 1) 0.25s; }
+.tt-pr::before { content: ""; position: absolute; inset: 12% -6% 30%; border-radius: 50%; background: radial-gradient(closest-side, var(--v), transparent); opacity: calc(0.15 + var(--su) * 0.6); }
+.tt-gv { --al: 1cqw; display: block; aspect-ratio: 3/4; background: url(ten/goccia-vuota.webp?v=1) center / 100% 100% no-repeat; }
+.tt-gv i { position: absolute; inset: 0; background: url(ten/goccia-piena.webp?v=1) center / 100% 100% no-repeat; --y: calc((94 - var(--su, 0) * 96) * var(--al)); -webkit-mask: var(--onda) 0 var(--y) / calc(60 * var(--al)) calc(300 * var(--al)) repeat-x; mask: var(--onda) 0 var(--y) / calc(60 * var(--al)) calc(300 * var(--al)) repeat-x; --onda: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 60 300' preserveAspectRatio='none'%3E%3Cpath d='M0 4Q15 -2 30 4T60 4V300H0z'/%3E%3C/svg%3E"); }
+.tt-ca .tt-gv i, .tt-dp .tt-gv i { animation: ttonda 2.4s linear infinite; }
+@keyframes ttonda { from { -webkit-mask-position: 0 var(--y); mask-position: 0 var(--y); } to { -webkit-mask-position: calc(60 * var(--al)) var(--y); mask-position: calc(60 * var(--al)) var(--y); } }
+.dc .tt-gv { --al: 0.74cqw; position: absolute; left: 22.5cqw; top: 9.5cqw; width: 55cqw; filter: drop-shadow(0 2cqw 3cqw rgba(0, 0, 0, 0.75)); }
+.dc .tt-di { position: absolute; left: 8cqw; right: 8cqw; top: 96.5cqw; display: flex; justify-content: space-between; }
+.tt-di svg { width: 7.6cqw; height: 8cqw; fill: #1b2027; stroke: #7d8794; stroke-width: 2; overflow: visible; }
+.tt-di .qui { stroke: #fff; }
+.tt-di .si { fill: var(--v); stroke: #b6ffd6; filter: drop-shadow(0 0 1.5cqw var(--v)); }
+.dc .tt-bo { position: absolute; left: 0; right: 0; top: 108cqw; text-align: center; font-size: 24cqw; font-weight: 900; line-height: 1; color: #e9edf2; text-shadow: 0 0.6cqw 0 #59616d, 0 2cqw 3cqw #000; }
+.tt-pr .dc .gcc7 { top: 110cqw; }
+.tt-ca .tt-pr { width: clamp(70px, 14.2dvh, 128px); }
+.tt-pr.fatta { animation: ttfatta 0.5s both; }
+@keyframes ttfatta { 40% { transform: scale(1.1); } }
+/* la decima: la goccia scoppia e la carta si apre */
+.tt-pr.apre { z-index: 3; animation: ttapre 0.82s both; }
+@keyframes ttapre { 20%, 44% { transform: scale(1.08) rotate(-2.5deg); } 32%, 56% { transform: scale(1.12) rotate(2.5deg); } 74% { transform: scale(1.3); filter: brightness(1); } to { transform: scale(1.5); filter: brightness(3.4); } }
 
 /* la mappa: misure e movimenti di quella di Drop the silence (gioco.css) */
 #ttp[data-s="mappa"] .tt-s { display: block; overflow: hidden auto; overscroll-behavior: contain; scrollbar-width: none; padding: 0; }
@@ -67,9 +80,9 @@ body.tt-on.gio-on > #ttp { display: flex !important; }
 .tt-no.to b { top: 19px; }
 .tt-no.ora { cursor: pointer; }
 .tt-no.ora img { filter: drop-shadow(0 0 1.5px #fff) drop-shadow(0 0 9px rgba(255, 255, 255, 0.75)); }
-.tt-no.ora > * { animation: ttno 1.3s ease-in-out infinite; }
+.tt-no.ora > * { animation: ttbalza 1.3s ease-in-out infinite; }
 .tt-no.ora::after { content: ""; position: absolute; left: 6%; right: 6%; bottom: -5px; height: 14px; border-radius: 50%; border: 2px solid #fff; animation: ttan 1.6s ease-out infinite; }
-@keyframes ttno { 50% { transform: translateY(-5px) scale(1.14); } }
+@keyframes ttbalza { 50% { transform: translateY(-5px) scale(1.14); } }
 @keyframes ttan { from { transform: scale(0.5); opacity: 1; } to { transform: scale(1.5); opacity: 0; } }
 .tt-no.fa img { filter: saturate(0.75) brightness(0.85); }
 .tt-no.fa:not(.to) b { color: #5dffa6; }
@@ -88,19 +101,21 @@ body.tt-on.gio-on > #ttp { display: flex !important; }
 .ci-roma { --k: #ff4058; --po: url(skate/posto-roma.webp?v=13); --lo: url(skate/roma-lontano.webp?v=13); --px: 66%; }
 .ci-bologna { --k: #a67dff; --po: url(skate/posto-bologna.webp?v=13); --lo: url(skate/bologna-lontano.webp?v=13); --px: 42%; }
 .ci-pavia { --k: #ff8a3d; --po: url(skate/posto-pavia.webp?v=13); --lo: url(skate/pavia-lontano.webp?v=13); --px: 47%; }
-.tt-ci { position: sticky; top: 0; z-index: 3; display: flex; padding: 0 8%; margin: 0; height: 96px; pointer-events: none; background: linear-gradient(rgba(5, 8, 12, 0.92) 70%, transparent); }
+.tt-ci { position: sticky; top: 0; z-index: 3; display: flex; padding: 0 8%; margin: 0; height: 110px; pointer-events: none; background: linear-gradient(#05080c 88%, transparent); }
 .tt-ci span { position: relative; flex: 1; min-width: 0; display: grid; align-items: end; justify-items: center; padding-bottom: 8px; }
 .tt-ci span::before { content: ""; position: absolute; inset: 0 2px; background: var(--po) 50% 46% / cover no-repeat; -webkit-mask-image: linear-gradient(#000 45%, transparent 88%); mask-image: linear-gradient(#000 45%, transparent 88%); }
 .tt-ci b { position: relative; font-size: 15px; font-weight: 850; letter-spacing: -0.02em; color: #fff; text-shadow: 0 0 10px var(--k), 0 1px 4px #04070b, 0 0 3px #04070b; }
+.tt-ci b { text-align: center; line-height: 1.15; }
+.tt-ci small { display: block; font-size: 13px; font-weight: 700; letter-spacing: 0; color: #dfe5ec; text-shadow: 0 1px 4px #04070b; }
 .tt-ci .no { filter: brightness(0.4) saturate(0.6); }
 /* la luce della città attorno alle sue tappe e alla sua carta */
 .tt-no::before { inset: -5px -3px; background: radial-gradient(closest-side, var(--k), transparent); opacity: 0.62; }
 .tt-no:not(.to) img { filter: brightness(0.85) drop-shadow(0 0 1.5px var(--k)) drop-shadow(0 5px 5px rgba(0, 0, 0, 0.6)); }
 .tt-no.ora:not(.to) img { filter: drop-shadow(0 0 1.5px #fff) drop-shadow(0 0 9px var(--k)); }
-.tt-me .tt-pr { filter: drop-shadow(0 0 11px var(--k)); }
+.tt-me .tt-pr { filter: drop-shadow(0 0 9px var(--k)); }
 /* e il muro si svuota lì */
 .tt-dove { position: absolute; inset: 0; z-index: -1; pointer-events: none; background: linear-gradient(rgba(4, 7, 11, 0.66), rgba(4, 7, 11, 0.38) 60%, rgba(4, 7, 11, 0.9)), var(--lo) var(--px) 100% / cover no-repeat; -webkit-mask-image: linear-gradient(transparent, #000 90px); mask-image: linear-gradient(transparent, #000 90px); }
-@media (max-height: 480px) { .tt-ci { height: 62px; } .tt-ci b { font-size: 14px; } }
+@media (max-height: 480px) { .tt-ci { height: 74px; } .tt-ci b { font-size: 14px; } }
 
 /* le tappe spuntano quando ci arriva l'acqua */
 .tt-ma.cade { pointer-events: none; }
@@ -159,9 +174,47 @@ body.tt-on.gio-on > #ttp { display: flex !important; }
 .tt-pu { position: absolute; z-index: 3; translate: -50% -20%; font-size: 24px; font-weight: 900; color: #fff; text-shadow: 0 0 8px #05070a, 0 2px 3px #05070a; pointer-events: none; animation: ttpu 0.85s ease-out both; }
 @keyframes ttpu { from { opacity: 0; transform: scale(0.5); } 20% { opacity: 1; transform: scale(1.1); } 70% { opacity: 1; } to { opacity: 0; transform: translateY(-34px); } }
 
+/* il DROP: la stessa goccia di vetro, piena dopo cinque coppie da 10 di fila */
+.tt-dp { --su: 0; position: relative; width: 68px; padding: 0; border: 0; background: none; color: #fff; container-type: inline-size; transition: --su 0.5s; filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.7)); }
+.tt-dp .tt-gv { position: relative; --al: 1.333cqw; }
+.tt-dp b { position: absolute; left: 50%; bottom: 15px; translate: -50% 0; font-size: 20px; font-weight: 900; line-height: 1; letter-spacing: -0.03em; text-shadow: 0 0 4px #04070b, 0 1px 3px #04070b, 0 0 9px #04070b; }
+.tt-dp.pieno { cursor: pointer; filter: drop-shadow(0 0 14px var(--v)); animation: ttqui 0.6s ease-in-out infinite alternate; }
+.tt-dp.pieno b { font-size: 21px; bottom: 24px; color: #fff; }
+.tt-dp.armata { filter: drop-shadow(0 0 2px #fff) drop-shadow(0 0 20px var(--v)); animation-duration: 0.3s; }
+.tt-gr.drop .tt-c:not(.sp)::before { opacity: 1; box-shadow: inset 0 0 0 2px var(--v); }
+.tt-gd { position: absolute; z-index: 5; left: 50%; top: 38%; translate: -50% -50%; white-space: nowrap; font-size: clamp(54px, 17vw, 92px); font-weight: 900; letter-spacing: -0.05em; color: var(--v); text-shadow: 0 0 2px #04150b, 0 3px 0 #04150b, 0 0 26px #04150b; pointer-events: none; animation: ttgd 1s cubic-bezier(0.2, 1.5, 0.4, 1) both; }
+@keyframes ttgd { from { opacity: 0; transform: scale(2.2) rotate(-7deg); } 22%, 66% { opacity: 1; transform: rotate(-5deg); } to { opacity: 0; transform: translateY(-40px) rotate(-5deg); } }
+.ci-drop { --k: var(--v); }
+.tt-re .tt-gv.pie { position: relative; width: 46px; container-type: normal; --al: 0.62px; --su: 1; }
+
+/* il carattere delle città. Roma, marmo: chiuso finché non si spegne accanto */
+.tt-c.marmo:not(.sp) { background: linear-gradient(transparent, transparent), radial-gradient(120% 30% at 20% 30%, transparent 47%, rgba(120, 108, 96, 0.5) 49%, transparent 52%), radial-gradient(90% 50% at 90% 80%, transparent 47%, rgba(120, 108, 96, 0.42) 49%, transparent 53%), linear-gradient(150deg, #fffaf0, #d9cfbf 60%, #b5a996); box-shadow: inset 0 0 0 2px #857a6b, inset 0 2px 0 3px rgba(255, 255, 255, 0.7); border-radius: 6px; }
+.tt-c.marmo:not(.sp) > b { color: #5a4f44; text-shadow: 0 1px 0 rgba(255, 255, 255, 0.85); }
+.tt-c.rotto { animation: ttrotto 0.4s both; }
+@keyframes ttrotto { from { filter: brightness(2.6) saturate(0); scale: 1.14; } }
+/* Bologna, portici: un arco aperto, dietro si vede */
+.tt-c.arco:not(.sp) { background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Cpath d='M1 1h46v46h-6V25a17 17 0 0 0-34 0v22H1z' fill='%23a8452f'/%3E%3Cpath d='M7 47V25a17 17 0 0 1 34 0v22' fill='%23140d1c' fill-opacity='.55' stroke='%23ffb067' stroke-width='2.400'/%3E%3Cpath d='M1 1h46M1 12h7M40 12h7M1 23h5M42 23h5M1 35h5M42 35h5' stroke='%23601f18' stroke-width='1.600'/%3E%3C/svg%3E") center / 100% 100%; }
+.tt-c.arco:not(.sp) > b { color: #ffe2bd; }
+/* Pavia, il Ticino: si riempie a ogni coppia */
+.tt-c.bagnata > b { color: #8ad4ff; }
+.tt-fiume { --h: 0; position: relative; display: grid; place-items: center; width: 58px; height: 58px; border-radius: 50%; background: linear-gradient(transparent calc(100% - var(--h) * 100%), #1d7fc4 0), #10161d; box-shadow: inset 0 0 0 2px #4fb7ff, 0 0 0 2px #05070a, 0 8px 18px rgba(0, 0, 0, 0.6); }
+.tt-fiume svg { width: 30px; height: 30px; fill: none; stroke: #cdeaff; stroke-width: 2.4; stroke-linecap: round; }
+.tt-fiume b { position: absolute; right: -5px; top: -4px; min-width: 26px; height: 26px; border-radius: 13px; background: #4fb7ff; color: #031321; font-size: 16px; font-weight: 900; line-height: 26px; text-align: center; }
+.tt-fiume b:empty { display: none; }
+.tt-fiume.via { opacity: 0.4; }
+/* Napoli, la lava */
+.tt-to.lava { width: 58px; height: 58px; background: linear-gradient(160deg, #ff9a3d, #e8360c 55%, #8d1404); }
+.tt-to.lava svg { width: 30px; height: 30px; fill: #fff3df; stroke: none; }
+.tt-to.lava > b { background: #ffb347; }
+.tt-to.armata { box-shadow: 0 0 0 3px #fff, 0 0 22px #ff5a1f; animation: ttqui 0.5s ease-in-out infinite alternate; }
+.tt-gr.lava .tt-c:not(.sp)::before { opacity: 1; box-shadow: inset 0 0 0 2px #ff7a2e; }
+.tt-av { position: absolute; z-index: 4; left: 50%; bottom: 44px; translate: -50% 0; width: max-content; max-width: 92%; margin: 0; padding: 10px 16px 11px; border-radius: 16px; background: rgba(6, 9, 13, 0.94); box-shadow: 0 0 0 2px var(--k), 0 0 22px var(--k); font-size: 16px; font-weight: 750; text-align: center; color: #fff; pointer-events: none; animation: ttavv 6s both; }
+.tt-av b, .tt-ca2 { display: block; font-size: 20px; font-weight: 900; letter-spacing: -0.02em; }
+@keyframes ttavv { from { opacity: 0; transform: translateY(14px); } 6%, 92% { opacity: 1; transform: none; } to { opacity: 0; } }
+
 /* sotto: il premio, il "+", l'aiuto */
-.tt-ba { flex: none; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; justify-items: center; width: min(100%, 460px); min-height: 92px; margin: 0 auto; padding: 8px 16px calc(12px + env(safe-area-inset-bottom, 0px)); }
-.tt-to { position: relative; display: grid; place-items: center; width: 70px; height: 70px; padding: 0; border: 0; border-radius: 50%; background: linear-gradient(160deg, #323a45, #12161c 55%); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35), 0 0 0 2px #05070a, 0 8px 18px rgba(0, 0, 0, 0.6); color: #fff; }
+.tt-ba { flex: none; display: grid; grid-template-columns: repeat(4, 1fr); align-items: center; justify-items: center; width: min(100%, 440px); min-height: 92px; margin: 0 auto; padding: 8px 16px calc(12px + env(safe-area-inset-bottom, 0px)); }
+.tt-to { position: relative; display: grid; place-items: center; width: 62px; height: 62px; padding: 0; border: 0; border-radius: 50%; background: linear-gradient(160deg, #323a45, #12161c 55%); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35), 0 0 0 2px #05070a, 0 8px 18px rgba(0, 0, 0, 0.6); color: #fff; }
 .tt-to svg { width: 34px; height: 34px; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
 .tt-to[data-luce] { width: 58px; height: 58px; }
 .tt-to[data-luce] svg { width: 28px; height: 28px; stroke-width: 2; }
@@ -234,3 +287,4 @@ body.tt-on.gio-on > #ttp { display: flex !important; }
 @media (prefers-reduced-motion: reduce) { #ttp *, #ttp *::before, #ttp *::after { animation: none !important; transition: none !important; } .tt-c.giu, .tt-c.va::before { opacity: 0 !important; } }
 /* largo: i fianchi del fondo che sale sfumano, come in Drop the silence */
 @media (min-width: 700px) { .tt-fo { width: min(100vw, 760px); -webkit-mask-image: linear-gradient(90deg, transparent, #000 20%, #000 80%, transparent); mask-image: linear-gradient(90deg, transparent, #000 20%, #000 80%, transparent); } }
+@media (min-width: 700px) { .tt-ci { -webkit-mask-image: linear-gradient(90deg, transparent, #000 7%, #000 93%, transparent); mask-image: linear-gradient(90deg, transparent, #000 7%, #000 93%, transparent); } }

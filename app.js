@@ -5663,6 +5663,8 @@
     syncDr();
     ctDice();
   };
+  /* i muri duri di Trap Ten, letti da trapten.js */
+  window.zapTen = si => (si ? localStorage.setItem("jerks-ttd", "1") : localStorage.removeItem("jerks-ttd"));
   const syncDr = () => {
     const b = $("zdr");
     if (cur < 0 || !order.length) return;
