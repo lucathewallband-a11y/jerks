@@ -28,12 +28,13 @@
   background: linear-gradient(rgba(7, 10, 6, 0.1), rgba(7, 10, 6, 0.36));
 }
 #citta {
+  --pr: url(data:image/webp;base64,UklGRlICAABXRUJQVlA4IEYCAACQCwCdASoeAFoAPt1ipE0opaMiLVmckRAbiWgAxxTHSiS0RvL7AKgIKzrwR72HE2pxdlSlGnGPWXD1gtZAZwXcXd6uj/anSoocT/Q5ro+sgZ8HNE6szGax9K1ToGDoktySGpCwkAD+/m7rENS3ldpL3uSmU+zwSNuBuN3l5t0qyRqdm6ZW8PB5EIVQrpIG9ThPF21N/B0WM2csc5G5BF11BhtjDWeTwj5U/YYmEXVLoS9PSKXzX5+qK5lKF3sICfaeZgktvjoHhQuDRX3lOvF+WcA4ztysvVx/1Rw+gICErteDm0t+L1pB5WyYIWPBRW0QGbsvKAuBwWdQM5XgkDrOn2/0RblvGgha77FQH0YF8ggj8FIYSl/bLRVXUxOpZiJfUr+F6vcwQJCohs5Ukqs3mqYKaMrH0WMvBkKONuUnIBfqMSIYEM8JHRfQdpT58UyxJQZ0mprW/C3SJv2FOjVOaKAild/FxcHmfvlhD3WYMCaj0WyYPRZz8UppfxXv1QNTWSIoUQ5QV4mTR4hGurN3x0RmL67vzIMVkZ2BIcF0B69Fvvng+1+k/9XTK02ysVEub5bvSglPFWuMy2hc5lBb80imdcp6HABkI4ImzSZ5YVt1qLxcKByvnsBy9M2a9USm68qq0gNHZZgBUkDYsQxgovymHkIQiG6HYk5kbi3lzGit6ORi8wnVjeYxCj0WnTx5xeaVYLGN2tI8dYQTlx8ckGQwSrF+dS4tl4QGmzGs3yALvH/hOAvjkoiNHBGGtVMO61gAAAA=);
   --im: url(mondo/tel.webp?v=3);
   --lu: url(mondo/tel-luci.webp?v=2);
   position: absolute;
   inset: 0 -2% auto;
   height: 150%;
-  background: var(--im) 50% 100% / cover no-repeat;
+  background: var(--im) 50% 100% / cover no-repeat, var(--pr) 50% 100% / cover no-repeat; /* --pr = la stessa città in miniatura, già qui dentro: con la rete lenta dietro non resta mai il nero */
   will-change: transform;
 }
 .notte #mtl #citta i {
@@ -45,6 +46,7 @@
 }
 @media (min-aspect-ratio: 1/1) {
   #citta {
+    --pr: url(data:image/webp;base64,UklGRgQCAABXRUJQVlA4IPgBAACwCgCdASo8AC0APt1ipk4opaMiLVmaSRAbiWoAwQ/voHZpVRyc5cWPt+Y+KOiBb1jICf0pPXvMBDvZ1QQYezUjstQvpTeTCpI35zCCW9LPtEFJGKde/WQWvgjSTXIAAP7tICS4IcaVba4YnV6QdqasPs5wVneT0AjWDNhX5qFbMq+8HpqNGvSrVL5SgHWxVimO15/vuomBGTA8s7QHozujwwg4t/bc7Bj603VIJTt/bzgeISDdFDYYS+hPPpjJgXAgMHwrZn6nzX25xbft+5lMjSwk4Jm391O05OvSbV0APtJ34KUcIhhzxIM6eLg1RPD7XEF36/ffjq/kslUUzaM739DkI0SGUCRhFNioxpSen294gQd+dZZ47HRrfvWKRM/weIBCm3rAJnW2ieoymncguWQKy/+802XQrA3vz/qBM7pcUtKPPKr66R/JjKneMsQohsCSm5h0neGWiv9Jp3SuPmrRJpWqucxkpZdmFUzfyKo68SlxIKKVtaqfJzw6DtpEo+qcTBjd4R3SpvIWOtGwX0nDFfWQ6DEbFXdDJHEvmPxByTVv9wSPEt2QOXnnlqFdKPgYWZXqd1yj1Jm3FPsMnb6EEFfGG6Dqe0vxoPRmAjahznOrS3UplwSl4UE+X8xy/dgjhiwo85B0sTbTXe65IM4MJtwAAAA=);
     --im: url(mondo/pc.webp?v=3);
     --lu: url(mondo/pc-luci.webp?v=2);
   }
