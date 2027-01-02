@@ -44,6 +44,8 @@ body.sk-on > :not(#skp, script, style, link) { display: none !important; }
 /* la carta esce dalla porta di casa */
 @keyframes skcarta { from { opacity: 0; transform: perspective(900px) translate(var(--dx, 0), var(--dy, 20vh)) rotateY(-360deg) scale(0.08); } 12% { opacity: 1; } 75% { transform: perspective(900px) translateY(12px) rotateY(0) scale(1.05); } to { opacity: 1; transform: none; } }
 .sk-bt { display: flex; flex-direction: column; align-items: stretch; gap: 10px; width: min(78vw, 300px); animation: sksale 0.35s calc(var(--q, 1.25s) + 0.8s) both; }
+.sk-b2 { display: flex; gap: 10px; }
+.sk-b2 .btn { flex: 1; min-width: 0; }
 .sk-bt .btn, .sk-pe .btn { justify-content: center; min-height: 50px; margin: 0; }
 .sk-pe { justify-content: flex-end; gap: 12px; padding-bottom: calc(9vh + env(safe-area-inset-bottom, 0px)); animation: sksale 0.3s 0.35s both; }
 .sk-pe .btn { width: min(78vw, 300px); }
