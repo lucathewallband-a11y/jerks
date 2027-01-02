@@ -1,7 +1,7 @@
 /* SKATE DROP, LA SEASON (Luca, 2 gen 2027: "anche sugli altri due fai le season in stile Drop the silence"; prima: "ogni mese uno skater e una mappa diversa").
    Dura un mese, nella città del mese: dieci date su una strada sola che sale, si parte dal basso. Ogni data ha la sua pista, sempre quella e uguale per tutti: si impara. Chi vince la decima sceglie UNA tavola su tre, sua per sempre, e da lì skatea con quella in tutto il gioco.
    Non tocca livelli, platino e record: le corse le fa partire skate.js con DRPSK.corsa e l'esito torna qui.
-   In "jerks-gi": ss = {m "2027-01", g la prossima data}, st = {mese: tavola scelta 1-3, 0 = da scegliere}, sb = la tavola in uso "2027-01-2". Da due telefoni li unisce giUnisci (app.js); senza account restano finché l'app è aperta.
+   In "jerks-gi": ss = {m "2027-01", g la prossima data}, st = {mese: tavola scelta 1-3, 0 = da scegliere}, sb = la tavola in uso "2027-01-2". Da due telefoni li unisce giUnisci (app.js); senza account restano sul telefono.
    Immagini in skate/season/, le fa jerks/skate/season/salita/ nella cartella del progetto */
 (() => {
   "use strict";
@@ -30,23 +30,22 @@
     seme = (m, g) => (MESI[m] && MESI[m].semi[g - 1]) || [...m].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7 + g * 101) % 1e9 || 1;
 
   /* ---------- quello che resta ---------- */
+  /* restano sempre sul telefono, con o senza account, come i livelli. Quello rimasto nella scheda (fino alla v980) passa qui: vale la data più avanti */
   const leggi = () => {
       let s = {};
       try {
         s = JSON.parse(sessionStorage.getItem(OSP)) || {};
       } catch (_) {}
-      if (D.ospite()) return s;
-      if (Object.keys(s).length) {
+      const G = D.leggi();
+      if (!Object.keys(s).length) return G;
+      const ss = s.ss && G.ss && (G.ss.m > s.ss.m || (G.ss.m === s.ss.m && G.ss.g >= s.ss.g)) ? G.ss : s.ss || G.ss;
+      D.salva({ ...G, t: Date.now(), ...s, ...(ss ? { ss } : {}), st: { ...s.st, ...G.st } });
+      try {
         sessionStorage.removeItem(OSP);
-        D.salva({ ...D.leggi(), t: Date.now(), ...s, st: { ...s.st, ...D.leggi().st } });
-      }
+      } catch (_) {}
       return D.leggi();
     },
-    scrivi = x => {
-      if (!D.ospite()) return D.salva({ ...D.leggi(), t: Date.now(), ...x });
-      const s = leggi();
-      sessionStorage.setItem(OSP, JSON.stringify({ ...s, ...x }));
-    },
+    scrivi = x => D.salva({ ...leggi(), t: Date.now(), ...x }),
     se = () => {
       const s = leggi().ss;
       return s && s.m === mese() ? s : { m: mese(), g: 1 };
