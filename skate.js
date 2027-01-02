@@ -1321,7 +1321,6 @@
         `<button type="button" data-fa="${l}" aria-label="${nome(l)}" style="--k:${LU[l].k};--sc:${LU[l].sc}"><canvas width="220" height="220"></canvas></button>`
     ).join("")}${citta()
       .filter(q => LU[q] && LU[q].citta === q && !L.includes(q))
-      .slice(0, 1)
       .map(q => `<button type="button" class="no" data-arriva aria-label="Lo skater di ${POSTI[q].n}, si vince lì" style="--k:${LU[q].k};--sc:#1a1230">${OMBRA}<span>${POSTI[q].n}</span></button>`)
       .join("")}</div><button type="button" class="btn" data-dove>Scegli dove</button></div>`;
     scegli(S.l || (L.includes(ultimo) ? ultimo : L[0]), 1);
