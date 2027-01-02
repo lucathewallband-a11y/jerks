@@ -7615,6 +7615,16 @@
   /* LA SEZIONE DELLE CARTE (Luca, 1 gen 2027: "non mi piace all'interno del gioco", "mi devi fare all'interno una parte proprio stile Futbin", nome scelto da lui: "DRP CARD"). Il logo è oro/drpcard.webp. La pagina è schede.js, la vede chi vede il gioco */
   const NOMESEZ = "DRP CARD";
   let schP = null;
+  /* la goccia che batte mentre una pagina pesante arriva: si vede solo se ci mette più di un attimo. fatto = quando va via */
+  const aspetta = fatto => {
+    const e = document.createElement("div"),
+      da = Date.now();
+    e.className = "aspetta";
+    e.setAttribute("role", "status");
+    e.setAttribute("aria-label", "Un attimo");
+    document.body.append(e);
+    const t = setInterval(() => (fatto() || Date.now() - da > 3e4) && (clearInterval(t), e.remove()), 60);
+  };
   const schJs = () =>
       (schP =
         schP ||
@@ -7640,6 +7650,7 @@
       p.classList.toggle("on", !!m);
       if (!m) return;
       if (!p.firstChild) p.innerHTML = '<div class="mvtop"><a href="#home" class="hbtn">← Home</a></div>';
+      if (!p.children[1]) aspetta(() => p.children[1] || !p.classList.contains("on"));
       schJs().then(
         x => p.classList.contains("on") && window.DRPSCH.apri(p, x, m[1] || ""),
         () => p.classList.contains("on") && location.replace("#home")
@@ -7669,6 +7680,7 @@
     document.body.classList.toggle("giocando", on);
     if (!on) return void (window.DRPGV && window.DRPGV.chiudi());
     if (!gioPuo()) return void setTimeout(() => location.replace("#home"));
+    if (!document.querySelector(".aspetta")) aspetta(() => !gioOn || document.body.classList.contains("gio-on"));
     /* Prima di scaricare il gioco: la pagina è ancora quella di adesso? Se era aperta da prima di una pubblicazione, il codice poteva arrivare dalla copia sul telefono e lo stile nuovo dal sito (1 gen 2027: un tasto tolto è ricomparso come riquadro grigio). In quel caso si ricarica, e si torna qui. Senza rete, o con la rete lenta, si va avanti */
     if (!gioP && !fresca)
       return void Promise.race([quale(), new Promise(f => setTimeout(f, 2500))])
@@ -7714,6 +7726,7 @@
     if (on === skOn) return;
     skOn = on;
     if (!on) return void (window.DRPSK && window.DRPSK.chiudi());
+    aspetta(() => !skOn || document.body.classList.contains("sk-on"));
     skP =
       skP ||
       Promise.all([
@@ -7748,6 +7761,7 @@
     if (on === ttOn) return;
     ttOn = on;
     if (!on) return void (window.DRPTEN && window.DRPTEN.chiudi());
+    aspetta(() => !ttOn || document.body.classList.contains("tt-on"));
     ttP =
       ttP ||
       Promise.all([
