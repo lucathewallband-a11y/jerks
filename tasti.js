@@ -281,8 +281,22 @@ void main(){
     vuota = trama(v);
     /* se il telefono si riprende la scheda grafica tornano i tasti disegnati; se la ridà, torna la vernice */
     if (nuova) {
-      sup.addEventListener("webglcontextlost", e => (e.preventDefault(), spegni()));
-      sup.addEventListener("webglcontextrestored", nasci);
+      const s0 = sup;
+      s0.addEventListener("webglcontextlost", e => {
+        e.preventDefault();
+        if (sup !== s0) return;
+        spegni();
+        /* l'iPhone spesso la riprende quando si apre un gioco e non la ridà: tornati in Home se ne chiede una nuova */
+        let n = 0;
+        const ancora = () => {
+          if (gl || sup !== s0 || n++ > 40) return;
+          if (D.hidden || /\b(gio-on|sk-on|zapping|giocando)\b/.test(D.body.className)) return void setTimeout(ancora, 1500);
+          sup = null;
+          nasci();
+        };
+        setTimeout(ancora, 2500);
+      });
+      s0.addEventListener("webglcontextrestored", () => sup === s0 && nasci());
     }
   };
   let L = [],
@@ -460,14 +474,16 @@ void main(){
         const b = L.find(b => b.a === e.target);
         if (!b) return;
         b.si = e.isIntersecting;
-        if (b.si) carica(b).then(avanti, spegni);
+        /* un'immagine non arrivata non spegne gli altri tasti: si riprova */
+        const va = () => b.si && gl && carica(b).then(avanti, x => (x && x.type === "error" ? ((b.io = null), setTimeout(va, 3000)) : spegni()));
+        va();
       }),
     { rootMargin: "80px 0px" }
   );
   const carica = b =>
     (b.io ||= (async () => {
       const k = TIPI[b.k],
-        i = await img(b.a.dataset.im || k.im);
+        i = await img(b.a.dataset.im || k.im).catch(() => img(k.im));
       await prontoT;
       if (!gl) return;
       if (!misura(b)) return void (b.io = null); // ancora nascosto: si riprova quando si vede
