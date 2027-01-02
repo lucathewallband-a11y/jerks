@@ -2177,7 +2177,8 @@
     g.fillRect(W0, y0, Wz - W0, 1.5);
     g.globalAlpha = 1;
     pozze(p.bagni, X, y0, W0, Wz, t);
-    const AIU = !fuga && window.DRPAIU && window.DRPAIU.strada;
+    /* i due assistenti (aiutanti.js): solo disegno, sempre dietro a ostacoli, lattine e skater */
+    !fuga && window.DRPAIU && window.DRPAIU.strada.disegna({ g, R, Z, K, DP, X, Y, dt: Z.ferma ? 0 : dt, W, H });
     p.carta && !s.carta && cartina(g, X(p.carta.x), Y(p.carta.y + Math.sin(t * 3) * 5), K * 0.95, t, L.k);
     if (fuga) inseguono(t, Z, fx, y0);
     else if (s.guai > 0.35 && !s.volo) guardia(t, Z, X, Y, W0);
@@ -2240,8 +2241,6 @@
       const x = X(q.x);
       s.sorsi[i] || x > Wz + 40 || x < W0 - 40 || figurina(Z.o.ac, x, Y(q.y) + Math.sin(t * 3 + i) * 3, Math.sin(t * 2.2 + i) * 0.1);
     });
-    /* i due assistenti (aiutanti.js): solo disegno */
-    AIU && AIU.disegna({ g, R, Z, K, DP, X, Y, dt: Z.ferma ? 0 : dt, W, H });
     /* la goccia grande in cima alla rampa */
     if (X(gx) < Wz + 160 && !Z.rotta) {
       const r = 46 * K * (1 + Math.sin(t * 2.6) * 0.03),

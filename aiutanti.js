@@ -1,5 +1,6 @@
 /* I DUE ASSISTENTI NEI GIOCHINI (Luca, 2 gen 2027: "un po' più presenti anche nei giochi come aiuto e suggerimenti"). Solo in Trap Ten e Skate Drop: in Drop the silence "già ci stanno".
    Non parlano e non spiegano: guardano, lasciano cadere una goccia, saltano per primi. Quello verde aiuta, calmo; quella gialla reagisce. Regole, punti e difficoltà non passano di qui.
+   UTILI E NON FASTIDIOSI (Luca, 2 gen 2027): mai davanti al gioco; chi ignora un aiuto non lo riceve più fino al muro o alla corsa dopo; un tocco e chi è stato toccato se ne va finché l'app resta aperta ("jerks-aiuv").
    DRPAIU.coppia = i due in pagina (Trap Ten), DRPAIU.strada = i due disegnati sulla strada (Skate Drop). Si spengono dal "?" di Trap Ten e valgono per tutti e due i giochi ("jerks-aiu"); lei resta spenta anche se è stata spenta in Curiosity ("jerks-dpno") */
 (() => {
   const NO = "jerks-aiu",
@@ -11,7 +12,15 @@
       }
     },
     acceso = () => leggi(NO) !== "0",
-    lei = () => !leggi("jerks-dpno"),
+    andati = () => {
+      try {
+        return sessionStorage.getItem("jerks-aiuv") || "";
+      } catch (_) {
+        return "";
+      }
+    },
+    lui_ = () => !andati().includes("lui"),
+    lei = () => !leggi("jerks-dpno") && !andati().includes("lei"),
     piano = () => matchMedia("(prefers-reduced-motion: reduce)").matches,
     VERDE = "#21e27c",
     GIALLO = "#ffb01f",
@@ -64,7 +73,7 @@
         return b;
       };
     dove.classList.add("con-aiu");
-    E.lui = figura("lui");
+    if (lui_()) E.lui = figura("lui");
     if (lei()) E.lei = figura("lei");
     const corpo = c => E[c] && E[c].firstChild,
       muovi = (c, k, o) => corpo(c) && !piano() && corpo(c).animate(k, o),
@@ -94,7 +103,7 @@
       scuote = c => muovi(c, [{ transform: "none" }, { transform: "rotate(-7deg)" }, { transform: "rotate(7deg)" }, { transform: "rotate(-5deg)" }, { transform: "none" }], { duration: 480 }),
       /* da dove parte la goccia: la punta del cappuccio */
       punta = c => {
-        const r = (E[c] || E.lui).getBoundingClientRect();
+        const r = (E[c] || E.lui || E.lei).getBoundingClientRect();
         return [r.left + r.width * (c === "lei" && E.lei ? 0.3 : 0.68), r.top + r.height * 0.12];
       },
       batte = setInterval(() => {
@@ -110,6 +119,21 @@
       punta,
       colore: c => (c === "lei" && E.lei ? GIALLO : VERDE),
       c: c => (E[c] ? c : "lui"),
+      /* toccato: sgrana gli occhi, scende dietro al muro e non torna */
+      manda: c => {
+        const e = E[c];
+        if (!e) return;
+        umore(c, "oh");
+        clearTimeout(e.t);
+        delete E[c];
+        e.style.pointerEvents = "none";
+        try {
+          sessionStorage.setItem("jerks-aiuv", andati() + c + ",");
+        } catch (_) {}
+        if (piano()) return e.remove();
+        e.firstChild.animate([{ transform: "none" }, { transform: "translateY(-6%) scale(.96,1.06)", offset: 0.3 }, { transform: "translateY(106%)" }], { duration: 380, easing: "ease-in", fill: "forwards" });
+        setTimeout(() => e.remove(), 400);
+      },
       via: () => {
         clearInterval(batte);
         for (const c in E) clearTimeout(E[c].t), E[c].remove();
@@ -123,7 +147,7 @@
   const GUARDA = 9, // secondi fermi: lui gira gli occhi da quella parte
     GOCCIA = 18, // e poi ci lascia cadere una goccia, su una cassa sola
     SONNO = 50,
-    VOLTE = 3; // gocce sulle casse, per ogni muro
+    VOLTE = 3; // gocce sulle casse, per ogni muro; se una viene ignorata non ne cadono altre
   const trap = G => {
     if (!acceso()) return null;
     const A = coppia(G.dove);
@@ -141,10 +165,11 @@
         s = 0;
       },
       versa = (c, p, poi) => {
+        if (!A.E[A.c(c)]) return;
         A.guarda(p);
         A.salta(A.c(c));
         /* col telefono di traverso non c'è posto per loro: la goccia cade da sopra */
-        G.goccia(A.E.lui.offsetWidth ? A.punta(c) : [p[0], p[1] - 150], p, A.colore(c)).then(() => G.vivo() && poi && poi());
+        G.goccia(A.E[A.c(c)].offsetWidth ? A.punta(c) : [p[0], p[1] - 150], p, A.colore(c)).then(() => G.vivo() && poi && poi());
       },
       passo = () => {
         if (document.hidden || ferma || !G.vivo()) return;
@@ -153,16 +178,16 @@
         s++;
         /* il DROP è pieno e nessuno lo usa: lei non resiste */
         if (o.drop) {
-          if (s === 12 && dr++ < 3) versa("lei", G.tasto("drop"));
+          if (s === 12 && !dr++) versa("lei", G.tasto("drop"));
           return;
         }
         if (!o.mosse) {
-          if ((o.piu || o.lava) && (s === 4 || s === 16)) versa("lui", G.tasto(o.piu ? "piu" : "lava"));
+          if ((o.piu || o.lava) && s === 4) versa("lui", G.tasto(o.piu ? "piu" : "lava"));
           return;
         }
         if (s === SONNO) A.umore("lei", "dorme");
         /* l'ultima coppia la illumina il gioco */
-        if (o.sola || !G.aiuta || date >= VOLTE) return;
+        if (o.sola || !G.aiuta || !A.E.lui || date >= VOLTE) return;
         if (s !== GUARDA && s !== GOCCIA) return;
         const i = G.cassa();
         if (i < 0) return;
@@ -181,7 +206,8 @@
     for (const c in A.E)
       A.E[c].addEventListener("click", e => {
         e.stopPropagation();
-        c === "lei" ? (A.umore("lei", "storto", 1500), A.scuote("lei")) : (A.umore("lui", "oh", 600), A.salta("lui"));
+        A.manda(c);
+        if (c === "lui") asciuga();
       });
     return {
       /* ha toccato una cassa: la guardano */
@@ -189,6 +215,8 @@
       sbaglia: () => (A.umore("lei", "no", 900), A.scuote("lei")),
       unite: ({ file, serie, pieno }) => {
         sveglia();
+        /* ha unito altro: la goccia non serviva, e in questo muro non ne cadono più */
+        if (bagnata && !bagnata.disabled) date = VOLTE;
         asciuga();
         if (file) A.umore("lei", "felice", 1400), A.salta("lei", Math.min(3, file + 1)), A.salta("lui");
         if (pieno) A.umore("lei", "oh", 900), setTimeout(() => G.vivo() && !ferma && versa("lei", G.tasto("drop")), file ? 900 : 350);
@@ -230,6 +258,7 @@
     PRIMA = 0.5, // quanto salta prima di te, in secondi
     VEDE = 1.5,
     cad = {}, // {cosa: quante volte}, finché l'app è aperta
+    inutile = {}, // {cosa: quante volte è caduto lo stesso, con lui davanti}
     nome = c => (c.nome ? "vuoto" : c.c ? c.c + (c.c === "onda" ? c.k : "") : "pozza") + Math.round((c.tiene || 0) * 100);
   const strada = {
     pronti: () => acceso() && (figura("lui", 2), figura("lei", 2)),
@@ -240,7 +269,7 @@
       const { Z } = d,
         s = Z.s,
         o = (Z.aiu ||= { n: 0, lei: 0, ult: -99 });
-      lui(d, s, o);
+      if (lui_()) lui(d, s, o);
       if (lei()) gesto(d, s, o);
     }
   };
@@ -251,7 +280,7 @@
       /* la prossima cosa da saltare, se è una di quelle */
       let m = null;
       for (const L of [p.cose, p.buche, p.bagni]) for (const c of L) if (!c.su && !c.rotta && c.tiene && c.x > s.x && c.x < s.x + 1400 && (!m || c.x < m.x)) m = c;
-      if (!m || (cad[nome(m)] || 0) < DUE) return;
+      if (!m || (cad[nome(m)] || 0) < DUE || inutile[nome(m)] > 1) return;
       const v = s.v,
         x0 = m.nome ? m.x - v * 0.05 : m.x + m.w / 2 - v * R.cima(m.tiene),
         fra = (x0 - s.x) / v;
@@ -267,6 +296,7 @@
     if (s.x > c.x + c.w + 40 || s.cad > 0) {
       /* passata bene: la lezione è finita, ce ne vorrebbero altre due cadute */
       if (s.cadute + (s.bagnate || 0) === o.cadute) cad[nome(c)] = 0;
+      else inutile[nome(c)] = (inutile[nome(c)] || 0) + 1;
       o.c = null;
       return;
     }
@@ -336,6 +366,7 @@
     }
     if (s.spi > 0) o.sp = s.t;
     o.g += dt / DURA;
+    if (o.g >= 1) o.lei = QUANTE; // non l'ha seguita: in questa corsa non torna
     if (o.g >= 1 || s.cad > 0 || s.spi > 0) return void (o.g = 0);
     const k = Math.max(0, Math.min(1, (o.g - 0.12) / 0.55)),
       q = k * k * (3 - 2 * k),
@@ -369,9 +400,10 @@
   };
 
   window.DRPAIU = {
-    acceso,
+    acceso: () => acceso() && !(andati().includes("lui") && andati().includes("lei")),
     accendi: si => {
       try {
+        si && sessionStorage.removeItem("jerks-aiuv");
         si ? localStorage.removeItem(NO) : localStorage.setItem(NO, "0");
       } catch (_) {}
     },
