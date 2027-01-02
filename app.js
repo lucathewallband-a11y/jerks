@@ -1144,19 +1144,20 @@
           ).join("")}${fin(h, "mc", "im")}</div>`
         : "";
     };
-    /* la goccia in cima: i pezzi usciti negli ultimi tre mesi, i più amati, uno per artista e solo quelli dove lo si vede in faccia (volti.json, lo fa aggiorna/volti.py), in ordine sempre diverso */
-    dati("volti").then(F => {
+    /* la goccia in cima: le carte degli artisti usciti negli ultimi tre mesi, i più amati prima, una per artista, in ordine sempre diverso. Solo artisti dipinti (disegni.json): sono immagini nostre, sempre nitide. Toccata, apre il pezzo */
+    oroP.then(() => {
       lancia.lgm = () => {
         const C = new Set(),
-          visto = v => F && F[v[0]] && F[v[0]][2] >= 15, // un volto che da lontano si riconosce
-          K = V.filter(v => novita(v) && !neoA(primo(v))).sort(piu),
-          scelti = K.filter(v => (!F || visto(v)) && !C.has(primo(v)) && C.add(primo(v)));
+          K = V.filter(v => novita(v) && !neoA(primo(v)) && !ritirato(primo(v)))
+            .sort(piu)
+            .filter(v => !C.has(primo(v)) && C.add(primo(v))),
+          D = K.filter(v => DIS[primo(v)]);
         return {
           c: [0.11, 0.87, 0.46],
-          voci: (scelti.length > 3 ? scelti : K)
+          voci: (D.length > 3 ? D : K)
             .slice(0, 14)
             .sort(() => Math.random() - 0.5)
-            .map(v => ({ id: v[0], t: v[1], a: v[2], a0: primo(v), z: NERE[v[0]], v: visto(v) ? F[v[0]] : 0, src: ["maxresdefault", "hq720"].map(x => `https://i.ytimg.com/vi/${v[0]}/${x}.jpg`) })),
+            .map(v => ({ id: v[0], t: v[1], a: v[2], carta: () => cartaH(kDi(primo(v)), primo(v), { g: 1, p: esc(v[1]) }) })),
           cambia: (v, el) => {
             el.href = yt(v.id);
             el.dataset.id = v.id;
@@ -4807,17 +4808,22 @@
       cuPag();
       cuCasa();
       $("cur").hidden = CU.length < 4;
-      lancia.lgc = () => ({
-        c: [1, 0.72, 0.05],
-        voci: CU.map((x, i) => ({ id: i, t: x.artista, a: x.titolo, a0: x.artista, alto: 1, v: x.v, src: [`https://i.ytimg.com/vi/${x.id}/oardefault.jpg`, `https://i.ytimg.com/vi/${x.id}/maxresdefault.jpg`] }))
-          .filter(x => x.v)
-          .slice(0, 12),
-        cambia: (v, el) => {
-          el.dataset.cu = v.id;
-          el.setAttribute("aria-label", `${v.t}: ${v.a}`);
-        }
+      oroP.then(() => {
+        lancia.lgc = () => {
+          const C = new Set(),
+            K = CU.map((x, i) => ({ id: i, t: x.artista, a: x.titolo, v: x.v })).filter(x => !ritirato(x.t) && !C.has(x.t) && C.add(x.t)),
+            D = K.filter(x => DIS[x.t]);
+          return {
+            c: [1, 0.72, 0.05],
+            voci: (D.length > 3 ? D : K).slice(0, 14).map(x => ({ ...x, carta: () => curioH(x.t, x.a) })),
+            cambia: (v, el) => {
+              el.dataset.cu = v.id;
+              el.setAttribute("aria-label", `${v.t}: ${v.a}`);
+            }
+          };
+        };
+        lanciaTutte();
       });
-      lanciaTutte();
       CZ = CU.map(cuRiga);
       DZ = DV.concat(CZ);
       if (CUT.size) czSi();
@@ -6434,6 +6440,11 @@
     const M = x.g && (k === "sta" ? window.DRPGR : MOS.has(k + "|" + a)) ? window.DRPGR.mossa(k + "|" + a) : 0,
       F = M ? mosF(k, M) : x.g && a !== RITI && "schizzo";
     return `<div class="dc k-${k}${x.co ? " co" : ""}${x.sg ? " sg" : ""}${F ? (mosS(a) ? " nv7 sp7" : " nv7") : ""}${M ? " mo7" : ""}"${M && (x.p || x.v) ? ` data-t="${[x.p, x.v && x.v.toLowerCase()].filter(Boolean).join(" · ")}"` : ""} style="${F ? `--pt:${mosS(a) ? 100 - MOP[F][0] : MOP[F][0]}cqw ${MOP[F][1]}cqw;` : ""}--z:${z.toFixed(1)}cqw;--s:${st}%;--d:${-(x.i || 0) * 1.3}s"><img class="f" alt="" fetchpriority="high" loading="lazy" src="${F ? `oro/m/p/${k}-${F}-f.webp?${k === "cur" ? 3 : 2}` : kImg(k + "-fondo")}">${cartaF(a, x.co || x.sg, k)}<img class="d" alt="" fetchpriority="high" loading="lazy" src="${kImg(k + "-cornice")}"><div class="h"></div>${k === "sta" && DIS["sta|" + a] && !x.co && !x.sg ? `<img class="esce9" alt="" loading="lazy" src="oro/c/p/${DIS["sta|" + a][0]}.webp?1"><i class="foil9"></i>` : ""}${F ? `<img class="vv7" alt="" loading="lazy" src="oro/m/p/${k}-${F}-v.webp?${k === "cur" ? 2 : 1}">` : ""}<div class="n">${esc(a)}</div>${k === "sta" && M ? `<div class="sta7">${esc(mesN(window.DRPGR.meseDi(a)))}</div>` : ""}${x.g && a !== RITI ? gocceH(a) : ""}${M ? mosE(M) + `<div class="cst7" role="img" aria-label="Costa ${M.c} ${M.c === 1 ? "battito" : "battiti"}">${M.c}</div>` : `${x.p ? '<div class="p">' + x.p + '</div>' : ""}<div class="v">${KN[k]}${x.v ? " · " + x.v : ""}</div>`}<div class="l"></div></div>`;
+  };
+  /* LA CARTA DEI FATTI, solo nella goccia gialla in Home (Luca, 2 gen 2027: "tipo carte curiosity e carte musica"): gialla, con l'artista e il fatto. Immagini fatte dalle verdi con jerks/lancio/giallo.py */
+  const curioH = (a, f) => {
+    const [z, st] = nomeZ(a, 15.5, 73.5);
+    return `<div class="dc k-curio nv7${mosS(a) ? " sp7" : ""}" style="--pt:${mosS(a) ? 12 : 88}cqw 70cqw;--z:${z.toFixed(1)}cqw;--s:${st}%;--d:0s"><img class="f" alt="" src="oro/m/p/curio-f.webp?1">${cartaF(a)}<img class="d" alt="" src="oro/d/m/curio-cornice.webp?1"><div class="h"></div><img class="vv7" alt="" src="oro/m/p/curio-v.webp?1"><div class="n">${esc(a)}</div><div class="p">${esc(f)}</div><div class="v">CURIOSITY</div><div class="l"></div></div>`;
   };
   /* CARTE FUSIONE (Luca, 30 dic 2026: "le classi che si pongono insieme e creano un'altra razza", "bianco, grigio bianco"). I colori delle due carte spariscono: ne nasce una bianca, di perla, coi due in bianco e nero e il filo d'argento che li salda. Vale per ogni coppia: nessuna immagine da rifare */
   /* I DUE INSIEME DAVVERO (Luca, 31 dic 2026: "una foto dove stanno tutte e due insieme"). Fotogrammi e copertine di YouTube, dai canali ufficiali, solo quando il video dichiara loro due e si vedono loro due: chi è chi lo dice il video, mai la faccia. Niente immagini salvate qui.
