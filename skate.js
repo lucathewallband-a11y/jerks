@@ -1,6 +1,6 @@
 /* SKATE DROP, IL GIOCO DEGLI SKATER (Luca, 1 gen 2027: "mi crei vicino a drop lava e drop punk un piccolo videogioco in JavaScript 2D di skater... se vinci una sfida stupidissima riesci a vincere le carte", "lo skater romano al Colosseo", "mantieni la aesthetic di DRP").
    Tre posti inventati da posti veri: una piazza come Medaglie d'Oro a Napoli, uno skate park come Le Gobbe a Modena, il Colosseo. Si sceglie lo skater, si arriva in fondo con la goccia piena, si droppa una carta del suo genere.
-   UNA CARTA A SETTIMANA PER POSTO: poi si gioca lo stesso, per gusto. La carta passa da DRPGIO.premi / prendi come quella di Drop the silence: sta solo nell'album di chi la vince.
+   UNA CARTA A OGNI VITTORIA (Luca, 2 gen 2027: "ogni partita singola vinci una carta"), anche rigiocando un livello. La carta passa da DRPGIO.premi / prendi come quella di Drop the silence: sta solo nell'album di chi la vince.
    Le regole sono in skategiro.js, i personaggi in skatetizi.js, le immagini in skate/ (le fa /mnt/project-files/jerks/skate/). app.js scarica tutto solo quando si apre #skate */
 (() => {
   const R = window.DRPSKR,
@@ -84,18 +84,19 @@
   /* chi si può scegliere: Roma segue DROP MUNDI, nome compreso: senza i suoi artisti non c'è */
   const migliaia = n => String(n).replace(/\B(?=(\d{3})+$)/g, ".");
   const chi = () => ORD.filter(l => (l !== "roma" || D.mundi()) && (!LU[l].citta || (LU[l].pronto && (platino(LU[l].citta) || (D.prova && D.prova())))));
-  /* la settimana comincia il lunedì */
-  const sett = () => {
-      const d = new Date();
-      d.setDate(d.getDate() - ((d.getDay() + 6) % 7));
-      return [d.getFullYear(), d.getMonth() + 1, d.getDate()].map(x => String(x).padStart(2, "0")).join("-");
-    },
-    bigl = l => "sk-" + LU[l].m + "-" + sett(),
-    presa = l => (D.leggi().c || []).find(x => x[0] === bigl(l)),
+  /* il biglietto della carta: la prima vittoria di ogni livello ha il suo, chi rigioca ne ha uno con l'ora ("k."), corto perché nell'account lo spazio è contato. Quelle con "k." non contano in Gold Top (account.js): rigiocare il livello 1 cento volte non fa salire */
+  const biglV = (q, n) => ((D.leggi().c || []).some(x => x[0] === "sk1-" + q + "-" + n) ? "k." + Date.now().toString(36) : "sk1-" + q + "-" + n),
     /* le carte che si possono vincere lì: solo quelle che non ha */
     premi = l => {
       if (l !== "roma") return D.premi(LU[l].m);
       return ["gold", "trap", "punk"].flatMap(k => D.premi(k)).filter(c => D.mundi(c.a));
+    },
+    /* finite quelle del suo genere si pesca tra tutte: resta senza solo chi le ha già tutte */
+    pesca = (l, no) => {
+      const via = L => L.filter(x => !no || x.a !== no.a),
+        A = via(premi(l)),
+        L = A.length ? A : via(CARTE.flatMap(k => D.premi(k)));
+      return L.length ? L[Math.floor(Math.random() * L.length)] : null;
     };
 
   /* ---------- musica e suoni (Luca, 1 gen 2027: "la stessa tipologia di suoni di Drop the silence, però più ritmato") ----------
@@ -3413,13 +3414,12 @@
   };
   const vinta = (l, Z) => {
     chiude(Z);
-    const C = presa(l) ? [] : premi(l),
-      c = C.length && C[Math.floor(Math.random() * C.length)];
+    const c = pesca(l);
     const prima = platino(Z.q);
     avanza(Z.q, Z.n);
     const plat = !prima && platino(Z.q);
     /* scritta subito: chiudere a metà non la cambia */
-    if (c) D.prendi(bigl(l), c);
+    if (c) D.prendi(biglV(Z.q, Z.n), c);
     /* la carta trovata per strada: mai la stessa. Senza account si vede, ma è sua solo se entra da qui */
     const T1 = Z.s.carta && trovabile(Z.q, Z.n) ? CARTE.flatMap(k => D.premi(k)).filter(x => !c || x.a !== c.a) : [],
       tr = T1.length && T1[Math.floor(Math.random() * T1.length)],
