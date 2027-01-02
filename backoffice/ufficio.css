@@ -1,0 +1,430 @@
+/* Il backoffice: i colori e i tasti sono quelli dell'app (stile.css, sistema.css, pioggia.css), senza scene né vernice. */
+@font-face {
+  font-family: Archivo;
+  font-weight: 400 900;
+  font-stretch: 62% 125%;
+  font-display: swap;
+  src: url(../font/archivo.woff2) format("woff2");
+}
+:root {
+  color-scheme: dark;
+  --v: #21e27c;
+  --r: #ff6a5c;
+  --g: #ffc247;
+  --ink: #f6f6f0;
+  --mut: #a9ab9c;
+  --bg: #0b0e08;
+  --s1: #161a10;
+  --s2: #262b1c;
+  --filo: rgba(224, 220, 172, 0.13);
+  --sat: env(safe-area-inset-top, 0px);
+  --sab: env(safe-area-inset-bottom, 0px);
+}
+* {
+  box-sizing: border-box;
+  min-width: 0;
+}
+[hidden] {
+  display: none !important;
+}
+html {
+  background: var(--bg);
+  -webkit-text-size-adjust: 100%;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+body {
+  margin: 0;
+  color: var(--ink);
+  font:
+    400 15px/1.45 Archivo,
+    system-ui,
+    sans-serif;
+  overflow-wrap: anywhere;
+}
+button,
+input,
+select {
+  font: inherit;
+  color: inherit;
+}
+button,
+a {
+  cursor: pointer;
+}
+:focus-visible {
+  outline: 2px solid var(--v);
+  outline-offset: 2px;
+}
+header {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 8px;
+  padding: calc(8px + var(--sat)) 16px 8px;
+  background: #10130c;
+  border-bottom: 1px solid var(--filo);
+}
+header h1 {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 800;
+  font-stretch: 106%;
+  letter-spacing: -0.3px;
+}
+header .t:first-child {
+  justify-self: start;
+}
+header .t:last-child {
+  justify-self: end;
+}
+.t,
+.b {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--s2);
+  color: var(--ink);
+  font-weight: 700;
+  font-size: 15px;
+  text-decoration: none;
+}
+.b {
+  background: var(--v);
+  color: #06140b;
+}
+.b.no {
+  background: var(--r);
+  color: #1c0503;
+}
+:is(.t, .b):disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+:is(.t, .b):active:not(:disabled) {
+  transform: scale(0.97);
+}
+main {
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 16px 16px calc(96px + var(--sab));
+}
+#porta {
+  display: grid;
+  justify-items: center;
+  gap: 16px;
+  padding: 24vh 0 0;
+  text-align: center;
+}
+#porta p {
+  margin: 0;
+}
+h2 {
+  margin: 32px 0 12px;
+  font-size: 20px;
+  line-height: 1.15;
+  font-weight: 800;
+  font-stretch: 106%;
+  letter-spacing: -0.3px;
+}
+section > h2:first-child,
+.grande[hidden] + .blocco:not([hidden]) h2 {
+  margin-top: 8px;
+}
+h2 small {
+  color: var(--v);
+  font-size: inherit;
+}
+.vuoto {
+  margin: 0;
+  color: var(--mut);
+}
+.grande {
+  padding: 22vh 0 0;
+  text-align: center;
+  font-size: 20px;
+  font-weight: 750;
+}
+.spento {
+  margin: 0 0 20px;
+  padding: 14px 16px;
+  border-radius: 14px;
+  background: #2b2310;
+  border: 1px solid rgba(255, 194, 71, 0.4);
+}
+.spento a,
+.riga a:not(.t, .b) {
+  color: var(--v);
+  font-weight: 650;
+}
+
+/* una riga = una cosa su cui decidere */
+.riga {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 4px 12px;
+  padding: 14px 0;
+  border-top: 1px solid var(--filo);
+}
+.riga > .foto {
+  grid-row: span 3;
+  align-self: start;
+  width: 120px;
+  aspect-ratio: 16/9;
+  padding: 0;
+  border: 0;
+  border-radius: 10px;
+  overflow: hidden;
+  background: var(--s2);
+}
+.foto img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.riga > :not(.foto) {
+  grid-column: 2;
+}
+.riga:not(:has(> .foto)) > * {
+  grid-column: 1/-1;
+}
+.riga b {
+  font-weight: 700;
+}
+.riga p {
+  margin: 0;
+  color: var(--mut);
+  font-size: 14px;
+}
+.riga q {
+  display: block;
+  quotes: none;
+  color: var(--ink);
+  white-space: pre-line;
+}
+.tasti {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+}
+.riga > .tasti {
+  grid-column: 1/-1;
+}
+.male {
+  color: var(--r) !important;
+}
+.bene {
+  color: var(--v) !important;
+}
+.forse {
+  color: var(--g) !important;
+}
+
+.fai {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.fai .t {
+  min-height: 52px;
+  border-radius: 14px;
+}
+.cerca {
+  margin-top: 16px;
+}
+label {
+  display: grid;
+  gap: 6px;
+  font-size: 14px;
+  font-weight: 650;
+  color: var(--mut);
+}
+input,
+select {
+  width: 100%;
+  min-height: 48px;
+  padding: 0 14px;
+  border: 1px solid var(--filo);
+  border-radius: 12px;
+  background-color: #070905;
+  color: var(--ink);
+  font-size: 16px; /* sotto i 16 l'iPhone ingrandisce la pagina */
+  font-weight: 500;
+}
+select {
+  appearance: none;
+  -webkit-appearance: none;
+  background-image: linear-gradient(45deg, transparent 50%, var(--mut) 50%), linear-gradient(-45deg, transparent 50%, var(--mut) 50%);
+  background-position:
+    right 21px center,
+    right 15px center;
+  background-size: 6px 6px;
+  background-repeat: no-repeat;
+}
+.num {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 8px;
+  margin: 0;
+}
+.num div {
+  display: flex;
+  flex-direction: column-reverse;
+  padding: 14px;
+  border-radius: 14px;
+  background: var(--s1);
+}
+.num dt {
+  color: var(--mut);
+  font-size: 14px;
+  line-height: 1.3;
+}
+.num dd {
+  margin: 0;
+  font-size: 28px;
+  font-weight: 800;
+  line-height: 1.15;
+  font-variant-numeric: tabular-nums;
+}
+
+nav {
+  position: fixed;
+  inset: auto 0 0;
+  z-index: 3;
+  display: flex;
+  justify-content: center;
+  padding: 0 4px var(--sab);
+  background: #10130c;
+  border-top: 1px solid var(--filo);
+}
+nav a {
+  position: relative;
+  flex: 1 1 0;
+  max-width: 150px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-height: 58px;
+  color: var(--mut);
+  font-size: 13px;
+  font-weight: 700;
+  text-decoration: none;
+  white-space: nowrap;
+}
+nav a[aria-current] {
+  color: var(--v);
+}
+nav i {
+  position: absolute;
+  top: 4px;
+  right: 2px;
+  min-width: 20px;
+  padding: 0 5px;
+  border-radius: 99px;
+  background: var(--v);
+  color: #06140b;
+  font-size: 12px;
+  font-style: normal;
+  line-height: 20px;
+  text-align: center;
+}
+
+dialog {
+  width: min(560px, 100%);
+  max-width: none;
+  max-height: 92dvh;
+  margin: auto auto 0;
+  padding: 20px 16px calc(20px + var(--sab));
+  border: 0;
+  border-radius: 20px 20px 0 0;
+  background: var(--s1);
+  color: var(--ink);
+  overflow: auto;
+}
+dialog::backdrop {
+  background: rgba(3, 4, 2, 0.74);
+}
+#fo {
+  display: grid;
+  gap: 14px;
+}
+#fo h2,
+#fo p {
+  margin: 0;
+}
+#fo .tasti {
+  margin: 4px 0 0;
+}
+#fo .tasti > * {
+  flex: 1;
+}
+#fo .due {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+#fo iframe {
+  width: 100%;
+  aspect-ratio: 16/9;
+  border: 0;
+  border-radius: 12px;
+  background: #000;
+}
+#fo .ban {
+  width: 100%;
+  border-radius: 12px;
+}
+#detto {
+  position: fixed;
+  inset: auto 12px calc(70px + var(--sab));
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  max-width: 560px;
+  min-height: 52px;
+  margin: 0 auto;
+  padding: 6px 6px 6px 16px;
+  border-radius: 16px;
+  background: var(--ink);
+  color: #10130c;
+  font-weight: 650;
+}
+#detto button {
+  min-height: 44px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 12px;
+  background: #10130c;
+  color: var(--ink);
+  font-weight: 700;
+}
+@media (min-width: 700px) {
+  dialog {
+    margin: auto;
+    border-radius: 20px;
+  }
+  .fai {
+    grid-template-columns: repeat(4, 1fr);
+  }
+  .riga > .foto {
+    width: 168px;
+  }
+}
+@media (max-width: 350px) {
+  nav a {
+    font-size: 12px;
+  }
+}

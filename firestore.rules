@@ -387,6 +387,22 @@ service cloud.firestore {
         && request.resource.data.g in ['Pop', 'Rap', 'Indie', 'Rock', 'Pop-Punk', 'Cantautori', 'Dance', 'Indietano'];
     }
 
+    // I comandi del backoffice (backoffice/): li dà solo l'account di DRP, li esegue GitHub al giro dopo (aggiorna/ufficio.py), che li legge senza chiavi.
+    // Per questo li legge chiunque: dentro ci sono solo video, artisti e banner, mai niente di chi usa DRP. Un comando non si cambia: si toglie, o se ne dà un altro.
+    // id = l'ora in millesimi. c = cosa, v video o canale, a nome, b titolo, g genere, l link, i immagine, p posto, d dal, e al, r il comando da annullare.
+    match /comandi/{id} {
+      function capo() { return mio('sOysWpSYUITi2WzErwbY1SjX8lC3'); }
+      function corto(d, k, n) { return !(k in d) || (d[k] is string && d[k].size() <= n); }
+      allow read: if true;
+      allow delete: if capo();
+      allow create: if capo() && id.matches('[0-9]{13}') && math.abs(int(id) - request.time.toMillis()) < 86400000
+        && request.resource.data.keys().hasOnly(['c', 'v', 'a', 'b', 'g', 'l', 'i', 'p', 'd', 'e', 'r', 't']) && request.resource.data.t == request.time
+        && request.resource.data.c in ['togli', 'correggi', 'segui', 'escludi', 'scarta', 'banner', 'sbanner', 'annulla']
+        && corto(request.resource.data, 'v', 60) && corto(request.resource.data, 'a', 80) && corto(request.resource.data, 'b', 120) && corto(request.resource.data, 'g', 12)
+        && corto(request.resource.data, 'l', 500) && corto(request.resource.data, 'i', 500) && corto(request.resource.data, 'p', 16)
+        && corto(request.resource.data, 'd', 10) && corto(request.resource.data, 'e', 10) && corto(request.resource.data, 'r', 13);
+    }
+
     // Seguirsi: una riga per coppia, id = chi segue + "_" + chi è seguito. Nasce come richiesta (s = 0) e solo chi è seguito
     // può accettarla (s = 1); solo con l'account di DRP l'amicizia nasce già accettata, perché chi si iscrive diventa amico di Luca. La leggono e la tolgono soltanto i due interessati. Chi è bloccato non può chiedere.
     match /follow/{id} {

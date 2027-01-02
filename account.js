@@ -3340,6 +3340,7 @@ if (!FB) {
     $("gdin").hidden = !!u;
     $("gout").hidden = !u;
     $("addb").hidden = !u || u.uid === FOND;
+    /* il backoffice lo vede solo chi fa DRP; i dati li difendono le regole, non questo tasto */ $("bof").hidden = !u || u.uid !== FOND;
     $("pedit").hidden = !u;
     $("avb").disabled = true;
     if (!u) $("fpick").hidden = true;
