@@ -1,0 +1,230 @@
+/* Drop Pass (pass.js): la simulazione del tasto in cima alla Home e della sua pagina. Solo per chi la può vedere */
+#dpas {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  height: 78px;
+  margin: 0 0 14px;
+  padding: 0 14px 0 92px;
+  border-radius: 16px;
+  overflow: hidden;
+  isolation: isolate;
+  background: var(--sup, #14170f);
+  box-shadow: var(--luce, none), 0 12px 34px -12px rgba(58, 176, 84, 0.5);
+  color: var(--scritta, #fff);
+  text-decoration: none;
+}
+/* il pass appeso: esce dal bordo di sopra, come al collo */
+#dpas .dpm {
+  position: absolute;
+  z-index: -1;
+  left: 18px;
+  top: -12px;
+  width: 58px;
+  height: 82px;
+  border-radius: 7px;
+  background: url(pass/foto.webp?v=1) 50% 62% / 150% auto #05080d;
+  box-shadow: inset 0 0 0 1.5px rgba(190, 255, 214, 0.55), 0 8px 18px rgba(0, 0, 0, 0.7);
+  transform: rotate(-7deg);
+}
+#dpas b {
+  flex: 1;
+  font-size: 23px;
+  font-weight: 850;
+  line-height: 1;
+}
+#dpas span {
+  padding: 11px 17px;
+  border-radius: 12px;
+  background: var(--cromo, #fff);
+  color: #11130b;
+  font-size: 15px;
+  font-weight: 750;
+  line-height: 1;
+}
+#dpas.si span {
+  background: none;
+  padding-right: 4px;
+  color: #4be68b;
+}
+#dpas:active {
+  transform: scale(0.985);
+}
+#dpas:focus-visible {
+  outline: 3px solid #4be68b;
+  outline-offset: 2px;
+}
+
+#pasp .dpw {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  max-width: 420px;
+  margin: 0 auto;
+  padding: 0 18px calc(110px + env(safe-area-inset-bottom));
+}
+/* il pass da palco, col suo laccio */
+.dpl {
+  position: relative;
+  width: min(250px, 66vw);
+  margin-top: 58px;
+  transform-origin: 50% -58px;
+  animation: dpl 5.2s ease-in-out infinite alternate;
+}
+@keyframes dpl {
+  from { transform: rotate(-1.7deg); }
+  to { transform: rotate(1.7deg); }
+}
+.dpl::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% - 20px);
+  width: 24px;
+  height: 340px;
+  margin-left: -12px;
+  background: linear-gradient(90deg, #0b5a2d, #19b55b 30%, #12803f 70%, #063a1c);
+  box-shadow: 0 0 14px rgba(0, 0, 0, 0.6);
+}
+.dpl::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: -12px;
+  width: 34px;
+  height: 36px;
+  margin-left: -17px;
+  border-radius: 9px 9px 14px 14px;
+  background: linear-gradient(100deg, #4d5145, #f4f2e4 32%, #8d9080 55%, #dcdac8 76%, #45483c);
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.6);
+}
+.dpc {
+  position: relative;
+  aspect-ratio: 272/392;
+  border-radius: 20px;
+  overflow: hidden;
+  background: #060906;
+  box-shadow: 0 0 0 1px rgba(214, 255, 228, 0.34), 0 30px 60px -14px #000, 0 0 70px -12px rgba(38, 200, 100, 0.45);
+  color: #fff;
+}
+.dpc img {
+  position: absolute;
+  inset: 0 0 auto;
+  width: 100%;
+  height: auto;
+  margin-top: 13%;
+  transition: filter 1s;
+}
+/* spento finché non lo prendi */
+.dpl:not(.si) .dpc img {
+  filter: brightness(0.62) saturate(0.7);
+}
+.dpc::before {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  background: linear-gradient(#060906 15%, transparent 31%, transparent 66%, #060906 86%);
+}
+.dpc h1 {
+  position: absolute;
+  z-index: 2;
+  left: 0;
+  right: 0;
+  top: 38px;
+  margin: 0;
+  font-size: 42px;
+  font-weight: 900;
+  font-stretch: 76%;
+  line-height: 0.9;
+  text-align: center;
+}
+.dpc p {
+  position: absolute;
+  z-index: 2;
+  left: 20px;
+  bottom: 19px;
+  margin: 0;
+  font-size: 17px;
+  font-weight: 800;
+  line-height: 1.1;
+}
+.dpc svg {
+  position: absolute;
+  z-index: 2;
+  right: 20px;
+  bottom: 20px;
+  width: 92px;
+  height: 34px;
+  color: #e9f6e6;
+}
+.dpl.si .dpc svg {
+  color: #37df7d;
+}
+/* la plastica: un riflesso che passa */
+.dpc::after {
+  content: "";
+  position: absolute;
+  z-index: 3;
+  inset: -20% -90%;
+  background: linear-gradient(108deg, transparent 42%, rgba(120, 255, 190, 0.12) 46%, rgba(255, 255, 255, 0.26) 50%, rgba(255, 190, 90, 0.13) 54%, transparent 58%);
+  animation: dpr 5.2s ease-in-out infinite alternate;
+  pointer-events: none;
+}
+@keyframes dpr {
+  from { transform: translateX(-26%); }
+  to { transform: translateX(26%); }
+}
+.dpl.ora {
+  animation: none;
+}
+.dpl.ora .dpc {
+  animation: dpo 0.7s cubic-bezier(0.2, 1.7, 0.4, 1);
+}
+@keyframes dpo {
+  0% { transform: scale(1); }
+  30% { transform: scale(0.93); }
+  100% { transform: scale(1); }
+}
+.dpz {
+  align-self: stretch;
+}
+.dpd {
+  align-self: stretch;
+  margin: 22px 0 14px;
+  padding: 0;
+  list-style: none;
+}
+.dpd li {
+  padding: 11px 0;
+  color: var(--scritta, #fff);
+  font-size: 17px;
+  font-weight: 750;
+  line-height: 1.25;
+}
+.dpd li + li {
+  border-top: 1px solid var(--filo, rgba(255, 255, 255, 0.14));
+}
+#dpb {
+  width: 100%;
+  min-height: 54px;
+  border-radius: 16px;
+  font-size: 18px;
+}
+.dpn {
+  margin: 0 0 12px;
+  color: var(--mut, #b0b3a2);
+  font-size: 15px;
+  line-height: 1.35;
+  text-align: center;
+}
+@media (min-width: 900px) {
+  #dpas { max-width: 520px; }
+  #pasp .dpw { max-width: 860px; display: grid; grid-template-columns: 300px 1fr; column-gap: 72px; align-content: start; }
+  .dpl { grid-row: 1 / span 3; width: 290px; }
+  .dpd { margin-top: 150px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dpl, .dpl .dpc, .dpc::after { animation: none !important; }
+}
