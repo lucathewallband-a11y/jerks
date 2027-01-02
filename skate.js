@@ -6,7 +6,7 @@
   const R = window.DRPSKR,
     T = window.DRPTIZI,
     D = window.DRPGIO,
-    IMG = window.DRPSKIMG || (f => "skate/" + f + "?v=11"),
+    IMG = window.DRPSKIMG || (f => "skate/" + f + "?v=12"),
     LU = {
       napoli: { n: "LAVA", m: "lava", k: "#2aa9f5", sc: "#0b3c63", terra: ["#1c2634", "#0b1018"], filo: "#9fdcff", dice: "Uè, guagliò!", cose: ["scooter", "coni"] },
       modena: { n: "PUNK", m: "punk", k: "#ff4f9a", sc: "#5c1235", terra: ["#3a3442", "#15121b"], filo: "#ffc2dc", dice: "Ma va' là!", cose: ["bidone", "gomme"] },
@@ -19,7 +19,7 @@
        Bologna si apre platinando le altre tre, e platinata dà il suo skater: fino ad allora è un'ombra.
        UNA CITTÀ AL MESE: dal = "AAAA-MM-GG", prima di quel giorno non si vede proprio. Una riga entra qui solo coi suoi disegni già nel repo */
     POSTI = {
-      roma: { n: "Roma", s: "Salite e discese", k: "#e0223f", terra: ["#35262a", "#140c0f"], filo: "#ffd977", dice: "Aò, 'ndo corri?", cose: ["roma-rocchio", "roma-scooter"], casa: "roma" },
+      roma: { n: "Roma", zone: 3, s: "Salite e discese", k: "#e0223f", terra: ["#35262a", "#140c0f"], filo: "#ffd977", dice: "Aò, 'ndo corri?", cose: ["roma-rocchio", "roma-scooter"], casa: "roma" },
       napoli: { n: "Napoli", s: "Salite e discese", zone: 3, k: "#2aa9f5", terra: ["#1c2634", "#0b1018"], filo: "#9fdcff", dice: "Uè, guagliò!", cose: ["napoli-scooter", "napoli-coni"], casa: "napoli" },
       pavia: { n: "Pavia", s: "Tutta piatta, durissima", k: "#ff4f9a", terra: ["#3a2f3c", "#15101a"], filo: "#ffc2dc", dice: "Va' pian, neh!", cose: ["modena-bidone", "modena-gomme"], casa: "modena" },
       bologna: { n: "Bologna", s: "Sotto i portici", chiusa: "Platina Napoli, Roma e Pavia", k: "#9a6cff", terra: ["#332c3e", "#120f18"], filo: "#d9c6ff", dice: "Va' pian, cinno!", cose: ["modena-bidone", "modena-gomme"], casa: "bologna", chiuso: 1 }
@@ -3723,7 +3723,7 @@
     if (scena && (scena.k === "vinta" || scena.k === "presa")) return scena.salta && scena.salta();
     if (scena && scena.k === "record") return rulloGiu(e);
     if (!scena || scena.k !== "corsa") return;
-    e.preventDefault();
+    e.target.className === "sk-vb" || e.preventDefault();
     dito = e.pointerId;
     /* da dove parte il dito: se scorre a destra è una spinta */
     gesto = { x: e.clientX, y: e.clientY, t: e.timeStamp, px: e.clientX, pt: e.timeStamp, terra: scena.s.terra };
@@ -3900,9 +3900,20 @@
         addEventListener("pointerup", lascia);
         addEventListener("pointercancel", lascia);
         el.addEventListener("click", clicca);
-        el.addEventListener("touchmove", e => e.preventDefault(), { passive: false });
+        /* IL COLPO VERO SULL'IPHONE (Luca: "trova un escamotage"): lì una pagina non può far vibrare, ma un interruttore di sistema toccato dal dito sì. Ce n'è uno trasparente grande come lo schermo, solo in corsa: il salto lo comanda sempre pointerdown, lui dà solo il colpo */
+        if (!navigator.vibrate && "switch" in HTMLInputElement.prototype) {
+          const v = document.createElement("input");
+          v.type = "checkbox";
+          v.setAttribute("switch", "");
+          v.className = "sk-vb";
+          v.tabIndex = -1;
+          v.setAttribute("aria-hidden", "true");
+          el.insertBefore(v, el.querySelector(".sk-ui"));
+        }
+        const suVb = e => e.target.className === "sk-vb";
+        el.addEventListener("touchmove", e => suVb(e) || e.preventDefault(), { passive: false });
         /* sull'iPhone: niente lente, zoom o ritardo del doppio tocco mentre si gioca */
-        el.addEventListener("touchstart", e => scena && scena.k === "corsa" && !e.target.closest("button,a") && e.preventDefault(), { passive: false });
+        el.addEventListener("touchstart", e => scena && scena.k === "corsa" && !suVb(e) && !e.target.closest("button,a") && e.preventDefault(), { passive: false });
         el.addEventListener("contextmenu", e => e.preventDefault());
         document.addEventListener("visibilitychange", () => A && vivo && (document.hidden ? A.suspend() : muto || A.resume()));
       }
