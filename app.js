@@ -7761,6 +7761,7 @@
         }),
         pezzoJs(con("traptenregole.js")),
         window.DRPSU || pezzoJs(con("giocosuoni.js")),
+        window.DRPVE || pezzoJs(con("giocovernice.js")),
         datiP,
         czP
       ]).then(() => pezzoJs(con("trapten.js")));
