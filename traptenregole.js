@@ -254,10 +254,12 @@
     while (o.length < 4 && R.length) o.push(R.pop());
     return o.sort((a, b) => a - b);
   };
+  /* le quindici carte Trap che qui si vincono potenziate, a 4 gocce (Luca, 2 gen 2027): con le cinque che ne hanno 4 davvero fanno venti, una per mappa. Artisti da 2 gocce che non stanno tra i premi della season. Chi arriva a 4 coi suoi dischi esce da solo */
+  const POTENZIATE = ["Fashion Forty", "Vaz Tè", "Macello", "Enny P", "MBOSS", "Yung Pips", "Praci", "Over Lapa", "YD Frost", "6occia", "Abby 6ix", "Young Hash", "UNK", "Tramo", "Marte"];
   /* i punti messi da parte che aprono una tappa senza finire il muro. Un muro perso ne fa circa 1.300 (strumento punti.js): ci vogliono quattro partite, sei per chi ha i muri duri */
   const soglia = tosto => (tosto ? 8000 : 5000);
   /* un muro salvato: se non torna, si riparte */
   const buono = M => !!M && typeof M.n === "string" && typeof M.s === "string" && /^[1-9]{1,2000}$/.test(M.n) && /^[01]+$/.test(M.s) && M.n.length === M.s.length && M.s.includes("0") && [M.l, M.a, M.i, M.p, M.f].every(x => Number.isInteger(x) && x >= 0) && M.l > 0 && (M.q === undefined || (typeof M.q === "string" && /^[012]+$/.test(M.q) && M.q.length === M.n.length)) && [M.z, M.g, M.h, M.d, M.c, M.m].every(x => x === undefined || (Number.isInteger(x) && x >= 0));
-  const R = { C, LIV, AIUTI, SEMI, caso, va, vede, coppia, mosse, accese, strada, spegni, spacca, drop, pieno, carica, CARICA, tipo, libera, FIUME, CARATTERE, aggiungi, perso, restano, TANTI, PASSO, goccia, mappa, porta, segue, aperte, duro, nuovo, DATE, PREMI, data, soglia, scala, buono, scrivi };
+  const R = { C, LIV, AIUTI, SEMI, caso, va, vede, coppia, mosse, accese, strada, spegni, spacca, drop, pieno, carica, CARICA, tipo, libera, FIUME, CARATTERE, aggiungi, perso, restano, TANTI, PASSO, goccia, mappa, porta, segue, aperte, duro, nuovo, DATE, PREMI, data, soglia, scala, POTENZIATE, buono, scrivi };
   typeof module === "object" && module.exports ? (module.exports = R) : (radice.DRPTENR = R);
 })(typeof window === "object" ? window : globalThis);

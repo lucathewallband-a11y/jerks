@@ -1959,3 +1959,8 @@
     animation: none;
   }
 }
+
+/* le potenziate di Trap Ten: gocce verdi e il segno TEN */
+.dc .gcc7.pz7::before { filter: brightness(0.92) sepia(1) saturate(7) hue-rotate(82deg); }
+.dc .pzs7 { position: absolute; z-index: 3; left: 50%; top: 7.5cqw; translate: -50% 0; display: inline-flex; align-items: center; gap: 1cqw; padding: 1.6cqw 3.4cqw 1.6cqw 2.2cqw; border-radius: 9cqw; background: linear-gradient(178deg, #6bffb0, #21e27c 42%, #0fae58 60%, #1fd774); box-shadow: 0 0 5cqw rgba(33, 226, 124, 0.6), 0 0 0 0.7cqw #05080d; color: #04150b; font-size: 7.4cqw; font-style: normal; font-weight: 900; line-height: 1; }
+.dc .pzs7 svg { width: 6cqw; fill: #04150b; }
