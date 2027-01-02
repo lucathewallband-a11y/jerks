@@ -7610,6 +7610,13 @@
       o.sk = { ...a.sk };
       for (const q in b.sk) o.sk[q] = Math.max(+o.sk[q] || 0, +b.sk[q] || 0);
     }
+    /* la season di Skate Drop: vale la data più avanti; le tavole vinte ci sono tutte, e chi ha scelto da un telefono ha scelto */
+    if (a.ss && b.ss) o.ss = a.ss.m === b.ss.m ? { m: a.ss.m, g: Math.max(a.ss.g, b.ss.g) } : a.ss.m > b.ss.m ? a.ss : b.ss;
+    else if (a.ss || b.ss) o.ss = a.ss || b.ss;
+    if (a.st || b.st) {
+      o.st = { ...a.st, ...b.st };
+      for (const m in o.st) o.st[m] = (a.st || {})[m] || (b.st || {})[m] || 0;
+    }
     /* Trap Ten: il livello e il record più alti; il muro lasciato a metà è quello toccato per ultimo */
     if (a.tt || b.tt) {
       const x = a.tt || {},
@@ -7835,18 +7842,22 @@
   };
   const skCarica = () =>
       Promise.all([
-        new Promise((ok, ko) => {
-          const c = document.createElement("link");
-          c.rel = "stylesheet";
-          c.onload = ok;
-          c.onerror = () => ko(Error("skate.css"));
-          c.href = con("skate.css");
-          document.head.append(c);
-        }),
+        ...["skate.css", "skatestagione.css"].map(
+          f =>
+            new Promise((ok, ko) => {
+              const c = document.createElement("link");
+              c.rel = "stylesheet";
+              c.onload = ok;
+              c.onerror = () => ko(Error(f));
+              c.href = con(f);
+              document.head.append(c);
+            })
+        ),
         pezzoJs(con("doppioni.js")),
         pezzoJs(con("skategiro.js")),
         pezzoJs(con("skatetizi.js")),
         window.DRPGC || pezzoJs(con("giocogoccia.js")), // la mappa delle città
+        pezzoJs(con("skatestagione.js")).catch(() => 0), // la season
         pezzoJs(con("skatefilm.js")).catch(() => 0),
         pezzoJs(con("skateacquaregole.js")).then(() => pezzoJs(con("skateacqua.js"))).catch(() => 0),
         datiP,
