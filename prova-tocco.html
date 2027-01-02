@@ -15,21 +15,25 @@ main{flex:1;display:grid;grid-template-rows:repeat(3,1fr);gap:14px}
 @keyframes sc{25%{transform:translate(-4px,3px)}60%{transform:translate(3px,-3px)}}
 @media (prefers-reduced-motion:reduce){.sc,.o{animation-duration:.01s}}
 </style></head><body>
-<h1>Quale vibra?</h1>
+<h1>Alza il volume. Quale senti?</h1>
 <main>
-<div class="t" id="a" style="--k:#22e07a">1<input type="checkbox" switch aria-label="Uno"></div>
-<label class="t" id="b" style="--k:#2aa9f5">2<input type="checkbox" switch aria-label="Due" style="pointer-events:none"></label>
+<label class="t" id="a" style="--k:#22e07a">1<input type="checkbox" switch aria-label="Uno" style="pointer-events:none"></label>
+<div class="t" id="b" role="button" aria-label="Due" style="--k:#2aa9f5">2</div>
 <div class="t" id="c" role="button" aria-label="Tre" style="--k:#ffcb2e">3</div>
 </main>
+<label id="n" aria-hidden="true" style="position:fixed;left:-99px;top:0;opacity:0;pointer-events:none"><input type="checkbox" switch tabindex="-1"></label>
 <script>
-/* prova di dieci secondi sul telefono vero: 1 interruttore di sistema sotto al dito, 2 la sua etichetta, 3 colpo di basso e scossa */
+/* la vibrazione della caduta, sul telefono vero: 1 raffica mentre si tocca, 2 raffica un secondo dopo, a dito tolto, 3 rombo dalla cassa */
 let A;
-const colpo=()=>{A=A||new(window.AudioContext||window.webkitAudioContext)();A.resume();
- const t=A.currentTime,o=A.createOscillator(),g=A.createGain();o.type="triangle";o.frequency.setValueAtTime(150,t);o.frequency.exponentialRampToValueAtTime(62,t+.06);
- g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(1,t+.004);g.gain.exponentialRampToValueAtTime(.0001,t+.13);o.connect(g).connect(A.destination);o.start(t);o.stop(t+.15)};
+const raffica=()=>{if(navigator.vibrate)return navigator.vibrate([80,25,130]);for(let i=0;i<10;i++)setTimeout(()=>document.getElementById("n").click(),i*26)};
+const scossa=()=>{document.body.classList.remove("sc");void document.body.offsetWidth;document.body.classList.add("sc")};
+const rombo=()=>{try{navigator.audioSession&&(navigator.audioSession.type="playback")}catch(_){}A=A||new(window.AudioContext||window.webkitAudioContext)();A.resume();
+ const t=A.currentTime+.01,v=A.createGain(),d=A.createWaveShaper();d.curve=Float32Array.from({length:257},(_,i)=>Math.tanh((i-128)/128*3));
+ v.gain.setValueAtTime(.0001,t);v.gain.exponentialRampToValueAtTime(.95,t+.006);v.gain.setValueAtTime(.95,t+.07);v.gain.exponentialRampToValueAtTime(.0001,t+.42);
+ for(const[a,b,k]of[[190,88,.8],[96,52,.7]]){const o=A.createOscillator(),q=A.createGain();o.type="triangle";o.frequency.setValueAtTime(a,t);o.frequency.exponentialRampToValueAtTime(b,t+.3);q.gain.value=k;o.connect(q).connect(d);o.start(t);o.stop(t+.44)}d.connect(v).connect(A.destination)};
 document.querySelectorAll(".t").forEach(e=>{
- e.addEventListener("pointerdown",v=>{e.classList.add("giu");const r=e.getBoundingClientRect(),o=document.createElement("i");o.className="o";o.style.left=v.clientX-r.x-3+"px";o.style.top=v.clientY-r.y-3+"px";e.append(o);setTimeout(()=>o.remove(),380);
-  if(e.id==="c"){colpo();document.body.classList.remove("sc");void document.body.offsetWidth;document.body.classList.add("sc");navigator.vibrate&&navigator.vibrate(14)}});
+ e.addEventListener("click",v=>{if(v.target.tagName==="INPUT")return;if(e.id==="a")raffica(),scossa();if(e.id==="b")setTimeout(()=>{raffica();scossa()},1000);if(e.id==="c")rombo(),scossa()});
+ e.addEventListener("pointerdown",v=>{e.classList.add("giu");const r=e.getBoundingClientRect(),o=document.createElement("i");o.className="o";o.style.left=v.clientX-r.x-3+"px";o.style.top=v.clientY-r.y-3+"px";e.append(o);setTimeout(()=>o.remove(),380)});
  for(const k of["pointerup","pointercancel","pointerleave"])e.addEventListener(k,()=>setTimeout(()=>e.classList.remove("giu"),70));
 });
 </script></body></html>

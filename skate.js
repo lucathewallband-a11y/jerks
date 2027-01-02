@@ -232,10 +232,61 @@
   /* l'accordo che suona fra d secondi, e la prossima riga di sedicesimi */
   const accordo = (l, t) => BRANI[pezzo(l)][2][Math.floor(((t % BRANI[pezzo(l)][1]) + BRANI[pezzo(l)][1]) % BRANI[pezzo(l)][1] / (240 / BRANI[pezzo(l)][0]))] || [4, 8, 11],
     /* SI SENTE SOTTO AL DITO (Luca, 2 gen 2027: "appagante a livello tattile"): ogni cosa ha il suo colpo, dove il telefono lo permette */
-    VIBRA = { salto: 9, terra: 14, goccia: 6, sale: 8, striscia: 10, pozza: [12, 20, 12], cade: [40, 30, 60], volo: [10, 30, 18], piena: [20, 40, 20, 40, 50], tasto: 7, vinta: [20, 50, 20, 50, 70] },
+    VIBRA = { salto: 9, terra: 14, goccia: 6, sale: 8, striscia: 10, pozza: [12, 20, 12], cade: [80, 25, 130], volo: [10, 30, 18], piena: [20, 40, 20, 40, 50], tasto: 7, vinta: [20, 50, 20, 50, 70] },
+    /* dove navigator.vibrate non c'è (iPhone) si prova una raffica di colpetti dell'interruttore di sistema: su alcune versioni parte anche senza dito, sulle altre non succede niente e resta il colpo del tocco vero */
+    INT = (() => {
+      if (navigator.vibrate || !("switch" in HTMLInputElement.prototype)) return null;
+      const e = document.createElement("label"),
+        i = document.createElement("input");
+      i.type = "checkbox";
+      i.setAttribute("switch", "");
+      i.tabIndex = -1;
+      e.setAttribute("aria-hidden", "true");
+      e.style.cssText = "position:fixed;left:-99px;top:0;opacity:0;pointer-events:none";
+      e.append(i);
+      e.addEventListener("click", v => v.stopPropagation());
+      return e;
+    })(),
+    raffica = [],
+    batti = p => {
+      if (navigator.vibrate) return navigator.vibrate(p);
+      if (!INT) return;
+      INT.isConnected || document.body.append(INT);
+      raffica.forEach(clearTimeout);
+      raffica.length = 0;
+      let t = 0;
+      [].concat(p).forEach((n, k) => {
+        if (k % 2 === 0) for (let i = 0; i < Math.max(1, Math.round(n / 26)); i++) raffica.push(setTimeout(() => INT.click(), t + i * 26));
+        t += n;
+      });
+    },
+    /* LA CADUTA SI SENTE IN MANO (Luca, 2 gen 2027: "deve essere una bella vibrazione", "quando cadi"): un rombo nelle note che fanno tremare la cassa del telefono */
+    botto = () => {
+      if (!A || muto) return;
+      const t = A.currentTime,
+        v = A.createGain(),
+        d = A.createWaveShaper();
+      d.curve = Float32Array.from({ length: 257 }, (_, i) => Math.tanh(((i - 128) / 128) * 3));
+      v.gain.setValueAtTime(0.0001, t);
+      v.gain.exponentialRampToValueAtTime(0.62, t + 0.006);
+      v.gain.setValueAtTime(0.62, t + 0.07);
+      v.gain.exponentialRampToValueAtTime(0.0001, t + 0.42);
+      for (const [a, b, k] of [[190, 88, 0.8], [96, 52, 0.7]]) {
+        const o = A.createOscillator(),
+          q = A.createGain();
+        o.type = "triangle";
+        o.frequency.setValueAtTime(a, t);
+        o.frequency.exponentialRampToValueAtTime(b, t + 0.3);
+        q.gain.value = k;
+        o.connect(q).connect(d);
+        o.start(t);
+        o.stop(t + 0.44);
+      }
+      d.connect(v).connect(US);
+    },
     fai = (q, n = 0) => {
       window.DRPSKLOG && window.DRPSKLOG(q, n);
-      VIBRA[q] && navigator.vibrate && navigator.vibrate(VIBRA[q]);
+      VIBRA[q] && batti(VIBRA[q]);
       if (!A || muto || !SUO || !DOVE[q]) return;
       let t = A.currentTime,
         semi = 0,
@@ -401,7 +452,22 @@
       k.getContext("2d").drawImage(im, 0, 0, k.width, k.height);
       o.co[c] = k;
     });
-    return (strati[l] = o);
+    if (!vivo) return o;
+    strati[l] = o;
+    libera([l, scena && scena.q, scena && scena.qv]);
+    return o;
+  };
+  /* ogni città già pronta pesa una cinquantina di MB, e l'iPhone oltre un certo tetto chiude la pagina: restano solo quella che si vede e quella che si apre */
+  const libera = (tieni, tutte) => {
+    for (const q of Object.keys(strati))
+      if (!tieni.includes(q) && (tutte || q !== dove)) {
+        const vuota = (x, n) => {
+          if (x instanceof HTMLCanvasElement) x.width = x.height = 0;
+          else if (n && x && typeof x === "object" && !(x instanceof Node)) for (const y of Object.values(x)) vuota(y, n - 1);
+        };
+        if (!scena || scena.o !== strati[q]) vuota(strati[q], 3);
+        delete strati[q];
+      }
   };
   const sagoma = (r, x = 0, y = 0) => {
     const p = new Path2D();
@@ -1066,6 +1132,8 @@
       ui.innerHTML = `<div class="sk-ti"><h2>Dove skatei?</h2><div class="sk-no" aria-live="polite"></div></div><div class="sk-gi"><div class="sk-fa sk-po">${citta()
         .map(q => `<button type="button" data-po="${q}" style="--k:${POSTI[q].k};background-image:url(${IMG("posto-" + q + ".webp")})"${!aperta(q) ? ` class="no" aria-label="${POSTI[q].n}, ancora chiusa"` : platino(q) ? ' class="pl"' : ""}>${aperta(q) ? "" : OMBRA}<span>${POSTI[q].n}</span></button>`)
         .join("")}</div><div class="sk-av"><button type="button" class="sk-ind" data-chi aria-label="Cambia skater"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><button type="button" class="btn" data-va>Skatea</button></div></div>`;
+      /* il film e i tubi arrivano mentre si sceglie dove: quando si parte ci sono già */
+      for (const f of [window.DRPSKFILM, window.DRPSKACQ]) f && f.prepara({ W, H, K, DP, l: S.l, T, carica }).catch(() => 0);
       return posto(S.q);
     }
     if (!aperta(S.q)) S.q = "napoli";
@@ -1096,6 +1164,15 @@
   };
 
   /* ---------- la corsa ---------- */
+  /* quante volte di fila si è perso qui: k = città-livello, d = 1 persa, 0 vinta */
+  const cadute = (k, d) => {
+    let o = {};
+    try {
+      o = JSON.parse(localStorage.getItem("jerks-skp")) || {};
+      if (d !== undefined) (o[k] = d ? Math.min(5, (o[k] || 0) + 1) : 0), o[k] || delete o[k], localStorage.setItem("jerks-skp", JSON.stringify(o));
+    } catch (_) {}
+    return o[k] || 0;
+  };
   const corri = async (l, q, da) => {
     ultimo = l;
     dove = q;
@@ -1106,12 +1183,17 @@
       AQ = window.DRPSKFILM && !usciti.has(q + "-" + n) && window.DRPSKACQ,
       FM = (primo || AQ) && window.DRPSKFILM,
       [o, film, acq] = await Promise.all([prepara(l, q), FM && FM.prepara({ W, H, K, DP, l, carica }).then(() => FM, () => null), AQ && AQ.prepara({ W, H, K, DP, l, T, carica }).then(() => AQ, () => null)]);
-    if (!vivo) return;
+    /* mentre si caricava si è scelto altro: vale l'ultima */
+    if (!vivo || dove !== q || ultimo !== l) return;
+    libera([q]);
     REC.scarica(q + "-" + n, 10);
     el.dataset.s = "corsa";
     el.style.setProperty("--k", LU[l].k);
     el.querySelector(".sk-ui").innerHTML = "";
     const p = R.pista(q, window.DRPSKSEME || Math.floor(Math.random() * 1e9) + 1, n, l, trovabile(q, n));
+    /* NESSUN LIVELLO È UN MURO: dalla seconda sconfitta di fila ogni volta serve il 5% in meno, fino al 20%. Non si dice. Vinto il livello, si torna alla misura piena */
+    p.intero = p.serve;
+    p.serve = Math.round(p.serve * (1 - 0.05 * clamp(cadute(q + "-" + n) - 1, 0, 4)));
     sch = [];
     scena = { k: "corsa", l, q, o, p, s: R.nuovo(p), t: 0, res: 0, P: T.pose.corre, v: 0, tocco: false, giu: false, pieno: 0, scossa: 0, cam: 0, spi: 1.2, ri: 0, serie: 0, su: [], piena: false, tf: 0, zo: 1.5, tr: 0, scia: [], vento: 0, alza: 0, acc: 0, parla: null, oro: REC.oro(q + "-" + n), n, onde: [], muri: [], luci: 0, lar: 0, filo: 0, ultimo: -9 };
     scena.s.x = -FUGA * 345;
@@ -1286,7 +1368,8 @@
       if (e === "goccia") fai("goccia", (Z.gl = (Z.gl || 0) + 1));
       else if (e === "schizzo") sciacqua();
       else SUONA[e] && fai(SUONA[e]);
-      BATTE[e] && navigator.vibrate && navigator.vibrate(BATTE[e]);
+      BATTE[e] && batti(BATTE[e]);
+      e === "urto" && botto();
     }
     M.ev.length = 0;
     g.setTransform(DP, 0, 0, DP, 0, 0);
@@ -2647,7 +2730,7 @@
       d.t += dt;
       if (d.giu) {
         const n = d.t >= R.TANTO * 0.92 ? 3 : d.t >= R.MEDIO * 0.92 ? 2 : 1;
-        if (n !== d.n) (d.n = n), (d.b = 1), n > 1 && navigator.vibrate && navigator.vibrate(n * 4);
+        if (n !== d.n) (d.n = n), (d.b = 1), n > 1 && batti(n * 4);
         d.b = Math.max(0, d.b - dt * 7);
         d.p = clamp(d.t / R.TANTO, 0, 1);
         const r = 40 + 16 * d.p + 9 * d.b;
@@ -2889,8 +2972,8 @@
   const voto = s => {
     if (!window.DRPGARA || s.gara) return;
     s.gara = 1;
-    const n = Math.round(s.p.serve * 1.5);
-    window.DRPGARA.skate({ fine: s.fine, t: s.t, liv: s.liv, prese: Math.min(n, s.prese), p: { luogo: s.p.luogo, serve: s.p.serve, gocce: { length: n } } });
+    const n = Math.round((s.p.intero || s.p.serve) * 1.5);
+    window.DRPGARA.skate({ fine: s.fine, t: s.t, liv: s.liv, prese: Math.min(n, s.prese), p: { luogo: s.p.luogo, serve: s.p.intero || s.p.serve, gocce: { length: n } } });
   };
   const evento = e => {
     const Z = scena,
@@ -2937,7 +3020,7 @@
       if (q.k) alza("polvere", sx + 20 * K, sy - 50 * K, 26, 190, 30), (Z.nebbia = q.k === 2 ? 2.2 : 1.1);
       else schizza(sx + (q.x - s.x) * K, Z.y0 - q.y * K, "#f0a020", 20, 260), schizza(sx + (q.x - s.x) * K, Z.y0 - q.y * K, "#fff0cf", 8, 200);
       Z.serie = Z.netta = 0;
-      navigator.vibrate && navigator.vibrate(60);
+      batti(60);
       return fai("birra");
     }
     if (e === "calma") return;
@@ -2947,7 +3030,7 @@
       onda(Z, s.x, s.y + 50, "#7fd6ff", 120);
       Z.nebbia = 0;
       Z.gode = 1;
-      navigator.vibrate && navigator.vibrate(16);
+      batti(16);
       sciacqua();
       return fai("lattina");
     }
@@ -2956,7 +3039,7 @@
       Z.gode = 1;
       onda(Z, s.x, s.y, L.k, 150, 1);
       alza("polvere", sx, sy + 4, 16, 300, -80);
-      navigator.vibrate && navigator.vibrate(18);
+      batti(18);
       return fai("salto");
     }
     if (e === "super") {
@@ -2971,7 +3054,7 @@
       onda(Z, s.x, s.y, "#8dffc0", 240, 1);
       alza("polvere", sx, sy + 4, 26, 380, -90);
       schizza(sx, sy, "#8dffc0", 50, 620);
-      navigator.vibrate && navigator.vibrate([16, 20, 30]);
+      batti([16, 20, 30]);
       return fai("volo");
     }
     if (e.startsWith("evoluzione")) {
@@ -2990,7 +3073,7 @@
       alza("polvere", sx + 20 * K, sy - 10 * K, 18, 320, -60);
       onda(Z, c.x + c.w / 2, 30, L.k, 150);
       Z.scossa = Math.max(Z.scossa || 0, 0.5);
-      navigator.vibrate && navigator.vibrate(26);
+      batti(26);
       return fai("presa");
     }
     if (e.startsWith("giro")) {
@@ -3014,7 +3097,7 @@
       Z.gode = 0.8;
       onda(Z, s.x, s.y + 40, L.k, 120);
       schizza(sx, sy - 30 * K, L.k, 22, 320);
-      navigator.vibrate && navigator.vibrate(16);
+      batti(16);
       return fai("sale");
     }
     if (e.startsWith("combo")) {
@@ -3029,7 +3112,7 @@
       Z.sapeva = true;
       localStorage.setItem("jerks-sksp", "1");
       alza("polvere", sx - 30 * K, Z.y0 - s.y * K + 4, 12, 230, -110);
-      navigator.vibrate && navigator.vibrate(14);
+      batti(14);
       return;
     }
     if (e === "turbo") {
@@ -3037,7 +3120,7 @@
       Z.gode = 1;
       schizza(sx, sy - 30 * K, "#22e07a", 50, 520);
       onda(Z, s.x, s.y + 50, "#22e07a", 150);
-      navigator.vibrate && navigator.vibrate([20, 30, 40]);
+      batti([20, 30, 40]);
       return;
     }
     if (e === "gira") (Z.gr = (Z.netta || 0) > 18 ? 2 : (Z.netta || 0) > 10 ? 1 : 0), (Z.tt = 0), (Z.tr = 1e-3), (Z.gode = 0.9), colora(Z), schizza(sx, sy - 20 * K, L.k, 8, 200);
@@ -3075,7 +3158,7 @@
       alza("polvere", sx, sy + 4, 16, 240, -40);
       Z.piena = s.prese >= Z.p.serve;
       schizza(sx, sy - 40 * K, L.k, 14 + (s.perse || 0) * 6, 330);
-      navigator.vibrate && navigator.vibrate(40);
+      botto();
     }
     if (e === "presa") {
       /* la mano sulla spalla */
@@ -3083,7 +3166,7 @@
       musica("");
       str && va(str.gain, 0, 0.05);
       fai("persa");
-      navigator.vibrate && navigator.vibrate([30, 40, 60]);
+      batti([30, 40, 60]);
       Z.fine = 0.3;
       Z.dopo = () => persa(Z.l, Z);
       return;
@@ -3098,7 +3181,7 @@
         schizza(bx, by, L.k, 120, 620);
         schizza(bx, by, misto(L.k, "#ffffff", 0.4), 30, 480);
         schizza(bx, by, "#07090d", 24, 520);
-        navigator.vibrate && navigator.vibrate([20, 30, 60]);
+        batti([20, 30, 60]);
       }
       Z.fine = 0.42;
       Z.dopo = () => (e === "vinta" ? vinta(Z.l, Z) : persa(Z.l, Z));
@@ -3121,6 +3204,7 @@
   let fatto = null;
   const chiude = Z => {
     fatto = { p: Z.s.punti, v: Z.n || 1, l: Z.l, q: Z.q, vinta: Z.s.fine === "vinta" };
+    cadute(Z.q + "-" + (Z.n || 1), fatto.vinta ? 0 : 1);
   };
   /* la finestra della camera, nell'immagine della casa (700 x 900) */
   const FIN = { napoli: [438, 178, 94, 114], pavia: [463, 414, 84, 104], roma: [470, 366, 80, 158], bologna: [464, 215, 77, 118] };
@@ -4152,11 +4236,14 @@
         el.addEventListener("click", clicca);
         /* IL COLPO VERO SULL'IPHONE (Luca: "trova un escamotage"): lì una pagina non può far vibrare, ma un interruttore di sistema toccato dal dito sì. Ce n'è uno trasparente grande come lo schermo, solo in corsa: il salto lo comanda sempre pointerdown, lui dà solo il colpo */
         if (!navigator.vibrate && "switch" in HTMLInputElement.prototype) {
-          const v = document.createElement("input");
-          v.type = "checkbox";
-          v.setAttribute("switch", "");
+          /* provato sul telefono di Luca (2 gen): il colpo si sente solo toccando l'ETICHETTA dell'interruttore, non l'interruttore */
+          const v = document.createElement("label"),
+            i = document.createElement("input");
+          i.type = "checkbox";
+          i.setAttribute("switch", "");
+          i.tabIndex = -1;
           v.className = "sk-vb";
-          v.tabIndex = -1;
+          v.append(i);
           v.setAttribute("aria-hidden", "true");
           el.insertBefore(v, el.querySelector(".sk-ui"));
         }
@@ -4198,7 +4285,7 @@
       document.body.classList.remove("gio-on", "sk-on");
       el.remove();
       scena = null;
-      strati = {}; // le tele grandi si liberano
+      libera([], 1); // le tele grandi si liberano
       scrollTo(0, sc0);
     },
     /* solo per le prove */
