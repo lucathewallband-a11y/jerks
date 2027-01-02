@@ -930,21 +930,20 @@ main > .trz {
   clip-path: polygon(50% 0, 60% 10%, 92% 54%, 98% 74%, 90% 90%, 72% 98%, 28% 98%, 10% 90%, 2% 74%, 8% 54%, 40% 10%);
   pointer-events: auto;
 }
-.tri3 > .droprm {
-  grid-area: 1 / 1 / 2 / 3;
-  justify-self: center;
-}
+/* DROP LIGURIA (2 gen 2027): con la quinta goccia stanno come il cinque di un dado. PUNK e LAVA sopra, MUNDI in mezzo, BOLO e LIGURIA sotto: ogni punta entra tra le due gocce di sopra */
 .tri3 > :is(.droppk, .dropin) {
-  grid-row: 2;
-  margin-top: calc(var(--l) * -0.225);
+  grid-row: 1;
 }
-/* BOLO DROP (2 gen 2027): la quarta goccia chiude il triangolo in un rombo, con la punta tra PUNK e LAVA */
-.tri3 > .dropbo {
-  grid-area: 3 / 1 / 4 / 3;
+.tri3 > .droprm {
+  grid-area: 2 / 1 / 3 / 3;
   justify-self: center;
   margin-top: calc(var(--l) * -0.225);
 }
-.tri3:has(> .droprm[hidden]) > :is(.droppk, .dropin) {
+.tri3 > :is(.dropbo, .dropli) {
+  grid-row: 3;
+  margin-top: calc(var(--l) * -0.225);
+}
+.tri3:has(> .droprm[hidden]) > :is(.dropbo, .dropli) {
   margin-top: 0;
 }
 .tri3 > a b,
@@ -974,6 +973,10 @@ main > .trz {
 .vivo.droprm b {
   color: #ffcb2e; /* "giallo rossa come la magica" (Luca, 1 gen 2027): solo i due colori, mai stemmi */
   text-shadow: 0 1px 2px rgba(50, 0, 12, 0.6);
+}
+.vivo.dropli b {
+  color: #fff6ea;
+  text-shadow: 0 1px 2px rgba(80, 24, 0, 0.7);
 }
 .vivo.dropbo b {
   color: #f4ecff;

@@ -987,6 +987,8 @@
     [/(cantanti|artisti|rapper|musica|scena) (roman|di roma|da roma)|(sezione|pagina|archivio|tutt[oiae]).*\b(mundi|roma)\b/, () => vai("#s-mundi"), "Tutta Roma, in fila."],
     [/\bbolo ?(drop|night)\b|\b(drop|drp) ?(bolo|bologna)\b|^bolo$/, () => X.enterDrop("#bolo"), ""],
     [/(cantanti|artisti|rapper|musica|scena) (bolognes|di bologna|da bologna)|(sezione|pagina|archivio|tutt[oiae]).*\bbolo\b/, () => vai("#s-bolo"), "Sotto i portici si sente meglio."],
+    [/\b(drop|drp) ?(liguria|genova|zena)\b|\b(liguria|genova) ?(drop|drp)\b|^liguria$/, () => X.enterDrop("#liguria"), ""],
+    [/(cantanti|artisti|rapper|musica|scena) (liguri?\b|genoves|di genova|da genova|della liguria)|(sezione|pagina|archivio|tutt[oiae]).*\b(liguria|genova)\b/, () => vai("#s-liguria"), "Il mare davanti, la musica dietro."],
     [/drop ?trap|trap ?drop|drp ?trap/, () => X.enterDrop("#trap"), ""],
     [/trap ?zone|zona trap|sezione trap|^(la )?trap$/, () => vai("#s-trap"), "Trap. Solo trap. Alza il volume."],
     [/pop ?punk italy|^(apri|portami|vai|andiamo)(?!.*(drop|drp)).*punk|(mostra|tutt[oiae]|sezione|pagina|archivio).*(\bemo\b|punk)/, () => vai("#s-punk"), "Qui si poga."],
