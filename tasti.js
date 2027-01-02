@@ -467,7 +467,7 @@ void main(){
   const carica = b =>
     (b.io ||= (async () => {
       const k = TIPI[b.k],
-        i = await img(k.im);
+        i = await img(b.a.dataset.im || k.im);
       await prontoT;
       if (!gl) return;
       if (!misura(b)) return void (b.io = null); // ancora nascosto: si riprova quando si vede
