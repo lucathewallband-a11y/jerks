@@ -13,6 +13,8 @@ const GH = "https://token.actions.githubusercontent.com", REPO = "1509192336", F
 // Alcuni Chrome non usano fcm.googleapis.com ma jmt17.google.com (29 dic 2026): senza, quei telefoni venivano scartati.
 const SERVIZI = /^https:\/\/(fcm\.googleapis\.com|jmt\d+\.google\.com|[\w.-]+\.push\.apple\.com|updates\.push\.services\.mozilla\.com|[\w.-]+\.notify\.windows\.com)\/\S+$/;
 const SITO = "https://lucathewallband-a11y.github.io/jerks/";
+// Gli indirizzi dell'app che possono chiamare il servizio: quello nuovo e quello vecchio, dove resta chi ha già l'icona.
+const CASE = ["https://drpitalia.it", "https://lucathewallband-a11y.github.io"];
 const DALLE = 9, ALLE = 1, GIORNO = 86400, UID = /^[\w-]{1,64}$/;
 const te = new TextEncoder(), td = new TextDecoder();
 const b64 = b => btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
@@ -232,7 +234,7 @@ const bot = async (env, r) => {
 export default {
   async scheduled(e, env) { await giro(env) },
   async fetch(r, env, ctx) {
-    const testata = { "Access-Control-Allow-Origin": env.ORIGINE || "https://lucathewallband-a11y.github.io", "Access-Control-Allow-Headers": "authorization,content-type", "Access-Control-Max-Age": "86400", Vary: "Origin" };
+    const testata = { "Access-Control-Allow-Origin": CASE.includes(r.headers.get("Origin")) ? r.headers.get("Origin") : CASE[0], "Access-Control-Allow-Headers": "authorization,content-type", "Access-Control-Max-Age": "86400", Vary: "Origin" };
     if (r.method === "OPTIONS") return new Response(null, { status: 204, headers: testata });
     const fa = { "/io": io, "/nuova": nuova, "/risposta": risposta, "/drop": drop, "/schizzo": schizzo, "/fermi": fermi, "/bot": bot }[new URL(r.url).pathname];
     if (!fa || r.method !== "POST") return new Response("DRP", { status: fa ? 405 : r.method === "GET" ? 200 : 404 });

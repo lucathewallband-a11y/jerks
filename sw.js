@@ -20,7 +20,7 @@ self.addEventListener("activate",e=>e.waitUntil(caches.keys().then(k=>Promise.al
 self.addEventListener("message",e=>{if(Array.isArray(e.data))e.waitUntil(Promise.all(e.data.slice(0,80).filter(u=>!salta(new URL(u))).map(u=>fetch(u).then(r=>tieni(u,r)).catch(()=>{}))))});
 self.addEventListener("fetch",e=>{const q=e.request,u=new URL(q.url);if(q.method!=="GET"||salta(u)||q.headers.has("range"))return;
   if(q.mode==="navigate"){const casa=u.pathname===new URL(HOME).pathname||u.pathname.endsWith("/index.html"),k=casa?HOME:u.origin+u.pathname;
-    const rete=fetch(q.url,{cache:"no-cache"}).then(r=>{e.waitUntil(tieni(k,r.clone()));return r});
+    const rete=fetch(q.url,{cache:"no-cache"}).then(r=>{e.waitUntil(tieni(k,r.clone()));return r.redirected?Response.redirect(r.url):r});/* su drpitalia.it privacy.html porta a privacy: il browser rifiuta una pagina già deviata, vuole il rimando */
     // Pagina nuova se arriva in fretta, sennò quella tenuta; con ?v= si sta aggiornando, quindi si aspetta la nuova.
     const attesa=casa&&!u.searchParams.has("v")?400:4000;
     e.waitUntil(rete.catch(()=>{}));
