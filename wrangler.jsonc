@@ -1,0 +1,6 @@
+// Cloudflare pubblica da qui drpitalia.it: la cartella così com'è, tranne quello che sta in .assetsignore.
+{
+  "name": "drpitalia",
+  "compatibility_date": "2026-12-01",
+  "assets": { "directory": ".", "not_found_handling": "404-page" }
+}

@@ -1,0 +1,12 @@
+.git
+.github
+.gitignore
+.wrangler
+node_modules
+wrangler.jsonc
+aggiorna
+prove
+subito
+firestore.rules
+README.md
+COPYRIGHT.md
