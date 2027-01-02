@@ -217,7 +217,8 @@
       g.translate(T[0], T[1] - 14);
       g.rotate(T[2] * rad);
       x.specchio && g.scale(x.specchio, 1);
-      pezzo(g, chi, "tavola" + giro, 0, 0, 0, 1, x.oro ? 2 : 0);
+      if (x.crepe && !giro) asse(g, chi, x.crepe, x.oro);
+      else pezzo(g, chi, "tavola" + giro, 0, 0, 0, 1, x.oro ? 2 : 0);
       giro || x.ruote === undefined || ruote(g, x.ruote);
       g.restore();
     }
@@ -235,6 +236,40 @@
     testa();
     lato >= 0.5 && alto && braccio(P.md, 0);
   };
+  /* la tavola che si crepa (Luca, 2 gen 2027: "se cadi 4 volte ti si rompe lo skate"): n = quante cadute. A ogni crepa si piega di più nel mezzo, alla quarta sono due pezzi */
+  const CREPA = [[-1, -14], [2.5, -5], [-2.5, -2], [1.5, 1], [-1, 14]],
+    asse = (g, chi, n, oro) => {
+      const rotta = n >= 4;
+      for (const d of [-1, 1]) {
+        g.save();
+        rotta && g.translate(d * 5, 0);
+        g.translate(d * 24, 6);
+        g.rotate(-d * (rotta ? 0.42 : 0.05 * n));
+        g.translate(-d * 24, -6);
+        g.beginPath();
+        g.moveTo(d * 60, -30);
+        for (const [x, y] of CREPA) g.lineTo(x - d * 0.3, y);
+        g.lineTo(d * 60, 30);
+        g.clip();
+        pezzo(g, chi, "tavola0", 0, 0, 0, 1, oro ? 2 : 0);
+        g.restore();
+      }
+      const giu = 24 * Math.sin(0.05 * n);
+      g.lineJoin = "round";
+      for (const [x, v] of [[0, 1], [-14, -1], [13, 1]].slice(0, rotta ? 0 : n)) {
+        const y = giu * (1 - Math.abs(x) / 24);
+        for (const [c, w, o] of [["rgba(255,236,200,.9)", 2.6, 0.9], ["#120a06", 1.7, 0]]) {
+          g.strokeStyle = c;
+          g.lineWidth = w;
+          g.beginPath();
+          g.moveTo(x - v * 2.5 + o, y - 5);
+          g.lineTo(x + v * 1.6 + o, y - 2.2);
+          g.lineTo(x - v * 1.6 + o, y + 0.2);
+          g.lineTo(x + v * 2 + o, y + 3.4);
+          g.stroke();
+        }
+      }
+    };
   /* solo la faccia, per le caselle della scelta: alta h, col centro in x y */
   const faccia = (g, chi, x, y, h) => {
 
@@ -250,5 +285,5 @@
     davanti(g, chi, "testa", 0, 0, 0, 1, 0, f);
     PEZZI[chi].chioma && davanti(g, chi, "chioma", 0, 0, 0, 1, 0, "");
   };
-  window.DRPTIZI = { testa, pronto, pezzo, pose, davanti: DI_FRONTE, mescola, disegna, metti, mettiFronte, faccia };
+  window.DRPTIZI = { asse, testa, pronto, pezzo, pose, davanti: DI_FRONTE, mescola, disegna, metti, mettiFronte, faccia };
 })();
