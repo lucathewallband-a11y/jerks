@@ -88,9 +88,9 @@ VIEWS_DUE = 500_000   # chi ha anche un solo video sopra questa soglia segue la 
 
 
 def due_anni(D, M):
-    """-> i link che durano due anni: i generi qui sopra, più gli artisti di Trap Zone, Lava Music e Punk, se nessuno di chi firma il pezzo ha un video oltre VIEWS_DUE."""
-    T, N, P, I = (leggi(f + ".json") for f in ("trap", "napoli", "punk", "indietano"))
-    zone = {attacca(n) for n in T["artisti"] + N["artisti"] + N["neomelodici"] + P["emo"] + P["emotrap"] + [g["nome"] for g in I["giro"]]}
+    """-> i link che durano due anni: i generi qui sopra, più gli artisti di Trap Zone, Lava Music, Bolo e Punk, se nessuno di chi firma il pezzo ha un video oltre VIEWS_DUE."""
+    T, N, P, I, B = (leggi(f + ".json") for f in ("trap", "napoli", "punk", "indietano", "bolo"))
+    zone = {attacca(n) for n in T["artisti"] + N["artisti"] + N["neomelodici"] + B["artisti"] + P["emo"] + P["emotrap"] + [g["nome"] for g in I["giro"]]}
     firme = lambda x: [attacca(n) for n in re.split(r"\s*(?:,|&|\+|\bfeat\b\.?)\s*", x["artista"]) if n]
     views, massimo = lambda x: M["v"].get(x["link"][-11:], 0), {}
     for x in D:

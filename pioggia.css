@@ -328,6 +328,11 @@
   border-color: #ff5a70;
   color: #ffcb2e;
 }
+.notte .ha .hs[href="#bolo"] {
+  background: linear-gradient(#8a5cf2, #5a30b8);
+  border-color: #b795ff;
+  color: #fff;
+}
 @media (min-aspect-ratio: 1/1) {
   .notte #zap {
     background:

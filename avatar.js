@@ -8,7 +8,7 @@
     napoli: { n: "Riky", z: "Indietano", h: "#indietano", drop: "DROP LAVA", k: "#2aa9f5", mossa: "Spacca", fa: "via quell'artista, avanti un altro" },
     modena: { n: "Gaia", z: "Pop-Punk", h: "#punk", drop: "DROP PUNK", k: "#ff4f9a", mossa: "Doppio salto", fa: "dritti al più nuovo che non hai visto" },
     roma: { n: "Gab", z: "Mundi", h: "#mundi", drop: "DROP MUNDI", k: "#ffb01f", mossa: "Plana", fa: "resti sullo stesso artista" },
-    bologna: { n: "Emilio", z: "Trap", h: "#trap", drop: "TRAP DROP", k: "#9a6cff", mossa: "Tunnel", fa: "sbuchi da uno che non conosci" }
+    bologna: { n: "Emilio", z: "Bolo", h: "#bolo", drop: "BOLO DROP", k: "#9a6cff", mossa: "Tunnel", fa: "sbuchi da uno che non conosci" }
   };
   /* chi = lo skater, fila = i posti che possono uscire, già in ordine di gusto; larga = tutti i pezzi di quel DROP, anche audio e live; passati = quelli usciti, l'ultimo è quello di adesso. nomi(i), uscita(i), visto(i) leggono il video; noti = gli artisti già incontrati.
      Torna {i: il prossimo, via: gli artisti da togliere}, o null se non c'è niente di buono */
@@ -28,9 +28,6 @@
     return null;
   };
   if (typeof module === "object" && module.exports) return void (module.exports = { CHI, scegli });
-
-  /* Emilio passa da solo a Bolo Drop appena c'è il suo tasto in Home */
-  if (document.querySelector(".dropbo")) Object.assign(CHI.bologna, { z: "Bolo", h: "#bolo", drop: "BOLO DROP" });
 
   const QUI = "jerks-av",
     foto = c => `skate/avatar-${c}.webp?v=1`,
