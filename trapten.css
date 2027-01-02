@@ -401,3 +401,8 @@ body.tt-on.gio-on > #ttp { display: flex !important; }
   #ttp[data-s="persa"] :is(.tt-ca, .tt-nu) { display: none; }
   #ttp[data-s="persa"] .tt-ba { grid-column: 2; grid-row: 1 / 4; }
 }
+
+/* la riga in fondo alla mappa non spezza mai un numero; se proprio non ci sta va a capo intera */
+.tt-le { flex-wrap: wrap; gap: 4px clamp(10px, 3.6vw, 20px); }
+.tt-le span { white-space: nowrap; }
+@media (max-width: 420px) { .tt-le { padding-left: 6px; padding-right: 6px; font-size: 13px; } .tt-le b { font-size: 16px; } .tt-le img { width: 20px; height: 20px; } .tt-le svg { width: 15px; height: 15px; } }
