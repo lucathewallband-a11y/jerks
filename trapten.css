@@ -288,3 +288,81 @@ body.tt-on.gio-on > #ttp { display: flex !important; }
 /* largo: i fianchi del fondo che sale sfumano, come in Drop the silence */
 @media (min-width: 700px) { .tt-fo { width: min(100vw, 760px); -webkit-mask-image: linear-gradient(90deg, transparent, #000 20%, #000 80%, transparent); mask-image: linear-gradient(90deg, transparent, #000 20%, #000 80%, transparent); } }
 @media (min-width: 700px) { .tt-ci { -webkit-mask-image: linear-gradient(90deg, transparent, #000 7%, #000 93%, transparent); mask-image: linear-gradient(90deg, transparent, #000 7%, #000 93%, transparent); } }
+
+/* LA SEASON: la gradinata di casse (traptenstagione.js) */
+.tt-mod { flex: none; display: flex; justify-content: center; gap: 24px; }
+.tt-mod button { min-height: 44px; padding: 0 4px; border: 0; background: none; color: #c9d3de; font-size: 16px; font-weight: 800; text-shadow: 0 1px 8px #04070b; }
+.tt-mod [aria-pressed="true"] { color: #fff; box-shadow: inset 0 -3px 0 #21e27c; }
+.tt-se .tt-mod [aria-pressed="true"] { box-shadow: inset 0 -3px 0 #ff3f9d; }
+#ttp:is([data-s="stagione"], [data-s="premio"]) .tt-s { position: absolute; inset: 0; }
+.tt-se { position: relative; flex: 1; min-height: 0; overflow: hidden; background: #05080d; isolation: isolate; }
+.tt-se-w { position: absolute; z-index: -2; }
+.tt-se-w::after { content: ""; position: absolute; inset: -1px; background: linear-gradient(transparent 90%, #05080d); }
+.tt-se-w.pc::after { background: linear-gradient(90deg, #05080d, transparent 10%, transparent 90%, #05080d), linear-gradient(#05080d, transparent 12%, transparent 88%, #05080d); }
+.tt-se-w canvas { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; transition: opacity 0.6s; }
+.tt-se-w.su canvas { opacity: 1; }
+.tt-se-w.su canvas + canvas { animation: ttsluce 1.714s ease-out infinite; }
+@keyframes ttsluce { from { opacity: 1; } to { opacity: 0.25; } }
+.tt-se-p { position: absolute; z-index: -1; inset: 0; overflow: hidden; pointer-events: none; }
+.tt-se-p i { position: absolute; inset: -60% 0 0; --pz: 320px; opacity: 0.4; background: url(gioco/season/pioggia-1.webp) 0 0/320px; animation: ttspio 0.62s linear infinite; will-change: transform; }
+.tt-se-p i + i { --pz: 210px; opacity: 0.26; background-image: url(gioco/season/pioggia-2.webp); background-size: 210px; animation-duration: 0.8s; }
+@keyframes ttspio { to { transform: translateY(var(--pz)); } }
+.tt-se::before, .tt-se::after { content: ""; position: absolute; z-index: -1; left: 0; right: 0; pointer-events: none; }
+.tt-se::before { top: 0; height: 200px; background: linear-gradient(rgba(5, 8, 13, 0.92) 30%, transparent); }
+.tt-se::after { bottom: 0; height: 230px; background: linear-gradient(transparent, rgba(5, 8, 13, 0.94) 62%); }
+.tt-se-a { position: absolute; z-index: 2; left: 0; right: 0; top: 0; display: grid; justify-items: center; padding: calc(56px + env(safe-area-inset-top, 0px)) 16px 0; text-align: center; pointer-events: none; }
+.tt-se-a button { pointer-events: auto; }
+.tt-se-a h1 { margin: 2px 0 0; font-size: clamp(38px, 11.5vw, 60px); font-weight: 900; line-height: 0.95; letter-spacing: -0.05em; text-transform: capitalize; background: linear-gradient(178deg, #fff 20%, #c3ccd8 48%, #6f7987 56%, #f4f7fb 78%); -webkit-background-clip: text; background-clip: text; color: transparent; filter: drop-shadow(0 3px 10px #04070b); padding: 0 0.08em 0.08em; }
+.tt-se-a p { margin: 2px 0 0; font-size: 15px; font-weight: 750; color: #e3eaf2; text-shadow: 0 1px 8px #04070b; }
+.tt-se-a h2 { margin: 10px 0 0; font-size: clamp(27px, 8vw, 48px); font-weight: 900; line-height: 1; letter-spacing: -0.04em; text-wrap: balance; text-shadow: 0 2px 18px #04070b; }
+.tt-da { position: absolute; display: grid; place-items: center; padding: 0; border: 0; background: none; color: #aeb7c3; font-variant-numeric: tabular-nums; }
+.tt-da::after { content: ""; position: absolute; inset: -5px 0; }
+.tt-da b { font-size: clamp(15px, 2.5dvh, 23px); font-weight: 900; line-height: 1; text-shadow: 0 0 6px #04070b, 0 0 3px #04070b; }
+.tt-da.si { color: #d8ffe8; }
+.tt-da.ora { color: #fff; }
+.tt-da.ora b { font-size: clamp(19px, 3.1dvh, 28px); }
+.tt-da.vede b { color: #05080d; background: #fff; border-radius: 99px; padding: 3px 9px; text-shadow: none; }
+.tt-se .tt-io { z-index: 1; filter: drop-shadow(0 3px 5px rgba(2, 4, 7, 0.9)); translate: -50% -88%; }
+.tt-se-b { position: absolute; z-index: 2; left: 50%; bottom: 0; translate: -50%; display: grid; justify-items: center; gap: 10px; width: min(100%, 440px); padding: 0 16px calc(16px + env(safe-area-inset-bottom, 0px)); }
+.tt-se-r { display: grid; gap: 1px; margin: 0; min-height: 50px; text-align: center; text-shadow: 0 1px 10px #030509, 0 0 3px #030509; }
+.tt-se-r b { font-size: 24px; font-weight: 900; letter-spacing: -0.03em; }
+.tt-se-r span { font-size: 15px; font-weight: 650; color: #e3eaf2; }
+.tt-se-t { display: grid; grid-template-columns: 92px 1fr; gap: 14px; align-items: end; width: 100%; }
+.tt-se-t:not(:has(.tt-go)) { grid-template-columns: auto; justify-content: center; }
+.tt-se-t .btn { justify-content: center; min-height: clamp(62px, 9.2dvh, 80px); margin: 0; font-size: 31px; font-weight: 900; letter-spacing: -0.03em; }
+.tt-se-c { display: grid; gap: 5px; justify-items: center; padding: 0; border: 0; background: none; color: #fff; }
+.tt-se-c > span { display: flex; justify-content: center; pointer-events: none; }
+.tt-se-c .tt-sta { width: 40px; margin: 0 -7px; }
+.tt-se-c .tt-sta:first-child:not(:only-child) { rotate: -9deg; translate: 0 3px; }
+.tt-se-c .tt-sta:last-child:not(:only-child) { rotate: 9deg; translate: 0 3px; }
+.tt-se-c .tt-sta:nth-child(2) { z-index: 1; }
+.tt-se-c b { font-size: 14px; font-weight: 800; white-space: nowrap; }
+/* la carta della season: qui non si gioca, quindi niente costo e niente effetto */
+.tt-sta { position: relative; display: block; }
+.tt-sta .eff7, .tt-sta .cst7, .tt-pr .eff7, .tt-pr .cst7 { display: none; }
+.tt-se-3 { position: absolute; inset: 120px 0 110px; display: grid; place-items: center; }
+.tt-se-3 > button { grid-area: 1/1; z-index: 1; width: min(60vw, 38dvh, 320px); padding: 0; border: 0; background: none; transition: transform 0.5s cubic-bezier(0.2, 1.3, 0.4, 1), filter 0.3s, opacity 0.3s; }
+.tt-se-3 > [data-po="0"] { z-index: 3; filter: drop-shadow(0 18px 40px rgba(0, 0, 0, 0.8)); }
+.tt-se-3 > [data-po="-1"] { transform: translateX(-54%) scale(0.72) rotate(-8deg); filter: brightness(0.5); }
+.tt-se-3 > [data-po="1"] { transform: translateX(54%) scale(0.72) rotate(8deg); filter: brightness(0.5); }
+#ttp[data-s="premio"] .tt-se-w { filter: brightness(0.62); }
+.tt-se-b > .btn { justify-content: center; width: min(100%, 320px); min-height: 60px; margin: 0; font-size: 21px; font-weight: 850; }
+.tt-se.presa :is([data-po="1"], [data-po="-1"]) { opacity: 0; }
+.tt-se.presa [data-po="0"] { transform: scale(1.1) rotate(-2deg); }
+.tt-se.presa .tt-se-b { opacity: 0; transition: opacity 0.3s; }
+.tt-ba.cinque { grid-template-columns: repeat(5, 1fr); gap: 4px; }
+@media (min-aspect-ratio: 1/1) {
+  .tt-se-3 > [data-po="-1"] { transform: translateX(-88%) scale(0.78) rotate(-7deg); }
+  .tt-se-3 > [data-po="1"] { transform: translateX(88%) scale(0.78) rotate(7deg); }
+  .tt-ti .tt-mod { grid-column: 1; grid-row: 1; align-self: start; z-index: 1; }
+}
+@media (min-aspect-ratio: 1/1) and (max-height: 519px) {
+  .tt-se-a { left: auto; right: 0; width: 46%; padding-top: 52px; }
+  .tt-se-a h1 { font-size: 34px; }
+  .tt-se-b { left: auto; right: 23%; translate: 50%; width: min(44%, 400px); padding-bottom: 10px; gap: 4px; }
+  #ttp[data-s="premio"] .tt-se-a { width: 100%; padding-top: 46px; } .tt-se-a h2 { margin: 0; font-size: 24px; }
+  #ttp[data-s="premio"] .tt-se-b { left: 50%; right: auto; translate: -50%; }
+  .tt-se-3 { inset: 78px 0 70px; } .tt-se-3 > button { width: 33dvh; } .tt-se-b > .btn { min-height: 50px; }
+  .tt-se::before { height: 70px; } .tt-se::after { height: 60px; }
+}
+@media (max-width: 380px), (max-height: 519px) { .tt-ba.cinque { padding-left: 8px; padding-right: 8px; gap: 0; } .tt-ba.cinque :is(.tt-to, .tt-fiume) { width: 44px; height: 44px; } .tt-ba.cinque .tt-to svg { width: 24px; height: 24px; } .tt-ba.cinque .tt-dp { scale: 0.86; } }

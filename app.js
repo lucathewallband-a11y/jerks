@@ -7615,6 +7615,14 @@
       const x = a.tt || {},
         y = b.tt || {};
       o.tt = { ...((y.w || 0) >= (x.w || 0) ? y : x), l: Math.max(x.l || 0, y.l || 0), r: Math.max(x.r || 0, y.r || 0), x: ((y.l || 0) > (x.l || 0) || ((y.l || 0) === (x.l || 0) && (y.w || 0) >= (x.w || 0)) ? y : x).x || "" };
+      /* la season: il mese più nuovo, poi la data più avanti. Le carte vinte si sommano, una già scelta non si cambia */
+      const A = x.se,
+        B = y.se,
+        V = { ...y.vs, ...x.vs };
+      if (A && B) o.tt.se = A.m !== B.m ? (A.m > B.m ? A : B) : A.g !== B.g ? (A.g > B.g ? A : B) : o.tt.se;
+      else if (A || B) o.tt.se = A || B;
+      for (const m in V) V[m] = (x.vs || {})[m] || (y.vs || {})[m] || "";
+      if (Object.keys(V).length) o.tt.vs = V;
     }
     /* i doppioni: di ogni carta il conto più alto dei vinti e dei bruciati */
     if (a.dp || b.dp) {
@@ -7862,6 +7870,7 @@
         }),
         pezzoJs(con("doppioni.js")),
         pezzoJs(con("traptenregole.js")),
+        pezzoJs(con("traptenstagione.js")),
         window.DRPSU || pezzoJs(con("giocosuoni.js")),
         window.DRPVE || pezzoJs(con("giocovernice.js")),
         window.DRPGC || pezzoJs(con("giocogoccia.js")),

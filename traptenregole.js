@@ -199,8 +199,55 @@
     }
     return M;
   };
+  /* LA SEASON (Luca, 2 gen 2027: "anche sugli altri due fai le season in stile Drop the silence"). Dura un mese: dieci date, una fila della gradinata a testa, e ogni data ha la sua regola. I muri sono uguali per tutti e cambiano ogni mese; chi perde ne trova un altro della stessa data.
+     b = la città, f = file da nove, a = quanti "+", z lava, q = [una cassa di marmo ogni tot, un portico ogni tot], g = quante volte sale il Ticino, c = coppie per il DROP, i = aiuti. Tarate coi giocatori finti (citta.js STAG=1) */
+  const DATE = [
+      { n: "Lava", d: "Cancella due numeri", b: 0, f: 5, a: 1, z: 2 },
+      { n: "Portici", d: "Ci si vede attraverso", b: 2, f: 4, a: 2, q: [0, 9] },
+      { n: "Marmo", d: "Si apre spegnendo accanto", b: 1, f: 4, a: 2, q: [6, 0] },
+      { n: "Ticino", d: "Ogni 5 coppie porta 3 numeri", b: 3, f: 5, a: 2, g: 4 },
+      { n: "Senza rete", d: "Niente aiuti e niente DROP", b: 0, f: 5, a: 2, c: 99, i: 0 },
+      { n: "Due gocce", d: "DROP con 4 coppie, ma un + solo", b: 0, f: 6, a: 1, c: 4 },
+      { n: "Marmo sotto i portici", d: "Il marmo si apre, i portici si attraversano", b: 2, f: 5, a: 1, q: [7, 11] },
+      { n: "Cava", d: "Marmo ovunque, e una lava", b: 1, f: 6, a: 1, q: [4, 0], z: 1 },
+      { n: "Piena", d: "Il Ticino sale sette volte", b: 3, f: 6, a: 2, g: 7 },
+      { n: "Tutto insieme", d: "Lava, marmo, portici e Ticino", b: 1, f: 6, a: 0, q: [6, 12], g: 5, z: 1, i: 0 }
+    ],
+    /* le tre carte di ogni mese, chi vince ne tiene una. Mai toccare un mese già cominciato. Non ci sono le sette Leggendarie né le carte della season di Drop the silence (stagioni.json, aggiorna/stagioni.py le salta) */
+    PREMI = {
+      "01": ["Kid Yugi", "Shiva", "Tony Boy"],
+      "02": ["Simba La Rue", "Artie 5ive", "Nerissima Serpe"],
+      "03": ["Tony Effe", "Marracash", "Diss Gacha"],
+      "04": ["Baby Gang", "Guè", "Astro"],
+      "05": ["Rondodasosa", "Tedua", "Pyrex"],
+      "06": ["Nayt", "Madame", "Flaco G"],
+      "07": ["Vegas Jones", "Salmo", "Tokyo"],
+      "08": ["VillaBanks", "G.Mineiro", "Enzo Benz"],
+      "09": ["NABI", "DrefGold", "Disme"],
+      10: ["Skinny", "LILCR", "Lito"],
+      11: ["twentyone21", "Faneto", "KETA"],
+      12: ["GionnyScandal", "Latrelle", "Khodi"]
+    },
+    parola = t => [...t].reduce((a, c) => Math.imul(a ^ c.charCodeAt(0), 16777619) >>> 0, 2166136261),
+    /* mese "2027-01", g da 1 a 10, t = quante volte si è già perso */
+    data = (mese, g, t = 0, tosto = 0) => {
+      const o = DATE[g - 1],
+        x = parola(mese + "/" + g + "/" + t),
+        r = caso(x ^ 0x5bd1e995),
+        n = (o.f + (tosto ? 1 : 0)) * C,
+        M = { l: g, se: 1, b: o.b, m: n, n: scrivi(x, n), s: "0".repeat(n), a: o.a, i: tosto ? 0 : (o.i ?? AIUTI), p: 0, f: 0 };
+      if (o.z) M.z = o.z;
+      if (o.g) (M.g = o.g), (M.h = 0);
+      if (o.c || tosto) M.c = o.c ? o.c + (tosto && o.c < 20 ? 2 : 0) : 8;
+      if (o.q) {
+        const a = sparge(n, r, "1", o.q[0] ? Math.round(n / o.q[0]) : 0),
+          b = sparge(n, r, "2", o.q[1] ? Math.round(n / o.q[1]) : 0);
+        M.q = [...a].map((k, i) => (k === "0" ? b[i] : k)).join("");
+      }
+      return M;
+    };
   /* un muro salvato: se non torna, si riparte */
   const buono = M => !!M && typeof M.n === "string" && typeof M.s === "string" && /^[1-9]{1,2000}$/.test(M.n) && /^[01]+$/.test(M.s) && M.n.length === M.s.length && M.s.includes("0") && [M.l, M.a, M.i, M.p, M.f].every(x => Number.isInteger(x) && x >= 0) && M.l > 0 && (M.q === undefined || (typeof M.q === "string" && /^[012]+$/.test(M.q) && M.q.length === M.n.length)) && [M.z, M.g, M.h, M.d, M.c, M.m].every(x => x === undefined || (Number.isInteger(x) && x >= 0));
-  const R = { C, LIV, AIUTI, SEMI, caso, va, vede, coppia, mosse, accese, strada, spegni, spacca, drop, pieno, carica, CARICA, tipo, libera, FIUME, CARATTERE, aggiungi, perso, restano, TANTI, PASSO, goccia, mappa, porta, segue, aperte, duro, nuovo, buono, scrivi };
+  const R = { C, LIV, AIUTI, SEMI, caso, va, vede, coppia, mosse, accese, strada, spegni, spacca, drop, pieno, carica, CARICA, tipo, libera, FIUME, CARATTERE, aggiungi, perso, restano, TANTI, PASSO, goccia, mappa, porta, segue, aperte, duro, nuovo, DATE, PREMI, data, buono, scrivi };
   typeof module === "object" && module.exports ? (module.exports = R) : (radice.DRPTENR = R);
 })(typeof window === "object" ? window : globalThis);
