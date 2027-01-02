@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>DRP, backoffice</title>
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#0c0f09">
+<!-- Qui dentro non c'è nessun dato: la pagina la può scaricare chiunque, ma quello che mostra lo danno solo le regole di Firestore, e solo all'account di DRP -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://www.gstatic.com https://apis.google.com; style-src 'self'; font-src 'self'; manifest-src 'self'; img-src 'self' https: data:; frame-src https://www.youtube-nocookie.com https://jerks-app.firebaseapp.com; connect-src 'self' https://*.googleapis.com https://drp-subito.lucathewallband.workers.dev https://api.github.com https://www.youtube.com; base-uri 'none'; form-action 'none'">
+<link rel="manifest" href="../manifest.json">
+<link rel="apple-touch-icon" href="../drop-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="stylesheet" href="ufficio.css?v=352666c4">
+</head>
+<body>
+<header><a class="t" href="../#diary">← DRP</a><h1>Backoffice</h1><button type="button" class="t" id="agg" hidden>Aggiorna</button></header>
+<main>
+ <section id="porta"><p id="pm">Un attimo…</p><button type="button" class="b" id="entra" hidden>Entra con Google</button></section>
+ <div id="dentro" hidden>
+  <p class="spento" id="spento" hidden></p>
+  <section id="fare"></section>
+  <section id="musica" hidden></section>
+  <section id="persone" hidden></section>
+  <section id="registro" hidden></section>
+  <section id="stato" hidden></section>
+ </div>
+</main>
+<nav id="nav" aria-label="Menu" hidden><a href="#fare">Da fare<i id="nf" hidden></i></a><a href="#musica">Musica</a><a href="#persone">Persone</a><a href="#registro">Registro</a><a href="#stato">Stato</a></nav>
+<dialog id="foglio"><div id="fo"></div></dialog>
+<div id="detto" role="status" hidden><span></span><button type="button">Annulla</button></div>
+<script type="module" src="ufficio.js?v=24661af0"></script>
+</body>
+</html>

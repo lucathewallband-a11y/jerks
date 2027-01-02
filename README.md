@@ -53,6 +53,7 @@ Su **Firebase** (progetto `jerks-app`), mai su GitHub. Accesso con Google, dati 
 | `doni` | Carte regalate dall'account di DRP |
 | `carte` | Registro delle carte di ognuno, per gli scambi. Le Gold nuove le scrive solo GitHub (`aggiorna/carte.py`), dall'app si possono solo spostare. Carte base e Fusioni, che non hanno limite, ce le mette l'app (`scBasi` in `account.js`), solo tra quelle elencate in `pubblico/basi` |
 | `scambi` | Scambi tra due amici, in pari per somma delle gocce: Gold contro Gold, base contro base, Fusione contro Fusione. Fuori solo Leggendarie e Platinum. Il controllo è tutto in `firestore.rules` |
+| `comandi` | I comandi del backoffice. Li scrive solo l'account di DRP, li legge chiunque (GitHub, senza chiavi): solo video, artisti e banner, mai dati di chi usa DRP |
 | `schizzo/{uid}` | Chi è stato fermato dal guardiano: 1 = fermo 24 ore, 2 = account eliminato. Lo leggono il proprietario e l'account di DRP |
 | `addii/{uid}` | Chi ha toccato "Cancella l'account" nel Diary: l'app toglie subito profilo, commenti, recensioni, articoli e accesso, il resto lo toglie `schizzo.py` al primo giro, e poi anche questa riga |
 | `stato`, `pubblico` | Servizio: chiave degli avvisi (segreta) e chiave pubblica |
@@ -76,7 +77,7 @@ GitHub può ritardare o saltare un giro: il successivo recupera. Se un giro fall
 
 ## Gestire DRP dal telefono
 
-**Actions > DRP: comandi a mano > Run workflow**: togli un video, segui un artista, escludi un artista.
+Dal **backoffice** (tasto nel Diary dell'account di DRP). Se non va: **Actions > DRP: comandi a mano > Run workflow**, con gli stessi comandi.
 
 **Concerti:** modifica [`aggiorna/concerti.txt`](aggiorna/concerti.txt) (matita su GitHub). Il formato è in cima al file. L'app si aggiorna da sola; se una riga è sbagliata il giro diventa rosso, dice quale, e online resta la versione di prima.
 
@@ -117,6 +118,7 @@ I pesi sono tutti in cima a [`gusti.js`](gusti.js), in `PESI`. L'ispirazione è 
 | `volti.json` | Dove sta il volto nelle copertine degli ultimi tre mesi (lo fa `aggiorna/volti.py`): nella goccia grande entrano solo quelle |
 | `regole.html` | "La Bibbia di DRP": tutte le regole per chi la usa. Se cambia una regola nel codice (carte, livelli, limiti) va cambiata anche lì |
 | `condizioni.html`, `privacy.html` | Condizioni d'uso e privacy. Ogni dato nuovo che si salva va scritto nella privacy prima di pubblicare |
+| `backoffice/` | Il backoffice (pagina `backoffice/`, tasto nel Diary dell'account di DRP): cose da decidere, musica, persone, registro delle mosse, stato dei giri. Non contiene dati: li danno le regole di Firestore solo a quell'account. Proposte, commenti e articoli li cambia subito; quello che sta nei file del repo lo chiede con un comando in `comandi`, che `aggiorna/ufficio.py` esegue al giro dopo e sa disfare. Fuori apposta: "Artista che chiede di uscire", che cancella i volti e non si annulla |
 | `gusti.js` | L'algoritmo del DROP: solo calcoli, senza pagina né rete |
 | `benvenuto.js`, `benvenuto.css` | Le cinque domande a chi si è appena iscritto. Si caricano solo in quel momento |
 | `giro.js`, `giro.css` | Il giro guidato del DROP (`window.DRPGIRO(passo)` in app.js): un tasto alla volta, una goccia e una frase corta, mai sopra al video. Mentre è aperto `body` ha la classe `dgiro` |
@@ -164,6 +166,7 @@ I pesi sono tutti in cima a [`gusti.js`](gusti.js), in `PESI`. L'ispirazione è 
 | `ufficiale.py` | YouTube Data API con un permesso temporaneo di Google, senza chiavi. Il permesso vale solo per `aggiorna.yml` su `main`: **non rinominare il file**. Fa anche da riserva quando YouTube non dà i feed ai computer di GitHub. Se manca si usano solo i feed |
 | `schizzo.py` | Cancella i dati degli account eliminati da Skizzo, 7 giorni dopo |
 | `concerti.py`, `link.py`, `tour.py`, `avvisi.py`, `amano.py` | Uno per lavoro |
+| `ufficio.py`, `ufficio.json` | Esegue i comandi del backoffice (togli, correggi, segui, escludi, scarta, banner, annulla) e ricorda com'è andata e come tornare indietro. Prova: `prove/ufficio.test.py` |
 | `proposti.py` | "Proponiti a DRP": mette nell'app i video accettati da Luca e scrive in `proposti.json` com'è andata |
 | `controllo.py` | L'allarme: lancio rosso, una o due volte al giorno, se la musica è ferma da un giorno o il giro totale da due |
 | `versione.py` | Alza la versione dell'app, rifà `catalogo.json` e le impronte dei file: dal telefono si riscarica solo quello che è cambiato |
