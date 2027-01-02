@@ -241,7 +241,7 @@ html:has(body.sk-on), body.sk-on { overscroll-behavior: none; }
 /* MILANO, IL LIVELLO FINALE: una fascia larga sopra alle altre cinque */
 @media (max-aspect-ratio: 1/1) {
   .sk-po:has([data-po="milano"]) { flex-wrap: wrap; justify-content: center; width: calc(5 * clamp(54px, 16.8vw, 100px) + 29px); }
-  .sk-po:has(> :nth-child(5)) [data-po="milano"], .sk-po:has(> :nth-child(5)) [data-po="milano"][aria-pressed="true"] { order: -1; width: 100%; aspect-ratio: auto; height: clamp(54px, 9vh, 84px); background-position: center 62%; }
-  .sk-po:has(> :nth-child(5)) [data-po="milano"] > span { font-size: 17px; padding-bottom: 10px; }
+  .sk-po:has(> :nth-child(5)) [data-po="milano"], .sk-po:has(> :nth-child(5)) [data-po="milano"][aria-pressed="true"] { order: -1; width: 100%; aspect-ratio: auto; height: clamp(54px, 9vh, 84px); background-image: url(skate/posto-milano-largo.webp) !important; background-position: center; }
+  .sk-po:has(> :nth-child(5)) [data-po="milano"] > span { inset: 0; display: flex; align-items: center; justify-content: flex-start; text-align: left; font-size: 20px; padding: 0 0 0 18px; background: linear-gradient(90deg, #04060dd0, #04060d80 28%, #04060d00 48%); }
   .sk-po:has(> :nth-child(5)) [data-po="milano"].no svg { position: absolute; right: 14px; top: 10px; width: 34px; margin: 0; }
 }
