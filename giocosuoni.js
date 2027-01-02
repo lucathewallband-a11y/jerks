@@ -3,7 +3,7 @@
    DRPSU(zitto): zitto() = l'utente ha spento i suoni. Si carica solo il brano che serve; il primo tocco sblocca l'audio */
 window.DRPSU = zitto => {
   const CASA = "gioco/audio/",
-    VV = () => "?v=5",
+    VV = () => "?v=6",
     PAD = 0.4,
     /* dove sta ogni suono dentro a suoni.mp3: [inizio, durata] */
     DOVE = {"colpo0":[0.1,0.55],"colpo1":[0.8,0.55],"colpo2":[1.5,0.55],"ahi0":[2.2,0.34],"ahi1":[2.69,0.34],"ahi2":[3.18,0.34],"subito":[3.67,0.55],"crollo":[4.37,1.25],"scudo":[5.77,0.7],"parato":[6.62,0.4],"colata":[7.17,0.8],"male":[8.12,0.7],"su":[8.97,0.7],"pesca":[9.8199,0.12],"meta":[10.3599,2.2],"premio":[12.7099,1.5],"sumi":[14.3599,0.7]},
@@ -28,13 +28,22 @@ window.DRPSU = zitto => {
     /* gli accordi che suonano sotto (GIRO e BOSS in musica.py): quante battute dura ciascuno, e le sue note, la prima è la fondamentale. 0 = Do */
     ACC = {
       lotta: [2, [[1, 4, 8], [1, 4, 8], [9, 1, 4], [8, 11, 3], [1, 4, 8], [11, 6, 9], [6, 9, 1], [8, 11, 3]]],
-      boss: [4, [[1, 4, 8], [1, 4, 8], [11, 6, 9], [8, 11, 3]]]
+      boss: [4, [[1, 4, 8], [1, 4, 8], [11, 6, 9], [8, 11, 3]]],
+      mappa: [4, [[4, 8, 11], [4, 8, 11], [1, 4, 8], [11, 3, 6], [4, 8, 11], [6, 9, 1], [9, 1, 4], [11, 3, 6]]]
     },
-    /* la nota di ogni effetto: in battaglia si sposta su quella dell'accordo. 1 = corde vuote e tonfi, vanno sulla fondamentale */
-    FISSI = { fine: [9, 1], via: [1, 1], su: [1, 1], scudo: [1, 1], colpo0: [1, 1], colpo1: [11, 1], colpo2: [8, 1], subito: [8, 1], parato: [1, 0], ahi0: [1, 0], ahi1: [8, 0], ahi2: [4, 0], presa0: [1, 0], presa1: [4, 0], presa2: [8, 0]
-    };
+    /* LE NOTE DI OGNI EFFETTO (Luca, 2 gen 2027: "è un'applicazione che parla di musica, deve essere armonica"). La prima è quella più bassa, 0 = Do. Un effetto si sposta tutto intero sull'accordo che suona sotto (gira), e solo dove nessuna delle sue note esce dalla scala */
+    NOTE = {
+      fine: [9, 4], via: [1, 8], viami: [4, 11], tasto: [1], tastomi: [4], no: [1, 8], mira: [1, 8, 11], batte: [9, 1, 4, 8], spezza: [1, 8],
+      su: [1, 8], sumi: [4, 11], scudo: [8, 1, 11], parato: [1, 4, 11], colata: [1, 4, 8], male: [1, 4, 8], crollo: [1, 4, 8], meta: [1, 8], premio: [4, 8, 11],
+      colpo0: [1, 8], colpo1: [11, 6], colpo2: [8, 3], subito: [8, 1, 3], ahi0: [8, 1], ahi1: [1, 8], ahi2: [11, 4],
+      presa0: [1], presa1: [1, 4], presa2: [1, 8], presami0: [4], presami1: [4, 8], presami2: [4, 11]
+    },
+    SCALA = [1, 3, 4, 6, 8, 9, 11],
+    stride = (x, y) => (x - y + 12) % 12 === 1 || (y - x + 12) % 12 === 1; // un mezzo tono
+  ACC.marea = ACC.lotta; // stesso brano
   let A = null,
     US, // l'uscita di tutto
+    FR, // il freno, l'ultima cosa prima delle casse
     NA = null, // mentre si registra il video (giocovideo.js) esce anche da qui
     MU, // volume della musica
     FI, // il filtro che la ovatta
@@ -91,7 +100,16 @@ window.DRPSU = zitto => {
         k.release.value = 0.18;
         US = A.createGain();
         US.gain.value = 1;
-        k.connect(US).connect(A.destination);
+        /* un freno in fondo: nei momenti pieni l'uscita passava il massimo (misurato 1,09) e il telefono, tagliando le onde, aggiungeva note storte */
+        const pr = A.createGain();
+        pr.gain.value = 0.85;
+        FR = A.createDynamicsCompressor();
+        FR.threshold.value = -2;
+        FR.knee.value = 1;
+        FR.ratio.value = 20;
+        FR.attack.value = 0.001;
+        FR.release.value = 0.09;
+        k.connect(US).connect(pr).connect(FR).connect(A.destination);
         MU = A.createGain();
         MU.gain.value = 0.62;
         FI = A.createBiquadFilter();
@@ -160,7 +178,9 @@ window.DRPSU = zitto => {
     /* le scene tranquille hanno i loro tocchi, in Mi */
     tono = n => (pesa || !(TOC[n + "mi"] || DOVE[n + "mi"]) ? n : n + "mi"),
     presa = i => (pesa ? "presa" : "presami") + i,
-    gara = () => ora && ACC[ora.n],
+    /* gara = si combatte: lì le carte suonano la melodia. sale = c'è un accordo sotto, anche sulla mappa */
+    gara = () => ora && (ora.n === "lotta" || ora.n === "boss"),
+    sale = () => ora && ACC[ora.n],
     /* le note dell'accordo che sta suonando sotto in quel momento, dal basso in su (Luca, 1 gen 2027: "deve essere in tonalità con il resto della canzone") */
     sotto = (t = 0) => {
       const [q, L] = ACC[ora.n];
@@ -171,12 +191,23 @@ window.DRPSU = zitto => {
       const N = sotto(t);
       return Array.from({ length: 37 }, (_, i) => i).filter(i => N.includes((i + 1) % 12));
     },
-    /* di quanto spostare un effetto perché stia nell'accordo */
+    /* di quanto spostare un effetto perché stia nell'accordo: fra i sei mezzi toni in su e in giù, quello che mette più note sue nell'accordo, mai una fuori scala, mai una a mezzo tono da una dell'accordo se si può */
+    giri = {},
     gira = (n, t) => {
-      if (!FISSI[n] || !gara()) return 1;
+      const L = NOTE[n];
+      if (!L || !sale()) return 1;
       const N = sotto(t),
-        D = (FISSI[n][1] ? N.slice(0, 1) : N).map(x => ((x - FISSI[n][0] + 18) % 12) - 6);
-      return 2 ** (D.reduce((m, x) => (Math.abs(x) < Math.abs(m) ? x : m)) / 12);
+        k = n + N;
+      if (giri[k]) return giri[k];
+      let m = -99,
+        s = 0;
+      for (let d = -6; d < 7; d++) {
+        const Q = L.map(x => (x + d + 12) % 12);
+        if (!Q.every(x => SCALA.includes(x))) continue;
+        const v = Q.reduce((v, x) => v + (N.includes(x) ? 3 : N.some(y => stride(x, y)) ? -9 : 0), 0) / L.length + (N.includes(Q[0]) ? 1 : 0) + (Q[0] === N[0] ? 0.5 : 0) - Math.abs(d) * 0.09;
+        if (v > m) (m = v), (s = d);
+      }
+      return (giri[k] = 2 ** (s / 12));
     },
     sopra = (d, i, t = 0) => {
       const V = accordo(t).filter(x => x > d);
@@ -227,8 +258,15 @@ window.DRPSU = zitto => {
       /* ogni carta è la nota dopo: chi le incatena suona una frase, sopra agli accordi della musica */
       carta: (k, n = 0) => {
         const g = gara(),
-          d = g ? frase() : semi(Math.min(n, 9) + (pesa ? 0 : 1)),
-          o = d >= 12 ? 1 : 0;
+          q = semi(Math.min(n, 9) + (pesa ? 0 : 1));
+        let d = g ? frase() : sale() ? posa(q) : q;
+        /* punk e leggendarie suonano anche la quinta: se lei uscirebbe dalla scala o stride con l'accordo si sale alla nota dopo */
+        if (k === "punk" || k === "leg") {
+          const N = sale() ? sotto() : [],
+            no = x => !SCALA.includes(x) || (!N.includes(x) && N.some(y => stride(x, y)));
+          for (let i = 0; i < 6 && no((d + 8) % 12); i++) d = sale() ? sopra(d, 0) : d + 1;
+        }
+        const o = d >= 12 ? 1 : 0;
         dai((TOC[k + "0"] ? k : "gold") + o, 0.9, 2 ** ((d - o * 12) / 12));
         if (g) {
           const L = Math.floor(bravo);
@@ -305,7 +343,7 @@ window.DRPSU = zitto => {
       vuole = n;
       pesa = n !== "mappa";
       clearInterval(corsaT);
-      if (!ACC[n]) bravo = Math.min(bravo, 2);
+      if (n !== "lotta" && n !== "boss") bravo = Math.min(bravo, 2);
       atto = at;
       tetto = hz;
       if (!apri()) return;
@@ -397,11 +435,11 @@ window.DRPSU = zitto => {
         if (!apri() || !A.createMediaStreamDestination) return (NA = null);
         US.gain.value = zitto() ? 0 : 1;
         NA = A.createMediaStreamDestination();
-        US.connect(NA);
+        FR.connect(NA);
         return NA.stream.getAudioTracks()[0];
       }
       if (!NA) return;
-      if (NA !== true) US.disconnect(NA);
+      if (NA !== true) FR.disconnect(NA);
       NA = null;
       va(US.gain, 1, 0.01);
       if (zitto() || chiuso || document.hidden) A.suspend();
