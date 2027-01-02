@@ -55,8 +55,15 @@
       gomme: [48, 45],
       rocchio: [90, 46],
       onda: [92, 48],
-      vecchio: [34, 66] // il vecchietto col bastone: "piano con lo skate"
+      vecchio: [34, 66], // il vecchietto col bastone: "piano con lo skate"
+      valigie: [62, 46],
+      monopattino: [88, 46],
+      /* I MANAGER CATTIVI DI MILANO (Luca, 2 gen 2027: "i manager cattivi che ti mettono i bastoni tra le ruote"): inventati. falco infila il bastone d'oro tra le ruote = poco; squalo lancia i contratti in aria = medio, e chi preme troppo ne prende uno in faccia; capo sta in mezzo alla strada = tanto */
+      falco: [92, 44],
+      squalo: [40, 84],
+      capo: [104, 132]
     },
+    GENTE = ["vecchio", "falco", "squalo", "capo"], // nessuno scatto ci passa in mezzo
     ONDE = [0, [140, 48], [158, 98], [176, 150]];
   /* I POSTI (Luca, 1 gen 2027: "roma e napoli salite e discese, invece Pavia tutta quanta piatta, difficilissima da fare"): va = quanto corre la città (Luca, 2 gen 2027: "che scorre più veloce e più lento su un ambiente rispetto a un altro"), acqua = quanto ci piove ("alcuni in cui piove di più e alcuni in cui piove di meno"), onda = quanto sale e scende la strada, duro = quanto parte già difficile, vale = quanto contano lì i punti */
   const LUOGHI = {
@@ -64,7 +71,9 @@
     roma: { no: ["rocchio", "scooter", "onda"], va: 0.92, acqua: 0.35, onda: 1.15, duro: 0, vale: 1, passo: 0.67, gap: ["Gap dei Sampietrini", "Gap del Lungotevere", "Gap dei Fori", "Gap del Gianicolo"] },
     pavia: { no: ["bidone", "gomme", "onda"], va: 1.22, acqua: 1, onda: 0, duro: 0.55, vale: 1.1, passo: 1, gap: ["Gap del Ticino", "Gap del Ponte", "Gap delle Torri", "Gap della Nebbia"] },
     /* sotto i portici: strada quasi piatta, si parte già svegli */
-    bologna: { no: ["bidone", "gomme", "onda"], va: 0.79, acqua: 0.3, onda: 0.35, duro: 0.25, vale: 1.05, passo: 0.93, gap: ["Gap dei Portici", "Gap delle Torri", "Gap del Canale", "Gap dei Colli"] }
+    bologna: { no: ["bidone", "gomme", "onda"], va: 0.79, acqua: 0.3, onda: 0.35, duro: 0.25, vale: 1.05, passo: 0.93, gap: ["Gap dei Portici", "Gap delle Torri", "Gap del Canale", "Gap dei Colli"] },
+    /* MILANO, IL LIVELLO FINALE (Luca: "da dove la pioggia ha cominciato a cadere, quello è il livello finale del gioco"): diluvia sempre, e ci sono i manager (capi) */
+    milano: { no: ["valigie", "monopattino", "onda"], va: 1.12, acqua: 1.05, onda: 0.7, duro: 0.35, vale: 1.25, passo: 1, capi: 1, gap: ["Gap dei Navigli", "Gap del Tram", "Gap dei Grattacieli", "Gap delle Guglie"] }
   };
   /* LE SKILL ("ogni skater ha una skill diversa"): LAVA con lo scatto acceso spacca gli ostacoli; PUNK salta due volte e le sue combo valgono di più; MUNDI corre più di tutti e plana col dito giù; il bolognese trova tunnel e cavi sempre aperti, e gli serve qualche lattina in più */
   const SKILL = { napoli: { forza: 1, v: 1, combo: 1 }, modena: { doppio: 1, v: 1, combo: 1.2 }, roma: { plana: 1, v: 1.06, combo: 1 }, bologna: { vie: 1, v: 1, combo: 1, serve: 1.03 } };
@@ -95,7 +104,8 @@
       napoli: [0.92, 0.975, 1.075, 1.17, 0.868, 0.925, 1.179, 1, 1.256, 1.079],
       roma: [0.92, 0.925, 1, 1.17, 0.825, 0.85, 1.205, 1.05, 1.211, 1.075],
       pavia: [1.077, 1.075, 1.128, 1.26, 0.923, 1.05, 1.2, 1.132, 1.237, 1.135],
-      bologna: [0.88, 1.025, 1, 1.27, 0.825, 0.825, 1.179, 1.1, 1.25, 1.075]
+      bologna: [0.88, 1.025, 1, 1.27, 0.825, 0.825, 1.179, 1.1, 1.25, 1.075],
+      milano: [1.05, 1.075, 1.175, 1.3, 0.95, 1.025, 1.25, 1.06, 1.235, 1.12]
     },
     TEMI = [
       null, // il primo insegna tutto, un pezzo alla volta
@@ -122,7 +132,7 @@
       L = LUOGHI[luogo],
       cose = [],
       gocce = [], // le lattine
-      birre = [], // i malus: 0 birra, 1 sigaretta, 2 canna
+      birre = [], // i malus: 0 birra, 1 sigaretta, 2 canna, 3 il contratto dei manager
       acque = [], // l'acqua: toglie subito il malus e copre dal prossimo
       gobbe = [],
       rampe = [],
@@ -164,12 +174,24 @@
     while (x < LUNGA) {
       const v = vel(x),
         duro = x / LUNGA,
-        M = ["no", "su", "due", "tre", "basso", "gobbe", "doppio", "birra", "bivio", "pozza", "pozza"].filter(m => m !== prima && (!piatta || m !== "gobbe") && (n > 4 || !["doppio", "bivio", "tre"].includes(m)) && (birre.length < 9 + 9 * q || (m !== "birra" && m !== "bivio"))),
-        /* i primi pezzi insegnano i tre salti, uno alla volta; poi ogni tre pezzi arriva una cosa grossa */
-        m = SUO ? (n % 3 === 2 ? GROSSI[gr++ % GROSSI.length] : n % 3 === 0 ? SUO[(n / 3) % SUO.length] : n % 9 === 4 ? "pozza" : n % 9 === 7 ? "vecchio" : uno(M)) : ["no", "pozza", "due", "volo", "gap", "tre", "tubo", "vecchio", "birra", "evo", "volo", "cavo"][n] || (n % 6 === 0 || n % 12 === 9 ? "pozza" : n % 3 === 2 ? GROSSI[gr++ % GROSSI.length] : n % 6 === 4 ? "vecchio" : n % 5 === 0 && prima !== "gobbe" ? (piatta ? "doppio" : "gobbe") : uno(M));
+        M = ["no", "su", "due", "tre", "basso", "gobbe", "doppio", "birra", "bivio", "pozza", "pozza"].filter(m => m !== prima && (!piatta || m !== "gobbe") && (n > 4 || !["doppio", "bivio", "tre"].includes(m)) && (birre.length < 9 + 9 * q || (m !== "birra" && m !== "bivio")));
+      /* i primi pezzi insegnano i tre salti, uno alla volta; poi ogni tre pezzi arriva una cosa grossa */
+      let m = SUO ? (n % 3 === 2 ? GROSSI[gr++ % GROSSI.length] : n % 3 === 0 ? SUO[(n / 3) % SUO.length] : n % 9 === 4 ? "pozza" : n % 9 === 7 ? "vecchio" : uno(M)) : ["no", "pozza", "due", "volo", "gap", "tre", "tubo", "vecchio", "birra", "evo", "volo", "cavo"][n] || (n % 6 === 0 || n % 12 === 9 ? "pozza" : n % 3 === 2 ? GROSSI[gr++ % GROSSI.length] : n % 6 === 4 ? "vecchio" : n % 5 === 0 && prima !== "gobbe" ? (piatta ? "doppio" : "gobbe") : uno(M));
       prima = m;
       n++;
-      if (m === "vecchio") {
+      /* a Milano i manager prendono il posto di vecchietto, onde e ostacoli. Il capo da metà strada in poi, e dal secondo livello */
+      if (L.capi) m = m === "vecchio" ? (["falco", "squalo"][Math.floor(n / 9) % 2]) : m === "basso" && n > 4 ? "falco" : m === "bivio" || (m === "due" && r() < 0.6) ? "squalo" : m === "tre" || (m === "no" && prova > 1 && duro > 0.45 && r() < 0.3) ? (prova > 1 && duro > 0.3 ? "capo" : "squalo") : m;
+      if (m === "falco" || m === "capo") {
+        const t = m === "falco" ? 0.1 : TANTO,
+          w = pone(m, x, t);
+        arco(x + w / 2, 0, tocca(x, m === "capo" ? 3 : 2), t);
+        x += w + v * (m === "capo" ? 0.2 : 0.06);
+      } else if (m === "squalo") {
+        const w = pone("squalo", x, MEDIO);
+        arco(x + w / 2, 0, tocca(x, 2), MEDIO);
+        birre.push({ x: x + w / 2 + v * 0.16, y: 276, k: 3 });
+        x += w + v * 0.1;
+      } else if (m === "vecchio") {
         const w = pone("vecchio", x, MEDIO);
         arco(x + w / 2, 0, tocca(x, 2), MEDIO);
         x += w + v * 0.2;
@@ -653,7 +675,7 @@
     /* la botta: solo di fianco, e con un po' di manica larga. Le onde sono tonde anche per chi ci sbatte */
     if (s.cad <= 0 && s.inv <= 0 && !s.volo && !s.su) {
       const c = buca || p.cose.find(c => !c.su && !c.rotta && s.x > c.x + 6 && s.x < c.x + c.w - 8 && s.y < (c.c === "onda" ? c.h * Math.sin((Math.PI * (s.x - c.x)) / c.w) ** 1.2 : c.h) - 14);
-      if (c && !buca && s.turbo > 0 && (p.sk || 0).forza && c.c !== "vecchio") {
+      if (c && !buca && s.turbo > 0 && (p.sk || 0).forza && !GENTE.includes(c.c)) {
         c.rotta = c.fatto = 1;
         s.ev.push("rompe" + p.cose.indexOf(c));
         lega(s, "rompe");
@@ -688,7 +710,7 @@
         if (s.bevute[i] || (s.su && s.su.tipo === "tubo") || Math.abs(q.x - s.x) > 26 || Math.abs(q.y - s.y - 46) > 46) return;
         s.bevute[i] = 1;
         if (s.fresco > 0) return (s.fresco = 0), s.ev.push("salva" + i);
-        s.birra = BIRRA * [1, 0.7, 1.3][q.k || 0];
+        s.birra = BIRRA * [1, 0.7, 1.3, 0.9][q.k || 0];
         /* la sigaretta toglie il fiato: niente spinta per un po' */
         if (q.k === 1) s.ric = RICARICA;
         s.turbo = 0;
@@ -721,7 +743,13 @@
     if (p.carta && !s.carta && s.cad <= 0 && !s.terra && Math.abs(p.carta.x - s.x) < 54 && Math.abs(p.carta.y - s.y - 56) < 48) (s.carta = true), s.ev.push("carta");
     /* un ostacolo saltato è un anello della combo */
     if (!s.terra && s.cad <= 0)
-      for (const c of p.cose) if (!c.su && !c.fatto && s.x > c.x + c.w - 8 && s.x < c.x + c.w + 30) (c.fatto = 1), lega(s, "salto"), s.addosso && stacca(s, 0.09);
+      for (const c of p.cose) if (!c.su && !c.fatto && s.x > c.x + c.w - 8 && s.x < c.x + c.w + 30) {
+        c.fatto = 1;
+        lega(s, "salto");
+        s.addosso && stacca(s, 0.09);
+        /* il manager resta con un palmo di naso: punti, e le guardie perdono terreno */
+        if (GENTE.indexOf(c.c) > 0) (s.beffe = (s.beffe || 0) + 1), (s.guai = Math.max(0, s.guai - 0.04)), punti(s, 200), s.ev.push("beffa" + p.cose.indexOf(c));
+      }
     while (s.di < p.gocce.length && p.gocce[s.di].x < s.x - 60) s.di++;
     if (s.cad <= 0)
       for (let i = s.di; i < p.gocce.length && p.gocce[i].x < s.x + 46; i++) {
@@ -748,7 +776,7 @@
      righe[r][c] = {x posto 0-1, v [colonne dove porta], t 1 = tosta}. Una tosta chiede il 5% di lattine in più (misurato: si vince come due livelli più su) e dà due carte. Mai al primo né agli ultimi due, e a ogni bivio c'è sempre anche una strada normale.
      piega = quanto le strade vanno di lato: Roma e Napoli a saliscendi, Bologna dolce, Pavia dritta */
   const TOSTO = 1.05,
-    PIEGA = { napoli: 0.13, roma: 0.11, bologna: 0.06, pavia: 0.015 },
+    PIEGA = { milano: 0.17, napoli: 0.13, roma: 0.11, bologna: 0.06, pavia: 0.015 },
     disegni = {},
     mappa = q => {
       for (let s = 1; !disegni[q]; s++) {
