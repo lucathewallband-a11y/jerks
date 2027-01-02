@@ -242,3 +242,18 @@ test("la mappa di ogni città sale di dieci piani, e a ogni bivio c'è una strad
     ok.deepEqual(R.aperte(q, 10, ""), []);
   }
 });
+test("la vita extra riparte prima, su strada libera, e si può ancora vincere", () => {
+  for (const q of Object.keys(R.LUOGHI))
+    for (let i = 1; i <= 12; i++) {
+      const p = R.pista(q, i * 31, 1 + (i % 10), "napoli"),
+        s = R.nuovo(p);
+      while (!s.fine) R.passo(s, {}); // non tocca mai: persa
+      const p2 = R.pista(q, i * 31, 1 + (i % 10), "napoli"),
+        n = R.rialza(p2, s);
+      ok(n.x < s.x && n.x <= p2.fine / 2 && n.fine === "" && n.guai === 0, q + i);
+      /* chi raccoglie dopo quanto chiede il livello ce la fa */
+      ok(n.prese + (p2.gocce.filter(g => g.x > n.x).length * p2.serve) / p2.gocce.length >= p2.serve, "lattine " + q + i);
+      ok(n.vita && n.gara, "non conta per Gold Top");
+      ok(n.y <= R.terra(p2, n.x)[0] + 1);
+    }
+});
