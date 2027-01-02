@@ -16,10 +16,11 @@ if (!FB) {
   /* prima la Home, poi l'account: con poca rete Firebase le rubava la banda proprio all'apertura. I tre pezzi insieme, non uno dopo l'altro */
   /* chi tocca "Entra" o apre il Diary prima ancora che l'account ci sia: si parte subito, e il tasto dice che sta arrivando (la finestra di Google su iPhone si apre solo col tocco, quindi non la si può aprire dopo da sola) */
   const gin = document.getElementById("gin"),
-    ginT = gin.textContent;
+    ginT = gin.textContent,
+    ginS = t => (gin.textContent = document.getElementById("invg").textContent = t);
   let presto = null;
   const attimo = () => {
-    gin.textContent = "Un attimo…";
+    ginS("Un attimo…");
     presto && presto();
   };
   gin.addEventListener("click", attimo);
@@ -28,13 +29,14 @@ if (!FB) {
     if (window.DRPDATI || location.hash === "#diary") return ok();
     addEventListener("hashchange", () => location.hash === "#diary" && ok());
     addEventListener("jerks-dati", ok, { once: true });
+    addEventListener("drpentra", ok, { once: true });
     setTimeout(ok, 6000);
   });
   const [mApp, mAuth, mFs] = await Promise.all(["app.js", "auth.js", "firestore.js"].map(f => import(FV + f))).catch(e => {
     /* senza rete il tasto non resta su "Un attimo…" */
     window.DRPROTTO = true;
     dispatchEvent(new Event("drprotto"));
-    gin.textContent = ginT;
+    ginS(ginT);
     gin.addEventListener("click", () => location.reload(), { once: true });
     gin.removeEventListener("click", attimo);
     throw e;
@@ -3075,14 +3077,19 @@ if (!FB) {
   $("pano").addEventListener("click", () => paVia(false));
   getRedirectResult(auth).catch(() => {});
   gin.removeEventListener("click", attimo);
-  if (gin.textContent !== ginT) gin.textContent = ginT;
+  if (gin.textContent !== ginT) ginS(ginT);
   $("gin").addEventListener("click", async () => {
     try {
       await signInWithPopup(auth, G);
     } catch (e) {
-      if (/popup|cancelled|operation-not-supported/i.test(e.code || "") && !/closed-by-user/.test(e.code || ""))
-        signInWithRedirect(auth, G);
-      else $("accm").textContent = $("invm").textContent = "Non è andata. Riprova.";
+      const c = e.code || "";
+      /* due tocchi di fila: la finestra di Google è già aperta */
+      if (/cancelled-popup/.test(c)) return;
+      /* il giro senza finestra non torna indietro su Safari, Chrome e Firefox di oggi (il login sta su un altro dominio): si usa solo dove le finestre non esistono */
+      if (/operation-not-supported/.test(c)) return void signInWithRedirect(auth, G);
+      $("accm").textContent = $("invm").textContent = /popup-blocked/.test(c)
+        ? "Il browser ha bloccato la finestra di Google. Tocca di nuovo, o consenti le finestre a comparsa per DRP."
+        : "Non è andata. Riprova.";
     }
   });
   // Avvisi personali: "avvisi/{utente}" = {k tipi accesi: u uscite, a amici e risposte ai commenti, c concerti; c città; d telefoni {impronta: {e,p,a,t}}; t}. Li manda GitHub due volte al giorno (aggiorna/avvisi.py).

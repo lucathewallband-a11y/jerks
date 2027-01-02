@@ -10101,6 +10101,27 @@
   // Invito a entrare (Luca, 28 dic 2026): chi non è entrato tiene cuori e droppati solo sul telefono. Dal terzo salvataggio glielo si dice, una volta sola ("jerks-inv"),
   // e mai sopra un video: si aspetta che lo chiuda. Chi ha già avuto un account qui ("jerks-us") sa già come si entra. zapOspite lo dice il modulo Firebase in fondo.
   let invT = 0;
+  const invS = [$("invt").textContent, $("invd").textContent],
+    invL = $("invm").innerHTML,
+    invApri = ([t, d]) => {
+      $("invt").textContent = t;
+      $("invd").textContent = d;
+      $("invm").innerHTML = invL;
+      $("inv").hidden = false;
+    };
+  // "Entra" apre subito l'accesso (Luca, 2 gen 2027: portava al Diary, e su computer il tasto di Google restava sotto all'album). "drpentra" fa partire l'account se ancora non c'è.
+  window.DRPENTRA = () => {
+    dispatchEvent(new Event("drpentra"));
+    invApri(["Entra in DRP", "Con il tuo account Google. Carte, preferiti e droppati li ritrovi su ogni dispositivo."]);
+  };
+  document.addEventListener("click", e => {
+    const a = e.target.closest('a[href="#diary"]');
+    if (!a || a.textContent.trim() !== "Entra" || e.metaKey || e.ctrlKey || e.shiftKey || window.zapOspite === false) return;
+    /* chi ha già l'account su questo dispositivo, mentre si carica: va al suo Diary come sempre */
+    if (window.zapOspite === undefined && !window.DRPROTTO && localStorage.getItem("jerks-us")) return;
+    e.preventDefault();
+    window.DRPENTRA();
+  });
   const invita = () => {
     clearTimeout(invT);
     const L = k => {
@@ -10127,7 +10148,7 @@
         return;
       }
       localStorage.setItem("jerks-inv", "1");
-      $("inv").hidden = false;
+      invApri(invS);
     };
     invT = setTimeout(prova, 900);
   };

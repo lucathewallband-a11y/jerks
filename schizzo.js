@@ -709,7 +709,7 @@
           Z.replaceChildren(el("p", "msg", "Entra nel tuo account e te lo leggo."));
           const b = el("button", "btn k", "Entra");
           b.type = "button";
-          b.addEventListener("click", () => ((K.hidden = true), (location.hash = "#diary")));
+          b.addEventListener("click", () => ((K.hidden = true), window.DRPENTRA ? window.DRPENTRA() : (location.hash = "#diary")));
           Z.append(b);
           return;
         }
