@@ -2,6 +2,16 @@
    Duecento livelli su una mappa a goccia: ogni goccia ha dieci tappe e strade che si dividono, in cima quattro carte Trap coperte; dove vai decide quale vinci. Passa da DRPGIO.premi / prendi come quella degli altri giochi: sta nell'album di chi la vince.
    Salvataggio in "jerks-gi", voce tt = {l livelli vinti, r record, t tentativi, x strada presa, gn e gc le carte in cima alla goccia, p muro lasciato a metà}; nell'account va quando si esce, si aggiungono numeri o si finisce. A ogni mossa resta solo sul telefono ("jerks-ttp") */
 (() => {
+  /* pagina di prima coi file di adesso (DRP era aperta durante una pubblicazione): si prende quella nuova e si torna qui, una volta per versione */
+  if (!window.DRPTENS)
+    return void fetch("version.json?t=" + Date.now(), { cache: "no-store" })
+      .then(r => r.json())
+      .then(({ v }) => {
+        if (sessionStorage.getItem("jerks-ttv") === v) return;
+        sessionStorage.setItem("jerks-ttv", v);
+        location.replace(location.pathname + "?v=" + v + ".t#trapten");
+      })
+      .catch(() => {});
   const R = window.DRPTENR,
     D = window.DRPGIO,
     C = R.C,
