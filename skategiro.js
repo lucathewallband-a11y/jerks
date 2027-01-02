@@ -326,6 +326,31 @@
     return [0, 0];
   };
   const nuovo = p => ({ p, liv: p.prova || 1, carta: false, t: 0, x: 0, y: 0, vy: 0, v: V0, terra: true, su: null, prese: 0, di: 0, cad: 0, inv: 0, tiene: false, attesa: 0, aria: 0, gira: 0, giri: 0, alto: false, lat: 0, turbo: 0, birra: 0, spi: 0, ric: 0, spinte: 0, bevute: p.birre.map(() => 0), sorsi: (p.acque || []).map(() => 0), fresco: 0, guai: 0.3, preso: 0, punti: 0, presi: 0, fine: "", ev: [], via: p.gocce.map(() => 0), cadute: 0, lan: 1, combo: 0, filo: 0, man: 0, mani: 0, meglio: 0, puliti: 0, sup: false, evo: 0, evoluzioni: 0 });
+  /* LA VITA EXTRA (Luca, 2 gen 2027): si riparte sulla stessa pista, rifatta nuova (p), un pezzo prima di dove è finita e mai oltre metà strada, lontano dalle cose e con le guardie staccate. s = la corsa persa. Le lattine prese fin lì restano, e quelle che mancano le mette la carta bruciata: chi raccoglie come prima ce la fa. Non si rivota per Gold Top (gara) */
+  const META = 0.5,
+    rialza = (p, s) => {
+      const n = nuovo(p),
+        via = [...p.cose, ...p.buche, ...p.bagni, ...p.rampe, ...p.panni].filter(c => !c.su),
+        libero = x => !via.some(c => c.x < x + 430 && c.x + (c.w || 0) > x - 60) && !p.birre.some(b => Math.abs(b.x - x - 100) < 260);
+      let x = Math.max(0, Math.min(s.x - 250, p.fine * META));
+      for (let k = x; k > Math.max(0, x - 2200); k -= 20)
+        if (libero(k)) {
+          x = k;
+          break;
+        }
+      const resta = p.gocce.filter(g => g.x > x).length,
+        dopo = p.gocce.filter((g, i) => g.x > x && s.via[i]).length;
+      n.x = x;
+      n.y = terra(p, x)[0];
+      n.inv = 2;
+      n.guai = 0;
+      n.punti = s.punti;
+      n.cadute = s.cadute;
+      n.carta = s.carta;
+      n.prese = Math.max(0, s.prese - dopo, Math.ceil(p.serve - (resta * p.serve * 0.95) / p.gocce.length));
+      n.vita = n.gara = 1;
+      return n;
+    };
   /* una lattina in più nella carica: a cinque parte lo scatto */
   const energia = s => {
     if (++s.lat < SERVONO) return;
@@ -722,7 +747,7 @@
       const n = fatti && M[fatti - 1][segue(fatti, x)[fatti - 1]];
       return n ? n.v : [0, 1, 2].filter(c => M[fatti][c]);
     };
-  const R = { TOSTO, mappa, segue, aperte, DT, LUNGA, arcoA, cima, volo, POCO, MEDIO, TANTO, pista, nuovo, passo, terra, COSE, LUOGHI, RAMPA, ALTA, SERVONO, TURBO, BIRRA, RICARICA, APRE, FONDO, FILO, quota, aperta, pendio, SKILL, MILIONE, PROVE, TEMI };
+  const R = { TOSTO, mappa, segue, aperte, DT, LUNGA, arcoA, cima, volo, POCO, MEDIO, TANTO, pista, nuovo, rialza, passo, terra, COSE, LUOGHI, RAMPA, ALTA, SERVONO, TURBO, BIRRA, RICARICA, APRE, FONDO, FILO, quota, aperta, pendio, SKILL, MILIONE, PROVE, TEMI };
   if (typeof module !== "undefined") module.exports = R;
   else window.DRPSKR = R;
 })();
