@@ -6,7 +6,7 @@
 (() => {
   "use strict";
   const D = document,
-    FILM = "trailer/trailer.mp4?v=1",
+    FILM = "trailer/trailer.mp4?v=2",
     PRIMO = "trailer/inizio.webp?v=1",
     VISTO = "jerks-trailer";
   const sa = (k, v) => {
