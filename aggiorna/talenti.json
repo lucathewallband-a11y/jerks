@@ -1,6 +1,172 @@
 {
  "data": "2027-01-01",
  "prossimo": "Dibla",
- "trovati": [],
- "dubbi": []
+ "trovati": [
+  {
+   "giorno": "2027-01-02",
+   "link": "https://www.youtube.com/watch?v=ajSkO93RYNY",
+   "artista": "LUCIA",
+   "titolo": "Er teatro mio",
+   "grazie": "regia Leonardo Del Vecchio"
+  },
+  {
+   "giorno": "2027-01-02",
+   "link": "https://www.youtube.com/watch?v=2Vuhr2pAFxg",
+   "artista": "Ticky B, Keynoise, Gioia Lucia",
+   "titolo": "Leggero",
+   "grazie": "regia Peter Marvu"
+  },
+  {
+   "giorno": "2027-01-02",
+   "link": "https://www.youtube.com/watch?v=RI27iqpqJEQ",
+   "artista": "headows",
+   "titolo": "Cara, feat. IDRA Rxx",
+   "grazie": "regia Marco Trentin"
+  }
+ ],
+ "dubbi": [
+  {
+   "giorno": "2027-01-02",
+   "link": "https://youtu.be/JV-fqNH1WoE",
+   "titolo": "Luigi Gar | Luigi Gar - Un attimo di debolezza (Official Video)",
+   "grazie": "regia Angelo Ricciardi",
+   "perche": "artista nuovo per DRP, dal video non si capisce il genere",
+   "durata": "3:42",
+   "a": "Luigi Gar",
+   "b": "Un attimo di debolezza",
+   "g": "Pop"
+  },
+  {
+   "giorno": "2027-01-02",
+   "link": "https://youtu.be/xebQIkNWVwg",
+   "titolo": "Signor D | Signor D & Mastafive  - To the sky (Official Video)",
+   "grazie": "regia Paolo Hanzo",
+   "perche": "artista nuovo per DRP, numeri piccoli ed età da controllare",
+   "durata": "3:00",
+   "a": "Signor D, Mastafive",
+   "b": "To the sky",
+   "g": "Rap"
+  },
+  {
+   "giorno": "2027-01-02",
+   "link": "https://youtu.be/EXsfHMOZZDg",
+   "titolo": "Mattak Poche Spanne | POCHE SPANNE - POR LA CALLE (CI PIACE COSÌ) (PROD. STICKY)",
+   "grazie": "regia Mauro Russo",
+   "perche": "artista nuovo per DRP, è la crew di Mattak e nel video c'è anche AI",
+   "durata": "3:16",
+   "a": "Poche Spanne",
+   "b": "Por la calle (ci piace così)",
+   "g": "Rap"
+  },
+  {
+   "giorno": "2027-01-02",
+   "link": "https://youtu.be/E6Mw3OSR77o",
+   "titolo": "Molyn | MOLYN - ALMENO TU (OfficialVideo)",
+   "grazie": "regia Mattia Di Tella",
+   "perche": "artista nuovo per DRP, il video è girato tutto in studio",
+   "durata": "3:45",
+   "a": "Molyn",
+   "b": "Almeno tu",
+   "g": "Pop"
+  },
+  {
+   "giorno": "2027-01-02",
+   "link": "https://youtu.be/AESw4PcdHa8",
+   "titolo": "Paily | Paily - Se lo sapevo (Official Video)",
+   "grazie": "regia Angelo Ricciardi",
+   "perche": "artista nuovo per DRP",
+   "durata": "3:01",
+   "a": "Paily",
+   "b": "Se lo sapevo",
+   "g": "Pop"
+  },
+  {
+   "giorno": "2027-01-02",
+   "link": "https://youtu.be/DO-mdkUNh28",
+   "titolo": "Paily | Paily - Abitudine (Official Video)",
+   "grazie": "regia Angelo Ricciardi",
+   "perche": "artista nuovo per DRP",
+   "durata": "2:42",
+   "a": "Paily",
+   "b": "Abitudine",
+   "g": "Pop"
+  },
+  {
+   "giorno": "2027-01-02",
+   "link": "https://youtu.be/QTJHE4pM_YI",
+   "titolo": "KIANE | Kiane - Silvio (prod. Manuel Erry)",
+   "grazie": "prod. Manuel Erry",
+   "perche": "artista nuovo per DRP, nel video c'è un Berlusconi che sembra fatto con l'AI",
+   "durata": "2:10",
+   "a": "Kiane",
+   "b": "Silvio",
+   "g": "Rap"
+  },
+  {
+   "giorno": "2027-01-02",
+   "link": "https://youtu.be/zpO8HWJJeAQ",
+   "titolo": "STEEL MUSIC | Artie 5ive - HARDER BETTER FASTER STRONGER FREESTYLE #ASPETTANDOVITTORIA",
+   "grazie": "prod. Young Miles",
+   "perche": "è un freestyle sul canale Steel Music, non un singolo",
+   "durata": "1:48",
+   "a": "Artie 5ive",
+   "b": "Harder better faster stronger freestyle",
+   "g": "Rap"
+  },
+  {
+   "giorno": "2027-01-02",
+   "link": "https://youtu.be/VuVtC8G5N30",
+   "titolo": "Philip Officiel | Philip, Dimah Rheda - Roulette russa (Prod. Davyx)",
+   "grazie": "regia Filippo Marullo",
+   "perche": "Philip su DRP c'è solo come ospite di Dece",
+   "durata": "2:46",
+   "a": "Philip, Dimah Rheda",
+   "b": "Roulette russa",
+   "g": "Rap"
+  },
+  {
+   "giorno": "2027-01-02",
+   "link": "https://youtu.be/RppfxnijY1g",
+   "titolo": "081BGNL | Kepa - O'Player (Video Ufficiale)",
+   "grazie": "prod. Manuel Erry",
+   "perche": "artista nuovo per DRP, forse è da Lava Music",
+   "durata": "2:19",
+   "a": "Kepa",
+   "b": "O'Player",
+   "g": "Rap"
+  },
+  {
+   "giorno": "2027-01-02",
+   "link": "https://youtu.be/-JJa3ibbRMk",
+   "titolo": "ARNONE | ARNONE - Fatima (prod. Manuel Erry)",
+   "grazie": "prod. Manuel Erry",
+   "perche": "artista nuovo per DRP, forse è da Lava Music",
+   "durata": "2:46",
+   "a": "ARNONE",
+   "b": "Fatima",
+   "g": "Rap"
+  },
+  {
+   "giorno": "2027-01-02",
+   "link": "https://youtu.be/okL3oKq55sA",
+   "titolo": "CeejayVEVO | Ceejay - TIC TAC",
+   "grazie": "regia Domenico Fanelli",
+   "perche": "artista nuovo per DRP",
+   "durata": "2:31",
+   "a": "Ceejay",
+   "b": "Tic tac",
+   "g": "Rap"
+  },
+  {
+   "giorno": "2027-01-02",
+   "link": "https://youtu.be/4fYqq2emmQo",
+   "titolo": "9ovaVEVO | 9ova - Intro/Calma (Official Video)",
+   "grazie": "regia Mattia Di Tella",
+   "perche": "artista nuovo per DRP, genere da controllare",
+   "durata": "3:40",
+   "a": "9ova",
+   "b": "Intro/Calma",
+   "g": "Pop"
+  }
+ ]
 }

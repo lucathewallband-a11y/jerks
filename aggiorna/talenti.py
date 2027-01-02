@@ -2,7 +2,7 @@
 # Ogni mattina cerca su tutto YouTube i pezzi nuovi di chi sta in registi.json e in produttori.json e mette su DRP quelli sicuri.
 # La lancia GitHub (.github/workflows/aggiorna.yml): lavora solo il primo giro dopo le ORA. Prova senza scrivere: python3 -B aggiorna/talenti.py --prova
 # ENTRA DA SOLO solo se: il credito è scritto nella descrizione, il canale è di chi canta o della sua etichetta, c'è un videoclip girato, è roba italiana,
-#   niente esclusi, niente AI, niente Short. Tutto il resto finisce nell'elenco "da guardare" in cima alla pagina del lancio e in talenti.json: nel backoffice Luca lo approva o lo scarta.
+#   niente esclusi, niente AI, niente Short, e DRP conosce già chi canta. Gli artisti nuovi e tutto il resto finisce nell'elenco "da guardare" in cima alla pagina del lancio e in talenti.json: nel backoffice Luca lo approva o lo scarta.
 # talenti.json: data = ultimo giro; prossimo = da chi ripartire domani; trovati = chi è entrato e grazie a chi; dubbi = da guardare, qui ci scrive anche aggiorna.py.
 # Nello stesso giro rilegge i crediti dei pezzi già su DRP e li aggiunge ai "video" dei due elenchi, che così restano aggiornati.
 import collections, concurrent.futures, datetime, itertools, json, re, sys, unicodedata
@@ -180,17 +180,22 @@ def main():
             p, no = None, "stesso brano già su DRP"
         if p and any(attacca(n) in seguiti.get(t["canale"], ()) for n in p["artista"].split(", ")):
             p, no = None, "canale già seguito: ci pensa aggiorna.py"
+        dati = {}
+        if p and not any(attacca(n) in noti for n in p["artista"].split(", ")):   # regola di Luca (2 gen 2027): da solo entra solo chi è sicuro al 99%
+            dati = {"a": p["artista"], "b": p["titolo"], "g": p["genere"]}
+            p, no = None, "a mano: artista nuovo per DRP"
         motivi[no or "sì"] += 1
         chi = ", ".join(f"{r} {n}" for n, r, _ in cr)
         print("SI " if p else "NO ", i, t["nome"], "|", t["titolo"], "|", chi, "|", cr[0][2][:80], "->", no or p["genere"])
         if p:
             chiavi.add(chiave(p["artista"], p["titolo"]))
             pronti.append((p, t, chi))
-        elif no.startswith("a mano"):
+        elif no.startswith("a mano") and no != "a mano: non si capisce artista o titolo":   # quelli sono ricaricamenti, reaction, tutorial
             dubbi.append(dict(giorno=oggi, link="https://youtu.be/" + i, titolo=f"{t['nome']} | {t['titolo']}", grazie=chi, perche=no[8:], durata=t["durata"],
-                              **{k: v for k, v in [("g", next((generi["top", n] for n, _, _ in cr if generi.get(("top", n))), ""))] if v}))
+                              **(dati or {k: v for k, v in [("g", next((generi["top", n] for n, _, _ in cr if generi.get(("top", n))), ""))] if v})))
     with concurrent.futures.ThreadPoolExecutor(8) as ex:
         mossi = list(ex.map(lambda x: si_muove(x[0]["link"][-11:]), pronti))
+        dubbi = [x for x, m in zip(dubbi, list(ex.map(lambda x: si_muove(x["link"][-11:]), dubbi))) if m is not False]   # a Luca solo i videoclip veri
     entrati = []
     for (p, t, chi), mosso in zip(pronti, mossi):
         if mosso:
