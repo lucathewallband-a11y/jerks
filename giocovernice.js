@@ -328,7 +328,7 @@ void main(){
       if (conta > 40) {
         if (lenti > 22 && q > 0.56) {
           q = q > 0.9 ? 0.75 : 0.55;
-          document.getElementById("gio").classList.add("lento"); // le gocce sotto alle carte stanno ferme
+          document.getElementById("gio")?.classList.add("lento"); // le gocce sotto alle carte stanno ferme
           misura();
         }
         conta = lenti = 0;
@@ -391,6 +391,18 @@ void main(){
     gocce.push({ t0: performance.now(), ms, x: da[0], y: da[1], X: a[0], Y: a[1], su, r, c });
     parti();
     return new Promise(f => setTimeout(f, ms));
+  };
+  /* gocce appese in fila, così vicine che sono una corda: cede, si spezza e cola (Trap Ten) */
+  const corda = ([x, y], [X2, Y2], c, r = 7) => {
+    if (piano.matches) return;
+    const m = Math.max(2, Math.ceil(Math.hypot(X2 - x, Y2 - y) / (r * 1.15)));
+    for (let i = 0; i <= m; i++) {
+      const u = i / m,
+        Y = y + (Y2 - y) * u + Math.sin(u * 3.1416) * r * 0.5,
+        giu = R() < 0.3;
+      spruzza({ sta: 1, x: x + (X2 - x) * u, y: Y, y0: Y, vy: giu ? 46 + R() * 60 : 4 + R() * 9, r: r * (giu ? 0.95 : 0.62 + R() * 0.3), l: giu ? 0.62 + R() * 0.24 : 0.3 + R() * 0.3, c });
+    }
+    parti();
   };
   const onda = ([x, y], c, d = 110, r = 9, f = 0.8) => {
     if (piano.matches) return;
@@ -514,6 +526,7 @@ void main(){
   return {
     schizza,
     lancia,
+    corda,
     onda,
     sciogli,
     mira,

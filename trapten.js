@@ -36,13 +36,16 @@
     sc0 = 0,
     cane = 0,
     vinta = null;
-  const SU = window.DRPSU(() => !!muto);
+  const SU = window.DRPSU(() => !!muto),
+    VD = "#21e27c",
+    VA = "#e3e9f5";
+  let VR = null; // la vernice
 
   /* ---------- salvataggio ---------- */
   const carica = () => {
       const o = D.leggi().tt || {},
         x = leggi(QUI, null);
-      S = { l: Math.max(0, o.l | 0), r: Math.max(0, o.r | 0), t: Math.max(0, o.t | 0), p: R.buono(o.p) ? o.p : null };
+      S = { c: typeof o.c === "string" ? o.c : "", l: Math.max(0, o.l | 0), r: Math.max(0, o.r | 0), t: Math.max(0, o.t | 0), p: R.buono(o.p) ? o.p : null };
       /* il telefono sa le ultime mosse, l'account sa se si è andati avanti altrove */
       if (x && x.w >= (o.w || 0) && R.buono(x.p)) S.p = x.p;
       if (S.p && S.p.l !== S.l + 1) S.p = null;
@@ -50,7 +53,7 @@
     salva = () => {
       const w = Date.now();
       tieni(QUI, S.p ? { w, p: S.p } : null);
-      D.salva({ ...D.leggi(), t: w, tt: { l: S.l, r: S.r, t: S.t, w, ...(S.p ? { p: S.p } : {}) } });
+      D.salva({ ...D.leggi(), t: w, tt: { l: S.l, r: S.r, t: S.t, w, ...(S.c ? { c: S.c } : {}), ...(S.p ? { p: S.p } : {}) } });
     },
     biglietto = l => "tt-" + l,
     presa = l => (D.leggi().c || []).some(x => x[0] === biglietto(l));
@@ -64,6 +67,17 @@
       a.textContent = n === "titolo" ? "← Home" : "← Trap Ten";
       a.setAttribute("href", n === "titolo" ? "#home" : "#trapten");
     },
+    /* la carta in palio è già lei, una per livello: coperta d'argento, si scopre mentre il muro si svuota. Ricominciare non la cambia */
+    inPalio = () => {
+      const L = presa(S.l + 1) ? [] : D.premi("trap"),
+        c = L.find(x => x.a === S.c) || (L.length ? L[Math.floor(Math.random() * L.length)] : null);
+      S.c = c ? c.a : "";
+      return c;
+    },
+    coperta = c =>
+      c
+        ? `<span class="tt-pr" aria-hidden="true">${D.faccia("trap|" + c.a)}<span class="tt-ve"><svg viewBox="0 0 100 168" preserveAspectRatio="none"><defs><linearGradient id="ttA" x1="0" y1="0" x2="1" y2=".55"><stop stop-color="#fff"/><stop offset=".3" stop-color="#b4bbc6"/><stop offset=".47" stop-color="#eef2f6"/><stop offset=".62" stop-color="#767e8c"/><stop offset=".8" stop-color="#c9d0d9"/><stop offset="1" stop-color="#8a92a0"/></linearGradient></defs><path fill="url(#ttA)" d="M0 14C6 3 13 5 19 12S31 24 38 13 50 1 58 10 69 22 77 12 92 4 100 13V168H0z"/><path fill="none" stroke="#fff" stroke-width="2.200" d="M0 15.500C6 4.500 13 6.500 19 13.500S31 25.500 38 14.500 50 2.500 58 11.500 69 23.500 77 13.500 92 5.500 100 14.500"/></svg><svg class="go" viewBox="0 0 24 25"><path d="${GOC}"/><path class="pl" d="M10 11.200l5.200 3.200-5.200 3.200z"/></svg></span></span>`
+        : "",
     palio = () => (D.premi("trap").length && !presa(S.l + 1) ? `<span class="tt-pr" aria-hidden="true">${D.faccia("trap|?")}<i></i><b>?</b></span>` : ""),
     titolo = () => {
       M = null;
@@ -96,10 +110,10 @@
       vinta = null;
       SU.capo();
       SU.musica("lotta");
-      const c = palio();
+      const c = coperta(inPalio());
       scena(
         "muro",
-        `<div class="tt-ca"><span>Livello<b>${M.l}</b></span><strong aria-live="polite">${num(M.p)}</strong><span class="de">Record<b data-rec>${ICO.coppa}${num(S.r)}</b></span></div><ol class="tt-nu" aria-label="Numeri rimasti">${[1, 2, 3, 4, 5, 6, 7, 8, 9].map(n => `<li data-d="${n}"><svg viewBox="0 0 24 25" aria-hidden="true"><path d="${GOC}"/></svg><b>${n}</b></li>`).join("")}</ol><div class="tt-vi"><div class="tt-gr"></div></div><div class="tt-ba">${c || "<span></span>"}<button type="button" class="tt-to" data-piu>${ICO.piu}<b></b></button><button type="button" class="tt-to" data-luce>${ICO.luce}<b></b></button></div>`
+        `<div class="tt-ca${c ? "" : " senza"}"><span><strong aria-live="polite">${num(M.p)}</strong>Livello ${M.l}</span>${c}<span class="de"><b data-rec>${ICO.coppa}${num(S.r)}</b>Record</span></div><ol class="tt-nu" aria-label="Numeri rimasti">${[1, 2, 3, 4, 5, 6, 7, 8, 9].map(n => `<li data-d="${n}"><svg viewBox="0 0 24 25" aria-hidden="true"><path d="${GOC}"/></svg><b>${n}</b></li>`).join("")}</ol><div class="tt-vi"><div class="tt-gr"></div></div><div class="tt-ba"><span></span><button type="button" class="tt-to" data-piu>${ICO.piu}<b></b></button><button type="button" class="tt-to" data-luce>${ICO.luce}<b></b></button></div>`
       );
       K = [...M.n].map((n, i) => casella(n, M.s[i] === "1", i >= M.f && M.f));
       q(".tt-gr").append(...K);
@@ -131,13 +145,13 @@
     },
     stato = () => {
       const T = R.restano(M);
-      let finiti = 0;
       el.querySelectorAll(".tt-nu li").forEach((e, i) => {
         e.classList.toggle("ok", !T[i]);
-        finiti += !T[i];
       });
       const pr = q(".tt-pr");
-      pr && pr.style.setProperty("--su", finiti / 9);
+      /* quanto è scoperta la carta: il "+" non la ricopre */
+      M.v = Math.max(+M.v || 0, 1 - R.accese(M) / R.LIV(M.l).n);
+      pr && pr.style.setProperty("--su", Math.min(1, M.v));
       q(".tt-ca strong").textContent = num(M.p);
       if (M.p > S.r) q("[data-rec]").innerHTML = ICO.coppa + num(M.p);
       const fermo = !R.mosse(M).length;
@@ -173,25 +187,56 @@
     }
     coppia(e, su, i);
   };
-  /* la vernice che unisce le due casse: dritta, o a capo se si legge di seguito */
-  const filo = (i, j) => {
-    if (i > j) [i, j] = [j, i];
-    const P = k => [(k % C) + 0.5, Math.floor(k / C) + 0.5],
-      [x0, y0] = P(i),
-      [x1, y1] = P(j),
-      L = R.strada(i, j).giro ? [[x0, y0, C + 0.2, y0], ...Array.from({ length: y1 - y0 - 1 }, (_, n) => [-0.2, y0 + n + 1, C + 0.2, y0 + n + 1]), [-0.2, y1, x1, y1]] : [[x0, y0, x1, y1]],
-      g = q(".tt-gr"),
-      s = document.createElementNS("http://www.w3.org/2000/svg", "svg");
-    s.setAttribute("class", "tt-fi");
-    s.setAttribute("viewBox", `0 0 ${C} ${g.clientHeight / (g.clientWidth / C)}`);
-    s.innerHTML = L.map(([a, b, c, d]) => {
-      const l = Math.hypot(c - a, d - b) || 0.01,
-        col = Array.from({ length: Math.min(6, Math.ceil(l * 1.3)) }, (_, n, t = (n + 0.35 + Math.random() * 0.4) / Math.min(6, Math.ceil(l * 1.3))) => `<path class="go" d="M${a + (c - a) * t} ${b + (d - b) * t}v${0.22 + Math.random() * 0.34}"/>`).join("");
-      return `${col}<path class="li" style="--l:${l}" d="M${a} ${b}L${c} ${d}"/><path class="lu" style="--l:${l}" d="M${a} ${b - 0.04}L${c} ${d - 0.04}"/>`;
-    }).join("");
-    g.append(s);
-    setTimeout(() => s.remove(), 620);
-  };
+  /* LA VERNICE (Luca, 2 gen 2027: "più droppiana"), la stessa di Drop the silence: parte dalla prima cassa, vola all'altra, scoppia all'arrivo e la scia resta appesa e cola. Passa per la strada vera, a capo compreso. Il gioco non la aspetta mai */
+  const centro = i => {
+      const r = q(".tt-gr").getBoundingClientRect(),
+        c = r.width / C;
+      return [r.left + ((i % C) + 0.5) * c, r.top + (Math.floor(i / C) + 0.5) * c];
+    },
+    strade = (i, j) => {
+      const a = centro(i),
+        b = centro(j);
+      if (!R.strada(i, j).giro) return [[a, b]];
+      const r = q(".tt-gr").getBoundingClientRect(),
+        su = i < j,
+        fuori = su ? r.right + 10 : r.left - 10,
+        dentro = su ? r.left - 10 : r.right + 10;
+      return [[a, [fuori, a[1]]], [[dentro, b[1]], b]];
+    },
+    getto = (i, j) => {
+      const c = q(".tt-gr").clientWidth / C,
+        L = strade(i, j),
+        D = L.map(([a, b]) => Math.hypot(b[0] - a[0], b[1] - a[1])),
+        ms = Math.min(210, 90 + (D[0] + (D[1] || 0)) * 0.34),
+        tot = D[0] + (D[1] || 0) || 1;
+      if (piano()) return segno(L), 0;
+      VR.schizza(L[0][0], VD, 7, 0.42, 1);
+      let t = 0;
+      L.forEach(([a, b], k) => {
+        const m = Math.max(60, (ms * D[k]) / tot);
+        setTimeout(() => {
+          if (!vivo) return;
+          VR.lancia(a, b, VD, m, c * 0.3, Math.min(20, D[k] * 0.12));
+          setTimeout(() => vivo && VR.corda(a, b, VD, c * 0.15), m * 0.55);
+        }, t);
+        t += m * 0.9;
+      });
+      setTimeout(() => {
+        if (!vivo) return;
+        const p = L[L.length - 1][1];
+        VR.schizza(p, VD, 20, 0.62);
+        VR.onda(p, VD, c * 1.25, c * 0.17, 1);
+      }, t);
+      return t;
+    },
+    /* chi vuole meno movimento vede solo il segno, fermo */
+    segno = L => {
+      const s = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+      s.setAttribute("class", "tt-fi");
+      s.innerHTML = L.map(([a, b]) => `<path d="M${a}L${b}"/>`).join("");
+      el.append(s);
+      setTimeout(() => s.remove(), 500);
+    };
   const volano = (n, i) => {
     const b = document.createElement("b");
     b.className = "tt-pu";
@@ -204,13 +249,14 @@
   const coppia = (e, i, j) => {
     const due = [K[i], K[j]];
     scegli(-1);
-    filo(i, j);
+    const arriva = getto(i, j);
     volano(e.su, j);
-    for (const b of due) {
-      b.classList.add("sp", "va");
+    due.forEach((b, k) => {
       b.disabled = true;
-      setTimeout(() => b.classList.remove("va"), 520);
-    }
+      b.style.setProperty("--a", (k ? arriva : 0) + "ms");
+      b.classList.add("sp", "va");
+      setTimeout(() => b.classList.remove("va"), 520 + arriva);
+    });
     SU.bene(e.q ? 0.5 : 0.25);
     SU.fai("carta", "trap", ++fila);
     vibra(e.file.length ? [12, 40, 26] : 12);
@@ -223,11 +269,20 @@
     setTimeout(() => {
       if (!vivo || S.p !== M) return;
       SU.fai("giu");
+      /* la fila caduta scopre la carta: un getto d'argento va fino a lei */
+      const pr = q(".tt-pr"),
+        v = via[4];
+      if (pr && v) {
+        const a = v.getBoundingClientRect(),
+          z = pr.getBoundingClientRect(),
+          p = [z.left + z.width / 2, z.top + z.height * 0.6];
+        VR.lancia([a.left + a.width / 2, a.top + a.height / 2], p, VA, 300, 15, 40).then(() => vivo && VR.schizza(p, VA, 14, 0.5, 1));
+      }
       via.forEach((b, k) => {
         b.style.setProperty("--n", k % C);
         b.classList.add("giu");
       });
-    }, 240);
+    }, arriva + 110);
     setTimeout(() => {
       if (!vivo || S.p !== M) return;
       via.forEach(b => b.remove());
@@ -235,7 +290,7 @@
       blocco = false;
       posa();
       dopo(e);
-    }, piano() ? 300 : 640);
+    }, piano() ? 300 : arriva + 510);
     stato();
   };
   const dopo = e => {
@@ -310,8 +365,7 @@
       p = M.p,
       rec = p > S.r,
       w = biglietto(l),
-      L = presa(l) ? [] : D.premi("trap"),
-      c = L.length ? L[Math.floor(Math.random() * L.length)] : null;
+      c = inPalio();
     S = { l, r: Math.max(S.r, p), t: 0, p: null };
     salva();
     /* scritta subito: chiudere a metà non la cambia */
@@ -400,7 +454,7 @@
       else if (el.dataset.s === "titolo") location.hash = "#home";
       else q(".hbtn[href]").click();
     },
-    misura = () => M && q(".tt-gr") && posa(),
+    misura = () => (VR.misura(), M && q(".tt-gr") && posa()),
     nascosta = () => document.hidden && vivo && M && S.p && salva();
 
   window.DRPTEN = {
@@ -411,7 +465,8 @@
       if (!el) {
         el = document.createElement("div");
         el.id = "ttp";
-        el.innerHTML = `<div class="tt-bg" aria-hidden="true"><i></i><i></i></div><div class="mvtop"><a href="#home" class="hbtn">← Home</a><span></span><button type="button" class="hbtn tt-ic" data-come aria-label="Come si gioca">?</button><button type="button" class="hbtn tt-ic" data-muto aria-label="Suoni spenti" aria-pressed="${!!muto}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.500h3.600L12.500 5v14l-4.900-4.500H4z" fill="currentColor"/><path class="on" d="M15.600 9a4.400 4.400 0 0 1 0 6M18.200 6.600a8 8 0 0 1 0 10.800"/><path class="of" d="M16 9.500l5 5M21 9.500l-5 5"/></svg></button></div><div class="tt-s"></div><div class="tt-co" aria-hidden="true"></div>`;
+        el.innerHTML = `<div class="tt-bg" aria-hidden="true"><i></i><i></i></div><div class="mvtop"><a href="#home" class="hbtn">← Home</a><span class="tt-dr" role="img" aria-label="DRP">DRP<svg viewBox="0 0 16 40" aria-hidden="true"><path d="M2.6 0h10.8l-2.100 21.500h-6.600z"/><g transform="translate(-1.360 22.300) scale(.78)"><path d="M12 1.800c3.600 4.600 7.400 8.600 7.400 13a7.400 7.400 0 0 1-14.800 0c0-4.400 3.800-8.400 7.400-13z"/><path d="M10 11.200l5.200 3.200-5.200 3.200z" fill="#05080d"/></g></svg></span><button type="button" class="hbtn tt-ic" data-come aria-label="Come si gioca">?</button><button type="button" class="hbtn tt-ic" data-muto aria-label="Suoni spenti" aria-pressed="${!!muto}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.500h3.600L12.500 5v14l-4.900-4.500H4z" fill="currentColor"/><path class="on" d="M15.600 9a4.400 4.400 0 0 1 0 6M18.200 6.600a8 8 0 0 1 0 10.800"/><path class="of" d="M16 9.500l5 5M21 9.500l-5 5"/></svg></button></div><div class="tt-s"></div><div class="tt-co" aria-hidden="true"></div><canvas class="tt-tv" aria-hidden="true"></canvas>`;
+        VR = window.DRPVE(q(".tt-tv"), f => requestAnimationFrame(f), matchMedia("(prefers-reduced-motion: reduce)"));
         el.addEventListener("click", clicca);
       }
       document.body.append(el);
@@ -420,6 +475,7 @@
       addEventListener("resize", misura);
       document.addEventListener("visibilitychange", nascosta);
       SU.apri();
+      VR.apri();
       titolo();
     },
     chiudi: () => {
@@ -428,6 +484,7 @@
       vivo = false;
       clearTimeout(cane);
       SU.chiudi();
+      VR.chiudi();
       removeEventListener("keydown", tasti);
       removeEventListener("resize", misura);
       document.removeEventListener("visibilitychange", nascosta);
