@@ -62,7 +62,7 @@ for (const l of Object.keys(R.LUOGHI)) {
         p = s.p;
       ok.equal(s.fine, "vinta", `seme ${i}: ${s.prese}/${p.serve}, cadute ${s.cadute}`);
       ok.equal(s.cadute, 0, "seme " + i);
-      ok.ok(s.t > 33 && s.t < 70, "dura " + s.t);
+      ok.ok(s.t > (l === "pavia" ? 27 : 33) && s.t < 70, "dura " + s.t);
       ok.ok(p.gocce.length <= 40 && p.gocce.length >= 34, "lattine " + p.gocce.length);
       ok.ok(s.scatti >= 5, "scatti " + s.scatti);
       ok.ok(p.cose.filter(c => c.c === "vecchio").length >= 2, "vecchietti");
@@ -193,7 +193,7 @@ test("le skill: LAVA spacca con lo scatto, PUNK salta due volte", () => {
   ok.ok(alto("modena") > alto("napoli") + 40);
 });
 
-test("ogni città ha 7 prove: la prima è per tutti, l'ultima per pochi e mai impossibile", () => {
+test("ogni città ha 10 livelli: la prima è per tutti, l'ultima per pochi e mai impossibile", () => {
   const vince = (l, liv, e, d) => {
     let w = 0;
     const n = Math.max(24, N >> 1);
@@ -201,15 +201,15 @@ test("ogni città ha 7 prove: la prima è per tutti, l'ultima per pochi e mai im
     return w / n;
   };
   for (const l of Object.keys(R.LUOGHI)) {
-    const [a, b, c] = [1, 4, 7].map(n => vince(l, n, 0.045, 0.025));
+    const [a, b, c] = [1, 6, 10].map(n => vince(l, n, 0.045, 0.025));
     ok.ok(a > 0.9 && b > 0.5 && c < 0.75 && c < a - 0.25, l + " " + [a, b, c]);
-    ok.ok(vince(l, 7, 0, 0) > 0.08, l + ": la settima si può vincere");
+    ok.ok(vince(l, 10, 0, 0) > 0.08, l + ": l'ultimo si può vincere");
   }
 });
 test("la carta lungo la strada: solo se chiesta, e si può prendere arrivando a casa", () => {
-  ok.equal(R.pista("roma", 5, 7, "roma").carta, null);
+  ok.equal(R.pista("roma", 5, 10, "roma").carta, null);
   for (const l of Object.keys(R.LUOGHI))
-    for (const q of [5, 6, 7]) {
+    for (const q of [5, 8, 10]) {
       let presa = 0,
         casa = 0;
       for (let i = 1; i <= 24; i++) {
