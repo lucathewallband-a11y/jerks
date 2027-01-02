@@ -491,6 +491,7 @@ if (!FB) {
     window.zapSongDraw && window.zapSongDraw();
     face($("tav"), prof.a, prof.n);
     face($("login"), prof.a, prof.n);
+    window.DRPAV && window.DRPAV.sono(figDi(prof.a));
     nomone($("tname"), prof.n);
     $("nick").value = prof.n;
     skin($("tu"), prof.sk || 0);
@@ -1461,7 +1462,7 @@ if (!FB) {
   const fDraw = () => {
     face($("fav0"), prof.a, prof.n);
     $("fvia").hidden = !prof.a;
-    $("flist").innerHTML = window.zapFigL($("fq").value, figDi(prof.a)) || '<p class="empty">Niente. Prova un altro nome.</p>';
+    $("flist").innerHTML = ($("fq").value.trim() || !window.DRPAV ? "" : window.DRPAV.scelte(figDi(prof.a))) + window.zapFigL($("fq").value, figDi(prof.a)) || '<p class="empty">Niente. Prova un altro nome.</p>';
   };
   $("avb").addEventListener("click", () => {
     if (!prof) return;
@@ -3505,6 +3506,7 @@ if (!FB) {
       }
     } else {
       prof = null;
+      window.DRPAV && window.DRPAV.sono(null);
       ws = 0;
       pend = 0;
       $("zappers").hidden = true;
