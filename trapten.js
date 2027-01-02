@@ -764,8 +764,29 @@
       );
     });
   };
+  /* LA STORIA (Luca, 2 gen 2027, "Sì, parti"): i numeri erano i lucchetti che il Silenzio aveva messo sulle casse. Finito il muro le casse tornano su una fila alla volta, dal basso, si accendono e con loro il quartiere. Solo immagine, luce che sale piano e mai lampi */
+  const accendono = poi => {
+    const v = q(".tt-vi");
+    if (piano() || !v) return poi();
+    v.scrollTop = 0;
+    const lato = v.clientWidth / C,
+      h = v.clientHeight,
+      /* alte come palazzi: sopra si vede il quartiere che si accende */
+      su = [0.5, 0.64, 0.42, 0.72, 0.56, 0.84, 0.48, 0.66, 0.54].map(a => Math.max(1, Math.round((h * a) / lato))),
+      n = Math.max(...su),
+      ogni = Math.min(50, 480 / n),
+      io = M;
+    v.insertAdjacentHTML("beforeend", `<div class="tt-lu ci-${CITTA[M.b >= 0 ? M.b : 0][0]}" style="--l:${lato}px;--o:${ogni}ms;height:${n * lato}px;clip-path:polygon(0 100%,${su.map((a, c) => `${c * lato}px ${(n - a) * lato}px,${(c + 1) * lato}px ${(n - a) * lato}px`).join()},100% 100%)" aria-hidden="true">${Array.from({ length: n }, (_, r) => `<i style="--y:${r};--r:${n - 1 - r}"><i></i></i>`).join("")}</div>`);
+    q(".tt-dove").classList.add("viva");
+    v.classList.add("viva");
+    q(".tt-ba").classList.add("via");
+    q(".tt-av") && q(".tt-av").remove();
+    for (let k = 0; k < 4; k++) setTimeout(() => vivo && M === io && SU.fai("carta", "trap", ++fila), 60 + (k * n * ogni) / 4);
+    setTimeout(() => vivo && M === io && poi(), n * ogni + 620);
+  };
   /* la goccia è piena: se è la decima tappa la carta si apre, se no si accende la sua goccina */
-  const scopre = (c, poi) => {
+  const scopre = (c, poi) => accendono(() => apreCarta(c, poi));
+  const apreCarta = (c, poi) => {
     const pr = q(".tt-pr");
     if (pr && !piano()) {
       const z = pr.getBoundingClientRect(),
