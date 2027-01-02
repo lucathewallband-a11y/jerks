@@ -1388,7 +1388,8 @@ if (!FB) {
   };
   const GIOCO = ["796451b8f05ac574"],
     /* chi, droppando, prende subito la carta (prende in app.js): impronta di "carte:" + nickname */ PRESTO = ["e039e84083435f6b"],
-    /* chi a Trap Ten è già esperto e trova muri più duri: impronta di "ten:" + nickname */ TOSTO = ["a4043cfe332190db"];
+    /* chi a Trap Ten è già esperto e trova muri più duri: impronta di "ten:" + nickname */ TOSTO = ["a4043cfe332190db"],
+    /* chi vede la simulazione del Drop Pass, oltre a chi ha fatto DRP: impronta di "pass:" + nickname */ PASS = ["0e9966cf0da14719", "3430f9ddce4253d5"];
   /* chi aveva già un nickname lo prenota entrando; se è di un altro glielo si dice nel Diary */ const nomeEntra = async (u, n) => {
     try {
       const d = await nomeDi(n, u);
@@ -1398,6 +1399,7 @@ if (!FB) {
       if (!d.vecchie && !d.altri && me && me.uid === u && (u === FOND || GIOCO.includes(await avImp("gioco:" + nomeK(n))))) window.zapGioco(true);
       if (!d.vecchie && !d.altri && me && me.uid === u && PRESTO.includes(await avImp("carte:" + nomeK(n)))) window.zapPresto(true);
       if (!d.vecchie && !d.altri && me && me.uid === u) window.zapTen(TOSTO.includes(await avImp("ten:" + nomeK(n))));
+      if (!d.vecchie && me && me.uid === u) window.zapPass(u === FOND || (!d.altri && PASS.includes(await avImp("pass:" + nomeK(n)))));
     } catch (e) {
       console.warn("jerks nome", e);
     }
@@ -3345,7 +3347,7 @@ if (!FB) {
     signOut(auth);
   });
   onAuthStateChanged(auth, async u => {
-    if (!u) paVia(false), window.DRPBV && window.DRPBV.via();
+    if (!u) paVia(false), window.zapPass(false), window.DRPBV && window.DRPBV.via();
     /* chi è già stato dentro da questo telefono entra subito */ const amm = u && localStorage.getItem("jerks-us") !== u.uid ? await ammesso(u) : null;
     if (amm === false || (u && (await daCapo(u))) || auth.currentUser !== u) return;
     me = u;
@@ -3393,6 +3395,7 @@ if (!FB) {
         window.zapGioco(false);
         window.zapPresto(false);
         window.zapTen(false);
+        window.zapPass(false);
         window.zapOro.via();
         localStorage.removeItem("jerks-drd");
         window.zapAlbum.set([]);

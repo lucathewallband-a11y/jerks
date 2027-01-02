@@ -5221,6 +5221,7 @@
     gioRotta(h === "#gioco");
     skRotta(h === "#skate");
     ttRotta(h === "#trapten");
+    pasRotta(h === "#pass");
     schRotta(h);
     const tu = h === "#diary";
     if (tu && !$("tu").classList.contains("on")) dvApri();
@@ -5778,6 +5779,46 @@
   };
   /* i muri duri di Trap Ten, letti da trapten.js */
   window.zapTen = si => (si ? localStorage.setItem("jerks-ttd", "1") : localStorage.removeItem("jerks-ttd"));
+  /* DROP PASS, per ora una simulazione (Luca, 2 gen 2027): la vedono solo gli account riconosciuti da account.js. Agli altri pass.js non si scarica e #pass torna in Home */
+  let pasSi = localStorage.getItem("jerks-dpa") === "1",
+    pasP;
+  const pasFai = () => {
+    if (!pasSi) return void (window.DRPPASS && (window.DRPPASS.metti(false), window.DRPPASS.pagina(false)));
+    pasP =
+      pasP ||
+      Promise.all(
+        ["pass.css", "pass.js"].map(
+          (_, i) =>
+            new Promise((ok, no) => {
+              const e = document.createElement(i ? "script" : "link");
+              e.onload = ok;
+              e.onerror = no;
+              if (i) e.src = con("pass.js");
+              else ((e.rel = "stylesheet"), (e.href = con("pass.css")));
+              document.head.append(e);
+            })
+        )
+      );
+    pasP.then(
+      () => {
+        window.DRPPASS.metti(pasSi);
+        window.DRPPASS.pagina(pasSi && location.hash === "#pass");
+      },
+      () => (pasP = null)
+    );
+  };
+  window.zapPass = si => {
+    if (si === pasSi) return;
+    pasSi = si;
+    si ? localStorage.setItem("jerks-dpa", "1") : ["jerks-dpa", "jerks-dpf"].forEach(k => localStorage.removeItem(k));
+    pasFai();
+    if (!si && location.hash === "#pass") location.replace("#home");
+  };
+  const pasRotta = on => {
+    if (on && !pasSi) return void setTimeout(() => location.replace("#home"));
+    if (on || window.DRPPASS) pasFai();
+  };
+  if (pasSi) pasFai();
   const syncDr = () => {
     const b = $("zdr");
     if (cur < 0 || !order.length) return;
