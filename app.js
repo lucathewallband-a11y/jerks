@@ -7812,6 +7812,11 @@
       }
     );
   };
+  /* lo stesso controllo per gli altri due giochi (2 gen 2027: con DRP aperta da prima di una pubblicazione Trap Ten faceva la vernice e tornava in Home). false = la pagina si sta ricaricando, e riapre il gioco da sola */
+  const aggiornata = () =>
+    Promise.race([quale(), new Promise(f => setTimeout(f, 2500))])
+      .catch(() => 0)
+      .then(v => !(v && prendi(v)));
   /* SKATE DROP, il gioco degli skater (Luca, 1 gen 2027): skate.js e i suoi, scaricati solo quando si apre */
   let skP = null,
     skOn = false;
@@ -7820,8 +7825,15 @@
     skOn = on;
     if (!on) return void (window.DRPSK && window.DRPSK.chiudi());
     aspetta(() => !skOn || document.body.classList.contains("sk-on"));
-    skP =
-      skP ||
+    if (!skP)
+      return void aggiornata().then(si => {
+        if (!si || !skOn) return;
+        skP = skP || skCarica();
+        skEntra();
+      });
+    skEntra();
+  };
+  const skCarica = () =>
       Promise.all([
         new Promise((ok, ko) => {
           const c = document.createElement("link");
@@ -7840,15 +7852,13 @@
         datiP,
         czP,
         mndP
-      ]).then(() => pezzoJs(con("skate.js")));
-    skP.then(
-      () => skOn && window.DRPSK.apri(),
-      () => {
+      ]).then(() => pezzoJs(con("skate.js"))),
+    skEntra = () =>
+      skP.then(() => skOn && window.DRPSK.apri()).catch(() => {
+        if (window.DRPSK) return;
         skP = null;
         if (skOn) location.replace("#home");
-      }
-    );
-  };
+      });
   /* TRAP TEN, il gioco di Trap Zone (Luca, 2 gen 2027): si scarica solo quando si apre. I suoni sono quelli di Drop the silence */
   let ttP = null,
     ttOn = false;
@@ -7857,8 +7867,15 @@
     ttOn = on;
     if (!on) return void (window.DRPTEN && window.DRPTEN.chiudi());
     aspetta(() => !ttOn || document.body.classList.contains("tt-on"));
-    ttP =
-      ttP ||
+    if (!ttP)
+      return void aggiornata().then(si => {
+        if (!si || !ttOn) return;
+        ttP = ttP || ttCarica();
+        ttEntra();
+      });
+    ttEntra();
+  };
+  const ttCarica = () =>
       Promise.all([
         new Promise((ok, ko) => {
           const c = document.createElement("link");
@@ -7876,15 +7893,13 @@
         window.DRPGC || pezzoJs(con("giocogoccia.js")),
         datiP,
         czP
-      ]).then(() => pezzoJs(con("trapten.js")));
-    ttP.then(
-      () => ttOn && window.DRPTEN.apri(),
-      () => {
+      ]).then(() => pezzoJs(con("trapten.js"))),
+    ttEntra = () =>
+      ttP.then(() => ttOn && window.DRPTEN.apri()).catch(() => {
+        if (window.DRPTEN) return;
         ttP = null;
         if (ttOn) location.replace("#home");
-      }
-    );
-  };
+      });
   /* nel gioco non entra chi è escluso (MAI, VIA) o ritirato, nemmeno con una carta già vinta: quella resta nell'album (Luca, 31 dic 2026) */
   let gioL = [];
   const gioNo = id => id.split("|").slice(1).some(a => a && FUORI.test(a));
