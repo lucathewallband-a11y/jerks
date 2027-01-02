@@ -78,7 +78,7 @@
   const apri = o => {
     const liv = clamp(Math.round(o.liv || 1), 1, 10),
       n = o.lab || Math.ceil(liv / 2),
-      CI = ["napoli", "roma", "pavia", "bologna"],
+      CI = ["napoli", "roma", "pavia", "bologna", "genova"],
       seme = o.seme !== undefined ? o.seme : Math.max(0, CI.indexOf(o.citta)) * 2 + ((liv + 1) % 2) + (CI.indexOf(o.citta) < 0 ? 8 + String(o.citta || "").length : 0),
       p = R.fai(n, seme),
       s = R.nuova(p),
