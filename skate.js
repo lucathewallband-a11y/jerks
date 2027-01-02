@@ -25,7 +25,9 @@
       napoli: { n: "Napoli", s: "Salite e discese", zone: 3, k: "#2aa9f5", terra: ["#1c2634", "#0b1018"], filo: "#9fdcff", dice: "Uè, guagliò!", cose: ["napoli-scooter", "napoli-coni"], casa: "napoli" },
       pavia: { n: "Pavia", zone: 3, s: "Tutta piatta, durissima", k: "#ff4f9a", terra: ["#3a2f3c", "#15101a"], filo: "#ffc2dc", dice: "Va' pian, neh!", cose: ["modena-bidone", "modena-gomme"], casa: "modena" },
       bologna: { n: "Bologna", zone: 3, s: "Sotto i portici", chiusa: "Platina Napoli, Roma e Pavia", k: "#9a6cff", terra: ["#332c3e", "#120f18"], filo: "#d9c6ff", dice: "Va' pian, cinno!", cose: ["modena-bidone", "modena-gomme"], casa: "bologna", chiuso: 1 },
-      genova: { n: "Genova", zone: 3, s: "Su e giù per i vicoli", chiusa: "Platina Napoli, Roma e Pavia", k: "#ff7a2e", terra: ["#22303a", "#0b1218"], filo: "#ffd0a8", dice: "Belin, piano!", cose: ["genova-cassette", "genova-bitta"], casa: "genova", chiuso: 1 }
+      genova: { n: "Genova", zone: 3, s: "Su e giù per i vicoli", chiusa: "Platina Napoli, Roma e Pavia", k: "#ff7a2e", terra: ["#22303a", "#0b1218"], filo: "#ffd0a8", dice: "Belin, piano!", cose: ["genova-cassette", "genova-bitta"], casa: "genova", chiuso: 1 },
+      /* IL LIVELLO FINALE (Luca, 2 gen 2027: "da dove la pioggia ha cominciato a cadere"): nessuno skater suo, si apre con le altre quattro di prima platinate (Genova non serve) */
+      milano: { n: "Milano", zone: 3, s: "Dove ha iniziato a piovere", chiusa: "Platina Napoli, Roma, Pavia e Bologna", k: "#f2c14e", terra: ["#26304a", "#0c101c"], filo: "#ffe2a0", dice: "Fatturato!", cose: ["milano-valigie", "milano-monopattino"], casa: "milano", chiuso: 1, prima: ["napoli", "roma", "pavia", "bologna"] }
     },
     SKILLN = { napoli: "Con lo scatto spacca tutto", modena: "Salta due volte", roma: "Corre di più e plana", bologna: "Tunnel e cavi sempre aperti", genova: "La combo dura il doppio" },
     incastro = (l, q) => ({ ...LU[l], terra: POSTI[q].terra, filo: POSTI[q].filo, dice: POSTI[q].dice }),
@@ -89,7 +91,7 @@
     /* le città che si vedono: Roma segue DROP MUNDI, quelle nuove arrivano nel loro giorno */
     citta = () => Object.keys(POSTI).filter(q => (q !== "roma" || D.mundi()) && (!POSTI[q].dal || oggi() >= POSTI[q].dal)),
     /* una città chiusa si apre con le tre di base platinate */
-    aperta = q => !POSTI[q].chiuso || (D.prova && D.prova()) || ["napoli", "roma", "pavia"].every(platino),
+    aperta = q => !POSTI[q].chiuso || (D.prova && D.prova()) || (POSTI[q].prima || ["napoli", "roma", "pavia"]).every(platino),
     GOC = "M12 1.5C13.6 6.6 20 10.6 20 16a8 8 0 0 1-16 0C4 10.6 10.4 6.6 12 1.5z",
     gocce7 = (q, ora, va) => `<i class="sk-g7${platino(q) ? " pl" : ""}" aria-label="${tappe()[q] || 0} livelli su ${R.PROVE}">${Array.from({ length: R.PROVE }, (_, i) => `<svg viewBox="0 0 24 25.5" class="${i + 1 === va ? "si va" : i < (tappe()[q] || 0) ? "si" : i + 1 === ora ? "ora" : ""}"><path d="${GOC}"/></svg>`).join("")}</i>`,
     /* LA LUCE CAMBIA a ogni livello: m = la luce che filtra, s = quella che si alza dall'orizzonte. Le zone 2 e 3 hanno già la loro nel disegno */
@@ -373,6 +375,31 @@
       s.connect(f).connect(v).connect(SF);
       s.start();
     },
+    /* il gatto sulla porta: un miagolio corto, fatto al momento */
+    miao = () => {
+      window.DRPSKLOG && window.DRPSKLOG("miao", 0);
+      if (!A || muto) return;
+      const t = A.currentTime,
+        o = A.createOscillator(),
+        f = A.createBiquadFilter(),
+        v = A.createGain();
+      o.type = "sawtooth";
+      o.frequency.setValueAtTime(520, t);
+      o.frequency.linearRampToValueAtTime(830, t + 0.13);
+      o.frequency.linearRampToValueAtTime(590, t + 0.42);
+      f.type = "bandpass";
+      f.Q.value = 2.2;
+      f.frequency.setValueAtTime(900, t);
+      f.frequency.linearRampToValueAtTime(2300, t + 0.16);
+      f.frequency.linearRampToValueAtTime(1000, t + 0.42);
+      v.gain.setValueAtTime(0.0001, t);
+      v.gain.linearRampToValueAtTime(0.16, t + 0.06);
+      v.gain.linearRampToValueAtTime(0.1, t + 0.26);
+      v.gain.linearRampToValueAtTime(0.0001, t + 0.44);
+      o.connect(f).connect(v).connect(SF);
+      o.start(t);
+      o.stop(t + 0.46);
+    },
     /* di quanti semitoni si sposta un suono scritto in Mi: le gocce salgono e scendono sulle note dell'accordo, il resto va sulla fondamentale */
     altezza = (q, n, ac) => {
       if (["cade", "vinta", "persa", "tasto", "volo", "turbo", "vecchio", "sirena", "porta", "birra"].includes(q)) return 0;
@@ -412,6 +439,11 @@
     /* la sua cameretta arriva mentre si corre: serve solo alla fine */
     carica("stanza-" + chi).then(i => (STANZA[chi] = i), () => 0);
     carica("coperta").then(i => (STANZA.coperta = i), () => 0);
+    /* e così chi abita qui, con la sua stanza e il suo gatto */
+    const di = daChi(chi, l);
+    T.gatto(di) || carica("gatto-" + di).then(i => T.mettiGatto(di, i), () => 0);
+    di !== chi && carica("stanza-" + di).then(i => (STANZA[di] = i), () => 0);
+    T.pronto(di) || (carica("tizio-" + di), carica("fronte-" + di));
     T.pronto(chi) || (T.metti(chi, ti), T.mettiFronte(chi, fr));
     if (strati[l] && strati[l].ch === ch) return strati[l];
     /* la season chiama tutti gli skater insieme: la città si disegna una volta sola */
@@ -419,7 +451,8 @@
   };
   const FONDI = {};
   const fondo = async (l, n, z1, fo, ch) => {
-    const [lo, vi, ca, la, bi, si, cn, ac, po, ve, ...co] = await Promise.all([carica(fo + "-lontano"), carica(fo + "-vicino"), carica("casa-" + POSTI[l].casa), carica("lattina"), carica("birra"), carica("siga"), carica("canna"), carica("acqua"), carica("tizio-vigile"), carica("tizio-vecchio"), ...POSTI[l].cose.map(carica)]),
+    const [lo, vi, ca, la, bi, si, cn, ac, po, ve, ...co] = await Promise.all([carica(fo + "-lontano"), carica(fo + "-vicino"), carica("casa-" + POSTI[l].casa), carica("lattina"), carica("birra"), carica("siga"), carica("canna"), carica("acqua"), carica("tizio-guardia"), carica("tizio-vecchio"), ...POSTI[l].cose.map(carica)]),
+      ma = l === "milano" ? await Promise.all(["contratto", "tizio-falco", "tizio-squalo", "tizio-capo"].map(carica)) : 0,
       fa = (im, met, pxm) => {
         const s = (met * K * DP) / pxm,
           c = foglio(im.width * s, im.height * s);
@@ -484,8 +517,9 @@
       uc = u.getContext("2d", { willReadFrequently: true });
     uc.drawImage(o.lo.c, 0, 2, o.lo.w, 6, 0, 0, 1, 1);
     o.cielo = `rgb(${[...uc.getImageData(0, 0, 1, 1).data].slice(0, 3)})`;
-    T.metti("vigile", po);
+    T.metti("guardia", po);
     T.metti("vecchio", ve);
+    ma && ["falco", "squalo", "capo"].forEach((m, i) => T.metti(m, ma[i + 1]));
     /* la casa, spenta e accesa: 100 punti al metro, appoggiata 25 punti sopra il bordo */
     o.ca = [0, 1].map(i => {
       const k = (60 * K * DP) / 100,
@@ -495,7 +529,7 @@
     });
     /* la lattina brilla di verde, la birra ha un alone spento: si riconoscono correndo, anche dalla forma */
     o.la = conAlone(la, 50, "rgba(34,224,122,.62)");
-    o.bi = [conAlone(bi, 48, "rgba(150,70,10,.5)"), conAlone(si, 46, "rgba(255,70,20,.34)"), conAlone(cn, 52, "rgba(150,170,60,.34)")];
+    o.bi = [conAlone(bi, 48, "rgba(150,70,10,.5)"), conAlone(si, 46, "rgba(255,70,20,.34)"), conAlone(cn, 52, "rgba(150,170,60,.34)"), ...(ma ? [conAlone(ma[0], 54, "rgba(255,60,80,.5)")] : [])];
     o.ac = conAlone(ac, 52, "rgba(70,190,255,.66)");
     o.fa = fanale(POSTI[l]);
     o.pp = davanti(POSTI[l]);
@@ -1126,7 +1160,7 @@
   /* la finestra sulla città scelta: un riquadro come quelli della Home, che alla partenza si apre a tutto schermo */
   const finestra = (y0, e, via) => {
     const w = W > H ? Math.min(W - 40, H * 1.5) : W - 32,
-      su = H < 520 ? H * 0.3 : W > H ? H * 0.3 : Math.max(sic + 200, H * 0.255),
+      su = H < 520 ? H * 0.3 : W > H ? H * 0.3 : Math.max(sic + 234, H * 0.255),
       giu = y0 + (W > H ? H * 0.02 : 26),
       m = (a, b) => a + (b - a) * via,
       s = 0.9 + 0.1 * e,
@@ -1159,12 +1193,25 @@
     scena.giu = via;
     scena.cx = (scena.cx ?? 900 + n * 700) + dt * (26 + 319 * via * via);
     const k1 = (W > H ? H * 0.46 : Math.min(H * 0.36, W * 0.82)) / 122,
-      k = k1 * (1 - via) + GR * K * via * 1,
       x = W / 2 + (1 - e) * (n === 1 ? 0 : n ? W * 0.5 : -W * 0.7),
-      y0 = Math.round(H * (W > H ? 0.79 + 0.03 * via : 0.715 + 0.035 * via)),
       P = T.pose,
       due = (scena.due = clamp((scena.due || 0) + (scena.passo === 2 && scena.qv ? dt : -dt) * 3.2, 0, 1)),
       ed = 1 - (1 - due) ** 3;
+    let k = k1 * (1 - via) + GR * K * via * 1,
+      y0 = Math.round(H * (W > H ? 0.79 + 0.03 * via : 0.715 + 0.035 * via));
+    /* in verticale l'inquadratura finisce sopra ai riquadri delle città, e lo skater ci sta dentro tutto */
+    if (ed > 0 && W <= H) {
+      if (scena.passo === 2 && !((scena.mis = (scena.mis || 0) + 1) % 20 > 1)) {
+        const p = el.querySelector(".sk-po");
+        p && (scena.alto = p.getBoundingClientRect().top - el.getBoundingClientRect().top);
+      }
+      if (scena.alto) {
+        const f = ed * (1 - via),
+          y1 = Math.min(y0, scena.alto - 38);
+        k += (Math.min(k, (y1 - Math.max(sic + 234, H * 0.255) - 12) / 122) - k) * f;
+        y0 = Math.round(y0 + (y1 - y0) * f);
+      }
+    }
     casse.disegna(Math.round(H * (W > H ? 0.79 : 0.715)), LU[l].k, dt);
     if (ed > 0.01 && strati[scena.qv]) {
       const [a, b, c, d, r] = finestra(y0, ed, via),
@@ -1426,7 +1473,7 @@
     return url;
   };
   /* quale pezzo di ogni quartiere si vede sul telefono: 0 sinistra, 1 destra */
-  const PUNTO = { napoli: [0.5, 0.48, 0.62], roma: [0.5, 0.7, 0.5], pavia: [0.5, 0.5, 0.34], bologna: [0.5, 0.5, 0.5], genova: [0.5, 0.5, 0.45] };
+  const PUNTO = { milano: [0.5, 0.42, 0.5], napoli: [0.5, 0.48, 0.62], roma: [0.5, 0.7, 0.5], pavia: [0.5, 0.5, 0.34], bologna: [0.5, 0.5, 0.5], genova: [0.5, 0.5, 0.45] };
   const apriMappa = async (l, q, da) => {
     const S = (scena = { k: "mappa", l, q, da, t: 0, v: 0 });
     ultimo = l;
@@ -1924,7 +1971,7 @@
       g.save();
       g.translate(x, y0 + 4 * K);
       g.scale(-sc, sc);
-      T.disegna(g, "vigile", T.mescola(passo, fisso, liscio(att)), t, { piedi: 1 });
+      T.disegna(g, "guardia", T.mescola(passo, fisso, liscio(att)), t, { piedi: 1 });
       g.restore();
     }
     /* LO SKATER: scende dai tetti alle sue spalle */
@@ -2189,6 +2236,10 @@
       if (c.rotta) continue;
       const x = X(c.x);
       if (x > Wz + 90 || x + c.w * K < W0 - 90) continue;
+      if (MANAGER[c.c]) {
+        manager(c, x, y0, t, Z, s);
+        continue;
+      }
       if (c.c === "vecchio") {
         nonno(c, x + (c.w * K) / 2, y0, t, Z, s);
         continue;
@@ -2237,8 +2288,8 @@
     p.birre.forEach((q, i) => {
       const x = X(q.x);
       if (s.bevute[i] || x > Wz + 40 || x < W0 - 40) return;
-      figurina(Z.o.bi[q.k || 0], x, Y(q.y), q.y < 60 ? 0 : Math.sin(t * 2 + i) * 0.07);
-      if (q.k) fumo(x + 14 * K, Y(q.y + 18), t + i, q.k === 2 ? "#b9c98a" : "#c9ced8");
+      figurina(Z.o.bi[q.k || 0], x, Y(q.y), q.y < 60 ? 0 : q.k === 3 ? Math.sin(t * 3.4 + i) * 0.34 : Math.sin(t * 2 + i) * 0.07);
+      if (q.k && q.k < 3) fumo(x + 14 * K, Y(q.y + 18), t + i, q.k === 2 ? "#b9c98a" : "#c9ced8");
     });
     p.acque.forEach((q, i) => {
       const x = X(q.x);
@@ -2869,7 +2920,7 @@
     g.drawImage(im, -l / 2, -l / 2, l, l);
     g.restore();
   };
-  /* il vigile di cartone: corre, sbuffa, resta indietro. Divisa inventata, nessuno stemma */
+  /* LE GUARDIE che hanno spento la musica (Luca, 2 gen 2027): casco nero, cuffie chiuse, sulla visiera una traccia rossa quasi piatta. Divisa inventata, nessuno stemma */
   const inseguono = (t, Z, fx, y0) => {
     const tf = Z.tf - GRIDO;
     if (tf < 0) return;
@@ -2886,14 +2937,7 @@
     g.save();
     g.translate(x, y0 + 4 * K);
     g.scale(K * 1.06, K * 1.06);
-    T.disegna(g, "vigile", T.mescola(corre, stop, liscio(q)), t, { piedi: 1 });
-    /* la fatica: due gocce di sudore */
-    if (q > 0.2)
-      for (let i = 0; i < 3; i++) {
-        const k = (t * 1.7 + i / 3) % 1;
-        g.fillStyle = `rgba(150,215,255,${1 - k})`;
-        g.fill(sagoma(3.4, 30 + k * 20 + i * 4, -84 - Math.sin(k * 3.1) * 16 + i * 8));
-      }
+    T.disegna(g, "guardia", T.mescola(corre, stop, liscio(q)), t, { piedi: 1 });
     g.restore();
   };
   /* LE GUARDIE DIETRO: più sei nei guai più sono vicine. Corrono sulla stessa strada */
@@ -2919,7 +2963,7 @@
     const ic = Math.sin(clamp((Z.inc || 0) / 0.9, 0, 1) * Math.PI);
     g.rotate(ic * 0.95);
     g.translate(0, ic * 12);
-    T.disegna(g, "vigile", { b: [0, -27 - Math.abs(Math.sin(f)) * 4], s: 30 + ic * 30, c: -14, pd: gamba(f), pa: gamba(f + Math.PI), md: [20, -6 + Math.sin(f) * 5], ma: [30, -12 + Math.cos(f) * 5], t: [0, 0, 0] }, t, { piedi: 1 });
+    T.disegna(g, "guardia", { b: [0, -27 - Math.abs(Math.sin(f)) * 4], s: 30 + ic * 30, c: -14, pd: gamba(f), pa: gamba(f + Math.PI), md: [20, -6 + Math.sin(f) * 5], ma: [30, -12 + Math.cos(f) * 5], t: [0, 0, 0] }, t, { piedi: 1 });
     g.restore();
   };
   /* le luci della sirena: morbide, si danno il cambio piano. Mai lampeggi */
@@ -2963,6 +3007,60 @@
       g.translate(x, y0 + (sp ? 7 : 4) * K);
       g.scale((d > -20 ? -0.92 : 0.92) * K, (sp ? -0.92 : 0.92) * K * (1 - c.giu * 0.2));
       T.disegna(g, "vecchio", { b: [-3, -24 + tr * 0.4], s: 24 + c.giu * 14, c: -16 + (ira ? Math.sin(t * 15) * 6 : 0), pd: [-7, 0, 0], pa: [8, 0, 0], md: ira ? [-16, 12] : [-4, 26], ma: ira ? [22, -25 + Math.sin(t * 15) * 5] : [20, 15], t: [0, 0, 0] }, t, { piedi: 1, bastone: b });
+      g.restore();
+    }
+  };
+  /* I MANAGER CATTIVI DI MILANO (Luca, 2 gen 2027: "ti mettono i bastoni tra le ruote"). Inventati, mai persone vere. Nessuno si fa male: se li salti restano a bocca aperta */
+  const MANAGER = {
+    falco: { k: 1.3, dice: ["Firma qua!", "Fidati di me!", "Ti faccio grande!"], via: "Il mio 90%!" },
+    squalo: { k: 1.26, dice: ["È solo un contratto!", "Le righe piccole? Niente!", "Leggi dopo!"], via: "Torna qui!" },
+    capo: { k: 1.72, dice: ["Qui decido io!", "Di qui non si passa!", "Tu sei roba mia!"], via: "Ma come?!" }
+  };
+  const manager = (c, x0, y0, t, Z, s) => {
+    const M = MANAGER[c.c],
+      d = c.x - s.x,
+      vede = d < s.v * 1.7 && d > -s.v * 2,
+      n = Math.round(c.x);
+    /* entra in azione poco prima: il bastone esce di scatto, il foglio sta già volando */
+    c.fa = clamp((c.fa || 0) + (d < s.v * 1.15 ? 0.11 : -0.11), 0, 1);
+    const e = c.fa < 1 ? c.fa * c.fa * (2.7 * c.fa - 1.7) + c.fa * (1 - c.fa) * 1.2 : 1,
+      tr = Math.sin(t * 20 + n) * 0.5,
+      b = c.beffa,
+      rid = c.ride ? Math.abs(Math.sin(t * 13)) * 3 : 0,
+      x = x0 + (c.c === "falco" ? c.w - 20 : c.w / 2) * K;
+    if (vede && d > 0 && !c.detto) {
+      c.detto = 1;
+      (Z.parla && Z.parla.t < 0.9) || (Z.parla = { c, t: 0, d: M.dice[n % M.dice.length] });
+      fai("vecchio");
+    }
+    g.fillStyle = "rgba(2,3,6,.5)";
+    g.beginPath();
+    g.ellipse(x, y0 + 4 * K, 28 * M.k * K, 4.5 * K, 0, 0, 7);
+    g.fill();
+    const P = { b: [-3, -24 + tr * 0.4 - rid], s: b ? -14 : 16, c: b ? -10 : -6 + tr, pd: [-8, 0, 0], pa: [9, 0, 0], md: [-10, 24], ma: [20, 15], t: [0, 0, 0] },
+      o = { piedi: 1, faccia: b ? "s" : "" };
+    if (c.c === "falco") {
+      P.s = b ? -12 : 14 + 22 * e;
+      P.ma = b ? [14, -26 + tr * 4] : [14 + 8 * e, 18 - 2 * e];
+      P.md = b ? [-16, -24 - tr * 4] : [-16 - 4 * e, 16];
+      o.bastone = b ? 2.5 + tr * 0.3 : -0.12 - 1.12 * e + (c.ride ? 0 : Math.sin(t * 26) * 0.03 * e);
+      o.lungo = 1.18;
+      o.luce = `rgba(255,214,94,${0.1 + 0.2 * e})`;
+    } else if (c.c === "squalo") {
+      P.ma = b ? [18, -24 + tr * 3] : [20 - 4 * e, 14 - 44 * e + tr * 2];
+      P.md = b ? [-18, -22 - tr * 3] : [-14, 14 + Math.sin(t * 5) * 2];
+    } else {
+      /* il capo allarga le braccia e sta in mezzo */
+      P.ma = b ? [14, -28 + tr * 4] : [26, -8 - 12 * e + tr * 3];
+      P.md = b ? [-14, -28 - tr * 4] : [-26, -6 - 10 * e - tr * 3];
+    }
+    for (const sp of [1, 0]) {
+      if (sp && Z.leggero) continue;
+      g.save();
+      g.globalAlpha = sp ? 0.16 : 1;
+      g.translate(x, y0 + (sp ? 7 : 4) * K);
+      g.scale((b && d < -40 ? 1 : -1) * M.k * K, (sp ? -1 : 1) * M.k * K);
+      T.disegna(g, c.c, P, t, o);
       g.restore();
     }
   };
@@ -3467,7 +3565,11 @@
     }
     if (e.startsWith("birra")) {
       const q = Z.p.birre[+e.slice(5)];
-      if (q.k) alza("polvere", sx + 20 * K, sy - 50 * K, 26, 190, 30), (Z.nebbia = q.k === 2 ? 2.2 : 1.1);
+      if (q.k === 3) {
+        /* il contratto in faccia: fogli dappertutto */
+        for (let j = 0; j < 9; j++) schizza(sx + (q.x - s.x) * K, Z.y0 - q.y * K, j % 3 ? "#fff8e6" : "#e0244f", 3, 240);
+        Z.parla = { c: { x: q.x, w: 0 }, t: 0, d: "Hai firmato!" };
+      } else if (q.k) alza("polvere", sx + 20 * K, sy - 50 * K, 26, 190, 30), (Z.nebbia = q.k === 2 ? 2.2 : 1.1);
       else schizza(sx + (q.x - s.x) * K, Z.y0 - q.y * K, "#f0a020", 20, 260), schizza(sx + (q.x - s.x) * K, Z.y0 - q.y * K, "#fff0cf", 8, 200);
       Z.serie = Z.netta = 0;
       batti(60);
@@ -3516,6 +3618,13 @@
       return fai("goccia", 2 + s.evo * 3);
     }
     if (e === "doppio") return void (onda(Z, s.x, s.y, L.k, 100, 1), alza("polvere", sx, sy + 4, 10, 200, 60), fai("salto"));
+    if (e.startsWith("beffa")) {
+      /* saltato: resta con un palmo di naso */
+      const c = Z.p.cose[+e.slice(5)];
+      c.beffa = 1;
+      Z.parla = { c, t: 0, d: MANAGER[c.c].via };
+      return batti(20);
+    }
     if (e.startsWith("rompe")) {
       /* DROP LAVA con lo scatto ci passa in mezzo: la cosa diventa vernice */
       const c = Z.p.cose[+e.slice(5)];
@@ -3577,7 +3686,8 @@
     fai(e === "gira" ? MOSSA[Z.l] : e);
     if (e === "cade") {
       window.DRPAIU && window.DRPAIU.strada.sbaglia(s.colpa);
-      if (s.colpa && s.colpa.c === "vecchio") (Z.parla = { c: s.colpa, t: 0, d: L.dice }), fai("vecchio");
+      if (s.colpa && MANAGER[s.colpa.c]) s.colpa.ride = Z.t || 1;
+      if (s.colpa && (s.colpa.c === "vecchio" || MANAGER[s.colpa.c])) (Z.parla = { c: s.colpa, t: 0, d: L.dice }), fai("vecchio");
       Z.tr = 0;
     }
     if (e === "salto") {
@@ -3671,8 +3781,8 @@
     (fatto.vinta || !Z.s.vita) && cadute(Z.q + "-" + (Z.come && Z.come.esito ? "s" : "") + (Z.n || 1), fatto.vinta ? 0 : 1);
   };
   /* la finestra della camera, nell'immagine della casa (700 x 900) */
-  const FIN = { napoli: [438, 178, 94, 114], pavia: [463, 414, 84, 104], roma: [470, 366, 80, 158], bologna: [464, 215, 77, 118], genova: [443, 378, 84, 118] };
-  const LETTO = { entra: 1.0, dentro: 1.3, chiude: 1.55, accende: 1.75, zoom: 1.8, lampada: 2.1, salta: 2.5, coperta: 3.1, buio: 3.85, esce: 4.6, carta: 5.75 }; // secondi
+  const FIN = { milano: [316, 217, 80, 114], napoli: [438, 178, 94, 114], pavia: [463, 414, 84, 104], roma: [470, 366, 80, 158], bologna: [464, 215, 77, 118], genova: [443, 378, 84, 118] };
+  const LETTO = { gatto: 0.72, entra: 1.9, dentro: 2.2, chiude: 2.45, accende: 2.65, zoom: 2.7, lampada: 3.0, salta: 3.4, coperta: 4.0, buio: 4.9, esce: 5.6, carta: 6.75 }; // secondi
   /* DA CHI SI DORME (Luca, 2 gen 2027: "se Gab vince la partita a Roma, entra nel suo letto e basta. Se vince la partita a Pavia, va a dormire a casa di Gaia"): ogni città ha il suo padrone di casa. Da un altro si sta "nella stanza, ma non nel letto": il padrone è nel letto, l'ospite per terra nel sacco */
   const PADRONE = { napoli: "napoli", roma: "roma", pavia: "modena", bologna: "bologna", genova: "genova" },
     daChi = (l, q) => PADRONE[q] || l;
@@ -3686,8 +3796,9 @@
     S.fx = W / 2 - 350 * u + (f[0] + f[2] / 2) * u;
     S.fy = y0 - 900 * u + 15 * K * k + 2 + (f[1] + f[3] / 2) * u;
     const d = daChi(l, Z.q);
+    T.gatto(d) || carica("gatto-" + d).then(i => T.mettiGatto(d, i), () => 0);
     if (d !== l)
-      Promise.all([carica("stanza-" + d), T.pronto(d) ? 0 : carica("tizio-" + d).then(i => T.metti(d, i))]).then(([i]) => {
+      Promise.all([carica("stanza-" + d), T.pronto(d) ? 0 : Promise.all([carica("tizio-" + d), carica("fronte-" + d)]).then(([i, f]) => (T.metti(d, i), T.mettiFronte(d, f)))]).then(([i]) => {
         STANZA[d] = i;
         /* solo se è arrivata prima che si veda la camera */
         if (S.t < LETTO.accende - 0.1) S.da = d;
@@ -3784,7 +3895,7 @@
   };
   const SCARSO = 0.5,
     FERMO = 6; // secondi senza toccare
-  /* CI SEI QUASI: lui continua a skateare, il vigile si ferma a prendere fiato e resta indietro */
+  /* CI SEI QUASI: lui continua a skateare, la guardia si ferma a prendere fiato e resta indietro */
   const scampa = (t, dt) => {
     const S = scena,
       e = liscio(clamp(S.t / 0.8, 0, 1)),
@@ -3793,7 +3904,7 @@
       v = 330 * liscio(clamp(S.t / 0.5, 0, 1)),
       P = T.pose,
       k = GR * K,
-      molle = liscio(clamp((S.t - 0.7) / 0.5, 0, 1)); // il vigile molla
+      molle = liscio(clamp((S.t - 0.7) / 0.5, 0, 1)); // la guardia molla
     S.cx += v * dt;
     S.vx += v * molle * dt;
     S.sale = S.sale0 + ((W > H ? 0.04 : 0.16) - S.sale0) * e;
@@ -3811,7 +3922,7 @@
       g.save();
       g.translate(vx, y0 + 4 * K);
       g.scale(k * 0.98, k * 0.98);
-      T.disegna(g, "vigile", T.mescola({ b: [0, -27 - Math.abs(Math.sin(a)) * 4], s: 28, c: -12, pd: ga(a), pa: ga(a + Math.PI), md: [20, -6 + Math.sin(a) * 5], ma: [30, -12 + Math.cos(a) * 5], t: [0, 0, 0] }, { b: [-4, -23], s: 58, c: -44 + Math.sin(t * 12) * 9, pd: [-12, 0, 0], pa: [13, 0, 0], md: [10, 23], ma: [13, 22], t: [0, 0, 0] }, molle), t, { piedi: 1 });
+      T.disegna(g, "guardia", T.mescola({ b: [0, -27 - Math.abs(Math.sin(a)) * 4], s: 28, c: -12, pd: ga(a), pa: ga(a + Math.PI), md: [20, -6 + Math.sin(a) * 5], ma: [30, -12 + Math.cos(a) * 5], t: [0, 0, 0] }, { b: [-4, -23], s: 58, c: -44 + Math.sin(t * 12) * 9, pd: [-12, 0, 0], pa: [13, 0, 0], md: [10, 23], ma: [13, 22], t: [0, 0, 0] }, molle), t, { piedi: 1 });
       g.restore();
     }
     const giro = (S.t - 0.35) % 1.15;
@@ -3826,7 +3937,7 @@
     disSch(dt, H + 40);
   };
   const CASA = () => clamp((H * 0.52) / (444 * K), 0.7, 1.5);
-  /* L'ARRESTO (Luca: "se perdi il poliziotto ti arresta"): una mano sulla spalla, la tavola sotto al braccio, la faccia di chi se l'è cercata. Il vigile ha più fiatone di lui. Niente violenza */
+  /* L'ARRESTO (Luca: "se perdi il poliziotto ti arresta"): una mano sulla spalla, la tavola sotto al braccio, la faccia di chi se l'è cercata. La guardia ha più fiatone di lui. Niente violenza */
   const arresto = (t, dt) => {
     const S = scena,
       L = LU[S.l];
@@ -3853,13 +3964,7 @@
       g.save();
       g.translate(vx, y0 + 4 * K);
       g.scale(k * 0.98, k * 0.98);
-      T.disegna(g, "vigile", { b: [0, -26 + fiato * 1.2], s: 20 + fiato * 5, c: -6 + fiato * 7, pd: [-10, 0, 0], pa: [11, 0, 0], md: [-4, 26], ma: [34, 0 + fiato * 1.5], t: [0, 0, 0] }, t, { piedi: 1 });
-      /* il fiatone: goccioline */
-      for (let i = 0; i < 3; i++) {
-        const q = (t * 1.3 + i / 3) % 1;
-        g.fillStyle = `rgba(150,215,255,${1 - q})`;
-        g.fill(sagoma(3.2, -26 - q * 16 - i * 4, -88 - Math.sin(q * 3.1) * 16 + i * 7));
-      }
+      T.disegna(g, "guardia", { b: [0, -26 + fiato * 1.2], s: 20 + fiato * 5, c: -6 + fiato * 7, pd: [-10, 0, 0], pa: [11, 0, 0], md: [-4, 26], ma: [34, 0 + fiato * 1.5], t: [0, 0, 0] }, t, { piedi: 1 });
       g.restore();
     };
     /* lui: in piedi, la testa che fa no piano */
@@ -4045,6 +4150,14 @@
       T.testa(g, S.l, q > E.coperta + 0.2 ? "c" : "v");
       g.restore();
     }
+    /* il gatto aspetta seduto per terra, poi salta sul letto e si acciambella ai piedi */
+    {
+      /* se c'è un ospite nel sacco a pelo si acciambella sopra di lui, lontano dalle facce */
+      const s = clamp((q - E.coperta - 0.2) / 0.4, 0, 1),
+        gx = x + (osp ? 18 + 22 * s : 79 - 18 * s) * u,
+        gy = b - (3 + (osp ? 9 : 17) * s + Math.sin(s * Math.PI) * 12) * u;
+      T.gatto(pa, g, s >= 1 ? "dorme" : s > 0 ? "corre" : "siede", gx, gy, 0.4 * u, osp ? 1 : -1, 0, s >= 1 ? 1 + Math.sin(t * 1.9) * 0.018 : 1);
+    }
     /* il buio, e la lampada che ci fa il suo cerchio */
     if (luce < 0.99) {
       g.globalCompositeOperation = "multiply";
@@ -4167,7 +4280,8 @@
     const e = 1 - (1 - clamp(q / 0.9, 0, 1)) ** 2,
       den = liscio(clamp((q - E.entra) / 0.3, 0, 1)),
       fs = clamp(k * K * 1.05, 0.75, 1.6) * (1 - den * 0.22),
-      x = -W * 0.2 + W * 0.7 * e,
+      fuori = Math.min(W * 0.24, 150 * fs), // si ferma davanti alla porta, il gatto gli corre incontro
+      x = -W * 0.2 + (W * 0.7 - fuori) * e + fuori * den,
       lui = () => {
         g.save();
         g.translate(x, y0 + 8 - den * 8);
@@ -4176,6 +4290,20 @@
         voce && voce(g, -53 + Math.sin(t * 3.1) * 3, -122 + Math.cos(t * 2.3) * 4, 9.5, t);
         g.restore();
       };
+    /* IL GATTO DI CASA (Luca, 2 gen 2027: "il gatto sempre simile al padrone di casa"): esce appena si apre, fa un salto di gioia, e rientrano insieme */
+    const pd = daChi(S.l, S.q),
+      micio = () => {
+        const u = q - E.gatto,
+          va = liscio(clamp(u / 0.34, 0, 1)),
+          gioia = u - 0.34,
+          torna = liscio(clamp((q - E.entra + 0.06) / 0.3, 0, 1)),
+          gx = W / 2 - (fuori - 62 * fs) * va * (1 - torna),
+          corre = gioia < 0 || torna > 0,
+          su = gioia > 0 && gioia < 0.64 ? Math.abs(Math.sin((gioia / 0.32) * Math.PI)) * 20 * fs : 0;
+        T.gatto(pd, g, corre ? (Math.floor(t * 11) % 2 ? "corre" : "corre2") : su > 3 ? "corre" : "siede", gx, y0 + 8 - 8 * Math.max(den, 1 - va) - su, fs * 1.1, torna > 0 ? 1 : -1, su > 3 ? 0.5 : 0);
+      },
+      dentro = q - E.gatto < 0.16 || den > 0.5;
+    q > E.gatto && q < E.chiude && dentro && micio();
     den > 0.5 && q < E.chiude && lui();
     batt();
     g.restore();
@@ -4186,6 +4314,8 @@
       g.fill();
       lui();
     }
+    q > E.gatto && !dentro && micio();
+    if (q > E.gatto && !S.mi) (S.mi = 1), miao();
     if (q > E.chiude && !S.b) (S.b = 1), fai("porta");
     if (q > E.lampada && !S.la) (S.la = 1), fai("tasto");
     /* la finestra si accende */

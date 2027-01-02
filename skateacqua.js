@@ -65,20 +65,20 @@
   const prepara = async o => {
     misure(o);
     await Promise.all(NOMI.map(async n => IM[n] || (IM[n] = await o.carica(n))));
-    const t = [["tizio-", o.l, o.T || window.DRPTIZI], ["tizio-", "vigile", o.T || window.DRPTIZI]];
+    const t = [["tizio-", o.l, o.T || window.DRPTIZI], ["tizio-", "guardia", o.T || window.DRPTIZI]];
     if (t[0][2] && !t[0][2].pronto(o.l)) {
       const [a, b] = await Promise.all([o.carica("tizio-" + o.l), o.carica("fronte-" + o.l)]);
       t[0][2].metti(o.l, a);
       t[0][2].mettiFronte(o.l, b);
     }
-    t[0][2] && t[0][2].metti("vigile", await o.carica("tizio-vigile"));
+    t[0][2] && t[0][2].metti("guardia", await o.carica("tizio-guardia"));
     alone(PET), alone(AMB), alone(ROS), alone(TOR), alone([34, 224, 122]);
   };
 
   const apri = o => {
     const liv = clamp(Math.round(o.liv || 1), 1, 10),
       n = o.lab || Math.ceil(liv / 2),
-      CI = ["napoli", "roma", "pavia", "bologna", "genova"],
+      CI = ["napoli", "roma", "pavia", "bologna", "genova", "milano"],
       seme = o.seme !== undefined ? o.seme : Math.max(0, CI.indexOf(o.citta)) * 2 + ((liv + 1) % 2) + (CI.indexOf(o.citta) < 0 ? 8 + String(o.citta || "").length : 0),
       p = R.fai(n, seme),
       s = R.nuova(p),
@@ -587,14 +587,14 @@
       for (const [a, b] of e.giri) if (x > a - 250 && x < b + 40) return { ...R.dove(e, a - 250 - (s.guardie - m) * 0.9), e, fermo: 1 };
       return { ...R.dove(e, x), e };
     };
-    const vigile = (g, q, i, pr) => {
+    const guardia = (g, q, i, pr) => {
       const f = t * 14 + i * 2.1,
         ga = a => [Math.cos(a) * 17, -Math.max(0, Math.sin(a)) * 15, Math.cos(a) * 16];
       g.save();
       g.translate(q.x, -q.y);
       g.rotate(-q.a + (q.m < 0 ? Math.PI : 0));
       g.scale(q.m, 1);
-      T.disegna(g, "vigile", { b: [0, -27 - Math.abs(Math.sin(f)) * 4], s: 28, c: -12, pd: pr ? [-12, 0, 0] : ga(f), pa: pr ? [13, 0, 0] : ga(f + Math.PI), md: [Math.cos(f) * -18, 18], ma: [30, 2 + Math.sin(f) * 3], t: [0, 0, 0] }, t, { piedi: 1 });
+      T.disegna(g, "guardia", { b: [0, -27 - Math.abs(Math.sin(f)) * 4], s: 28, c: -12, pd: pr ? [-12, 0, 0] : ga(f), pa: pr ? [13, 0, 0] : ga(f + Math.PI), md: [Math.cos(f) * -18, 18], ma: [30, 2 + Math.sin(f) * 3], t: [0, 0, 0] }, t, { piedi: 1 });
       /* la torcia */
       g.fillStyle = "#141a1c";
       g.fillRect(22, -47, 18, 7);
@@ -876,7 +876,7 @@
       const pr = s.modo === "preso";
       for (const i of [1, 0]) {
         if (gu[i].x < X - 90 || gu[i].x > x1 + 90) continue;
-        vigile(g, gu[i], i, pr || gu[i].fermo);
+        guardia(g, gu[i], i, pr || gu[i].fermo);
       }
       /* LO SKATER */
       const verso = q.m * (s.modo === "torna" ? -1 : 1),
