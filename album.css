@@ -1783,6 +1783,12 @@
   letter-spacing: -0.04em;
   color: #05070a;
 }
+/* sulla carta vinta, grande: più piccolo, non deve gareggiare con le gocce */
+:is(.sk-ca, .tt-carta) .adp {
+  right: -2%;
+  top: -2%;
+  width: 16%;
+}
 .dp-t svg {
   width: 30px;
   height: 26px;
