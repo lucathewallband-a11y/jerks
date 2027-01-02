@@ -69,7 +69,7 @@
   };
   /* se la scheda grafica non c'è: la stessa scena, ferma */
   const ferma = async n => {
-    n.classList.add("su");
+    n.classList.add("su", "att");
     const t = document.createElement("canvas"),
       x = t.getContext("2d"),
       { W, H, s, largo, base } = spazio(n),
@@ -93,6 +93,8 @@
       if (a.q) x.drawImage(v[i], a.q[0] + largo * a.st[0], -a.q[1] - largo * a.st[1], a.q[2] - a.q[0], a.q[1] - a.q[3]);
       else x.drawImage(v[i], a.x - a.l / 2 + largo * 34, -a.y - a.l / 2 + largo * 62, a.l, a.l);
     });
+    n.classList.add("via");
+    n.classList.remove("att");
   };
 
   const VS = `#version 300 es
@@ -454,11 +456,14 @@ void main(){
         const via_ = () => {
           if (!vivo) return;
           if (!visto || document.hidden || document.getElementById("in")) return setTimeout(via_, 60);
+          /* si vede già la riserva: i numeri non spariscono per rientrare, la scena parte dalla fine */
+          if (!inizio && n.classList.contains("att")) inizio = performance.now() - (DURA + 1) * 1e3;
           if (inizio && performance.now() - inizio > 2300) n.classList.add("su", "subito");
           t0 = inizio = inizio || performance.now();
+          requestAnimationFrame(() => requestAnimationFrame(() => (n.classList.add("via"), n.classList.remove("att"))));
         };
         via_();
-      }, e => (console.warn("auguri", e), n.classList.add("su")));
+      }, e => (console.warn("auguri", e), n.classList.add("su", "att")));
       ff.forEach(p => p.catch(e => console.warn("auguri foto", e)));
     };
     if ("IntersectionObserver" in window) new IntersectionObserver(v => (visto = v[v.length - 1].isIntersecting)).observe(n);
@@ -509,6 +514,12 @@ void main(){
         n.querySelector(".ngc").replaceWith(t);
         vai();
       };
+      /* mezzo secondo dopo l'intro la scena non è partita: le immagini tardano, si mette la riserva coi suoi tasti */
+      let vuoto = 0;
+      const guardia = setInterval(() => {
+        if (!n.isConnected || n.classList.contains("via")) return clearInterval(guardia);
+        if (!document.hidden && !document.getElementById("in") && ++vuoto > 4) n.classList.add("su", "att"), clearInterval(guardia);
+      }, 120);
       setTimeout(() => n.isConnected && vai(), 50); // prima la Home piena: accendere la scheda grafica la ferma
       /* chi si tocca si illumina, gli altri due vanno in ombra */
       const su = e => {
