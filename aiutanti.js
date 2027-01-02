@@ -25,6 +25,7 @@
     VERDE = "#21e27c",
     GIALLO = "#ffb01f",
     FOTO = { lui: "goccia/felpa-verde.webp?v=96", lei: "goccia/droppina.webp?v=1" },
+    foto = c => (window.DRPALL && window.DRPALL.look(c)) || FOTO[c], // col Drop Pass hanno il vestito del mese
     /* gli occhi di sempre, e le facce di lei (le stesse di droppina.js) */
     BASE = { lui: "M-23-11Q-16-14-4-14L15-15Q25-15 24-6Q22 6 14 11Q-2 18-15 12Q-25 5-23-11z", lei: "M-24-1C-21-13-9-19 4-18C16-17 24-12 33-9C28-4 26 0 24 4C19 13 10 17 0 17C-14 17-24 10-24-1z" },
     MEZZI = "M-27 0Q0-5 27 3Q22 21 0 21Q-23 20-27 0z",
@@ -68,7 +69,7 @@
         b.className = "aiu aiu-" + c;
         b.tabIndex = -1;
         b.setAttribute("aria-hidden", "true");
-        b.innerHTML = `<span><img src="${FOTO[c]}" alt="" draggable="false"><svg viewBox="0 0 460 552"><g class="oc">${POSTO[c].map((x, i) => `<g transform="translate(${x} 280)${i ? "" : " scale(-1 1)"}"><path class="bt" d="${BASE[c]}"/></g>`).join("")}</g></svg></span>`;
+        b.innerHTML = `<span><img src="${foto(c)}" alt="" draggable="false"><svg viewBox="0 0 460 552"><g class="oc">${POSTO[c].map((x, i) => `<g transform="translate(${x} 280)${i ? "" : " scale(-1 1)"}"><path class="bt" d="${BASE[c]}"/></g>`).join("")}</g></svg></span>`;
         dove.append(b);
         return b;
       };
@@ -234,9 +235,10 @@
      Lei arriva quando le guardie sono addosso e la spinta è pronta: fa col corpo il gesto del dito, da sinistra a destra */
   const IM = {};
   const figura = (c, px, u) => {
-    const k = c + px + (u || "");
+    const s = foto(c),
+      k = s + px + (u || "");
     if (IM[k]) return IM[k];
-    const f = (IM[c] = IM[c] || Object.assign(new Image(), { src: FOTO[c] }));
+    const f = (IM[s] = IM[s] || Object.assign(new Image(), { src: s }));
     if (!f.complete || !f.naturalWidth) return null;
     const t = document.createElement("canvas"),
       g = t.getContext("2d");
@@ -261,31 +263,33 @@
     inutile = {}, // {cosa: quante volte è caduto lo stesso, con lui davanti}
     nome = c => (c.nome ? "vuoto" : c.c ? c.c + (c.c === "onda" ? c.k : "") : "pozza") + Math.round((c.tiene || 0) * 100);
   const strada = {
-    pronti: () => acceso() && (figura("lui", 2), figura("lei", 2)),
+    pronti: () => (acceso() || window.DRPALL) && (figura("lui", 2), figura("lei", 2)),
     sbaglia: c => c && c.tiene && (cad[nome(c)] = (cad[nome(c)] || 0) + 1),
     /* d = {g, R, Z, K, DP, X, Y, dt, W, H} . Solo disegno: non legge il dito e non cambia la corsa */
     disegna: d => {
-      if (!acceso()) return;
       const { Z } = d,
-        s = Z.s,
+        al = Z.all && Z.all.on; // coi consigli del Drop Pass accesi lui c'è sempre
+      if (!acceso() && !al) return;
+      const s = Z.s,
         o = (Z.aiu ||= { n: 0, lei: 0, ult: -99 });
-      if (lui_()) lui(d, s, o);
-      if (lei()) gesto(d, s, o);
+      if (lui_() || al) lui(d, s, o, al ? Z.all : null);
+      if (acceso() && lei()) gesto(d, s, o);
     }
   };
-  const lui = ({ g, R, Z, K, DP, X, Y, dt }, s, o) => {
+  const lui = ({ g, R, Z, K, DP, X, Y, dt }, s, o, al) => {
     const p = Z.p;
     if (!o.c) {
       if (s.cad > 0 || s.volo || (s.turbo > 0 && (p.sk || 0).forza)) return;
       /* la prossima cosa da saltare, se è una di quelle */
       let m = null;
       for (const L of [p.cose, p.buche, p.bagni]) for (const c of L) if (!c.su && !c.rotta && c.tiene && c.x > s.x && c.x < s.x + 1400 && (!m || c.x < m.x)) m = c;
-      if (!m || (cad[nome(m)] || 0) < DUE || inutile[nome(m)] > 1) return;
+      if (!m || (cad[nome(m)] || 0) < (al ? 1 : DUE) || (!al && inutile[nome(m)] > 1)) return;
       const v = s.v,
         x0 = m.nome ? m.x - v * 0.05 : m.x + m.w / 2 - v * R.cima(m.tiene),
         fra = (x0 - s.x) / v;
-      if (fra > VEDE || fra < PRIMA + 0.25) return;
+      if (fra > (al ? VEDE + 0.6 : VEDE) || fra < PRIMA + 0.25) return;
       Object.assign(o, { c: m, x0, v, t: 0, cadute: s.cadute + (s.bagnate || 0), h: R.terra(p, x0)[0], y: 0, tr: [] });
+      al && al.vede(m);
     }
     o.t += dt;
     const c = o.c,
@@ -298,6 +302,7 @@
       if (s.cadute + (s.bagnate || 0) === o.cadute) cad[nome(c)] = 0;
       else inutile[nome(c)] = (inutile[nome(c)] || 0) + 1;
       o.c = null;
+      al && al.passato();
       return;
     }
     g.save();
