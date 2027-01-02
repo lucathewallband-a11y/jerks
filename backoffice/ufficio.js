@@ -36,6 +36,7 @@ const FOND = "sOysWpSYUITi2WzErwbY1SjX8lC3",
     "s-trap": "Trap Zone",
     "s-mundi": "Drop Mundi",
     "s-bolo": "Bolo Drop",
+    "s-liguria": "Drop Liguria",
     "s-story": "Documentari e speciali",
     "s-talk": "Podcast e interviste"
   },
