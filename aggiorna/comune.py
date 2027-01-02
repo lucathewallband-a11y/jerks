@@ -23,6 +23,21 @@ def scrivi(nome, s):
         f.write(s)
 
 
+# I numeri di YouTube (mi piace e visualizzazioni) non si possono tenere più di 30 giorni, quindi non stanno MAI nel repo: lì la storia resta per sempre.
+# mipiace.json è fuori da git (.gitignore): i workflow se lo passano con la cache di GitHub, che scade da sola, e numeri.py ne mette una copia sola,
+# sempre riscritta, in Firestore ("pubblico/numeri"), da dove la legge l'app. Sul proprio computer di solito non c'è, e va bene così.
+def numeri():
+    try:
+        return leggi("mipiace.json")
+    except FileNotFoundError:
+        return {"data": "", "totale": "", "visti": "", "silenti": "", "riserva": "", "feed": "", "mi": {}, "v": {}}
+
+
+def scrivi_numeri(M):
+    M["mi"] = dict(sorted(((i, n) for i, n in M["mi"].items() if n), key=lambda k: -k[1]))
+    scrivi("mipiace.json", json.dumps(M))
+
+
 def norm(s):
     s = unicodedata.normalize("NFKD", s.lower().replace("¥", "y"))
     return re.sub(r"[^a-z0-9]+", " ", "".join(c for c in s if not unicodedata.combining(c))).strip()
@@ -101,13 +116,30 @@ def due_anni(D, M):
             and max([views(x)] + [massimo.get(n, 0) for n in firme(x)]) < VIEWS_DUE}
 
 
+def scelte(D, M, P):
+    """Le due decisioni che dipendono dai numeri, senza i numeri: -> (link che durano due anni, id sopra la soglia di Drop Lava).
+    P = il catalogo di prima. Se i numeri qui non ci sono (M vuoto) chi c'era già resta com'era: lo ricontrolla GitHub al primo giro."""
+    lunghi, soglia = due_anni(D, M), leggi("napoli.json").get("soglia", 0)
+    grandi = {i for i, n in M["mi"].items() if n >= soglia}
+    if not M["v"] and P.get("id"):
+        prima = dict(zip(P["id"], P["due"]))
+        lunghi = {x["link"] for x in D if prima.get(x["link"][-11:], x["link"] in lunghi)}
+        grandi = {i for i, g in zip(P["id"], P.get("gr", [])) if g}
+    return lunghi, grandi
+
+
 def catalogo():
-    """Il testo di catalogo.json: contenuti.json e mipiace.json insieme, per colonne, come li scarica l'app (pesa la metà). Si rifà a ogni versione: mai toccarlo a mano."""
-    D, M = leggi("contenuti.json"), leggi("mipiace.json")
-    lunghi = due_anni(D, M)
+    """Il testo di catalogo.json: contenuti.json per colonne, come lo scarica l'app (pesa la metà). Si rifà a ogni versione: mai toccarlo a mano.
+    Niente numeri di YouTube: "mi" e "v" restano vuoti solo per chi ha ancora aperta una versione vecchia dell'app."""
+    D = leggi("contenuti.json")
+    try:
+        P = leggi("catalogo.json")
+    except (OSError, ValueError):
+        P = {}
+    lunghi, grandi = scelte(D, numeri(), P)
     fissi = {"link", "titolo", "artista", "uscita", "ora", "durata", "sezione", "genere"}
     sezioni, generi = (sorted({x.get(k, "") for x in D}) for k in ("sezione", "genere"))
-    C = dict(sezioni=sezioni, generi=generi, id=[], quando=[], titolo=[], artista=[], durata=[], sezione=[], genere=[], mi=[], v=[], due=[], altro={})
+    C = dict(sezioni=sezioni, generi=generi, id=[], quando=[], titolo=[], artista=[], durata=[], sezione=[], genere=[], mi=[], v=[], due=[], gr=[], altro={})
     for n, x in enumerate(D):
         m = re.search(r"(?:v=|youtu\.be/|shorts/|embed/)([\w-]{11})", x["link"])
         i = m[1] if m else x["link"]
@@ -117,17 +149,13 @@ def catalogo():
         if x.get("ora") and x["ora"][:10] != x["uscita"]:
             resto["uscita"] = x["uscita"]
         for k, v in dict(id=i, quando=x.get("ora") or x["uscita"], titolo=x["titolo"], artista=x["artista"], durata=x["durata"],
-                         sezione=sezioni.index(x["sezione"]), genere=generi.index(x.get("genere", "")), mi=M["mi"].get(i, 0), v=M["v"].get(i, 0), due=int(x["link"] in lunghi)).items():
+                         sezione=sezioni.index(x["sezione"]), genere=generi.index(x.get("genere", "")), due=int(x["link"] in lunghi), gr=int(i in grandi)).items():
             C[k].append(v)
         if resto:
             C["altro"][n] = resto
     # I pezzi usciti da DRP (Luca, 31 dic 2026: "l'unica cosa che non scade mai è la tua collezione di carte"): il conto delle carte deve
     # riconoscerli per sempre, sennò chi ci ha vinto una carta la perde. Quelli che spariscono da contenuti.json restano qui da soli.
     C["usciti"] = usciti = {}
-    try:
-        P = leggi("catalogo.json")
-    except (OSError, ValueError):
-        P = {}
     ora = set(C["id"])
     for i, r in (P.get("usciti") or {}).items():
         if i not in ora:

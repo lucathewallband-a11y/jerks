@@ -337,6 +337,7 @@
   ];
   const dayN = (y, m, d) => Date.UTC(y, m - 1, d) / 864e5;
   const DUE = new Set(),
+    GRANDI = new Set(),
     dura = x => daysLeft(x.uscita, DUE.has(idOf(x.link)) ? 2 : 1) > 0;
   const daysLeft = (u, anni = 1) => {
     const p = /^(\d{4})-(\d\d)-(\d\d)$/.exec(u || "");
@@ -438,7 +439,7 @@
     })
     .catch(() => {});
   /* DROP LAVA (Luca, 28 dic 2026: "inserisci tutti i cantanti napoletani", poi sceglie lui chi togliere): napoli.json = {artisti:[nomi], neomelodici:[nomi], mostraNeomelodici: true, dentro:[id], fuori:[id]}. Passa ogni pezzo dove compare uno in elenco, di qualunque genere, quindi anche quelli aggiunti in automatico, più tutto il giro Indietano. Togliere un nome dall'elenco lo toglie da qui e lo lascia nel resto dell'app.
-   "La roba che sta in Drop Lava, a meno che non abbia numeri esagerati, sta solo in Drop Lava" (Luca, 28 dic 2026): sotto "soglia" mi piace il pezzo sta in VN, cioè in Drop Lava, Indietano e ricerca, e in nessun'altra fila, pagina o DROP. Si conta pezzo per pezzo a ogni apertura: chi supera la soglia esce da solo nel resto dell'app. Il pezzo di un altro (Jovanotti & Samurai Jay) resta anche a casa sua: conta il primo nome.
+   "La roba che sta in Drop Lava, a meno che non abbia numeri esagerati, sta solo in Drop Lava" (Luca, 28 dic 2026): sotto "soglia" mi piace (li conta GitHub: colonna "gr" di catalogo.json) il pezzo sta in VN, cioè in Drop Lava, Indietano e ricerca, e in nessun'altra fila, pagina o DROP. Si conta pezzo per pezzo: chi supera la soglia esce da solo nel resto dell'app. Il pezzo di un altro (Jovanotti & Samurai Jay) resta anche a casa sua: conta il primo nome.
    I neomelodici stanno sempre e solo in Drop Lava, nella loro fila. Con "mostraNeomelodici": false spariscono tutti insieme. */
   let NPL = { soglia: 0, a: new Set(), neo: new Set(), neoOn: true, si: new Set(), no: new Set() };
   const lava = v =>
@@ -449,7 +450,7 @@
         nomiV(v).some(a => NPL.a.has(nomeP(a)) || (NPL.neoOn && NPL.neo.has(nomeP(a))))),
     neom = v => NPL.neo.has(nomeP(nomiV(v)[0])),
     diNapoli = v => v[10] === "Indietano" || NPL.a.has(nomeP(nomiV(v)[0])) || IND.giro.some(g => g.nome === nomiV(v)[0]),
-    soloLava = v => neom(v) || (diNapoli(v) && lava(v) && (MI[v[0]] || 0) < NPL.soglia);
+    soloLava = v => neom(v) || (diNapoli(v) && lava(v) && !GRANDI.has(v[0]));
   const nplP = dati("napoli")
     .then(j => {
       if (j && Array.isArray(j.artisti))
@@ -536,14 +537,51 @@
     const m = String(u).match(/(?:v=|youtu\.be\/|shorts\/|embed\/)([\w-]{11})/);
     return m ? m[1] : "";
   };
-  /* catalogo.json = contenuti.json + mipiace.json per colonne, pesa la metà: lo scrive aggiorna/comune.py (catalogo). Qui tornano pezzi interi */
+  /* Mi piace e visualizzazioni: le regole di YouTube vietano di tenerli oltre 30 giorni, quindi non stanno nei file dell'app. Li porta GitHub in Firestore, "pubblico/numeri" (aggiorna/numeri.py): {t: quando, x: "id:mi piace:views ..." in base 36}.
+   Sul telefono ne resta una copia ("drp-numeri"), così la Home non aspetta: si usa quella e intanto arriva la nuova, per la prossima apertura. Dopo 30 giorni si butta. Solo la prima volta si aspetta la rete, al massimo 5 secondi: senza numeri l'app va lo stesso. Dà {mi, v}; se arrivano tardi li passa a dopo(). */
+  const numYT = dopo => {
+    const CASA = "drp-numeri",
+      buoni = c => !!c && typeof c.x === "string" && Date.now() - c.t < 30 * 864e5,
+      apri = c => {
+        const mi = {},
+          v = {};
+        c.x.split(" ").forEach(r => {
+          const [i, a, b] = r.split(":");
+          if (a) mi[i] = parseInt(a, 36);
+          if (b) v[i] = parseInt(b, 36);
+        });
+        return { mi, v };
+      };
+    let qui = null;
+    try {
+      qui = JSON.parse(localStorage.getItem(CASA));
+    } catch (_) {}
+    if (!buoni(qui)) {
+      qui = null;
+      localStorage.removeItem(CASA);
+    }
+    if (qui && Date.now() - qui.l < 36e5) return Promise.resolve(apri(qui));
+    const rete = fetch(window.DRPNUMURL || "https://firestore.googleapis.com/v1/projects/jerks-app/databases/(default)/documents/pubblico/numeri", { cache: "no-store" })
+      .then(r => (r.ok ? r.json() : null))
+      .then(j => {
+        const c = j && { t: +j.fields.t.integerValue, x: j.fields.x.stringValue, l: Date.now() };
+        if (!buoni(c)) return null;
+        try {
+          localStorage.setItem(CASA, JSON.stringify(c));
+        } catch (_) {}
+        return apri(c);
+      })
+      .catch(() => null);
+    if (qui) return Promise.resolve(apri(qui));
+    let scaduto = false;
+    rete.then(n => n && scaduto && dopo(n));
+    return Promise.race([rete, new Promise(f => setTimeout(f, 5e3)).then(() => ((scaduto = true), null))]).then(n => n || { mi: {}, v: {} });
+  };
+  /* catalogo.json = contenuti.json per colonne, pesa la metà: lo scrive aggiorna/comune.py (catalogo). Qui tornano pezzi interi */
   const apriCat = c => {
-    const mi = {},
-      v = {},
-      d = c.id.map((id, i) => {
-        if (c.mi[i]) mi[id] = c.mi[i];
+    return c.id.map((id, i) => {
         if (c.due && c.due[i]) DUE.add(id);
-        if (c.v[i]) v[id] = c.v[i];
+        if (c.gr && c.gr[i]) GRANDI.add(id);
         const q = c.quando[i],
           x = { link: "https://www.youtube.com/watch?v=" + id, uscita: q.slice(0, 10), titolo: c.titolo[i], artista: c.artista[i], durata: c.durata[i] };
         if (q.length > 10) x.ora = q;
@@ -552,7 +590,6 @@
         x.descrizione = "";
         return Object.assign(x, c.altro[i]);
       });
-    return { d, mi, v };
   };
   Promise.all([
     dati("catalogo"),
@@ -565,10 +602,15 @@
     nplP,
     mndP,
     bolP,
-    ligP
+    ligP,
+    numYT(n => {
+      /* arrivati tardi: valgono dalla prossima pagina che si apre */ Object.assign(MI, n.mi);
+      TUTTI.forEach((v, i) => (v[11] = n.v[i] || 0));
+      DZ.concat(VA).forEach(v => (v[11] = n.v[v[0]] || v[11]));
+    })
   ])
-    .then(([cat, b, m]) => {
-      const { d, mi, v: VW } = apriCat(cat);
+    .then(([cat, b, m, , , , , , , , , { mi, v: VW }]) => {
+      const d = apriCat(cat);
       MI = mi;
       d.forEach(x => {
         const o = Date.parse(x.ora || "");
@@ -604,8 +646,7 @@
             .filter(x => !fuori(x))
             .map(riga)
             .filter(v => v[0]);
-          if (!Object.keys(MI).length) NPL.soglia = 0;
-          /* senza i mi piace non si può dire chi è sotto */ V = T.filter(v => !soloLava(v));
+          V = T.filter(v => !soloLava(v));
           VN = T.filter(v => soloLava(v) && (NPL.neoOn || !neom(v)));
           VN.forEach(v => {
             v[18] = 0;
@@ -939,7 +980,7 @@
   let MI = {};
   const TUTTI = new Map(),
     /* tutte le clip di curiosity.json, anche scadute: servono alle carte base */ CUT = new Map();
-  /* Ordine di OGNI elenco di video, senza eccezioni (Luca, 25 dic 2026): Top 50, categorie, Archivio, registi, ricerca. Dal più al meno piaciuto su YouTube; a caso restano solo DROP e DROP PUNK. I mi piace stanno in mipiace.json, riletto ogni giorno dall'accesso ufficiale di YouTube; a pari merito, o se manca il numero, contano le visualizzazioni */ const piu =
+  /* Ordine di OGNI elenco di video, senza eccezioni (Luca, 25 dic 2026): Top 50, categorie, Archivio, registi, ricerca. Dal più al meno piaciuto su YouTube; a caso restano solo DROP e DROP PUNK. I mi piace (numYT, qui sopra) sono riletti ogni giorno dall'accesso ufficiale di YouTube; a pari merito, o se manca il numero, contano le visualizzazioni */ const piu =
     (a, b) => (MI[b[0]] || 0) - (MI[a[0]] || 0) || b[11] - a[11];
   /* Sotto ogni video: mi piace e visualizzazioni (Luca, 25 dic 2026) */ const conti = v =>
       [MI[v[0]] ? fmtV(MI[v[0]]) + " mi piace" : "", v[11] ? fmtV(v[11]) + " views" : ""].filter(Boolean),
@@ -954,7 +995,7 @@
   /* In Home solo video girati ("girato": false nei dati = immagine ferma, visual o lyric) e davanti i video musicali. Nelle pagine delle sezioni ci sono tutti, per mi piace. */ const girati =
       L => L.filter(v => !v[17]),
     vm = v => (v[5] === "mv" || v[5] === "sanremo" ? 1 : 0);
-  /* "Top 50 dell'anno" (Luca, 28 dic 2026, al posto della Top 10): i videoclip ufficiali girati degli ultimi 365 giorni con più mi piace, Sanremo compreso, un posto solo per brano. Si calcola qui da mipiace.json: chi compie un anno esce da solo e sale il successivo. In Home i primi 10, "Mostra tutti" apre #top50. */ const top50L =
+  /* "Top 50 dell'anno" (Luca, 28 dic 2026, al posto della Top 10): i videoclip ufficiali girati degli ultimi 365 giorni con più mi piace, Sanremo compreso, un posto solo per brano. Si calcola qui dai mi piace: chi compie un anno esce da solo e sale il successivo. In Home i primi 10, "Mostra tutti" apre #top50. */ const top50L =
       (ok = () => true, da = V) =>
         girati(da)
           .filter(v => vm(v) && MI[v[0]] && daysLeft(v[15]) > 0 && ok(v))
@@ -5537,7 +5578,7 @@
     }
     if (+v > +vista && V.length)
       try {
-        const { d } = apriCat(await (await fetch("catalogo.json?t=" + Date.now(), { cache: "no-store" })).json());
+        const d = apriCat(await (await fetch("catalogo.json?t=" + Date.now(), { cache: "no-store" })).json());
         const ok = new Map(d.filter(x => !fuori(x)).map(x => [idOf(x.link), x.drop || false]));
         DV.forEach(v => {
           if (ok.has(v[0])) v[16] = ok.get(v[0]);
@@ -5898,7 +5939,7 @@
     if (visione) visione.salvato = su;
     localStorage.setItem("jerks-drd", "1");
     const H = new Set(cuVinte(1).map(c => c.a));
-    drSalva(su ? [...new Set([...(P ? [TENS + "!" + JSON.stringify({ [oroK(P)]: [P.id, P.t, P.mi, P.w || 0, 0, P.s, tipo(P.a), 0] })] : []), k, ...drDove(v)])] : dr.filter(x => x !== k));
+    drSalva(su ? [...new Set([...(P ? [TENS + "!" + JSON.stringify({ [oroK(P)]: [P.id, P.t, 0, 0, 0, P.s, tipo(P.a), 0] })] : []), k, ...drDove(v)])] : dr.filter(x => x !== k));
     /* la carta base è sua da subito, e resta anche se poi toglie il drop */ if (su) tieni(), scRidai(v);
     window.zapDrPush && window.zapDrPush();
     window.zapScBasi && window.zapScBasi();
@@ -6155,7 +6196,7 @@
       [...kTutte()]
         .flatMap(([a, c]) => Object.entries(c).map(([k, v]) => [a, v, k]))
         .sort((x, y) => piu(x[1], y[1]));
-  /* LE CARTE NON SCADONO MAI (Luca, 31 dic 2026: "è l'unica cosa che non scade mai su drop, la tua collezione di carte"). Appena vinta, una carta si scrive intera nell'account, dentro a dr: una riga sola con "!" per le Gold (anche Punk, Lava, Trap e i doni; chiave "artista|materiale", le più vecchie solo "artista": la leggono carteT e basta) e una con "?" per le carte base. Così resta anche se il pezzo esce dall'app, se l'artista non ha più video o se cambiano le regole. {artista: [id, titolo, mi piace, views, quanti ci credono, settimana, tipo, dono]}. La data finta la tiene sempre in cima all'elenco */
+  /* LE CARTE NON SCADONO MAI (Luca, 31 dic 2026: "è l'unica cosa che non scade mai su drop, la tua collezione di carte"). Appena vinta, una carta si scrive intera nell'account, dentro a dr: una riga sola con "!" per le Gold (anche Punk, Lava, Trap e i doni; chiave "artista|materiale", le più vecchie solo "artista": la leggono carteT e basta) e una con "?" per le carte base. Così resta anche se il pezzo esce dall'app, se l'artista non ha più video o se cambiano le regole. {artista: [id, titolo, 0, 0, quanti ci credono, settimana, tipo, dono]}. I due zeri erano mi piace e views: i numeri di YouTube non si tengono oltre 30 giorni, e nessuno li leggeva. La data finta la tiene sempre in cima all'elenco */
   const TENS = "9999-12-31";
   let ctC = {};
   const CTEN = k => {
@@ -6186,12 +6227,13 @@
       /* le carte prese con uno scambio stanno solo nel registro: se le ricede non devono tornare */
       ["!", mieOro(1)
           .filter(c => !c.sc)
-          .map(c => [oroK(c), [c.id, c.t || "", c.mi || 0, c.w || 0, c.x || 0, c.s || "", tipo(c.a), c.d ? 1 : 0]])],
+          .map(c => [oroK(c), [c.id, c.t || "", 0, 0, c.x || 0, c.s || "", tipo(c.a), c.d ? 1 : 0]])],
       ["?", cuVinte(1).filter(c => !c.sc).reverse().map(c => [c.a, [c.id, "", 0, 0, 0, c.s || "", "", 0]])]
     ].forEach(([k, L]) => {
       const o = CTEN(k),
+        vecchi = Object.values(o).filter(c => c[2] || c[3]).map(c => (c[2] = c[3] = 0)).length,
         n = L.filter(([a]) => (k === "!" ? !ho.has(a) : !o[a]));
-      if (n.length || dr.filter(x => x[10] === k).length > 1) via.push([k, JSON.stringify({ ...o, ...Object.fromEntries(n) })]);
+      if (vecchi || n.length || dr.filter(x => x[10] === k).length > 1) via.push([k, JSON.stringify({ ...o, ...Object.fromEntries(n) })]);
     });
     if (via.length) drSalva([...via.map(([k, j]) => TENS + k + j), ...dr.filter(x => !via.some(v => v[0] === x[10]))], 1);
     return via.length;

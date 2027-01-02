@@ -2,9 +2,9 @@
 # Lo lancia GitHub alla fine di ogni giro (.github/workflows/aggiorna.yml). Suona solo tra le 10 e le 12, così la mail non arriva a ogni giro.
 import datetime, sys
 
-from comune import ROMA, leggi
+from comune import ROMA, leggi, numeri
 
-M, adesso = leggi("mipiace.json"), datetime.datetime.now(ROMA).replace(tzinfo=None)
+M, adesso = numeri(), datetime.datetime.now(ROMA).replace(tzinfo=None)
 ferme = lambda chiavi: (adesso - datetime.datetime.fromisoformat(max(M.get(k, "") for k in chiavi) or "2026-01-01")).total_seconds() / 3600
 canali, totale = ferme(("feed", "riserva")), ferme(("totale",))
 print(f"Canali letti {canali:.0f} ore fa, giro totale {totale:.0f} ore fa")

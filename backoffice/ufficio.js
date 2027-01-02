@@ -270,10 +270,17 @@ const file = async f => {
   return r.json();
 };
 
+/* mi piace e visualizzazioni: stanno solo in Firestore (aggiorna/numeri.py) */
+const numeri = async () => {
+  const r = await entro(fetch(DB + "/pubblico/numeri", { cache: "no-store" }), 20);
+  if (!r.ok) throw Error("numeri " + r.status);
+  return Object.fromEntries(Object.entries((await r.json()).fields).map(([k, v]) => [k, v.stringValue || v.integerValue || ""]));
+};
+
 // ---------- quello che sa la pagina ----------
 let S = {}; // C catalogo (righe), su = Map id -> riga, talenti, proposti, fatti, banner, comandi, accettati, acceso
 const carica = async () => {
-  const [cat, talenti, proposti, fatti, banner, comandi, accettati] = await Promise.all([
+  const [cat, talenti, proposti, fatti, banner, comandi, accettati, num] = await Promise.all([
     file("catalogo.json"),
     file("aggiorna/talenti.json"),
     file("aggiorna/proposti.json"),
@@ -283,8 +290,10 @@ const carica = async () => {
       if (e.code === "permission-denied") return null;
       throw e;
     }),
-    leggi("accettati", F.orderBy("t", "desc"), F.limit(40))
+    leggi("accettati", F.orderBy("t", "desc"), F.limit(40)),
+    numeri().catch(() => ({ x: "" }))
   ]);
+  const viste = new Map(num.x.split(" ").map(r => [r.slice(0, 11), parseInt(r.split(":")[2], 36) || 0]));
   const C = cat.id.map((id, k) => ({
     id,
     a: cat.artista[k],
@@ -292,7 +301,7 @@ const carica = async () => {
     g: cat.generi[cat.genere[k]],
     s: cat.sezioni[cat.sezione[k]],
     q: cat.quando[k],
-    v: cat.v[k]
+    v: viste.get(id) || 0
   }));
   const gia = new Set(fatti.map(r => r.id));
   S = {
@@ -1091,7 +1100,7 @@ const stato = async () => {
   const P = $("stato");
   if (!P.childElementCount) P.append(el("p", "vuoto", "Un attimo…"));
   const [M, ver, git] = await Promise.all([
-    file("mipiace.json").catch(() => null),
+    numeri().catch(() => null),
     file("version.json").catch(() => null),
     fetch(`https://api.github.com/repos/${REPO}/actions/runs?per_page=60`)
       .then(r => (r.ok ? r.json() : null))

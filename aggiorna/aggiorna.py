@@ -17,7 +17,7 @@
 #   Ci vanno anche gli id dei canali (UC...) da non seguire mai: radio, tv, chi carica in continuazione.
 import collections, concurrent.futures, datetime, json, os, re, sys
 
-from comune import ROMA, alza_versione, attacca, catalogo, citati, esclusi, esito, leggi, riepilogo, scrivi, scrivi_contenuti, testo
+from comune import ROMA, alza_versione, attacca, catalogo, citati, esclusi, esito, leggi, numeri as leggi_numeri, riepilogo, scrivi, scrivi_contenuti, scrivi_numeri, testo
 from titoli import COMPARE, DALVIVO, ETICHETTA, FATTO_AI, FERMO, OSPITI, UFFICIALE, chiacchiere, chiave, di_sicuro_no, frase, nomi_belli, spezza
 from youtube import feed, incorporabile, si_muove
 import ufficiale
@@ -306,7 +306,7 @@ def main():
         letti = list(ex.map(feed, di))
     ko = [c for c, L in letti if L is None]
     print(f"{len(di)} canali, non letti: {len(ko)}", ko[:10])
-    M, riserva = leggi("mipiace.json"), len(ko) > len(di) / 2
+    M, riserva = leggi_numeri(), len(ko) > len(di) / 2
     if riserva:
         ore_fa = lambda h: (adesso - datetime.timedelta(hours=h)).replace(tzinfo=None).isoformat(timespec="minutes")
         if not ufficiale.attivo() or M.get("riserva", "") > ore_fa(RISERVA):
@@ -499,14 +499,13 @@ def main():
     for i in via:
         M["mi"].pop(i, None)
         M["v"].pop(i, None)
-    M["mi"] = dict(sorted(M["mi"].items(), key=lambda k: -k[1]))
 
     dubbi = manda_dubbi(incerti, {**noti, **{attacca(n): n for n in silenti}}, adesso)
     if dubbi and not prova:
         riepilogo("Da approvare nel backoffice", [f"{e['nome']} | {e['titolo']} https://youtu.be/{e['id']} ({perche})" for e, _, perche in incerti])
     if not nuovi and not ripasso and not appena_fatti:
         if riserva and not prova:   # si segna l'ora, così la prossima riserva aspetta; la versione non cambia
-            scrivi("mipiace.json", json.dumps(M))
+            scrivi_numeri(M)
             esito("Canali letti dall'accesso ufficiale")
         if testo("catalogo.json") != catalogo() and not prova:   # contenuti.json cambiato a mano senza versione.py: l'app non lo vedrebbe
             return esito(f"Catalogo rifatto (v{alza_versione()})")
@@ -520,8 +519,9 @@ def main():
     versione = ""
     if nuovi or ripasso:
         scrivi_contenuti(D)
-        scrivi("mipiace.json", json.dumps(M))
-        versione = f" (v{alza_versione()})"
+        scrivi_numeri(M)
+        if nuovi or testo("catalogo.json") != catalogo():   # coi soli numeri riletti nel repo non cambia niente, e l'app non va riscaricata
+            versione = f" (v{alza_versione()})"
     titoli = ", ".join(x["artista"] + " - " + x["titolo"] for x in nuovi)
     esito((f"Appena usciti: {titoli[:150]}{'…' if len(titoli) > 150 else ''}" if nuovi else
            "Mi piace aggiornati" if ripasso else "Arretrato controllato") + versione)

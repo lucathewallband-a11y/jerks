@@ -4,7 +4,7 @@
 # proposti.json = {id: [quando è stato accettato, motivo]}, motivo vuoto = è entrato. Lo legge anche l'app. Se Luca lo accetta di nuovo si riprova.
 import concurrent.futures, datetime, json, re, sys
 
-from comune import ROMA, alza_versione, attacca, esclusi, esito, leggi, scrivi, scrivi_contenuti
+from comune import ROMA, alza_versione, attacca, esclusi, esito, leggi, numeri, scrivi, scrivi_contenuti, scrivi_numeri
 from titoli import DALVIVO, FATTO_AI, FERMO, chiave
 from youtube import si_muove
 import ufficiale
@@ -59,7 +59,7 @@ def main():
         N = ufficiale.video(nuovi)
     except ufficiale.SenzaDati as e:
         return print("::warning::Proposte non lette, ci riprova il prossimo lancio:", e)
-    D, M, vietato, salta = leggi("contenuti.json"), leggi("mipiace.json"), esclusi(), set(leggi("aggiorna/salta.json"))
+    D, M, vietato, salta = leggi("contenuti.json"), numeri(), esclusi(), set(leggi("aggiorna/salta.json"))
     ci_sono = {x["link"][-11:] for x in D}
     S = leggi("aggiorna/talenti.json")
     dubbi = {x["link"][-11:] for x in S["dubbi"]}
@@ -95,8 +95,7 @@ def main():
     if not entrati:
         return esito("Proposte controllate, nessuna entrata")
     scrivi_contenuti(D)
-    M["mi"] = dict(sorted(((k, v) for k, v in M["mi"].items() if v), key=lambda k: -k[1]))
-    scrivi("mipiace.json", json.dumps(M))
+    scrivi_numeri(M)
     esito("Dalle proposte: " + ", ".join(f"{x['artista']} - {x['titolo']}" for x in entrati)[:150] + f" (v{alza_versione()})")
 
 

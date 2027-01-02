@@ -45,11 +45,15 @@ on:
         description: "Solo i nickname: prenota quelli già in uso e conta i doppioni, senza mandare avvisi"
         type: boolean
         default: false
+      numeri:
+        description: "Solo i numeri di YouTube, da portare all'app (lo lancia aggiorna.yml)"
+        type: boolean
+        default: false
 permissions:
   contents: read
   id-token: write
 concurrency:
-  group: avvisi-${{ github.event.schedule || 'mano' }}   # i giri veloci non devono scavalcare quelli della musica
+  group: avvisi-${{ github.event.schedule || inputs.numeri && 'numeri' || 'mano' }}   # i giri veloci non devono scavalcare quelli della musica
 jobs:
   avvisi:
     if: github.ref == 'refs/heads/main'
@@ -63,7 +67,16 @@ jobs:
         with:
           ref: main
           persist-credentials: false
+      - uses: actions/cache/restore@v5   # i numeri di YouTube, che non stanno nel repo (aggiorna/numeri.py)
+        with:
+          path: mipiace.json
+          key: numeri-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: numeri-
       - run: python3 -m venv /tmp/py && /tmp/py/bin/pip install -q --only-binary=cryptography,cffi cryptography==50.0.1
+      - name: Numeri di YouTube per l'app
+        if: ${{ inputs.numeri || github.event_name == 'schedule' }}
+        continue-on-error: ${{ github.event_name == 'schedule' }}   # non deve fermare gli avvisi
+        run: /tmp/py/bin/python -B aggiorna/numeri.py manda
       - name: Partite registrate di Drop the silence
         if: ${{ inputs.gioco }}
         run: /tmp/py/bin/python -B aggiorna/partita.py
@@ -72,7 +85,7 @@ jobs:
         env:
           AZZERA: ${{ inputs.azzera }}
         run: /tmp/py/bin/python -B aggiorna/azzera.py "$AZZERA"
-      - if: ${{ !(inputs.azzera || inputs.regalo || inputs.gioco || inputs.silence || contains(fromJSON('["4,24,44 0-6,21-23 * * *","50 22 31 12 *","1,6,13,24,43 23 31 12 *","9 0,2,5,8 1 1 *"]'), github.event.schedule)) }}
+      - if: ${{ !(inputs.numeri || inputs.azzera || inputs.regalo || inputs.gioco || inputs.silence || contains(fromJSON('["4,24,44 0-6,21-23 * * *","50 22 31 12 *","1,6,13,24,43 23 31 12 *","9 0,2,5,8 1 1 *"]'), github.event.schedule)) }}
         run: /tmp/py/bin/python -B aggiorna/avvisi.py ${{ inputs.nomi && '--nomi' || inputs.prova && '--prova' || (inputs.segui || github.event.schedule == '2-57/5 7-20 * * *') && '--segui' || '' }}
       - name: Schizzo, dati degli account eliminati da 7 giorni
         if: ${{ !cancelled() && github.event_name == 'schedule' && github.event.schedule != '2-57/5 7-20 * * *' && github.event.schedule != '11,26,41,56 1-3 * * 5' && !contains(github.event.schedule, ' 12 *') && github.event.schedule != '9 0,2,5,8 1 1 *' && github.event.schedule != '4,24,44 0-6,21-23 * * *' }}

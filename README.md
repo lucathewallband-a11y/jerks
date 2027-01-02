@@ -152,8 +152,8 @@ I pesi sono tutti in cima a [`gusti.js`](gusti.js), in `PESI`. L'ispirazione è 
 | `inchiostro.js` | Le animazioni di Drop Magazine: l'entrata con la goccia e quelle di Ultimo, Olly e 22simba |
 | `sw.js` | Copia sul telefono e notifiche |
 | `contenuti.json` | Tutti i video (`uscita` decide quando scadono) |
-| `mipiace.json` | Mi piace e visualizzazioni: danno l'ordine alle file |
-| `catalogo.json` | I due file sopra messi per colonne: è quello che scarica l'app e pesa quasi la metà. Lo rifà `versione.py`, mai a mano |
+| `mipiace.json` | NON è nel repo e non deve tornarci (`.gitignore`): mi piace e visualizzazioni di YouTube, che le sue regole vietano di tenere oltre 30 giorni. I workflow se lo passano con la cache di GitHub; `aggiorna/numeri.py` ne mette una copia sempre riscritta in Firestore (`pubblico/numeri`), da dove la legge l'app |
+| `catalogo.json` | `contenuti.json` messo per colonne, con due scelte che dipendono dai numeri (`due` = dura due anni, `gr` = sopra la soglia di Drop Lava) ma senza i numeri: è quello che scarica l'app e pesa quasi la metà. Lo rifà `versione.py`, mai a mano |
 | `contest.json` | Contest e giveaway (pagina `#contest`). `[]` = nessuno attivo. Senza `inizio` il contest è "In arrivo" e nessuno può partecipare: per dare il via si scrive la data (`"inizio": "AAAA-MM-GG"`) e basta, poi dura 20 giorni e si chiude da solo. Campi scritti in `app.js`, sopra a `ctNotte`. Il testo intero delle regole sta in `regolamento.html` |
 | `curiosity.json` | DROP CURIOSITY, la parte Curiosity in Home e le pagine `#curiosity-tutte` e `#cu-...` (Shorts, Long, live su Twitch, argomento, artista, genere): clip sugli artisti, non sui brani, fino a 4 anni fa. Restano fuori da DROP normale, classifiche, gusti e ricerca. Le nuove le aggiunge `aggiorna/curiosity.py`; si può correggere a mano |
 | `concerti.json`, `v/` | Generati dai workflow, non modificarli a mano |
