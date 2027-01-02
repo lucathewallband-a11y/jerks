@@ -238,3 +238,10 @@ html:has(body.sk-on), body.sk-on { overscroll-behavior: none; }
   .sk-fa:has(> :nth-child(5)) button { width: clamp(54px, 16.8vw, 100px); border-radius: 17px; }
   .sk-fa:has(> :nth-child(5)) button > span { font-size: clamp(12px, 3.5vw, 15px); }
 }
+/* MILANO, IL LIVELLO FINALE: una fascia larga sopra alle altre cinque */
+@media (max-aspect-ratio: 1/1) {
+  .sk-po:has([data-po="milano"]) { flex-wrap: wrap; justify-content: center; width: calc(5 * clamp(54px, 16.8vw, 100px) + 29px); }
+  .sk-po:has(> :nth-child(5)) [data-po="milano"], .sk-po:has(> :nth-child(5)) [data-po="milano"][aria-pressed="true"] { order: -1; width: 100%; aspect-ratio: auto; height: clamp(54px, 9vh, 84px); background-position: center 62%; }
+  .sk-po:has(> :nth-child(5)) [data-po="milano"] > span { font-size: 17px; padding-bottom: 10px; }
+  .sk-po:has(> :nth-child(5)) [data-po="milano"].no svg { position: absolute; right: 14px; top: 10px; width: 34px; margin: 0; }
+}
