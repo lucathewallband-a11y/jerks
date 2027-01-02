@@ -14,6 +14,9 @@ body.sk-on > :not(#skp, script, style, link) { display: none !important; }
 .sk-vb input { position: absolute; inset: 0; width: 100% !important; height: 100% !important; margin: 0 !important; opacity: 0 !important; appearance: auto !important; -webkit-appearance: auto !important; pointer-events: none; }
 #skp[data-s="corsa"] .sk-vb { display: block; }
 .sk-ui { position: absolute; inset: 0; z-index: 2; pointer-events: none; }
+/* le luci delle guardie: cambia solo la trasparenza */
+.sk-lu { position: absolute; inset: 0; z-index: 1; pointer-events: none; opacity: 0; will-change: opacity; background: radial-gradient(circle max(85vw, 50vh) at -5% 34%, rgb(40, 90, 255), rgba(40, 90, 255, 0)); }
+.sk-lu.r { background: radial-gradient(circle max(85vw, 50vh) at -5% 60%, rgb(255, 30, 60), rgba(255, 30, 60, 0)); }
 .sk-ui button { pointer-events: auto; font-family: inherit; }
 /* la scelta: titolo e nome in alto, le tre facce in basso come in un picchiaduro */
 .sk-ti { position: absolute; left: 12px; right: 12px; top: calc(68px + env(safe-area-inset-top, 0px)); text-align: center; transition: opacity 0.2s; }
