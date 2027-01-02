@@ -85,3 +85,57 @@ test("la mappa: si va solo dove porta la strada presa", () => {
   ok.equal(R.segue(7, "01"), "-------", "la strada della mappa di prima non vale più");
   ok.ok(R.duro(0, 5, M[5].findLastIndex(Boolean)) >= R.duro(0, 0, a[0]));
 });
+
+test("le città: ognuna ha il suo carattere, i numeri vanno sempre a due a due", () => {
+  const [na, ro, bo, pa] = [0, 1, 2, 3].map(b => R.nuovo(20, 0, undefined, 0, b));
+  ok.equal(na.z, 2);
+  ok.ok(ro.q.includes("1") && !ro.q.includes("2"));
+  ok.ok(bo.q.includes("2") && !bo.q.includes("1"));
+  ok.ok(pa.g > 0 && pa.n.length === na.n.length + 9);
+  /* marmo: chiuso, poi si apre */
+  let M = { l: 1, n: "557557123", s: "000000000", q: "001000000", a: 0, i: 0, p: 0, f: 0 };
+  ok.ok(!R.coppia(M, 2, 5));
+  let e = R.spegni(M, 0, 1);
+  ok.deepEqual(e.aperti, [2]);
+  ok.equal(e.M.q[2], "0");
+  /* portici: il 3 vede il 7 attraverso l'arco */
+  M = { l: 1, n: "317", s: "000", q: "020", a: 0, i: 0, p: 0, f: 0 };
+  ok.ok(R.coppia(M, 0, 2));
+  ok.ok(!R.coppia({ ...M, q: "000" }, 0, 2));
+  /* lava: un numero solo, e chi ce l'ha non ha ancora perso */
+  M = { l: 1, n: "3", s: "0", a: 0, i: 0, p: 0, f: 0, z: 1 };
+  ok.ok(!R.perso(M));
+  ok.ok(R.spacca(M, 0).vuoto);
+  ok.equal(R.spacca({ ...M, z: 0 }, 0), null);
+  /* il fiume: dopo FIUME coppie porta tre numeri */
+  e = R.spegni({ l: 1, n: "551234678", s: "000000000", a: 0, i: 0, p: 0, f: 0, g: 1, h: R.FIUME - 1 }, 0, 1);
+  ok.equal(e.porta, 3);
+  ok.equal(e.M.n.length, 12);
+  ok.equal(e.M.g, 0);
+  ok.ok([na, ro, bo, pa, e.M].every(R.buono));
+});
+test("il DROP: sei coppie da 10 di fila, poi un numero sparisce tutto", () => {
+  let M = muro("1928374655771", undefined, { d: 0 });
+  for (let k = 0; k < 4; k++) M = R.spegni(M, M.s.indexOf("0"), M.s.indexOf("0") + 1).M;
+  ok.equal(M.d, 4);
+  /* il 5 col 5 fa 10: conta */
+  ok.equal(R.spegni(muro("551", undefined, { d: 4 }), 0, 1).M.d, 5);
+  /* due uguali che non fanno 10 rompono la serie, ma non un DROP già pieno */
+  ok.equal(R.spegni(muro("771", undefined, { d: 4 }), 0, 1).M.d, 0);
+  ok.equal(R.spegni(muro("771", undefined, { d: R.CARICA }), 0, 1).M.d, R.CARICA);
+  ok.equal(R.drop(muro("7137", undefined, { d: R.CARICA - 1 }), "7"), null);
+  const P = muro("7137", undefined, { d: R.CARICA, q: "0001" });
+  ok.ok(!R.perso(P));
+  const e = R.drop(P, "7");
+  ok.deepEqual(e.L, [0, 3]);
+  ok.equal(e.M.d, 0);
+  ok.equal(e.M.s, "1001");
+  ok.ok(R.perso(e.M));
+});
+test("i muri duri: più lunghi, senza aiuti, e si finiscono", () => {
+  for (const b of [0, 1, 2, 3]) {
+    const a = R.nuovo(40, 0, undefined, 0, b),
+      d = R.nuovo(40, 0, undefined, 0, b, 1);
+    ok.ok(d.n.length >= a.n.length + 18 && d.i === 0 && R.carica(d) > R.carica(a) && R.buono(d));
+  }
+});
