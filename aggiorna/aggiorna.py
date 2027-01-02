@@ -1,6 +1,8 @@
 # DRP si aggiorna da sola: legge i feed ufficiali dei canali in canali.json e aggiunge a contenuti.json la musica appena uscita.
 # La lancia GitHub due volte l'ora (.github/workflows/aggiorna.yml). Uso a mano: python3 aggiorna/aggiorna.py [--prova]
-# Nel dubbio NON aggiunge: scrive "a mano" nel registro e lo mette in cima alla pagina del lancio, tra le cose da guardare.
+# REGOLA DI LUCA (2 gen 2027): entra da solo quello che è sicuro al 99%, il resto lo decide lui. Nel dubbio NON aggiunge: il video va tra i "dubbi" di talenti.json
+#   col motivo, e nel backoffice Luca preme Approva (entra con proposti.py) o Scarta (va in salta.json). Sicuro = canale ufficiale che seguiamo, artista e titolo
+#   chiari, tra 75 secondi e 20 minuti, si vede in Italia, niente esclusi, niente AI, non una ristampa. Quello che di sicuro non è un brano si butta e basta.
 # IL GIRO TOTALE, una volta al giorno dalle 15:14: con l'accesso ufficiale (ufficiale.py) rilegge mi piace e views di TUTTI i brani, mette le durate
 #   che mancano e toglie i video che non esistono più o non si vedono in Italia. Se YouTube non risponde ci riprova il lancio dopo.
 # Canale nuovo in canali.json: entrano i videoclip di tutto l'ultimo anno, una volta sola (poi il canale va in fatti.json).
@@ -16,7 +18,7 @@
 import collections, concurrent.futures, datetime, json, os, re, sys
 
 from comune import ROMA, alza_versione, attacca, catalogo, citati, esclusi, esito, leggi, riepilogo, scrivi, scrivi_contenuti, testo
-from titoli import COMPARE, DALVIVO, FATTO_AI, FERMO, OSPITI, chiacchiere, chiave, spezza
+from titoli import COMPARE, DALVIVO, ETICHETTA, FATTO_AI, FERMO, OSPITI, UFFICIALE, chiacchiere, chiave, di_sicuro_no, frase, nomi_belli, spezza
 from youtube import feed, incorporabile, si_muove
 import ufficiale
 
@@ -27,6 +29,7 @@ RISERVA = 4   # ore: ogni lettura di riserva costa quasi 900 unità delle 10.000
 
 
 # ---------- Drop News ----------
+VECCHIO = re.compile(r"\b(remaster\w*|rimasterizzat\w*|anniversar\w*|ristampa|reissue)\b", re.I)   # può essere un brano di anni fa ricaricato: non è musica nuova
 RISTAMPA = re.compile(r"\b(remaster\w*|rimasterizzat\w*|anniversar\w*|anni di|ristampa|reissue|deluxe|remix|rmx|live|demo|acoustic|acustic[ao])\b", re.I)
 
 
@@ -84,7 +87,7 @@ def giudica(e, artisti, noti, vietato):
     if FATTO_AI.search(e["titolo"] + "\n" + e["nome"] + "\n" + e["desc"]):
         return None, "fatto con l'AI"
     if chiacchiere(e["titolo"]):
-        return None, "a mano: forse non è un brano"
+        return None, "non è un brano" if di_sicuro_no(e["titolo"]) else "a mano: forse non è un brano"
     r = spezza(e["titolo"], [a["nome"] for a in artisti], noti, e["nome"].endswith(" - Topic"))
     if not r:
         return None, "a mano: non si capisce artista o titolo"
@@ -93,6 +96,10 @@ def giudica(e, artisti, noti, vietato):
         return None, "escluso da Luca"
     if any(vietato(m[1]) for m in COMPARE.finditer(e["desc"])):
         return None, "a mano: forse nel video c'è un escluso, dice la descrizione"
+    if VECCHIO.search(e["titolo"]):
+        return None, "a mano: forse è un brano vecchio ricaricato"
+    if re.search(r"[\[\]{}|#@]|\b(official|video|audio)\b", brano, re.I):
+        return None, "a mano: il titolo non è chiaro"
     a = next((x for x in artisti if attacca(x["nome"]) in {attacca(c) for c in chi}), artisti[0])
     if not a["genere"]:
         return None, "a mano: genere da scegliere"
@@ -100,6 +107,44 @@ def giudica(e, artisti, noti, vietato):
          "artista": ", ".join(chi), "uscita": e["quando"].date().isoformat(), "ora": e["quando"].isoformat(), "durata": "",
          "sezione": "live" if DALVIVO.search(e["titolo"]) else "mv", "descrizione": "", "genere": a["genere"]}
     return p, None
+
+
+# ---------- I dubbi, che decide Luca nel backoffice ----------
+def proposta(e, artisti, noti):
+    """Come entrerebbe se Luca lo approva: {a artista, b titolo, g genere}, solo quello che si capisce. Il resto glielo chiede la pagina."""
+    r = spezza(e["titolo"], [a["nome"] for a in artisti], noti, e["nome"].endswith(" - Topic"))
+    if r:
+        chi, b = r[0], r[1] + (", feat. " + ", ".join(r[2]) if r[2] else "")
+    else:   # "UNO ❌ DUE - BRANO": i simboli tra i nomi dividono
+        p = re.split(r"\s+[-–—]\s+", e["titolo"], maxsplit=1)
+        chi = nomi_belli(re.sub(r"\s*[^\w\s.,&'’!?$()/+-]+\s*", ", ", p[0]), noti) if len(p) == 2 else []
+        b = frase(ETICHETTA.sub("", p[1]).strip()) if len(p) == 2 else ""
+    o = {"a": ", ".join(chi), "b": b, "g": next((a["genere"] for a in artisti if attacca(a["nome"]) in {attacca(c) for c in chi}), artisti[0]["genere"] if len(artisti) == 1 else "")}
+    return {k: v for k, v in o.items() if v and len(v) <= {"a": 60, "b": 80, "g": 20}[k]}   # le misure delle regole di Firestore
+
+
+def manda_dubbi(incerti, noti, adesso):
+    """incerti = [(voce, artisti del canale, perché)]. Aggiunge a talenti.json quelli nuovi che Luca può davvero mettere. -> quanti"""
+    S = leggi("aggiorna/talenti.json")
+    noto = {x["link"][-11:] for x in S["dubbi"]}
+    nuovi = {e["id"]: (e, artisti, perche) for e, artisti, perche in incerti if e["id"] not in noto}
+    if not nuovi or not ufficiale.attivo():   # senza numeri ufficiali non si sa se si vede: al prossimo lancio
+        return 0
+    try:
+        T = ufficiale.video(nuovi)
+    except ufficiale.SenzaDati as e:
+        print("::warning::Dubbi rimandati al prossimo lancio:", e)
+        return 0
+    righe = []
+    for i, (e, artisti, perche) in nuovi.items():
+        t = T.get(i)
+        if t and t["ok"] and not t["attesa"] and t["sec"] >= 60:
+            righe.append({"giorno": adesso.date().isoformat(), "link": "https://youtu.be/" + i, "titolo": f"{t['nome']} | {t['titolo']}", "grazie": "", "perche": perche,
+                          "durata": t["durata"], **proposta(e, artisti, noti)})
+            print("DUBBIO", i, t["nome"], "|", t["titolo"], "->", perche)
+    if righe and "--prova" not in sys.argv:
+        scrivi("aggiorna/talenti.json", json.dumps({**S, "dubbi": S["dubbi"] + righe}, ensure_ascii=False, indent=1) + "\n")
+    return len(righe)
 
 
 # ---------- I silenti su tutto YouTube, una volta al giorno: i feat che escono su canali che non seguiamo ----------
@@ -123,7 +168,7 @@ def giudica_altrove(e, silente, genere, noti, vietato):
 
 
 def cerca_silenti(silenti, canali, noti, vietato, dal):
-    """-> [(voce, pezzo)] pronti, [righe da guardare a mano]. Una ricerca per silente."""
+    """-> [(voce, pezzo)] pronti, [dubbi per manda_dubbi]. Una ricerca per silente."""
     seguiti, generi = {c for a in canali for c in a["canali"]}, {attacca(a["nome"]): a["genere"] for a in canali}
     trovati, a_mano = {}, []
     for n in silenti:
@@ -134,7 +179,7 @@ def cerca_silenti(silenti, canali, noti, vietato, dal):
             if p:
                 trovati[e["id"]] = e, p
             elif no == "a mano: forse è un omonimo":
-                a_mano.append(f"{n}? {e['nome']} | {e['titolo']} https://youtu.be/{e['id']}")
+                a_mano.append((e, [{"nome": n, "genere": generi.get(attacca(n), "")}], f"forse è un omonimo di {n}"))
     T, pronti = ufficiale.video(trovati), []
     for i, (e, p) in trovati.items():
         t = T.get(i)
@@ -330,7 +375,7 @@ def main():
         if elenchi[0] is not None:
             appena_fatti.append(c)
 
-    da_vedere, a_mano = [], []
+    da_vedere, incerti = [], []
     for e in sorted(candidati, key=lambda e: (e["quando"], e.get("vecchio", False))):
         i = e["id"]
         if i in {x["id"] for x, _ in da_vedere} or i in gia or i in salta:
@@ -345,8 +390,8 @@ def main():
         if p:
             da_vedere.append((e, p))
         elif no != "short":
-            if no.startswith("a mano") and not e.get("vecchio"):
-                a_mano.append(f"{e['nome']} | {e['titolo']} https://youtu.be/{i} ({no[8:]})")
+            if no.startswith("a mano") and (not e.get("vecchio") or UFFICIALE.search(e["titolo"])):
+                incerti.append((e, di[e["canale"]], no[8:]))
             print("NO ", i, e["nome"], "|", e["titolo"], "->", no)
 
     oggi, cercati = adesso.date().isoformat(), False
@@ -355,12 +400,10 @@ def main():
             pronti, dubbi = cerca_silenti(silenti, canali, {**noti, **{attacca(n): n for n in silenti}}, vietato, dal)
             visti = gia | salta | {x["id"] for x, _ in da_vedere}
             da_vedere += [(e, p) for e, p in pronti if e["id"] not in visti and not (p["sezione"] == "live" and anziano(p["artista"] + ", " + p["titolo"]))]
-            riepilogo("Drop News: forse è tornato qualcuno", dubbi)
+            incerti += [x for x in dubbi if x[0]["id"] not in visti]
             cercati = True
         except ufficiale.SenzaDati as e:
             print("::warning::Ricerca dei silenti non riuscita, ci riprova il prossimo lancio:", e)
-
-    riepilogo("Da guardare: forse sono brani, ma non sono entrati da soli", a_mano)
 
     N = None   # durata, numeri e visibilità in Italia, se c'è l'accesso ufficiale
     if ufficiale.attivo() and da_vedere:
@@ -413,6 +456,8 @@ def main():
                 chiavi[k] = p
         if no:
             print("NO ", i, e["nome"], "|", e["titolo"], "->", no)
+            if no.startswith("a mano") and not e.get("vecchio"):
+                incerti.append((e, [{"nome": n, "genere": p["genere"]} for n in p["artista"].split(", ")], no[8:]))
             continue
         nuovi.append(p)
         numeri[i] = e
@@ -456,13 +501,16 @@ def main():
         M["v"].pop(i, None)
     M["mi"] = dict(sorted(M["mi"].items(), key=lambda k: -k[1]))
 
+    dubbi = manda_dubbi(incerti, {**noti, **{attacca(n): n for n in silenti}}, adesso)
+    if dubbi and not prova:
+        riepilogo("Da approvare nel backoffice", [f"{e['nome']} | {e['titolo']} https://youtu.be/{e['id']} ({perche})" for e, _, perche in incerti])
     if not nuovi and not ripasso and not appena_fatti:
         if riserva and not prova:   # si segna l'ora, così la prossima riserva aspetta; la versione non cambia
             scrivi("mipiace.json", json.dumps(M))
             esito("Canali letti dall'accesso ufficiale")
         if testo("catalogo.json") != catalogo() and not prova:   # contenuti.json cambiato a mano senza versione.py: l'app non lo vedrebbe
             return esito(f"Catalogo rifatto (v{alza_versione()})")
-        return print("Niente di nuovo")
+        return esito(f"Da approvare nel backoffice: {dubbi}") if dubbi and not prova else print("Niente di nuovo")
     if prova:
         return print(f"PROVA: {len(nuovi)} pezzi, {len(spariti)} spariti, numeri {'riletti' if ripasso else 'fermi'}, niente scritto")
     if appena_fatti or senza_arretrato:
