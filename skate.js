@@ -7,12 +7,13 @@
     T = window.DRPTIZI,
     D = window.DRPGIO,
     IMG = window.DRPSKIMG || (f => "skate/" + f + "?v=13"),
+    /* I NOMI (Luca, 2 gen 2027): Riky è di Napoli, Gaia di Pavia, Gab di Roma, Emilio di Bologna. m = di che DROP sono le sue carte */
     LU = {
-      napoli: { n: "LAVA", m: "lava", k: "#2aa9f5", sc: "#0b3c63", terra: ["#1c2634", "#0b1018"], filo: "#9fdcff", dice: "Uè, guagliò!", cose: ["scooter", "coni"] },
-      modena: { n: "PUNK", m: "punk", k: "#ff4f9a", sc: "#5c1235", terra: ["#3a3442", "#15121b"], filo: "#ffc2dc", dice: "Ma va' là!", cose: ["bidone", "gomme"] },
-      roma: { n: "MUNDI", m: "mundi", k: "#e0223f", sc: "#4d0b17", tx: "#ffcb2e", terra: ["#35262a", "#140c0f"], filo: "#ffd977", dice: "Aò, 'ndo corri?", cose: ["rocchio", "scooter"] },
+      napoli: { n: "Riky", m: "lava", k: "#2aa9f5", sc: "#0b3c63", terra: ["#1c2634", "#0b1018"], filo: "#9fdcff", dice: "Uè, guagliò!", cose: ["scooter", "coni"] },
+      modena: { n: "Gaia", m: "punk", k: "#ff4f9a", sc: "#5c1235", terra: ["#3a3442", "#15121b"], filo: "#ffc2dc", dice: "Ma va' là!", cose: ["bidone", "gomme"] },
+      roma: { n: "Gab", m: "mundi", k: "#e0223f", sc: "#4d0b17", tx: "#ffcb2e", terra: ["#35262a", "#140c0f"], filo: "#ffd977", dice: "Aò, 'ndo corri?", cose: ["rocchio", "scooter"] },
       /* il primo da sbloccare: è di chi platina la sua città (citta). suona = il pezzo che usa finché non ha il suo */
-      bologna: { n: "EMILIO", m: "trap", k: "#9a6cff", sc: "#2a1560", terra: ["#332c3e", "#120f18"], filo: "#d9c6ff", dice: "Sócc'mel!", cose: ["bidone", "gomme"], citta: "bologna", suona: "modena", pronto: 1 }
+      bologna: { n: "Emilio", m: "trap", k: "#9a6cff", sc: "#2a1560", terra: ["#332c3e", "#120f18"], filo: "#d9c6ff", dice: "Sócc'mel!", cose: ["bidone", "gomme"], citta: "bologna", suona: "modena", pronto: 1 }
     },
     ORD = ["napoli", "modena", "roma", "bologna"],
     /* PRIMA LO SKATER, POI L'AMBIENTE (Luca: "scegli prima lo skater e poi dopo scegli l'ambiente dove farlo skateare"). Carta, colore e musica sono dello skater; strada, casa e vecchietto del posto.
@@ -94,7 +95,7 @@
     CARTE = ["gold", "punk", "trap", "lava"],
     biglT = (q, n) => "sk-" + q + "-" + n,
     trovabile = (q, n) => n >= 5 && !(D.leggi().c || []).some(x => x[0] === biglT(q, n));
-  /* chi si può scegliere: Roma segue DROP MUNDI, nome compreso: senza i suoi artisti non c'è */
+  /* chi si può scegliere: Roma segue DROP MUNDI: senza i suoi artisti non c'è */
   const migliaia = n => String(n).replace(/\B(?=(\d{3})+$)/g, ".");
   const chi = () => ORD.filter(l => (l !== "roma" || D.mundi()) && (!LU[l].citta || (LU[l].pronto && (platino(LU[l].citta) || (D.prova && D.prova())))));
   /* il biglietto della carta: la prima vittoria di ogni livello ha il suo, chi rigioca ne ha uno con l'ora ("k."), corto perché nell'account lo spazio è contato. Quelle con "k." non contano in Gold Top (account.js): rigiocare il livello 1 cento volte non fa salire */
@@ -1275,7 +1276,7 @@
     }
     prepara(scena.l || ORD[0], q).catch(() => 0);
   };
-  const nome = l => "DROP " + LU[l].n;
+  const nome = l => LU[l].n;
   const titolo = (n, sotto, tx, k) => (el.querySelector(".sk-no").innerHTML = `<b style="--tx:${tx};--k:${k}">${n}</b><span>${sotto}</span>`);
   const scegli = (l, zitto) => {
     scena.l = l;
@@ -4620,7 +4621,6 @@
       if (vivo) return;
       vivo = true;
       sc0 = scrollY;
-      if (D.mundi()) LU.roma.n = D.mundi().replace("DROP ", "");
       if (!el) {
         el = document.createElement("div");
         el.id = "skp";
