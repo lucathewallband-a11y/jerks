@@ -43,6 +43,7 @@ if (!FB) {
   const { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, onAuthStateChanged, signOut, reauthenticateWithPopup, deleteUser } = mAuth;
   const {
     getFirestore,
+    initializeFirestore,
     doc,
     getDoc,
     setDoc,
@@ -72,7 +73,8 @@ if (!FB) {
   } = mFs;
   const app = initializeApp(FB);
   const auth = getAuth(app),
-    db = getFirestore(app),
+    /* col motore di Safari (ogni browser su iPhone) il filo normale col database si appende dopo la prima lettura, provato sul database vero il 2 gen 2027: lì richieste brevi, veloci uguale */
+    db = /AppleWebKit/.test(navigator.userAgent) && !/Chrome|Chromium|Android/.test(navigator.userAgent) ? initializeFirestore(app, { experimentalForceLongPolling: true }) : getFirestore(app),
     G = new GoogleAuthProvider();
   G.setCustomParameters({ prompt: "select_account" });
   const $ = i => document.getElementById(i);
