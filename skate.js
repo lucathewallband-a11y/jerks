@@ -2134,6 +2134,8 @@
       fx = fuga ? (f0 + (W * (W > H ? 0.66 : 0.74) - f0) * fe) * (1 - ff) + FX() * ff : FX() + (Z.gua || 0) * W * 0.24;
     Z.gua = (Z.gua || 0) + ((fuga || s.volo ? 0 : liscio(clamp((s.guai - 0.26) / 0.5, 0, 1))) - (Z.gua || 0)) * (1 - Math.exp(-dt * 2.4));
     Z.fx = fx;
+    Z.morso = Math.max(0, (Z.morso || 0) - dt);
+    Z.ad = (Z.ad || 0) + ((s.addosso && !s.volo ? 1 : 0) - (Z.ad || 0)) * (1 - Math.exp(-dt * 5));
     const pv = R.pendio(s.x + 160, Z.q) * (W > H ? 0.5 : 1);
     Z.pend = (Z.pend || 0) + (pv - (Z.pend || 0)) * (1 - Math.exp(-dt * 5));
     /* a picco lo skater sale sullo schermo: sotto si vede dove si va a finire */
@@ -2327,7 +2329,7 @@
       s.terra && !piano.matches && g.translate(0, Math.sin(t * 71) * 0.22);
       const tk = Z.tr ? trucco(Z) : null;
       tk && tk.giro && capriola((Z.tr * tk.giro) % 1);
-      T.disegna(g, Z.l, Z.P, t, { oro: Z.oro, gira: tk ? (tk.tavola * Z.tr) % 1 : 0, specchio: tk && tk.volta ? Math.cos(Z.tr * 6.283) || 0.01 : 0, ruote: s.x / 4.2, faccia, vento: Z.vento, alza: Z.alza });
+      T.disegna(g, Z.l, Z.P, t, { oro: Z.oro, crepe: s.crepe, gira: tk ? (tk.tavola * Z.tr) % 1 : 0, specchio: tk && tk.volta ? Math.cos(Z.tr * 6.283) || 0.01 : 0, ruote: s.x / 4.2, faccia, vento: Z.vento, alza: Z.alza });
     };
     if (!Z.leggero && hh < 2 && hh > -1) {
       /* lo specchio per terra */
@@ -2406,6 +2408,18 @@
       if (turbo && s.terra && Math.random() < dt * 50) schizza(sx - 20 * K, Y(s.y), Math.random() < 0.6 ? "#22e07a" : L.k, 2, 170, -s.v * 0.5);
       livello(s.prese / p.serve, s.cad > 0 || fuga || s.birra > 0, turbo);
     }
+    /* quanto è rotta la tavola: a ogni caduta si vede grande, sopra di lui */
+    if (Z.rott && (Z.rott.t += dt) < 1.25) {
+      const q = Z.rott.t,
+        en = Math.min(1, q / 0.16),
+        k = K * 2.5 * (en + 0.18 * Math.sin(en * Math.PI));
+      g.save();
+      g.globalAlpha = Math.min(1, (1.25 - q) * 4);
+      g.translate(clamp(X(s.x), 105 * K, W - 105 * K), Math.max(H * 0.27, Y(s.y) - 205 * K) + (q < 0.16 ? 0 : Math.sin(q * 46) * 3 * K * Math.max(0, 0.5 - q)));
+      g.scale(k, k);
+      T.asse(g, Z.l, Z.rott.n, Z.oro);
+      g.restore();
+    }
     for (const q of Z.su) {
       /* le gocce prese volano nella goccia in alto */
       q.t += dt / 0.45;
@@ -2430,7 +2444,7 @@
       if (q > 0.3 && q < 2.5) narra("Torna a casa!", Math.min(q - 0.3, 2.5 - q));
     } else if (Z.narra) (Z.narra = false), (el.querySelector(".sk-ui").innerHTML = "");
     if (fuga) Z.tf > GRIDO && lampi(t, Math.min(1, (Z.tf - GRIDO) * 2) * (1 - ff));
-    else if (Z.gua > 0.02) lampi(t, Z.gua * 0.85);
+    else if (Z.gua > 0.02) lampi(t, Math.min(1, Z.gua * (0.7 + 0.3 * Z.ad)));
     /* la canna e la sigaretta: un velo di nebbia che passa */
     Z.nebbia = Math.max(0, (Z.nebbia || 0) - dt);
     if (Z.nebbia > 0) {
@@ -2887,7 +2901,7 @@
     const s = Z.s,
       /* dal 30% in su si vedono entrare dal bordo, e da lì sono sempre più vicine (Luca: "un 30% che sta per perdere, inizia a vedere le guardie") */
       bordo = (Z.fx - W0) / K,
-      d = ic0(Z) + (s.guai < 0.3 ? bordo + 70 + (0.3 - s.guai) * 400 : 70 + (bordo + 10 - 70) * (1 - clamp((s.guai - 0.3) / 0.6, 0, 1))),
+      d = ic0(Z) + (s.guai < 0.3 ? bordo + 70 + (0.3 - s.guai) * 400 : 70 + (bordo + 10 - 70) * (1 - clamp((s.guai - 0.3) / 0.6, 0, 1))) - 26 * (Z.ad || 0) - 22 * Math.sin(Math.PI * clamp((Z.morso || 0) * 2, 0, 1)),
       wx = s.x - d,
       x = X(wx);
     if (x < W0 - 60 * K) return;
@@ -2908,20 +2922,22 @@
     g.restore();
   };
   /* le luci della sirena: morbide, si danno il cambio piano. Mai lampeggi */
+  /* stanno in due fogli sopra al disegno, che cambiano solo trasparenza: rifarle dentro al disegno a ogni fotogramma rallentava il gioco proprio con la guardia vicina */
+  let luci = null;
   const lampi = (t, a) => {
-    const u = (Math.sin(t * 4.4) + 1) / 2;
-    g.globalCompositeOperation = "lighter";
-    for (const [c, k, y] of [["40,90,255", u, 0.34], ["255,30,60", 1 - u, 0.6]]) {
-      const q = g.createRadialGradient(-W * 0.05, H * y, 0, -W * 0.05, H * y, Math.max(W * 0.85, H * 0.5));
-      q.addColorStop(0, `rgba(${c},${0.1 + 0.42 * k * a})`);
-      q.addColorStop(1, `rgba(${c},0)`);
-      g.globalAlpha = a;
-      g.fillStyle = q;
-      g.fillRect(0, 0, W, H);
-    }
-    g.globalAlpha = 1;
-    g.globalCompositeOperation = "source-over";
-  };
+      const u = (Math.sin(t * 4.4) + 1) / 2;
+      luci = [0.1 + 0.42 * u * a, 0.1 + 0.42 * (1 - u) * a].map(x => a * x);
+    },
+    accendi = () => {
+      let L = el.querySelectorAll(".sk-lu");
+      if (!L.length) {
+        if (!luci) return;
+        cv.insertAdjacentHTML("afterend", '<i class="sk-lu"></i><i class="sk-lu r"></i>');
+        L = el.querySelectorAll(".sk-lu");
+      }
+      L.forEach((e, k) => (e.style.opacity = luci ? luci[k].toFixed(3) : 0));
+      luci = null;
+    };
   /* IL VECCHIETTO (Luca: "il vecchietto che devi schivare, che dice: ah, piano con lo skate"). Brontola e agita il bastone; se gli arrivi addosso non si fa niente, si arrabbia e basta */
   const nonno = (c, x, y0, t, Z, s) => {
     const d = c.x + c.w / 2 - s.x,
@@ -3569,6 +3585,14 @@
       const g1 = c(Z.p.buche) ? 2 : c(Z.p.bagni) ? 1 : c(Z.p.cose.filter(c => !c.su)) ? 0 : -1;
       if (g1 >= 0 && !Z.tr) (Z.gr = g1), (Z.tt = 0.1);
     }
+    /* LA GUARDIA ADDOSSO: la strada si stringe, lei allunga la mano a ogni errore. Seminata, inciampa e resta indietro */
+    if (e === "addosso") fai("sirena"), (Z.morso = 0.5);
+    if ((e === "vuoto" || e === "foga") && s.guai > 0.35) Z.morso = 0.5;
+    if (e === "seminata") {
+      Z.inc = 0.9;
+      onda(Z, s.x, s.y + 30, "#22e07a", 150, 1);
+      fai("capriola");
+    }
     if (e === "semina") {
       /* le guardie inciampano, e una goccia vola nella carica */
       Z.inc = 0.9;
@@ -3588,6 +3612,8 @@
     if (e === "terra" || e === "sale") (Z.atte = 0.1), e === "terra" && s.cad <= 0 && schizza(sx, sy + 2, L.k, Math.round(8 + Z.pieno * 18), 190 + Z.pieno * 90, -s.v * 0.4);
     if (e === "cade") {
       Z.serie = Z.netta = 0;
+      Z.rott = { t: 0, n: s.crepe };
+      schizza(sx, sy, "#b07a44", 6 + s.crepe * 4, 300);
       alza("polvere", sx, sy + 4, 16, 240, -40);
       Z.piena = s.prese >= Z.p.serve;
       schizza(sx, sy - 40 * K, L.k, 14 + (s.perse || 0) * 6, 330);
@@ -3842,7 +3868,13 @@
       b = { b: [0, S.l === "roma" ? -33 : -28], s: 6, c: 10 + no * 4, pd: [-8, 0, 0], pa: [9, 0, 0], md: [-15, 24], ma: [10, 30], t: [0, 0, 0] };
     T.disegna(g, S.l, b, t, { piedi: 1, faccia: "m", testa: no * 5, vento: Math.sin(t * 2) * 0.02 });
     /* la tavola sotto al braccio */
-    T.pezzo(g, S.l, "tavola0", -11, b.b[1] - 3, 1.32, 0.9, S.oro ? 2 : 0);
+    if (S.Z && S.Z.s.crepe) {
+      g.save();
+      g.translate(-11, b.b[1] - 3);
+      g.rotate(1.32);
+      T.asse(g, S.l, S.Z.s.crepe, S.oro);
+      g.restore();
+    } else T.pezzo(g, S.l, "tavola0", -11, b.b[1] - 3, 1.32, 0.9, S.oro ? 2 : 0);
     g.restore();
     vig();
     g.setTransform(DP, 0, 0, DP, 0, 0);
@@ -4391,8 +4423,8 @@
     el.dataset.s = "record";
     const b = q + "-" + (f ? f.v : prova(q));
 
-    /* si firma se si entra tra i primi cinquanta */
-    scena = { k: "record", b, l, q, f, t: 0, v: 0, sale: 0, nome: f && !f.vita && !f.firmato && f.p >= 100 && REC.posto(f.p, b) <= 50 ? Array.from({ length: 5 }, (_, i) => Math.max(0, ROTA.indexOf((REC.ultimo() || "A")[i] || " "))) : null, cas: 0, mio: (f && f.firmato) || null };
+    /* si firma se si entra tra i primi cinquanta, e solo se si è arrivati a casa (Luca, 2 gen 2027: "se il punteggio è alto ma non arrivi a casa non puoi salvare la partita") */
+    scena = { k: "record", b, l, q, f, t: 0, v: 0, sale: 0, nome: f && f.vinta && !f.vita && !f.firmato && f.p >= 100 && REC.posto(f.p, b) <= 50 ? Array.from({ length: 5 }, (_, i) => Math.max(0, ROTA.indexOf((REC.ultimo() || "A")[i] || " "))) : null, cas: 0, mio: (f && f.firmato) || null };
     sch = [];
     disegnaRecord();
     fai("tasto");
@@ -4470,6 +4502,7 @@
     /* nei tubi il colore è già dentro alle immagini */
     if (scena.conLab && scena.st !== undefined) pelk = fatica || neiTubi(scena) ? 0 : scena.film.pellicola(scena.st, true);
     pellicola(pelk);
+    accendi();
   };
   const misure = () => {
     W = el.clientWidth;
