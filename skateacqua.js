@@ -340,7 +340,9 @@
         Y = (j + 1) * L,
         c = tela(Q, Q),
         g = c.getContext("2d");
-      if (!tubi(g, IM["acq-buio"], B, X, Y, L)) return { c: null };
+      /* una grata sporge dal suo tubo: anche il quadro accanto, vuoto, ne ha un pezzo */
+      const sporge = p.tubi.some(e => e.grata && e.grata[0] > X - 120 && e.grata[0] < X + L + 120 && e.grata[1] + 115 > Y - L - 160 && e.grata[1] + 115 < Y + 160);
+      if (!tubi(g, IM["acq-buio"], B, X, Y, L) && !sporge) return { c: null };
       const vicino = (q, d) => q.x > X - d && q.x < X + L + d && q.y > Y - L - d && q.y < Y + d;
       /* le scritte stanno sull'acciaio: si asciugano dentro alla lamiera */
       for (const w of scritte)
