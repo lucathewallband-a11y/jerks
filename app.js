@@ -4550,15 +4550,17 @@
     })
     .catch(() => {});
   /* Curiosity (Luca, 29 dic 2026): clip brevi sugli artisti ma non sui brani: aneddoti, soldi, live su Twitch. UNICO posto con contenuti fino a 4 anni fa, non 365 giorni.
-     curiosity.json = [{id, artista, titolo, canale, data, v: 1 = ha la copertina verticale, largo: 1 = video orizzontale, sec = durata, arg = argomenti e gen = genere (aggiorna/argomenti.py), testa: 1 = apre la sua fila}], i nuovi in testa: li aggiunge aggiorna/curiosity.py.
+     curiosity.json = [{id, artista, titolo, canale, data, v: 1 = ha la copertina verticale, q: 1 = la copertina leggera (hq720, un quarto del peso) tagliata in mezzo è uguale a quella verticale, largo: 1 = video orizzontale, sec = durata, arg = argomenti e gen = genere (aggiorna/argomenti.py), testa: 1 = apre la sua fila}], i nuovi in testa: li aggiunge aggiorna/curiosity.py.
      Nella finestra niente va sopra al player: è una regola di YouTube. */
   let CU = [],
     cuK = -1,
     cuL = null,
     cuDa = null;
+  /* la copertina di una clip nelle schede piccole */
+  const CUV = (window.CUV = x => `https://i.ytimg.com/` + (x.v && x.q ? `vi_webp/${x.id}/hq720.webp` : `vi/${x.id}/${x.v ? "oardefault" : "hq2"}.jpg`));
   const cuDur = n => (n >= 3600 ? Math.floor(n / 3600) + ":" + String(Math.floor((n % 3600) / 60)).padStart(2, "0") : Math.floor(n / 60)) + ":" + String(n % 60).padStart(2, "0"),
     /* l = 1: scheda orizzontale, per le file di soli video lunghi */ cuCard = (x, i, l) =>
-      `<button type="button" class="cuc${l ? " cuw" : ""}" data-cu="${i}"><span class="cui"><img loading="lazy" alt=""${l ? nitida(x.id) + ` src="https://i.ytimg.com/vi/${x.id}/mqdefault.jpg"` : `${x.v ? "" : ' class="z"'} src="https://i.ytimg.com/vi/${x.id}/${x.v ? "oardefault" : "hq2"}.jpg"`}>${x.sec ? `<i>${cuDur(x.sec)}</i>` : ""}</span><b>${esc(x.artista)}</b><small>${esc(x.titolo)}</small></button>`,
+      `<button type="button" class="cuc${l ? " cuw" : ""}" data-cu="${i}"><span class="cui"><img loading="lazy" alt=""${l ? nitida(x.id) + ` src="https://i.ytimg.com/vi/${x.id}/mqdefault.jpg"` : `${x.v ? "" : ' class="z"'} src="${CUV(x)}"`}>${x.sec ? `<i>${cuDur(x.sec)}</i>` : ""}</span><b>${esc(x.artista)}</b><small>${esc(x.titolo)}</small></button>`,
     cuVia = () => {
       if (cuK < 0) return;
       cuK = -1;
@@ -4604,7 +4606,8 @@
       t,
       e => {
         const m = e.target;
-        if (m.tagName !== "IMG" || !/oardefault/.test(m.src) || (t === "load" && m.naturalWidth > 120)) return;
+        if (m.tagName !== "IMG" || !/oardefault|hq720\.webp/.test(m.src) || (t === "load" && m.naturalWidth > 120)) return;
+        if (m.src.includes("hq720")) return (m.src = m.src.replace(/vi_webp\/(.{11})\/hq720\.webp/, "vi/$1/oardefault.jpg"));
         m.src = m.src.replace("oardefault", "hq2");
         if (m.closest(".cui")) m.className = "z";
       },
@@ -4673,7 +4676,7 @@
     }),
     cuTondo = a => {
       const x = CU[cuDi("a-" + a).find(i => CU[i].v)] || CU[cuDi("a-" + a)[0]];
-      return `<a class="cua" href="${cuHref("a-" + a)}"><span>${(CA[a] && CA[a].length && fotoI(CA[a], 320)) || `<img loading="lazy" alt="" src="https://i.ytimg.com/vi/${x.id}/${x.v ? "oardefault" : "hq2"}.jpg">`}</span><b>${esc(a)}</b></a>`;
+      return `<a class="cua" href="${cuHref("a-" + a)}"><span>${(CA[a] && CA[a].length && fotoI(CA[a], 320)) || `<img loading="lazy" alt="" src="${CUV(x)}">`}</span><b>${esc(a)}</b></a>`;
     },
     cuSpicchi = k =>
       `<nav class="cus" aria-label="Sezioni di Curiosity">${[["", "Tutto"], ["shorts"], ["long"], ["live"], ["artisti"], ...Object.keys(CUARG).slice(1).map(x => [x]), ...Object.keys(CUGEN).map(x => ["g-" + x])]
@@ -4825,7 +4828,7 @@
         $("dgc").innerHTML = (t => `<div class="dgt">${t + t}</div>`)(
           sh(CU.filter(x => x.v))
             .slice(0, 10)
-            .map(x => `<i><img alt="" loading="lazy" src="https://i.ytimg.com/vi/${x.id}/oardefault.jpg"></i>`)
+            .map(x => `<i><img alt="" loading="lazy" src="${CUV(x)}"></i>`)
             .join("")
         );
       /* aperta dal link prima che arrivassero le clip */

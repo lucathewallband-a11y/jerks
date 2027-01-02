@@ -241,7 +241,7 @@
     $("dpl").innerHTML = mostrate
       .map(
         (x, i) =>
-          `<button type="button" class="cuc" data-dp="${i}"><span class="cui"><img loading="lazy" alt=""${x.v ? "" : ' class="z"'} src="https://i.ytimg.com/vi/${x.id}/${x.v ? "oardefault" : "hq2"}.jpg"></span><b>${esc(x.artista)}</b><small>${esc(x.titolo)}</small></button>`
+          `<button type="button" class="cuc" data-dp="${i}"><span class="cui"><img loading="lazy" alt=""${x.v ? "" : ' class="z"'} src="${CUV(x)}"></span><b>${esc(x.artista)}</b><small>${esc(x.titolo)}</small></button>`
       )
       .join("");
     $("dpc").replaceChildren(
