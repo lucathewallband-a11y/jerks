@@ -1253,7 +1253,6 @@ body.giocando {
 .mx .gx-di { display: -webkit-box; -webkit-box-pack: center; -webkit-box-orient: vertical; -webkit-line-clamp: 4; }
 #gio.bas .gx-top { display: none; }
 /* la carta che sta per accendere lo schermo scotta */
-@keyframes gxscotta { 50% { opacity: 0.35; } }
 @media (prefers-reduced-motion: reduce) { .gx-max { animation: none; } }
 .mx .gx-mn .gx-c.sel { transform: translate3d(calc(var(--x) + var(--dx, 0px)), calc(-2px + var(--dy, 0px)), 0) scale(1.1); }
 #gio.bas .gx-sc { padding-top: env(safe-area-inset-top); }
@@ -1412,27 +1411,6 @@ body.gio-on > :not(#gio, .gx-rip2, script, style, link) { display: none !importa
 .st-sc { display: grid; grid-template-columns: 1fr 1fr; width: min(100%, 320px); padding: 4px; border-radius: 99px; background: #0b0d10; box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, 0.16); }
 .st-sc button { min-height: 44px; border: 0; border-radius: 99px; background: none; color: #c4c9d1; font: inherit; font-size: 16px; font-weight: 800; }
 .st-sc [aria-pressed="true"] { background: #21e27c; color: #04150b; }
-#gio .st-ca { padding-top: calc(env(safe-area-inset-top) + 74px); }
-.st-h { margin: 0; font-size: clamp(44px, 15vw, 84px); font-weight: 900; line-height: 0.88; letter-spacing: -0.045em; text-align: center; text-transform: capitalize; }
-.st-h span { display: block; line-height: 1.25; font-size: 0.36em; font-weight: 800; letter-spacing: -0.02em; text-transform: none; }
-.st-da { display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 2px; width: min(100%, 440px); margin: 6px 0 0; padding: 0; list-style: none; }
-.st-da li { position: relative; display: grid; place-items: center; }
-.st-da svg { width: 100%; fill: #15191f; stroke: #4b535f; stroke-width: 1.1; overflow: visible; }
-.st-da b { position: absolute; top: 50%; font-size: 14px; font-weight: 850; color: #c4c9d1; }
-.st-da .fa svg { fill: #21e27c; stroke: none; }
-.st-da .fa b { color: #04150b; }
-.st-da .ora { scale: 1.22; z-index: 1; }
-.st-da .ora svg { fill: #ff3f9d; stroke: none; filter: drop-shadow(0 0 9px rgba(255, 63, 157, 0.75)); }
-.st-da .ora b { color: #fff; }
-.gx-ti > .st-fr { margin: 0; font-size: 15px; font-weight: 700; color: #c9ced6; }
-.st-mz { display: grid; gap: 4px; width: min(100%, 420px); padding: 16px 14px 12px; border: 0; border-radius: 22px; background: linear-gradient(rgba(255, 255, 255, 0.09), rgba(255, 255, 255, 0.03)); color: #fff; font: inherit; }
-.st-ve { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 9px; pointer-events: none; }
-.st-ve .gx-lv::before { display: none; }
-.st-no { display: flex; align-items: center; justify-content: space-between; padding-top: 12px; font-size: 19px; }
-.st-no b { font-weight: 850; }
-.st-no em { font-style: normal; font-size: 15px; font-weight: 800; color: #ff8a8a; }
-.st-g { display: inline-flex; align-items: center; gap: 4px; font-size: 17px; font-weight: 850; }
-.st-g svg { width: 18px; height: 18px; fill: #21e27c; }
 #gio .st-fi { margin: 0; }
 /* il finale di una data: data e voto sulla stessa riga, così figure, carte e tasto stanno in una schermata */
 .st-ri { position: relative; z-index: 2; display: flex; align-items: center; justify-content: center; gap: 12px; margin-bottom: 20px; }
@@ -1445,46 +1423,6 @@ body.gio-on > :not(#gio, .gx-rip2, script, style, link) { display: none !importa
   .notte #gio[data-s="fine"] .fi-st .gx-tre { width: min(100%, 36vh, 420px); }
   .notte #gio[data-s="fine"] .fi-st { gap: 6px; }
   .notte #gio[data-s="fine"] .fi-st .gx-tre .btn { min-width: 0; padding: 0 9px; font-size: 13px; }
-}
-/* dove si fa il mazzo */
-.st-co { display: flex; flex-direction: column; align-items: center; gap: 16px; width: 100%; max-width: 1080px; margin: 0 auto; padding: 0 14px; }
-.st-su { position: sticky; top: 0; z-index: 8; display: grid; gap: 10px; width: 100%; padding: 6px 0 12px; }
-.st-su::before { content: ""; position: absolute; z-index: -1; inset: -90px -50vw 0; background: linear-gradient(#07090b 88%, transparent); pointer-events: none; }
-.st-su h2 { margin: 0; text-align: center; }
-.st-ba { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 14px; width: 100%; max-width: 560px; margin: 0 auto; }
-.st-b span { display: block; font-size: 14px; font-weight: 700; color: #c9ced6; }
-.st-b span b { font-size: 25px; font-weight: 900; letter-spacing: -0.03em; color: #fff; }
-.st-b i { display: block; height: 9px; margin-top: 4px; overflow: hidden; border-radius: 9px; background: #1d222a; }
-.st-b i::after { content: ""; display: block; height: 100%; border-radius: 9px; background: #21e27c; transform: translateX(calc((var(--p) - 1) * 100%)); transition: transform 0.25s; }
-.st-b.go i::after { background: #38b8ff; }
-.st-b.no i::after { background: #ff3b4e; }
-.st-b.no span b { color: #ff6b7a; }
-.st-fl { display: flex; gap: 7px; margin: 0 -14px; padding: 2px 14px; overflow-x: auto; scrollbar-width: none; }
-.st-fl button { flex: none; min-height: 40px; padding: 0 15px; border: 0; border-radius: 99px; background: #1d222a; color: #e4e7ec; font: inherit; font-size: 14px; font-weight: 750; }
-.st-fl [aria-pressed="true"] { background: #fff; color: #0b0d10; }
-.gx-gr.st-gr { grid-template-columns: repeat(auto-fill, minmax(98px, 1fr)); gap: 30px 16px; width: 100%; padding: 10px 2px 30px; }
-.st-c { position: relative; padding: 9px 7px 0; margin: -9px -7px 0; }
-.st-c[hidden] { display: none; }
-.st-c .gx-c { transition: opacity 0.18s; }
-.st-c:not(.si) .gx-c { opacity: 0.66; }
-.st-c .gx-lv::before, .st-c .gx-tx { display: none; } /* la carta dice già tutto: qui se ne vedono di più */
-/* dentro o fuori: la spunta verde o il più */
-.st-ok { position: absolute; z-index: 4; right: 1px; top: 1px; width: 32px; height: 32px; border-radius: 50%; background: #07090b; box-shadow: inset 0 0 0 2px #8a939f; pointer-events: none; }
-.st-ok::before, .st-ok::after { content: ""; position: absolute; left: 9px; top: 14.5px; width: 14px; height: 3px; border-radius: 3px; background: #fff; }
-.st-ok::after { rotate: 90deg; }
-.si > .st-ok { background: #21e27c; box-shadow: 0 0 0 3px #07090b; }
-.si > .st-ok::before { left: 7px; top: 17px; width: 9px; rotate: 45deg; background: #04150b; }
-.si > .st-ok::after { left: 11px; top: 14.5px; width: 15px; rotate: -50deg; background: #04150b; }
-.st-c small { display: block; margin-top: 4px; font-size: 13px; font-weight: 700; color: #98a0ab; text-align: center; }
-.st-c small:empty { display: none; }
-.st-bt { position: sticky; bottom: calc(env(safe-area-inset-bottom) + 12px); z-index: 8; width: 100%; }
-.st-bt::before { content: ""; position: absolute; z-index: -1; inset: -26px -50vw -40px; background: linear-gradient(transparent, #07090b 40%); pointer-events: none; }
-.gx-bt.st-bt { flex-wrap: nowrap; }
-.st-bt .btn { padding: 0 13px; font-size: 15px; white-space: nowrap; }
-.st-bt [data-fatto] { flex: 1 1 auto; max-width: 260px; }
-@media (min-width: 700px) {
-  .gx-gr.st-gr { grid-template-columns: repeat(auto-fill, minmax(124px, 1fr)); }
-  .st-mz { width: 520px; }
 }
 /* la Platinum, la carta dell'anno */
 .gx-ef .e-og { display: flex; flex-wrap: wrap; justify-content: center; gap: 1cqw 4cqw; width: 100%; margin-top: 1cqw; padding: 2cqw 1cqw; border-radius: 4cqw; background: #bfe9ff; color: #06131b; }
@@ -1503,114 +1441,14 @@ body.gio-on > :not(#gio, .gx-rip2, script, style, link) { display: none !importa
   74% { transform: scale(1.03); filter: none; opacity: 1; animation-timing-function: cubic-bezier(0.5, 0, 0.9, 0.6); }
   100% { transform: translate(var(--x), var(--y)) rotate(-5deg) scale(0.42); filter: brightness(1.6); }
 }
-.st-ve.st-re { grid-template-columns: 1fr 1fr 1.5fr 1fr 1fr; align-items: end; }
-.st-ve .st-re1 { z-index: 2; }
-.st-an { width: 100%; }
-.st-an[hidden] { display: none; }
-.st-an h3 { margin: 0 0 12px; font-size: 21px; font-weight: 900; letter-spacing: -0.02em; text-align: center; }
-.st-pl { display: flex; gap: 16px; margin: 0 -14px; padding: 12px 22px 6px; overflow-x: auto; scrollbar-width: none; }
-.st-pl .st-c { flex: 0 0 138px; }
-.st-pl.po { justify-content: center; }
-.st-pl .gx-lv::before { display: none; }
-.st-di { max-width: 520px; margin: 10px auto 0; min-height: 2.9em; font-size: 16px; font-weight: 650; line-height: 1.4; text-align: center; text-wrap: balance; }
-.st-nn { display: flex; align-items: center; justify-content: center; gap: 16px; }
-.st-nn span { display: grid; place-items: center; width: 74px; aspect-ratio: 0.7; border-radius: 12px; box-shadow: inset 0 0 0 2px rgba(191, 233, 255, 0.5); background: rgba(191, 233, 255, 0.07); }
-.st-nn svg { width: 30px; fill: #bfe9ff; }
-.st-nn p { max-width: 190px; margin: 0; font-size: 16px; font-weight: 700; line-height: 1.35; }
-@media (min-width: 900px) { .st-pl { justify-content: center; } }
-/* il mazzo in ordine di rarità */
-.st-fl button { display: inline-flex; align-items: center; gap: 5px; }
-.st-fl svg { width: 20px; height: 20px; }
-.st-fl b { font-weight: 900; }
-.st-ra button { background: none; box-shadow: inset 0 0 0 2px var(--t); color: #fff; }
-.st-ra button:disabled { opacity: 0.3; }
-.st-se { width: 100%; }
-.st-se[hidden] { display: none; }
-.st-se h3 { display: flex; align-items: baseline; gap: 10px; margin: 8px 0 14px; padding-top: 12px; border-top: 3px solid var(--t); font-size: 27px; font-weight: 900; letter-spacing: -0.03em; line-height: 1; }
-.st-se h3 small { font-size: 15px; font-weight: 700; letter-spacing: 0; color: #c9ced6; }
-.st-c:has(.c-pla) small { display: none; }
 /* le carte della stagione */
 .gx-fa .k-sta { --ld: #4a2a8c; }
 .gx-ef .e-cr { background: linear-gradient(100deg, #ffc860, #ff8cc4 34%, #b79bff 62%, #7fd0ff); }
 .gx-c .sta7 { position: absolute; z-index: 5; left: 0; right: 0; bottom: 5cqw; font-size: 6.6cqw; font-weight: 800; text-align: center; text-transform: uppercase; color: #e9dcff; }
-.st-vi .gx-tre { align-items: start; }
-.st-vi [data-tieni]:disabled { opacity: 0.35; }
 .gx-ef .e-fu { background: linear-gradient(160deg, #fff, #dfe4ea); }
 .gx-ef .e-fu .i-copia, .gx-ef .e-fu img { width: 15cqw; height: 15cqw; object-fit: contain; }
 .gx-st .i-fu { background: #fff; padding: 1px 8px; text-shadow: none; -webkit-text-stroke: 0; }
 .gx-ef .e-fu .i-p, .gx-ef .e-fu .i-copia { filter: brightness(0); }
-
-/* la regola della data: nella casa della stagione e sopra alla battaglia */
-.st-rg { position: absolute; z-index: 6; top: calc(env(safe-area-inset-top) + 60px); left: 50%; translate: -50% 0; display: flex; align-items: center; gap: 7px; min-height: 34px; padding: 0 15px; border: 2px solid #ff3f9d; border-radius: 99px; background: #14080f; color: #fff; font-size: 15px; font-weight: 850; white-space: nowrap; }
-.st-rg i { display: flex; gap: 4px; }
-.st-rg i:empty { display: none; }
-.st-rg u { width: 9px; height: 9px; border-radius: 50%; background: #5a2a43; }
-.st-rg u.si { background: #ff3f9d; }
-.st-ser { display: grid; gap: 14px; width: min(100%, 520px); margin: 0 auto 18px; padding: 0; list-style: none; text-align: left; }
-.st-ser li { display: grid; grid-template-columns: 34px 1fr; column-gap: 12px; align-items: start; }
-.st-ser i { grid-row: 1 / 3; display: grid; place-items: center; height: 34px; border-radius: 50%; background: #262b33; font-style: normal; font-weight: 850; }
-.st-ser .ora i { background: #ff3f9d; }
-.st-ser b { font-size: 18px; font-weight: 850; }
-.st-ser span { font-size: 15px; line-height: 1.35; color: #d3d7de; }
-.st-rd { max-width: 420px; margin: 0 auto 18px; font-size: 18px; line-height: 1.4; text-align: center; }
-
-/* LA PARATA: il cerchio fermo su di te e quello che si stringe */
-.pa-ra { position: absolute; z-index: 30; left: 50%; top: 52%; width: min(64%, 118px); aspect-ratio: 1; translate: -50% -50%; pointer-events: none; }
-.pa-ra i, .pa-ra u { position: absolute; inset: 0; border-radius: 50%; }
-.pa-ra i { border: 6px solid #fff; box-shadow: 0 0 0 3px #050607, inset 0 0 0 3px #050607; }
-.pa-ra u { border: 5px solid #ff3f9d; box-shadow: 0 0 14px rgba(255, 63, 157, 0.9); opacity: 0; }
-.pa-ra.q1 i { border-color: #9fe8ff; }
-.pa-ra.q2 i { border-color: #ffd24a; background: rgba(255, 210, 74, 0.35); }
-.pa-ra.q0 i { border-color: #ff5a6e; }
-.pa-ra[class*=" q"] u { opacity: 0.35; }
-.pa-v.q1 { color: #9fe8ff !important; }
-.pa-v.q2 { color: #ffd24a !important; }
-.pa-v.q0 { color: #ff8b99 !important; }
-/* IL DROP: il disco che si riempie, accanto a Fine turno */
-.dr-op { --p: 0; flex: none; position: relative; display: grid; place-items: center; width: 60px; height: 60px; margin-right: 10px; padding: 0; border: 0; border-radius: 50%; background: conic-gradient(#ff3f9d calc(var(--p) * 1turn), #2b303a 0); color: #fff; transition: --p 0.3s; }
-.dr-op::before { content: ""; position: absolute; inset: 6px; border-radius: 50%; background: #0b0d11; }
-.dr-op b { position: relative; font-size: 13px; font-weight: 900; letter-spacing: 0; color: #c9ced6; }
-.dr-op.pieno::before { background: #ff3f9d; }
-.dr-op.pieno b { color: #fff; font-size: 14px; }
-.dr-op.pieno { background: #fff; animation: drop-op 0.8571s ease-in-out infinite; }
-@keyframes drop-op { 0% { scale: 1.12; } 60% { scale: 1; } }
-@media (prefers-reduced-motion: reduce) { .dr-op.pieno { animation: none; } }
-@media (max-width: 430px) { .dr-op { width: 54px; height: 54px; margin-right: 8px; } .gx-cm:has(.dr-op) .gx-pi2 { gap: 7px; margin-left: 8px; } .gx-cm:has(.dr-op) .gx-pa { padding-inline: 16px; } }
-@media (max-width: 370px) { .gx-cm:has(.dr-op) .gx-pi2 span + span { display: none; } }
-
-/* attacco a tempo: lo stesso cerchio, verde, sul nemico */
-.pa-ra.mio u { border-color: #21e27c; box-shadow: 0 0 14px rgba(33, 226, 124, 0.9); }
-.pa-ra.mio.q1 i { border-color: #21e27c; }
-.gx-nm > .pa-ra { top: 58%; }
-.gx-mn .gx-c.in-volo { translate: 0 -26px; z-index: 80 !important; }
-/* fai rumore */
-.ru-mo { position: absolute; z-index: 40; left: 50%; top: 34%; translate: -50% -50%; display: grid; gap: 12px; justify-items: center; width: min(80%, 340px); pointer-events: none; }
-.ru-mo b { font-size: clamp(38px, 12cqw, 76px); font-weight: 900; letter-spacing: -0.04em; line-height: 1; color: #fff; text-shadow: 0 3px 0 #000, 0 0 18px #000; white-space: nowrap; }
-.ru-mo span { width: 100%; height: 12px; border-radius: 99px; background: #15191f; overflow: hidden; }
-.ru-mo i { display: block; height: 100%; background: #ff3f9d; transform-origin: left; }
-
-/* i trucchi dei nemici sul cerchio: il colore è il loro */
-.pa-ra[class*="r-"] u { border-color: var(--c); box-shadow: 0 0 16px var(--c); }
-.pa-ra s { position: absolute; inset: 0; border-radius: 50%; text-decoration: none; }
-.pa-f1, .pa-f2 { border: 5px solid #19e6ff; animation: pa-fa 0.34s ease-out both; }
-.pa-f2 { border-color: #ff2447; animation-name: pa-fb; }
-@keyframes pa-fa { from { scale: 1.45; translate: -14px 0; opacity: 1; } to { scale: 2.5; translate: -34px 0; opacity: 0; } }
-@keyframes pa-fb { from { scale: 1.45; translate: 14px 0; opacity: 1; } to { scale: 2.5; translate: 34px 0; opacity: 0; } }
-.pa-ra.bloc u { border-style: dashed; }
-.pa-bf { scale: 1.42; border: 9px dotted #fff; animation: pa-gi 1s steps(8) infinite; }
-@keyframes pa-gi { to { rotate: 360deg; } }
-.pa-pz { background: linear-gradient(90deg, transparent 30%, #fff 30% 44%, transparent 44% 56%, #fff 56% 70%, transparent 70%) center / 100% 46% no-repeat; filter: drop-shadow(0 0 2px #000) drop-shadow(0 2px 4px #000); }
-.pa-ra .pa-tc { inset: auto; left: 50%; top: 50%; translate: -50% -50%; display: flex; align-items: flex-end; gap: 6px; height: 46px; border-radius: 0; }
-.pa-ra .pa-tc i { position: static; width: 13px; height: 40%; border: 2px solid #050607; border-radius: 4px; background: #fff; box-shadow: none; }
-.pa-ra .pa-tc i:nth-child(2) { height: 70%; }
-.pa-ra .pa-tc i:nth-child(3) { height: 100%; }
-.pa-ra .pa-tc i.giu { background: #3a3f48; }
-.pa-ra .pa-ne { inset: -62%; border-radius: 47% 53% 44% 56% / 55% 46% 54% 45%; background: radial-gradient(#050607 62%, rgba(5, 6, 7, 0.86) 72%, transparent 74%); animation: pa-ma 0.16s ease-out both; }
-@keyframes pa-ma { from { scale: 0.2; } }
-.pa-ra.preso .pa-ne, .pa-ra.preso .pa-tc { display: none; }
-.pa-di { position: absolute; z-index: 60; translate: -50% -50%; color: #fff; font-size: clamp(30px, 9vw, 54px); font-weight: 900; font-style: normal; letter-spacing: -0.04em; line-height: 1; white-space: nowrap; pointer-events: none; -webkit-text-stroke: 9px #050607; paint-order: stroke fill; color: var(--c); animation: pa-pa 0.26s cubic-bezier(0.3, 1.6, 0.5, 1) both; }
-@keyframes pa-pa { from { scale: 0.3; rotate: -14deg; } to { rotate: -5deg; } }
-@media (min-width: 700px) { .st-rg { top: 6px; } }
 
 /* ---------- gli artisti cantano: la voce che arriva e la musica che riempie il nemico ---------- */
 .gx-voc,
@@ -1628,7 +1466,7 @@ body.gio-on > :not(#gio, .gx-rip2, script, style, link) { display: none !importa
 .sea-w.ac .sea-l { opacity: 1; animation: sealuce 1.714s ease-out infinite; }
 .sea-w i { position: absolute; inset: -60% 0 0; opacity: 0.5; background: url(gioco/season/pioggia-1.webp) 0 0/320px; animation: seapio 0.62s linear infinite; --pz: 320px; }
 .sea-w i + i { opacity: 0.32; background-image: url(gioco/season/pioggia-2.webp); background-size: 210px; --pz: 210px; animation-duration: 0.8s; }
-.sea-r, .sea-d { text-shadow: 0 1px 10px #030509, 0 0 3px #030509; }
+.sea-d { text-shadow: 0 1px 10px #030509, 0 0 3px #030509; }
 .sea::after { content: ""; position: absolute; z-index: -1; inset: 56% 0 0; background: linear-gradient(transparent, rgba(3, 5, 9, 0.84) 48%); pointer-events: none; }
 @keyframes seavia { to { transform: scale(1.06); } }
 @keyframes sealuce { 0% { opacity: 1; } 70% { opacity: 0.2; } }
@@ -1645,9 +1483,7 @@ body.gio-on > :not(#gio, .gx-rip2, script, style, link) { display: none !importa
 .sea-chi > [aria-pressed="true"], .sea-chi > span { height: 100%; z-index: 1; filter: drop-shadow(0 0 16px rgba(255, 63, 157, 0.45)); }
 .sea-chi .gx-fi { display: block; width: auto; height: 100%; aspect-ratio: 460/552; margin: 0; }
 .sea-chi .gx-fi > * { max-width: none; width: 100%; height: 100%; object-fit: contain; }
-.sea-r { display: grid; gap: 2px; width: 100%; padding: 4px 0; border: 0; background: none; color: #fff; font: inherit; text-wrap: balance; }
-.sea-r b { font-size: 24px; font-weight: 900; letter-spacing: -0.03em; }
-.sea-r span, .sea-d { font-size: 15px; font-weight: 650; line-height: 1.32; }
+.sea-d { font-size: 15px; font-weight: 650; line-height: 1.32; }
 .sea-d { margin: 0; color: #d5dde6; text-wrap: balance; }
 .sea-t { display: grid; grid-template-columns: 84px 1fr 84px; gap: 12px; align-items: end; width: 100%; margin-top: 6px; }
 .sea-t .btn { min-height: 58px; font-size: 21px; }
@@ -1668,41 +1504,12 @@ body.gio-on > :not(#gio, .gx-rip2, script, style, link) { display: none !importa
   .sea { justify-content: flex-end; }
   .sea-a { position: absolute; left: max(4vw, 24px); top: 50%; translate: 0 -62%; justify-items: start; text-align: left; }
   #gio .sea h1 { margin: 14px 0 0 -0.04em; font-size: clamp(48px, 7.4vw, 128px); }
-  .sea-chi { height: clamp(96px, 19dvh, 200px); }
 }
 @media (prefers-reduced-motion: reduce) { .sea-w, .sea-w i, .sea-w .sea-l { animation: none !important; } }
 
-/* la mappa della stagione: si sale dall'asfalto al Silenzio, in mezzo alle torri */
-.ma-st .gx-to { inset: 0 50% -44px; width: 100vw; background: url(gioco/season/mtel.webp?v=2) 50% 100% / cover no-repeat; -webkit-mask: none; mask: none; }
-.ma-st .gx-to::before { inset: 0; height: auto; background: linear-gradient(transparent 60%, rgba(4, 7, 11, 0.55)), radial-gradient(70% 60% at 50% 55%, rgba(4, 7, 11, 0.42), transparent); -webkit-mask-image: none; mask-image: none; }
-.ma-st .gx-to::after { display: none; }
-.ma-pi { position: absolute; inset: 0 50%; width: 100vw; translate: -50% 0; overflow: hidden; pointer-events: none; }
-.ma-pi i, .sea-w > i { will-change: transform; }
-.ma-pi i { position: absolute; inset: -320px 0 0; opacity: 0.42; background: url(gioco/season/pioggia-1.webp) 0 0/320px; animation: seapio 0.62s linear infinite; --pz: 320px; }
-.ma-pi i + i { opacity: 0.28; background-image: url(gioco/season/pioggia-2.webp); background-size: 210px; --pz: 210px; animation-duration: 0.8s; }
-.ma-st .gx-nb img { opacity: 0; }
-.ma-st .gx-nb { height: 190px; }
-.ma-st .gx-nb.ok::after { content: ""; position: absolute; inset: 0; border-radius: 50%; box-shadow: 0 0 0 4px #ff3f9d, 0 0 34px #ff3f9d, inset 0 0 34px rgba(255, 63, 157, 0.5); animation: sealuce 1.714s ease-out infinite; }
-.ma-st .gx-n:not(.ok) svg { filter: drop-shadow(0 0 7px rgba(0, 0, 0, 0.9)); }
-.ma-st .gx-n.ok svg { filter: drop-shadow(0 0 2px #fff) drop-shadow(0 0 12px #ff3f9d); }
-.ma-st .gx-n.ok::after { border-color: #ff3f9d; }
-.ma-st ~ .gx-gu { background: #070b11; box-shadow: 0 0 0 2px #ff3f9d, 0 0 18px rgba(255, 63, 157, 0.55); font-size: 16px; font-weight: 800; }
-.ma-st:has(~ .gx-gu) .gx-lei2 { display: none; }
-/* il mazzo sta nella stessa città, al buio */
-#gio[data-s="mazzo"]:has(.st-co) .gx-bg, #gio[data-s="carte"]:has(.st-co) .gx-bg { opacity: 1; filter: none; background: linear-gradient(rgba(5, 8, 12, 0.72), rgba(5, 8, 12, 0.84)), url(gioco/season/mtel.webp?v=2) 50% 62% / cover no-repeat; }
-.st-su::before, .st-bt::before { background: none; }
-.st-su { margin: 0; background: none; }
-#gio:has(.st-co) .gx-top { background: #070b11; }
+.sea-w > i { will-change: transform; }
 #gio:has(.gx-sc .pre) .gx-top { position: absolute; left: 0; right: 0; background: none; }
 #gio:has(.gx-sc .pre) .gx-bg { display: none; }
-.st-su::before { inset: -90px -50vw 0; background: linear-gradient(#070b11 92%, transparent); }
-.st-bt::before { background: linear-gradient(transparent, #070b11 46%); }
-.st-se h3 { border-top: 0; padding-top: 18px; position: relative; }
-.st-se h3::before { content: ""; position: absolute; top: 0; left: 0; right: 0; height: 4px; border-radius: 4px; background: color-mix(in srgb, var(--t) 45%, #fff); box-shadow: 0 0 6px var(--t), 0 0 20px var(--t); }
-.st-b i { background: rgba(160, 180, 205, 0.18); }
-.st-b i::after { background: #7dffb9; box-shadow: 0 0 14px #21e27c; }
-.st-b.go i::after { background: #9bdcff; box-shadow: 0 0 14px #38b8ff; }
-.st-fl button { background: rgba(190, 210, 235, 0.13); }
 /* il premio */
 .gx-fo.pieno { background: #05080d; }
 .gx-fo.pieno > div { padding: 0; }
@@ -1720,10 +1527,7 @@ body.gio-on > :not(#gio, .gx-rip2, script, style, link) { display: none !importa
 @media (min-aspect-ratio: 1/1) {
   .pre-c [data-po="-1"] { transform: translateX(-88%) scale(0.78) rotate(-7deg); }
   .pre-c [data-po="1"] { transform: translateX(88%) scale(0.78) rotate(7deg); }
-  .ma-st .gx-to { background-image: url(gioco/season/mpc.webp?v=2); background-size: cover; }
-  #gio[data-s]:has(.st-co) .gx-bg { background-image: linear-gradient(rgba(5, 8, 12, 0.66), rgba(5, 8, 12, 0.8)), url(gioco/season/mpc.webp?v=2); background-position: 0 0, 50% 60%; }
 }
-@media (prefers-reduced-motion: reduce) { .ma-pi i, .ma-st .gx-nb::after { animation: none !important; } }
 .sea-c.pronta { animation: gxno 1.2s ease-in-out infinite; }
 .sea-c.pronta > b { color: #ff7cbb; }
 #gio .gx-top .gx-rb + .gx-ai + .gx-vo { margin-left: 0; }
@@ -1845,11 +1649,11 @@ body.gio-on > :not(#gio, .gx-rip2, script, style, link) { display: none !importa
 .sal .sea-w::after { content: ""; position: absolute; left: 0; right: 0; bottom: 12%; height: 36%; background: linear-gradient(transparent, rgba(6, 20, 17, 0.72) 55%, transparent); }
 #gio .sal h1 { width: min(92vw, 52dvh, 470px); aspect-ratio: 1000/400; margin: 8px 0 0; overflow: hidden; font-size: 0; filter: drop-shadow(0 5px 12px rgba(3, 6, 10, 0.85)); }
 .sal h1 img { position: absolute; left: -4%; width: 108%; top: -130%; }
-.sea.sal { min-height: 100dvh; }
-.sal .sea-t { grid-template-columns: 76px 1fr 76px; }
+.sea:not(.pre) { min-height: 100dvh; }
+.sea-t { grid-template-columns: 76px 1fr 76px; }
 .sal .st-sc [aria-pressed="true"] { box-shadow: inset 0 -3px 0 #21e27c; }
-.sal .sea-chi { height: clamp(112px, 21dvh, 210px); gap: 10px; }
-.sal .sea-chi > [aria-pressed="true"], .sal .sea-chi > span { filter: drop-shadow(0 0 22px color-mix(in srgb, var(--c) 55%, transparent)); }
+.sea-chi { height: clamp(112px, 21dvh, 210px); gap: 10px; }
+.sea-chi > [aria-pressed="true"], .sea-chi > span { filter: drop-shadow(0 0 22px color-mix(in srgb, var(--c) 55%, transparent)); }
 .sea-d b { font-size: 21px; font-weight: 900; letter-spacing: -0.02em; color: #fff; }
 .sea-d i { display: inline-flex; align-items: center; gap: 3px; margin-left: 6px; font-style: normal; font-weight: 800; color: #fff; vertical-align: -1px; }
 .sea-d i svg, .sea-d i img { width: 18px; height: 18px; }
@@ -1861,12 +1665,12 @@ body.gio-on > :not(#gio, .gx-rip2, script, style, link) { display: none !importa
 .sal-pr { position: relative; }
 .sal-pr::after { content: "?"; position: absolute; left: 0; right: 0; top: 8px; font-size: 27px; font-weight: 900; color: #ffcf4a; }
 @media (min-aspect-ratio: 1/1) { .sal .sea-w { background-image: linear-gradient(rgba(4, 7, 11, 0.4), transparent 34%), url(mondo/pc.webp?v=3), var(--cit, none); } #gio .sal h1 { width: min(33vw, 620px); margin-left: 0; } .sal .sal-si { height: 64%; bottom: 22%; } }
-.sal .sea-c > span > * { width: 35px; margin: 0 -9px; }
-.sal .sea-c > b { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.sea-c > span > * { width: 35px; margin: 0 -9px; }
+.sea-c > b { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
 /* di traverso: nome a sinistra, chi canta e Gioca in basso, senza coprirsi */
 @media (max-height: 480px) and (min-aspect-ratio: 1/1) {
-  .sea.sal { padding-top: 48px; padding-bottom: 8px; }
-  .sal .sea-chi { height: 32dvh; }
-  .sal .sea-t .btn { min-height: 56px; }
+  .sea:not(.pre) { padding-top: 48px; padding-bottom: 8px; }
+  .sea-chi { height: 32dvh; }
+  .sea-t .btn { min-height: 56px; }
 }
 .sal h1, .sal h1 img { pointer-events: none; }

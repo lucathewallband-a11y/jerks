@@ -1,11 +1,11 @@
-/* DROP THE SILENCE, LA STAGIONE (Luca, 1 gen 2027: "lo facciamo seasonal con un deck personalizzabile... un limite di 50 carte dove tu le devi inserire, dal comune fino al platinum, senza la platinum e la leggendaria dello stesso artista").
-   Le regole del mazzo stanno in giocoregole.js (STAG), qui ci sono la schermata della stagione e quella dove si fa il mazzo.
-   Una stagione è un mese: dieci date, ogni data è una salita un po' più dura. A fine mese si riparte dalla prima e cambiano le carte prestate; mazzo e carte restano.
-   Si usano le carte dell'album (D.mieS); chi ne ha poche completa con quelle prestate, uguali per tutti.
-   S.mo = 1 se si sta giocando la stagione, S.pa = la partita dell'altro modo, messa da parte. S.se = {m "2027-01", g la prossima data}, S.mz = il mazzo, [carte] */
+/* DROP THE SILENCE, LA STAGIONE (Luca, 2 gen 2027: "rendessi la versione seasonal uguale alla versione classica, rendendo la classica quella dominante").
+   La partita è quella classica (giocoregole.js, gioco.js): una modifica là vale anche qui. Di suo la stagione ha solo quello che sta in questo file: il mese, le dieci date, il viale con le dieci porte e le tre carte in palio.
+   Una stagione è un mese: dieci date, ogni data è una partita intera, un po' più dura della prima (STAG). Perdi e riprovi la stessa data. A fine mese si riparte dalla prima.
+   Dall'album si può portare una carta, come nella classica: qui anche quelle vinte nelle stagioni, le Platinum e le Fusioni.
+   S.mo = 1 se si sta giocando la stagione, S.pa = la partita dell'altro modo, messa da parte. S.se = {m "2027-01", g la prossima data}. S.vs = le carte vinte. S.mz = il mazzo da 50 di chi giocava prima del 2 gennaio 2027: non si usa più, resta salvato */
 window.DRPST = X => {
   "use strict";
-  const { G, D, q, SC, B0, esc, ico, GOC } = X,
+  const { G, D, q, SC, B0, esc } = X,
     T = G.STAG,
     oggi = () => new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Rome" }),
     mese = () => oggi().slice(0, 7),
@@ -19,9 +19,6 @@ window.DRPST = X => {
       if (!S.se || S.se.m !== mese()) S.se = { m: mese(), g: 1 };
       return S.se;
     };
-  let mie = new Set(),
-    pool = [],
-    filtro = "";
   /* LE CARTE DELLA STAGIONE: S.vs = {mese: artista}, 0 = vinto e ancora da scegliere */
   const vinte = () => Object.values(X.S().vs || {}).filter(Boolean).map(a => "sta|" + a),
     attesa = () => Object.keys(X.S().vs || {}).find(m => !X.S().vs[m] && G.STAGIONI[m]) || "",
@@ -56,48 +53,29 @@ window.DRPST = X => {
     lucePremio(SC);
     X.SU.fai("vinta");
   };
-  /* quello che puoi mettere: prima le tue, poi le prestate; dalle più forti */
-  const prepara = () => {
-    mie = new Set([...vinte(), ...D.mieS()]);
-    const ho = new Set([...mie].flatMap(G.artisti)),
-      P = G.prestito(X.tutte(), se().m).filter(id => !ho.has(G.artista(id))),
-      forti = L => L.sort((a, b) => G.peso(b) - G.peso(a) || (G.artista(a) < G.artista(b) ? -1 : 1));
-    pool = [...forti([...mie]), ...forti(P)];
-    const S = X.S(),
-      ci = new Set(pool);
-    S.mz = (S.mz || []).filter((id, i, L) => ci.has(id) && (!G.ePla(id) || L.findIndex(G.ePla) === i));
-    /* chi arriva la prima volta ha già un mazzo con cui salire */
-    if (!S.mz.length) S.mz = G.completa([], pool, X.chi());
+  /* le carte tra cui scegliere quella da portare: tutte quelle vinte nelle stagioni, una Platinum e una Fusione se le hai, e le altre del tuo album fino a tre */
+  const mie = () => {
+    const L = D.mieS().sort(() => Math.random() - 0.5),
+      di = k => L.filter(id => id.startsWith(k + "|")),
+      V = [...vinte(), ...di("pla").slice(0, 1), ...di("fus").slice(0, 1)];
+    return [...V, ...L.filter(id => !/^(pla|fus|leg)\|/.test(id)).slice(0, Math.max(0, 3 - V.length))];
   };
-  const M = () => X.S().mz;
-  const goccia = (n, c = "") => `<span class="st-g ${c}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${GOC}"/></svg><b>${n}</b></span>`;
   const scelta = st => `<div class="st-sc" role="group">${["Salita", "Stagione"].map((t, i) => `<button type="button" data-modo="${i}" aria-pressed="${i === st}">${t}</button>`).join("")}</div>`;
   /* L'INGRESSO (Luca, 1 gen 2027: "la season deve essere la cosa più figa del mondo"). Un luogo solo: il viale della città di casse sotto la pioggia, dieci porte d'acciaio grandi come palazzi, una per data, e in fondo il Silenzio.
      Le porte fatte restano verdi, quella di stasera batte in rosa, le altre sono spente. Immagini in gioco/season/ (pioggia/season.py e posa.py della cartella del progetto): la città, e per ogni porta la sola luce, in grigio, da colorare qui */
   const casa = p => {
-    if (!p) prepara();
     const s = se(),
       g = p ? p.st.g : Math.min(s.g, T.date),
-      L = M(),
-      ok = G.regolare(L),
       tutte = s.g > T.date && !p,
-      anno = L.find(G.ePla),
-      forti = [...L].sort((a, b) => b.startsWith("sta|") - a.startsWith("sta|") || G.peso(b) - G.peso(a)).filter(id => id !== anno),
-      tre = [forti[0], anno || forti[1], forti[anno ? 1 : 2]].filter(Boolean),
       vinta = (X.S().vs || {})[s.m],
       pr = premio(s.m),
-      reg = G.SERATE[p ? p.st.r : G.serataDi(s.m, g)],
-      f = G.spinte(p ? p.st.k : s.k),
-      c = L.length && !ok ? stato(L) : "";
+      pronta = attesa();
     setTimeout(accendi, 0, Math.min(s.g, T.date + 1), g);
-    return `<div class="sea"><div class="sea-w" aria-hidden="true"><canvas></canvas><canvas class="sea-l"></canvas><i></i><i></i></div>
-      <div class="sea-a">${scelta(1)}<h1>${nome(s.m)}</h1><p>${tutte ? "Tutte e dieci fatte" : `Data ${g}, ` + (restano() === 1 ? "ultimo giorno" : `ancora ${restano()} giorni`)}</p></div>
-      <div class="sea-b"><div class="sea-chi">${
-        p ? `<span class="ch-${p.chi}">${X.figura(p.chi)}</span>` : Object.entries(G.CHI).map(([k, x]) => `<button type="button" data-chi="${k}" class="ch-${k}" aria-label="${x.n}, ${T.vita[k] || x.vita} di vita. ${esc(x.d)}" aria-pressed="${k === X.chi()}">${X.figura(k)}</button>`).join("")
-      }</div>
-      <button type="button" class="sea-r" data-serate><b>${reg.n}</b><span>${reg.d}</span></button>
-      ${p ? "" : `<p class="sea-d"><b>${G.CHI[X.chi()].n}</b><br>${G.CHI[X.chi()].d}${f ? `<br>Nemici più deboli del ${Math.round(f * 100)}%.` : ""}</p>`}
-      <div class="sea-t">${p ? '<button type="button" class="sea-x" data-abbandona>Ricomincia</button>' : `<button type="button" class="sea-c" data-costruisci aria-label="Il tuo mazzo, ${G.pesa(L)} gocce su ${T.gocce}"><span>${tre.map(id => X.cartaH(id, 0, { tag: "span" })).join("")}</span><b>${c || "Mazzo"}</b></button>`}<button type="button" class="btn" ${p ? "data-riprendi" : "data-comincia" + (ok ? "" : " disabled")}>${p ? "Riprendi" : "Gioca"}</button>${pr.length ? `<button type="button" class="sea-c${attesa() ? " pronta" : ""}" ${attesa() ? "data-scelgo" : `data-bando="${s.m}"`}><span>${(vinta ? ["sta|" + vinta] : pr).map(id => X.cartaH(id, 0, { tag: "span" })).join("")}</span><b>${attesa() ? "Scegli" : vinta ? "Tua" : "Premio"}</b></button>` : ""}</div></div></div>`;
+    return {
+      fondo: '<canvas></canvas><canvas class="sea-l"></canvas>',
+      testa: `<h1>${nome(s.m)}</h1><p>${tutte ? "Tutte e dieci fatte" : `Data ${g} di ${T.date}, ` + (restano() === 1 ? "ultimo giorno" : `ancora ${restano()} giorni`)}</p>`,
+      premio: pr.length || pronta ? `<button type="button" class="sea-c${pronta ? " pronta" : ""}" ${pronta ? "data-scelgo" : `data-bando="${s.m}"`}><span>${(pronta ? premio(pronta) : vinta ? ["sta|" + vinta] : pr).map(id => X.cartaH(id, 0, { tag: "span" })).join("")}</span><b>${pronta ? "Scegli" : vinta ? "Tua" : "Premio"}</b></button>` : "<span></span>"
+    };
   };
   const foto = {},
     prendi = n => (foto[n] = foto[n] || new Promise(f => { const i = new Image(); i.onload = () => f(i); i.onerror = () => f(null); i.src = `gioco/season/${n}.webp?v=2`; }));
@@ -152,128 +130,22 @@ window.DRPST = X => {
       X.SU.fai("su");
       setTimeout(f, 820);
     });
-  /* cosa manca perché il mazzo valga */
-  const stato = L => {
-    const c = T.carte - L.length,
-      g = G.pesa(L) - T.gocce;
-    return g > 0 ? `${g} ${g === 1 ? "goccia" : "gocce"} di troppo` : c > 0 ? (c === 1 ? "Manca una carta" : `Mancano ${c} carte`) : "";
-  };
-  /* ---------- il mazzo ---------- */
-  /* IN ORDINE DI RARITÀ (Luca, 1 gen 2027: "il modo di scegliere le carte è confuso... mettimelo anche in ordine di rarità"): una sezione a testa, la stessa scala dell'album (kRaro in app.js); dentro, da chi ha più gocce. Sopra, due righe: la rarità porta alla sezione, cosa fanno le filtra */
-  const RARE = [["pla", "Platinum"], ["sta", "Stagione"], ["leg", "Leggendarie"], ["fus", "Fusioni"], ["lava", "Lava"], ["punk", "Punk"], ["trap", "Trap"], ["gold", "Gold"], ["cur", "Base"]],
-    materia = id => id.split("|")[0];
-  const FIL = [["", "Tutte"], ["si", "Nel mazzo"], ["mie", "Le mie"], ["d", "Note"], ["k", "Colata"], ["s", "Scudi"], ["h", "Altre"]],
-    barra = () => {
-      const L = M(),
-        g = G.pesa(L),
-        b = (n, max, t, k) => `<div class="st-b ${k}${n > max ? " no" : n === max ? " pi" : ""}"><span><b>${n}</b> di ${max} ${t}</span><i style="--p:${Math.min(1, n / max)}"></i></div>`,
-        m = stato(L);
-      q(".st-ba", SC).innerHTML = b(L.length, T.carte, "carte", "ca") + b(g, T.gocce, "gocce", "go");
-      /* quante ne hai di ogni mestiere e di ogni rarità, scritto dove si sceglie */
-      SC.querySelectorAll("[data-fil]").forEach(e => {
-        const k = e.dataset.fil;
-        if (k.length === 1) e.querySelector("b").textContent = L.filter(id => G.mestiere(id) === k).length;
-      });
-      SC.querySelectorAll("[data-nr]").forEach(e => {
-        const n = L.filter(id => materia(id) === e.dataset.nr).length;
-        e.textContent = n ? n + " nel mazzo" : "";
-      });
-      const f = q("[data-fatto]", SC);
-      f.textContent = m || "Fatto";
-      f.classList.toggle("k", !!m);
-    };
-  const costruisci = () => {
-    const si = new Set(M()),
-      una = id => `<div class="st-c${si.has(id) ? " si" : ""}" data-c="${esc(id)}">${X.conTesto(id, G.ePla(id) ? 1 : 0, `data-metti="${esc(id)}"`)}<i class="st-ok" aria-hidden="true"></i><small>${mie.has(id) ? "" : "Prestata"}</small></div>`,
-      pla = pool.filter(G.ePla);
-    X.scena(
-      "mazzo",
-      `<div class="st-co"><div class="st-su"><h2>Il tuo mazzo</h2><div class="st-ba"></div><div class="st-fl" role="group" aria-label="Mostra">${FIL.map(([k, t]) => `<button type="button" data-fil="${k}" aria-pressed="${k === filtro}">${k.length === 1 ? `${ico(k)}${t} <b></b>` : t}</button>`).join("")}</div><div class="st-fl st-ra" role="group" aria-label="Vai alla rarità">${RARE.filter(([k]) => k === "pla" || pool.some(id => materia(id) === k)).map(([k, t]) => `<button type="button" data-rara="${k}" style="--t:${X.TINTA[k]}">${t}</button>`).join("")}</div></div><section class="st-an" data-sez="pla"><h3>Platinum, la carta dell'anno</h3>${pla.length ? `<div class="st-pl${pla.length < 3 ? " po" : ""}">${pla.map(una).join("")}</div><p class="st-di" role="status"></p>` : `<div class="st-nn"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${GOC}"/></svg></span><p>Ce l'ha chi completa le sette Leggendarie.</p></div>`}</section>${RARE.slice(1)
-        .map(([k, t]) => [k, t, pool.filter(id => materia(id) === k)])
-        .filter(x => x[2].length)
-        .map(([k, t, L]) => `<section class="st-se" data-sez="${k}" style="--t:${X.TINTA[k]}"><h3>${t}<small data-nr="${k}"></small></h3><div class="gx-gr st-gr">${L.sort((a, b) => G.peso(b) - G.peso(a) || mie.has(b) - mie.has(a) || (G.artista(a) < G.artista(b) ? -1 : 1)).map(una).join("")}</div></section>`)
-        .join("")}<p class="gx-de st-vu" hidden>Qui non c'è ancora niente</p><div class="gx-bt st-bt"><button type="button" class="btn k" data-svuota>Svuota</button><button type="button" class="btn k" data-completa>Completa</button><button type="button" class="btn" data-fatto></button></div></div>`
-    );
-    barra();
-    anno();
-    mostra();
-  };
-  const mostra = () => {
-    const si = new Set(M());
-    let n = 0;
-    const an = q(".st-an", SC);
-    an.hidden = filtro && !["si", "mie"].includes(filtro) ? true : filtro === "si" ? !M().some(G.ePla) : filtro === "mie" && !pool.some(G.ePla);
-    SC.querySelectorAll(".st-c").forEach(e => {
-      const id = e.dataset.c,
-        ok = !filtro || (filtro === "si" ? si.has(id) : filtro === "mie" ? mie.has(id) : G.mestiere(id) === filtro);
-      e.hidden = !ok;
-      n += ok;
-    });
-    SC.querySelectorAll(".st-se").forEach(e => {
-      e.hidden = !e.querySelector(".st-c:not([hidden])");
-      q(`[data-rara="${e.dataset.sez}"]`, SC).disabled = e.hidden;
-    });
-    q('[data-rara="pla"]', SC).disabled = an.hidden;
-    q(".st-vu", SC).hidden = n > 0;
-  };
-  /* cosa fa la Platinum scelta, a parole */
-  const anno = () => {
-    const id = M().find(G.ePla),
-      e = q(".st-di", SC);
-    if (e) e.textContent = id ? G.testo(G.mossa(id, 1)) : "Una per mazzo.";
-  };
-  const segna = () => {
-    const si = new Set(M());
-    SC.querySelectorAll(".st-c").forEach(e => {
-      e.classList.toggle("si", si.has(e.dataset.c));
-      e.querySelector(".gx-c").setAttribute("aria-pressed", si.has(e.dataset.c));
-    });
-    anno();
-    barra();
-    X.salva();
-  };
-  const dice = t => {
-    const f = q("[data-fatto]", SC);
-    X.muovi(q(".st-ba", SC), [{ transform: "none" }, { transform: "translateX(-9px)" }, { transform: "translateX(7px)" }, { transform: "none" }], { duration: 260 });
-    f.textContent = t;
-    f.classList.add("k");
-  };
-  const metti = (id, e) => {
-    const S = X.S(),
-      c = e.closest(".st-c"),
-      i = S.mz.indexOf(id);
-    if (i >= 0) S.mz.splice(i, 1);
-    else {
-      /* un artista, una carta (la Fusione vale per tutti e due): la Platinum prende il posto della Leggendaria, e al contrario */
-      S.mz = S.mz.filter(x => !G.artisti(x).some(a => G.artisti(id).includes(a)) && !(G.ePla(x) && G.ePla(id))); // e di Platinum ce n'è una sola
-      if (S.mz.length >= T.carte) return dice("Sono già 50: togline una");
-      S.mz.push(id);
-      const r = c.getBoundingClientRect();
-      X.schizza([r.left + r.width / 2, r.top + r.height * 0.4], X.TINTA[id.split("|")[0]] || "#ffe9b0", 14, 0.9);
-    }
-    X.muovi(c.querySelector(".gx-c"), [{ transform: "none" }, { transform: i >= 0 ? "scale(.92)" : "translateY(-9px) scale(1.05)" }, { transform: "none" }], { duration: 240 });
-    segna();
-  };
   return {
     scelta,
     casa,
+    mie,
     entra,
     attesa,
     scegli,
     /* data fatta: si passa alla prossima. Solo nella stagione in cui è cominciata */
     fatta: p => {
       const s = se();
-      if (p.st.m === s.m && p.st.g === s.g) p.ok ? (s.g++, (s.k = 0)) : (s.k = (s.k || 0) + 1);
+      if (p.ok && p.st.m === s.m && p.st.g === s.g) s.g++;
       /* vinta la decima: il mese è tuo. Vale anche se il mese è finito mentre giocavi */
       const S = X.S();
       if (p.ok && p.st.g >= T.date && !(p.st.m in (S.vs ||= {}))) S.vs[p.st.m] = 0;
     },
-    parti: chi => {
-      const S = X.S();
-      if (!G.regolare(S.mz || [])) return null;
-      const p = G.stagione(chi, S.mz, (Math.random() * 2 ** 31) | 0, Math.min(se().g, T.date), se().m, se().k);
-      return p;
-    },
+    parti: (chi, tutte, seme, porta) => G.stagione(chi, tutte, seme, porta, Math.min(se().g, T.date), se().m),
     /* i tocchi che sono della stagione: true = ci ha pensato lei */
     tocca: async (b, d) => {
       const S = X.S();
@@ -284,16 +156,11 @@ window.DRPST = X => {
           X.salva();
         }
         X.titolo();
-      } else if ("serate" in d) {
-        const s = se();
-        X.foglio(`<h2>Una regola per ogni data</h2><ol class="st-ser">${Array.from({ length: T.date }, (_, i) => [i + 1, G.SERATE[G.serataDi(s.m, i + 1)]]).map(([n, r]) => `<li${n === Math.min(s.g, T.date) ? ' class="ora"' : ""}><i>${n}</i><b>${r.n}</b><span>${r.d}</span></li>`).join("")}</ol><div class="gx-bt"><button type="button" class="btn" data-via>Ok</button></div>`);
-      } else if (d.regola) X.foglio(`<h2>${G.SERATE[d.regola].n}</h2><p class="st-rd">${G.SERATE[d.regola].d}</p><div class="gx-bt"><button type="button" class="btn" data-via>Ok</button></div>`);
-      else if ("scelgo" in d) scegli();
+      } else if ("scelgo" in d) scegli();
       else if (d.bando) {
         X.foglio(trio(d.bando), "pieno");
         lucePremio(q(".pre", B0));
-      }
-      else if (d.stella) {
+      } else if (d.stella) {
         presa = d.stella;
         davanti(b.closest(".pre"));
         X.SU.fai("presa", 2);
@@ -311,29 +178,6 @@ window.DRPST = X => {
         SC.querySelectorAll('.pre-c :not([data-po="0"])').forEach(x => x.classList.contains("gx-c") && X.muovi(x, [{ opacity: 1 }, { opacity: 0 }], { duration: 300, fill: "forwards" }));
         X.muovi(e, [{ transform: "none" }, { transform: "scale(1.16) rotate(-3deg)" }, { transform: "scale(1.06)" }], { duration: 700, fill: "forwards" });
         setTimeout(() => X.titolo(), 1300);
-      } else if ("costruisci" in d) costruisci();
-      else if (d.metti) metti(d.metti, b);
-      else if ("fil" in d) {
-        filtro = d.fil;
-        SC.querySelectorAll("[data-fil]").forEach(x => x.setAttribute("aria-pressed", x === b));
-        mostra();
-      } else if (d.rara) {
-        const e = q(`[data-sez="${d.rara}"]`, SC);
-        e.style.scrollMarginTop = q(".st-su", SC).getBoundingClientRect().bottom + 4 + "px";
-        e.scrollIntoView({ behavior: "smooth" });
-      } else if ("svuota" in d) {
-        S.mz = [];
-        segna();
-        mostra();
-      } else if ("completa" in d) {
-        const L = G.completa(S.mz, pool, X.chi());
-        S.mz = L;
-        segna();
-        mostra();
-        if (L.length < T.carte) dice("Troppe gocce: togline una grande");
-      } else if ("fatto" in d) {
-        if (G.regolare(S.mz)) X.titolo();
-        else dice(stato(S.mz));
       } else return false;
       return true;
     }

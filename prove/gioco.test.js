@@ -43,8 +43,8 @@ const lotta = (P, tipo) => {
   }
   return B;
 };
-const partita = (chi, seme, porta) => {
-  let P = G.nuova(chi, tutte, seme, porta);
+const partita = (chi, seme, porta, data) => {
+  let P = data ? G.stagione(chi, tutte, seme, porta, data, "2027-01") : G.nuova(chi, tutte, seme, porta);
   A.ok(P.mazzo.length === (porta ? 11 : 10), chi + " " + P.mazzo.length);
   for (;;) {
     P = JSON.parse(JSON.stringify(P)); // si deve poter chiudere e riprendere
@@ -194,68 +194,59 @@ test("nessun nemico cresce senza tetto: Buffering, Fischio e Playback si fermano
   }
 });
 
-/* LA STAGIONE: mazzo da 50, dieci date */
-test("stagione: il mazzo è di 50 carte diverse, entro le gocce, mai Platinum e Leggendaria dello stesso artista", () => {
-  const S = G.STAG, presto = G.prestito(tutte, "2027-01");
-  /* con l'album vuoto le prestate bastano, in ogni mese dell'anno e con chiunque */
-  for (let m = 1; m < 13; m++) for (const chi in G.CHI) {
-    const L = G.completa([], G.prestito(tutte, "2027-" + String(m).padStart(2, "0")), chi);
-    A.ok(G.regolare(L), m + " " + chi + " " + L.length + " carte, " + G.pesa(L) + " gocce");
-  }
-  A.deepEqual(presto, G.prestito(tutte, "2027-01"));
-  A.notDeepEqual(presto, G.prestito(tutte, "2027-02"));
-  const leg = tutte.filter(x => x.startsWith("leg|")), pla = leg.map(x => "pla" + x.slice(3)), L = G.completa([], [...pla, ...tutte], "droppino");
-  A.ok(G.regolare(L));
-  const i = L.findIndex(x => x.startsWith("pla|")), due = L.map((x, j) => (j === (i ? 0 : 1) ? "leg" + L[i].slice(3) : x));
-  A.ok(!G.regolare(due), "Platinum e Leggendaria insieme");
-  A.ok(!G.regolare(L.slice(1)));
-  A.ok(!G.regolare([...tutte].sort((a, b) => G.peso(b) - G.peso(a)).slice(0, S.carte)), "le 50 più forti non ci stanno");
-  /* completa tiene quello che hai scelto */
-  A.equal(L.filter(G.ePla).length, 1, "una Platinum sola");
-  A.ok(!G.regolare(L.map((x, j) => (j === (i ? 0 : 1) ? pla.find(y => y !== L[i]) : x))), "due Platinum");
-  const miei = [pla[0], leg[1], presto[0]];
-  A.deepEqual(G.completa(miei, [...pla, ...tutte], "skizzo").slice(0, 3), miei);
-  for (const id of pla) {
-    const m = G.mossa(id, 1);
-    /* LUCA, 1 gen 2027: "la Platinum deve essere più forte della leggendaria": fa tutto quello che fa lei, potenziata, e in più la sua mossa */
-    const g = G.mossa("leg" + id.slice(3), 1);
+/* LA STAGIONE È LA CLASSICA (Luca, 2 gen 2027: "rendessi la versione seasonal uguale alla versione classica") */
+test("stagione: la prima data è la stessa partita della classica, mossa per mossa", () => {
+  const nuda = x => (delete x.P.st, JSON.stringify(x));
+  for (const chi in G.CHI)
+    for (let i = 0; i < 12; i++) {
+      const era = lancio,
+        a = nuda(partita(chi, i * 7919 + 13));
+      lancio = era;
+      A.equal(nuda(partita(chi, i * 7919 + 13, undefined, 1)), a, chi + " " + i);
+    }
+});
+test("stagione: le regole non guardano mai in che modo si gioca, tranne quanto sono pieni i nemici", () => {
+  const f = fs.readFileSync(path.join(__dirname, "../giocoregole.js"), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
+  A.deepEqual(f.match(/^.*\bst\b.*\.st\b.*$|^.*(P|R)\.st\b.*$/gm).map(x => x.trim().slice(0, 24)), ["dura = P.st ? durezza(P.", "P.st = { g, m, c: 1 };", "if (!P.st || P.st.c) ret", "P.st = { g: P.st.g, m: P"]);
+  for (let g = 2; g <= G.STAG.date; g++) A.ok(G.durezza(g) > G.durezza(g - 1));
+  A.equal(G.durezza(1), 1);
+});
+test("stagione: le date aperte col mazzo da 50 vanno avanti con la partita classica", () => {
+  const nomi = new Set(), M = tutte.filter(id => !nomi.has(G.artista(id)) && nomi.add(G.artista(id))).slice(0, 50),
+    P = { ...G.nuova("droppina", tutte, 7), mazzo: M.map((id, i) => [id, i < 4 ? 1 : 0]), vita: 31, max: 50, dr: 9, fase: "premio", pr: { carte: [], su: [5, 6, 7], gad: "borsa", preso: 1, co: 1 }, st: { g: 4, m: "2027-01", r: "pogo", k: 2 } };
+  for (let i = 0; i < 2; i++) G.cambia(P, tutte, () => false);
+  A.deepEqual([P.st, P.vita, P.max, P.dr, P.mazzo.length, P.mazzo.filter(c => c[1]).length, P.pr.su], [{ g: 4, m: "2027-01", c: 1 }, 49, 68, undefined, 50, 4, undefined]);
+  A.deepEqual([P.pr.carte.length, P.pr.gad, P.pr.preso], [3, "borsa", 1]);
+  const [B] = G.lotta(P, ["pausa"]);
+  A.equal(B.mano.length, 5);
+  G.passa(B);
+  A.equal(B.mano.length, 5);
+});
+test("Platinum: tutto quello che fa la Leggendaria, e in più la sua mossa", () => {
+  for (const leg of tutte.filter(x => x.startsWith("leg|"))) {
+    const id = "pla" + leg.slice(3), m = G.mossa(id, 1), g = G.mossa(leg, 1);
+    /* LUCA, 1 gen 2027: "la Platinum deve essere più forte della leggendaria" */
     A.ok(m.og && !/undefined|NaN/.test(G.testo(m)), id);
     A.deepEqual([m.c, m.e, m.u], [g.c, g.e, g.u], id);
     /* da quando la giochi le sue carte ne scatenano un'altra */
-    const M = G.completa([id], [...pla, ...tutte], "droppino"), [B] = G.lotta(G.stagione("droppino", M, 11, 1), ["pausa"]), p = { u: B.u(), id, su: 1 };
-    A.ok(G.regolare(M), id);
+    const P = G.stagione("droppino", tutte, 11, id, 1, "2027-01"), [B] = G.lotta(P, ["pausa"]), p = { u: B.u(), id, su: 1 };
+    A.ok(P.mazzo.some(c => c[0] === id));
     B.mano.push(p);
-    A.ok(m.og.q.n || M.filter(x => x !== id && G.fa(m.og.q, G.mossa(x))).length > 5, id + ": mazzo senza carte per lei");
+    B.batt = 9;
     B.ne[0].vita = B.ne[0].max = 900;
     G.gioca(B, p.u, 0);
     let n = 0;
-    for (const x of M.filter(x => x !== id).slice(0, 15)) {
+    for (const x of tutte.filter(x => !x.startsWith("leg")).slice(0, 60)) {
       const u = B.u();
       B.batt = 9;
       B.ne[0].vita = B.ne[0].max = 900;
-      B.mano.push({ u, id: x, su: 0 });
+      B.mano = [{ u, id: x, su: 0 }];
       const acceso = G.gioca(B, u, 0).some(y => y.t === "onore");
       A.equal(acceso, !!G.fa(m.og.q, G.mossa(x), B.suonate), id + " " + x);
       n += acceso;
     }
     A.ok(n > 1, id + " non si accende mai");
   }
-});
-test("stagione: le potenziate escono per prime, le date sono sempre più dure, il Silenzio non si perde in fondo", () => {
-  const L = G.completa([], tutte, "droppino"), P = G.stagione("droppino", L, 7, 1);
-  A.equal(P.mazzo.length, 50);
-  P.mazzo.slice(10, 14).forEach(c => (c[1] = 1));
-  const [B] = G.lotta(P, ["skip"]);
-  A.equal(B.mano.filter(c => c.su).length, 4);
-  let prima = 0;
-  for (let g = 1; g <= G.STAG.date; g++) { const [X] = G.lotta(G.stagione("droppino", L, 7, g), ["silenzio"]); A.ok(X.ne[0].vita >= prima); prima = X.ne[0].vita; if (g > 1) A.ok(G.durezza(g) > G.durezza(g - 1)); }
-  A.ok(prima > G.lotta(G.stagione("droppino", L, 7, 1), ["silenzio"])[0].ne[0].vita + 4);
-  const Q = G.stagione("droppina", L, 7, 1), [X] = G.lotta(Q, ["silenzio"]);
-  G.passa(X);
-  A.ok([...X.mano, ...X.mazzo.slice(-10)].some(c => c.id === G.SIL));
-  const O = G.vinta(P, Object.assign(B, { fine: 1 }), "b", tutte);
-  A.deepEqual([O.carte.length, O.su.length, O.su.every(i => !P.mazzo[i][1])], [0, 3, true]);
-  A.ok(JSON.stringify(P).length < 6000);
 });
 
 test("ogni carta del gioco ha il suo voto in giocoforza.json", () => {
@@ -265,12 +256,6 @@ test("ogni carta del gioco ha il suo voto in giocoforza.json", () => {
   A.ok(senza.length < 20, senza.length + " carte senza voto: rifare giocoforza.json");
 });
 
-test("stagione: la Platinum esce a caso, non sempre nella prima mano", () => {
-  const M = G.completa(["pla|Olly"], tutte, "droppino");
-  let n = 0;
-  for (let i = 0; i < 400; i++) n += G.lotta(G.stagione("droppino", M, i * 31 + 1, 1), ["pausa"])[0].mano.some(c => G.ePla(c.id));
-  A.ok(n > 15 && n < 80, n + " volte su 400");
-});
 test("carte della stagione: tre a mese, tutte diverse, e crescono solo giocandole", () => {
   const L = Object.values(G.STAGIONI).flat(), nomi = new Set(tutte.filter(x => !x.startsWith("leg|")).map(G.artista));
   for (const m in G.STAGIONI) A.equal(G.STAGIONI[m].length, 3, m);
@@ -281,8 +266,7 @@ test("carte della stagione: tre a mese, tutte diverse, e crescono solo giocandol
     A.ok(!/undefined|NaN/.test(G.testo(G.mossa("sta|" + a, 1))), a);
     A.equal(G.peso("sta|" + a), gocce[a] || 1);
   }
-  const id = "sta|" + L[0], M = G.completa([id], tutte, "droppino"), P = G.stagione("droppino", M, 11, 1), [B] = G.lotta(P, ["pausa"]), c = { u: B.u(), id, su: 0 };
-  A.ok(G.regolare(M));
+  const id = "sta|" + L[0], P = G.stagione("droppino", tutte, 11, id, 1, "2027-01"), [B] = G.lotta(P, ["pausa"]), c = { u: B.u(), id, su: 0 };
   const prima = G.mossa(id, 0).e[0][1];
   B.ne[0].vita = B.ne[0].max = 900;
   for (let i = 1; i < 4; i++) {
@@ -293,7 +277,7 @@ test("carte della stagione: tre a mese, tutte diverse, e crescono solo giocandol
   }
   G.vinta(P, B, "b", tutte);
   A.equal(P.mazzo.find(x => x[0] === id)[1], 6, "resta cresciuta nella battaglia dopo");
-  A.equal(G.stagione("droppino", M, 12, 2).mazzo.find(x => x[0] === id)[1], 0, "alla data dopo riparte");
+  A.equal(G.stagione("droppino", tutte, 12, id, 2, "2027-01").mazzo.find(x => x[0] === id)[1], 0, "alla data dopo riparte");
 });
 
 test("Fusioni: un effetto solo, una carta per due artisti, ognuna fa quello che dice", () => {
@@ -336,91 +320,20 @@ test("Fusioni: un effetto solo, una carta per due artisti, ognuna fa quello che 
   A.equal(v - r.n.vita, q * 2);
   G.gioca(r.B, 991, 0);
   A.equal(v - r.n.vita, q * 3);
-  /* nel mazzo tiene il posto di tutti e due */
-  const nn = tutte.map(G.artista), fu = `fus|${nn[3]}|${nn[9]}`, M = G.completa([fu], tutte, "droppino");
-  A.ok(G.regolare(M));
-  A.ok(M.every(id => id === fu || ![nn[3], nn[9]].includes(G.artista(id))));
-  A.ok(!G.regolare([...M.slice(0, 49), tutte[3]]) || M.length !== 50);
-  /* album pieno, con tante Fusioni: il mazzo si completa sempre */
-  const tante = nn.flatMap((a, i) => [1, 2, 5].map(d => `fus|${a}|${nn[(i + d) % nn.length]}`)).filter(x => new Set(G.artisti(x)).size === 2);
-  for (const chi in G.CHI) A.ok(G.regolare(G.completa([], [...tante, ...tutte, "pla|ANNA", "pla|Olly"], chi)), chi);
-});
-
-test("Stagione: le carte non giocate restano in mano e si torna a cinque; nella Salita si scartano", () => {
-  const M = G.completa([], tutte, "droppino");
-  for (const st of [1, 0]) {
-    const P = st ? G.stagione("droppino", M, 7, 1) : G.nuova("droppino", tutte, 7), [B] = G.lotta(P, ["muto"]);
-    B.io.vita = B.io.max = 999; B.ne[0].vita = B.ne[0].max = 999;
-    const c = B.mano.find(c => G.costo(B, c) <= B.batt && !G.mossa(c.id).e.some(e => e[0] === "p"));
-    G.gioca(B, c.u, 0);
-    B.mano.push({ u: 999, id: G.SIL, su: 0 });
-    const restano = B.mano.filter(c => c.id !== G.SIL).map(c => c.u);
-    G.passa(B);
-    A.equal(B.mano.length, 5 - 0);
-    A.equal(restano.every(u => B.mano.some(c => c.u === u)), !!st);
-    A.ok(!B.mano.some(c => c.u === 999));
-  }
-});
-
-test("Stagione: dieci regole per dieci date, ogni mese tutte e in un ordine suo, e ognuna fa quello che dice", () => {
-  const ord = m => Array.from({ length: 10 }, (_, i) => G.serataDi(m, i + 1));
-  A.equal(new Set(ord("2027-01")).size, 10);
-  A.notDeepEqual(ord("2027-01"), ord("2027-02"));
-  A.equal(G.stagione("droppino", [], 1, 3, "2027-01").st.r, ord("2027-01")[2]);
-  const M = G.completa([], tutte, "droppino"),
-    apri = r => { const P = G.stagione("droppino", M, 7, 1); P.st.r = r; const [B] = G.lotta(P, ["muto"]); B.io.vita = B.io.max = 999; B.ne[0].vita = B.ne[0].max = 999; return B; },
-    mano = (B, ...ids) => (B.mano = ids.map(id => ({ u: B.u(), id, su: 0 })));
-  A.deepEqual([apri("").batt, apri("prima").batt, apri("fretta").batt, apri("piena").mano.length, apri("grosse").mano.length], [3, 2, 4, 7, 4]);
-  let B = apri("prima");
-  A.ok(B.mano.every(c => G.costo(B, c) === 0));
-  B = apri("piena"); B.ne[0].g = 1; G.passa(B); A.equal(999 - B.io.vita, 7); B = apri(""); B.ne[0].g = 1; G.passa(B); A.equal(B.io.vita, 999);
-  B = apri("muro"); B.io.s = 500; G.passa(B); A.ok(B.io.s > 400); A.equal(B.io.w, 1);
-  B = apri("colata"); B.ne[0].k = 5; G.passa(B); A.equal(B.ne[0].k, 5);
-  B = apri("nudi"); G.passa(B); A.deepEqual([B.io.v, B.ne[0].v], [1, 1]);
-  B = apri("fretta"); B.ne[0].g = 0; const h = B.ne[0].h; for (let i = 0; i < 3; i++) G.passa(B); A.equal(B.ne[0].h, h + 3);
-  const col = tutte.filter(i => i.startsWith("cur|") && G.mossa(i).e.length === 1 && G.mossa(i).e[0][0] === "d" && !G.mossa(i).e[0][2]).slice(0, 3);
-  A.equal(col.length, 3);
-  B = apri("misto"); mano(B, ...col); G.gioca(B, B.mano[0].u, 0); A.equal(G.costo(B, B.mano[0]), G.mossa(col[1]).c + 1);
-  B = apri("pogo"); B.ne[0].s = 0; mano(B, col[0]); let v = B.ne[0].vita; G.gioca(B, B.mano[0].u, 0); A.equal(v - B.ne[0].vita, G.mossa(col[0]).e[0][1] + 1 + 2); A.equal(B.io.vita, 998);
-  B = apri("bis"); B.ne[0].s = 0; B.batt = 9; mano(B, ...col); G.gioca(B, B.mano[0].u, 0); G.gioca(B, B.mano[0].u, 0); v = B.ne[0].vita; G.gioca(B, B.mano[0].u, 0); A.equal(v - B.ne[0].vita, 2 * (G.mossa(col[2]).e[0][1] + 1));
-});
-
-test("Stagione: la parata toglie un quarto o metà del colpo e carica il Drop; la Salita non si ferma mai", () => {
-  const M = G.completa([], tutte, "droppino"),
-    apri = (chi, st = 1) => { const P = st ? G.stagione(chi, M, 7, 1) : G.nuova(chi, tutte, 7), [B] = G.lotta(P, ["muto"]); B.ne[0].g = 0; B.io.vita = B.io.max = 999; return [P, B]; },
-    dopo = (q, st) => { const [P, B] = apri("droppino", st); let n = 0; const d = G.piano(B, B.ne[0]).a[0]; G.passa(B, () => (n++, q)); return [999 - B.io.vita, n, P.dr || 0, d]; };
-  const [v0, n0, , d] = dopo(0);
-  A.deepEqual([v0, n0], [d, 1]);
-  A.deepEqual(dopo(1).slice(0, 3), [Math.ceil(d * 0.75), 1, 1]);
-  A.deepEqual(dopo(2).slice(0, 3), [Math.ceil(d * 0.5), 1, 2]);
-  A.equal(dopo(2, 0)[1], 0);
-  let [P, B] = apri("droppino");
-  A.equal(G.sgancia(B), null, "vuoto non parte");
-  const fa = (chi, f) => { [P, B] = apri(chi); P.dr = G.DROP.pieno; B.ne[0].vita = B.ne[0].max = 500; B.ne[0].s = 0; f(); const L = G.sgancia(B); A.ok(L); A.equal(P.dr, 0); };
-  fa("droppino", () => (B.suonate = 3)); A.equal(B.ne[0].vita, 500 - 24);
-  let mano, batt; fa("droppina", () => ((mano = B.mano.map(c => c.u)), (batt = B.batt))); A.equal(B.batt, batt + 1); A.equal(B.mano.length, 5); A.ok(!B.mano.some(c => mano.includes(c.u)));
-  fa("skizzo", () => (B.ne[0].k = 4)); A.deepEqual([B.ne[0].vita, B.ne[0].k], [493, 7]);
-});
-
-test("Stagione: l'attacco a tempo fa un quarto o metà in più, e il rumore abbassa l'ultimo colpo del Silenzio fino a 12", () => {
-  const M = G.completa([], tutte, "droppino"), id = tutte.find(i => i.startsWith("cur|") && G.mossa(i).e.length === 1 && G.mossa(i).e[0][0] === "d" && !G.mossa(i).e[0][2]), d = G.mossa(id).e[0][1] + 1;
-  const fa = (q, st) => { const P = st ? G.stagione("droppino", M, 7, 1) : G.nuova("droppino", tutte, 7), [B] = G.lotta(P, ["muto"]); B.ne[0].vita = B.ne[0].max = 500; B.ne[0].s = 0; B.mano = [{ u: 900, id, su: 0 }]; G.gioca(B, 900, 0, q); return 500 - B.ne[0].vita; };
-  A.deepEqual([fa(0, 1), fa(1, 1), fa(2, 1), fa(2, 0)], [d, Math.round(d * 1.25), Math.round(d * 1.5), d]);
-  const ru = q => { const [B] = G.lotta(G.stagione("droppino", M, 7, 1), ["silenzio"]), n = B.ne[0]; B.io.vita = B.io.max = 999; n.fa = 2; n.g = 1; let r; const x = G.piano(B, n).a[0]; G.passa(B, y => ((r = y.r), q)); return [r, x - (999 - B.io.vita)]; };
-  A.deepEqual([ru(0), ru(7), ru(40)], [["rumore", 0], ["rumore", 7], ["rumore", 12]]);
-  for (const t in G.NEMICI) if (G.NEMICI[t].ri) A.ok(["salta", "ferma", "buio", "svelto", "tacche"].includes(G.NEMICI[t].ri));
-});
-
-test("Stagione: chi perde una data ritrova i nemici più deboli del 3% a volta, fino al 15%", () => {
-  const M = G.completa([], tutte, "droppino"), v = k => G.lotta(G.stagione("droppino", M, 7, 5, "2027-01", k), ["silenzio"])[0].ne[0].vita;
-  A.deepEqual([0, 1, 5, 9].map(k => +G.spinte(k).toFixed(2)), [0, 0.03, 0.15, 0.15]);
-  A.ok(v(0) > v(1) && v(1) > v(5)); A.equal(v(5), v(9));
 });
 
 /* gli artisti cantano, non fanno danni (Luca, 1 gen 2027) */
 test("nei testi del gioco nessuno fa danni", () => {
   const NO = /\b(dann[oi]|colp(o|i|isce|isci|irti|ire)|attacc(a|hi|are) a tempo|abbattut\w+|butti giù)\b/i,
-    fogli = JSON.stringify([G.PAROLE, G.CHI, G.GADGET, G.DROP, G.SERATE, G.PLATINO, G.DUETTI]);
+    fogli = JSON.stringify([G.PAROLE, G.CHI, G.GADGET, G.PLATINO, G.DUETTI]);
   A.equal((fogli.replace(/"(t|fu)":"[^"]*"/g, "").match(NO) || [""])[0], "");
   for (const [o, n, t] of [["d", 1], ["d", 7], ["d", 3, 2], ["da", 5]]) A.match(G.testo({ k: "gold", e: [[o, n, t]] }), /^Canta \d+ not[ae]/);
+});
+
+/* quanto è dura ogni data, e con ogni carta che si può portare: DATE=1 GIRI=300 node --test prove/gioco.test.js */
+test("difficoltà della stagione", { skip: !process.env.DATE }, () => {
+  const N = +process.env.GIRI || 150, v = (d, porta) => Math.round((Object.keys(G.CHI).reduce((t, chi) => t + Array.from({ length: N }, (_, i) => partita(chi, i * 7919 + 13, porta, d).ok).filter(Boolean).length, 0) / N / 3) * 100);
+  console.log("senza carta, per data:", [1, 4, 7, 10].map(d => d + ": " + v(d) + "%").join("  "));
+  const P = [...Object.values(G.STAGIONI)[0].map(a => "sta|" + a), ...["Olly", "Macello", "ANNA", "Juli"].map(a => "pla|" + a), ...[1, 2, 3, 4].map(i => "fus|" + G.artista(tutte[i * 9]) + "|" + G.artista(tutte[i * 9 + 1]))];
+  for (const p of P) console.log(p, [1, 10].map(d => v(d, p) + "%").join("  "));
 });
