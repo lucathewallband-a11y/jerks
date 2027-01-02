@@ -63,7 +63,7 @@
   const figura = c =>
     c === "skizzo"
       ? '<span class="gx-fi"><img src="skizzo/intero.webp?v=1" alt=""></span>'
-      : `<span class="gx-fi"><img src="goccia/${c === "droppina" ? "droppina.webp?v=1" : "felpa-verde.webp?v=96"}" alt=""><svg viewBox="0 0 460 552" aria-hidden="true"><g transform="translate(${c === "droppina" ? 187 : 186} 280) scale(-1 1)"><path d="${c === "droppina" ? OCCHIA : OCCHI}"/></g><g transform="translate(273 280)"><path d="${c === "droppina" ? OCCHIA : OCCHI}"/></g></svg></span>`;
+      : `<span class="gx-fi"><img src="${(window.DRPALL && window.DRPALL.look(c === "droppina" ? "lei" : "lui")) || "goccia/" + (c === "droppina" ? "droppina.webp?v=1" : "felpa-verde.webp?v=96")}" alt=""><svg viewBox="0 0 460 552" aria-hidden="true"><g transform="translate(${c === "droppina" ? 187 : 186} 280) scale(-1 1)"><path d="${c === "droppina" ? OCCHIA : OCCHI}"/></g><g transform="translate(273 280)"><path d="${c === "droppina" ? OCCHIA : OCCHI}"/></g></svg></span>`;
 
   /* ---------- la carta ---------- */
   /* i numeri sono quelli veri: se hai Hype o sei Stonato la carta lo sa già */
@@ -233,7 +233,10 @@
     if (s === "lotta") SU.musica(p.tipo === "boss" ? "boss" : "lotta", 19000, AM.atto(p));
     else if (s !== "fine" && s !== "strappo") SU.musica(p && s !== "titolo" && pieno25(p) >= 0.8 ? "marea" : "mappa", s === "titolo" || s === "mappa" ? 19000 : 1500);
   };
+  let ALL = null; // i consigli del Drop Pass
   const scena = (s, h) => {
+    ALL && ALL.chiudi();
+    ALL = null;
     B0.dataset.s = s;
     if (s !== "lotta") delete B0.dataset.fa;
     B0.dataset.at = s === "lotta" ? AM.atto(P()) : 0;
@@ -732,6 +735,13 @@
   };
 
   /* ---------- la battaglia ---------- */
+  /* i consigli del Drop Pass (passcoach.js), solo per chi ce l'ha e mai nella Stagione */
+  const allena = p => {
+    ALL =
+      window.DRPALL && window.DRPALL.acceso() && !p.st
+        ? window.DRPALL.lotta({ el: B0, R: G, P: p, B: () => B, piano: p.tipo === "boss" ? "Finale" : "Piano " + (p.qui ? p.qui[0] + 1 : 1), libero: () => !ferma && B0.dataset.s === "lotta" && FO.hidden, prima: q(".gx-pa") })
+        : null;
+  };
   const combatti = tipo => {
     const p = P();
     /* chi chiude a metà ritrova la stessa battaglia, dall'inizio */
@@ -774,6 +784,7 @@
     terra();
     arrivano(tipo);
     AM.entra(B, b => b === B && aperto);
+    allena(p);
     mano(true);
     if (S.g || S.v || p.f > 1) S.tu = 1;
     if (!S.tu) guida();
@@ -1036,6 +1047,7 @@
     M.classList.toggle("scelta", !!sel);
     bat();
     tubo();
+    ALL && ALL.mano();
     if (B.turno > 1 && !B.visto && B.mano.some(c => G.ePla(c.id))) setTimeout(() => B && aperto && ingresso(), 480);
   };
   /* la prima battaglia si spiega da sola: un passo alla volta, e solo quando serve */
@@ -1592,7 +1604,7 @@
       if (!B || B.fine) return;
       const b = B,
         M = q(".gx-mn"),
-        L = G.passa(B);
+        L = (ALL && ALL.passa(), G.passa(B));
       /* in stagione le carte restano in mano */
       if (!P().st) [...M.children].forEach((e, i) => {
         e.style.transitionDelay = i * 25 + "ms";
@@ -1606,6 +1618,7 @@
       await racconta(L);
       if (b !== B || B.fine) return;
       ferma = false;
+      ALL && ALL.turno();
       const p = q(".gx-pa");
       if (p) p.disabled = false;
     });
@@ -1992,7 +2005,7 @@
     const boss = '<img class="gx-ub" src="gioco/silenzio.webp?v=2" alt="">';
     scena(
       "fine",
-      `<div class="gx-pr ${p.ok ? "gx-vin" : "gx-per"}${p.an ? " gx-ann" : ""}${p.st ? " fi-st" : ""}"><div class="gx-ult ch-${p.chi}${p.chi === "skizzo" ? " tre" : ""}" aria-hidden="true"><i></i>${p.an ? figura(p.chi) + "<u></u><u></u><u></u><u></u><u></u>" : boss + figura(p.chi) + AM.fine(p)}</div>${p.st ? `<div class="st-ri"><b class="gx-fin st-fi">Data ${p.st.g} di ${G.STAG.date}</b>${p.ok || p.voto ? voto : `<b class="gx-fin">${p.boss ? "Finale" : "Piano " + p.f}</b>`}</div>` : ""}<h1>${(p.an ? ["Sei", "drownato."] : p.ok ? ["Di nuovo", "insieme"] : ["Cuore", "spezzato"]).map(t => `<span>${t}</span>`).join(" ")}</h1>${p.st ? "" : voto}${p.ok || p.voto || p.st ? "" : `<b class="gx-fin">${p.boss ? "Finale" : "Piano " + p.f + " di " + G.PIANI}</b>`}${top.length ? `<h2>I tuoi più suonati</h2><div class="gx-tre q${top.length}">${top.map(id => `<div>${cartaH(id, 0, { tag: "div" })}<button type="button" class="btn k" data-ascolta="${esc(id)}">Ascolta</button></div>`).join("")}</div>` : ""}<div class="gx-bt">${pr ? '<button type="button" class="btn" data-scegli>Apri la tua Gold</button>' : ""}<button type="button" class="btn${pr ? " k" : ""}" data-ancora>${p.ok ? (p.st ? ST.attesa() ? "Scegli la tua carta" : "Avanti" : "Rigioca") : "Riprova"}</button></div></div>`
+      `<div class="gx-pr ${p.ok ? "gx-vin" : "gx-per"}${p.an ? " gx-ann" : ""}${p.st ? " fi-st" : ""}"><div class="gx-ult ch-${p.chi}${p.chi === "skizzo" ? " tre" : ""}" aria-hidden="true"><i></i>${p.an ? figura(p.chi) + "<u></u><u></u><u></u><u></u><u></u>" : boss + figura(p.chi) + AM.fine(p)}</div>${p.st ? `<div class="st-ri"><b class="gx-fin st-fi">Data ${p.st.g} di ${G.STAG.date}</b>${p.ok || p.voto ? voto : `<b class="gx-fin">${p.boss ? "Finale" : "Piano " + p.f}</b>`}</div>` : ""}<h1>${(p.an ? ["Sei", "drownato."] : p.ok ? ["Di nuovo", "insieme"] : ["Cuore", "spezzato"]).map(t => `<span>${t}</span>`).join(" ")}</h1>${p.st ? "" : voto}${p.ok || p.voto || p.st ? "" : `<b class="gx-fin">${p.boss ? "Finale" : "Piano " + p.f + " di " + G.PIANI}</b>`}${window.DRPALL ? window.DRPALL.salita(p, id => esc(D.nome(id))) : ""}${top.length ? `<h2>I tuoi più suonati</h2><div class="gx-tre q${top.length}">${top.map(id => `<div>${cartaH(id, 0, { tag: "div" })}<button type="button" class="btn k" data-ascolta="${esc(id)}">Ascolta</button></div>`).join("")}</div>` : ""}<div class="gx-bt">${pr ? '<button type="button" class="btn" data-scegli>Apri la tua Gold</button>' : ""}<button type="button" class="btn${pr ? " k" : ""}" data-ancora>${p.ok ? (p.st ? ST.attesa() ? "Scegli la tua carta" : "Avanti" : "Rigioca") : "Riprova"}</button></div></div>`
     );
     pieno();
     SU.fai(p.ok ? "vinta" : "persa");
