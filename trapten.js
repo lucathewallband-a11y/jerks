@@ -62,7 +62,7 @@
   const carica = () => {
       const o = D.leggi().tt || {},
         x = leggi(QUI, null);
-      S = { x: /^[-0-3]{0,10}$/.test(o.x) ? o.x : "", gn: Number.isInteger(o.gn) ? o.gn : -1, gc: Array.isArray(o.gc) ? o.gc.filter(a => typeof a === "string").slice(0, 4) : [], l: Math.max(0, o.l | 0), r: Math.max(0, o.r | 0), t: Math.max(0, o.t | 0), se: o.se, vs: o.vs || {}, p: R.buono(o.p) ? o.p : null };
+      S = { x: /^[-0-3]{0,10}$/.test(o.x) ? o.x : "", gn: Number.isInteger(o.gn) ? o.gn : -1, gc: Array.isArray(o.gc) ? o.gc.filter(a => typeof a === "string").slice(0, 4) : [], l: Math.max(0, o.l | 0), r: Math.max(0, o.r | 0), t: Math.max(0, o.t | 0), se: o.se, vs: o.vs || {}, u: Math.max(0, o.u | 0), p: R.buono(o.p) ? o.p : null };
       /* il telefono sa le ultime mosse, l'account sa se si è andati avanti altrove */
       if (x && x.w >= (o.w || 0) && R.buono(x.p)) S.p = x.p;
       ST.carica(leggi(QUIS, null), o.w || 0);
@@ -73,12 +73,23 @@
       const w = Date.now();
       tieni(QUI, S.p ? { w, p: S.p } : null);
       tieni(QUIS, S.se && S.se.p ? { w, m: S.se.m, g: S.se.g, p: S.se.p } : null);
-      D.salva({ ...D.leggi(), t: w, tt: { l: S.l, r: S.r, t: S.t, w, x: S.x, ...(S.gn >= 0 ? { gn: S.gn, gc: S.gc } : {}), ...(S.p ? { p: S.p } : {}), ...(S.se ? { se: S.se } : {}), ...(Object.keys(S.vs).length ? { vs: S.vs } : {}) } });
+      D.salva({ ...D.leggi(), t: w, tt: { l: S.l, r: S.r, t: S.t, w, x: S.x, ...(S.u ? { u: S.u } : {}), ...(S.gn >= 0 ? { gn: S.gn, gc: S.gc } : {}), ...(S.p ? { p: S.p } : {}), ...(S.se ? { se: S.se } : {}), ...(Object.keys(S.vs).length ? { vs: S.vs } : {}) } });
     },
     /* in fondo a ogni goccia una carta sola: il biglietto è della goccia. Quelli di prima ("tt-7", uno per livello) restano nell'album di chi li ha */
     biglietto = g => "tt-g" + (g + 1),
     presa = g => (D.leggi().c || []).some(x => x[0] === biglietto(g)),
     finita = () => S.l >= R.TANTI,
+    duri = () => +(localStorage.getItem("jerks-ttd") === "1"),
+    soglia = () => R.soglia(duri()),
+    /* I PUNTI RESTANO (Luca, 2 gen 2027: "i punti che hai accumulato te li prendi per sbloccare le varie città"): a muro perso, lasciato o ricominciato si mettono da parte in S.u, e arrivati alla soglia aprono la tappa. In cima no: la carta è di chi finisce il muro. m.k = quelli già presi prima della vita extra. Torna quanti, e se la tappa si è aperta */
+    incassa = m => {
+      const su = Math.max(0, m.p - (m.k || 0)),
+        r = (m.l - 1) % R.PASSO;
+      S.u = Math.min(soglia(), S.u + su);
+      const apre = su > 0 && S.u >= soglia() && r < R.PASSO - 1 && !finita() && m.l === S.l + 1;
+      if (apre) S = { ...S, x: R.segue(S.l, S.x) + (m.b ?? aperte()[0]), l: m.l, t: 0, u: 0 };
+      return { su, apre };
+    },
     /* in fondo a tutto si rigioca l'ultima tappa */
     aperte = () => (finita() ? [0, 1, 2, 3].filter(c => !(S.x[9] >= 0) || c === +S.x[9]) : R.aperte(S.l, S.x)),
     gocciaOra = () => Math.min(R.goccia(S.l), R.goccia(R.TANTI) - 1),
@@ -174,7 +185,7 @@
       ora = (r, c) => r === rOra && ap.includes(c);
     vista = g;
     salva();
-    scena("mappa", `<div class="tt-ma${cad ? " cade" : ""}" style="height:${alt}px"><i class="tt-fo" aria-hidden="true"></i><i class="tt-cer" aria-hidden="true"><i></i><i></i></i><div class="tt-ci">${CITTA.map(([k, n, t], c) => `<span class="ci-${k}${vive.has(c) ? "" : " no"}"><b>${n}<small>${t}</small></b></span>`).join("")}</div><canvas class="tt-ac" aria-hidden="true"></canvas></div><p class="tt-le"><span><b>${num(Math.min(S.l + 1, R.TANTI))}</b> di ${R.TANTI}</span><span><img src="ten/n-e.webp?v=1" alt="">Tosti</span><span>${ICO.coppa}${num(S.r)}</span></p>`);
+    scena("mappa", `<div class="tt-ma${cad ? " cade" : ""}" style="height:${alt}px"><i class="tt-fo" aria-hidden="true"></i><i class="tt-cer" aria-hidden="true"><i></i><i></i></i><div class="tt-ci">${CITTA.map(([k, n, t], c) => `<span class="ci-${k}${vive.has(c) ? "" : " no"}"><b>${n}<small>${t}</small></b></span>`).join("")}</div><canvas class="tt-ac" aria-hidden="true"></canvas></div><p class="tt-le"><span><b>${num(Math.min(S.l + 1, R.TANTI))}</b> di ${R.TANTI}</span><span><img src="ten/n-e.webp?v=1" alt="">Tosti</span>${S.u ? `<span class="tt-pu2"><svg viewBox="0 0 24 25" aria-hidden="true"><path d="${GOC}"/></svg>${num(S.u)} / ${num(soglia())}</span>` : ""}<span>${ICO.coppa}${num(S.r)}</span></p>`);
     const s = q(".tt-s"),
       ma = q(".tt-ma"),
       W = ma.clientWidth,
@@ -292,8 +303,15 @@
       if (c === undefined) return mappa();
       tappa = c;
       if (nuovo || !S.p || (S.p.b !== undefined && S.p.b !== c)) {
+        const v = S.p && S.p.p ? incassa(S.p) : 0;
+        if (v && v.apre) {
+          S.p = null;
+          tappa = undefined;
+          salva();
+          return mappa();
+        }
         nuovo && S.t++;
-        S.p = { ...R.nuovo(l, S.t, undefined, R.duro(gocciaOra(), r, c), c, +(localStorage.getItem("jerks-ttd") === "1")), b: c };
+        S.p = { ...R.nuovo(l, S.t, undefined, R.duro(gocciaOra(), r, c), c, duri()), b: c };
         salva();
       }
       if (S.p.b === undefined) S.p.b = c; // un muro di prima della mappa: prende la strada toccata
@@ -316,7 +334,7 @@
       SU.musica("lotta");
       scena(
         "muro",
-        `<div class="tt-ca${k ? "" : " senza"}"><span><strong aria-live="polite">${num(M.p)}</strong>${inSt ? "Data" : CITTA[c][1]} ${M.l}</span>${k}<span class="de">${inSt ? `<b>${ST.nome()}</b>Season` : `<b data-rec>${ICO.coppa}${num(S.r)}</b>Record`}</span></div><ol class="tt-nu" aria-label="Numeri rimasti">${[1, 2, 3, 4, 5, 6, 7, 8, 9].map(n => `<li data-d="${n}"><svg viewBox="0 0 24 25" aria-hidden="true"><path d="${GOC}"/></svg><b>${n}</b></li>`).join("")}</ol><div class="tt-vi"><div class="tt-gr"></div></div><div class="tt-ba${lava && fiume ? " cinque" : ""}">${lava + fiume || "<span></span>"}<button type="button" class="tt-dp" data-drop><span class="tt-gv"><i></i></span><b></b></button><button type="button" class="tt-to" data-piu>${ICO.piu}<b></b></button><button type="button" class="tt-to" data-luce>${ICO.luce}<b></b></button></div>`
+        `<div class="tt-ca${k ? "" : " senza"}"><span><strong aria-live="polite">${num(M.p)}</strong>${inSt ? "Data" : CITTA[c][1]} ${M.l}</span>${k}<span class="de">${inSt ? `<b>${ST.nome()}</b>Season` : `<b data-rec>${ICO.coppa}${num(S.r)}</b>Record`}</span></div><ol class="tt-nu" aria-label="Numeri rimasti">${[1, 2, 3, 4, 5, 6, 7, 8, 9].map(n => `<li data-d="${n}"><svg viewBox="0 0 24 25" aria-hidden="true"><path d="${GOC}"/></svg><b>${n}</b></li>`).join("")}</ol><div class="tt-vi"><div class="tt-gr"></div></div><div class="tt-ba${lava && fiume ? " cinque" : ""}">${lava + fiume || "<span></span>"}<button type="button" class="tt-dp" data-drop><span class="tt-gv"><i></i></span><b></b></button><button type="button" class="tt-to" data-piu>${ICO.piu}<b></b></button><button type="button" class="tt-to" data-luce>${ICO.luce}<b></b></button><button type="button" class="tt-ar" data-arresa>Mi arrendo</button></div>`
       );
       /* si gioca dentro alla città scelta */
       q(".tt-s").insertAdjacentHTML("afterbegin", `<i class="tt-dove ci-${CITTA[c][0]}" aria-hidden="true"></i>`);
@@ -393,6 +411,7 @@
       q(".tt-gr").style.height = Math.max(Math.ceil(K.length / C) + 1, Math.floor(v.clientHeight / lato)) * lato + "px";
     },
     stato = () => {
+      sola();
       const T = R.restano(M);
       el.querySelectorAll(".tt-nu li").forEach((e, i) => {
         e.classList.toggle("ok", !T[i]);
@@ -443,7 +462,25 @@
       su = i;
       if (i >= 0) K[i].classList.add("su");
     },
-    spegniLuce = () => el.querySelectorAll(".tt-c.ai").forEach(b => b.classList.remove("ai"));
+    spegniLuce = () => {
+      el.querySelectorAll(".tt-c.ai").forEach(b => b.classList.remove("ai", "sola"));
+      q(".tt-ul") && q(".tt-ul").remove();
+    };
+  /* L'ULTIMA COPPIA (Luca, 2 gen 2027: "sono rimasti bloccati sull'ultima mossa un sacco di tempo"): quando ne resta una sola, dopo qualche secondo si accende da sé, con la strada che la unisce, a capo compreso */
+  let solaT = 0;
+  const sola = () => {
+    clearTimeout(solaT);
+    const io = M;
+    if (!io || blocco) return;
+    const m = R.mosse(io);
+    if (m.length !== 1) return;
+    solaT = setTimeout(() => {
+      if (!vivo || M !== io || blocco || arma || el.dataset.s !== "muro") return;
+      if (q(".tt-re") || q(".tt-c.ai")) return sola();
+      accendi(m[0], 1);
+      SU.fai("mira");
+    }, R.carica(io) === 8 ? 9000 : 5000);
+  };
   let arma = ""; // il prossimo tocco: "lava" cancella una cassa, "drop" tutte quelle col suo numero
   const punta = che => {
       arma = che;
@@ -493,6 +530,7 @@
     if (blocco || i < 0 || M.s[i] !== "0") return;
     spegniLuce();
     AIU && AIU.tocca(centro(i));
+    sola();
     if (arma) return arma === "lava" ? versa(i) : sgancia(i);
     /* il marmo è chiuso: trema e dice da solo che non è ora */
     if (R.tipo(M, i) === "1") return SU.fai("no"), b.classList.remove("no"), void b.offsetWidth, b.classList.add("no");
@@ -699,12 +737,19 @@
     }
     return m;
   };
-  const accendi = () => {
-      const m = migliore();
+  const accendi = (m = migliore(), via) => {
       if (!m) return;
       spegniLuce();
       scegli(-1);
-      m.forEach(i => K[i].classList.add("ai"));
+      m.forEach(i => K[i].classList.add("ai", ...(via ? ["sola"] : [])));
+      if (via) {
+        /* in caselle: il centro di ognuna, e a capo si esce da un fianco e si rientra dall'altro */
+        const [a, b] = m.map(i => [(i % C) + 0.5, Math.floor(i / C) + 0.5]),
+          L = R.strada(...m).giro ? [[a, [C, a[1]]], [[0, b[1]], b]] : [[a, b]],
+          D = L.map(([a, b]) => `M${a}L${b}`).join(""),
+          h = Math.ceil(K.length / C);
+        q(".tt-gr").insertAdjacentHTML("beforeend", `<svg class="tt-ul" viewBox="0 0 ${C} ${h}" aria-hidden="true"><path d="${D}"/><path class="lu" d="${D}"/></svg>`);
+      }
       const v = q(".tt-vi"),
         y = Math.floor(m[0] / C) * (v.clientWidth / C);
       if (y < v.scrollTop || y + 50 > v.scrollTop + v.clientHeight) v.scrollTo({ top: y - 80, behavior: piano() ? "auto" : "smooth" });
@@ -769,21 +814,30 @@
     }
     setTimeout(() => vivo && colata(poi), pr && !piano() ? (c ? 820 : 480) : 0);
   };
-  const fine = () => {
+  const fine = arreso => {
     blocco = true;
     AIU && AIU.perso();
-    const n = R.accese(M);
+    const n = R.accese(M),
+      prima = S.u,
+      { su, apre } = inSt ? {} : incassa(M);
     if (inSt) ST.persa();
-    else S = { ...S, r: M.e ? S.r : Math.max(S.r, M.p), t: S.t + 1, p: null };
+    else S = { ...S, r: M.e ? S.r : Math.max(S.r, M.p), t: apre ? 0 : S.t + 1, p: null };
+    if (apre) tappa = undefined;
     salva();
     spegniLuce();
     const io = M;
     setTimeout(() => {
       if (!vivo || M !== io) return;
-      SU.fai("persa");
+      SU.fai(apre ? "vinta" : "persa");
       el.dataset.s = "persa";
-      const vi = io.e ? "" : window.DRPDOP.tasto();
-      q(".tt-ba").innerHTML = `<div class="tt-ko"><p>${n === 1 ? "Ne restava 1" : "Ne restavano " + n}</p>${vi}<button type="button" class="btn${vi ? " k" : ""}" data-gioca>Riprova</button><button type="button" class="tt-x" data-mappa>${inSt ? "Season" : "Mappa"}</button></div>`;
+      const vi = io.e || arreso || apre ? "" : window.DRPDOP.tasto(),
+        s = soglia(),
+        cima = (io.l - 1) % R.PASSO === R.PASSO - 1;
+      q(".tt-ba").innerHTML = `<div class="tt-ko"><p>${apre ? `Livello ${io.l + 1} aperto` : n === 1 ? "Ne restava 1" : "Ne restavano " + n}</p>${inSt || finita() ? "" : `<div class="tt-so" style="--da:${prima / s};--a:${apre ? 1 : S.u / s}"><i></i><b>+${num(su)}</b><span>${num(apre ? s : S.u)} / ${num(s)}</span></div>${cima ? "<small>La carta si vince finendo il muro</small>" : ""}`}${vi}${apre ? '<button type="button" class="btn" data-mappa>Avanti</button>' : `<button type="button" class="btn${vi ? " k" : ""}" data-gioca>Riprova</button><button type="button" class="tt-x" data-mappa>${inSt ? "Season" : "Mappa"}</button>`}</div>`;
+      if (apre && !piano()) {
+        const z = q(".tt-so").getBoundingClientRect();
+        setTimeout(() => vivo && M === io && VR.schizza([z.right - 20, z.top + z.height / 2], VD, 34, 1), 700);
+      }
       q(".tt-ko .btn").focus({ preventScroll: true });
     }, 700);
   };
@@ -793,10 +847,21 @@
     if (!io || io.e || !R.perso(io)) return;
     const c = await window.DRPDOP.chiedi(el, x => SU.fai(x === "fuoco" ? "colata" : "presa", 1));
     if (!c || !vivo || M !== io) return;
-    M = sua().p = { ...io, a: 2, e: 1 };
+    M = sua().p = { ...io, a: 2, e: 1, k: io.p };
     salva();
     SU.fai("via");
     gioca();
+  };
+  /* ci si può fermare quando si vuole (Luca, 2 gen 2027: "mi arrendo"): si chiede una volta, e i punti restano */
+  const arresa = () => {
+    if (blocco) return;
+    const d = document.createElement("div");
+    d.className = "tt-re";
+    d.setAttribute("role", "dialog");
+    d.setAttribute("aria-label", "Ti arrendi?");
+    d.innerHTML = `<div class="tt-sn"><b>Ti arrendi?</b>${inSt || finita() || !M.p ? "" : `<p>I tuoi ${num(M.p - (M.k || 0))} punti restano</p>`}<button type="button" class="btn" data-ok>Continuo</button><button type="button" class="btn k" data-basta>Mi arrendo</button></div>`;
+    el.append(d);
+    q("[data-ok]", d).focus({ preventScroll: true });
   };
   /* la vernice d'argento che copre il muro vuoto e scopre la carta */
   const colata = poi => {
@@ -852,6 +917,8 @@
       b.textContent = si ? "Spegni gli assistenti" : "Accendi gli assistenti";
       return SU.fai("tocco"), void (el.dataset.s === "muro" && !blocco && assistenti());
     }
+    if ("arresa" in d) return SU.fai("tocco"), arresa();
+    if ("basta" in d) return q(".tt-re").remove(), blocco || fine(1);
     if ("lava" in d) return blocco || (scegli(-1), spegniLuce(), SU.fai("mira"), punta(arma === "lava" ? "" : "lava"));
     if ("drop" in d) return blocco || !R.pieno(M) || (scegli(-1), spegniLuce(), SU.fai("mira"), punta(arma === "drop" ? "" : "drop"));
     if ("tappa" in d) return vai(b);
