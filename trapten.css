@@ -97,10 +97,10 @@ body.tt-on.gio-on > #ttp { display: flex !important; }
 .tt-le img { width: 24px; height: 24px; }
 .tt-le svg { width: 17px; height: 17px; fill: none; stroke: #cfd6df; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
 /* le quattro città, sempre in vista: ognuna sta sopra alla sua strada */
-.ci-napoli { --k: #2aa9f5; --po: url(skate/posto-napoli.webp?v=13); --lo: url(skate/napoli-lontano.webp?v=13); --px: 36%; }
-.ci-roma { --k: #ff4058; --po: url(skate/posto-roma.webp?v=13); --lo: url(skate/roma-lontano.webp?v=13); --px: 66%; }
-.ci-bologna { --k: #a67dff; --po: url(skate/posto-bologna.webp?v=13); --lo: url(skate/bologna-lontano.webp?v=13); --px: 42%; }
-.ci-pavia { --k: #ff8a3d; --po: url(skate/posto-pavia.webp?v=13); --lo: url(skate/pavia-lontano.webp?v=13); --px: 47%; }
+.ci-napoli { --k: #2aa9f5; --po: url(skate/posto-napoli.webp?v=14); --lo: url(skate/napoli-lontano.webp?v=14); --px: 52%; }
+.ci-roma { --k: #ff4058; --po: url(skate/posto-roma.webp?v=14); --lo: url(skate/roma-lontano.webp?v=14); --px: 48%; }
+.ci-bologna { --k: #a67dff; --po: url(skate/posto-bologna.webp?v=14); --lo: url(skate/bologna-lontano.webp?v=14); --px: 42%; }
+.ci-pavia { --k: #ff8a3d; --po: url(skate/posto-pavia.webp?v=14); --lo: url(skate/pavia-lontano.webp?v=14); --px: 40%; }
 .tt-ci { position: sticky; top: 0; z-index: 3; display: flex; padding: 0 8%; margin: 0; height: 110px; pointer-events: none; background: linear-gradient(#05080c 88%, transparent); }
 .tt-ci span { position: relative; flex: 1; min-width: 0; display: grid; align-items: end; justify-items: center; padding-bottom: 8px; }
 .tt-ci span::before { content: ""; position: absolute; inset: 0 2px; background: var(--po) 50% 46% / cover no-repeat; -webkit-mask-image: linear-gradient(#000 45%, transparent 88%); mask-image: linear-gradient(#000 45%, transparent 88%); }

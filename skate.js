@@ -6,7 +6,7 @@
   const R = window.DRPSKR,
     T = window.DRPTIZI,
     D = window.DRPGIO,
-    IMG = window.DRPSKIMG || (f => "skate/" + f + "?v=13"),
+    IMG = window.DRPSKIMG || (f => "skate/" + f + "?v=14"),
     /* I NOMI (Luca, 2 gen 2027): Riky è di Napoli, Gaia di Pavia, Gab di Roma, Emilio di Bologna. m = di che DROP sono le sue carte */
     LU = {
       napoli: { n: "Riky", m: "lava", k: "#2aa9f5", sc: "#0b3c63", terra: ["#1c2634", "#0b1018"], filo: "#9fdcff", dice: "Uè, guagliò!", cose: ["scooter", "coni"] },
@@ -4565,6 +4565,7 @@
     if ("season" in d) return apriSeason();
     if (d.piano !== undefined) return vaiTappa(b);
     /* AVANTI SUBITO (Luca, 2 gen 2027: "non ti fa andare avanti per vincere le carte"): dalla carta si torna alla mappa, con la prossima tappa accesa. Città finita = si sceglie la prossima */
+    if ("mappa" in d && fatto && fatto.c && fatto.c.esito && scena.k === "vinta") return apriSeason();
     if ("mappa" in d) return scena.k === "vinta" && scena.plat ? ((el.querySelector(".sk-co").className = "sk-co"), tornaCitta()) : apriMappa(ultimo, dove);
     if (d.rullo) return giraRullo(+d.rullo, +d.su);
     if (d.lettera !== undefined) return REC.scrivi(d.lettera);
