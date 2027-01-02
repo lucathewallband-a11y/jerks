@@ -397,7 +397,9 @@ void main(){
   }, OGNI);
   const monta = (el, o) => {
     if (!el || !o.voci.length || L.some(b => b.el === el)) return;
-    el.insertAdjacentHTML("afterbegin", '<i class="lnr"><i class="lng" style="--x:60%;--r:0s"></i><i class="lng" style="--x:33%;--r:-1.9s"></i><i class="lng" style="--x:77%;--r:-3.8s"></i><i class="lnf"></i></i><canvas aria-hidden="true"></canvas>');
+    /* la goccia ferma della prima è già in index.html: si vede prima che arrivino i dati */
+    if (!el.querySelector(".lnr")) el.insertAdjacentHTML("afterbegin", '<i class="lnr"><i class="lng" style="--x:60%;--r:0s"></i><i class="lng" style="--x:33%;--r:-1.9s"></i><i class="lng" style="--x:77%;--r:-3.8s"></i><i class="lnf"></i></i>');
+    el.querySelector(".lnr").insertAdjacentHTML("afterend", '<canvas aria-hidden="true"></canvas>');
     const tela = el.querySelector("canvas"),
       b = { el, tela, x2: tela.getContext("2d"), c: o.c, voci: o.voci, cambia: o.cambia, i: -1 };
     scrivi(b, o.voci[0]);

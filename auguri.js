@@ -480,7 +480,7 @@ void main(){
   window.auguri = {
     ora: via => Date.now() < FINE && !CHI.some(a => via(a.n)),
     html: () =>
-      `<div class="ngy" role="group" aria-label="Buon 2027 a tutti quanti da DRP"><canvas class="ngc" aria-hidden="true"></canvas><div class="ngs">${CHI.map((a, i) => `<button type="button" tabindex="-1" aria-hidden="true" data-a="${a.n}" data-z="${i}" style="clip-path:polygon(${ZONE[a.n]})"></button>`).join("")}</div><div class="ngp">${[1, 0, 2].map(i => `<button type="button" class="dropar" data-a="${CHI[i].n}" data-z="${i}" aria-label="Apri il DROP di ${CHI[i].n}"><span class="orb"></span><b>${CHI[i].n}</b></button>`).join("")}</div><span class="ngt">A tutti quanti, da DRP</span></div>`,
+      `<div class="ngy${document.getElementById("in") ? "" : " att su subito"}" role="group" aria-label="Buon 2027 a tutti quanti da DRP"><canvas class="ngc" aria-hidden="true"></canvas><div class="ngs">${CHI.map((a, i) => `<button type="button" tabindex="-1" aria-hidden="true" data-a="${a.n}" data-z="${i}" style="clip-path:polygon(${ZONE[a.n]})"></button>`).join("")}</div><div class="ngp">${[1, 0, 2].map(i => `<button type="button" class="dropar" data-a="${CHI[i].n}" data-z="${i}" aria-label="Apri il DROP di ${CHI[i].n}"><span class="orb"></span><b>${CHI[i].n}</b></button>`).join("")}</div><span class="ngt">A tutti quanti, da DRP</span></div>`,
     monta: (q, apri) => {
       const n = q.querySelector(".ngy");
       if (!n) return;
@@ -514,11 +514,11 @@ void main(){
         n.querySelector(".ngc").replaceWith(t);
         vai();
       };
-      /* mezzo secondo dopo l'intro la scena non è partita: le immagini tardano, si mette la riserva coi suoi tasti */
+      /* appena finita l'intro la scena non è pronta: le immagini tardano, si mette la riserva coi suoi tasti */
       let vuoto = 0;
       const guardia = setInterval(() => {
         if (!n.isConnected || n.classList.contains("via")) return clearInterval(guardia);
-        if (!document.hidden && !document.getElementById("in") && ++vuoto > 4) n.classList.add("su", "att"), clearInterval(guardia);
+        if (!document.hidden && !document.getElementById("in") && ++vuoto > 1) n.classList.add("su", "att"), clearInterval(guardia);
       }, 120);
       setTimeout(() => n.isConnected && vai(), 50); // prima la Home piena: accendere la scheda grafica la ferma
       /* chi si tocca si illumina, gli altri due vanno in ombra */

@@ -220,17 +220,13 @@
       const c = su(-5 * lato, 21);
       pez("cappuccio", c[0], c[1], sch + (x.vento || 0) * 1.5);
     }
-    const alto = P.md[1] < 2,
-      alto2 = P.ma[1] < 2;
-    if (lato < 0.5) {
-      alto || braccio(P.md, 0);
-      alto2 || braccio(P.ma, 1);
-    }
+    const alto = P.md[1] < 2;
+    /* di fronte le braccia partono sempre da dietro al busto, anche alzate: davanti alla faccia la manica sembrava staccata dalla spalla */
+    if (lato < 0.5) braccio(P.md, 0), braccio(P.ma, 1);
     pez("busto", anca[0], anca[1], sch, 1 + (x.fiato || 0));
     if (lato >= 0.5) alto || braccio(P.md, 0);
     testa();
-    alto && braccio(P.md, 0);
-    lato < 0.5 && alto2 && braccio(P.ma, 1);
+    lato >= 0.5 && alto && braccio(P.md, 0);
   };
   /* solo la faccia, per le caselle della scelta: alta h, col centro in x y */
   const faccia = (g, chi, x, y, h) => {

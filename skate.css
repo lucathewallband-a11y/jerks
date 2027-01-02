@@ -18,7 +18,7 @@ body.sk-on > :not(#skp, script, style, link) { display: none !important; }
 /* la scelta: titolo e nome in alto, le tre facce in basso come in un picchiaduro */
 .sk-ti { position: absolute; left: 12px; right: 12px; top: calc(68px + env(safe-area-inset-top, 0px)); text-align: center; transition: opacity 0.2s; }
 .sk-ti h2 { margin: 0; font-size: clamp(16px, 4.4vw, 22px); font-weight: 700; line-height: 1.1; letter-spacing: -0.02em; color: rgba(255, 255, 255, 0.72); }
-.sk-no b { display: block; margin-top: 7px; white-space: nowrap; font-size: clamp(36px, 12.4vw, 84px); font-weight: 900; font-stretch: 118%; line-height: 0.95; letter-spacing: -0.045em; color: #fff; animation: sknome 0.28s cubic-bezier(0.2, 0.9, 0.3, 1) both; }
+.sk-no b { display: block; margin-top: 7px; white-space: nowrap; font-size: clamp(32px, 11vw, 84px); font-weight: 900; font-stretch: 118%; line-height: 0.95; letter-spacing: -0.045em; color: #fff; animation: sknome 0.28s cubic-bezier(0.2, 0.9, 0.3, 1) both; }
 @keyframes sknome { from { transform: translateY(14px) scale(0.94); opacity: 0; } }
 .sk-gi { position: absolute; left: 0; right: 0; bottom: calc(18px + env(safe-area-inset-bottom, 0px)); display: flex; flex-direction: column; align-items: center; gap: 16px; transition: opacity 0.2s; }
 .sk-gi .btn { justify-content: center; width: min(78vw, 300px); min-height: 50px; margin: 0; }
