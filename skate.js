@@ -1550,6 +1550,7 @@
     libera([q]);
     casse.libera();
     REC.scarica(q + "-" + n, 10);
+    window.DRPAIU && window.DRPAIU.strada.pronti();
     el.dataset.s = "corsa";
     el.style.setProperty("--k", LU[l].k);
     el.querySelector(".sk-ui").innerHTML = "";
@@ -2139,6 +2140,7 @@
     g.fillRect(W0, y0, Wz - W0, 1.5);
     g.globalAlpha = 1;
     pozze(p.bagni, X, y0, W0, Wz, t);
+    const AIU = !fuga && window.DRPAIU && window.DRPAIU.strada;
     p.carta && !s.carta && cartina(g, X(p.carta.x), Y(p.carta.y + Math.sin(t * 3) * 5), K * 0.95, t, L.k);
     if (fuga) inseguono(t, Z, fx, y0);
     else if (s.guai > 0.35 && !s.volo) guardia(t, Z, X, Y, W0);
@@ -2201,6 +2203,8 @@
       const x = X(q.x);
       s.sorsi[i] || x > Wz + 40 || x < W0 - 40 || figurina(Z.o.ac, x, Y(q.y) + Math.sin(t * 3 + i) * 3, Math.sin(t * 2.2 + i) * 0.1);
     });
+    /* i due assistenti (aiutanti.js): solo disegno */
+    AIU && AIU.disegna({ g, R, Z, K, DP, X, Y, dt: Z.ferma ? 0 : dt, W, H });
     /* la goccia grande in cima alla rampa */
     if (X(gx) < Wz + 160 && !Z.rotta) {
       const r = 46 * K * (1 + Math.sin(t * 2.6) * 0.03),
@@ -3404,6 +3408,7 @@
       schizza(sx, sy, "#e2f8ff", 8, 260, 20);
       Z.scossa = Math.max(Z.scossa || 0, 0.5);
       Z.bagnato = 1.1;
+      window.DRPAIU && window.DRPAIU.strada.sbaglia(Z.p.bagni.find(b => s.x > b.x && s.x < b.x + b.w));
       return sciacqua();
     }
     if (e.startsWith("birra")) {
@@ -3517,6 +3522,7 @@
     if (e === "gira") (Z.gr = (Z.netta || 0) > 18 ? 2 : (Z.netta || 0) > 10 ? 1 : 0), (Z.tt = 0), (Z.tr = 1e-3), (Z.gode = 0.9), colora(Z), schizza(sx, sy - 20 * K, L.k, 8, 200);
     fai(e === "gira" ? MOSSA[Z.l] : e);
     if (e === "cade") {
+      window.DRPAIU && window.DRPAIU.strada.sbaglia(s.colpa);
       if (s.colpa && s.colpa.c === "vecchio") (Z.parla = { c: s.colpa, t: 0, d: L.dice }), fai("vecchio");
       Z.tr = 0;
     }
