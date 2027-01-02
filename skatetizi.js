@@ -114,10 +114,17 @@
     const F = fogli[chi],
       p = PEZZI[chi][n];
     if (!F || !p) return;
+    /* la tavola vinta nella season prende il posto della sua: dodici giri in griglia, celle da 384 x 120 col perno a 192, 46 (salita/metti.py) */
+    const V = window.DRPTIZI.tavola,
+      v = V && n.startsWith("tavola") ? +n.slice(6) : -1;
     g.save();
     g.translate(x, y);
     a && g.rotate(a);
     g.scale(1 / S, sy / S);
+    if (v >= 0) {
+      g.drawImage(V.im, (v % 3) * 384, Math.floor(v / 3) * 120, 384, 120, -192, -46, 384, 120);
+      return g.restore();
+    }
     g.drawImage(F[dietro], p[0], p[1], p[2], p[3], -p[4], -p[5], p[2], p[3]);
     g.restore();
   };
