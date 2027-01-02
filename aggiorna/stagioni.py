@@ -186,10 +186,13 @@ def main():
     # 3. le carte
     fuori, nati = esclusi(), {norm(k): v for k, v in leggi("nascite.json").items() if isinstance(v, str)}
     foto = leggi("oro.json")
+    # le carte della season di Trap Ten (PREMI in traptenregole.js) sono sue: una carta della season non esce due volte
+    with open(os.path.join(REPO, "traptenregole.js"), encoding="utf-8") as f:
+        ten = {norm(a) for a in re.findall(r'"([^"]+)"', re.search(r"PREMI = \{(.*?)\n    \}", f.read(), re.S).group(1)) if not a.isdigit()}
 
     def puo(a, mese):
         n = nati.get(norm(a), "")
-        return a in gioco and bool(foto.get(a)) and not fuori(a) and not (n and f"{int(n[:4]) + ETA}{n[4:]}"[:7] <= mese)
+        return a in gioco and bool(foto.get(a)) and norm(a) not in ten and not fuori(a) and not (n and f"{int(n[:4]) + ETA}{n[4:]}"[:7] <= mese)
     N = scegli(S, oggi, album, leggi("gocce.json"), puo)
     dal = str(oggi - datetime.timedelta(GIORNI))
     print(len(chi), "artisti seguiti,", sum(A[0][1] > dal for A in album.values()), "con un album dell'ultimo anno")
