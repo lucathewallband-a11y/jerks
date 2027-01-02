@@ -55,11 +55,24 @@
       }
       return D.leggi().sk || {};
     },
-    avanza = (q, n) => {
-      const m = { ...tappe() };
-      if ((m[q] || 0) >= n) return;
+    /* le strade prese sulla mappa: {città: "021-..."}. Nell'account stanno in "sv" */
+    STRADE = "jerks-sksv",
+    strade = () => {
+      let v = {};
+      try {
+        v = JSON.parse(sessionStorage.getItem(STRADE)) || {};
+      } catch (_) {}
+      return { ...D.leggi().sv, ...v };
+    },
+    avanza = (q, n, c) => {
+      const m = { ...tappe() },
+        f = m[q] || 0;
+      if (f >= n) return;
       m[q] = n;
-      D.ospite() ? sessionStorage.setItem(TAPPE, JSON.stringify(m)) : D.salva({ ...D.leggi(), t: Date.now(), sk: m });
+      const sv = { ...strade(), [q]: (R.segue(f, strade()[q]) + (c === undefined ? "-" : c)).padStart(n, "-") };
+      if (D.ospite()) return sessionStorage.setItem(TAPPE, JSON.stringify(m)), sessionStorage.setItem(STRADE, JSON.stringify(sv));
+      sessionStorage.removeItem(STRADE);
+      D.salva({ ...D.leggi(), t: Date.now(), sk: m, sv });
     },
     prova = q => Math.min(R.PROVE, (tappe()[q] || 0) + 1),
     platino = q => (tappe()[q] || 0) >= R.PROVE,
@@ -1305,12 +1318,201 @@
     });
   };
   const apriScelta = async () => {
+    chiudiMappa();
     musica("");
     const L = chi();
     if (A) str && (str.gain.value = 0);
     el.dataset.s = "scelta";
     scena = { k: "scelta", L, t: 0, tc: 0, v: 0, va: "", q: citta().includes(dove) ? dove : "napoli" };
     passoScelta(1);
+  };
+
+  /* ---------- LA MAPPA DELLA CITTÀ: quella di Drop the silence (giocogoccia.js). In basso la goccia tocca l'asfalto, gli schizzi sono le strade, si sale di quartiere in quartiere fino al platino ---------- */
+  const aperte1 = new Set();
+  let GC = null,
+    RIV = null; // la mappa aperta: {Q, fili, nodi, url, m}
+  const chiudiMappa = () => {
+    if (!RIV) return;
+    RIV.url && URL.revokeObjectURL(RIV.url);
+    RIV = null;
+    const m = el && el.querySelector(".sk-ma");
+    m && m.remove();
+    const a = el && el.querySelector(".mvtop a");
+    a && (a.textContent = "← Home");
+  };
+  const tornaCitta = () => {
+    const q = scena.q,
+      l = scena.l;
+    dove = q;
+    apriScelta();
+    scena.l = l;
+    passoScelta(2);
+  };
+  /* i tre quartieri uno sopra all'altro, in una foto sola: fa da fondo e si vede dentro all'acqua */
+  const salita = async (q, w, h) => {
+    const Z = [1, 2, 3].filter(z => z <= (POSTI[q].zone || 1)),
+      I = await Promise.all(Z.map(z => carica((POSTI[q].file || q) + (z > 1 ? z : "") + "-lontano").catch(() => null))),
+      c = foglio(w, h),
+      x = c.getContext("2d"),
+      n = I.length,
+      p = h / (n - (n - 1) * 0.3); // ogni quartiere, con un po' di quello dopo sopra
+    x.fillStyle = "#070b12";
+    x.fillRect(0, 0, w, h);
+    for (let i = n - 1; i >= 0; i--) {
+      const im = I[i];
+      if (!im) continue;
+      const t = foglio(w, p),
+        y = t.getContext("2d"),
+        s = Math.max(w / im.width, p / im.height),
+        a = y.createLinearGradient(0, 0, 0, p);
+      y.drawImage(im, (w - im.width * s) * (PUNTO[q] || [0.5, 0.5, 0.5])[i], p - im.height * s, im.width * s, im.height * s);
+      if (i < n - 1) {
+        y.globalCompositeOperation = "destination-in";
+        a.addColorStop(0, "rgba(0,0,0,0)");
+        a.addColorStop(0.28, "#000");
+        y.fillStyle = a;
+        y.fillRect(0, 0, w, p);
+      }
+      x.drawImage(t, 0, h - p - i * p * 0.7);
+      t.width = 0;
+    }
+    /* un velo di notte: le strade si leggono, la città resta accesa */
+    x.fillStyle = "rgba(5,9,16,.34)";
+    x.fillRect(0, 0, w, h);
+    const url = await new Promise(ok => c.toBlob(b => ok(b && URL.createObjectURL(b)), "image/jpeg", 0.86));
+    c.width = 0;
+    return url;
+  };
+  /* quale pezzo di ogni quartiere si vede sul telefono: 0 sinistra, 1 destra */
+  const PUNTO = { napoli: [0.5, 0.48, 0.62], roma: [0.5, 0.7, 0.5], pavia: [0.5, 0.5, 0.34], bologna: [0.5, 0.5, 0.5] };
+  const apriMappa = async (l, q, da) => {
+    const S = (scena = { k: "mappa", l, q, da, t: 0, v: 0 });
+    ultimo = l;
+    dove = q;
+    come = {};
+    musica("");
+    str && (str.gain.value = 0);
+    chiudiMappa();
+    el.querySelector(".sk-co").className = "sk-co";
+    el.querySelector(".sk-ui").innerHTML = "";
+    el.dataset.s = "mappa";
+    el.style.setProperty("--k", POSTI[q].k);
+    /* il film e i tubi arrivano mentre si sceglie la strada */
+    for (const f of [window.DRPSKFILM, window.DRPSKACQ]) f && f.prepara({ W, H, K, DP, l, T, carica }).catch(() => 0);
+    prepara(l, q).catch(() => 0);
+    GC = GC || window.DRPGC({ raf });
+    const M = R.mappa(q),
+      fatti = Math.min(R.PROVE, tappe()[q] || 0),
+      V = R.segue(fatti, strade()[q]),
+      ap = R.aperte(q, fatti, V),
+      tutto = fatti >= R.PROVE,
+      PASSI = 96,
+      BASE = 190,
+      LARGA = Math.min(W, 520),
+      alt = (R.PROVE - 1) * PASSI + 60 + BASE + 300,
+      y = r => alt - 60 - BASE - r * PASSI,
+      presa = (r, c) => r < fatti && (V[r] === String(c) || V[r] === "-"),
+      ora = (r, c) => r === fatti && ap.includes(c),
+      X = v => LARGA * (0.04 + v * 0.92),
+      base = { x: LARGA / 2, y: y(0) + 150 },
+      fili = [],
+      nodi = [],
+      filo = (a0, a, x0, y0, x1, y1, st, t, r0 = 9, r1 = 9) => {
+        const d = x1 - x0,
+          h = y0 - y1;
+        fili.push({ da: a0, a, b: [x0, y0, x0 + d * 0.1, y0 - h * 0.5, x1 - d * 0.2, y1 + h * 0.42, x1, y1], s: st, r0, r1, t0: t, t1: t + 1 });
+      };
+    let h = "";
+    M.forEach((riga, r) =>
+      riga.forEach((n, c) => {
+        if (!n) return;
+        const st = presa(r, c) ? "fa" : ora(r, c) ? "ora" : tutto ? "fa" : "",
+          x = X(n.x),
+          qui = r === fatti - 1 && V[r] === String(c);
+        nodi.push({ n: r + "." + c, x, y: y(r), r: 22, s: st, t: r + 1 });
+        h += `<button type="button" class="sk-np ${st}${n.t ? " to" : ""}" data-piano="${r}" data-strada="${c}" style="left:${x}px;top:${y(r)}px;--r:${r}" ${st ? "" : "disabled"} aria-label="Livello ${r + 1}${n.t ? ", tosto, due carte" : ""}${st === "fa" ? ", vinto" : ""}"><img src="ten/${n.t ? "n-e" : "n-b"}.webp?v=1" alt=""><b>${r + 1}</b></button>`;
+        if (!r) filo("giu", "0." + c, base.x + (x - base.x) * 0.34, base.y - 4, x, y(0), st, 0, 11, 9);
+        if (r === R.PROVE - 1) filo(r + "." + c, "platino", x, y(r), LARGA / 2, y(r) - 92, tutto ? "fa" : "", r + 1);
+        else n.v.forEach(d => filo(r + "." + c, r + 1 + "." + d, x, y(r), X(M[r + 1][d].x), y(r + 1), presa(r, c) && presa(r + 1, d) ? "fa" : (qui || (V[r] === "-" && presa(r, c))) && ora(r + 1, d) ? "ora" : "", r + 1));
+      })
+    );
+    const url = await salita(q, LARGA, alt);
+    if (!vivo || scena !== S) return url && URL.revokeObjectURL(url);
+    const u = V[fatti - 1],
+      sta = fatti ? M[fatti - 1][u] || M[fatti - 1][1] || M[fatti - 1].find(Boolean) : null, // dov'è arrivato
+      /* lui sta di fianco alla sua tappa, dal lato dove non copre le prossime */
+      XX = sta && X(sta.x),
+      AV = sta && fatti < R.PROVE ? ap.map(c => X(M[fatti][c].x)) : [],
+      lato = sta && (XX < 74 ? 1 : XX > LARGA - 74 ? -1 : AV.reduce((a, x) => a + Math.max(0, 70 - Math.abs(x - XX - 46)), 0) > AV.reduce((a, x) => a + Math.max(0, 70 - Math.abs(x - XX + 46)), 0) ? -1 : 1),
+      cad = !fatti && !piano.matches && !aperte1.has(q),
+      m = document.createElement("div");
+    aperte1.add(q);
+    m.className = "sk-ma" + (cad ? " cade" : "");
+    m.innerHTML = `<div class="sk-mt"><h2>${POSTI[q].n}</h2>${gocce7(q, prova(q))}</div><div class="sk-mm" style="height:${alt}px;width:${LARGA}px"><i class="sk-mf" style="background-image:url(${url})"></i><canvas class="sk-mc" aria-hidden="true"></canvas><i class="sk-pt${tutto ? " si" : ""}" style="top:${y(R.PROVE - 1) - 118}px"><svg viewBox="0 0 24 25.5"><path d="${GOC}"/></svg></i>${h}<canvas class="sk-io" width="276" height="330" style="left:${sta ? XX + lato * 46 : base.x}px;top:${sta ? y(fatti - 1) + 26 : base.y - 8}px" aria-hidden="true"></canvas></div><p class="sk-ml"><img src="ten/n-e.webp?v=1" alt=""><b>Tosta</b>, due carte</p>`;
+    el.insertBefore(m, el.querySelector(".sk-co"));
+    el.querySelector(".mvtop a").textContent = "← Città";
+    const Q = { W: LARGA, H: alt, LW: LARGA, LH: alt, src: url || "", col: POSTI[q].k };
+    RIV = { Q, fili, nodi, url, m };
+    m.style.backgroundImage = `linear-gradient(rgba(5,8,12,.8),rgba(5,8,12,.8)),url(${url})`;
+    m.scrollTop = fatti ? y(Math.min(fatti, R.PROVE - 1)) - m.clientHeight * 0.5 : m.scrollHeight;
+    suTavola(l);
+    GC.disegna(m.querySelector(".sk-mc"), { ...Q, fili, nodi, base, seme: 11 + q.length * 7, vista: [m.scrollTop, m.scrollTop + m.clientHeight], dura: 1150, cade: cad ? () => cadeGiu(m, base) : null });
+    if (cad) setTimeout(() => m.classList.remove("cade"), 6000); // qualunque cosa succeda, le tappe si toccano
+  };
+  /* lo skater sulla mappa, sulla sua tavola */
+  const suTavola = async l => {
+    await prepara(l, scena.q).catch(() => 0);
+    const c = el.querySelector(".sk-io");
+    if (!c || !T.pronto(l)) return;
+    const x = c.getContext("2d");
+    x.translate(138, 310);
+    x.scale(1.75, 1.75);
+    T.disegna(x, l, T.pose.fermo || T.pose.corre, 0, { lato: 0, faccia: "s" });
+  };
+  const cadeGiu = async (m, base) => {
+    if (!RIV) return;
+    const c = document.createElement("canvas"),
+      mm = m.querySelector(".sk-mm");
+    c.className = "sk-goc";
+    c.style.left = base.x - 32 + "px";
+    GC.goccia(c, RIV.Q);
+    mm.append(c);
+    await c.animate([{ transform: `translateY(${m.scrollTop - 92}px) scale(1.1,.9)` }, { transform: `translateY(${base.y - 74}px) scale(.86,1.16)` }], { duration: 560, easing: "cubic-bezier(.5,0,.9,.6)", fill: "both" }).finished;
+    c.remove();
+    if (!m.isConnected) return;
+    fai("piena");
+    m.classList.add("toccata");
+    setTimeout(() => m.classList.remove("cade"), 1500);
+  };
+  /* la strada scelta si riempie, lui ci salta sopra, e si corre */
+  const vaiTappa = b => {
+    const S = scena,
+      r = +b.dataset.piano,
+      c = +b.dataset.strada;
+    if (S.va || !RIV) return;
+    S.va = 1;
+    const o = { n: r + 1, c, tosto: R.mappa(S.q)[r][c].t },
+      { Q, fili, nodi, m } = RIV,
+      f = b.classList.contains("ora") && fili.find(f => f.a === r + "." + c && f.s === "ora"),
+      io = m.querySelector(".sk-io");
+    fai("salto");
+    if (!piano.matches) {
+      if (f) {
+        const t = document.createElement("canvas");
+        t.className = "sk-ri";
+        m.querySelector(".sk-mc").after(t);
+        GC.rivolo(t, f, nodi.find(n => n.n === r + "." + c), { ...Q, dura: 320 });
+      }
+      b.animate([{ transform: "none" }, { transform: "scale(.8)" }, { transform: "scale(1.25)" }, { transform: "none" }], { duration: 320 });
+      const dx = parseFloat(b.style.left) - parseFloat(io.style.left),
+        dy = parseFloat(b.style.top) - 20 - parseFloat(io.style.top);
+      if (Math.abs(dy) < m.clientHeight)
+        io.animate([{ transform: "none" }, { transform: "scale(1.15,.8)", offset: 0.15 }, { transform: `translate(${dx * 0.5}px,${dy * 0.5 - 50}px) scale(.94,1.12) rotate(-14deg)`, offset: 0.55 }, { transform: `translate(${dx}px,${dy}px) scale(1.12,.86)`, offset: 0.9 }, { transform: `translate(${dx}px,${dy}px)` }], { duration: 430, fill: "forwards", easing: "ease-in-out" });
+    }
+    setTimeout(() => {
+      if (!vivo || scena !== S) return;
+      colata(LU[S.l].k, () => vivo && scena === S && corri(S.l, S.q, S.da, o).catch(() => apriScelta()));
+    }, piano.matches ? 0 : 440);
   };
 
   /* ---------- la corsa ---------- */
@@ -1323,30 +1525,36 @@
     } catch (_) {}
     return o[k] || 0;
   };
-  const corri = async (l, q, da) => {
+  /* come = {n livello, c strada sulla mappa, tosto, seme pista fissa, esito: a chi dirlo al posto di livelli e record (la season)} */
+  let come = {};
+  const corri = async (l, q, da, o1) => {
+    o1 && (come = o1);
+    const C0 = come;
     ultimo = l;
     dove = q;
     /* chi ha faticato nella corsa prima riparte con un disegno più leggero */
     if (fatica && DP > 1.35) misure();
-    const n = prova(q),
+    const n = C0.n || prova(q),
       primo = da && !viste.size,
       AQ = window.DRPSKFILM && !usciti.has(q + "-" + n) && window.DRPSKACQ,
       FM = (primo || AQ) && window.DRPSKFILM,
       [o, film, acq] = await Promise.all([prepara(l, q), FM && FM.prepara({ W, H, K, DP, l, carica }).then(() => FM, () => null), AQ && AQ.prepara({ W, H, K, DP, l, T, carica }).then(() => AQ, () => null)]);
     /* mentre si caricava si è scelto altro: vale l'ultima */
-    if (!vivo || dove !== q || ultimo !== l) return;
+    if (!vivo || dove !== q || ultimo !== l || come !== C0) return;
+    chiudiMappa();
     libera([q]);
     casse.libera();
     REC.scarica(q + "-" + n, 10);
     el.dataset.s = "corsa";
     el.style.setProperty("--k", LU[l].k);
     el.querySelector(".sk-ui").innerHTML = "";
-    const p = R.pista(q, window.DRPSKSEME || Math.floor(Math.random() * 1e9) + 1, n, l, trovabile(q, n));
+    const p = R.pista(q, C0.seme || window.DRPSKSEME || Math.floor(Math.random() * 1e9) + 1, n, l, !C0.esito && trovabile(q, n));
     /* NESSUN LIVELLO È UN MURO: dalla seconda sconfitta di fila ogni volta serve il 5% in meno, fino al 20%. Non si dice. Vinto il livello, si torna alla misura piena */
     p.intero = p.serve;
-    p.serve = Math.round(p.serve * (1 - 0.05 * clamp(cadute(q + "-" + n) - 1, 0, 4)));
+    p.serve = Math.round(p.serve * (C0.tosto ? R.TOSTO : 1) * (1 - 0.05 * clamp(cadute(q + "-" + n) - 1, 0, 4)));
     sch = [];
     scena = { k: "corsa", l, q, o, p, s: R.nuovo(p), t: 0, res: 0, P: T.pose.corre, v: 0, tocco: false, giu: false, pieno: 0, scossa: 0, cam: 0, spi: 1.2, ri: 0, serie: 0, su: [], piena: false, tf: 0, zo: 1.5, tr: 0, scia: [], vento: 0, alza: 0, acc: 0, parla: null, oro: REC.oro(q + "-" + n), n, onde: [], muri: [], luci: 0, lar: 0, filo: 0, ultimo: -9 };
+    scena.come = C0;
     scena.s.x = -FUGA * 345;
     if ((film && (primo || acq)) || (da && !window.DRPSKFILM && !viste.has(l))) {
       viste.add(l);
@@ -3381,7 +3589,8 @@
   /* quello che resta della partita appena finita: serve ai record */
   let fatto = null;
   const chiude = Z => {
-    fatto = { p: Z.s.punti, v: Z.n || 1, l: Z.l, q: Z.q, vinta: Z.s.fine === "vinta" };
+    Z.come && Z.come.esito && Z.come.esito(Z.s.fine === "vinta", Z);
+    fatto = { c: Z.come, p: Z.s.punti, v: Z.n || 1, l: Z.l, q: Z.q, vinta: Z.s.fine === "vinta" };
     cadute(Z.q + "-" + (Z.n || 1), fatto.vinta ? 0 : 1);
   };
   /* la finestra della camera, nell'immagine della casa (700 x 900) */
@@ -3414,14 +3623,17 @@
   };
   const vinta = (l, Z) => {
     chiude(Z);
-    const c = pesca(l);
+    const M0 = Z.come || {},
+      c = pesca(l),
+      c2 = M0.tosto && c ? pesca(l, c) : null; // le tappe toste danno due carte
     const prima = platino(Z.q);
-    avanza(Z.q, Z.n);
+    M0.esito || avanza(Z.q, Z.n, M0.c);
     const plat = !prima && platino(Z.q);
     /* scritta subito: chiudere a metà non la cambia */
-    if (c) D.prendi(biglV(Z.q, Z.n), c);
+    if (c) D.prendi(M0.esito ? "k." + Date.now().toString(36) : biglV(Z.q, Z.n), c);
+    if (c2) D.prendi("k." + Date.now().toString(36) + "b", c2);
     /* la carta trovata per strada: mai la stessa. Senza account si vede, ma è sua solo se entra da qui */
-    const T1 = Z.s.carta && trovabile(Z.q, Z.n) ? CARTE.flatMap(k => D.premi(k)).filter(x => !c || x.a !== c.a) : [],
+    const T1 = Z.s.carta && trovabile(Z.q, Z.n) ? CARTE.flatMap(k => D.premi(k)).filter(x => x.a !== (c && c.a) && x.a !== (c2 && c2.a)) : [],
       tr = T1.length && T1[Math.floor(Math.random() * T1.length)],
       osp = D.ospite();
     if (tr && !osp) D.prendi(biglT(Z.q, Z.n), tr);
@@ -3431,9 +3643,9 @@
         fy = S.fy;
       const ui = el.querySelector(".sk-ui");
       if (c || tr || plat) {
-        ui.innerHTML = `<div class="sk-vi${c && tr ? " due" : ""}" style="--dx:${Math.round(S.fx - W / 2)}px;--dy:${Math.round(fy - H * 0.42)}px;--q:${LETTO.carta}s">${plat ? `<div class="sk-pl"><svg viewBox="0 0 24 25.5"><path d="${GOC}"/></svg><b>${POSTI[Z.q].n} platinata</b></div>` : ""}${c || tr ? `<div class="sk-cc">${[tr, c].filter(Boolean).map(x => `<div class="sk-ca">${D.faccia(x.k + "|" + x.a)}</div>`).join("")}</div>` : ""}<div class="sk-bt">${
+        ui.innerHTML = `<div class="sk-vi${["", "", " due", " due tre"][[tr, c, c2].filter(Boolean).length] || ""}" style="--dx:${Math.round(S.fx - W / 2)}px;--dy:${Math.round(fy - H * 0.42)}px;--q:${LETTO.carta}s">${plat ? `<div class="sk-pl"><svg viewBox="0 0 24 25.5"><path d="${GOC}"/></svg><b>${POSTI[Z.q].n} platinata</b></div>` : ""}${c || tr ? `<div class="sk-cc">${[tr, c, c2].filter(Boolean).map(x => `<div class="sk-ca">${D.faccia(x.k + "|" + x.a)}</div>`).join("")}</div>` : ""}<div class="sk-bt">${
           osp && tr ? "<p>Bella, eh? Senza account non è tua.</p>" : ""
-        }${c || tr ? (osp ? `<button type="button" class="btn" data-entra>${tr ? "Entra" : "Entra e tienila"}</button>` : '<button type="button" class="btn" data-album>Mettila nell\'album</button>') : ""}<button type="button" class="btn k" data-record>Record</button></div></div>`;
+        }${c || tr ? (osp ? `<button type="button" class="btn" data-entra>${tr ? "Entra" : "Entra e tienila"}</button>` : `<button type="button" class="btn" data-album>${[tr, c, c2].filter(Boolean).length > 1 ? "Mettile" : "Mettila"} nell'album</button>`) : ""}<button type="button" class="btn k" data-record>Record</button></div></div>`;
       } else ui.innerHTML = "";
       /* LE DIECI GOCCE: quella di stanotte si riempie appena si accende la finestra */
       if (!plat) ui.insertAdjacentHTML("beforeend", `<div class="sk-ok" style="--q:${LETTO.accende}s;--k:${LU[l].k}">${gocce7(Z.q, 0, Z.n)}</div>`);
@@ -4095,7 +4307,7 @@
       nuovo
         ? `<p>${REC.posto(f.p, S.b)}°</p><div class="sk-nm">${[1, 2, 3, 4, 5].map(i => `<div><button type="button" data-rullo="${i - 1}" data-su="1" aria-label="Lettera ${i}, avanti"><svg viewBox="0 0 24 24"><path d="M4 16l8-9 8 9"/></svg></button><section><p></p></section><button type="button" data-rullo="${i - 1}" data-su="-1" aria-label="Lettera ${i}, indietro"><svg viewBox="0 0 24 24"><path d="M4 8l8 9 8-9"/></svg></button></div>`).join("")}</div><button type="button" class="btn" data-lettera="ok">Firma</button><button type="button" class="sk-sal" data-lettera="no">Salta</button>`
         : `<div class="sk-lv">${Array.from({ length: R.PROVE }, (_, i) => `<button type="button" data-liv="${i + 1}" aria-label="Livello ${i + 1}" aria-pressed="${i + 1 === +bn}"><svg viewBox="0 0 24 25.5"><path d="${GOC}"/></svg><b>${i + 1}</b></button>`).join("")}</div><ol>${vede.join("")}</ol>${f && !f.firmato ? `<p class="tu">${migliaia(f.p)}</p>` : ""}`
-    }</div>${nuovo ? "" : `<div class="sk-rb"><button type="button" class="btn" data-${f ? "ancora" : "scegli"}>${f ? (f.vinta && f.v < R.PROVE ? "Livello " + (f.v + 1) : "Rigioca") : "Gioca"}</button>${f ? '<button type="button" class="btn k" data-scegli>Cambia skater</button>' : ""}</div>`}</div>`;
+    }</div>${nuovo ? "" : `<div class="sk-rb"><button type="button" class="btn" data-${f ? (f.vinta ? "mappa" : "ancora") : "scegli"}>${f ? (f.vinta ? "Continua" : "Rigioca") : "Gioca"}</button>${f ? `<button type="button" class="btn k" data-${f.vinta ? "scegli>Cambia skater" : "mappa>Mappa"}</button>` : ""}</div>`}</div>`;
     nuovo && disegnaNome();
     el.querySelectorAll(".sk-led canvas").forEach(async c => {
       const l = c.dataset.f;
@@ -4108,6 +4320,7 @@
       q = (f && f.q) || (scena && scena.q) || l;
     musica("");
     str && (str.gain.value = 0);
+    chiudiMappa();
     el.querySelector(".sk-co").className = "sk-co";
     el.dataset.s = "record";
     const b = q + "-" + (f ? f.v : prova(q));
@@ -4185,8 +4398,8 @@
       lenti = dt > 0.024 ? lenti + 1 : Math.max(0, lenti - 0.5);
       if (lenti > 40) fatica = true;
       scena.leggero = fatica;
-    } else ({ vinta: festa, presa: arresto, record: schermo })[scena.k](t, dt);
-    const pq = fatica ? 0 : scena.k === "corsa" && scena.tf >= FUGA ? 0.55 : scena.k === "scelta" || scena.k === "record" ? 0 : scena.k === "vinta" || scena.film ? 0.5 : 1;
+    } else ({ vinta: festa, presa: arresto, record: schermo, mappa: () => 0 })[scena.k](t, dt);
+    const pq = fatica ? 0 : scena.k === "corsa" && scena.tf >= FUGA ? 0.55 : scena.k === "scelta" || scena.k === "record" || scena.k === "mappa" ? 0 : scena.k === "vinta" || scena.film ? 0.5 : 1;
     pelk += (pq - pelk) * (1 - Math.exp(-dt * 4));
     /* nei tubi il colore è già dentro alle immagini */
     if (scena.conLab && scena.st !== undefined) pelk = fatica || neiTubi(scena) ? 0 : scena.film.pellicola(scena.st, true);
@@ -4250,6 +4463,7 @@
     }
   };
   const clicca = e => {
+    if (scena && scena.k === "mappa" && e.target.closest(".mvtop a")) return e.preventDefault(), fai("tasto"), tornaCitta();
     const b = e.target.closest("button");
     if (!b) return;
     const d = b.dataset;
@@ -4273,15 +4487,10 @@
     if (scena.k === "scelta" && !scena.va && (d.fa || "dove" in d)) return passoScelta(2);
     if (scena.k === "scelta" && !scena.va && "chi" in d) return passoScelta(1);
     if (scena.k === "scelta" && !scena.va && "va" in d && aperta(scena.q)) {
-      const S = scena,
-        l = (S.va = S.l);
-      S.tv = S.t;
-      el.querySelector(".sk-ui").classList.add("via");
-      setTimeout(() => {
-        el.querySelector(".sk-ui").classList.remove("via");
-        vivo && scena === S && corri(l, S.q, { x: S.fx0, cx: S.cx }).catch(() => apriScelta());
-      }, VIA * 1000);
+      return apriMappa(scena.l, scena.q, { x: scena.fx0, cx: scena.cx });
     }
+    if (d.piano !== undefined) return vaiTappa(b);
+    if ("mappa" in d) return apriMappa(ultimo, dove);
     if (d.rullo) return giraRullo(+d.rullo, +d.su);
     if (d.lettera !== undefined) return REC.scrivi(d.lettera);
     if (d.liv || d.citta) {
@@ -4323,6 +4532,7 @@
       misure();
       const k = scena && scena.k;
       if (k === "scelta") return apriScelta();
+      if (k === "mappa") return apriMappa(scena.l, scena.q, scena.da);
       const l = scena && scena.l;
       if (l) {
         const o = await prepara(l, scena.q || l);
@@ -4333,7 +4543,7 @@
     }, 160);
   };
   const tasti = e => {
-    if (e.key === "Escape") location.hash = "#home";
+    if (e.key === "Escape") return scena && scena.k === "mappa" ? tornaCitta() : void (location.hash = "#home");
     if (scena && scena.k === "record" && scena.nome !== null) {
       if (/^[a-z0-9!]$/i.test(e.key)) return REC.scrivi(e.key.toUpperCase());
       if (e.key === "Backspace") return REC.scrivi("<");
@@ -4385,6 +4595,7 @@
           ultW = 0,
           data = false;
         el.addEventListener("wheel", e => {
+          if (scena && scena.k === "mappa") return;
           e.preventDefault();
           if (e.timeStamp - ultW > 140) (giri = 0), (data = false);
           ultW = e.timeStamp;
@@ -4416,7 +4627,7 @@
           el.insertBefore(v, el.querySelector(".sk-ui"));
         }
         const suVb = e => e.target.className === "sk-vb";
-        el.addEventListener("touchmove", e => suVb(e) || e.preventDefault(), { passive: false });
+        el.addEventListener("touchmove", e => suVb(e) || e.target.closest(".sk-ma") || e.preventDefault(), { passive: false });
         /* sull'iPhone: niente lente, zoom o ritardo del doppio tocco mentre si gioca */
         el.addEventListener("touchstart", e => scena && scena.k === "corsa" && !suVb(e) && !e.target.closest("button,a") && e.preventDefault(), { passive: false });
         el.addEventListener("contextmenu", e => e.preventDefault());
@@ -4440,6 +4651,7 @@
     chiudi: () => {
       if (!vivo) return;
       vivo = false;
+      chiudiMappa();
       cancelAnimationFrame(giro);
       scena && scena.k === "corsa" && voto(scena.s); // chi molla a metà ha perso
       musica("");
@@ -4456,6 +4668,9 @@
       libera([], 1); // le tele grandi si liberano
       scrollTo(0, sc0);
     },
+    /* una corsa chiesta da fuori (la season): corsa(skater, città, { n, seme, tosto, esito }) */
+    corsa: (l, q, o) => corri(l, q, 0, o),
+    mappa: (l, q) => apriMappa(l, q),
     /* solo per le prove */
     stato: () => scena,
     rec: REC,
