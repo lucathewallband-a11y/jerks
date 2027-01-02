@@ -5105,6 +5105,7 @@
     }
     gioRotta(h === "#gioco");
     skRotta(h === "#skate");
+    ttRotta(h === "#trapten");
     schRotta(h);
     const tu = h === "#diary";
     if (tu && !$("tu").classList.contains("on")) dvApri();
@@ -7530,6 +7531,12 @@
       o.sk = { ...a.sk };
       for (const q in b.sk) o.sk[q] = Math.max(+o.sk[q] || 0, +b.sk[q] || 0);
     }
+    /* Trap Ten: il livello e il record più alti; il muro lasciato a metà è quello toccato per ultimo */
+    if (a.tt || b.tt) {
+      const x = a.tt || {},
+        y = b.tt || {};
+      o.tt = { ...((y.w || 0) >= (x.w || 0) ? y : x), l: Math.max(x.l || 0, y.l || 0), r: Math.max(x.r || 0, y.r || 0) };
+    }
     return o;
   };
   const giMetti = o => {
@@ -7711,6 +7718,37 @@
       () => {
         skP = null;
         if (skOn) location.replace("#home");
+      }
+    );
+  };
+  /* TRAP TEN, il gioco di Trap Zone (Luca, 2 gen 2027): si scarica solo quando si apre. I suoni sono quelli di Drop the silence */
+  let ttP = null,
+    ttOn = false;
+  const ttRotta = on => {
+    if (on === ttOn) return;
+    ttOn = on;
+    if (!on) return void (window.DRPTEN && window.DRPTEN.chiudi());
+    ttP =
+      ttP ||
+      Promise.all([
+        new Promise((ok, ko) => {
+          const c = document.createElement("link");
+          c.rel = "stylesheet";
+          c.onload = ok;
+          c.onerror = () => ko(Error("trapten.css"));
+          c.href = con("trapten.css");
+          document.head.append(c);
+        }),
+        pezzoJs(con("traptenregole.js")),
+        window.DRPSU || pezzoJs(con("giocosuoni.js")),
+        datiP,
+        czP
+      ]).then(() => pezzoJs(con("trapten.js")));
+    ttP.then(
+      () => ttOn && window.DRPTEN.apri(),
+      () => {
+        ttP = null;
+        if (ttOn) location.replace("#home");
       }
     );
   };
