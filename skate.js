@@ -12,7 +12,7 @@
       modena: { n: "PUNK", m: "punk", k: "#ff4f9a", sc: "#5c1235", terra: ["#3a3442", "#15121b"], filo: "#ffc2dc", dice: "Ma va' là!", cose: ["bidone", "gomme"] },
       roma: { n: "MUNDI", m: "mundi", k: "#e0223f", sc: "#4d0b17", tx: "#ffcb2e", terra: ["#35262a", "#140c0f"], filo: "#ffd977", dice: "Aò, 'ndo corri?", cose: ["rocchio", "scooter"] },
       /* il primo da sbloccare: è di chi platina la sua città (citta). suona = il pezzo che usa finché non ha il suo */
-      bologna: { n: "TRAP", m: "trap", k: "#9a6cff", sc: "#2a1560", terra: ["#332c3e", "#120f18"], filo: "#d9c6ff", dice: "Sócc'mel!", cose: ["bidone", "gomme"], citta: "bologna", suona: "modena", pronto: 1 }
+      bologna: { n: "EMILIO", m: "trap", k: "#9a6cff", sc: "#2a1560", terra: ["#332c3e", "#120f18"], filo: "#d9c6ff", dice: "Sócc'mel!", cose: ["bidone", "gomme"], citta: "bologna", suona: "modena", pronto: 0 }
     },
     ORD = ["napoli", "modena", "roma", "bologna"],
     /* PRIMA LO SKATER, POI L'AMBIENTE (Luca: "scegli prima lo skater e poi dopo scegli l'ambiente dove farlo skateare"). Carta, colore e musica sono dello skater; strada, casa e vecchietto del posto.
@@ -307,7 +307,7 @@
   /* gli strati già alla misura dello schermo, coi loro riflessi per terra: durante la corsa si copiano e basta */
   const prepara = async (chi, l) => {
     const n = prova(l),
-      ch = l + W + "x" + H + "p" + n;
+      ch = l + W + "x" + H + "p" + n + "d" + DP;
     const [ti, fr] = await Promise.all([carica("tizio-" + chi), carica("fronte-" + chi)]);
     /* la sua cameretta arriva mentre si corre: serve solo alla fine */
     carica("stanza-" + chi).then(i => (STANZA[chi] = i), () => 0);
@@ -1005,8 +1005,7 @@
     }
     prepara(scena.l || ORD[0], q).catch(() => 0);
   };
-  /* come si chiama il suo tasto in Home */
-  const nome = l => (l === "bologna" ? "TRAP DROP" : "DROP " + LU[l].n);
+  const nome = l => "DROP " + LU[l].n;
   const titolo = (n, sotto, tx, k) => (el.querySelector(".sk-no").innerHTML = `<b style="--tx:${tx};--k:${k}">${n}</b><span>${sotto}</span>`);
   const scegli = (l, zitto) => {
     scena.l = l;
@@ -1062,6 +1061,8 @@
   const corri = async (l, q, da) => {
     ultimo = l;
     dove = q;
+    /* chi ha faticato nella corsa prima riparte con un disegno più leggero */
+    if (fatica && DP > 1.35) misure();
     const n = prova(q),
       o = await prepara(l, q);
     if (!vivo) return;
@@ -1428,6 +1429,9 @@
       s = Z.s,
       p = Z.p,
       L = (Z.L = Z.L || incastro(Z.l, Z.q));
+    /* si disegna a metà tra un passo e l'altro (vedi sotto): prima di ripartire torna la posizione vera */
+    if (Z.vero && s.x === Z.vero[2]) (s.x = Z.vero[0]), (s.y = Z.vero[1]);
+    Z.vero = null;
     /* LA FUGA (Luca, 1 gen 2027: "lui sta scappando dalla polizia e deve tornare a casa"): sempre uguale, tre secondi, un tocco la salta */
     const fuga = Z.tf < FUGA;
     if (fuga) {
@@ -1449,6 +1453,8 @@
       Z.res -= R.DT;
       if (Z.ferma) continue;
       Z.p0 = s.punti;
+      Z.xp = s.x;
+      Z.yp = s.y;
       R.passo(s, { tocco: Z.tocco, giu: Z.giu, spinta: Z.spinta, annulla: Z.annulla });
       if (s.punti > Z.p0) guadagna(Z, s.punti - Z.p0);
       Z.tocco = Z.spinta = Z.annulla = false;
@@ -1463,6 +1469,15 @@
           Z.sopra = null;
         }
       }
+    }
+    /* PIÙ FLUIDO (Luca, 2 gen 2027): i passi sono 120 al secondo e lo schermo non ci cade mai sopra preciso. Quello che si vede sta nel punto giusto tra gli ultimi due, sennò la strada trema */
+    if (!fuga && !Z.ferma && Z.xp !== undefined && Math.abs(s.y - Z.yp) < 40) {
+      const a = clamp(Z.res / R.DT, 0, 1),
+        vx = s.x,
+        vy = s.y;
+      s.x = Z.xp + (vx - Z.xp) * a;
+      s.y = Z.yp + (vy - Z.yp) * a;
+      Z.vero = [vx, vy, s.x];
     }
     Z.v = s.v * K;
     /* l'inquadratura: vicina nella fuga, larga col turbo */
@@ -1629,7 +1644,7 @@
     else if (R.pendio(s.x, Z.q) > 0.2) m = P.tuffo; // a picco: giù, raccolto, per andare più forte
     else if (Z.spi < 0 && s.x < p.fine) m = [P.spinge, P.coda, P.punta][Z.gioca || 0];
     Z.atte = Math.max(0, (Z.atte || 0) - dt);
-    Z.P = T.mescola(Z.P, m, 1 - Math.exp(-dt * vel));
+    Z.P = molla(Z, m, dt, vel);
     /* quello che alza lo skate: polvere alla spinta, scintille sui bordi, acqua nelle pozzanghere */
     if (!Z.ferma && s.cad <= 0) {
       const xs = fx - 20 * GR * K;
@@ -2632,6 +2647,28 @@
   const colora = Z => Z.muri.push({ ...macchia(), t: 0, x: Z.cx * 0.6 + Z.fx / K + 20, y: 105 + Math.random() * 50, r: 30 + (Z.gr || 0) * 13, c: Z.muri.length % 3 === 2 ? "#22e07a" : LU[Z.l].k });
   /* LE EVOLUZIONI, solo dalle rampe accese: capriola con la presa, tavola che gira due volte, capriola col giro, doppia capriola */
   const EVO = [{ tavola: 0, presa: 1, giro: 1 }, { tavola: 2, volta: 1 }, { tavola: 2, giro: 1 }, { tavola: 1, presa: 1, giro: 2 }];
+  /* LE POSE A MOLLA: partono piano e arrivano morbide, invece di scattare. Z.Pv = quanto sta andando svelto ogni pezzo del corpo */
+  const molla = (Z, m, dt, vel) => {
+    const w = vel * 1.9,
+      n = Math.max(1, Math.ceil(dt / 0.009)),
+      h = dt / n,
+      va = (p, v, a) => {
+        if (Array.isArray(p)) {
+          const P = [],
+            V = [];
+          p.forEach((x, i) => (([P[i], V[i]] = va(x, v ? v[i] : 0, a[i]))));
+          return [P, V];
+        }
+        v = v || 0;
+        for (let i = 0; i < n; i++) (v += (w * w * (a - p) - 2 * w * v) * h), (p += v * h);
+        return [p, v];
+      },
+      P = {},
+      V = {};
+    for (const q in Z.P) [P[q], V[q]] = va(Z.P[q], Z.Pv && Z.Pv[q], m[q]);
+    Z.Pv = V;
+    return P;
+  };
   const trucco = Z => (Z.s.inEvo && Z.s.evo ? EVO[Z.s.evo - 1] : TRUCCHI[Z.l][Z.gr || 0]);
   /* il voto per Gold Top (gara.js). Coi giri le lattine prese possono essere più di quelle per strada: il massimo del voto è una volta e mezza quelle che servono */
   const voto = s => {
@@ -2918,9 +2955,58 @@
     const S = (scena = { k: "presa", l, q: Z.q, t: 0, v: 0, oro: Z.oro, cx: Z.cx + (Z.sf || 0), fx: Z.fx, z: Z.zt || 1, pend: Z.pend || 0, bassa: 1, sale: Z.sale || 0, y0: Z.y0, sale0: Z.sale || 0 });
     el.querySelector(".sk-ui").innerHTML = '<div class="sk-pe"><button type="button" class="btn" data-ancora>Rigioca</button><button type="button" class="btn k" data-record>Record</button></div>';
     S.parla = null;
+    S.P = Z.P;
     fai("sirena");
     /* chiunque gioca finisce sullo schermo dei record (Luca) */
     setTimeout(() => vivo && scena === S && apriRecord(fatto), 3200);
+    /* L'ARRESTO SOLO A CHI VA DAVVERO MALE (Luca, 2 gen 2027: "fallo quando sei veramente basso di punteggio"): con la goccia piena per più di SCARSO ci si è quasi, le guardie restano indietro. Su 659 sconfitte finte è una su quattro che finisce in manette (perse.js) */
+    const n = Z.p.serve - Z.s.prese;
+    if (Z.s.preso || Z.s.prese < Z.p.serve * SCARSO || n < 1) return;
+    S.quasi = n;
+    S.vx = S.v0 = 0;
+    el.querySelector(".sk-pe").insertAdjacentHTML("afterbegin", `<p>${n === 1 ? "Mancava 1 lattina." : "Mancavano " + n + " lattine."}</p>`);
+  };
+  const SCARSO = 0.78;
+  /* CI SEI QUASI: lui continua a skateare, il vigile si ferma a prendere fiato e resta indietro */
+  const scampa = (t, dt) => {
+    const S = scena,
+      e = liscio(clamp(S.t / 0.8, 0, 1)),
+      z = S.z + ((W > H ? 1 : 1.12) - S.z) * e,
+      x = S.fx + (W * (W > H ? 0.4 : 0.54) - S.fx) * e,
+      v = 330 * liscio(clamp(S.t / 0.5, 0, 1)),
+      P = T.pose,
+      k = GR * K,
+      molle = liscio(clamp((S.t - 0.7) / 0.5, 0, 1)); // il vigile molla
+    S.cx += v * dt;
+    S.vx += v * molle * dt;
+    S.sale = S.sale0 + ((W > H ? 0.04 : 0.16) - S.sale0) * e;
+    const y0 = mondo(S.q, S.cx, t, z, x, 0, 0, S.pend * (1 - e)),
+      vx = x - (96 + 170 * (1 - liscio(clamp(S.t / 0.7, 0, 1)))) * K - S.vx * K,
+      a = t * 13,
+      ga = b => [Math.cos(b) * 17, -Math.max(0, Math.sin(b)) * 15, Math.cos(b) * 16];
+    g.fillStyle = "rgba(2,3,6,.5)";
+    for (const q of [x, vx]) {
+      g.beginPath();
+      g.ellipse(q, y0 + 4 * K, 38 * K, 6 * K, 0, 0, 7);
+      g.fill();
+    }
+    if (vx > -120 * K) {
+      g.save();
+      g.translate(vx, y0 + 4 * K);
+      g.scale(k * 0.98, k * 0.98);
+      T.disegna(g, "vigile", T.mescola({ b: [0, -27 - Math.abs(Math.sin(a)) * 4], s: 28, c: -12, pd: ga(a), pa: ga(a + Math.PI), md: [20, -6 + Math.sin(a) * 5], ma: [30, -12 + Math.cos(a) * 5], t: [0, 0, 0] }, { b: [-4, -23], s: 58, c: -44 + Math.sin(t * 12) * 9, pd: [-12, 0, 0], pa: [13, 0, 0], md: [10, 23], ma: [13, 22], t: [0, 0, 0] }, molle), t, { piedi: 1 });
+      g.restore();
+    }
+    const giro = (S.t - 0.35) % 1.15;
+    S.P = S.P || P.corre;
+    S.P = molla(S, S.t > 2.1 ? P.festa : giro > 0 && giro < 0.5 ? P.spinge : P.corre, dt, 12);
+    g.save();
+    g.translate(x, y0 + 3 * K);
+    g.scale(k, k);
+    T.disegna(g, S.l, S.P, t, { oro: S.oro, ruote: S.cx / 4.2, faccia: S.t > 0.9 ? "v" : "s", vento: -0.1 + Math.sin(t * 13) * 0.018, alza: 0 });
+    g.restore();
+    piove(t, y0, S.cx, 0.5);
+    disSch(dt, H + 40);
   };
   const CASA = () => clamp((H * 0.52) / (444 * K), 0.7, 1.5);
   /* L'ARRESTO (Luca: "se perdi il poliziotto ti arresta"): una mano sulla spalla, la tavola sotto al braccio, la faccia di chi se l'è cercata. Il vigile ha più fiatone di lui. Niente violenza */
@@ -2928,6 +3014,7 @@
     const S = scena,
       L = LU[S.l];
     if (!strati[S.q]) return;
+    if (S.quasi) return scampa(t, dt);
     const e = liscio(clamp(S.t / 0.55, 0, 1)),
       z = S.z + ((W > H ? 1.15 : 1.3) - S.z) * e,
       cx0 = W > H ? W * 0.36 : W * 0.56,
@@ -3518,7 +3605,7 @@
   const misure = () => {
     W = el.clientWidth;
     H = el.clientHeight;
-    DP = Math.min(2, devicePixelRatio || 1);
+    DP = Math.min(fatica ? 1.35 : 2, devicePixelRatio || 1);
     /* quanto mondo si vede: abbastanza da vedere arrivare le cose */
     K = W > H ? clamp(Math.min(W / 1250, H / 620), 0.5, 1.4) : clamp(W / 530, 0.6, 1.15);
     cv.width = W * DP;

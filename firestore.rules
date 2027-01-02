@@ -583,7 +583,7 @@ service cloud.firestore {
           && d.p is int && d.p >= 100 && d.p <= 1000000;
       }
       allow list: if request.query.limit <= 50;
-      allow create: if pista.matches('[a-z]{3,16}-[1-7]') && id.matches('[0-9]{6}-[0-9]{1,3}') && int(id.split('-')[1]) < 300
+      allow create: if pista.matches('[a-z]{3,16}-([1-9]|10)') && id.matches('[0-9]{6}-[0-9]{1,3}') && int(id.split('-')[1]) < 300
         && int(id.split('-')[0]) >= ora() - 1 && int(id.split('-')[0]) <= ora() + 1
         && rigaOk(request.resource.data);
       allow delete: if mio('sOysWpSYUITi2WzErwbY1SjX8lC3');
