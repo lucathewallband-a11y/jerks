@@ -275,7 +275,7 @@
     const lunga = c.nome ? 0 : o.v * c.tiene,
       fatta = Math.max(0, Math.min(1, (s.x - o.x0) / Math.max(1, lunga)));
     g.lineCap = "round";
-    for (const [col, l, a] of [["#06150d", 15, 0.85], [VERDE, 9, 0.5], ["#c9ffe2", 9, 1]]) {
+    for (const [col, l, a] of [["#06150d", 17, 0.9], [VERDE, 11, 0.8], ["#eafff3", 11, 1]]) {
       const k = a === 1 ? fatta : 1;
       if (!k) continue;
       g.globalAlpha = a * nasce;
@@ -294,7 +294,7 @@
     for (let tt = 0.06; tt < Math.min(salto, tot) - 0.03; tt += 0.07) {
       g.globalAlpha = 0.85;
       g.beginPath();
-      g.arc(X(o.x0 + o.v * tt), Y(giu(tt) + 26), 4.2 * u, 0, 7);
+      g.arc(X(o.x0 + o.v * tt), Y(giu(tt) + 26), 5 * u, 0, 7);
       g.fill();
     }
     /* lui */
@@ -306,7 +306,7 @@
       carica = salto > -0.16 && salto <= 0 ? 1 + salto / 0.16 : 0,
       vy = inAria ? (R.arcoA(Math.min(tot, salto + 0.02), c.tiene) - R.arcoA(salto, c.tiene)) / 0.02 : 0,
       st = inAria ? Math.min(0.16, Math.abs(vy) / 5200) : -0.2 * carica - 0.35 * Math.min(1, dopo / 0.18),
-      w = 66 * u,
+      w = 84 * u,
       h = (w * 528) / 440,
       esce = Math.max(0, 1 - dopo / 0.22),
       im = figura("lui", Math.round(w * DP));
