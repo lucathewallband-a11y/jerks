@@ -167,6 +167,81 @@
    "a": "9ova",
    "b": "Intro/Calma",
    "g": "Pop"
+  },
+  {
+   "giorno": "2027-01-02",
+   "link": "https://youtu.be/DfDfTjSPCjk",
+   "titolo": "VINAI | VINAI MONO - Fix the Sounds That Disappear in Mono",
+   "grazie": "",
+   "perche": "non si capisce artista o titolo",
+   "durata": "1:17",
+   "a": "Vinai Mono",
+   "b": "Fix the Sounds That Disappear in Mono",
+   "g": "Dance"
+  },
+  {
+   "giorno": "2027-01-02",
+   "link": "https://youtu.be/tuNkiJqPM8w",
+   "titolo": "VINAI | VINAI ANALOG - Analog Depth for Digital Sounds",
+   "grazie": "",
+   "perche": "non si capisce artista o titolo",
+   "durata": "1:00",
+   "a": "Vinai Analog",
+   "b": "Analog Depth for Digital Sounds",
+   "g": "Dance"
+  },
+  {
+   "giorno": "2027-01-02",
+   "link": "https://youtu.be/Vx5fqackRRY",
+   "titolo": "VINAI | VINAI XDS - Multiband Distortion for Electronic Music",
+   "grazie": "",
+   "perche": "non si capisce artista o titolo",
+   "durata": "1:44",
+   "a": "Vinai Xds",
+   "b": "Multiband Distortion for Electronic Music",
+   "g": "Dance"
+  },
+  {
+   "giorno": "2027-01-02",
+   "link": "https://youtu.be/1X0-Bs67SGY",
+   "titolo": "Scraffs | Scraffs - Live at Sala Nera (Corte Dei Miracoli Siena, IT - 2026)",
+   "grazie": "",
+   "perche": "non si capisce artista o titolo",
+   "durata": "2:22",
+   "a": "Scraffs",
+   "b": "Live at Sala Nera (Corte Dei Miracoli Siena, IT - 2026)",
+   "g": "Pop-Punk"
+  },
+  {
+   "giorno": "2027-01-02",
+   "link": "https://youtu.be/wOIn6WTLWSk",
+   "titolo": "Meduza | CLOSING OUT SUMMER IN CENTRAL PARK",
+   "grazie": "",
+   "perche": "non si capisce artista o titolo",
+   "durata": "17:51",
+   "g": "Dance"
+  },
+  {
+   "giorno": "2027-01-02",
+   "link": "https://youtu.be/YvvI8BaJgVw",
+   "titolo": "Baby Gang | BABY GANG ❌ CHIMBALA ❌ ROBERTO FERRANTE - DISCOTECA (Official Video)",
+   "grazie": "",
+   "perche": "non si capisce artista o titolo",
+   "durata": "2:37",
+   "a": "Baby Gang, Chimbala, Roberto Ferrante",
+   "b": "Discoteca",
+   "g": "Rap"
+  },
+  {
+   "giorno": "2027-01-02",
+   "link": "https://youtu.be/Mw9pF5mVGvM",
+   "titolo": "Settanta Sette Corleone | SettantaSette Corleone - Boombap Forever (Official Video)",
+   "grazie": "",
+   "perche": "dura 1:07",
+   "durata": "1:07",
+   "a": "SettantaSette Corleone",
+   "b": "Boombap Forever",
+   "g": "Rap"
   }
  ]
 }
