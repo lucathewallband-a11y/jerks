@@ -1,15 +1,18 @@
 /* SKATE DROP, il gioco degli skater (skate.js). Tutto il resto è disegnato sulla tela */
-#skp { position: fixed; inset: 0; z-index: 8000; overflow: hidden; background: #05080d; color: #fff; padding-top: env(safe-area-inset-top, 0px); touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
+#skp { position: fixed; inset: 0; z-index: 8000; overflow: hidden; background: #05080d center / cover; color: #fff; padding-top: env(safe-area-inset-top, 0px); touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
 body.sk-on { overflow: hidden; }
 body.sk-on.gio-on > #skp { display: block !important; } /* gioco.css nasconde tutto tranne il suo */
 body.sk-on > :not(#skp, script, style, link) { display: none !important; }
-#skp > canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+#skp > canvas { transition: opacity 0.35s; position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 #skp .mvtop { position: absolute; left: 0; right: 0; top: 0; z-index: 5; display: flex; align-items: center; justify-content: space-between; margin: 0; padding: calc(10px + env(safe-area-inset-top, 0px)) 16px 0; background: none; border: 0; box-shadow: none; pointer-events: none; }
 #skp .mvtop > * { pointer-events: auto; }
 .sk-mu { display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: rgba(9, 12, 17, 0.72); color: #fff; }
 .sk-mu svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
 .sk-mu .of, .sk-mu[aria-pressed="true"] .on { display: none; }
 .sk-mu[aria-pressed="true"] .of { display: inline; }
+.sk-vb { display: none; position: absolute; inset: 0; z-index: 1; touch-action: none; }
+.sk-vb input { position: absolute; inset: 0; width: 100% !important; height: 100% !important; margin: 0 !important; opacity: 0 !important; appearance: auto !important; -webkit-appearance: auto !important; pointer-events: none; }
+#skp[data-s="corsa"] .sk-vb { display: block; }
 .sk-ui { position: absolute; inset: 0; z-index: 2; pointer-events: none; }
 .sk-ui button { pointer-events: auto; font-family: inherit; }
 /* la scelta: titolo e nome in alto, le tre facce in basso come in un picchiaduro */
@@ -19,8 +22,8 @@ body.sk-on > :not(#skp, script, style, link) { display: none !important; }
 @keyframes sknome { from { transform: scale(1.7) rotate(-5deg); opacity: 0; } }
 .sk-gi { position: absolute; left: 0; right: 0; bottom: calc(18px + env(safe-area-inset-bottom, 0px)); display: flex; flex-direction: column; align-items: center; gap: 16px; transition: opacity 0.2s; }
 .sk-gi .btn { justify-content: center; width: min(78vw, 300px); min-height: 50px; margin: 0; }
-.sk-fa { display: flex; gap: 12px; }
-.sk-fa button { position: relative; width: clamp(84px, 27vw, 112px); aspect-ratio: 1; padding: 0; border: 3px solid #05070a; border-radius: 16px; background: linear-gradient(160deg, var(--k), var(--sc)); box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.16); transition: transform 0.16s, box-shadow 0.16s, filter 0.16s; filter: brightness(0.55); }
+.sk-fa { display: flex; gap: 9px; }
+.sk-fa button { position: relative; width: clamp(68px, 21.4vw, 112px); aspect-ratio: 1; padding: 0; border: 3px solid #05070a; border-radius: 16px; background: linear-gradient(160deg, var(--k), var(--sc)); box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.16); transition: transform 0.16s, box-shadow 0.16s, filter 0.16s; filter: brightness(0.55); }
 .sk-fa button[aria-pressed="true"] { filter: none; transform: translateY(-6px) scale(1.08); box-shadow: 0 0 0 3px #fff, 0 0 26px var(--k); z-index: 1; }
 .sk-fa canvas { display: block; width: 100%; height: 100%; border-radius: 13px; }
 .sk-ui.via .sk-ti, .sk-ui.via .sk-gi { opacity: 0; }
@@ -37,14 +40,15 @@ body.sk-on > :not(#skp, script, style, link) { display: none !important; }
 .sk-co.giu { visibility: visible; animation: skgiu 1.35s cubic-bezier(0.5, 0, 0.4, 1) both; }
 @keyframes skgiu { 0% { transform: translate3d(0, -160%, 0); } 32%, 44% { transform: none; } 100% { transform: translate3d(0, 105%, 0); } }
 .sk-vi, .sk-pe { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 26px; padding: 64px 16px calc(18px + env(safe-area-inset-bottom, 0px)); }
-.sk-ca { width: min(64vw, 40vh, 340px); animation: skcarta 1s 1.25s cubic-bezier(0.2, 0.8, 0.25, 1) both; }
+.sk-ca { width: min(64vw, 40vh, 340px); animation: skcarta 1s var(--q, 1.25s) cubic-bezier(0.2, 0.8, 0.25, 1) both; }
 .sk-ca.vuota { flex: 1; }
 /* la carta esce dalla porta di casa */
-@keyframes skcarta { from { opacity: 0; transform: perspective(900px) translateY(var(--dy, 20vh)) rotateY(-360deg) scale(0.12); } 12% { opacity: 1; } 75% { transform: perspective(900px) translateY(12px) rotateY(0) scale(1.05); } to { opacity: 1; transform: none; } }
-.sk-bt { display: flex; flex-direction: column; align-items: stretch; gap: 10px; width: min(78vw, 300px); animation: sksale 0.35s 2.15s both; }
+@keyframes skcarta { from { opacity: 0; transform: perspective(900px) translate(var(--dx, 0), var(--dy, 20vh)) rotateY(-360deg) scale(0.08); } 12% { opacity: 1; } 75% { transform: perspective(900px) translateY(12px) rotateY(0) scale(1.05); } to { opacity: 1; transform: none; } }
+.sk-bt { display: flex; flex-direction: column; align-items: stretch; gap: 10px; width: min(78vw, 300px); animation: sksale 0.35s calc(var(--q, 1.25s) + 0.8s) both; }
 .sk-bt .btn, .sk-pe .btn { justify-content: center; min-height: 50px; margin: 0; }
-.sk-pe { justify-content: center; gap: 12px; padding-top: 26vh; animation: sksale 0.3s both; }
+.sk-pe { justify-content: flex-end; gap: 12px; padding-bottom: calc(9vh + env(safe-area-inset-bottom, 0px)); animation: sksale 0.3s 0.35s both; }
 .sk-pe .btn { width: min(78vw, 300px); }
+.sk-pe p { margin: 0 0 6px; font-size: clamp(22px, 6.4vw, 30px); font-weight: 900; color: #fff6e2; text-shadow: 0 2px 0 #05070a, 0 0 14px #05070a; }
 @keyframes sksale { from { opacity: 0; transform: translateY(16px); } }
 @media (max-height: 520px) {
   .sk-ti { top: 14px; }
@@ -53,7 +57,121 @@ body.sk-on > :not(#skp, script, style, link) { display: none !important; }
   .sk-vi { flex-direction: row; gap: 34px; padding-top: 20px; }
   .sk-ca { width: min(30vw, 50vh); }
   .sk-bt { width: 230px; }
-  .sk-pe { padding-top: 18vh; }
+  .sk-pe { align-items: flex-end; justify-content: center; padding: 60px 8vw 16px; }
+  .sk-pe .btn { width: 230px; }
+  .sk-pe p { width: 230px; font-size: 22px; text-align: center; }
 }
 @media (prefers-reduced-motion: reduce) { .sk-co { display: none; } .sk-ca, .sk-bt, .sk-pe, .sk-no b { animation: none; } }
+/* dove: tre posti, a incastro con chi skatea */
+.sk-no span { display: block; margin-top: 10px; font-size: clamp(16px, 4.6vw, 24px); font-weight: 700; letter-spacing: -0.02em; color: #fff; text-shadow: 0 2px 10px #05070a; }
+.sk-fa button > span { position: absolute; left: 0; right: 0; bottom: 0; padding: 14px 2px 6px; border-radius: 0 0 13px 13px; background: linear-gradient(transparent, rgba(4, 6, 10, 0.92) 55%); color: #fff; font-size: 14px; font-weight: 800; letter-spacing: -0.02em; line-height: 1; }
+.sk-fa button.no svg { display: block; width: 72%; margin: 6% auto 0; overflow: visible; fill: #07090f; stroke: var(--k); stroke-width: 2.4; filter: drop-shadow(0 0 7px var(--k)); }
+.sk-fa button.no .l { fill: #fff; stroke: none; fill-rule: evenodd; }
+.sk-po button { background-size: cover; background-position: center; aspect-ratio: 0.86; }
+.sk-po button.no[aria-pressed="true"] { filter: none; }
+.sk-av { display: flex; align-items: center; justify-content: center; gap: 10px; width: min(78vw, 300px); }
+.sk-av .btn { flex: 1; width: auto; }
+.sk-av .btn:disabled { opacity: 0.35; }
+.sk-ind { flex: none; width: 50px; height: 50px; padding: 0; border: 2px solid rgba(255, 255, 255, 0.28); border-radius: 50%; background: rgba(6, 9, 14, 0.8); }
+.sk-ind svg { display: block; width: 24px; margin: auto; fill: none; stroke: #fff; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.sk-sal { display: block; margin: 8px auto 0; min-height: 44px; padding: 0 20px; border: 0; background: none; color: #fff; font-size: 16px; font-weight: 700; }
+.sk-rc { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: space-between; gap: 14px; padding: calc(66px + env(safe-area-inset-top, 0px)) 12px calc(20px + env(safe-area-inset-bottom, 0px)); }
+.sk-led { position: relative; width: min(94vw, 480px); padding: 14px 14px 16px; border: 7px solid #10151d; border-radius: 14px; background: radial-gradient(rgba(255, 255, 255, 0.055) 1px, transparent 1.4px) 0 0 / 5px 5px, linear-gradient(180deg, #0a0f1a, #05070c); box-shadow: 0 0 0 2px #2a3442, 0 0 60px color-mix(in srgb, var(--k) 55%, transparent), inset 0 0 40px rgba(0, 0, 0, 0.7); text-align: center; animation: sksale 0.4s both; }
+.sk-led h2 { margin: 0 0 8px; font-size: clamp(30px, 10vw, 46px); font-weight: 900; font-stretch: 112%; line-height: 1; letter-spacing: -0.04em; color: #fff; text-shadow: 0 0 22px var(--k); }
+.sk-led ol { margin: 0; padding: 0; list-style: none; }
+.sk-led li { display: grid; grid-template-columns: 30px 36px 1fr auto; align-items: center; gap: 8px; height: clamp(32px, 4.9vh, 44px); padding: 0 8px; border-radius: 8px; font-size: clamp(17px, 5vw, 23px); font-weight: 900; line-height: 1; font-variant-numeric: tabular-nums; text-align: left; }
+.sk-led li + li { border-top: 1px solid rgba(255, 255, 255, 0.07); }
+.sk-led li b { color: #ffd257; text-align: right; }
+.sk-led li canvas { width: 32px; height: 32px; border-radius: 8px; background: color-mix(in srgb, var(--k) 70%, #06080c); }
+.sk-led li span { letter-spacing: 0.08em; }
+.sk-led li em { font-style: normal; color: color-mix(in srgb, var(--k) 45%, #fff); }
+.sk-led li.mio { background: var(--k); color: #fff; }
+.sk-led li.mio b, .sk-led li.mio em { color: #fff; }
+.sk-led li.vuota b { color: rgba(255, 255, 255, 0.24); }
+.sk-led p { margin: 0; font-size: 26px; font-weight: 900; color: #ffd257; }
+.sk-led p.tu { margin-top: 10px; color: #fff; }
+/* il carattere a pallini dello schermo, disegnato da noi (led.py) */
+@font-face { font-family: SkLed; src: url(skate/led.woff2?v=1) format("woff2"); font-display: block; }
+.sk-led h2, .sk-led li b, .sk-led li span, .sk-led li em, .sk-led > p, .sk-nm p, .sk-lv b { font-family: SkLed, Archivo, sans-serif; font-weight: 400; letter-spacing: 0; text-transform: uppercase; -webkit-text-stroke: 0.045em currentColor; }
+.sk-nm { display: flex; justify-content: center; gap: clamp(5px, 2vw, 10px); margin: 10px 0 16px; pointer-events: auto; touch-action: none; user-select: none; -webkit-user-select: none; }
+.sk-nm > div { flex: 1; max-width: 76px; }
+.sk-nm button { display: block; width: 100%; height: 44px; padding: 0; border: 0; background: none; }
+.sk-nm button svg { display: block; width: 24px; margin: auto; fill: none; stroke: #7f90a8; stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; }
+.sk-nm button:active svg, .sk-nm .ora button svg { stroke: #fff; }
+.sk-nm section { --a: clamp(44px, 7.4vh, 62px); height: calc(var(--a) * 2.5); overflow: hidden; border-radius: 10px; background: #04060b; box-shadow: inset 0 0 0 2px #2d3a4c; cursor: ns-resize; -webkit-mask: none; }
+.sk-nm .ora section { box-shadow: inset 0 0 0 3px var(--k), 0 0 22px color-mix(in srgb, var(--k) 60%, transparent); }
+.sk-led .sk-nm p { margin: calc(var(--a) * -1.28) 0 0; font-size: calc(var(--a) * 0.82); color: #fff; }
+.sk-nm i { display: grid; place-items: center; height: var(--a); font-style: normal; line-height: 1; opacity: 0.24; }
+.sk-nm i:nth-child(3) { opacity: 1; text-shadow: 0 0 16px var(--k); }
+.sk-nm .ora i:nth-child(3) { animation: skcas 1.5s ease-in-out infinite; }
+@keyframes skcas { 50% { opacity: 0.45; } }
+.sk-nm.no { animation: skno 0.35s; }
+@keyframes skno { 25%, 75% { transform: translateX(-9px); } 50% { transform: translateX(9px); } }
+.sk-led li.mio { animation: skmio 1.8s ease-in-out infinite; }
+@keyframes skmio { 50% { box-shadow: 0 0 26px var(--k); filter: brightness(1.22); } }
+@media (prefers-reduced-motion: reduce) { .sk-nm .ora i, .sk-led li.mio { animation: none !important; } }
+.sk-led .btn { justify-content: center; width: 100%; min-height: 50px; margin: 0; }
+.sk-rb { display: flex; flex-direction: column; gap: 10px; width: min(78vw, 300px); }
+.sk-rb .btn { justify-content: center; min-height: 50px; margin: 0; }
+/* telefoni bassi in verticale (iPhone SE con le barre di Safari): i due tasti stanno dentro lo schermo */
+@media (max-height: 640px) and (min-height: 521px) { .sk-rc { gap: 8px; padding-bottom: 10px; } .sk-led { padding: 8px 12px 10px; } .sk-led li { height: 25px; } .sk-led li canvas { width: 24px; height: 24px; } .sk-led p.tu { margin-top: 4px; } .sk-rb { gap: 6px; } .sk-rb .btn { min-height: 46px; } }
+@media (max-height: 520px) {
+  .sk-av { width: 210px; } .sk-no span { margin-top: 4px; font-size: 15px; } .sk-sal { margin: 0 auto; min-height: 36px; }
+  .sk-rc { flex-direction: row; justify-content: center; align-items: center; gap: 26px; padding-top: 14px; padding-bottom: 12px; }
+  .sk-led { padding: 8px 12px; } .sk-led h2 { font-size: 26px; margin-bottom: 4px; } .sk-led li { height: 34px; font-size: 18px; } .sk-rb { width: 210px; }
+  .sk-rc.nome .sk-led { width: min(70vw, 560px); } .sk-nm { margin: 0 0 6px; } .sk-nm button { height: 36px; } .sk-nm section { --a: 44px; height: 76px; } .sk-led .sk-nm p { display: block; margin-top: -72px; } .sk-led p { display: none; } .sk-led .btn { min-height: 40px; }
+}
+.sk-re { margin-left: auto; margin-right: 8px; }
+#skp:not([data-s="scelta"]) .sk-re { visibility: hidden; }
+@media (min-aspect-ratio: 1/1) { .sk-fa button > span { font-size: 12px; padding: 12px 1px 5px; } .sk-fa button.no svg { width: 58%; } }
 /* la porta in Home sta in stile.css: qui si arriva solo aprendo il gioco */
+html:has(body.sk-on), body.sk-on { overscroll-behavior: none; }
+/* la storia d'apertura: chi l'ha già vista la salta */
+.sk-salta { position: absolute; right: 16px; top: calc(72px + env(safe-area-inset-top, 0px)); }
+/* le 7 prove: 7 gocce sotto alla città, finite tutte sono di platino */
+.sk-g7 { display: flex; justify-content: center; gap: 5px; margin-top: 12px; }
+.sk-g7 svg { width: min(22px, 6.4vw); height: 24px; fill: rgba(6, 9, 14, 0.62); stroke: rgba(255, 255, 255, 0.5); stroke-width: 2; overflow: visible; }
+.sk-g7 .si { fill: #22e07a; stroke: #05070a; }
+.sk-g7 .ora { stroke: #fff; stroke-width: 3; animation: skora 1.3s ease-in-out infinite alternate; }
+@keyframes skora { to { transform: translateY(-4px); } }
+.sk-g7.pl .si { fill: #e6f1f8; stroke: #8fb3c9; filter: drop-shadow(0 0 6px #bfe6ff); }
+.sk-po button.pl { border-color: #dcebf5; box-shadow: 0 0 0 2px #7f9db0, 0 0 18px rgba(191, 230, 255, 0.55); }
+.sk-po button.pl > span { color: #e6f4ff; }
+.sk-cc { display: flex; justify-content: center; gap: 16px; }
+.sk-vi.due .sk-ca { width: min(42vw, 30vh, 240px); }
+.sk-vi.due .sk-ca + .sk-ca { animation-delay: calc(var(--q, 1.25s) + 0.25s); }
+.sk-pl { display: flex; flex-direction: column; align-items: center; gap: 6px; animation: sksale 0.5s calc(var(--q, 1.25s) + 0.3s) both; }
+.sk-pl svg { width: 74px; fill: #e6f1f8; stroke: #7f9db0; stroke-width: 1; filter: drop-shadow(0 0 20px #bfe6ff); overflow: visible; }
+.sk-pl b { font-size: clamp(28px, 8.4vw, 44px); font-weight: 900; line-height: 1; letter-spacing: -0.04em; text-shadow: 0 2px 14px #05070a, 0 0 24px #7fb9dd; }
+.sk-pl + .sk-cc .sk-ca { width: min(50vw, 32vh, 260px); }
+.sk-pl + .sk-cc .sk-ca:not(:only-child) { width: min(40vw, 27vh, 220px); }
+.sk-bt p { margin: 0; text-wrap: balance; font-size: 18px; font-weight: 800; text-align: center; text-shadow: 0 2px 10px #05070a; }
+.sk-vi.scioglie .sk-ca { animation: skscio 0.65s both; }
+@keyframes skscio { to { opacity: 0; transform: translateY(26vh) scale(0.86, 1.5); filter: blur(9px) saturate(1.6); } }
+/* i record: una città alla volta, e dentro i suoi 7 livelli */
+.sk-led h2:has(button) { display: flex; align-items: center; justify-content: space-between; }
+.sk-led h2 button { flex: none; width: 44px; height: 44px; padding: 0; border: 0; background: none; }
+.sk-led h2 svg { display: block; width: 26px; margin: auto; fill: none; stroke: #fff; stroke-width: 3.4; stroke-linecap: round; stroke-linejoin: round; }
+.sk-lv { display: grid; grid-template-columns: repeat(10, 1fr); margin: 0 0 8px; }
+.sk-lv button { position: relative; height: 46px; padding: 0; border: 0; background: none; color: #fff; }
+.sk-lv svg { display: block; width: 38px; max-width: 100%; margin: auto; fill: #121a27; stroke: #3a485c; stroke-width: 1.4; overflow: visible; }
+.sk-lv b { position: absolute; left: 0; right: 0; top: 20px; font-size: 16px; font-weight: 900; line-height: 1; }
+.sk-lv button[aria-pressed="true"] svg { fill: var(--k); stroke: #fff; }
+@media (max-height: 520px) {
+  .sk-no span:has(.sk-g7) { display: flex; align-items: center; justify-content: center; gap: 14px; } .sk-g7 { margin: 0; gap: 4px; } .sk-g7 svg { width: 17px; height: 18px; }
+  .sk-pl svg { width: 44px; } .sk-lv { margin-bottom: 2px; } .sk-lv button { height: 34px; } .sk-lv svg { width: 27px; } .sk-lv b { top: 13px; font-size: 13px; }
+}
+/* la pellicola: bordi bruciati, graffi e grana. Solo piccoli passi, mai lampi */
+.sk-pel { position: absolute; inset: 0; z-index: 1; overflow: hidden; pointer-events: none; background: radial-gradient(ellipse 30% 15% at 0 0, rgba(190, 92, 14, 0.5), transparent), radial-gradient(ellipse 24% 20% at 100% 100%, rgba(176, 76, 10, 0.5), transparent), radial-gradient(ellipse 34% 9% at 82% 0, rgba(150, 96, 20, 0.34), transparent), radial-gradient(ellipse 88% 76% at 50% 52%, transparent 56%, rgba(4, 8, 3, 0.5) 84%, rgba(2, 3, 1, 0.86)); }
+.sk-pel i { position: absolute; inset: -110px; opacity: 0.85; background-size: 110px; animation: skgrana 0.75s steps(1) infinite; }
+.sk-pel b { position: absolute; inset: 0 -40%; opacity: 0.5; background: linear-gradient(90deg, transparent 21%, rgba(240, 236, 190, 0.5) 21% calc(21% + 1px), transparent calc(21% + 1px) 47.3%, rgba(0, 0, 0, 0.7) 47.3% calc(47.3% + 1px), transparent calc(47.3% + 1px) 48.1%, rgba(240, 236, 190, 0.3) 48.1% calc(48.1% + 1px), transparent calc(48.1% + 1px) 76%, rgba(240, 236, 190, 0.38) 76% calc(76% + 1px), transparent calc(76% + 1px)); animation: skgraffi 2.6s steps(1) infinite; }
+@keyframes skgrana { 0% { transform: none; } 17% { transform: translate(-37px, 61px); } 33% { transform: translate(52px, -28px); } 50% { transform: translate(-71px, -49px); } 67% { transform: translate(23px, 77px); } 83% { transform: translate(84px, 19px); } }
+@keyframes skgraffi { 0% { transform: none; } 9% { transform: translateX(2px); } 20% { transform: translateX(-3px); } 31% { transform: translateX(9%); } 42% { transform: translateX(8.6%); } 57% { transform: translateX(-12%); } 66% { transform: translateX(-11.7%); } 80% { transform: translateX(4%); } 92% { transform: translateX(4.4%); } }
+/* la goccia del livello vinto: cade dall'alto, schiaccia e si riempie */
+.sk-ok { position: absolute; left: 0; right: 0; top: calc(64px + env(safe-area-inset-top, 0px)); pointer-events: none; }
+.sk-ok .sk-g7 { margin: 0; }
+@media (orientation: landscape) and (max-height: 560px) { .sk-ok { top: 18px; } }
+.sk-g7 .va { fill: var(--k, #22e07a); stroke: #fff; transform-origin: 50% 100%; animation: skcade 0.62s var(--q, 1s) both cubic-bezier(0.3, 0, 0.6, 1), skva 0.3s var(--q, 1s) both; }
+@keyframes skcade { 0% { transform: translateY(-90px) scale(1.5); } 55% { transform: translateY(0) scale(1.7, 0.7); } 75% { transform: scale(0.85, 1.35); } 100% { transform: scale(1.18); } }
+@keyframes skva { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .sk-g7 .va { animation: none; } .sk-pel i, .sk-pel b, .sk-g7 .ora { animation: none; } }

@@ -4124,9 +4124,9 @@
       $("voback").setAttribute("href", s ? "#vostri" : "#home");
       $("votit").textContent = s ? voA(s, s.replace(/-/g, " ")).artista : "I vostri concerti";
       $("votit").classList.toggle("lu", $("votit").textContent.length > 12);
-      if (window.zapOspite !== false) b.innerHTML = window.zapOspite ? voInvito() : '<p class="empty">Un attimo…</p>';
-      else if (VO === undefined) b.innerHTML = '<p class="empty">Un attimo…</p>';
-      else if (!VO) b.innerHTML = '<p class="empty">Non si carica. Riprova tra poco.</p>';
+      if (window.zapOspite) b.innerHTML = voInvito();
+      else if (window.zapOspite === undefined || VO === undefined) window.DRPATT(b);
+      else if (!VO) window.DRPATT(b, true);
       else if (s) {
         b.innerHTML = voScheda(s);
         window.DRPC && window.DRPC.conti(b);
@@ -4176,6 +4176,18 @@
       $("vop").scrollTop = !s && era ? cnPos.vostri || 0 : 0;
       voLeggi(300, s);
     };
+  /* Quando l'account o il database non rispondono (rete debole, letture finite): prima "Un attimo…", dopo 12 secondi il tasto per riprovare. Mai una pagina vuota o un'attesa senza fine. account.js mette DRPROTTO se non riesce proprio a partire */
+  window.DRPATT = (b, rotto) => {
+    if (rotto || window.DRPROTTO) {
+      if (b.querySelector(".att-no")) return;
+      b.innerHTML = '<div class="att-no"><p class="empty">Non si carica, la rete è lenta.</p><button type="button" class="btn">Riprova</button></div>';
+      b.querySelector(".att-no .btn").addEventListener("click", () => location.reload());
+    } else if (!b.querySelector(".att-si,.att-no")) {
+      b.innerHTML = '<p class="empty att-si">Un attimo…</p>';
+      setTimeout(() => b.querySelector(".att-si") && window.DRPATT(b, true), 12e3);
+    }
+  };
+  addEventListener("drprotto", () => document.querySelectorAll(".att-si").forEach(p => window.DRPATT(p.parentElement, true)));
   window.DRPV = {
     /* dentro = c'è un account; M = le mie, null finché non si sono lette */ entrato: (dentro, M, primo) => {
       if (!M) {
@@ -5143,7 +5155,7 @@
         o = h === "#" + a || (i === "cup" && h.startsWith("#cu-"));
       if (o && a === "mieidrop") drawMiei();
       if (o && a === "segreti") uoApri();
-      if (o && a === "goldtop" && window.zapGoldTop) window.zapGoldTop();
+      if (o && a === "goldtop") window.zapGoldTop ? window.zapGoldTop() : window.DRPATT($("gtbox"));
       if (o && !$(i).classList.contains("on")) $(i).scrollTop = 0;
       $(i).classList.toggle("on", o);
     });
@@ -7513,6 +7525,11 @@
     const d = [...per("di").values()].sort((a, b) => (a[0] < b[0] ? -1 : 1));
     for (let q = d.reduce((t, x) => t + String(x[1]).length + 20, 0); q > 2400; ) q -= String(d.shift()[1]).length + 20;
     d.length ? (o.di = d) : delete o.di;
+    /* Skate Drop: quante prove ha vinto in ogni città. Da due telefoni vale la più avanti */
+    if (a.sk || b.sk) {
+      o.sk = { ...a.sk };
+      for (const q in b.sk) o.sk[q] = Math.max(+o.sk[q] || 0, +b.sk[q] || 0);
+    }
     return o;
   };
   const giMetti = o => {
@@ -7683,6 +7700,8 @@
         }),
         pezzoJs(con("skategiro.js")),
         pezzoJs(con("skatetizi.js")),
+        pezzoJs(con("skatefilm.js")).catch(() => 0),
+        pezzoJs(con("skateacquaregole.js")).then(() => pezzoJs(con("skateacqua.js"))).catch(() => 0),
         datiP,
         czP,
         mndP
@@ -7786,6 +7805,8 @@
     /* lo skater romano (skate.js): chi sta in DROP MUNDI, e come si chiama il tasto */
     mundi: a => (a ? MND.a.has(nomeP(a)) : MND.a.size && MUNDI),
     ospite: () => window.zapOspite === true,
+    /* chi ha fatto DRP prova subito lo skater e la città ancora chiusi (Luca, 2 gen 2027). Non dà platino né carte */
+    prova: () => !!(window.zapCm && window.zapCm.capo && window.zapCm.capo()),
     /* le finestre dell'accesso stanno sotto al gioco: si entra dalla Home */
     entra: () => {
       location.hash = "#home";

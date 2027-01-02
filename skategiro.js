@@ -1,7 +1,11 @@
 /* SKATE DROP, LE REGOLE (Luca, 1 gen 2027: "un piccolo videogioco in JavaScript 2D di skater e se vinci una sfida stupidissima riesci a vincere le carte").
    Si scappa dalla polizia e si torna a casa. Un dito: si salta appena si tocca; tocco in aria = la mossa dello skater.
    IL VADEMECUM DEL TOCCO (Luca: "premere tanto, premere poco e premere medio a seconda dell'ostacolo che trovi avanti"): POCO, MEDIO, TANTO sono tre salti diversi, e ogni ostacolo chiede il suo.
-   Si legge guardando: una cassa = poco, due casse = medio, tre casse = tanto. Troppo è sbagliato come poco: sopra ai salti bassi ci sono i panni stesi, sopra ai medi una birra.
+   Si legge guardando: onda bassa = poco, onda media = medio, onda alta = tanto. Troppo è sbagliato come poco: sopra a certi salti medi c'è una birra.
+   NIENTE SCATOLE (Luca, 1 gen 2027: "troppo quadrati gli ostacoli, li vorrei più fluidi, come se fossero delle sinusoidi"): strada a dossi, onde di vernice da saltare, binari curvi.
+   LE VIE ("fai dei tunnel dove lui può skateare, delle parti in cui lui si attacca", "in base a dei bonus"): tunnel e cavi si aprono con almeno tre lattine accese, o durante lo scatto. Sennò si passa dalla strada sotto.
+   I VOLI ("delle ramp dove lui fa i giri e prende i bonus, i giri danno energy che moltiplicano"): una rampa grande lancia da sola in alto. Ogni tocco in volo è un giro: accende subito una lattina, e le lattine prese in quel volo valgono doppio, poi triplo.
+   I GAP E LE COMBO ("tutto il gap di skate, quella lore"): rampa, vuoto, rampa. Quello che si fa senza perdere il filo si somma; tenere il dito all'atterraggio fa il manual, che tiene viva la combo. Chiusa bene vale lattine in più.
    Le LATTINE riempiono la goccia, al massimo quaranta a partita, e ogni cinque parte lo scatto. Le BIRRE rallentano: si evitano. Chi cade ne perde; chi arriva a casa con la goccia piena ha vinto.
    Qui non c'è niente da vedere: solo numeri, così si prova anche senza telefono (prove/skate.test.js). Misure: 60 = un metro, y verso l'alto */
 (() => {
@@ -12,17 +16,19 @@
     SALTO = 900,
     PRIMA = 0.18, // un tocco vale anche un attimo prima di atterrare
     DOPO = 0.13, // e un attimo dopo la fine di una ringhiera
-    V0 = 325,
-    V1 = 385,
-    LUNGA = 18600,
+    V0 = 490, // si corre forte e sempre (Luca: "corri moltissimo e poi magari ti schianti, ma continui a correre")
+    V1 = 590,
+    LUNGA = 33000,
     PERDE = 1, // lattine perse a ogni caduta
-    PIENA = .45, // quante ne servono, sul totale
     LATTE = 40, // al massimo
     SERVONO = 5, // per lo scatto
     TURBO = 2.6,
     FORTE = 1.26,
+    SPINTA = 0.5, // quanto dura la spinta in avanti (il dito che scorre a destra)
+    RICARICA = 2.4, // e quanto si aspetta per darne un'altra
     BIRRA = 1.7, // secondi di lentezza
-    PIANO = 0.78;
+    PIANO = 0.78,
+    FILO = 0.9; // quanto resta viva la combo per terra
   /* quanto si è alti t secondi dopo il salto, tenendo il dito giù per "tiene" secondi; e quanto si resta in aria */
   const arcoA = (t, tiene = 9) => {
     const a = Math.min(tiene, SALTO / SU),
@@ -41,41 +47,92 @@
       return a + (SALTO - SU * a) / LASCIA;
     },
     volo = tiene => cima(tiene) + Math.sqrt((2 * arcoA(cima(tiene), tiene)) / GIU);
-  /* gli ostacoli: larghezza, altezza, ci si può salire sopra (1) o no (0) */
+  /* gli ostacoli: larghezza, altezza. Le onde sono di tre altezze, gli altri sono cose tonde del posto */
   const COSE = {
-    panchina: [156, 33, 1],
-    ringhiera: [240, 38, 1],
-    fioriera: [76, 50, 0],
-    scooter: [90, 44, 0],
-    coni: [58, 40, 0],
-    box: [180, 30, 1],
-    rail: [240, 34, 1],
-    ampli: [56, 54, 0],
-    bidone: [38, 50, 0],
-    gomme: [48, 45, 0],
-    blocco: [168, 32, 1],
-    rocchio: [90, 46, 0],
-    capitello: [64, 40, 0],
-    casse: [46, 53, 0], // una, due o tre
-    vecchio: [34, 66, 0] // il vecchietto col bastone: "piano con lo skate"
-  };
+      scooter: [90, 44],
+      coni: [58, 40],
+      bidone: [38, 50],
+      gomme: [48, 45],
+      rocchio: [90, 46],
+      onda: [92, 48],
+      vecchio: [34, 66] // il vecchietto col bastone: "piano con lo skate"
+    },
+    ONDE = [0, [140, 48], [158, 98], [176, 150]];
+  /* I POSTI (Luca, 1 gen 2027: "roma e napoli salite e discese, invece Pavia tutta quanta piatta, difficilissima da fare"): va = quanto corre la città (Luca, 2 gen 2027: "che scorre più veloce e più lento su un ambiente rispetto a un altro"), acqua = quanto ci piove ("alcuni in cui piove di più e alcuni in cui piove di meno"), onda = quanto sale e scende la strada, duro = quanto parte già difficile, vale = quanto contano lì i punti */
   const LUOGHI = {
-    napoli: { su: ["panchina", "ringhiera"], no: ["scooter", "fioriera", "coni"], gobbe: 0 },
-    modena: { su: ["box", "rail"], no: ["ampli", "bidone", "gomme"], gobbe: 1, piena: .6 },
-    roma: { su: ["blocco", "rail"], no: ["rocchio", "capitello", "scooter"], gobbe: 0 }
+    napoli: { no: ["scooter", "coni", "onda"], va: 1.06, acqua: 0.9, onda: 1, duro: 0, vale: 1, passo: 0.67, gap: ["Tagliamm mmiez e vic", "Scennimm p e scale", "Ncopp o mol", "Pigliamm a funicolare"] },
+    roma: { no: ["rocchio", "scooter", "onda"], va: 0.92, acqua: 0.35, onda: 1.15, duro: 0, vale: 1, passo: 0.67, gap: ["Gap dei Sampietrini", "Gap del Lungotevere", "Gap dei Fori", "Gap del Gianicolo"] },
+    pavia: { no: ["bidone", "gomme", "onda"], va: 1.22, acqua: 1, onda: 0, duro: 0.55, vale: 1.1, passo: 1, gap: ["Gap del Ticino", "Gap del Ponte", "Gap delle Torri", "Gap della Nebbia"] },
+    /* sotto i portici: strada quasi piatta, si parte già svegli */
+    bologna: { no: ["bidone", "gomme", "onda"], va: 0.79, acqua: 0.3, onda: 0.35, duro: 0.25, vale: 1.05, passo: 0.93, gap: ["Gap dei Portici", "Gap delle Torri", "Gap del Canale", "Gap dei Colli"] }
   };
+  /* LE SKILL ("ogni skater ha una skill diversa"): LAVA con lo scatto acceso spacca gli ostacoli; PUNK salta due volte e le sue combo valgono di più; MUNDI corre più di tutti e plana col dito giù; il bolognese trova tunnel e cavi sempre aperti, e gli serve qualche lattina in più */
+  const SKILL = { napoli: { forza: 1, v: 1, combo: 1 }, modena: { doppio: 1, v: 1, combo: 1.2 }, roma: { plana: 1, v: 1.06, combo: 1 }, bologna: { vie: 1, v: 1, combo: 1, serve: 1.03 } };
+  /* quanto è alta una via (binario, tunnel, cavo) in x */
+  const quota = (c, x) => {
+    const u = Math.max(0, Math.min(1, (x - c.x) / c.w)),
+      q = Math.sin(Math.PI * u);
+    return c.tipo === "tubo" ? c.h * q ** 0.9 * (0.76 + 0.24 * Math.cos(Math.PI * 4 * u)) : c.tipo === "cavo" ? c.h + 30 * Math.sin(Math.PI * 2 * c.n * u) : c.h * (0.72 + 0.5 * q);
+  };
+  /* SALITE E DISCESE: dove la strada scende si vola, dove sale si fatica. Più pende, più si va forte. In fondo, a casa, torna piana */
+  const pendio = (x, luogo) => {
+      const b = Math.max(0, Math.min(1, x / 900, (LUNGA - x) / 1500)) * LUOGHI[luogo].onda;
+      return b && b * (0.05 + 0.27 * Math.sin((x * 6.2832) / 5200) + 0.045 * Math.sin((x * 6.2832) / 1700));
+    },
+    corre = (x, luogo) => {
+      const k = pendio(x, luogo);
+      return (LUOGHI[luogo].va || 1) * (V0 + 30 + (V1 - V0) * Math.max(0, Math.min(1, x / LUNGA))) * (1 + k * (k > 0 ? 0.95 : 0.7));
+    };
   const caso = s => () => ((s = (s * 1664525 + 1013904223) >>> 0), s / 4294967296);
   /* il percorso: ogni pezzo fa vedere con le gocce dove si salta, senza spiegarlo */
-  const pista = (luogo, seme) => {
-    const r = caso(seme || 1),
+  /* I LIVELLI (Luca: "a mano a mano che vinci il livello è sempre più alto"): da 1 in su. duro va da 0 verso 1 senza arrivarci mai: più veloce, cose più vicine, più malus, goccia più grande, guardie che non si stancano */
+  const livelli = liv => 1 - Math.exp(-(Math.max(1, liv || 1) - 1) / 7);
+  /* OGNI CITTÀ HA 10 LIVELLI (Luca, 2 gen 2027: "rendilo molto più appagante su 10 livelli a città", "non farle sembrare monotone"), e finiti tutti è platinata. passo = quanto sale la difficoltà da uno all'altro */
+  const PROVE = 10,
+    /* OGNUNO HA IL SUO: n = come si presenta, suo = i pezzi che tornano sempre, grossi = le cose grandi, una ogni tre pezzi */
+    /* quante lattine chiede la goccia, sul totale per terra: misurate su 240 corse simulate a livello, così si sale piano anche se ogni livello è diverso (prove/skate.test.js) */
+    CHIEDE = {
+      napoli: [0.92, 0.975, 1.075, 1.17, 0.868, 0.925, 1.179, 1, 1.256, 1.079],
+      roma: [0.92, 0.925, 1, 1.17, 0.825, 0.85, 1.205, 1.05, 1.211, 1.075],
+      pavia: [1.077, 1.075, 1.128, 1.26, 0.923, 1.05, 1.2, 1.132, 1.237, 1.135],
+      bologna: [0.95, 1.025, 1, 1.27, 0.825, 0.825, 1.179, 1.1, 1.25, 1.075]
+    },
+    TEMI = [
+      null, // il primo insegna tutto, un pezzo alla volta
+      { n: "Diluvia.", piove: 0.45, suo: ["pozza", "pozza", "basso"], grossi: ["volo", "gap", "tubo", "evo"] },
+      { n: "Tutto ringhiere.", piove: -0.1, suo: ["su", "su", "due"], grossi: ["cavo", "volo", "evo", "gap"] },
+      { n: "Solo rampe.", piove: -0.25, suo: ["birra", "due", "pozza"], grossi: ["volo", "gap", "volo", "tubo"] },
+      { n: "Salta il vuoto.", piove: 0.1, suo: ["basso", "su", "no"], grossi: ["gap", "gap", "evo", "gap"] },
+      { n: "Sottoterra.", piove: -0.2, suo: ["pozza", "birra", "due"], grossi: ["tubo", "cavo", "tubo", "evo"] },
+      { n: "Onde alte.", piove: 0.25, suo: ["tre", "gobbe", "due"], grossi: ["volo", "tubo", "evo", "gap"] },
+      { n: "Ora di punta.", piove: -0.25, suo: ["no", "vecchio", "no"], grossi: ["gap", "cavo", "evo", "volo"] },
+      { n: "In cielo.", piove: 0, suo: ["su", "doppio", "pozza"], grossi: ["evo", "volo", "evo", "cavo"] },
+      { n: "L'ultima.", piove: 0.5, suo: ["doppio", "tre", "pozza", "bivio"], grossi: ["evo", "gap", "cavo", "volo", "tubo"] }
+    ];
+  const pista = (luogo, seme, prova, chi, carta) => {
+    const liv = 1 + (Math.max(1, prova || 1) - 1) * (LUOGHI[luogo].passo || 1),
+      TE0 = TEMI[Math.max(1, prova || 1) - 1];
+    let conCarta = null;
+    const D = LUOGHI[luogo].duro,
+      q = D + (1 - D) * livelli(liv),
+      piatta = !LUOGHI[luogo].onda,
+      sk = SKILL[chi] || { v: 1, combo: 1 },
+      vk = (1 + 0.5 * q) * sk.v,
+      r = caso(seme || 1),
       L = LUOGHI[luogo],
       cose = [],
       gocce = [], // le lattine
-      birre = [],
+      birre = [], // i malus: 0 birra, 1 sigaretta, 2 canna
+      acque = [], // l'acqua: toglie subito il malus e copre dal prossimo
       gobbe = [],
+      rampe = [],
+      buche = [],
+      bagni = [], // LE POZZANGHERE (Luca: "occhio alle pozzanghere, bisogna schivarle"): si saltano. Chi ci passa dentro non cade, ma rallenta e le guardie si avvicinano
+      vie = [],
+      evo = [],
       panni = [], // pendono bassi: chi salta troppo ci finisce dentro
       uno = a => a[Math.floor(r() * a.length)],
-      vel = x => V0 + (V1 - V0) * Math.min(1, x / LUNGA),
+      vel = x => corre(x, luogo) * vk,
       /* quante lattine toccano a questo pezzo: le quaranta sono sparse per tutta la corsa */
       tocca = (x, max) => Math.max(0, Math.min(max, LATTE - gocce.length, Math.round((LATTE * Math.min(1, (x + 500) / LUNGA)) - gocce.length))),
       metti = (x, y) => gocce.push({ x, y }),
@@ -90,77 +147,135 @@
       },
       /* un ostacolo da saltare, col tocco che chiede */
       pone = (c, x, tiene, k = 1) => {
-        const [w, h] = COSE[c];
-        cose.push({ c, x, w, h: h * k, su: 0, tiene, k });
+        const [w, h] = c === "onda" ? ONDE[k] : COSE[c];
+        cose.push({ c, x, w, h, su: 0, tiene, k });
         return w;
       },
-      birra = (x, y) => birre.push({ x, y });
+      birra = (x, y) => birre.push({ x, y, k: [0, 1, 0, 2, 1][birre.length % 5] });
     let x = 560,
       prima = "",
+      gr = 0,
+      ng = Math.floor(r() * 4),
       n = 0;
+    const GROSSI = TE0 ? TE0.grossi : ["evo", "gap", "volo", "tubo", "evo", "gap", "volo", "cavo"],
+      SUO = TE0 && TE0.suo.map(k => (piatta && k === "gobbe" ? "doppio" : k));
     for (let i = 0; i < 2; i++) metti(x + i * 90, 50);
     x += 360;
     while (x < LUNGA) {
       const v = vel(x),
         duro = x / LUNGA,
-        M = ["no", "su", "due", "tre", "basso", "gobbe", "doppio", "salita", "birra", "bivio"].filter(
-          m => m !== prima && (m !== "gobbe" || L.gobbe) && (n > 4 || !["doppio", "salita", "bivio", "tre"].includes(m)) && (birre.length < 11 || (m !== "birra" && m !== "bivio"))
-        ),
-        /* i primi pezzi insegnano i tre salti, uno alla volta */
-        m = ["no", "due", "birra", "vecchio", "tre", "basso"][n] || (n % 7 === 3 ? "vecchio" : n % 6 === 2 && birre.length < 11 ? "birra" : L.gobbe && n % 4 === 1 && prima !== "gobbe" ? "gobbe" : uno(M));
+        M = ["no", "su", "due", "tre", "basso", "gobbe", "doppio", "birra", "bivio", "pozza", "pozza"].filter(m => m !== prima && (!piatta || m !== "gobbe") && (n > 4 || !["doppio", "bivio", "tre"].includes(m)) && (birre.length < 9 + 9 * q || (m !== "birra" && m !== "bivio"))),
+        /* i primi pezzi insegnano i tre salti, uno alla volta; poi ogni tre pezzi arriva una cosa grossa */
+        m = SUO ? (n % 3 === 2 ? GROSSI[gr++ % GROSSI.length] : n % 3 === 0 ? SUO[(n / 3) % SUO.length] : n % 9 === 4 ? "pozza" : n % 9 === 7 ? "vecchio" : uno(M)) : ["no", "pozza", "due", "volo", "gap", "tre", "tubo", "vecchio", "birra", "evo", "volo", "cavo"][n] || (n % 6 === 0 || n % 12 === 9 ? "pozza" : n % 3 === 2 ? GROSSI[gr++ % GROSSI.length] : n % 6 === 4 ? "vecchio" : n % 5 === 0 && prima !== "gobbe" ? (piatta ? "doppio" : "gobbe") : uno(M));
       prima = m;
       n++;
       if (m === "vecchio") {
         const w = pone("vecchio", x, MEDIO);
         arco(x + w / 2, 0, tocca(x, 2), MEDIO);
         x += w + v * 0.2;
+      } else if (m === "pozza") {
+        /* piccola = un tocco, larga = medio */
+        const g = n > 6 && r() < 0.35 + 0.3 * q,
+          t = g ? MEDIO : POCO,
+          w = g ? 215 : 140;
+        bagni.push({ x, w, tiene: t });
+        arco(x + w / 2, 0, tocca(x, 2), t);
+        x += w;
       } else if (m === "birra") {
         /* la birra sta per terra, sulla strada facile: le lattine sono sopra, per chi salta */
         birra(x, 34);
         arco(x, 0, Math.min(LATTE - gocce.length, Math.max(1, tocca(x, 2))), POCO);
         x += 40;
       } else if (m === "due" || m === "bivio") {
-        /* due casse: medio. Nel bivio chi preme troppo trova la birra in alto */
-        const w = pone("casse", x, MEDIO, 2);
+        /* onda media. Nel bivio chi preme troppo trova la birra in alto */
+        const w = pone("onda", x, MEDIO, 2);
         arco(x + w / 2, 0, tocca(x, m === "due" ? 2 : 1), MEDIO);
         m === "bivio" && birra(x + w / 2 + v * 0.16, 268);
         x += w;
       } else if (m === "tre") {
-        const w = pone("casse", x, TANTO, 3);
+        const w = pone("onda", x, TANTO, 3);
         arco(x + w / 2, 0, tocca(x, 3), TANTO);
         x += w + v * 0.16;
       } else if (m === "basso") {
-        /* una cassa sotto ai panni stesi: un tocco e via */
-        const w = pone("casse", x, POCO, 1);
-        panni.push({ x: x + w / 2 - 95, w: 190, y: 240 });
+        /* un'onda bassa: un tocco e via */
+        const w = pone("onda", x, POCO, 1);
         arco(x + w / 2, 0, tocca(x, 1), POCO);
         x += w;
       } else if (m === "gobbe") {
+        /* la strada fa le onde: si sale e si scende, l'ultima lancia */
         const k = r() < 0.5 ? 2 : 3,
-          w = 330,
-          h = 52 + r() * 16;
+          w = 490 + r() * 70;
         for (let i = 0; i < k; i++) {
+          const h = 62 + r() * 32;
           gobbe.push({ x, w, h });
           i === k - 1 ? arco(x + w * 0.5 + v * cima(MEDIO), h, tocca(x, 2), MEDIO) : tocca(x, 1) && metti(x + w / 2, h + 50);
           x += w;
         }
         x += v * 0.6;
       } else if (m === "su") {
-        const c = uno(L.su),
-          [w, h] = COSE[c],
-          k = tocca(x, w > 200 ? 3 : 2);
-        cose.push({ c, x, w, h, su: 1 });
-        for (let i = 0; i < k; i++) metti(x + 44 + i * 74, h + 50);
+        /* un binario curvo: ci si sale sopra e si striscia */
+        const w = 400 + r() * 130,
+          c = { c: "binario", tipo: "binario", x, w, h: 40, su: 1 },
+          k = tocca(x, 3);
+        cose.push(c);
+        for (let i = 0; i < k; i++) metti(x + 60 + (i * (w - 90)) / Math.max(1, k - 1), quota(c, x + 60 + (i * (w - 90)) / Math.max(1, k - 1)) + 50);
         x += w;
+      } else if (m === "gap") {
+        /* rampa, vuoto, rampa: si salta dal bordo. Largo = tanto, stretto = medio */
+        const grande = buche.length > 0 && r() < 0.5 + duro * 0.3,
+          t = grande ? TANTO : MEDIO,
+          b = v * volo(t) * 0.66,
+          h = grande ? 64 : 54;
+        rampe.push({ x, w: 280, h });
+        buche.push({ x: x + 280, w: b, tiene: t, nome: L.gap[ng++ % 4] });
+        rampe.push({ x: x + 280 + b, w: 310, h, giu: 1 });
+        arco(x + 280 + v * (cima(t) - 0.04), h, Math.max(tocca(x, 3), Math.min(2, LATTE - gocce.length)), t);
+        x += 590 + b + v * 0.3;
+      } else if (m === "volo") {
+        /* la rampa grande: lancia da sola, e in cielo c'è una curva di lattine */
+        const h = 92,
+          k = Math.min(LATTE - gocce.length, Math.max(3, tocca(x, 4)));
+        rampe.push({ x, w: 330, h, lancio: 1 });
+        for (let i = 0; i < k; i++) {
+          const t = TV * (0.2 + (0.52 * i) / Math.max(1, k - 1));
+          metti(x + 330 + v * 1.05 * t, h + VOLA * t - (GV * t * t) / 2 + 50);
+        }
+        x += 330 + v * 1.05 * (TV + 0.12);
+      } else if (m === "evo") {
+        /* LA RAMPA DELLE EVOLUZIONI (Luca: "toccando delle rampe speciali, ma si attivano soltanto se stai in super bonus"): spenta è una gobba lunga, accesa lancia altissimo. Sotto c'è un binario per atterrare */
+        const g = { x, w: 620, h: 84, evo: 1 };
+        gobbe.push(g);
+        evo.push(g);
+        const c = { c: "binario", tipo: "binario", x: x + 310 + v * 1.1 * TE - 190, w: 460, h: 40, su: 1 },
+          k = tocca(x, 3);
+        for (let i = 0; i < k; i++) metti(c.x + 90 + i * 140, quota(c, c.x + 90 + i * 140) + 50);
+        cose.push(c);
+        x = c.x + c.w;
+      } else if (m === "tubo") {
+        /* IL TUNNEL: una curva che parte dalla strada e ci torna. Sotto, la strada normale coi suoi guai */
+        const w = 1240 + r() * 240,
+          c = { c: "tubo", tipo: "tubo", x, w, h: 150, su: 1, via: 1 },
+          k = Math.min(LATTE - gocce.length, 4);
+        vie.push(c);
+        for (let i = 0; i < k; i++) metti(x + w * (0.2 + (0.6 * i) / 3), quota(c, x + w * (0.2 + (0.6 * i) / 3)) + 46);
+        pone("onda", x + w * 0.46, POCO, 1);
+        x += w + v * 0.3;
+      } else if (m === "cavo") {
+        /* IL CAVO: in alto, a onde. Ci si aggancia saltando, si salta giù con un tocco */
+        const c = { c: "cavo", tipo: "cavo", x: x + v * 0.1, w: 940 + r() * 200, h: 128, n: 2, su: 1, via: 1 },
+          k = Math.min(LATTE - gocce.length, 4);
+        vie.push(c);
+        for (let i = 0; i < k; i++) metti(c.x + 110 + (i * (c.w - 170)) / 3, quota(c, c.x + 110 + (i * (c.w - 170)) / 3) + 50);
+        birra(c.x + c.w * 0.62, 34);
+        x += v * 0.1 + c.w + v * 0.35;
       } else if (m === "no") {
         const c = uno(L.no),
           t = COSE[c][0] > 70 ? 0.1 : POCO,
-          w = pone(c, x, t);
+          w = pone(c, x, t, 1);
         arco(x + w / 2, 0, tocca(x, 2), t);
         x += w;
-      } else if (m === "doppio") {
-        /* due di fila: il secondo salto parte appena si atterra */
-        /* due di fila con due tocchi diversi: poco e poi tanto, o medio e poi poco */
+      } else {
+        /* due di fila con due tocchi diversi: il secondo parte appena si atterra */
         const D = uno([
           [1, 3],
           [2, 1],
@@ -168,67 +283,158 @@
         ]);
         D.forEach((k, i) => {
           const t = [POCO, MEDIO, TANTO][k - 1],
-            w = pone("casse", x, t, k);
+            w = pone("onda", x, t, k);
           arco(x + w / 2, 0, tocca(x, 1), t);
-          x += w + (i ? 0 : v * (volo(t) - cima(t) + cima([POCO, MEDIO, TANTO][D[1] - 1]) + 0.34));
+          x += w + (i ? 0 : v * (volo(t) - cima(t) + cima([POCO, MEDIO, TANTO][D[1] - 1]) + 0.3));
         });
-      } else {
-        /* si sale e da lì si salta quello dopo: serve una ringhiera lunga, sennò si è ancora in aria */
-        const c = uno(L.su.filter(c => COSE[c][0] > 200)),
-          [w, h] = COSE[c],
-          [w2] = COSE.casse;
-        cose.push({ c, x, w, h, su: 1 });
-        tocca(x, 1) && metti(x + 70, h + 50);
-        const s = x + w + v * 0.24;
-        pone("casse", s, MEDIO, 2);
-        arco(s + w2 / 2, h * 0.6, tocca(x, 2), MEDIO);
-        x = s + w2;
       }
-      x += v * (1.34 - 0.16 * duro + r() * 0.24);
+      /* tra una cosa e l'altra la strada non è mai piatta: un'onda lunga, e l'ostacolo sta nella conca dopo */
+      const lungo = v * (1.2 - 0.14 * duro + r() * 0.24) * (1 - 0.4 * q);
+      if (x + lungo < LUNGA && !piatta) gobbe.push({ x: x + 10, w: lungo - 20, h: 16 + r() * 22, dolce: 1 });
+      /* l'acqua: ogni sei pezzi, in mezzo alla strada, dopo i guai */
+      if (n % 6 === 4 && x + lungo < LUNGA) acque.push({ x: x + lungo * 0.5, y: (piatta ? 0 : gobbe[gobbe.length - 1].h) + 52 });
+      /* LA CARTA LUNGO LA STRADA (dal livello 5): sospesa nel punto più alto del salto più lungo. Si prende solo col tempo giusto e il dito giù fino in cima */
+      if (carta && !conCarta && x > LUNGA * 0.6) conCarta = { x: x + lungo * 0.5, y: arcoA(cima(TANTO), TANTO) + 66 };
+      x += lungo;
     }
     const fine = x + 320;
-    return { luogo, cose, panni, birre, gobbe, fine, gocce: gocce.sort((a, b) => a.x - b.x), serve: Math.ceil(gocce.length * (L.piena || PIENA)) };
+    return { luogo, chi, sk, carta: conCarta, liv, pioggia: Math.max(0.15, Math.min(1.5, (LUOGHI[luogo].acqua || 0.6) + ((TE0 && TE0.piove) || (TE0 ? 0 : -0.15)))), prova: prova || 1, q, vk, cose, panni, birre, acque, gobbe, rampe, buche, bagni, vie, evo, fine, gocce: gocce.sort((a, b) => a.x - b.x), serve: Math.ceil(gocce.length * (CHIEDE[luogo] || CHIEDE.roma)[Math.max(1, prova || 1) - 1] * (sk.serve || 1) - 0.01) };
   };
-  const RAMPA = 200,
+  const VOLA = 900, // quanto lancia la rampa grande
+    GV = 1500, // e quanto pesa il volo: piano, c'è tempo per i giri
+    TV = (VOLA + Math.sqrt(VOLA * VOLA + 2 * GV * 92)) / GV,
+    VE = 1180, // le evoluzioni: più in alto ancora
+    TE = (VE + Math.sqrt(VE * VE + 2 * GV * 50)) / GV,
+    EVOLVE = 4, // quante se ne fanno in un volo, al massimo
+    FONDO = 44, // quanto è profondo un gap
+    APRE = 3, // lattine accese che servono per le vie
+    RAMPA = 200,
     ALTA = 92;
   /* quanto è alta la terra in x, e quanto pende */
   const terra = (p, x) => {
     for (const g of p.gobbe) if (x > g.x && x < g.x + g.w) return [(g.h / 2) * (1 - Math.cos((2 * Math.PI * (x - g.x)) / g.w)), ((g.h * Math.PI) / g.w) * Math.sin((2 * Math.PI * (x - g.x)) / g.w)];
+    for (const r of p.rampe || [])
+      if (x >= r.x && x < r.x + r.w) {
+        const u = ((r.giu ? r.x + r.w - x : x - r.x) / r.w) * (Math.PI / 2);
+        return [r.h * (1 - Math.cos(u)), ((r.giu ? -1 : 1) * r.h * Math.sin(u) * Math.PI) / 2 / r.w];
+      }
+    for (const b of p.buche || []) if (x >= b.x && x < b.x + b.w) return [-FONDO, 0];
     if (x > p.fine && x < p.fine + RAMPA) {
       const t = (x - p.fine) / RAMPA;
       return [ALTA * t * t, (2 * ALTA * t) / RAMPA];
     }
     return [0, 0];
   };
-  const nuovo = p => ({ p, t: 0, x: 0, y: 0, vy: 0, v: V0, terra: true, su: null, prese: 0, di: 0, cad: 0, inv: 0, tiene: false, attesa: 0, aria: 0, gira: 0, lat: 0, turbo: 0, birra: 0, bevute: p.birre.map(() => 0), presi: 0, fine: "", ev: [], via: p.gocce.map(() => 0), cadute: 0 });
-  /* un passo. d = {tocco: appena premuto, giu: premuto} */
+  const nuovo = p => ({ p, liv: p.prova || 1, carta: false, t: 0, x: 0, y: 0, vy: 0, v: V0, terra: true, su: null, prese: 0, di: 0, cad: 0, inv: 0, tiene: false, attesa: 0, aria: 0, gira: 0, giri: 0, alto: false, lat: 0, turbo: 0, birra: 0, spi: 0, ric: 0, spinte: 0, bevute: p.birre.map(() => 0), sorsi: (p.acque || []).map(() => 0), fresco: 0, guai: 0.3, preso: 0, punti: 0, presi: 0, fine: "", ev: [], via: p.gocce.map(() => 0), cadute: 0, lan: 1, combo: 0, filo: 0, man: 0, mani: 0, meglio: 0, puliti: 0, sup: false, evo: 0, evoluzioni: 0 });
+  /* una lattina in più nella carica: a cinque parte lo scatto */
+  const energia = s => {
+    if (++s.lat < SERVONO) return;
+    s.lat = 0;
+    s.birra = 0;
+    s.turbo = TURBO;
+    /* IL SUPER BONUS: due scatti di fila senza mai cadere. Resta acceso finché non si cade o si prende un malus */
+    if (++s.puliti >= 2 && !s.sup) (s.sup = true), s.ev.push("super");
+    s.ev.push("turbo");
+  };
+  /* I TRICK SERVONO A SCAPPARE (Luca: "belli i trick ma dagli un senso"): fatto sopra a qualcosa e chiuso bene, le guardie perdono terreno e si carica una tacca dello scatto. Fatto nel vuoto vale solo i punti */
+  const semina = s => {
+    if (!s.trick || s.cad > 0) return;
+    s.trick = 0;
+    const dentro = c => c.x + c.w > s.x0 && c.x < s.x;
+    if (!s.p.fine || s.fine || !(s.alto || [s.p.cose, s.p.bagni, s.p.buche].some(q => (q || []).some(dentro)))) return;
+    s.guai = Math.max(0, s.guai - 0.2);
+    s.ev.push("semina");
+    s.turbo > 0 || energia(s);
+  };
+  /* una via è aperta? */
+  const aperta = s => (s.p.sk || 0).vie || s.turbo > 0 || s.lat >= APRE;
+  /* I PUNTI (Luca: "uno skill gap di punteggio", "il punteggio più alto che puoi fare in una partita tipo 1 milione"): scala da sala giochi. Correre e basta vale poco, le cose difficili tanto, e la combo moltiplica forte.
+     Un milione è il tetto: ci si arriva solo con una partita perfetta, e più facilmente ai livelli alti */
+  const MILIONE = 1000000,
+    punti = (s, n) => (s.punti = Math.min(MILIONE, s.punti + Math.round((n * PESO * ((LUOGHI[s.p.luogo] || {}).vale || 1) * (1 + 0.5 * Math.min(1, (s.p.liv || 1) / 20 - 0.05))) / 10) * 10)),
+    PESO = 13,
+    VALE = { salto: 40, mossa: 60, grind: 80, evo: 300, manual: 80, rompe: 90, giro: 120, tunnel: 200, cavo: 250, gap: 300 };
+  /* un altro anello della combo */
+  const lega = (s, k) => {
+    s.combo++;
+    s.filo = FILO;
+    s.meglio = Math.max(s.meglio, s.combo);
+    punti(s, (VALE[k] || 40) * Math.min(12, 1 + (s.combo - 1) * 0.5) * ((s.p.sk || 0).combo || 1));
+    s.ev.push("lega" + k);
+  };
+  /* LE GUARDIE (Luca: "scappa dalla polizia", "se perdi il poliziotto ti arresta"): guai va da 0 (seminate) a 1 (ti prendono). Cadute e malus le fanno avvicinare, correre pulito le stanca, lo scatto e la spinta le staccano */
+  const guaio = (s, k) => {
+    s.guai = Math.min(1, s.guai + k);
+    if (s.guai < 1 || s.fine || s.volo || s.x > s.p.fine - 500) return (s.guai = Math.min(s.guai, 0.99));
+    s.fine = "persa";
+    s.preso = 1;
+    s.turbo = s.combo = s.man = 0;
+    s.ev.push("presa");
+  };
+  /* un passo. d = {tocco: appena premuto, giu: premuto, spinta: il dito è scorso a destra, annulla: quel dito aveva appena fatto partire un salto, che non vale} */
+  const SCIVOLA = 0.5;
   const passo = (s, d) => {
     const p = s.p;
     s.ev.length = 0;
     s.t += DT;
-    const meta = (V0 + (V1 - V0) * Math.min(1, s.x / LUNGA)) * (s.birra > 0 ? PIANO : s.turbo > 0 ? FORTE : 1);
+    if (s.preso) d = {};
+    s.guai = Math.max(0, s.guai - DT * (s.turbo > 0 ? 0.3 : s.cad > 0 || s.birra > 0 ? 0 : 0.03 * (1 - 0.8 * (p.q || 0))));
+    if (s.fresco > 0) s.fresco -= DT;
+    if (s.sciv > 0) s.sciv -= DT;
+    const meta = (p.luogo ? corre(s.x, p.luogo) : V0) * (p.vk || 1) * (s.birra > 0 ? PIANO : s.turbo > 0 ? FORTE : 1) * (s.spi > 0 ? (s.terra ? 1.34 : 1.2) : 1) * s.lan * (s.man > 0 ? 1.06 : 1) * (1 + (s.sciv > 0 && s.terra && !s.su ? (0.08 + 0.14 * (p.pioggia || 0)) * (s.sciv / SCIVOLA) : 0)) * (s.inEvo ? 1.1 : s.alto ? 1.05 : 1) * (1 + Math.min(s.combo, 10) * 0.008) * (1 - (s.terra && !s.su ? Math.max(-0.5, Math.min(0.5, terra(p, s.x)[1])) * 0.22 : 0));
+    /* lo slancio: torna pieno in tre secondi, uno schianto ne toglie un quinto */
+    s.lan = Math.min(1, s.lan + DT * 0.07);
     for (const q of ["turbo", "birra"])
       if (s[q] > 0) {
         s[q] -= DT;
         if (s[q] <= 0 || s.x > p.fine - 160) (s[q] = 0), s.ev.push("calma");
       }
     /* mancata la goccia: atterra, e si ferma piano */
-    if (s.fine && s.terra) s.v *= 1 - DT * 2.2;
-    else s.v += ((s.cad > 0 ? meta * 0.55 : meta) - s.v) * Math.min(1, DT * (s.cad > 0 ? 9 : 5));
+    if (s.fine && s.terra) s.v *= 1 - DT * (s.preso ? 5 : 2.2);
+    else s.v += ((s.cad > 0 ? meta * 0.72 : meta) - s.v) * Math.min(1, DT * (s.cad > 0 ? 9 : s.spi > 0 ? 14 : 7));
     if (s.cad > 0) s.cad -= DT;
     else if (s.inv > 0) s.inv -= DT;
     s.attesa = d.tocco ? PRIMA : s.attesa - DT;
+    if (s.spi > 0) s.spi -= DT;
+    if (s.ric > 0) s.ric -= DT;
+    /* LA SPINTA (Luca: "tap e scroll verso destra per fargli fare un movimento in avanti con lo skate"): per terra è un piede che spinge, in aria allunga il salto. E fa passare prima la birra */
+    if (d.annulla) {
+      s.attesa = 0;
+      if (!s.terra && !s.volo && s.vy > 0) (s.vy = -500), (s.tiene = false);
+    }
+    if (d.spinta && s.ric <= 0 && s.cad <= 0 && !s.volo && s.x < p.fine - 160) {
+      s.spi = s.terra || d.annulla ? SPINTA : SPINTA * 0.7;
+      s.ric = RICARICA;
+      s.spinte++;
+      s.guai = Math.max(0, s.guai - 0.06);
+      if (s.birra > 0) s.birra = Math.max(0.01, s.birra - 1);
+      s.ev.push("spinta");
+    }
     s.x += s.v * DT;
     const [h, pend] = terra(p, s.x);
     if (s.terra) {
       s.aria = 0;
       let suolo = h;
       if (s.su) {
-        if (s.x > s.su.x + s.su.w + 8) {
+        if (s.x > s.su.x + s.su.w - 1) {
+          /* dal tunnel si esce sulla strada, da cavi e binari si vola giù */
+          const giu = s.su.tipo !== "tubo";
           s.su = null;
-          s.terra = false;
-          s.vy = 0;
-        } else suolo = s.su.h;
+          if (giu) (s.terra = false), (s.vy = 60);
+        } else suolo = quota(s.su, s.x);
+      } else if (s.sup && s.cad <= 0 && (p.evo || []).some(g => !g.fatta && s.x > g.x + g.w * 0.46 && s.x < g.x + g.w * 0.56 && (g.fatta = 1))) {
+        s.terra = false;
+        s.vy = VE;
+        s.alto = s.saltato = true;
+        s.giri = s.evo = s.man = 0;
+        s.inEvo = true;
+        s.ev.push("evo");
+      } else if (s.y - h > 14) {
+        /* finita la rampa: si parte da soli, ma piano. Per passare il gap serve il salto */
+        s.terra = false;
+        const r = p.rampe.find(r => r.lancio && Math.abs(r.x + r.w - s.x) < 30);
+        s.vy = r ? VOLA : 180;
+        if (r && s.cad <= 0) (s.alto = true), (s.giri = 0), (s.saltato = true), s.ev.push("lancio");
       }
       if (s.terra) {
         s.y = suolo;
@@ -245,51 +451,157 @@
       s.ev.push("volo");
     }
     /* salto: vale anche un attimo prima di toccare terra, o appena finita la ringhiera */
+    if (d.tocco && s.su && s.su.tipo === "tubo") {
+      /* nel tunnel il tocco è una mossa: dal tunnel non si salta fuori */
+      s.attesa = 0;
+      if (!(s.tun > s.t)) (s.tun = s.t + 0.4), s.ev.push("gira"), lega(s, "mossa");
+    }
+    if (d.tocco && s.alto && !s.terra) {
+      s.attesa = 0;
+      if (s.inEvo) {
+        if (!s.gira && s.evo < EVOLVE) {
+          s.gira = 1e-3;
+          s.evo++;
+          s.evoluzioni++;
+          s.giri++;
+          s.ev.push("evoluzione" + s.evo);
+          /* ognuna vale più di quella prima */
+          punti(s, 300 * s.evo * s.evo);
+          lega(s, "evo");
+        }
+      } else if (!s.gira) {
+        s.gira = 1e-3;
+        s.giri++;
+        s.ev.push("giro" + s.giri);
+        lega(s, "giro");
+        energia(s);
+      }
+    }
     if (s.attesa > 0 && s.cad <= 0 && !s.volo && s.x < p.fine - 40) {
       if (s.terra || (s.aria < DOPO && s.vy <= 0 && !s.saltato)) {
-        s.vy = SALTO + Math.max(0, s.su ? 0 : pend * s.v) * 0.6;
+        s.vy = SALTO + Math.max(0, Math.min(s.su ? 0 : pend * s.v, 260)) * 0.6;
         s.terra = false;
         s.su = null;
         s.attesa = 0;
         s.tiene = true;
         s.saltato = true;
         s.gira = 0;
+        s.x0 = s.x;
+        s.trick = 0;
         s.ev.push("salto");
       } else if (d.tocco && !s.gira) {
         s.gira = 1e-3;
+        if ((p.sk || 0).doppio) (s.vy = Math.max(s.vy, 660)), (s.tiene = true), s.ev.push("doppio");
         s.ev.push("gira");
+        s.trick = 1;
+        lega(s, "mossa");
       }
     }
     if (!s.terra) {
       if (!d.giu) s.tiene = false;
-      s.vy -= (s.volo ? 1670 : s.vy <= 0 || s.cad > 0 ? GIU : s.tiene ? SU : LASCIA) * DT;
+      s.plana = !!((p.sk || 0).plana && d.giu && s.vy < 0 && s.aria > 0.5 && !s.alto && !s.volo && s.cad <= 0);
+      s.vy -= (s.volo ? 1670 : s.alto ? GV : s.plana ? GIU * 0.35 : s.vy <= 0 || s.cad > 0 ? GIU : s.tiene ? SU : LASCIA) * DT;
       const prima = s.y;
       s.y += s.vy * DT;
-      if (s.gira) s.gira = Math.min(1, s.gira + DT / 0.34);
+      if (s.gira) s.gira = s.gira + DT / (s.inEvo ? 0.3 : 0.34) >= 1 ? (s.alto ? 0 : 1) : s.gira + DT / (s.inEvo ? 0.3 : 0.34);
       if (s.vy <= 0 && (!s.volo || s.fine === "persa")) {
-        const c = s.cad <= 0 && p.cose.find(c => c.su && s.x > c.x - 12 && s.x < c.x + c.w && prima >= c.h - 15 && s.y <= c.h);
+        const c = s.cad <= 0 && p.cose.find(c => c.su && s.x > c.x - 12 && s.x < c.x + c.w - 30 && prima >= quota(c, s.x) - 18 && s.y <= quota(c, s.x));
         if (c) {
           s.terra = true;
           s.su = c;
-          s.y = c.h;
+          s.y = quota(c, s.x);
           s.ev.push("sale");
+          lega(s, "grind");
+          semina(s);
         } else if (s.y <= h) {
           s.terra = true;
           s.y = h;
           s.ev.push("terra");
+          /* SI SCIVOLA (Luca: "piove e si scivola"): sul bagnato, appena si atterra, la tavola slitta in avanti per un attimo */
+          if (s.cad <= 0) s.sciv = SCIVOLA;
+          semina(s);
+          for (const b of p.buche || [])
+            if (!b.fatto && s.saltato && s.x > b.x + b.w && s.x < b.x + b.w + 420) {
+              b.fatto = 1;
+              s.ev.push("gap" + p.buche.indexOf(b));
+              lega(s, "gap");
+            }
+          /* il manual: si atterra col dito ancora giù */
+          if (d.giu && s.cad <= 0 && !s.volo && h > -1) s.man = 1.8;
         }
-        if (s.terra) (s.gira = 0), (s.saltato = false);
+        if (s.terra) (s.gira = 0), (s.saltato = false), (s.alto = s.inEvo = false);
       }
     }
-    /* la botta: solo di fianco, e con un po' di manica larga */
+    /* le vie: la bocca del tunnel prende chi arriva basso, il cavo chi gli passa vicino saltando */
+    if (!s.su && s.cad <= 0 && !s.volo && s.v > 0)
+      for (const c of p.vie || []) {
+        if (c.chiusa || s.x < c.x || s.x > c.x + c.w - 60) continue;
+        const t = c.tipo === "tubo",
+          q = quota(c, s.x);
+        if (t && s.x > c.x + 40) continue;
+        if (t ? s.y < 80 : !s.terra && s.vy < 420 && Math.abs(s.y - q) < 26) {
+          if (!aperta(s)) {
+            t && (c.chiusa = 1);
+            continue;
+          }
+          s.su = c;
+          s.terra = true;
+          s.y = q;
+          s.vy = s.gira = s.man = 0;
+          s.saltato = false;
+          c.presa = 1;
+          s.ev.push(t ? "entra" : "aggancia");
+          lega(s, t ? "tunnel" : "cavo");
+          break;
+        }
+      }
+    /* il manual e la combo: finché si è in aria, su una via o in manual il filo non si perde */
+    if (s.man > 0) {
+      s.man = d.giu && s.terra && !s.su && s.cad <= 0 ? s.man - DT : 0;
+      if (s.man > 0 && !s.mani) (s.mani = 1), lega(s, "manual");
+    }
+    if (!s.terra) s.mani = 0;
+    if (s.combo && s.terra && !s.su && s.man <= 0 && (s.filo -= DT) <= 0) {
+      const n = s.combo,
+        b = n >= 12 ? 3 : n >= 7 ? 2 : n >= 4 ? 1 : 0;
+      s.combo = 0;
+      s.prese += b;
+      if (n >= 4) punti(s, n * n * 25);
+      s.ev.push("combo" + n + "_" + b);
+    }
+    /* la pozzanghera: uno schizzo, e per un po' si corre meno */
+    if (s.terra && !s.su && s.cad <= 0 && !s.volo) {
+      const b = (p.bagni || []).find(b => s.x > b.x + 14 && s.x < b.x + b.w - 14);
+      if (b && !b.fatta) {
+        b.fatta = 1;
+        s.v *= 0.58;
+        s.lan = Math.min(s.lan, 0.94 - 0.06 * (p.q || 0));
+        s.man = s.combo = 0;
+        s.bagnate = (s.bagnate || 0) + 1;
+        s.ev.push("bagno");
+        guaio(s, 0.03 + 0.09 * (p.q || 0));
+      }
+    }
+    /* il vuoto: chi ci finisce dentro cade e risale */
+    const buca = s.cad <= 0 && s.inv <= 0 && !s.volo && !s.su && s.y < -14 && (p.buche || []).find(b => s.x > b.x && s.x < b.x + b.w);
+    /* la botta: solo di fianco, e con un po' di manica larga. Le onde sono tonde anche per chi ci sbatte */
     if (s.cad <= 0 && s.inv <= 0 && !s.volo && !s.su) {
-      const c = p.cose.find(c => s.x > c.x + 6 && s.x < c.x + c.w - 8 && s.y < c.h - (c.su ? 15 : 12));
-      if (c) {
-        s.cad = 0.62;
+      const c = buca || p.cose.find(c => !c.su && !c.rotta && s.x > c.x + 6 && s.x < c.x + c.w - 8 && s.y < (c.c === "onda" ? c.h * Math.sin((Math.PI * (s.x - c.x)) / c.w) ** 1.2 : c.h) - 14);
+      if (c && !buca && s.turbo > 0 && (p.sk || 0).forza && c.c !== "vecchio") {
+        c.rotta = c.fatto = 1;
+        s.ev.push("rompe" + p.cose.indexOf(c));
+        lega(s, "rompe");
+      } else if (c) {
+        s.cad = 0.5;
+        s.alto = false;
+        s.lan = 0.8;
         s.inv = 1;
         s.cadute++;
+        s.puliti = 0;
+        s.inEvo = s.sup = false;
         s.colpa = c;
-        s.vy = 420;
+        s.vy = buca ? 820 : 420;
+        s.combo = s.man = 0;
         s.terra = false;
         s.su = null;
         s.gira = 0;
@@ -297,16 +609,33 @@
         s.prese -= via;
         s.perse = via;
         s.ev.push("cade");
+        if (s.trick) (s.trick = 0), guaio(s, 0.06);
+        guaio(s, 0.3 + 0.3 * (p.q || 0));
       }
     }
     if (s.cad <= 0 && !s.volo)
       p.birre.forEach((q, i) => {
         /* con la manica larga: la birra bisogna proprio andarci addosso */
-        if (s.bevute[i] || Math.abs(q.x - s.x) > 26 || Math.abs(q.y - s.y - 46) > 46) return;
+        if (s.bevute[i] || (s.su && s.su.tipo === "tubo") || Math.abs(q.x - s.x) > 26 || Math.abs(q.y - s.y - 46) > 46) return;
         s.bevute[i] = 1;
-        s.birra = BIRRA;
+        if (s.fresco > 0) return (s.fresco = 0), s.ev.push("salva" + i);
+        s.birra = BIRRA * [1, 0.7, 1.3][q.k || 0];
+        /* la sigaretta toglie il fiato: niente spinta per un po' */
+        if (q.k === 1) s.ric = RICARICA;
         s.turbo = 0;
+        s.combo = s.man = s.puliti = 0;
+        s.sup = false;
         s.ev.push("birra" + i);
+        guaio(s, 0.15 + 0.15 * (p.q || 0));
+      });
+    if (s.cad <= 0 && !s.volo)
+      (p.acque || []).forEach((q, i) => {
+        if (s.sorsi[i] || Math.abs(q.x - s.x) > 40 || Math.abs(q.y - s.y - 50) > 70) return;
+        s.sorsi[i] = 1;
+        s.birra = s.ric = 0;
+        s.fresco = 6;
+        s.guai = Math.max(0, s.guai - 0.15);
+        s.ev.push("acqua" + i);
       });
     /* i panni stesi: ci sbatte la testa chi ha premuto troppo. Lo ributtano giù e lo rallentano un attimo */
     if (!s.terra && !s.volo && s.cad <= 0)
@@ -320,6 +649,10 @@
           s.presi++;
           s.ev.push("panni" + p.panni.indexOf(q));
         }
+    if (p.carta && !s.carta && s.cad <= 0 && !s.terra && Math.abs(p.carta.x - s.x) < 54 && Math.abs(p.carta.y - s.y - 56) < 48) (s.carta = true), s.ev.push("carta");
+    /* un ostacolo saltato è un anello della combo */
+    if (!s.terra && s.cad <= 0)
+      for (const c of p.cose) if (!c.su && !c.fatto && s.x > c.x + c.w - 8 && s.x < c.x + c.w + 30) (c.fatto = 1), lega(s, "salto");
     while (s.di < p.gocce.length && p.gocce[s.di].x < s.x - 60) s.di++;
     if (s.cad <= 0)
       for (let i = s.di; i < p.gocce.length && p.gocce[i].x < s.x + 46; i++) {
@@ -327,23 +660,22 @@
           b = s.y + 50;
         if (!s.via[i] && Math.abs(g.x - s.x) < 42 && Math.abs(g.y - b) < 66) {
           s.via[i] = 1;
-          s.prese++;
+          const n = s.alto ? Math.min(3, 1 + s.giri) : 1;
+          s.prese += n;
+          punti(s, 50 * n * n);
           s.ev.push("goccia" + i);
-          if (++s.lat >= SERVONO) {
-            s.lat = 0;
-            s.birra = 0;
-            s.turbo = TURBO;
-            s.ev.push("turbo");
-          }
+          energia(s);
         }
       }
     if (s.volo && !s.fine && s.vy < 250) {
       s.fine = s.prese >= p.serve ? "vinta" : "persa";
+      /* a casa: il premio, e di più a chi non è mai caduto */
+      if (s.fine === "vinta") punti(s, 2000 + (s.cadute ? 0 : 5000) + (s.bevute.some(x => x) ? 0 : 2000));
       s.ev.push(s.fine);
     }
     return s;
   };
-  const R = { DT, LUNGA, arcoA, cima, volo, POCO, MEDIO, TANTO, pista, nuovo, passo, terra, COSE, LUOGHI, RAMPA, ALTA, SERVONO, TURBO, BIRRA };
+  const R = { DT, LUNGA, arcoA, cima, volo, POCO, MEDIO, TANTO, pista, nuovo, passo, terra, COSE, LUOGHI, RAMPA, ALTA, SERVONO, TURBO, BIRRA, RICARICA, APRE, FONDO, FILO, quota, aperta, pendio, SKILL, MILIONE, PROVE, TEMI };
   if (typeof module !== "undefined") module.exports = R;
   else window.DRPSKR = R;
 })();
