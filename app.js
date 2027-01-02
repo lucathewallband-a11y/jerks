@@ -5529,13 +5529,30 @@
     })
   );
   /* il gioco è della famiglia: stesso scoppio, poi si apre dal centro */
-  $("giob").addEventListener("click", e => {
-    if (e.metaKey || e.ctrlKey || e.shiftKey) return;
-    e.preventDefault();
-    const vai = () => (location.hash = "#gioco"),
-      x = innerWidth / 2,
-      y = innerHeight * 0.45;
-    window.DRPT ? window.DRPT.parti(e.currentTarget.querySelector(".giobt"), vai, () => [x, y, x, y]) : vai();
+  document.querySelectorAll("#giob,.gbx").forEach(g =>
+    g.addEventListener("click", e => {
+      if (e.metaKey || e.ctrlKey || e.shiftKey) return;
+      e.preventDefault();
+      const vai = () => (location.hash = g.getAttribute("href")),
+        x = innerWidth / 2,
+        y = innerHeight * 0.45;
+      window.DRPT ? window.DRPT.parti(g.querySelector(".giobt"), vai, () => [x, y, x, y]) : vai();
+    })
+  );
+  /* i riquadri degli altri giochi (.gbx, pioggia.css): si muovono solo quando si vedono, e una figura che non arriva si richiede. Il 2 gen 2027 sull'iPhone di Luca la copertina di Skate Drop era rimasta nera */
+  document.querySelectorAll(".gbx").forEach(g => {
+    g.querySelectorAll("img").forEach(i => {
+      let n = 0;
+      const ok = () => i.naturalWidth && i.classList.add("ok"),
+        src = i.getAttribute("src");
+      i.addEventListener("load", ok);
+      i.addEventListener("error", () => n < 5 && setTimeout(() => (i.src = src + "&t=" + ++n), 1500 * (n + 1)));
+      i.complete && (i.naturalWidth ? ok() : i.getAttribute("loading") !== "lazy" && (i.src = src));
+    });
+    new IntersectionObserver(([e]) => {
+      if (e.isIntersecting) g.querySelectorAll("img[loading]").forEach(i => i.removeAttribute("loading"));
+    }, { rootMargin: "600px 0px" }).observe(g);
+    new IntersectionObserver(([e]) => g.classList.toggle("via", e.isIntersecting), { threshold: 0.35 }).observe(g);
   });
   /* tasti di vernice viva: per tutti dal 30 dic 2026, col sì di Luca */
   {
