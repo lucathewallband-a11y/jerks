@@ -10,7 +10,6 @@ test("i voti stanno in fila: chi arriva più lontano prende di più", () => {
   const V = ["skizzo;p;2;12;0;" + B(0) + ";0", "skizzo;p;10;12;0;" + B(0) + ";0", "skizzo;p;11;12;0;" + B(0) + ";0", "skizzo;p;11;12;0;" + B(0) + ";6", "skizzo;p;11;12;0;" + B(0) + ";8", "skizzo;v;11;12;0;" + B(1) + ";10", "skizzo;v;11;12;0;" + B(60) + ";10"].map(A.salita);
   ok.deepEqual(V, [4, 20, 22, 30, 50, 85, 100]);
   ok.equal(A.salita("skizzo;v;11;12;0;" + B(60, 2) + ";10"), 90);
-  ok.ok(A.data(10, true, 0) > A.data(1, true, 0) && A.data(3, true, 2) < A.data(3, true, 0) && A.data(10, false) < A.data(1, true));
   ok.deepEqual([A.pista(0, 30, 50, false), A.pista(30, 30, 50, true), A.pista(50, 30, 50, true)], [0, 40, 100]);
 });
 const livello = (q, n, t = "s") => {
@@ -32,13 +31,13 @@ test("la fila: le partite già fatte entrano una volta sola", () => {
   const p = { di: ["11,sil,8,20,30,30,2,200,0"], boss: 1 };
   A.silenzio(p, "v", "skizzo;v;11;12;0;" + B(30) + ";10");
   A.silenzio(p, "v", "");
-  A.silenzio({ di: ["1,ron,3,0,70,9,0,40,0"], st: { g: 4 } }, "v", "");
+  A.silenzio({ di: ["1,ron,3,0,70,9,0,40,0"], st: { g: 4 } }, "v", "skizzo;v;11;12;0;" + B(60) + ";10"); // la stagione: stesso voto, ma non sta nel registro
   A.silenzio({ di: [] }, "a", "");
   ok.equal(A.fila().length, 2);
   A.prima([["x", "skizzo;v;11;12;0;" + B(30) + ";10"]]);
   ok.deepEqual(A.fila().map(x => x[3]), [1, 0]);
   A.via(A.fila()[0]);
-  ok.deepEqual(A.fila(), [["s", 76, 1, 0]]);
+  ok.deepEqual(A.fila(), [["s", 100, 1, 0]]);
   A.via(A.fila()[0]);
 });
 test("Skate Drop: chi molla a metà perde, chi esce subito no", () => {
