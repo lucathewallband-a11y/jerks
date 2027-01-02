@@ -12,22 +12,25 @@
       if (piano()) return (s.style.opacity = 0), setTimeout(fatto, 200);
       const [c1, c2] = TINTA[k] || TINTA.gold,
         b = document.createElement("i"),
-        N = 15,
-        F = Array.from({ length: N }, () => [Math.random() * 6.3, 3 + Math.random() * 5]),
+        N = 44,
+        F = Array.from({ length: N }, () => Math.random()),
+        a0 = Math.random() * 6,
         r = s.getBoundingClientRect(),
         t0 = performance.now(),
         D0 = 950;
       b.className = "dp-br";
-      b.style.background = `linear-gradient(${c1}, ${c2} 30%, #ff5a1e 70%, #3a0a02)`;
+      b.innerHTML = `<i style="background:#1a0703"></i><i style="background:#ff6a1e"></i><i style="background:${c1}"></i>`;
+      b.style.setProperty("--c", c2);
       s.append(b);
       let sp = 0;
       const passo = t => {
         const u = Math.min(1, (t - t0) / D0),
           y = 106 - 120 * u * (0.55 + 0.45 * u),
-          P = F.map(([a, h], i) => [((i / (N - 1)) * 100).toFixed(1), y + Math.sin(a + u * 15) * h * 0.5 + (i % 2 ? h * 0.5 : 0)]),
+          P = F.map((h, i) => [((i / (N - 1)) * 108 - 4).toFixed(1), y + Math.sin(a0 + i * 0.31 + u * 3) * 4.5 + Math.sin(i * 0.83 - u * 7) * 2 + h * 1.5, h]),
           su = P.map(([x, q]) => `${x}% ${q.toFixed(1)}%`);
-        s.firstElementChild.style.clipPath = `polygon(0 -10%, 100% -10%, ${[...su].reverse().join(",")})`;
-        b.style.clipPath = `polygon(${su.join(",")}, ${[...P].reverse().map(([x, q]) => `${x}% ${(q + 7).toFixed(1)}%`).join(",")})`;
+        s.firstElementChild.style.clipPath = `polygon(-12% -12%, 112% -12%, ${[...su].reverse().join(",")})`;
+        /* dal dentro: la parte annerita, la brace, il filo di luce */
+        [[-5, 0.4], [-1.5, 1.3], [-0.1, 0.8]].forEach(([da, a], j) => (b.children[j].style.clipPath = `polygon(${P.map(([x, q, h]) => `${x}% ${(q + da * (0.5 + h)).toFixed(1)}%`).join(",")}, ${[...P].reverse().map(([x, q]) => `${x}% ${(q + a).toFixed(1)}%`).join(",")})`));
         if (u < 0.92 && t - sp > 38) {
           sp = t;
           const e = document.createElement("i");

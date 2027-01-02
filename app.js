@@ -6160,11 +6160,14 @@
         return v && (k === "cur" ? { a, id: v[0], s: "", cu: 1 } : { ...daV(v, ""), a, k, d: 1 });
       })
       .filter(Boolean);
-  /* I DOPPIONI (Luca, 2 gen 2027: "i doppioni li usiamo per avere vite extra quando perdiamo dei giochi e li bruciamo"). GI.dp = {"tGeolier": vinti * 1000 + bruciati}: i due conti salgono e basta, così da due telefoni un doppione bruciato non torna. La lettera è il materiale: solo Gold, Trap, Punk e Lava. MAI doppioni di carte della season, Leggendarie e Platinum ("quelle sono carte uniche", Luca), e nemmeno di Fusioni, Carte base e carte a tiratura. Cinque copie al massimo */
+  /* I DOPPIONI (Luca, 2 gen 2027: "i doppioni li usiamo per avere vite extra quando perdiamo dei giochi e li bruciamo"). GI.dp = "tGeolier=3.1|lOlly=2", vinti e bruciati: i due conti salgono e basta, così da due telefoni un doppione bruciato non torna. È una riga sola, corta (DPLUN): nell'account lo spazio è contato. La lettera è il materiale: solo Gold, Trap, Punk e Lava. MAI doppioni di carte della season, Leggendarie e Platinum ("quelle sono carte uniche", Luca), e nemmeno di Fusioni, Carte base e carte a tiratura. Cinque copie al massimo */
   const DPM = { g: "gold", t: "trap", p: "punk", l: "lava" },
     DPMAX = 5,
+    DPLUN = 3000,
+    dpLeggi = t => new Map((typeof t === "string" ? t.split("|") : []).map(x => /^([gtpl].+)=(\d+)(?:\.(\d+))?$/.exec(x)).filter(Boolean).map(m => [m[1], [+m[2], +m[3] || 0]])),
+    dpScrivi = M => [...M].map(([k, [v, b]]) => k + "=" + v + (b ? "." + b : "")).join("|"),
     dpK = c => c.k[0] + c.a,
-    dpVivi = k => (n => Math.max(0, Math.floor(n / 1000) - (n % 1000)))(+(GI.dp || {})[k] || 0),
+    dpVivi = (k, M = dpLeggi(GI.dp)) => (([v, b]) => Math.max(0, v - b))(M.get(k) || [0, 0]),
     /* quante copie ne ho: 0 se la carta non è mia */
     copie = (c, mia = 1) => (!c || c.cu || c.b || !KK.includes(kC(c)) ? mia : mia + Math.max(0, dpVivi(kC(c)[0] + c.a) - (c.dq ? 1 : 0))),
     /* ceduta l'ultima in uno scambio, ma con un doppione da parte: la carta è ancora mia, ed è quel doppione (dq) */
@@ -6173,7 +6176,7 @@
       const ho = new Set(L.map(oroK));
       return [
         ...L,
-        ...Object.keys(GI.dp)
+        ...[...dpLeggi(GI.dp).keys()]
           .filter(x => DPM[x[0]] && dpVivi(x) && !ho.has(x.slice(1) + "|" + DPM[x[0]]))
           .map(x => ({ ...daDono({ a: x.slice(1), i: "dp__" + DPM[x[0]] }), dq: 1 }))
           .filter(c => c.t)
@@ -7613,18 +7616,20 @@
     }
     /* i doppioni: di ogni carta il conto più alto dei vinti e dei bruciati */
     if (a.dp || b.dp) {
-      o.dp = { ...a.dp };
-      for (const q in b.dp) {
-        const x = +o.dp[q] || 0,
-          y = +b.dp[q] || 0;
-        o.dp[q] = Math.max(Math.floor(x / 1000), Math.floor(y / 1000)) * 1000 + Math.max(x % 1000, y % 1000);
-      }
+      const M = dpLeggi(a.dp);
+      dpLeggi(b.dp).forEach(([v, n], k) => M.set(k, (x => [Math.max(v, x[0]), Math.max(n, x[1])])(M.get(k) || [0, 0])));
+      o.dp = dpScrivi(M);
     }
     return o;
   };
-  const dpSomma = (c, n) => {
-      const k = dpK(c);
-      giMetti(giUnisci(GI, { ...GI, t: Date.now(), dp: { ...GI.dp, [k]: (+(GI.dp || {})[k] || 0) + n } }));
+  /* i: 0 = vinto, 1 = bruciato */
+  const dpSomma = (c, i) => {
+      const k = dpK(c),
+        M = dpLeggi(GI.dp),
+        x = [...(M.get(k) || [0, 0])];
+      x[i]++;
+      M.set(k, x);
+      giMetti(giUnisci(GI, { ...GI, t: Date.now(), dp: dpScrivi(M) }));
       memo();
     };
   const giMetti = o => {
@@ -7943,7 +7948,7 @@
     },
     /* pescata: è scritta subito, prima della festa: chiudere e riaprire non la cambia. Poi "tieni" la mette al sicuro tra le altre */
     prendi: (w, c) => {
-      if (c.dp) return dpSomma(c, 1000);
+      if (c.dp) return dpSomma(c, 0);
       giMetti(giUnisci(GI, { ...GI, t: Date.now(), c: [...(GI.c || []), [w, c.k, c.a]] }));
       localStorage.setItem("jerks-orov", JSON.stringify([...new Set([...oroVis(), c.k === "cur" ? oroK({ a: c.a, cu: 1 }) : c.a + "|" + c.k])].slice(-400)));
       memo();
@@ -7951,7 +7956,9 @@
     },
     /* un doppione di queste carte (L = quelle che possono uscire, già mie), null se non ce n'è. Si riconosce da dp: "prendi" lo mette tra i doppioni */
     doppia: (m, ok) => {
-      const L = dpMie().filter(c => c.n < DPMAX && m.includes(c.k) && (!ok || ok(c)));
+      const M = dpLeggi(GI.dp),
+        pieno = (GI.dp || "").length > DPLUN, // riga piena: solo di carte che ci stanno già
+        L = dpMie().filter(c => c.n < DPMAX && m.includes(c.k) && (!pieno || M.has(dpK(c))) && (!ok || ok(c)));
       if (!L.length) return null;
       const { a, k } = L[Math.floor(Math.random() * L.length)];
       return { a, k, dp: 1 };

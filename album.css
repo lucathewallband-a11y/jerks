@@ -1911,7 +1911,11 @@
 .dp-br {
   position: absolute;
   inset: 0;
-  filter: brightness(1.25);
+  filter: drop-shadow(0 0 5px #ff7a2a) drop-shadow(0 0 16px var(--c));
+}
+.dp-br i {
+  position: absolute;
+  inset: 0;
 }
 .dp-sc {
   position: absolute;
