@@ -51,9 +51,25 @@ const el = (tag, cls, ...figli) => {
 const tasto = (testo, fa, cls = "t") => {
   const b = el("button", cls, testo);
   b.type = "button";
-  b.addEventListener("click", () => fa(b));
+  b.addEventListener("click", () => premi(b, fa));
   return b;
 };
+/* finché il lavoro non è finito il tasto lo fa vedere, e un secondo tocco non lo fa partire due volte */
+const premi = async (b, fa) => {
+  if (b.ariaBusy === "true") return;
+  const r = fa(b);
+  if (!(r instanceof Promise)) return;
+  b.ariaBusy = "true";
+  try {
+    await r;
+  } finally {
+    b.ariaBusy = null;
+  }
+};
+/* l'iPhone accende :active solo se qualcuno ascolta il tocco: senza questo i tasti sembrano fermi */
+document.addEventListener("touchstart", () => {}, { passive: true });
+/* dopo che l'iPhone ha messo via l'app, il filo col database può restare appeso per sempre: meglio dirlo che stare zitti */
+const entro = (p, s = 12) => Promise.race([p, new Promise((_, no) => setTimeout(() => no(Error("troppo tempo")), s * 1000))]);
 const porta = (testo, href, cls = "") => {
   const a = el("a", cls, testo);
   a.href = href;
@@ -170,7 +186,7 @@ const parte = async () => {
   if (!s) return;
   clearTimeout(s.t);
   try {
-    await s.fa();
+    await entro(s.fa());
   } catch (e) {
     console.warn("backoffice", e);
     s.riga.hidden = false;
@@ -209,14 +225,15 @@ const [mApp, mAuth, F] = await Promise.all(["app.js", "auth.js", "firestore.js"]
 });
 const app = mApp.initializeApp(FB),
   auth = mAuth.getAuth(app),
-  db = F.getFirestore(app),
+  /* col motore di Safari il filo normale può restare appeso senza dire niente, in lettura e in scrittura (visto il 2 gen 2027): richieste brevi, che arrivano sempre */
+  db = F.initializeFirestore(app, { experimentalForceLongPolling: true }),
   G = new mAuth.GoogleAuthProvider();
 G.setCustomParameters({ prompt: "select_account" });
 const capo = () => !!auth.currentUser && auth.currentUser.uid === FOND;
 /* sempre dal server: con poca rete Firestore risponde "vuoto" dalla memoria, e qui sembrerebbe che non aspetta niente */
 const leggi = async (raccolta, ...w) =>
-  (await F.getDocsFromServer(F.query(F.collection(db, raccolta), ...w))).docs.map(d => ({ id: d.id, ref: d.ref, ...d.data() }));
-const quanti = async (raccolta, ...w) => (await F.getCountFromServer(F.query(F.collection(db, raccolta), ...w))).data().count;
+  (await entro(F.getDocsFromServer(F.query(F.collection(db, raccolta), ...w)))).docs.map(d => ({ id: d.id, ref: d.ref, ...d.data() }));
+const quanti = async (raccolta, ...w) => (await entro(F.getCountFromServer(F.query(F.collection(db, raccolta), ...w)))).data().count;
 const gettone = async () => ({ Authorization: "Bearer " + (await auth.currentUser.getIdToken()), "Content-Type": "application/json" });
 /* solo i nickname: i profili interi si portano dietro le foto */
 const NOMI = new Map();
@@ -246,7 +263,7 @@ const subito = async corpo => {
 };
 /* i file del repo: ?t= passa oltre alla copia sul telefono (sw.js) */
 const file = async f => {
-  const r = await fetch("../" + f + "?t=" + Date.now(), { cache: "no-store" });
+  const r = await entro(fetch("../" + f + "?t=" + Date.now(), { cache: "no-store" }), 20);
   if (!r.ok) throw Error(f + " " + r.status);
   return r.json();
 };
@@ -299,7 +316,12 @@ let ultimo = 0;
 const comanda = async (c, testo, torna) => {
   const id = String((ultimo = Math.max(Date.now(), ultimo + 1))),
     ref = F.doc(db, "comandi", id);
-  await F.setDoc(ref, { ...c, t: F.serverTimestamp() });
+  try {
+    await entro(F.setDoc(ref, { ...c, t: F.serverTimestamp() }));
+  } catch (e) {
+    F.deleteDoc(ref).catch(() => {}); /* se era solo in ritardo non deve partire lo stesso */
+    throw e;
+  }
   const r = { id, ref, ...c };
   S.comandi.unshift(r);
   const disegna = () => ({ musica: lista, registro })[dove()]?.();
@@ -316,7 +338,7 @@ const comanda = async (c, testo, torna) => {
   return r;
 };
 const ritira = async c => {
-  await F.deleteDoc(c.ref);
+  await entro(F.deleteDoc(c.ref));
   S.comandi = S.comandi.filter(x => x.id !== c.id);
 };
 const inFila = v => S.comandi.find(c => c.v === v && /togli|correggi/.test(c.c));
@@ -356,6 +378,16 @@ const modulo = (titolo, campi, si, fa, sotto) => {
 };
 
 // ---------- i moduli ----------
+/* si = va su DRP al prossimo giro (aggiorna/proposti.py). richiesta = la proposta di un utente, che viene a sapere del sì */
+const accetta = async (v, a, b, g, richiesta) => {
+  const w = F.writeBatch(db),
+    ref = F.doc(db, "accettati", v);
+  if (richiesta) w.update(richiesta, { s: 1 });
+  w.set(ref, { a, b, g, t: F.serverTimestamp() });
+  await entro(w.commit());
+  S.accettati = [{ id: v, ref, a, b, g }, ...S.accettati.filter(x => x.id !== v)];
+  return ref;
+};
 const mettiVideo = (o = {}, poi) => {
   const l = el("input"),
     a = el("input"),
@@ -373,14 +405,14 @@ const mettiVideo = (o = {}, poi) => {
   };
   l.addEventListener("input", cerca);
   modulo(
-    "Metti un video",
+    o.v ? "Approva" : "Metti un video",
     [
       !o.v && campo("Link YouTube", l, { inputMode: "url", autocomplete: "off" }),
       campo("Artista", a, { maxLength: 60 }),
       campo("Titolo", b, { maxLength: 80 }),
       campo("Genere", g)
     ],
-    "Mettilo su DRP",
+    o.v ? "Approva" : "Mettilo su DRP",
     async () => {
       const v = o.v || video(l.value),
         A = pulito(a),
@@ -389,12 +421,7 @@ const mettiVideo = (o = {}, poi) => {
       if (S.su.has(v)) return "Questo video è già su DRP.";
       if (A.length < 2 || !B) return "Servono artista e titolo.";
       if (!g.value) return "Scegli il genere.";
-      const w = F.writeBatch(db),
-        ref = F.doc(db, "accettati", v);
-      if (o.ref) w.update(o.ref, { s: 1 });
-      w.set(ref, { a: A, b: B, g: g.value, t: F.serverTimestamp() });
-      await w.commit();
-      S.accettati = [{ id: v, ref, a: A, b: B, g: g.value }, ...S.accettati.filter(x => x.id !== v)];
+      await accetta(v, A, B, g.value, o.ref);
       poi && poi();
       detto("Entra al prossimo giro. Si annulla dal Registro.");
     }
@@ -589,7 +616,7 @@ const candidati = async () => {
         "div",
         "tasti",
         tasto(
-          "Mettilo",
+          "Approva",
           () =>
             mettiVideo(x, () => {
               r.hidden = true;
@@ -620,15 +647,43 @@ const dubbi = async () => {
           "riga",
           foto(d.v),
           el("b", "", t.join(" | ") || di),
-          el("p", "", `Canale ${di}. ${d.grazie}`),
+          el("p", "", [`Canale ${di}`, d.grazie, d.durata].filter(Boolean).join(" · ")),
           el("p", "forse", d.perche[0].toUpperCase() + d.perche.slice(1))
         ),
-        [a, b] = legge(t.join(" | ") || di, di),
+        L = legge(t.join(" | ") || di, di),
+        a = d.a || L[0],
+        b = d.b || L[1],
+        chiaro = !!(d.a && d.b && d.g),
         via = () => {
           r.hidden = true;
           conta();
         },
-        no = tasto("No", async () => {
+        modifica = () => mettiVideo({ v: d.v, a, b, g: d.g }, via),
+        si = tasto(
+          "Approva",
+          async () => {
+            if (!chiaro) return modifica();
+            try {
+              const ref = await accetta(d.v, d.a, d.b, d.g);
+              via();
+              detto("Approvato. Entra al prossimo giro.", async () => {
+                try {
+                  await entro(F.deleteDoc(ref));
+                  S.accettati = S.accettati.filter(x => x.id !== d.v);
+                  r.hidden = false;
+                  conta();
+                } catch (_) {
+                  detto("Non si annulla da qui. Guarda nel Registro.");
+                }
+              });
+            } catch (e) {
+              console.warn("backoffice", e);
+              detto("Non è andata. Riprova.");
+            }
+          },
+          "b"
+        ),
+        no = tasto("Scarta", async () => {
           if (!(await chiedi("Lo scarti?", `${a} - ${b}`, "Scarta", true))) return;
           try {
             await comanda({ c: "scarta", v: d.v, a: a.slice(0, 80) }, "Scartato", () => {
@@ -642,14 +697,8 @@ const dubbi = async () => {
           }
         });
       no.disabled = !S.acceso;
-      r.append(
-        el(
-          "div",
-          "tasti",
-          tasto("Mettilo", () => mettiVideo({ v: d.v, a, b }, via), "b"),
-          no
-        )
-      );
+      if (chiaro) r.append(el("p", "entra", `Entra come: ${d.a} - ${d.b} · ${GENERI[d.g]}`));
+      r.append(el("div", "tasti", si, no, chiaro && tasto("Correggi", modifica)));
       return r;
     });
 };
@@ -730,9 +779,9 @@ const fare = async () => {
   const io = ++giro,
     attimo = el("p", "vuoto", "Un attimo…"),
     P = [
+      ["Da approvare", dubbi],
       ["Segnalazioni", segnalazioni],
       ["Si propongono", candidati],
-      ["Dubbi del talent scout", dubbi],
       ["Articoli da leggere", articoli],
       ["Artisti richiesti", proposte]
     ].map(x => [el("div"), ...x]);
@@ -1139,8 +1188,7 @@ addEventListener("hashchange", () => {
   chiudi();
   mostra();
 });
-const apri = async () => {
-  $("agg").disabled = true;
+const apri = async io => {
   try {
     await parte();
     await carica();
@@ -1153,14 +1201,28 @@ const apri = async () => {
       fresche.add("fare");
       fare(); /* il numero in basso serve da ogni pagina */
     }
+    if (io) detto("Aggiornato adesso");
   } catch (e) {
     console.warn("backoffice", e);
     if ($("dentro").hidden) caduta();
     else detto("Non c'è rete. Riprova.");
   }
-  $("agg").disabled = false;
 };
-$("agg").addEventListener("click", apri);
+$("agg").addEventListener("click", () =>
+  premi($("agg"), async b => {
+    b.textContent = "Aggiorno…";
+    await apri(true);
+    b.textContent = "Aggiorna";
+  })
+);
+/* l'app ci mette un attimo ad aprirsi: il tasto dice subito che ha sentito */
+$("casa").addEventListener("click", () => ($("casa").textContent = "Apro…"));
+addEventListener("pageshow", () => ($("casa").textContent = "← DRP"));
+/* toccare la pagina in cui si è già riporta in cima */
+$("nav").addEventListener("click", e => {
+  const a = e.target.closest("a");
+  if (a && a.hash === "#" + dove()) scrollTo({ top: 0, behavior: "smooth" });
+});
 mAuth.getRedirectResult(auth).catch(() => {});
 mAuth.onAuthStateChanged(auth, u => {
   if (capo()) return apri();

@@ -24,8 +24,8 @@ def accettati():
     return o
 
 
-def perche_no(i, a, b, n, ci_sono, chiavi, salta, vietato, adesso):
-    """Il motivo per cui un video accettato non può entrare, sennò "". Lo legge anche chi l'ha mandato."""
+def perche_no(i, a, b, n, ci_sono, chiavi, salta, vietato, adesso, dubbi=()):
+    """Il motivo per cui un video accettato non può entrare, sennò "". Lo legge anche chi l'ha mandato. dubbi = quelli che Luca ha visto nel backoffice, durata compresa."""
     if i in ci_sono:
         return ""
     if vietato(f"{a}, {b}, {n['titolo'] if n else ''}, {n['nome'] if n else ''}"):
@@ -38,9 +38,9 @@ def perche_no(i, a, b, n, ci_sono, chiavi, salta, vietato, adesso):
         return "è uscito da più di 365 giorni"
     if FATTO_AI.search("\n".join((n["titolo"], n["nome"], n["desc"]))):
         return "è fatto con l'AI"
-    if n["sec"] < 60:
+    if i not in dubbi and n["sec"] < 60:
         return "dura meno di un minuto"
-    if n["sec"] > 1200:
+    if i not in dubbi and n["sec"] > 1200:
         return "dura più di 20 minuti"
     if chiave(a, b) + (bool(DALVIVO.search(n["titolo"])),) in chiavi:
         return "questo brano su DRP c'è già"
@@ -61,6 +61,8 @@ def main():
         return print("::warning::Proposte non lette, ci riprova il prossimo lancio:", e)
     D, M, vietato, salta = leggi("contenuti.json"), leggi("mipiace.json"), esclusi(), set(leggi("aggiorna/salta.json"))
     ci_sono = {x["link"][-11:] for x in D}
+    S = leggi("aggiorna/talenti.json")
+    dubbi = {x["link"][-11:] for x in S["dubbi"]}
     chiavi = {chiave(x["artista"], x["titolo"]) + (x["sezione"] == "live",) for x in D}
     noti = {attacca(x["artista"]): x["artista"] for x in D}
     with concurrent.futures.ThreadPoolExecutor(8) as ex:
@@ -71,7 +73,7 @@ def main():
         if n and n["attesa"]:
             print("ASPETTO", i, "première o diretta non ancora finita")
             continue
-        no = perche_no(i, a, b, n, ci_sono, chiavi, salta, vietato, adesso)
+        no = perche_no(i, a, b, n, ci_sono, chiavi, salta, vietato, adesso, dubbi)
         fatti[i] = [t, no]
         print("NO " if no else "SI ", i, a, "-", b, no)
         if no or i in ci_sono:
@@ -87,6 +89,8 @@ def main():
         entrati.append(p)
     if prova:
         return print(f"PROVA: {len(entrati)} entrerebbero, niente scritto")
+    if dubbi & ci_sono:   # deciso: non è più un dubbio
+        scrivi("aggiorna/talenti.json", json.dumps({**S, "dubbi": [x for x in S["dubbi"] if x["link"][-11:] not in ci_sono]}, ensure_ascii=False, indent=1) + "\n")
     scrivi("aggiorna/proposti.json", json.dumps(fatti, ensure_ascii=False, indent=0) + "\n")
     if not entrati:
         return esito("Proposte controllate, nessuna entrata")
