@@ -480,6 +480,21 @@
 .notte .gx-to::after {
   display: none;
 }
+/* LA TORRE SPENTA (la storia di DRP, Luca, 2 gen 2027): la più alta, senza una luce, coi piedi nell'acqua. I rivoli salgono fino al Silenzio, che ci sta sopra. Solo immagine: jerks/pioggia/torre/ */
+.notte .gx-ma:not(.ma-st) > .gx-to {
+  --to: url(mondo/torre.webp?v=1);
+  background:
+    linear-gradient(rgba(6, 9, 5, 0.22), rgba(6, 9, 5, 0.22)),
+    var(--to) 50% 0 / cover no-repeat, var(--cit) 50% 100% / cover no-repeat;
+}
+.notte .gx-ma:not(.ma-st) > .gx-to::before {
+  display: none;
+}
+@media (min-width: 700px) {
+  .notte .gx-ma:not(.ma-st) > .gx-to {
+    --to: url(mondo/torre-pc.webp?v=1);
+  }
+}
 .notte #gio .gx-bg > i {
   opacity: 0.35;
 }
