@@ -222,3 +222,23 @@ test("la carta lungo la strada: solo se chiesta, e si può prendere arrivando a 
       ok.ok(casa > 0, l + " " + q);
     }
 });
+
+test("la mappa di ogni città sale di dieci piani, e a ogni bivio c'è una strada normale", () => {
+  for (const q of ["napoli", "roma", "pavia", "bologna", "milano"]) {
+    const M = R.mappa(q);
+    ok.equal(M.length, R.PROVE);
+    ok.equal(M[9].filter(Boolean).length, 1);
+    ok.deepEqual(R.aperte(q, 0, ""), [0, 1, 2]);
+    M.forEach((L, r) =>
+      L.forEach((n, c) => {
+        if (!n) return;
+        if (r < 9) ok.ok(n.v.length && n.v.every(d => M[r + 1][d]) && n.v.some(d => !M[r + 1][d].t));
+        if (r) ok.ok(M[r - 1].some(m => m && m.v.includes(c)));
+        if (!r || r > 7) ok.ok(!n.t);
+      })
+    );
+    /* chi aveva già vinto prima della mappa va dappertutto, chi ha finito non ha altro da aprire */
+    ok.equal(R.aperte(q, 4, "").length, M[4].filter(Boolean).length);
+    ok.deepEqual(R.aperte(q, 10, ""), []);
+  }
+});
