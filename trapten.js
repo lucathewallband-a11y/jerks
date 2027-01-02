@@ -1,6 +1,6 @@
 /* TRAP TEN, il gioco di Trap Zone (Luca, 2 gen 2027: "un gioco simile a questo però in stile drop dove vinci carte trapzone"). Le regole stanno in traptenregole.js, i suoni sono quelli di Drop the silence (giocosuoni.js): ogni coppia è la nota dopo della melodia, col suono trap.
-   Duecento livelli su una mappa a goccia: dieci tappe, due bivi, quattro carte Trap coperte in fondo; dove vai decide quale vinci. Passa da DRPGIO.premi / prendi come quella degli altri giochi: sta nell'album di chi la vince.
-   Salvataggio in "jerks-gi", voce tt = {l livelli vinti, r record, t tentativi, x strada presa, gn e gc le carte in fondo alla goccia, p muro lasciato a metà}; nell'account va quando si esce, si aggiungono numeri o si finisce. A ogni mossa resta solo sul telefono ("jerks-ttp") */
+   Duecento livelli su una mappa a goccia: ogni goccia ha dieci tappe e strade che si dividono, in cima quattro carte Trap coperte; dove vai decide quale vinci. Passa da DRPGIO.premi / prendi come quella degli altri giochi: sta nell'album di chi la vince.
+   Salvataggio in "jerks-gi", voce tt = {l livelli vinti, r record, t tentativi, x strada presa, gn e gc le carte in cima alla goccia, p muro lasciato a metà}; nell'account va quando si esce, si aggiungono numeri o si finisce. A ogni mossa resta solo sul telefono ("jerks-ttp") */
 (() => {
   const R = window.DRPTENR,
     D = window.DRPGIO,
@@ -45,10 +45,10 @@
   const carica = () => {
       const o = D.leggi().tt || {},
         x = leggi(QUI, null);
-      S = { x: /^[01]{0,2}$/.test(o.x) ? o.x : "", gn: Number.isInteger(o.gn) ? o.gn : -1, gc: Array.isArray(o.gc) ? o.gc.filter(a => typeof a === "string").slice(0, 4) : [], l: Math.max(0, o.l | 0), r: Math.max(0, o.r | 0), t: Math.max(0, o.t | 0), p: R.buono(o.p) ? o.p : null };
+      S = { x: /^[-0-3]{0,10}$/.test(o.x) ? o.x : "", gn: Number.isInteger(o.gn) ? o.gn : -1, gc: Array.isArray(o.gc) ? o.gc.filter(a => typeof a === "string").slice(0, 4) : [], l: Math.max(0, o.l | 0), r: Math.max(0, o.r | 0), t: Math.max(0, o.t | 0), p: R.buono(o.p) ? o.p : null };
       /* il telefono sa le ultime mosse, l'account sa se si è andati avanti altrove */
       if (x && x.w >= (o.w || 0) && R.buono(x.p)) S.p = x.p;
-      if (S.p && S.p.l !== Math.min(S.l + 1, R.TANTI)) S.p = null;
+      if (S.p && (S.p.l !== Math.min(S.l + 1, R.TANTI) || (S.p.b >= 0 && !aperte().includes(S.p.b)))) S.p = null;
     },
     salva = () => {
       const w = Date.now();
@@ -59,6 +59,8 @@
     biglietto = g => "tt-g" + (g + 1),
     presa = g => (D.leggi().c || []).some(x => x[0] === biglietto(g)),
     finita = () => S.l >= R.TANTI,
+    /* in fondo a tutto si rigioca l'ultima tappa */
+    aperte = () => (finita() ? [0, 1, 2, 3].filter(c => !(S.x[9] >= 0) || c === +S.x[9]) : R.aperte(S.l, S.x)),
     gocciaOra = () => Math.min(R.goccia(S.l), R.goccia(R.TANTI) - 1),
     /* le quattro carte in fondo alla goccia: scelte quando ci si arriva e poi ferme, dalla meno alla più ricca di gocce. Chi le guarda vede solo le gocce, mai il nome */
     carte = () => {
@@ -97,8 +99,9 @@
       `<span class="tt-pr" aria-hidden="true">${D.faccia("trap|?")}<span class="tt-ve"><svg class="go" viewBox="0 0 24 25"><path d="${GOC}"/></svg><svg class="go ri" viewBox="0 0 24 25"><path d="${GOC}"/></svg>${n ? `<i class="tt-gc">${`<svg viewBox="0 0 24 25"><path d="${GOC}"/></svg>`.repeat(n)}</i>` : ""}</span></span>`,
     /* la carta di questa strada: finché ci si può ancora dividere non si sa quale */
     sulla = (r, c) => {
-      const L = carte();
-      return !L.length ? null : R.bit(r) < 2 ? { g: 0 } : L[Math.min(c, L.length - 1)];
+      const L = carte(),
+        k = R.porta(R.mappa(gocciaOra()), r, c);
+      return !L.length ? null : k.length > 1 ? { g: 0 } : L[Math.min(k[0], L.length - 1)];
     },
     titolo = () => {
       M = null;
@@ -111,11 +114,20 @@
       );
     };
 
-  /* ---------- la mappa: una goccia, dalla punta al fondo ---------- */
+  /* ---------- la mappa: quella di Drop the silence (Luca, 2 gen 2027: "mi piace di più graficamente"). La goccia cade nell'acqua, gli schizzi sono le strade, si sale fino alle carte ---------- */
   const GC = window.DRPGC({ raf: f => requestAnimationFrame(f) }),
-    CORSIE = [[0], [0], [-0.14, 0.14], [-0.19, 0.19], [-0.2, 0.2], [-0.31, -0.095, 0.095, 0.31], [-0.345, -0.125, 0.125, 0.345], [-0.355, -0.11, 0.11, 0.355], [-0.35, -0.125, 0.125, 0.35], [-0.325, -0.11, 0.11, 0.325]],
-    FONDO = [-0.3, -0.103, 0.103, 0.3];
-  let strada0 = null; // {M, fili} della mappa aperta
+    OCCHI = "M-23-11Q-16-14-4-14L15-15Q25-15 24-6Q22 6 14 11Q-2 18-15 12Q-25 5-23-11z",
+    /* ogni strada è una città (Luca, 2 gen 2027), le stesse di Skate Drop: disegni e colori sono i suoi */
+    CITTA = [
+      ["napoli", "Napoli"],
+      ["roma", "Roma"],
+      ["bologna", "Bologna"],
+      ["pavia", "Pavia"]
+    ],
+    PASSI = 74, // da una tappa all'altra
+    BASE = 200; // l'acqua sotto alla prima
+  let RIV = null, // la mappa aperta
+    vista = -1; // l'ultima goccia vista cadere
   const mappa = () => {
     M = null;
     vinta = null;
@@ -124,89 +136,117 @@
     const g = gocciaOra(),
       L = carte(),
       r0 = S.l - g * R.PASSO, // tappe fatte in questa goccia
-      ap = finita() ? [S.p ? S.p.b : parseInt(S.x, 2) || 0] : R.aperte(S.l, S.x),
-      rOra = Math.min(r0, R.PASSO - 1);
+      rOra = Math.min(r0, R.PASSO - 1),
+      N = R.mappa(g),
+      V = finita() ? S.x : R.segue(S.l, S.x),
+      ap = aperte(),
+      cad = !r0 && vista !== g && !piano(),
+      vive = new Set(ap.flatMap(c => R.porta(N, rOra, c))),
+      alt = (R.PASSO - 1) * PASSI + 60 + BASE + 290,
+      y = r => alt - 60 - BASE - r * PASSI,
+      fatta = (r, c) => r < r0 && V[r] === String(c),
+      ora = (r, c) => r === rOra && ap.includes(c);
+    vista = g;
     salva();
-    scena("mappa", `<div class="tt-ma"><div class="tt-go2"><canvas class="tt-ac"></canvas></div></div>`);
+    scena("mappa", `<div class="tt-ma${cad ? " cade" : ""}" style="height:${alt}px"><i class="tt-fo" aria-hidden="true"></i><i class="tt-cer" aria-hidden="true"><i></i><i></i></i><div class="tt-ci">${CITTA.map(([k, n], c) => `<span class="ci-${k}${vive.has(c) ? "" : " no"}"><b>${n}</b></span>`).join("")}</div><canvas class="tt-ac" aria-hidden="true"></canvas></div><p class="tt-le"><span><b>${num(Math.min(S.l + 1, R.TANTI))}</b> di ${R.TANTI}</span><span><img src="ten/n-e.webp?v=1" alt="">Tosti</span><span>${ICO.coppa}${num(S.r)}</span></p>`);
     const s = q(".tt-s"),
-      box = q(".tt-go2"),
-      W = Math.min(s.clientWidth, 440),
-      H = Math.max(590, Math.min(860, s.clientHeight)),
-      X = (r, c) => W * (0.5 + CORSIE[r][c]),
-      Y = r => Math.round(H * (0.085 + (0.655 * r) / 9)),
-      cX = c => W * (0.5 + FONDO[c]),
-      cY = c => H * (c === 0 || c === 3 ? 0.845 : 0.885),
-      fatta = (r, c) => r < r0 && (S.x.length >= R.bit(r) ? R.via(r, c) === S.x.slice(0, R.bit(r)) : false),
-      ora = (r, c) => r === rOra && ap.includes(c),
+      ma = q(".tt-ma"),
+      W = ma.clientWidth,
+      X = v => (W * (8 + v * 84)) / 100,
+      base = { x: W / 2, y: y(0) + 156 },
       fili = [],
       nodi = [],
-      filo = (x0, y0, x1, y1, st, t) => fili.push({ b: [x0, y0, x0 + (x1 - x0) * 0.1, y0 + (y1 - y0) * 0.5, x1 - (x1 - x0) * 0.15, y1 - (y1 - y0) * 0.45, x1, y1], s: st, r0: 7, r1: 7, t0: t, t1: t + 1 });
-    box.style.cssText = `width:${W}px;height:${H}px`;
-    let h = `<p class="tt-su"><b>${num(Math.min(S.l + 1, R.TANTI))}</b>di ${R.TANTI}</p><p class="tt-su de"><b>${ICO.coppa}${num(S.r)}</b>Record</p>`;
-    /* il contorno: la goccia di DRP */
-    for (const d of [-1, 1]) {
-      const c = W / 2,
-        w = W * 0.478 * d;
-      fili.push({ b: [c, H * 0.004, c + w * 0.1, H * 0.2, c + w, H * 0.33, c + w, H * 0.65], s: "", r0: 2, r1: 4.5, t0: 0, t1: 5 });
-      fili.push({ b: [c + w, H * 0.65, c + w, H * 0.88, c + w * 0.55, H * 0.985, c, H * 0.985], s: "", r0: 4.5, r1: 4.5, t0: 5, t1: 10 });
-    }
-    for (let r = 0; r < R.PASSO; r++)
-      for (let c = 0; c < R.LARGA(r); c++) {
+      filo = (da, a, x0, y0, x1, y1, st, t, r0 = 9, r1 = 9) => {
+        const d = x1 - x0,
+          h = y0 - y1;
+        fili.push({ da, a, b: [x0, y0, x0 + d * 0.12, y0 - h * 0.48, x1 - d * 0.22, y1 + h * 0.42, x1, y1], s: st, r0, r1, t0: t, t1: t + 1 });
+      },
+      cY = y(R.PASSO - 1) - 128;
+    let h = "";
+    N.forEach((riga, r) =>
+      riga.forEach((n, c) => {
+        if (!n) return;
         const st = fatta(r, c) ? "fa" : ora(r, c) ? "ora" : "",
-          l = g * R.PASSO + r + 1;
-        nodi.push({ x: X(r, c), y: Y(r), r: 17, s: st, t: r + 1 });
-        h += `<button type="button" class="tt-no ${st}" data-tappa="${c}" style="left:${X(r, c)}px;top:${Y(r)}px" ${st === "ora" ? "" : "disabled"} aria-label="Livello ${l}${st === "fa" ? ", fatto" : ""}"><b>${l}</b></button>`;
-        if (r) {
-          const p = R.LARGA(r - 1) < R.LARGA(r) ? c >> 1 : c;
-          filo(X(r - 1, p), Y(r - 1), X(r, c), Y(r), fatta(r, c) ? "fa" : ora(r, c) ? "ora" : "", r);
-        }
-      }
-    for (let c = 0; c < 4; c++) {
-      const k = L[Math.min(c, L.length - 1)],
-        chiusa = !finita() && S.x && !(c.toString(2).padStart(2, "0").startsWith(S.x.slice(0, R.bit(rOra)))),
-        fa = r0 >= R.PASSO && S.x === c.toString(2).padStart(2, "0");
-      filo(X(9, c), Y(9), cX(c), cY(c) - H * 0.05, fa ? "fa" : "", 10);
-      if (k) h += `<span class="tt-me${chiusa ? " no" : ""}" style="left:${cX(c)}px;top:${cY(c)}px">${coperta(k.g)}</span>`;
-    }
-    box.insertAdjacentHTML("beforeend", h);
-    const src = getComputedStyle(q(".tt-bg")).backgroundImage.match(/url\("?([^")]*mondo[^")]*)"?\)/),
-      V = { W, H, LW: el.clientWidth, LH: el.clientHeight, src: src ? src[1] : "mondo/tel.webp?v=3", col: VD };
-    strada0 = { V, fili, nodi, X, Y };
-    s.scrollTop = Math.max(0, Y(rOra) - s.clientHeight * 0.45);
-    GC.disegna(q(".tt-ac"), { ...V, fili, nodi, base: null, seme: 11 + g, vista: [s.scrollTop, s.scrollTop + s.clientHeight], cade: null });
-    /* dalla tappa fatta scende una goccia sulle strade aperte */
-    if (!piano() && r0 && r0 < R.PASSO)
-      fili.filter(f => f.s === "ora").forEach((f, i) => {
-        const e = document.createElement("i"),
-          [a, b, c, d, u, v, x, y] = f.b;
-        e.className = "tt-sc";
-        box.append(e);
-        e.animate(
-          Array.from({ length: 9 }, (_, j, t = j / 8, z = 1 - t) => ({ transform: `translate(${z * z * z * a + 3 * z * z * t * c + 3 * z * t * t * u + t * t * t * x}px,${z * z * z * b + 3 * z * z * t * d + 3 * z * t * t * v + t * t * t * y}px)`, opacity: t < 0.2 || t > 0.8 ? 0 : 1 })),
-          { duration: 1500, delay: 400 + i * 260, iterations: Infinity, fill: "backwards" }
-        );
-      });
+          x = X(n.x),
+          l = g * R.PASSO + r + 1,
+          qui = r === r0 - 1 && fatta(r, c);
+        nodi.push({ n: r + "." + c, x, y: y(r), r: 21, s: st, t: r + 1 });
+        h += `<button type="button" class="tt-no ci-${CITTA[c][0]} ${st}${n.t === "e" ? " to" : ""}" data-tappa="${c}" style="left:${x}px;top:${y(r)}px;--r:${r}" ${st === "ora" ? "" : "disabled"} aria-label="${CITTA[c][1]}, livello ${l}${n.t === "e" ? ", tosto" : ""}${st === "fa" ? ", fatto" : ""}"><img src="ten/${n.t === "e" ? "n-e" : "n-b"}.webp?v=1" alt=""><b>${l}</b></button>`;
+        if (!r) filo("giu", "0." + c, base.x + (x - base.x) * 0.34, base.y - 4, x, y(0), st, 0, 11, 9);
+        if (r === R.PASSO - 1) filo(r + "." + c, "carta" + c, x, y(r), X((c + 0.5) / 4), cY + 40, fatta(r, c) ? "fa" : "", r + 1);
+        else n.v.forEach(d => filo(r + "." + c, r + 1 + "." + d, x, y(r), X(N[r + 1][d].x), y(r + 1), fatta(r, c) && fatta(r + 1, d) ? "fa" : qui && ora(r + 1, d) ? "ora" : "", r + 1));
+        if (qui) h += `<span class="tt-io" style="left:${x}px;top:${y(r)}px" aria-hidden="true"><img src="goccia/felpa-verde.webp?v=96" alt=""><svg viewBox="0 0 460 552"><g transform="translate(186 280) scale(-1 1)"><path d="${OCCHI}"/></g><g transform="translate(273 280)"><path d="${OCCHI}"/></g></svg></span>`;
+      })
+    );
+    for (let c = 0; c < 4 && L.length; c++) h += `<span class="tt-me ci-${CITTA[c][0]}${vive.has(c) ? "" : " no"}" style="left:${X((c + 0.5) / 4)}px;top:${cY}px">${coperta(L[Math.min(c, L.length - 1)].g)}</span>`;
+    ma.insertAdjacentHTML("beforeend", h);
+    ma.style.setProperty("--by", base.y + "px");
+    const fo = q(".tt-fo"),
+      src = getComputedStyle(fo).backgroundImage.match(/url\("?([^")]*mondo[^")]*)"?\)/),
+      Q = { W, H: alt, LW: fo.clientWidth, LH: fo.clientHeight, src: src ? src[1] : "mondo/tel.webp?v=3", col: VD };
+    RIV = { Q, fili, nodi, da: r0 && V[r0 - 1] >= 0 ? r0 - 1 + "." + V[r0 - 1] : "giu" };
+    s.scrollTop = r0 ? y(r0) - s.clientHeight * 0.5 : s.scrollHeight;
+    if (!r0) s.scrollTop = Math.min(s.scrollTop, y(0) - q(".tt-ci").offsetHeight - 50); // col telefono sdraiato si vede anche la prima fila
+    GC.disegna(q(".tt-ac"), { ...Q, fili, nodi, base, seme: 11 + g, vista: [s.scrollTop, s.scrollTop + s.clientHeight], dura: 1150, cade: cad ? () => cade(ma, base) : null });
+    if (piano()) return;
+    if (cad) return void setTimeout(() => ma.classList.remove("cade"), 6000); // qualunque cosa succeda, le tappe si toccano
+    fili.filter(f => f.s === "ora" && r0).forEach((f, i) => {
+      const e = document.createElement("i"),
+        [a, b, c, d, u, v, x, k] = f.b;
+      e.className = "tt-sc";
+      ma.append(e);
+      e.animate(
+        Array.from({ length: 13 }, (_, j, t = j / 12, z = 1 - t) => ({ transform: `translate(${z * z * z * a + 3 * z * z * t * c + 3 * z * t * t * u + t * t * t * x}px,${z * z * z * b + 3 * z * z * t * d + 3 * z * t * t * v + t * t * t * k}px)`, opacity: t < 0.2 || t > 0.75 ? 0 : 1 })),
+        { duration: 1700, delay: 500 + i * 340, iterations: Infinity, fill: "backwards" }
+      );
+    });
   };
-  /* la tappa scelta si riempie di vernice, poi si apre il muro */
+  /* all'inizio di ogni goccia: cade, tocca l'acqua, e gli schizzi diventano le strade */
+  const cade = async (ma, base) => {
+    const g = document.createElement("canvas");
+    g.className = "tt-goc";
+    g.style.left = base.x - 32 + "px";
+    GC.goccia(g, RIV.Q);
+    ma.append(g);
+    SU.fai("via");
+    await g.animate([{ transform: `translateY(${q(".tt-s").scrollTop - 92}px) scale(1.1,.9)` }, { transform: `translateY(${base.y - 74}px) scale(.86,1.16)` }], { duration: 560, easing: "cubic-bezier(.5,0,.9,.6)", fill: "both" }).finished;
+    g.remove();
+    if (!ma.isConnected) return;
+    SU.fai("colata");
+    const r = ma.getBoundingClientRect();
+    VR.schizza([r.left + base.x, r.top + base.y - 8], VD, 26, 1.25);
+    ma.classList.add("toccata");
+    setTimeout(() => ma.classList.remove("cade"), 1500);
+  };
+  /* la strada scelta si riempie di vernice, Droppino ci salta sopra e si apre il muro */
   const vai = b => {
     const c = +b.dataset.tappa;
     if (blocco) return;
     blocco = true;
     SU.fai("via");
-    const z = b.getBoundingClientRect(),
+    const mid = e => (r => [r.left + r.width / 2, r.top + r.height / 2])(e.getBoundingClientRect()),
+      { Q, nodi, fili, da } = RIV,
       r = (Math.min(S.l + 1, R.TANTI) - 1) % R.PASSO,
-      { V, nodi, fili, X, Y } = strada0,
-      n = nodi.find(n => n.x === X(r, c) && n.y === Y(r)),
-      f = fili.find(f => f.b[6] === X(r, c) && f.b[7] === Y(r));
-    VR.schizza([z.left + z.width / 2, z.top + z.height / 2], VD, 16, 0.7);
-    if (f && !piano()) {
-      const t = document.createElement("canvas");
-      t.className = "tt-ri";
-      q(".tt-ac").after(t);
-      GC.rivolo(t, f, n, { ...V, dura: 300 });
+      n = nodi.find(n => n.n === r + "." + c),
+      f = fili.find(f => f.a === n.n && f.da === da),
+      io = q(".tt-io"),
+      z = mid(b);
+    VR.schizza(z, VD, 16, 0.8);
+    if (!piano()) {
+      if (f) {
+        const t = document.createElement("canvas");
+        t.className = "tt-ri";
+        q(".tt-ac").after(t);
+        GC.rivolo(t, f, n, { ...Q, dura: 300 });
+      }
+      b.animate([{ transform: "none" }, { transform: "scale(.8)" }, { transform: "scale(1.25)" }, { transform: "none" }], { duration: 300 });
+      if (io && f) {
+        const dx = f.b[6] - f.b[0],
+          dy = f.b[7] - f.b[1];
+        io.animate([{ transform: "none" }, { transform: "scale(1.15,.8)", offset: 0.15 }, { transform: `translate(${dx * 0.5}px,${dy * 0.5 - 46}px) scale(.94,1.12)`, offset: 0.55 }, { transform: `translate(${dx}px,${dy}px) scale(1.12,.86)`, offset: 0.9 }, { transform: `translate(${dx}px,${dy}px)` }], { duration: 380, fill: "forwards", easing: "ease-in-out" });
+      }
     }
-    b.classList.add("fa");
-    setTimeout(() => vivo && el.dataset.s === "mappa" && gioca(0, c), piano() ? 0 : 380);
+    setTimeout(() => vivo && el.dataset.s === "mappa" && gioca(0, c), piano() ? 0 : 460);
   };
 
   /* ---------- il muro ---------- */
@@ -224,7 +264,7 @@
       tappa = c;
       if (nuovo || !S.p || (S.p.b !== undefined && S.p.b !== c)) {
         nuovo && S.t++;
-        S.p = { ...R.nuovo(l, S.t, undefined, R.duro(r, c)), b: c };
+        S.p = { ...R.nuovo(l, S.t, undefined, R.duro(gocciaOra(), r, c)), b: c };
         salva();
       }
       if (S.p.b === undefined) S.p.b = c; // un muro di prima della mappa: prende la strada toccata
@@ -239,8 +279,10 @@
         k = pr ? coperta(pr.g) : "";
       scena(
         "muro",
-        `<div class="tt-ca${k ? "" : " senza"}"><span><strong aria-live="polite">${num(M.p)}</strong>Livello ${M.l}</span>${k}<span class="de"><b data-rec>${ICO.coppa}${num(S.r)}</b>Record</span></div><ol class="tt-nu" aria-label="Numeri rimasti">${[1, 2, 3, 4, 5, 6, 7, 8, 9].map(n => `<li data-d="${n}"><svg viewBox="0 0 24 25" aria-hidden="true"><path d="${GOC}"/></svg><b>${n}</b></li>`).join("")}</ol><div class="tt-vi"><div class="tt-gr"></div></div><div class="tt-ba"><span></span><button type="button" class="tt-to" data-piu>${ICO.piu}<b></b></button><button type="button" class="tt-to" data-luce>${ICO.luce}<b></b></button></div>`
+        `<div class="tt-ca${k ? "" : " senza"}"><span><strong aria-live="polite">${num(M.p)}</strong>${CITTA[c][1]} ${M.l}</span>${k}<span class="de"><b data-rec>${ICO.coppa}${num(S.r)}</b>Record</span></div><ol class="tt-nu" aria-label="Numeri rimasti">${[1, 2, 3, 4, 5, 6, 7, 8, 9].map(n => `<li data-d="${n}"><svg viewBox="0 0 24 25" aria-hidden="true"><path d="${GOC}"/></svg><b>${n}</b></li>`).join("")}</ol><div class="tt-vi"><div class="tt-gr"></div></div><div class="tt-ba"><span></span><button type="button" class="tt-to" data-piu>${ICO.piu}<b></b></button><button type="button" class="tt-to" data-luce>${ICO.luce}<b></b></button></div>`
       );
+      /* si gioca dentro alla città scelta */
+      q(".tt-s").insertAdjacentHTML("afterbegin", `<i class="tt-dove ci-${CITTA[c][0]}" aria-hidden="true"></i>`);
       K = [...M.n].map((n, i) => casella(n, M.s[i] === "1", i >= M.f && M.f));
       q(".tt-gr").append(...K);
       posa();
@@ -492,11 +534,11 @@
       rec = p > S.r,
       fin = finita(), // già arrivati in fondo: si rigioca per il record
       r = (l - 1) % R.PASSO,
-      b = M.b ?? R.aperte(S.l, S.x).pop(),
+      b = M.b ?? aperte()[0],
       g = gocciaOra(),
       w = biglietto(g),
       c = r === R.PASSO - 1 && !fin ? sulla(r, b) : null;
-    S = { ...S, l: Math.max(S.l, l), x: fin ? S.x : r === R.PASSO - 1 && l < R.TANTI ? "" : M.b === undefined ? S.x : R.via(r, b), r: Math.max(S.r, p), t: 0, p: null };
+    S = { ...S, l: Math.max(S.l, l), x: fin ? S.x : r === R.PASSO - 1 && l < R.TANTI ? "" : R.segue(S.l, S.x) + b, r: Math.max(S.r, p), t: 0, p: null };
     tappa = undefined;
     salva();
     /* scritta subito: chiudere a metà non la cambia */

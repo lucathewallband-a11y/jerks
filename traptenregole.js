@@ -80,16 +80,57 @@
   /* LA MAPPA A GOCCIA (Luca, 2 gen 2027): duecento livelli, venti gocce da dieci. Dalla punta la strada si divide due volte e in fondo ci sono quattro carte: dove si va decide quale si vince. Una tappa è "riga.posto", la strada fatta è una fila di 0 e 1 (sinistra, destra). Più a destra = muri più duri, e carte con più gocce */
   const TANTI = 200,
     PASSO = 10,
-    LARGA = r => (r < 2 ? 1 : r < 5 ? 2 : 4),
-    bit = r => LARGA(r) >> 1, // quante scelte si sono già fatte alla riga r: 0, 1, 2
-    via = (r, c) => c.toString(2).padStart(bit(r), "0").slice(0, bit(r)),
     goccia = l => Math.floor(l / PASSO), // dai livelli vinti
-    /* dove si può andare, dai livelli vinti e dalla strada x. Chi arriva dai livelli di prima non ha una strada: le ha tutte aperte */
-    aperte = (l, x) => {
-      const r = l % PASSO;
-      return Array.from({ length: LARGA(r) }, (_, c) => c).filter(c => !bit(r) || via(r, c).startsWith((x || "").slice(0, bit(r))));
+    /* la mappa di ogni goccia: stesse strade a rivoli di Drop the silence (giocoregole.js), sempre uguale per tutti. righe[r][c] = {x posto 0-1, v [colonne dove porta], t "e" se è tosto}. In cima quattro strade, una carta per una */
+    disegni = {},
+    mappa = g => {
+      for (let s = 1; !disegni[g]; s++) {
+        const R = caso(g * 7001 + s * 131),
+          tra = (a, b) => a + Math.floor(R() * (b - a + 1)),
+          M = Array.from({ length: PASSO }, () => Array(4).fill(null)),
+          passi = [];
+        for (let w = 0; w < 6; w++) {
+          let c = w < 4 ? [0, 3, 1, 2][w] : tra(0, 3);
+          for (let r = 0; r < PASSO; r++) {
+            M[r][c] ||= { v: [] };
+            if (r === PASSO - 1) break;
+            let n = Math.max(0, Math.min(3, c + tra(-1, 1)));
+            if (n !== c && passi.some(([q, a, b]) => q === r && ((a > c && b < n) || (a < c && b > n) || (a === n && b === c)))) n = c; // le strade non si incrociano
+            passi.push([r, c, n]);
+            if (!M[r][c].v.includes(n)) M[r][c].v.push(n);
+            c = n;
+          }
+        }
+        M.forEach((L, r) =>
+          L.forEach((q, c) => {
+            if (!q) return;
+            q.v.sort();
+            q.x = +((c + 0.5) / 4 + (R() - 0.5) * 0.09).toFixed(3);
+            q.t = r && R() < 0.1 + c * 0.1 ? "e" : "b";
+          })
+        );
+        /* tutte e quattro le carte, e da ogni partenza si arriva almeno a due */
+        if (M[PASSO - 1].every(Boolean) && M[0].every((q, c) => !q || porta(M, 0, c).length > 1) && M.slice(1, -1).filter(L => L.some(q => !q)).length > 3) disegni[g] = M;
+      }
+      return disegni[g];
     },
-    duro = (r, c) => (bit(r) < 1 ? 0 : bit(r) < 2 ? c * 12 : c * 6);
+    /* a quali carte si può ancora arrivare da una tappa */
+    porta = (M, r, c) => {
+      let K = [c];
+      for (; r < PASSO - 1; r++) K = [...new Set(K.flatMap(k => M[r][k].v))];
+      return K.sort();
+    },
+    /* dove si può andare. x = le colonne prese, una cifra a tappa ("021"); chi arriva dai livelli di prima non ha una strada, "-": le ha tutte aperte */
+    segue = (l, x) => ((x || "").length === l % PASSO ? x || "" : "-".repeat(l % PASSO)),
+    aperte = (l, x) => {
+      const M = mappa(goccia(l)),
+        r = l % PASSO,
+        d = segue(l, x)[r - 1],
+        q = r && M[r - 1][d];
+      return q ? q.v : [0, 1, 2, 3].filter(c => M[r][c]);
+    },
+    /* di quanti livelli è più duro: più a destra di più, e i tosti ancora di più */
+    duro = (g, r, c) => c * 4 + (mappa(g)[r][c].t === "e" ? 10 : 0);
   const nuovo = (l, t = 0, seme, piu = 0) => {
     const e = Math.min(l + piu, Math.max(l, TANTI)),
       L = LIV(e),
@@ -99,6 +140,6 @@
   };
   /* un muro salvato: se non torna, si riparte */
   const buono = M => !!M && typeof M.n === "string" && typeof M.s === "string" && /^[1-9]{1,2000}$/.test(M.n) && /^[01]+$/.test(M.s) && M.n.length === M.s.length && M.s.includes("0") && [M.l, M.a, M.i, M.p, M.f].every(x => Number.isInteger(x) && x >= 0) && M.l > 0;
-  const R = { C, LIV, AIUTI, SEMI, caso, va, vede, coppia, mosse, accese, strada, spegni, aggiungi, perso, restano, TANTI, PASSO, LARGA, bit, via, goccia, aperte, duro, nuovo, buono, scrivi };
+  const R = { C, LIV, AIUTI, SEMI, caso, va, vede, coppia, mosse, accese, strada, spegni, aggiungi, perso, restano, TANTI, PASSO, goccia, mappa, porta, segue, aperte, duro, nuovo, buono, scrivi };
   typeof module === "object" && module.exports ? (module.exports = R) : (radice.DRPTENR = R);
 })(typeof window === "object" ? window : globalThis);
