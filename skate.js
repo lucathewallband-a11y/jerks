@@ -283,6 +283,32 @@
         o.stop(t + 0.44);
       }
       d.connect(v).connect(US);
+      /* lo schiocco della tavola, secco, un attimo prima del rombo */
+      const N = Math.round(A.sampleRate * 0.07),
+        b = A.createBuffer(1, N, A.sampleRate),
+        w = b.getChannelData(0),
+        c = A.createBufferSource(),
+        f = A.createBiquadFilter(),
+        h = A.createGain();
+      for (let i = 0; i < N; i++) w[i] = (Math.random() * 2 - 1) * (1 - i / N) ** 3;
+      c.buffer = b;
+      f.type = "bandpass";
+      f.frequency.value = 900;
+      f.Q.value = 0.7;
+      h.gain.value = 0.9;
+      c.connect(f).connect(h).connect(US);
+      c.start(t);
+    },
+    /* LA BOTTA (Luca vuole sentire la caduta, e su iPhone un sito non può far vibrare): il fotogramma si ferma un decimo di secondo, lo schermo trema, la cassa rimbomba. k = quanto forte */
+    botta = (Z, k = 1) => {
+      botto();
+      if (piano.matches) return;
+      Z.botta = { t: 0, k };
+      cv.animate &&
+        cv.animate(
+          [0, 1, -0.9, 0.7, -0.5, 0.3, -0.15, 0].map((v, i) => ({ transform: i && i < 7 ? `translate(${(v * 8 * k).toFixed(1)}px, ${(Math.abs(v) * (i % 2 ? 11 : -7) * k).toFixed(1)}px) rotate(${(v * 0.7 * k).toFixed(2)}deg) scale(${(1 + 0.07 * Math.abs(v) * k).toFixed(3)})` : "none" })),
+          { duration: 420, easing: "linear" }
+        );
     },
     fai = (q, n = 0) => {
       window.DRPSKLOG && window.DRPSKLOG(q, n);
@@ -845,7 +871,7 @@
     mondo = (l, cx, t, z = 1, px = 0, luci = 0, fin = 0, m = 0) => {
       const o = strati[l],
         L = POSTI[l],
-        y0 = Math.round(H * (W > H ? 0.82 : (scena && scena.k === "scelta" ? 0.715 + 0.035 * (scena.giu || 0) : 0.75) + 0.06 * ((scena && scena.bassa) || 0)) - H * ((scena && scena.sale) || 0)),
+        y0 = Math.round(H * (W > H ? (scena && scena.k === "scelta" ? 0.79 + 0.03 * (scena.giu || 0) : 0.82) : (scena && scena.k === "scelta" ? 0.715 + 0.035 * (scena.giu || 0) : 0.75) + 0.06 * ((scena && scena.bassa) || 0)) - H * ((scena && scena.sale) || 0)),
         q = y0 * DP,
         ox = px * DP * (1 - z),
         oy = q * (1 - z),
@@ -992,10 +1018,106 @@
 
   /* ---------- la scelta (Luca, 1 gen 2027: "opzionabili come se fosse un picchiaduro... Con quale vuoi skateare?") ----------
      Lo skater scelto sta grande al suo posto, sotto le tre facce: si tocca una faccia per cambiare, ancora o "Skatea" per partire */
+  /* IL MENU STA NELLA CITTÀ DI CASSE, la stessa della Home (Luca, 2 gen 2027: "riallinea tutto graficamente all'app"): la strada bagnata ferma, e la terza luce che prende il colore di chi skatea */
+  const casse = (() => {
+    const im = {},
+      tinte = {};
+    let ch = "",
+      fondo = null,
+      kk = "",
+      prec = "",
+      pas = 1;
+    const prendi = n =>
+      im[n] ||
+      ((im[n] = new Image()).src = "mondo/" + n + ".webp?v=" + (n.endsWith("luci") ? 2 : 3));
+    /* la luce tinta: una per colore */
+    const tinta = (n, k) => {
+      if (tinte[n + k]) return tinte[n + k];
+      const i = prendi(n);
+      if (!i.complete || !i.naturalWidth) return null;
+      const c = foglio(i.naturalWidth, i.naturalHeight),
+        z = c.getContext("2d");
+      z.drawImage(i, 0, 0);
+      z.globalCompositeOperation = "source-in";
+      z.fillStyle = k;
+      z.fillRect(0, 0, c.width, c.height);
+      return (tinte[n + k] = c);
+    };
+    return {
+      libera: () => ((fondo = null), (ch = ""), Object.keys(tinte).forEach(k => delete tinte[k])),
+      disegna: (y0, k, dt) => {
+        const n = W > H ? "pc" : "tel",
+          i = prendi(n);
+        prendi(n + "-luci");
+        g.fillStyle = "#060a07";
+        g.fillRect(0, 0, W, H);
+        if (!i.complete || !i.naturalWidth) return;
+        /* il piano della strada dell'immagine sotto ai piedi, e sotto si scioglie nel buio */
+        const [pi, ro] = n === "pc" ? [0.86, 0.75] : [0.875, 3],
+          w = Math.max(W * (n === "pc" ? 1 : 1.12), (y0 / pi / ro) * 1.02, n === "pc" ? ((H - y0) / (1 - pi) / ro) * 0.9 : 0),
+          h = w * ro,
+          x = (W - w) / 2,
+          y = y0 - h * pi,
+          c = [W, H, y0, DP].join();
+        if (ch !== c) {
+          ch = c;
+          fondo = foglio(W * DP, H * DP);
+          const z = fondo.getContext("2d");
+          z.scale(DP, DP);
+          z.fillStyle = "#060a07";
+          z.fillRect(0, 0, W, H);
+          z.imageSmoothingQuality = "high";
+          z.drawImage(i, x, y, w, h);
+        }
+        g.drawImage(fondo, 0, 0, W, H);
+        if (kk !== k) (prec = kk), (kk = k), (pas = prec ? 0 : 1);
+        pas = Math.min(1, pas + dt * 2.6);
+        for (const [q, a] of [[prec, 1 - pas], [kk, pas]]) {
+          const e = q && a > 0 && tinta(n + "-luci", q);
+          if (e) (g.globalAlpha = a * 0.72), g.drawImage(e, x, y, w, h);
+        }
+        g.globalAlpha = 1;
+        /* il buio in alto per il titolo e in basso per i tasti, chiuso prima che finisca l'immagine */
+        let b = g.createLinearGradient(0, 0, 0, H * 0.36);
+        b.addColorStop(0, "rgba(6,10,7,.94)");
+        b.addColorStop(0.62, "rgba(6,10,7,.74)");
+        b.addColorStop(1, "rgba(6,10,7,0)");
+        g.fillStyle = b;
+        g.fillRect(0, 0, W, H * 0.36);
+        b = g.createLinearGradient(0, y0 + 16, 0, Math.min(H, y + h));
+        b.addColorStop(0, "rgba(6,10,7,0)");
+        b.addColorStop(0.5, "rgba(6,10,7,.72)");
+        b.addColorStop(1, "rgba(6,10,7,1)");
+        g.fillStyle = b;
+        g.fillRect(0, y0 + 16, W, H - y0);
+      }
+    };
+  })();
+  /* gli skater in miniatura, già qui dentro (mini.js) */
+  const MINI = {"napoli": "data:image/webp;base64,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", "modena": "data:image/webp;base64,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", "roma": "data:image/webp;base64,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"};
+  /* la finestra sulla città scelta: un riquadro come quelli della Home, che alla partenza si apre a tutto schermo */
+  const finestra = (y0, e, via) => {
+    const w = W > H ? Math.min(W - 40, H * 1.5) : W - 32,
+      su = H < 520 ? H * 0.3 : W > H ? H * 0.3 : Math.max(sic + 200, H * 0.255),
+      giu = y0 + (W > H ? H * 0.02 : 26),
+      m = (a, b) => a + (b - a) * via,
+      s = 0.9 + 0.1 * e,
+      cy = (su + giu) / 2;
+    return [m(W / 2 - (w * s) / 2, 0), m(cy - ((giu - su) * s) / 2, 0), m(w * s, W), m((giu - su) * s, H), m(20, 0)];
+  };
   const scelta = (t, dt) => {
     const l = scena.l;
     if (strati[scena.q]) scena.qv = scena.q;
-    if (!scena.qv || !strati[scena.qv] || !T.pronto(l)) return;
+    if (!T.pronto(l)) {
+      /* rete lenta: la strada di casse c'è già, e al posto dello skater la sua miniatura */
+      const y = Math.round(H * (W > H ? 0.79 : 0.715)),
+        k = (W > H ? H * 0.46 : Math.min(H * 0.36, W * 0.82)) / 122 / 0.72,
+        m = MINI[l] && (MINI[l].src ? MINI[l] : (MINI[l] = Object.assign(new Image(), { src: MINI[l] })));
+      casse.disegna(y, LU[l].k, dt);
+      cv.style.opacity = 1;
+      if (m && m.complete && m.naturalWidth) g.drawImage(m, W / 2 - 48 * k, y + 3 - 108 * k, 96 * k, 112 * k);
+      return;
+    }
     cv.style.opacity = 1;
     const q = piano.matches ? 1 : clamp((scena.t - scena.tc) / 0.5, 0, 1),
       e = 1 - (1 - q) ** 3,
@@ -1008,32 +1130,48 @@
     /* mentre si sceglie la strada sta più su, sopra ai riquadri; partendo scende */
     scena.giu = via;
     scena.cx = (scena.cx ?? 900 + n * 700) + dt * (26 + 319 * via * via);
-    const k1 = (W > H ? H * 0.5 : Math.min(H * 0.36, W * 0.82)) / 122,
+    const k1 = (W > H ? H * 0.46 : Math.min(H * 0.36, W * 0.82)) / 122,
       k = k1 * (1 - via) + GR * K * via * 1,
       x = W / 2 + (1 - e) * (n === 1 ? 0 : n ? W * 0.5 : -W * 0.7),
-      y0 = mondo(scena.qv, scena.cx, t, z, x),
-      P = T.pose;
+      y0 = Math.round(H * (W > H ? 0.79 + 0.03 * via : 0.715 + 0.035 * via)),
+      P = T.pose,
+      due = (scena.due = clamp((scena.due || 0) + (scena.passo === 2 && scena.qv ? dt : -dt) * 3.2, 0, 1)),
+      ed = 1 - (1 - due) ** 3;
+    casse.disegna(Math.round(H * (W > H ? 0.79 : 0.715)), LU[l].k, dt);
+    if (ed > 0.01 && strati[scena.qv]) {
+      const [a, b, c, d, r] = finestra(y0, ed, via),
+        R0 = new Path2D();
+      R0.roundRect ? R0.roundRect(a, b, c, d, r) : R0.rect(a, b, c, d);
+      g.save();
+      g.clip(R0);
+      mondo(scena.qv, scena.cx, t, z, x);
+      if (ed < 1) (g.globalAlpha = 1 - ed), (g.fillStyle = "#060a07"), g.fillRect(0, 0, W, H);
+      g.restore();
+      g.setTransform(DP, 0, 0, DP, 0, 0);
+      g.globalAlpha = ed * (1 - via);
+      g.lineWidth = 2;
+      g.strokeStyle = "rgba(255,255,255,.16)";
+      g.stroke(R0);
+    }
     g.globalAlpha = 1 - via;
-    /* il buio in alto per il titolo, e il colore dietro alla figura */
-    let a = g.createLinearGradient(0, 0, 0, H * 0.42);
-    a.addColorStop(0, "rgba(4,6,10,.9)");
-    a.addColorStop(1, "rgba(4,6,10,0)");
-    g.fillStyle = a;
-    g.fillRect(0, 0, W, H);
-    a = g.createLinearGradient(0, y0, 0, H);
-    a.addColorStop(0, "rgba(4,6,10,.1)");
-    a.addColorStop(0.4, "rgba(4,6,10,.86)");
-    g.fillStyle = a;
-    g.fillRect(0, y0, W, H - y0);
-    a = g.createRadialGradient(W / 2, y0 - 60 * k, 0, W / 2, y0 - 60 * k, 130 * k);
-    a.addColorStop(0, LU[l].k + "8c");
-    a.addColorStop(1, LU[l].k + "00");
-    g.fillStyle = a;
-    g.fillRect(0, 0, W, H);
+    /* l'ombra che lo tiene a terra */
+    if (ed < 1) {
+      g.save();
+      g.translate(x, y0);
+      g.scale(1, 0.22);
+      const a = g.createRadialGradient(0, 0, 0, 0, 0, 78 * k);
+      a.addColorStop(0, "rgba(4,8,5,.96)");
+      a.addColorStop(0.55, "rgba(4,8,5,.9)");
+      a.addColorStop(1, "rgba(4,8,5,0)");
+      g.globalAlpha = (1 - via) * (1 - ed);
+      g.fillStyle = a;
+      g.fillRect(-90 * k, -90 * k, 180 * k, 180 * k);
+      g.restore();
+    }
     g.globalAlpha = 1;
-    g.fillStyle = "rgba(2,3,6,.6)";
+    g.fillStyle = "rgba(2,4,2,.62)";
     g.beginPath();
-    g.ellipse(x, y0 + 4, 42 * k, 5 * k, 0, 0, 7);
+    g.ellipse(x, y0 + 4, 42 * k, 4 * k, 0, 0, 7);
     g.fill();
     /* ognuno entra a modo suo: il napoletano col kickflip, la punk cade dall'alto, il romano in capriola */
     const su = n === 1 ? (1 - q * q) * H * 0.62 : Math.sin(q * Math.PI) * H * 0.13;
@@ -1076,11 +1214,8 @@
       po = T.mescola(T.mescola(T.mescola(fermo, F.carica, Math.sin((g1 * Math.PI) / 2)), P.corre, g2), P.spinge, Math.sin(sp * Math.PI));
       if (sp > 0.2 && !scena.sp) (scena.sp = 1), fai("salto"), alza("polvere", x - 30 * k, y0 + 3, 12, 150, -60);
     }
-    g.save();
-    g.translate(x, y0 + 3 - su);
-    g.scale(k, k);
-    if (n === 2 && q < 1) capriola(q);
-    T.disegna(g, l, po, t, {
+    /* la stessa figura capovolta sull'asfalto bagnato */
+    const come = {
       lato: q < 1 ? 1 : lato,
       gira: n % 3 === 0 && q < 1 ? q : 0,
       faccia: via ? (lato < 0.3 ? "v" : "s") : q < 1 ? "s" : gesto > 0.5 ? (l === "modena" ? "b" : "v") : batte ? "c" : occhi,
@@ -1090,7 +1225,23 @@
       ruote: scena.cx / 4.2,
       vento: Math.sin(t * 2.3) * 0.028 + gesto * Math.sin(t * 9) * 0.03 - via * 0.14,
       alza: q < 1 ? (n === 1 ? 0.3 : 0.1) : Math.sin(t * 2.4 - 0.7) * 0.022 - giu * 0.14
-    });
+    };
+    if (!fatica && q >= 1 && !via && H >= 520) {
+      g.save();
+      g.beginPath();
+      g.rect(0, y0 + 4, W, W > H ? H * 0.03 : 21);
+      g.clip();
+      g.globalAlpha = 0.3;
+      g.translate(x, y0 + 6);
+      g.scale(k, -k);
+      T.disegna(g, l, po, t, come);
+      g.restore();
+    }
+    g.save();
+    g.translate(x, y0 + 3 - su);
+    g.scale(k, k);
+    if (n === 2 && q < 1) capriola(q);
+    T.disegna(g, l, po, t, come);
     g.restore();
     scena.v = 345 * K * via * via;
     disPol(dt, y0);
@@ -1139,9 +1290,7 @@
     if (!aperta(S.q)) S.q = "napoli";
     ui.innerHTML = `<div class="sk-ti"><h2>Con quale vuoi skateare?</h2><div class="sk-no" aria-live="polite"></div></div><div class="sk-gi"><div class="sk-fa">${L.map(
       l =>
-        `<button type="button" data-fa="${l}" aria-label="${nome(l)}" style="--k:${LU[l].k};--sc:${LU[l].sc}"><canvas width="220" height="220"></canvas>${
-          presa(l) ? '<i class="ok" aria-label="Carta presa"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.6 4.6L19 7.4"/></svg></i>' : '<i aria-label="C\'è una carta"></i>'
-        }</button>`
+        `<button type="button" data-fa="${l}" aria-label="${nome(l)}" style="--k:${LU[l].k};--sc:${LU[l].sc}"><canvas width="220" height="220"></canvas></button>`
     ).join("")}${citta()
       .filter(q => LU[q] && LU[q].citta === q && !L.includes(q))
       .slice(0, 1)
@@ -1186,6 +1335,7 @@
     /* mentre si caricava si è scelto altro: vale l'ultima */
     if (!vivo || dove !== q || ultimo !== l) return;
     libera([q]);
+    casse.libera();
     REC.scarica(q + "-" + n, 10);
     el.dataset.s = "corsa";
     el.style.setProperty("--k", LU[l].k);
@@ -1369,7 +1519,7 @@
       else if (e === "schizzo") sciacqua();
       else SUONA[e] && fai(SUONA[e]);
       BATTE[e] && batti(BATTE[e]);
-      e === "urto" && botto();
+      e === "urto" && botta(Z, 0.8);
     }
     M.ev.length = 0;
     g.setTransform(DP, 0, 0, DP, 0, 0);
@@ -2044,6 +2194,31 @@
     ff > 0 && misura(Z, L, dt, t);
     ff > 0 && puntiH(Z, dt);
     fuga || disCombo(Z, dt, y0);
+    /* i raggi della botta, disegnati come una vignetta */
+    if (Z.urto) {
+      const q = Z.urto,
+        u = (q.t += dt) / 0.2;
+      if (u >= 1) Z.urto = null;
+      else {
+        g.save();
+        g.translate(q.x, q.y);
+        g.rotate(q.a);
+        g.lineCap = "round";
+        for (const [c, w] of [["#07090d", 9], [LU[Z.l].k, 4.5]]) {
+          g.strokeStyle = c;
+          g.lineWidth = w * K * (1 - u * 0.7) * 1.5;
+          g.beginPath();
+          for (let i = 0; i < 9; i++) {
+            const a = i * 0.698,
+              L1 = (i % 2 ? 1 : 0.72) * 120 * K;
+            g.moveTo(Math.cos(a) * L1 * (0.55 + u * 0.45), Math.sin(a) * L1 * (0.55 + u * 0.45));
+            g.lineTo(Math.cos(a) * L1 * (0.75 + u * 0.6), Math.sin(a) * L1 * (0.75 + u * 0.6));
+          }
+          g.stroke();
+        }
+        g.restore();
+      }
+    }
     disDita(Z, dt);
     g.globalAlpha = 1;
     if (Z.fine) {
@@ -3158,7 +3333,9 @@
       alza("polvere", sx, sy + 4, 16, 240, -40);
       Z.piena = s.prese >= Z.p.serve;
       schizza(sx, sy - 40 * K, L.k, 14 + (s.perse || 0) * 6, 330);
-      botto();
+      onda(Z, s.x, s.y + 30, L.k, 170);
+      Z.urto = { x: sx, y: sy - 46 * K, t: 0, a: Math.random() * 6 };
+      botta(Z);
     }
     if (e === "presa") {
       /* la mano sulla spalla */
@@ -3945,25 +4122,10 @@
   };
   const schermo = (t, dt) => {
     const S = scena;
-    if (!strati[S.q]) return void prepara(S.l, S.q).catch(() => 0);
-    const y0 = mondo(S.q, 1200 + S.t * 14, t),
-      a = g.createLinearGradient(0, 0, 0, H);
-    a.addColorStop(0, "rgba(4,6,10,.55)");
-    a.addColorStop(1, "rgba(4,6,10,.35)");
-    g.fillStyle = a;
+    const y0 = Math.round(H * 0.86);
+    casse.disegna(y0, LU[S.l].k, dt);
+    g.fillStyle = "rgba(6,10,7,.5)";
     g.fillRect(0, 0, W, H);
-    /* le gambe dello schermo e la sua luce per terra */
-    const b = el.querySelector(".sk-led");
-    if (b) {
-      const r = b.getBoundingClientRect();
-      g.fillStyle = "#090c11";
-      for (const x of [0.2, 0.8]) g.fillRect(r.left + r.width * x - 8, r.bottom - 6, 16, Math.max(0, y0 - r.bottom + 12));
-      const q = g.createRadialGradient(W / 2, y0, 0, W / 2, y0, W * 0.6);
-      q.addColorStop(0, LU[S.l].k + "66");
-      q.addColorStop(1, LU[S.l].k + "00");
-      g.fillStyle = q;
-      g.fillRect(0, y0, W, H - y0);
-    }
     disSch(dt, H + 40);
     piove(t, y0, 0, 0.5);
   };
@@ -4007,7 +4169,13 @@
     const dt = Math.min(0.05, (T1 - ult) / 1000 || 0.016);
     ult = T1;
     if (document.hidden || !scena) return;
-    const t = (T1 - T0) / 1000;
+    const t = (T1 - T0) / 1000,
+      bo = scena.botta;
+    /* il fermo immagine: parte quando il corpo ha già preso il colpo */
+    if (bo && (bo.t += dt) > 0.05) {
+      if (bo.t < 0.05 + 0.11 * bo.k) return;
+      scena.botta = null;
+    }
     scena.t += dt;
     g.setTransform(DP, 0, 0, DP, 0, 0);
     if (scena.k === "scelta") scelta(t, dt);
@@ -4018,7 +4186,7 @@
       if (lenti > 40) fatica = true;
       scena.leggero = fatica;
     } else ({ vinta: festa, presa: arresto, record: schermo })[scena.k](t, dt);
-    const pq = fatica ? 0 : scena.k === "corsa" && scena.tf >= FUGA ? 0.55 : scena.k === "scelta" || scena.k === "record" || scena.k === "vinta" ? 0.6 : 1;
+    const pq = fatica ? 0 : scena.k === "corsa" && scena.tf >= FUGA ? 0.55 : scena.k === "scelta" || scena.k === "record" ? 0 : scena.k === "vinta" || scena.film ? 0.5 : 1;
     pelk += (pq - pelk) * (1 - Math.exp(-dt * 4));
     /* nei tubi il colore è già dentro alle immagini */
     if (scena.conLab && scena.st !== undefined) pelk = fatica || neiTubi(scena) ? 0 : scena.film.pellicola(scena.st, true);
@@ -4263,7 +4431,7 @@
       el.querySelector(".sk-pel i").style.backgroundImage || (el.querySelector(".sk-pel i").style.backgroundImage = `url(${grana()})`);
       /* finché la città non c'è si vede il suo manifesto, mai il nero */
       cv.style.opacity = strati.napoli ? 1 : 0;
-      el.style.backgroundImage = `linear-gradient(rgba(4, 6, 10, .55), rgba(4, 6, 10, .8)), url(${IMG("posto-napoli.webp")})`;
+      el.style.backgroundImage = "";
       el.querySelector(".sk-co").className = "sk-co";
       T0 = ult = performance.now();
       apriScelta();

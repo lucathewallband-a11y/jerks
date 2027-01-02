@@ -109,8 +109,21 @@ header .t:last-child {
   opacity: 0.4;
   cursor: default;
 }
-:is(.t, .b):active:not(:disabled) {
-  transform: scale(0.97);
+:is(.t, .b, .foto, #detto button):active:not(:disabled) {
+  transform: scale(0.95);
+  filter: brightness(1.45);
+}
+nav a:active {
+  color: var(--ink);
+  background: var(--s2);
+}
+[aria-busy="true"] {
+  animation: lavora 0.9s ease-in-out infinite alternate;
+}
+@keyframes lavora {
+  to {
+    opacity: 0.45;
+  }
 }
 main {
   max-width: 760px;
@@ -225,6 +238,11 @@ h2 small {
 }
 .bene {
   color: var(--v) !important;
+}
+.riga .entra {
+  grid-column: 1/-1;
+  margin-top: 6px;
+  color: var(--ink);
 }
 .forse {
   color: var(--g) !important;

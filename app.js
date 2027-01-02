@@ -4550,15 +4550,17 @@
     })
     .catch(() => {});
   /* Curiosity (Luca, 29 dic 2026): clip brevi sugli artisti ma non sui brani: aneddoti, soldi, live su Twitch. UNICO posto con contenuti fino a 4 anni fa, non 365 giorni.
-     curiosity.json = [{id, artista, titolo, canale, data, v: 1 = ha la copertina verticale, largo: 1 = video orizzontale, sec = durata, arg = argomenti e gen = genere (aggiorna/argomenti.py), testa: 1 = apre la sua fila}], i nuovi in testa: li aggiunge aggiorna/curiosity.py.
+     curiosity.json = [{id, artista, titolo, canale, data, v: 1 = ha la copertina verticale, q: 1 = la copertina leggera (hq720, un quarto del peso) tagliata in mezzo è uguale a quella verticale, largo: 1 = video orizzontale, sec = durata, arg = argomenti e gen = genere (aggiorna/argomenti.py), testa: 1 = apre la sua fila}], i nuovi in testa: li aggiunge aggiorna/curiosity.py.
      Nella finestra niente va sopra al player: è una regola di YouTube. */
   let CU = [],
     cuK = -1,
     cuL = null,
     cuDa = null;
+  /* la copertina di una clip nelle schede piccole */
+  const CUV = (window.CUV = x => `https://i.ytimg.com/` + (x.v && x.q ? `vi_webp/${x.id}/hq720.webp` : `vi/${x.id}/${x.v ? "oardefault" : "hq2"}.jpg`));
   const cuDur = n => (n >= 3600 ? Math.floor(n / 3600) + ":" + String(Math.floor((n % 3600) / 60)).padStart(2, "0") : Math.floor(n / 60)) + ":" + String(n % 60).padStart(2, "0"),
     /* l = 1: scheda orizzontale, per le file di soli video lunghi */ cuCard = (x, i, l) =>
-      `<button type="button" class="cuc${l ? " cuw" : ""}" data-cu="${i}"><span class="cui"><img loading="lazy" alt=""${l ? nitida(x.id) + ` src="https://i.ytimg.com/vi/${x.id}/mqdefault.jpg"` : `${x.v ? "" : ' class="z"'} src="https://i.ytimg.com/vi/${x.id}/${x.v ? "oardefault" : "hq2"}.jpg"`}>${x.sec ? `<i>${cuDur(x.sec)}</i>` : ""}</span><b>${esc(x.artista)}</b><small>${esc(x.titolo)}</small></button>`,
+      `<button type="button" class="cuc${l ? " cuw" : ""}" data-cu="${i}"><span class="cui"><img loading="lazy" alt=""${l ? nitida(x.id) + ` src="https://i.ytimg.com/vi/${x.id}/mqdefault.jpg"` : `${x.v ? "" : ' class="z"'} src="${CUV(x)}"`}>${x.sec ? `<i>${cuDur(x.sec)}</i>` : ""}</span><b>${esc(x.artista)}</b><small>${esc(x.titolo)}</small></button>`,
     cuVia = () => {
       if (cuK < 0) return;
       cuK = -1;
@@ -4604,7 +4606,8 @@
       t,
       e => {
         const m = e.target;
-        if (m.tagName !== "IMG" || !/oardefault/.test(m.src) || (t === "load" && m.naturalWidth > 120)) return;
+        if (m.tagName !== "IMG" || !/oardefault|hq720\.webp/.test(m.src) || (t === "load" && m.naturalWidth > 120)) return;
+        if (m.src.includes("hq720")) return (m.src = m.src.replace(/vi_webp\/(.{11})\/hq720\.webp/, "vi/$1/oardefault.jpg"));
         m.src = m.src.replace("oardefault", "hq2");
         if (m.closest(".cui")) m.className = "z";
       },
@@ -4673,7 +4676,7 @@
     }),
     cuTondo = a => {
       const x = CU[cuDi("a-" + a).find(i => CU[i].v)] || CU[cuDi("a-" + a)[0]];
-      return `<a class="cua" href="${cuHref("a-" + a)}"><span>${(CA[a] && CA[a].length && fotoI(CA[a], 320)) || `<img loading="lazy" alt="" src="https://i.ytimg.com/vi/${x.id}/${x.v ? "oardefault" : "hq2"}.jpg">`}</span><b>${esc(a)}</b></a>`;
+      return `<a class="cua" href="${cuHref("a-" + a)}"><span>${(CA[a] && CA[a].length && fotoI(CA[a], 320)) || `<img loading="lazy" alt="" src="${CUV(x)}">`}</span><b>${esc(a)}</b></a>`;
     },
     cuSpicchi = k =>
       `<nav class="cus" aria-label="Sezioni di Curiosity">${[["", "Tutto"], ["shorts"], ["long"], ["live"], ["artisti"], ...Object.keys(CUARG).slice(1).map(x => [x]), ...Object.keys(CUGEN).map(x => ["g-" + x])]
@@ -4825,7 +4828,7 @@
         $("dgc").innerHTML = (t => `<div class="dgt">${t + t}</div>`)(
           sh(CU.filter(x => x.v))
             .slice(0, 10)
-            .map(x => `<i><img alt="" loading="lazy" src="https://i.ytimg.com/vi/${x.id}/oardefault.jpg"></i>`)
+            .map(x => `<i><img alt="" loading="lazy" src="${CUV(x)}"></i>`)
             .join("")
         );
       /* aperta dal link prima che arrivassero le clip */
@@ -5105,6 +5108,7 @@
     }
     gioRotta(h === "#gioco");
     skRotta(h === "#skate");
+    ttRotta(h === "#trapten");
     schRotta(h);
     const tu = h === "#diary";
     if (tu && !$("tu").classList.contains("on")) dvApri();
@@ -5525,13 +5529,30 @@
     })
   );
   /* il gioco è della famiglia: stesso scoppio, poi si apre dal centro */
-  $("giob").addEventListener("click", e => {
-    if (e.metaKey || e.ctrlKey || e.shiftKey) return;
-    e.preventDefault();
-    const vai = () => (location.hash = "#gioco"),
-      x = innerWidth / 2,
-      y = innerHeight * 0.45;
-    window.DRPT ? window.DRPT.parti(e.currentTarget.querySelector(".giobt"), vai, () => [x, y, x, y]) : vai();
+  document.querySelectorAll("#giob,.gbx").forEach(g =>
+    g.addEventListener("click", e => {
+      if (e.metaKey || e.ctrlKey || e.shiftKey) return;
+      e.preventDefault();
+      const vai = () => (location.hash = g.getAttribute("href")),
+        x = innerWidth / 2,
+        y = innerHeight * 0.45;
+      window.DRPT ? window.DRPT.parti(g.querySelector(".giobt"), vai, () => [x, y, x, y]) : vai();
+    })
+  );
+  /* i riquadri degli altri giochi (.gbx, pioggia.css): si muovono solo quando si vedono, e una figura che non arriva si richiede. Il 2 gen 2027 sull'iPhone di Luca la copertina di Skate Drop era rimasta nera */
+  document.querySelectorAll(".gbx").forEach(g => {
+    g.querySelectorAll("img").forEach(i => {
+      let n = 0;
+      const ok = () => i.naturalWidth && i.classList.add("ok"),
+        src = i.getAttribute("src");
+      i.addEventListener("load", ok);
+      i.addEventListener("error", () => n < 5 && setTimeout(() => (i.src = src + "&t=" + ++n), 1500 * (n + 1)));
+      i.complete && (i.naturalWidth ? ok() : i.getAttribute("loading") !== "lazy" && (i.src = src));
+    });
+    new IntersectionObserver(([e]) => {
+      if (e.isIntersecting) g.querySelectorAll("img[loading]").forEach(i => i.removeAttribute("loading"));
+    }, { rootMargin: "600px 0px" }).observe(g);
+    new IntersectionObserver(([e]) => g.classList.toggle("via", e.isIntersecting), { threshold: 0.35 }).observe(g);
   });
   /* tasti di vernice viva: per tutti dal 30 dic 2026, col sì di Luca */
   {
@@ -7530,6 +7551,12 @@
       o.sk = { ...a.sk };
       for (const q in b.sk) o.sk[q] = Math.max(+o.sk[q] || 0, +b.sk[q] || 0);
     }
+    /* Trap Ten: il livello e il record più alti; il muro lasciato a metà è quello toccato per ultimo */
+    if (a.tt || b.tt) {
+      const x = a.tt || {},
+        y = b.tt || {};
+      o.tt = { ...((y.w || 0) >= (x.w || 0) ? y : x), l: Math.max(x.l || 0, y.l || 0), r: Math.max(x.r || 0, y.r || 0) };
+    }
     return o;
   };
   const giMetti = o => {
@@ -7711,6 +7738,37 @@
       () => {
         skP = null;
         if (skOn) location.replace("#home");
+      }
+    );
+  };
+  /* TRAP TEN, il gioco di Trap Zone (Luca, 2 gen 2027): si scarica solo quando si apre. I suoni sono quelli di Drop the silence */
+  let ttP = null,
+    ttOn = false;
+  const ttRotta = on => {
+    if (on === ttOn) return;
+    ttOn = on;
+    if (!on) return void (window.DRPTEN && window.DRPTEN.chiudi());
+    ttP =
+      ttP ||
+      Promise.all([
+        new Promise((ok, ko) => {
+          const c = document.createElement("link");
+          c.rel = "stylesheet";
+          c.onload = ok;
+          c.onerror = () => ko(Error("trapten.css"));
+          c.href = con("trapten.css");
+          document.head.append(c);
+        }),
+        pezzoJs(con("traptenregole.js")),
+        window.DRPSU || pezzoJs(con("giocosuoni.js")),
+        datiP,
+        czP
+      ]).then(() => pezzoJs(con("trapten.js")));
+    ttP.then(
+      () => ttOn && window.DRPTEN.apri(),
+      () => {
+        ttP = null;
+        if (ttOn) location.replace("#home");
       }
     );
   };

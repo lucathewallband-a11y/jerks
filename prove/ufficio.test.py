@@ -80,6 +80,7 @@ for c in (dict(c="togli", v="nonesiste00"), dict(c="togli"), dict(c="correggi", 
     assert not r["ok"] and r["perche"], c
 assert foto() == prima
 
+comune.scrivi("aggiorna/ufficio.json", "[]\n")   # nel repo ci sono le mosse vere
 # dal comando al file: una volta sola, i vecchi mai, la versione sale solo se cambia l'app
 ora = lambda g=0: (adesso - datetime.timedelta(days=g)).astimezone(datetime.timezone.utc).isoformat()
 ufficio.comandi = lambda: [{"id": "1" * 13, "t": ora(20), "c": "escludi", "a": "Troppo Vecchio"}, {"id": "2" * 13, "t": ora(), "c": "escludi", "a": "Pinco Nuovo"}]

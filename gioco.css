@@ -1839,7 +1839,7 @@ body.gio-on > :not(#gio, .gx-rip2, script, style, link) { display: none !importa
 #gio[data-s="titolo"] .gx-vo[data-voce][aria-pressed="false"] { width: auto; padding: 0 16px 0 12px; gap: 6px; opacity: 1; }
 #gio[data-s="titolo"] .gx-vo[data-voce][aria-pressed="false"]::after { content: "Muto"; position: static; width: auto; height: auto; background: none; box-shadow: none; opacity: 1; }
 /* LA SALITA, la stessa scena della Stagione: qui la strada della città di pioggia, luce verde (gioco.js, titolo) */
-.sal .sea-w { background: linear-gradient(rgba(4, 7, 11, 0.5), transparent 34%), url(mondo/tel.webp?v=3) 50% 100% / cover no-repeat, #05080d; transform-origin: 50% 80%; }
+.sal .sea-w { background: linear-gradient(rgba(4, 7, 11, 0.5), transparent 34%), url(mondo/tel.webp?v=3) 50% 100% / cover no-repeat, var(--cit, none) 50% 100% / cover no-repeat, #05080d; transform-origin: 50% 80%; }
 .sal-si { position: absolute; left: 50%; bottom: 25%; height: min(52%, calc(78% - 190px)); translate: -50% 0; filter: brightness(0.8) contrast(1.08) drop-shadow(0 0 40px rgba(20, 226, 112, 0.3)); -webkit-mask: linear-gradient(#000 62%, transparent 99%); mask: linear-gradient(#000 62%, transparent 99%); }
 /* la foschia della strada davanti a lui: chi canta sta più vicino */
 .sal .sea-w::after { content: ""; position: absolute; left: 0; right: 0; bottom: 12%; height: 36%; background: linear-gradient(transparent, rgba(6, 20, 17, 0.72) 55%, transparent); }
@@ -1860,7 +1860,7 @@ body.gio-on > :not(#gio, .gx-rip2, script, style, link) { display: none !importa
 .sal-pr > span { position: relative; filter: brightness(0.16) drop-shadow(0 0 10px #ffbe18) drop-shadow(0 0 2px #ffbe18); }
 .sal-pr { position: relative; }
 .sal-pr::after { content: "?"; position: absolute; left: 0; right: 0; top: 8px; font-size: 27px; font-weight: 900; color: #ffcf4a; }
-@media (min-aspect-ratio: 1/1) { .sal .sea-w { background-image: linear-gradient(rgba(4, 7, 11, 0.4), transparent 34%), url(mondo/pc.webp?v=3); } #gio .sal h1 { width: min(33vw, 620px); margin-left: 0; } .sal .sal-si { height: 64%; bottom: 22%; } }
+@media (min-aspect-ratio: 1/1) { .sal .sea-w { background-image: linear-gradient(rgba(4, 7, 11, 0.4), transparent 34%), url(mondo/pc.webp?v=3), var(--cit, none); } #gio .sal h1 { width: min(33vw, 620px); margin-left: 0; } .sal .sal-si { height: 64%; bottom: 22%; } }
 .sal .sea-c > span > * { width: 35px; margin: 0 -9px; }
 .sal .sea-c > b { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
 /* di traverso: nome a sinistra, chi canta e Gioca in basso, senza coprirsi */
