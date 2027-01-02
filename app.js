@@ -4124,9 +4124,9 @@
       $("voback").setAttribute("href", s ? "#vostri" : "#home");
       $("votit").textContent = s ? voA(s, s.replace(/-/g, " ")).artista : "I vostri concerti";
       $("votit").classList.toggle("lu", $("votit").textContent.length > 12);
-      if (window.zapOspite !== false) b.innerHTML = window.zapOspite ? voInvito() : '<p class="empty">Un attimo…</p>';
-      else if (VO === undefined) b.innerHTML = '<p class="empty">Un attimo…</p>';
-      else if (!VO) b.innerHTML = '<p class="empty">Non si carica. Riprova tra poco.</p>';
+      if (window.zapOspite) b.innerHTML = voInvito();
+      else if (window.zapOspite === undefined || VO === undefined) window.DRPATT(b);
+      else if (!VO) window.DRPATT(b, true);
       else if (s) {
         b.innerHTML = voScheda(s);
         window.DRPC && window.DRPC.conti(b);
@@ -4176,6 +4176,18 @@
       $("vop").scrollTop = !s && era ? cnPos.vostri || 0 : 0;
       voLeggi(300, s);
     };
+  /* Quando l'account o il database non rispondono (rete debole, letture finite): prima "Un attimo…", dopo 12 secondi il tasto per riprovare. Mai una pagina vuota o un'attesa senza fine. account.js mette DRPROTTO se non riesce proprio a partire */
+  window.DRPATT = (b, rotto) => {
+    if (rotto || window.DRPROTTO) {
+      if (b.querySelector(".att-no")) return;
+      b.innerHTML = '<div class="att-no"><p class="empty">Non si carica, la rete è lenta.</p><button type="button" class="btn">Riprova</button></div>';
+      b.querySelector(".att-no .btn").addEventListener("click", () => location.reload());
+    } else if (!b.querySelector(".att-si,.att-no")) {
+      b.innerHTML = '<p class="empty att-si">Un attimo…</p>';
+      setTimeout(() => b.querySelector(".att-si") && window.DRPATT(b, true), 12e3);
+    }
+  };
+  addEventListener("drprotto", () => document.querySelectorAll(".att-si").forEach(p => window.DRPATT(p.parentElement, true)));
   window.DRPV = {
     /* dentro = c'è un account; M = le mie, null finché non si sono lette */ entrato: (dentro, M, primo) => {
       if (!M) {
@@ -5143,7 +5155,7 @@
         o = h === "#" + a || (i === "cup" && h.startsWith("#cu-"));
       if (o && a === "mieidrop") drawMiei();
       if (o && a === "segreti") uoApri();
-      if (o && a === "goldtop" && window.zapGoldTop) window.zapGoldTop();
+      if (o && a === "goldtop") window.zapGoldTop ? window.zapGoldTop() : window.DRPATT($("gtbox"));
       if (o && !$(i).classList.contains("on")) $(i).scrollTop = 0;
       $(i).classList.toggle("on", o);
     });

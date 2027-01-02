@@ -9507,6 +9507,17 @@ button.cuc > * {
 .krq [role="status"]:empty {
   display: none;
 }
+/* attesa e "Riprova" quando l'account o il database non rispondono (DRPATT) */
+.att-si,
+.att-no {
+  margin: 28px 16px;
+  color: var(--mut);
+  text-align: center;
+}
+.att-no .empty {
+  margin: 0 0 16px !important;
+  color: inherit;
+}
 /* I vostri concerti (Luca, 29 dic 2026) */
 #vobox .empty {
   margin: 28px 16px;
