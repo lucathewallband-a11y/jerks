@@ -173,6 +173,8 @@ def alza_versione():
     dopo = sorted(set(re.findall(r'\bdati\("(\w+)"\)', testo(CODICE))) | set(re.search(r'"([\w ]+)"\.split\(" "\)\.forEach\(dati\)', pagina)[1].split()))
     file = [f + ".json" for f in dopo] + re.findall(r'\bcon\("([\w.]+)"\)', testo(CODICE))
     pagina = re.sub(r"\bIMP=\{.*?\}", "IMP=" + json.dumps({f: impronta(f) for f in file}, separators=(",", ":")), pagina, count=1)
+    ufficio = "backoffice/index.html"   # la pagina di Luca ha le sue impronte
+    scrivi(ufficio, re.sub(r'((?:src|href)="(ufficio\.(?:js|css))\?v=)\w+"', lambda m: f'{m[1]}{impronta("backoffice/" + m[2])}"', testo(ufficio)))
     v = int(re.search(r'const VER="(\d+)"', pagina)[1]) + 1
     scrivi("index.html", re.sub(r'const VER="\d+"', f'const VER="{v}"', pagina, count=1))
     scrivi("version.json", json.dumps({"v": str(v)}) + "\n")

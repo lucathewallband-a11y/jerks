@@ -673,7 +673,7 @@ window.DRPC = (() => {
         const b = el("button", "btn", "Entra");
         b.addEventListener("click", () => via(() => (location.hash = "#diary")));
         v.append(el("p", "", "Entra per leggere i commenti e dire la tua."), b);
-      }
+      } else window.DRPATT(v);
       if (box.id === "cfog") $("ccnt").textContent = "";
       box.replaceChildren(h, v);
       return;

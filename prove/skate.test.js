@@ -4,16 +4,21 @@ const test = require("node:test"),
   R = require("../skategiro.js"),
   N = +process.env.GIRI || 120;
 /* gioca da solo: vede l'ostacolo, salta a "tempo" secondi da lui con un errore err, tiene il dito più o meno, e ogni tanto si distrae */
-const partita = (luogo, seme, err, dist, sordo, liv, chi) => {
-  const p = R.pista(luogo, seme, liv, chi),
+const partita = (luogo, seme, err, dist, sordo, liv, chi, carta) => {
+  const liv0 = (liv || 1) + err * 1000;
+  const p = R.pista(luogo, seme, liv, chi, carta),
     s = R.nuovo(p),
-    gauss = () => (Math.random() + Math.random() + Math.random() - 1.5) * 1.6,
+    /* il caso parte dal seme: la stessa prova dà sempre lo stesso risultato */
+    caso = (x => () => ((x = (x * 1664525 + 1013904223) >>> 0), x / 4294967296))(Math.round(seme * 7919 + liv0 * 104729) + 1),
+    gauss = () => (caso() + caso() + caso() - 1.5) * 1.6,
     F = [
       ...p.cose,
       /* i gap: si salta vicino al bordo della rampa */
       ...p.buche.map(b => ({ buca: 1, x: b.x, w: b.w, tiene: b.tiene })),
       /* le pozzanghere */
       ...p.bagni.map(b => ({ x: b.x, w: b.w, tiene: b.tiene })),
+      /* la carta lungo la strada: un salto lungo */
+      ...(p.carta ? [{ x: p.carta.x, w: 0, tiene: R.TANTO }] : []),
       /* i cavi: un salto medio, se sono aperti */
       ...p.vie.filter(v => v.tipo === "cavo").map(v => ({ cavo: 1, x: v.x + 50, w: 0, tiene: R.MEDIO })),
       /* la birra per terra si salta come un ostacolo */
@@ -23,7 +28,7 @@ const partita = (luogo, seme, err, dist, sordo, liv, chi) => {
       const giusto = f.tiene || (f.gobba ? R.MEDIO : R.POCO),
         /* chi non ha capito il vademecum preme sempre uguale */
         premuto = sordo ? 0.2 : Math.max(0.03, giusto + gauss() * err * 0.8);
-      return { ...f, e: gauss() * err, no: Math.random() < dist, tiene: premuto, giusto };
+      return { ...f, e: gauss() * err, no: caso() < dist, tiene: premuto, giusto };
     });
   let giu = 0;
   for (let i = 0; i < 120 * 90 && !s.fine; i++) {
@@ -39,7 +44,7 @@ const partita = (luogo, seme, err, dist, sordo, liv, chi) => {
     }
     giu -= R.DT;
     /* in volo fa un giro o due */
-    if (s.alto && !s.gira && s.giri < (s.inEvo ? (err < 0.03 ? 4 : err < 0.08 ? 3 : err < 0.12 ? 2 : 1) : err < 0.08 ? 2 : err < 0.12 ? 1 : i % 2) && (s.inEvo || s.vy < 700 - s.giri * 700) && Math.random() < 0.2) tocco = true;
+    if (s.alto && !s.gira && s.giri < (s.inEvo ? (err < 0.03 ? 4 : err < 0.08 ? 3 : err < 0.12 ? 2 : 1) : err < 0.08 ? 2 : err < 0.12 ? 1 : i % 2) && (s.inEvo || s.vy < 700 - s.giri * 700) && caso() < 0.2) tocco = true;
     R.passo(s, { tocco, giu: giu > 0 });
     for (const e of s.ev) /^(super|evoluzione|gap|combo|giro|lancio|entra|aggancia|cade)/.test(e) && ((s.conta = s.conta || {})[e.replace(/\d.*/, "")] = (s.conta[e.replace(/\d.*/, "")] || 0) + 1);
     s.passi = (s.passi || 0) + 1;
@@ -57,7 +62,7 @@ for (const l of Object.keys(R.LUOGHI)) {
         p = s.p;
       ok.equal(s.fine, "vinta", `seme ${i}: ${s.prese}/${p.serve}, cadute ${s.cadute}`);
       ok.equal(s.cadute, 0, "seme " + i);
-      ok.ok(s.t > 33 && s.t < 70, "dura " + s.t);
+      ok.ok(s.t > (l === "pavia" ? 27 : 33) && s.t < 70, "dura " + s.t);
       ok.ok(p.gocce.length <= 40 && p.gocce.length >= 34, "lattine " + p.gocce.length);
       ok.ok(s.scatti >= 5, "scatti " + s.scatti);
       ok.ok(p.cose.filter(c => c.c === "vecchio").length >= 2, "vecchietti");
@@ -186,4 +191,34 @@ test("le skill: LAVA spacca con lo scatto, PUNK salta due volte", () => {
     return m;
   };
   ok.ok(alto("modena") > alto("napoli") + 40);
+});
+
+test("ogni città ha 10 livelli: la prima è per tutti, l'ultima per pochi e mai impossibile", () => {
+  const vince = (l, liv, e, d) => {
+    let w = 0;
+    const n = Math.max(24, N >> 1);
+    for (let i = 0; i < n; i++) w += partita(l, i * 31 + 5, e, d, 0, liv, ["napoli", "modena", "roma"][i % 3]).fine === "vinta";
+    return w / n;
+  };
+  for (const l of Object.keys(R.LUOGHI)) {
+    const [a, b, c] = [1, 6, 10].map(n => vince(l, n, 0.045, 0.025));
+    ok.ok(a > 0.9 && b > 0.5 && c < 0.75 && c < a - 0.25, l + " " + [a, b, c]);
+    ok.ok(vince(l, 10, 0, 0) > 0.08, l + ": l'ultimo si può vincere");
+  }
+});
+test("la carta lungo la strada: solo se chiesta, e si può prendere arrivando a casa", () => {
+  ok.equal(R.pista("roma", 5, 10, "roma").carta, null);
+  for (const l of Object.keys(R.LUOGHI))
+    for (const q of [5, 8, 10]) {
+      let presa = 0,
+        casa = 0;
+      for (let i = 1; i <= 24; i++) {
+        const s = partita(l, i * 97, 0, 0, 0, q, ["napoli", "modena", "roma"][i % 3], true);
+        ok.ok(s.p.carta, "c'è sempre");
+        presa += s.carta;
+        casa += s.carta && s.fine === "vinta";
+      }
+      console.log(`# carta ${l} ${q}: presa ${presa}/24, a casa ${casa}/24`);
+      ok.ok(casa > 0, l + " " + q);
+    }
 });

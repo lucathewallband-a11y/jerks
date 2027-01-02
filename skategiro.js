@@ -20,8 +20,6 @@
     V1 = 590,
     LUNGA = 33000,
     PERDE = 1, // lattine perse a ogni caduta
-    SERVE = 0.5, // quanto cresce la goccia da riempire coi livelli
-    PIENA = 0.96, // quante ne servono, sul totale
     LATTE = 40, // al massimo
     SERVONO = 5, // per lo scatto
     TURBO = 2.6,
@@ -60,14 +58,16 @@
       vecchio: [34, 66] // il vecchietto col bastone: "piano con lo skate"
     },
     ONDE = [0, [140, 48], [158, 98], [176, 150]];
-  /* I POSTI (Luca, 1 gen 2027: "roma e napoli salite e discese, invece Pavia tutta quanta piatta, difficilissima da fare"): onda = quanto sale e scende la strada, duro = quanto parte già difficile, vale = quanto contano lì i punti */
+  /* I POSTI (Luca, 1 gen 2027: "roma e napoli salite e discese, invece Pavia tutta quanta piatta, difficilissima da fare"): va = quanto corre la città (Luca, 2 gen 2027: "che scorre più veloce e più lento su un ambiente rispetto a un altro"), acqua = quanto ci piove ("alcuni in cui piove di più e alcuni in cui piove di meno"), onda = quanto sale e scende la strada, duro = quanto parte già difficile, vale = quanto contano lì i punti */
   const LUOGHI = {
-    napoli: { no: ["scooter", "coni", "onda"], onda: 1, duro: 0, vale: 1, gap: ["Gap dei Vicoli", "Gap della Scalinata", "Gap del Molo", "Gap della Funicolare"] },
-    roma: { no: ["rocchio", "scooter", "onda"], onda: 0.9, duro: 0, vale: 1, gap: ["Gap dei Sampietrini", "Gap del Lungotevere", "Gap dei Fori", "Gap del Gianicolo"] },
-    pavia: { no: ["bidone", "gomme", "onda"], onda: 0, duro: 0.55, piena: 1.16, vale: 1.1, gap: ["Gap del Ticino", "Gap del Ponte", "Gap delle Torri", "Gap della Nebbia"] }
+    napoli: { no: ["scooter", "coni", "onda"], va: 1.06, acqua: 0.9, onda: 1, duro: 0, vale: 1, passo: 0.67, gap: ["Tagliamm mmiez e vic", "Scennimm p e scale", "Ncopp o mol", "Pigliamm a funicolare"] },
+    roma: { no: ["rocchio", "scooter", "onda"], va: 0.92, acqua: 0.35, onda: 1.15, duro: 0, vale: 1, passo: 0.67, gap: ["Gap dei Sampietrini", "Gap del Lungotevere", "Gap dei Fori", "Gap del Gianicolo"] },
+    pavia: { no: ["bidone", "gomme", "onda"], va: 1.22, acqua: 1, onda: 0, duro: 0.55, vale: 1.1, passo: 1, gap: ["Gap del Ticino", "Gap del Ponte", "Gap delle Torri", "Gap della Nebbia"] },
+    /* sotto i portici: strada quasi piatta, si parte già svegli */
+    bologna: { no: ["bidone", "gomme", "onda"], va: 0.79, acqua: 0.3, onda: 0.35, duro: 0.25, vale: 1.05, passo: 0.93, gap: ["Gap dei Portici", "Gap delle Torri", "Gap del Canale", "Gap dei Colli"] }
   };
-  /* LE SKILL ("ogni skater ha una skill diversa"): LAVA con lo scatto acceso spacca gli ostacoli; PUNK salta due volte e le sue combo valgono di più; MUNDI corre più di tutti e plana col dito giù */
-  const SKILL = { napoli: { forza: 1, v: 1, combo: 1 }, modena: { doppio: 1, v: 1, combo: 1.2 }, roma: { plana: 1, v: 1.06, combo: 1 } };
+  /* LE SKILL ("ogni skater ha una skill diversa"): LAVA con lo scatto acceso spacca gli ostacoli; PUNK salta due volte e le sue combo valgono di più; MUNDI corre più di tutti e plana col dito giù; il bolognese trova tunnel e cavi sempre aperti, e gli serve qualche lattina in più */
+  const SKILL = { napoli: { forza: 1, v: 1, combo: 1 }, modena: { doppio: 1, v: 1, combo: 1.2 }, roma: { plana: 1, v: 1.06, combo: 1 }, bologna: { vie: 1, v: 1, combo: 1, serve: 1.03 } };
   /* quanto è alta una via (binario, tunnel, cavo) in x */
   const quota = (c, x) => {
     const u = Math.max(0, Math.min(1, (x - c.x) / c.w)),
@@ -81,13 +81,37 @@
     },
     corre = (x, luogo) => {
       const k = pendio(x, luogo);
-      return (V0 + 30 + (V1 - V0) * Math.max(0, Math.min(1, x / LUNGA))) * (1 + k * (k > 0 ? 0.95 : 0.7));
+      return (LUOGHI[luogo].va || 1) * (V0 + 30 + (V1 - V0) * Math.max(0, Math.min(1, x / LUNGA))) * (1 + k * (k > 0 ? 0.95 : 0.7));
     };
   const caso = s => () => ((s = (s * 1664525 + 1013904223) >>> 0), s / 4294967296);
   /* il percorso: ogni pezzo fa vedere con le gocce dove si salta, senza spiegarlo */
   /* I LIVELLI (Luca: "a mano a mano che vinci il livello è sempre più alto"): da 1 in su. duro va da 0 verso 1 senza arrivarci mai: più veloce, cose più vicine, più malus, goccia più grande, guardie che non si stancano */
   const livelli = liv => 1 - Math.exp(-(Math.max(1, liv || 1) - 1) / 7);
-  const pista = (luogo, seme, liv, chi, carta) => {
+  /* OGNI CITTÀ HA 10 LIVELLI (Luca, 2 gen 2027: "rendilo molto più appagante su 10 livelli a città", "non farle sembrare monotone"), e finiti tutti è platinata. passo = quanto sale la difficoltà da uno all'altro */
+  const PROVE = 10,
+    /* OGNUNO HA IL SUO: n = come si presenta, suo = i pezzi che tornano sempre, grossi = le cose grandi, una ogni tre pezzi */
+    /* quante lattine chiede la goccia, sul totale per terra: misurate su 240 corse simulate a livello, così si sale piano anche se ogni livello è diverso (prove/skate.test.js) */
+    CHIEDE = {
+      napoli: [0.92, 0.975, 1.075, 1.17, 0.868, 0.925, 1.179, 1, 1.256, 1.079],
+      roma: [0.92, 0.925, 1, 1.17, 0.825, 0.85, 1.205, 1.05, 1.211, 1.075],
+      pavia: [1.077, 1.075, 1.128, 1.26, 0.923, 1.05, 1.2, 1.132, 1.237, 1.135],
+      bologna: [0.95, 1.025, 1, 1.27, 0.825, 0.825, 1.179, 1.1, 1.25, 1.075]
+    },
+    TEMI = [
+      null, // il primo insegna tutto, un pezzo alla volta
+      { n: "Diluvia.", piove: 0.45, suo: ["pozza", "pozza", "basso"], grossi: ["volo", "gap", "tubo", "evo"] },
+      { n: "Tutto ringhiere.", piove: -0.1, suo: ["su", "su", "due"], grossi: ["cavo", "volo", "evo", "gap"] },
+      { n: "Solo rampe.", piove: -0.25, suo: ["birra", "due", "pozza"], grossi: ["volo", "gap", "volo", "tubo"] },
+      { n: "Salta il vuoto.", piove: 0.1, suo: ["basso", "su", "no"], grossi: ["gap", "gap", "evo", "gap"] },
+      { n: "Sottoterra.", piove: -0.2, suo: ["pozza", "birra", "due"], grossi: ["tubo", "cavo", "tubo", "evo"] },
+      { n: "Onde alte.", piove: 0.25, suo: ["tre", "gobbe", "due"], grossi: ["volo", "tubo", "evo", "gap"] },
+      { n: "Ora di punta.", piove: -0.25, suo: ["no", "vecchio", "no"], grossi: ["gap", "cavo", "evo", "volo"] },
+      { n: "In cielo.", piove: 0, suo: ["su", "doppio", "pozza"], grossi: ["evo", "volo", "evo", "cavo"] },
+      { n: "L'ultima.", piove: 0.5, suo: ["doppio", "tre", "pozza", "bivio"], grossi: ["evo", "gap", "cavo", "volo", "tubo"] }
+    ];
+  const pista = (luogo, seme, prova, chi, carta) => {
+    const liv = 1 + (Math.max(1, prova || 1) - 1) * (LUOGHI[luogo].passo || 1),
+      TE0 = TEMI[Math.max(1, prova || 1) - 1];
     let conCarta = null;
     const D = LUOGHI[luogo].duro,
       q = D + (1 - D) * livelli(liv),
@@ -133,7 +157,8 @@
       gr = 0,
       ng = Math.floor(r() * 4),
       n = 0;
-    const GROSSI = ["evo", "gap", "volo", "tubo", "evo", "gap", "volo", "cavo"];
+    const GROSSI = TE0 ? TE0.grossi : ["evo", "gap", "volo", "tubo", "evo", "gap", "volo", "cavo"],
+      SUO = TE0 && TE0.suo.map(k => (piatta && k === "gobbe" ? "doppio" : k));
     for (let i = 0; i < 2; i++) metti(x + i * 90, 50);
     x += 360;
     while (x < LUNGA) {
@@ -141,7 +166,7 @@
         duro = x / LUNGA,
         M = ["no", "su", "due", "tre", "basso", "gobbe", "doppio", "birra", "bivio", "pozza", "pozza"].filter(m => m !== prima && (!piatta || m !== "gobbe") && (n > 4 || !["doppio", "bivio", "tre"].includes(m)) && (birre.length < 9 + 9 * q || (m !== "birra" && m !== "bivio"))),
         /* i primi pezzi insegnano i tre salti, uno alla volta; poi ogni tre pezzi arriva una cosa grossa */
-        m = ["no", "pozza", "due", "volo", "gap", "tre", "tubo", "vecchio", "birra", "evo", "volo", "cavo"][n] || (n % 6 === 0 || n % 12 === 9 ? "pozza" : n % 3 === 2 ? GROSSI[gr++ % GROSSI.length] : n % 6 === 4 ? "vecchio" : n % 5 === 0 && prima !== "gobbe" ? (piatta ? "doppio" : "gobbe") : uno(M));
+        m = SUO ? (n % 3 === 2 ? GROSSI[gr++ % GROSSI.length] : n % 3 === 0 ? SUO[(n / 3) % SUO.length] : n % 9 === 4 ? "pozza" : n % 9 === 7 ? "vecchio" : uno(M)) : ["no", "pozza", "due", "volo", "gap", "tre", "tubo", "vecchio", "birra", "evo", "volo", "cavo"][n] || (n % 6 === 0 || n % 12 === 9 ? "pozza" : n % 3 === 2 ? GROSSI[gr++ % GROSSI.length] : n % 6 === 4 ? "vecchio" : n % 5 === 0 && prima !== "gobbe" ? (piatta ? "doppio" : "gobbe") : uno(M));
       prima = m;
       n++;
       if (m === "vecchio") {
@@ -273,7 +298,7 @@
       x += lungo;
     }
     const fine = x + 320;
-    return { luogo, chi, sk, carta: conCarta, liv: liv || 1, q, vk, cose, panni, birre, acque, gobbe, rampe, buche, bagni, vie, evo, fine, gocce: gocce.sort((a, b) => a.x - b.x), serve: Math.ceil(gocce.length * PIENA * (LUOGHI[luogo].piena || 1) * (1 + SERVE * livelli(liv))) };
+    return { luogo, chi, sk, carta: conCarta, liv, pioggia: Math.max(0.15, Math.min(1.5, (LUOGHI[luogo].acqua || 0.6) + ((TE0 && TE0.piove) || (TE0 ? 0 : -0.15)))), prova: prova || 1, q, vk, cose, panni, birre, acque, gobbe, rampe, buche, bagni, vie, evo, fine, gocce: gocce.sort((a, b) => a.x - b.x), serve: Math.ceil(gocce.length * (CHIEDE[luogo] || CHIEDE.roma)[Math.max(1, prova || 1) - 1] * (sk.serve || 1) - 0.01) };
   };
   const VOLA = 900, // quanto lancia la rampa grande
     GV = 1500, // e quanto pesa il volo: piano, c'è tempo per i giri
@@ -300,7 +325,7 @@
     }
     return [0, 0];
   };
-  const nuovo = p => ({ p, liv: p.liv || 1, carta: false, t: 0, x: 0, y: 0, vy: 0, v: V0, terra: true, su: null, prese: 0, di: 0, cad: 0, inv: 0, tiene: false, attesa: 0, aria: 0, gira: 0, giri: 0, alto: false, lat: 0, turbo: 0, birra: 0, spi: 0, ric: 0, spinte: 0, bevute: p.birre.map(() => 0), sorsi: (p.acque || []).map(() => 0), fresco: 0, guai: 0.3, preso: 0, punti: 0, presi: 0, fine: "", ev: [], via: p.gocce.map(() => 0), cadute: 0, lan: 1, combo: 0, filo: 0, man: 0, mani: 0, meglio: 0, puliti: 0, sup: false, evo: 0, evoluzioni: 0 });
+  const nuovo = p => ({ p, liv: p.prova || 1, carta: false, t: 0, x: 0, y: 0, vy: 0, v: V0, terra: true, su: null, prese: 0, di: 0, cad: 0, inv: 0, tiene: false, attesa: 0, aria: 0, gira: 0, giri: 0, alto: false, lat: 0, turbo: 0, birra: 0, spi: 0, ric: 0, spinte: 0, bevute: p.birre.map(() => 0), sorsi: (p.acque || []).map(() => 0), fresco: 0, guai: 0.3, preso: 0, punti: 0, presi: 0, fine: "", ev: [], via: p.gocce.map(() => 0), cadute: 0, lan: 1, combo: 0, filo: 0, man: 0, mani: 0, meglio: 0, puliti: 0, sup: false, evo: 0, evoluzioni: 0 });
   /* una lattina in più nella carica: a cinque parte lo scatto */
   const energia = s => {
     if (++s.lat < SERVONO) return;
@@ -311,8 +336,18 @@
     if (++s.puliti >= 2 && !s.sup) (s.sup = true), s.ev.push("super");
     s.ev.push("turbo");
   };
+  /* I TRICK SERVONO A SCAPPARE (Luca: "belli i trick ma dagli un senso"): fatto sopra a qualcosa e chiuso bene, le guardie perdono terreno e si carica una tacca dello scatto. Fatto nel vuoto vale solo i punti */
+  const semina = s => {
+    if (!s.trick || s.cad > 0) return;
+    s.trick = 0;
+    const dentro = c => c.x + c.w > s.x0 && c.x < s.x;
+    if (!s.p.fine || s.fine || !(s.alto || [s.p.cose, s.p.bagni, s.p.buche].some(q => (q || []).some(dentro)))) return;
+    s.guai = Math.max(0, s.guai - 0.2);
+    s.ev.push("semina");
+    s.turbo > 0 || energia(s);
+  };
   /* una via è aperta? */
-  const aperta = s => s.turbo > 0 || s.lat >= APRE;
+  const aperta = s => (s.p.sk || 0).vie || s.turbo > 0 || s.lat >= APRE;
   /* I PUNTI (Luca: "uno skill gap di punteggio", "il punteggio più alto che puoi fare in una partita tipo 1 milione"): scala da sala giochi. Correre e basta vale poco, le cose difficili tanto, e la combo moltiplica forte.
      Un milione è il tetto: ci si arriva solo con una partita perfetta, e più facilmente ai livelli alti */
   const MILIONE = 1000000,
@@ -337,6 +372,7 @@
     s.ev.push("presa");
   };
   /* un passo. d = {tocco: appena premuto, giu: premuto, spinta: il dito è scorso a destra, annulla: quel dito aveva appena fatto partire un salto, che non vale} */
+  const SCIVOLA = 0.5;
   const passo = (s, d) => {
     const p = s.p;
     s.ev.length = 0;
@@ -344,7 +380,8 @@
     if (s.preso) d = {};
     s.guai = Math.max(0, s.guai - DT * (s.turbo > 0 ? 0.3 : s.cad > 0 || s.birra > 0 ? 0 : 0.03 * (1 - 0.8 * (p.q || 0))));
     if (s.fresco > 0) s.fresco -= DT;
-    const meta = (p.luogo ? corre(s.x, p.luogo) : V0) * (p.vk || 1) * (s.birra > 0 ? PIANO : s.turbo > 0 ? FORTE : 1) * (s.spi > 0 ? (s.terra ? 1.34 : 1.2) : 1) * s.lan * (s.man > 0 ? 1.06 : 1) * (s.inEvo ? 1.1 : s.alto ? 1.05 : 1) * (1 + Math.min(s.combo, 10) * 0.008) * (1 - (s.terra && !s.su ? Math.max(-0.5, Math.min(0.5, terra(p, s.x)[1])) * 0.22 : 0));
+    if (s.sciv > 0) s.sciv -= DT;
+    const meta = (p.luogo ? corre(s.x, p.luogo) : V0) * (p.vk || 1) * (s.birra > 0 ? PIANO : s.turbo > 0 ? FORTE : 1) * (s.spi > 0 ? (s.terra ? 1.34 : 1.2) : 1) * s.lan * (s.man > 0 ? 1.06 : 1) * (1 + (s.sciv > 0 && s.terra && !s.su ? (0.08 + 0.14 * (p.pioggia || 0)) * (s.sciv / SCIVOLA) : 0)) * (s.inEvo ? 1.1 : s.alto ? 1.05 : 1) * (1 + Math.min(s.combo, 10) * 0.008) * (1 - (s.terra && !s.su ? Math.max(-0.5, Math.min(0.5, terra(p, s.x)[1])) * 0.22 : 0));
     /* lo slancio: torna pieno in tre secondi, uno schianto ne toglie un quinto */
     s.lan = Math.min(1, s.lan + DT * 0.07);
     for (const q of ["turbo", "birra"])
@@ -449,11 +486,14 @@
         s.tiene = true;
         s.saltato = true;
         s.gira = 0;
+        s.x0 = s.x;
+        s.trick = 0;
         s.ev.push("salto");
       } else if (d.tocco && !s.gira) {
         s.gira = 1e-3;
         if ((p.sk || 0).doppio) (s.vy = Math.max(s.vy, 660)), (s.tiene = true), s.ev.push("doppio");
         s.ev.push("gira");
+        s.trick = 1;
         lega(s, "mossa");
       }
     }
@@ -472,10 +512,14 @@
           s.y = quota(c, s.x);
           s.ev.push("sale");
           lega(s, "grind");
+          semina(s);
         } else if (s.y <= h) {
           s.terra = true;
           s.y = h;
           s.ev.push("terra");
+          /* SI SCIVOLA (Luca: "piove e si scivola"): sul bagnato, appena si atterra, la tavola slitta in avanti per un attimo */
+          if (s.cad <= 0) s.sciv = SCIVOLA;
+          semina(s);
           for (const b of p.buche || [])
             if (!b.fatto && s.saltato && s.x > b.x + b.w && s.x < b.x + b.w + 420) {
               b.fatto = 1;
@@ -531,11 +575,11 @@
       if (b && !b.fatta) {
         b.fatta = 1;
         s.v *= 0.58;
-        s.lan = Math.min(s.lan, 0.9);
+        s.lan = Math.min(s.lan, 0.94 - 0.06 * (p.q || 0));
         s.man = s.combo = 0;
         s.bagnate = (s.bagnate || 0) + 1;
         s.ev.push("bagno");
-        guaio(s, 0.08);
+        guaio(s, 0.03 + 0.09 * (p.q || 0));
       }
     }
     /* il vuoto: chi ci finisce dentro cade e risale */
@@ -565,6 +609,7 @@
         s.prese -= via;
         s.perse = via;
         s.ev.push("cade");
+        if (s.trick) (s.trick = 0), guaio(s, 0.06);
         guaio(s, 0.3 + 0.3 * (p.q || 0));
       }
     }
@@ -630,7 +675,7 @@
     }
     return s;
   };
-  const R = { DT, LUNGA, arcoA, cima, volo, POCO, MEDIO, TANTO, pista, nuovo, passo, terra, COSE, LUOGHI, RAMPA, ALTA, SERVONO, TURBO, BIRRA, RICARICA, APRE, FONDO, FILO, quota, aperta, pendio, SKILL, MILIONE };
+  const R = { DT, LUNGA, arcoA, cima, volo, POCO, MEDIO, TANTO, pista, nuovo, passo, terra, COSE, LUOGHI, RAMPA, ALTA, SERVONO, TURBO, BIRRA, RICARICA, APRE, FONDO, FILO, quota, aperta, pendio, SKILL, MILIONE, PROVE, TEMI };
   if (typeof module !== "undefined") module.exports = R;
   else window.DRPSKR = R;
 })();

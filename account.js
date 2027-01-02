@@ -32,6 +32,8 @@ if (!FB) {
   });
   const [mApp, mAuth, mFs] = await Promise.all(["app.js", "auth.js", "firestore.js"].map(f => import(FV + f))).catch(e => {
     /* senza rete il tasto non resta su "Un attimo…" */
+    window.DRPROTTO = true;
+    dispatchEvent(new Event("drprotto"));
     gin.textContent = ginT;
     gin.addEventListener("click", () => location.reload(), { once: true });
     gin.removeEventListener("click", attimo);
@@ -230,9 +232,13 @@ if (!FB) {
   /* Gold Top: gtL = [[utente, carte]] in ordine. In Home i primi tre, nella pagina #goldtop i primi cinquanta (Luca, 1 gen 2027: "la top 50... poi vedi tutti"): i profili si leggono solo per quelli che si vedono */
   /* fzM = le righe "forza" (gara.js), null finché le regole non ci sono: allora l'ordine è quello delle sole carte, come prima */
   let gtL = null,
+    gtKo = false,
     gtN = 0,
     fzM = null,
     fzT = 0,
+    fzQ = 0 /* quante righe si sono lette, e quando */,
+    fzD = 0,
+    fzA = "",
     fzU = "";
   const GA = window.DRPGARA,
     fzCarte = u => {
@@ -262,12 +268,16 @@ if (!FB) {
       const r = fzM.get(me.uid) || GA.nuova();
       return [r.s / 100, r.k / 100, GA.carte(fzCarte(me.uid).length)];
     },
-    /* i primi ottanta ai giochi, più la mia riga. Chi ha solo carte arriva da oroU */
-    fzLeggi = async () => {
+    /* i primi ai giochi, più la mia riga. Chi ha solo carte arriva da oroU. In Home si vedono in tre e ne bastano venti, gli ottanta servono alla pagina: ogni riga è una lettura, e sono 50.000 al giorno per tutta l'app. Per dieci minuti non si rilegge */
+    fzLeggi = async (n = 20) => {
       const u = me.uid;
+      if (fzM && fzA === u && fzQ >= n && Date.now() - fzD < 6e5) return fzPrima();
       try {
-        const [L, io] = await Promise.all([getDocs(query(collection(db, "forza"), orderBy("f", "desc"), limit(80))), getDoc(doc(db, "forza", u))]);
+        const [L, io] = await Promise.all([getDocs(query(collection(db, "forza"), orderBy("f", "desc"), limit(n))), getDoc(doc(db, "forza", u))]);
         if (!me || me.uid !== u) return;
+        fzQ = n;
+        fzA = u;
+        fzD = Date.now();
         fzM = new Map(L.docs.map(d => [d.id, d.data()]));
         if (io.exists()) fzM.set(u, io.data());
         fzPrima();
@@ -344,8 +354,17 @@ if (!FB) {
   };
   const gtPag = () => {
     if (location.hash !== "#goldtop") return;
-    if (!me) $("gtbox").innerHTML = '<a class="btn" href="#diary">Entra</a>';
-    else if (gtL) gtFai($("gtbox"), 50).catch(e => console.warn("jerks goldtop", e));
+    if (!me) window.zapOspite ? ($("gtbox").innerHTML = '<a class="btn" href="#diary">Entra</a>') : window.DRPATT($("gtbox"));
+    else if (!gtL) window.DRPATT($("gtbox"), gtKo);
+    else {
+      const fai = () => gtFai($("gtbox"), 50).catch(e => console.warn("jerks goldtop", e));
+      if (!fzM || fzQ >= 80) return void fai();
+      fzLeggi(80).then(() => {
+        if (!me || !gtL) return;
+        gtConta();
+        fai();
+      });
+    }
   };
   window.zapGoldTop = gtPag;
   const scout = async () => {
@@ -395,6 +414,7 @@ if (!FB) {
       oroU = O;
       await fzLeggi();
       if (!me) return;
+      gtKo = false;
       gtConta();
       await gtFai($("scr"), 3);
       if (!me) return;
@@ -402,6 +422,8 @@ if (!FB) {
       gtPag();
     } catch (e) {
       console.warn("jerks scout", e);
+      gtKo = true;
+      gtPag();
     } finally {
       scO = false;
       if (scR) {
@@ -3340,6 +3362,7 @@ if (!FB) {
     $("gdin").hidden = !!u;
     $("gout").hidden = !u;
     $("addb").hidden = !u || u.uid === FOND;
+    /* il backoffice lo vede solo chi fa DRP; i dati li difendono le regole, non questo tasto */ $("bof").hidden = !u || u.uid !== FOND;
     $("pedit").hidden = !u;
     $("avb").disabled = true;
     if (!u) $("fpick").hidden = true;
@@ -3476,6 +3499,7 @@ if (!FB) {
       $("scout").hidden = true;
       $("scr").innerHTML = "";
       gtL = null;
+      gtKo = false;
       gtPag();
       $("svis").hidden = true;
       skin($("tu"), 0);
