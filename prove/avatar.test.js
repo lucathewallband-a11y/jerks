@@ -30,5 +30,10 @@ test("Emilio trova chi non si è mai incontrato", () => {
   assert.deepEqual(scegli("bologna", mondo([1, 4, 5], [0], ["geolier", "sayf"])), { i: 5 });
   assert.equal(scegli("bologna", mondo([1, 4], [0], ["geolier", "sayf"])), null);
 });
-test("ogni skater ha un DROP diverso", () => assert.equal(new Set(Object.values(CHI).map(c => c.z)).size, 4));
+test("Max va a un pezzo fatto insieme, prima con chi sta cantando, mai uno già uscito", () => {
+  assert.deepEqual(scegli("genova", mondo([2, 1, 3], [0])), { i: 1 });
+  assert.equal(scegli("genova", mondo([2, 3], [1, 0])), null);
+  assert.deepEqual(scegli("genova", { ...mondo([3, 2, 1], [5]), insieme: i => i < 3 }), { i: 1 });
+});
+test("ogni skater ha un DROP diverso", () => assert.equal(new Set(Object.values(CHI).map(c => c.z)).size, 5));
 test("fila vuota o DROP appena aperto: nessun errore", () => Object.keys(CHI).forEach(c => assert.equal(scegli(c, mondo([], [])), null)));

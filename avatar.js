@@ -1,5 +1,5 @@
 /* LO SKATER COME FACCIA DEL PROFILO (Luca, 2 gen 2027: "puoi scegliere uno dei 4 personaggi di metterti nell'avatar e può darti un aiuto", "ognuno ha il suo tasto drop", "una skill in più quando utilizzi i drop").
-   I quattro di Skate Drop si scelgono da "Cambia faccia". Chi ne ha uno trova nel SUO DROP un tasto in più, con la sua mossa: decide solo quale video viene dopo. Carte, drop, classifiche e gusti imparati non passano di qui.
+   Quelli di Skate Drop si scelgono da "Cambia faccia". Chi ne ha uno trova nel SUO DROP un tasto in più, con la sua mossa: decide solo quale video viene dopo. Carte, drop, classifiche e gusti imparati non passano di qui.
    Nel profilo si salva come un artista, per nome: "fig:~napoli" (account.js). Le facce le fa /mnt/project-files/jerks/avatar/volti.js coi disegni del gioco.
    scegli() è solo calcoli: node --test prove/avatar.test.js */
 (radice => {
@@ -8,11 +8,12 @@
     napoli: { n: "Riky", z: "Indietano", h: "#indietano", drop: "DROP LAVA", k: "#2aa9f5", mossa: "Spacca", fa: "via quell'artista, avanti un altro" },
     modena: { n: "Gaia", z: "Pop-Punk", h: "#punk", drop: "DROP PUNK", k: "#ff4f9a", mossa: "Doppio salto", fa: "dritti al più nuovo che non hai visto" },
     roma: { n: "Gab", z: "Mundi", h: "#mundi", drop: "DROP MUNDI", k: "#ffb01f", mossa: "Plana", fa: "resti sullo stesso artista" },
-    bologna: { n: "Emilio", z: "Bolo", h: "#bolo", drop: "BOLO DROP", k: "#9a6cff", mossa: "Tunnel", fa: "sbuchi da uno che non conosci" }
+    bologna: { n: "Emilio", z: "Bolo", h: "#bolo", drop: "BOLO DROP", k: "#9a6cff", mossa: "Tunnel", fa: "sbuchi da uno che non conosci" },
+    genova: { n: "Max", z: "Liguria", h: "#liguria", drop: "DROP LIGURIA", k: "#ff7a2e", mossa: "Combo", fa: "dritti a un pezzo fatto insieme" }
   };
-  /* chi = lo skater, fila = i posti che possono uscire, già in ordine di gusto; larga = tutti i pezzi di quel DROP, anche audio e live; passati = quelli usciti, l'ultimo è quello di adesso. nomi(i), uscita(i), visto(i) leggono il video; noti = gli artisti già incontrati.
+  /* chi = lo skater, fila = i posti che possono uscire, già in ordine di gusto; larga = tutti i pezzi di quel DROP, anche audio e live; passati = quelli usciti, l'ultimo è quello di adesso. nomi(i), uscita(i), visto(i) leggono il video; noti = gli artisti già incontrati; insieme(i) = è un pezzo con più di un artista, ospiti del titolo compresi.
      Torna {i: il prossimo, via: gli artisti da togliere}, o null se non c'è niente di buono */
-  const scegli = (chi, { fila, larga = [], passati, nomi, uscita, visto, noti }) => {
+  const scegli = (chi, { fila, larga = [], passati, nomi, uscita, visto, noti, insieme = i => nomi(i).length > 1 }) => {
     const ora = passati[passati.length - 1],
       miei = ora === undefined ? [] : nomi(ora),
       suo = i => nomi(i).some(a => miei.includes(a)),
@@ -25,6 +26,8 @@
     if (chi === "modena") return esce(L.filter(i => !visto(i) && !passati.includes(i)).sort((a, b) => (uscita(a) < uscita(b) ? 1 : uscita(a) > uscita(b) ? -1 : 0))[0]);
     if (chi === "roma") return esce([...L, ...larga].filter(i => suo(i) && !passati.includes(i)).sort((a, b) => visto(a) - visto(b))[0]);
     if (chi === "bologna") return esce(L.find(i => !suo(i) && !visto(i) && !nomi(i).some(a => noti.has(a))));
+    /* prima un feat di chi si sta ascoltando, poi uno qualunque; mai già uscito, e i non visti davanti */
+    if (chi === "genova") return esce(L.filter(i => insieme(i) && !passati.includes(i)).sort((a, b) => suo(b) - suo(a) || visto(a) - visto(b))[0]);
     return null;
   };
   if (typeof module === "object" && module.exports) return void (module.exports = { CHI, scegli });

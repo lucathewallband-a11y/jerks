@@ -2756,7 +2756,7 @@
         noti = new Set([...DV.filter(v => window.zapSeenHas(v[0])), ...[...fav, ...dr.map(x => x.slice(11))].map(byId).filter(Boolean)].flatMap(v => nomiV(v).map(nomeP))),
         /* tutti i pezzi di questo DROP, anche quelli che di solito non ci girano (audio, live): a chi resta su un artista ne servono di più */
         larga = DV.map((_, i) => i).filter(i => (!DV[i][20] || pkMode === "Indietano") && pkMode && inPk(DV[i]) && DV[i][5] !== "talk" && DV[i][5] !== "story" && !via.has(DV[i][0]) && !bad.includes(DV[i][0])),
-        x = scegli({ fila: batch(), larga, passati: order.slice(0, cur + 1), nomi, uscita: i => DZ[i][15] || "", visto, noti });
+        x = scegli({ fila: batch(), larga, passati: order.slice(0, cur + 1), nomi, uscita: i => DZ[i][15] || "", visto, noti, insieme: i => nomi(i).length > 1 || !!ospitiT(DZ[i][1])[0] });
       if (!x) return false;
       (x.via || []).forEach(a => spaccati.add(a));
       if (visione) visione.automatico = true;
