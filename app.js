@@ -7584,7 +7584,7 @@
     if (a.tt || b.tt) {
       const x = a.tt || {},
         y = b.tt || {};
-      o.tt = { ...((y.w || 0) >= (x.w || 0) ? y : x), l: Math.max(x.l || 0, y.l || 0), r: Math.max(x.r || 0, y.r || 0) };
+      o.tt = { ...((y.w || 0) >= (x.w || 0) ? y : x), l: Math.max(x.l || 0, y.l || 0), r: Math.max(x.r || 0, y.r || 0), x: ((y.l || 0) > (x.l || 0) || ((y.l || 0) === (x.l || 0) && (y.w || 0) >= (x.w || 0)) ? y : x).x || "" };
     }
     return o;
   };
@@ -7815,6 +7815,7 @@
         pezzoJs(con("traptenregole.js")),
         window.DRPSU || pezzoJs(con("giocosuoni.js")),
         window.DRPVE || pezzoJs(con("giocovernice.js")),
+        window.DRPGC || pezzoJs(con("giocogoccia.js")),
         datiP,
         czP
       ]).then(() => pezzoJs(con("trapten.js")));
@@ -7891,6 +7892,7 @@
       memo();
     },
     /* LA CARTA DI CHI BATTE IL SILENZIO (Luca, 1 gen 2027: "una carta gold che non possiedi... una a caso, random"): tutte le Gold dell'album che non ha, non solo gli artisti del gioco. Vuoto = le ha tutte */
+    gocce: a => GOCC[a] || 1,
     premi: (m = "gold") => {
       const ho = new Set(mieOro(1).map(oroK));
       return postiK()
