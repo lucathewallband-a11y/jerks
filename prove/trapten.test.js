@@ -156,3 +156,8 @@ test("la season: dieci date, muri uguali per tutti, tre carte diverse ogni mese"
   const S = new Set(Object.values(require("../stagioni.json")).flat());
   ok.deepEqual(L.filter(a => S.has(a)), []);
 });
+
+test("i punti aprono una tappa: cinquemila, di più coi muri duri", () => {
+  ok.equal(R.soglia(0), 5000);
+  ok.equal(R.soglia(1), 8000);
+});
