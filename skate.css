@@ -10,7 +10,8 @@ body.sk-on > :not(#skp, script, style, link) { display: none !important; }
 .sk-mu svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
 .sk-mu .of, .sk-mu[aria-pressed="true"] .on { display: none; }
 .sk-mu[aria-pressed="true"] .of { display: inline; }
-.sk-vb { display: none; position: absolute; inset: 0; z-index: 1; width: 100% !important; height: 100% !important; margin: 0 !important; opacity: 0 !important; appearance: auto !important; -webkit-appearance: auto !important; touch-action: none; }
+.sk-vb { display: none; position: absolute; inset: 0; z-index: 1; touch-action: none; }
+.sk-vb input { position: absolute; inset: 0; width: 100% !important; height: 100% !important; margin: 0 !important; opacity: 0 !important; appearance: auto !important; -webkit-appearance: auto !important; pointer-events: none; }
 #skp[data-s="corsa"] .sk-vb { display: block; }
 .sk-ui { position: absolute; inset: 0; z-index: 2; pointer-events: none; }
 .sk-ui button { pointer-events: auto; font-family: inherit; }
