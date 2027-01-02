@@ -246,10 +246,18 @@
       }
       return M;
     };
+  /* le gocce delle quattro carte in palio, da sinistra a destra: i quattro numeri più bassi tra le carte che mancano, uno diverso per città. Finite quelle da 4 si sale a 5, 6, 7. Se di numeri diversi ne restano meno di quattro si ripete il più alto che c'è. L = le gocce di ogni carta che manca */
+  const scala = L => {
+    const R = [...L].sort((a, b) => a - b),
+      o = [...new Set(R)].slice(0, 4);
+    o.forEach(g => R.splice(R.indexOf(g), 1));
+    while (o.length < 4 && R.length) o.push(R.pop());
+    return o.sort((a, b) => a - b);
+  };
   /* i punti messi da parte che aprono una tappa senza finire il muro. Un muro perso ne fa circa 1.300 (strumento punti.js): ci vogliono quattro partite, sei per chi ha i muri duri */
   const soglia = tosto => (tosto ? 8000 : 5000);
   /* un muro salvato: se non torna, si riparte */
   const buono = M => !!M && typeof M.n === "string" && typeof M.s === "string" && /^[1-9]{1,2000}$/.test(M.n) && /^[01]+$/.test(M.s) && M.n.length === M.s.length && M.s.includes("0") && [M.l, M.a, M.i, M.p, M.f].every(x => Number.isInteger(x) && x >= 0) && M.l > 0 && (M.q === undefined || (typeof M.q === "string" && /^[012]+$/.test(M.q) && M.q.length === M.n.length)) && [M.z, M.g, M.h, M.d, M.c, M.m].every(x => x === undefined || (Number.isInteger(x) && x >= 0));
-  const R = { C, LIV, AIUTI, SEMI, caso, va, vede, coppia, mosse, accese, strada, spegni, spacca, drop, pieno, carica, CARICA, tipo, libera, FIUME, CARATTERE, aggiungi, perso, restano, TANTI, PASSO, goccia, mappa, porta, segue, aperte, duro, nuovo, DATE, PREMI, data, soglia, buono, scrivi };
+  const R = { C, LIV, AIUTI, SEMI, caso, va, vede, coppia, mosse, accese, strada, spegni, spacca, drop, pieno, carica, CARICA, tipo, libera, FIUME, CARATTERE, aggiungi, perso, restano, TANTI, PASSO, goccia, mappa, porta, segue, aperte, duro, nuovo, DATE, PREMI, data, soglia, scala, buono, scrivi };
   typeof module === "object" && module.exports ? (module.exports = R) : (radice.DRPTENR = R);
 })(typeof window === "object" ? window : globalThis);

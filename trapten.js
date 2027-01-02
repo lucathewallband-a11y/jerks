@@ -99,17 +99,12 @@
       if (presa(g)) return [];
       const L = D.premi("trap").map(c => ({ ...c, g: D.gocce(c.a) })),
         ha = S.gn === g ? S.gc : [],
-        o = ha.map(a => L.find(c => c.a === a)).filter(Boolean);
-      if (o.length < 4) {
-        const M = L.filter(c => !o.includes(c)).sort(() => Math.random() - 0.5);
-        /* una per fascia, così le strade portano a carte diverse */
-        M.sort((a, b) => a.g - b.g);
-        while (o.length < 4 && M.length) {
-          const k = o.length,
-            da = Math.floor((M.length * k) / 4);
-          o.push(M.splice(Math.min(M.length - 1, da + Math.floor((Math.random() * M.length) / 4)), 1)[0]);
-        }
-        o.sort((a, b) => a.g - b.g);
+        ora = ha.map(a => L.find(c => c.a === a)).filter(Boolean);
+      let o = ora;
+      /* una goccia in più a ogni città, 1 2 3 4 (Luca, 2 gen 2027). Quelle già in palio che vanno bene restano */
+      if (o.length < 4 || o.some((c, i) => i && c.g <= o[i - 1].g)) {
+        const M = [...ora, ...L.filter(c => !ora.includes(c)).sort(() => Math.random() - 0.5)];
+        o = R.scala(L.map(c => c.g)).map(g => M.splice(M.findIndex(c => c.g === g), 1)[0]);
       }
       S.gn = g;
       S.gc = o.map(c => c.a);
@@ -185,7 +180,7 @@
       ora = (r, c) => r === rOra && ap.includes(c);
     vista = g;
     salva();
-    scena("mappa", `<div class="tt-ma${cad ? " cade" : ""}" style="height:${alt}px"><i class="tt-fo" aria-hidden="true"></i><i class="tt-cer" aria-hidden="true"><i></i><i></i></i><div class="tt-ci">${CITTA.map(([k, n, t], c) => `<span class="ci-${k}${vive.has(c) ? "" : " no"}"><b>${n}<small>${t}</small></b></span>`).join("")}</div><canvas class="tt-ac" aria-hidden="true"></canvas></div><p class="tt-le"><span><b>${num(Math.min(S.l + 1, R.TANTI))}</b> di ${R.TANTI}</span><span><img src="ten/n-e.webp?v=1" alt="">Tosti</span>${S.u ? `<span class="tt-pu2"><svg viewBox="0 0 24 25" aria-hidden="true"><path d="${GOC}"/></svg>${num(S.u)} / ${num(soglia())}</span>` : ""}<span>${ICO.coppa}${num(S.r)}</span></p>`);
+    scena("mappa", `<div class="tt-ma${cad ? " cade" : ""}" style="height:${alt}px"><i class="tt-fo" aria-hidden="true"></i><i class="tt-cer" aria-hidden="true"><i></i><i></i></i><div class="tt-ci">${CITTA.map(([k, n, t], c) => `<span class="ci-${k}${vive.has(c) ? "" : " no"}"><b>${n}<small>${t}</small></b></span>`).join("")}</div><canvas class="tt-ac" aria-hidden="true"></canvas></div><p class="tt-le"><span><b>${num(Math.min(S.l + 1, R.TANTI))}</b> di ${R.TANTI}</span><span><img src="ten/n-e.webp?v=1" alt="">Tosti</span>${S.u ? `<span class="tt-pu2"><svg viewBox="0 0 24 25" aria-hidden="true"><path d="${GOC}"/></svg>${num(S.u)}/${num(soglia())}</span>` : ""}<span>${ICO.coppa}${num(S.r)}</span></p>`);
     const s = q(".tt-s"),
       ma = q(".tt-ma"),
       W = ma.clientWidth,
