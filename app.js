@@ -6334,12 +6334,40 @@
   };
   /* CON POCA RETE (Luca, 30 dic 2026, "Dona una carta" su 4G: di Plant si vedevano solo le scritte): fondi e cornici sono dieci file in tutto, si scaricano una volta e prima che servano. Finché non ci sono, sotto c'è già la carta disegnata col suo colore (.dc::before) e la sagoma dell'artista */
   /* le Carte base sono verdi dal 1 gen 2027 (Luca: "Le carte basi falle verdi"): numero nuovo solo a loro, così il telefono non tiene quelle gialle e non riscarica le altre */
-  const kImg = n => `oro/d/${n}.webp?${n.startsWith("cur-") ? 3 : 2}`;
+  /* m/ = la misura piccola, quella di quasi tutte le carte: la grande (1200x1776) pesa 8 MB di memoria l'una e faceva scattare la Home. Alla carta grande pensa la classe .gr, qui sotto */
+  const kImg = n => `oro/d/m/${n}.webp?${n.startsWith("cur-") ? 3 : 2}`,
+    grande = u => u.replace("oro/d/m/", "oro/d/");
+  /* una carta mostrata in grande prende i pezzi grandi; una che non si vede sta ferma */
+  const carGr = new ResizeObserver(E =>
+      E.forEach(({ target: d, contentRect: r }) => {
+        if (r.width * Math.min(devicePixelRatio || 1, 3) < 560) return;
+        carGr.unobserve(d);
+        d.classList.add("gr");
+        d.querySelectorAll('img[src*="oro/d/m/"]').forEach(i => {
+          const g = new Image();
+          g.onload = () => (i.src = g.src);
+          g.src = grande(i.getAttribute("src"));
+        });
+      })
+    ),
+    carFu = new IntersectionObserver(E => E.forEach(e => e.target.classList.toggle("fuori", !e.isIntersecting)), { rootMargin: "60px" });
+  document.addEventListener(
+    "load",
+    e => {
+      const i = e.target,
+        d = i.tagName === "IMG" && i.className === "d" && i.parentElement;
+      if (!d || d._car || !d.matches(".dc")) return;
+      d._car = 1;
+      carGr.observe(d);
+      carFu.observe(d);
+    },
+    true
+  );
   let preso = 0;
   const precarte = () => {
     if (preso) return;
     preso = 1;
-    for (const k in KN) if (!/^(record|anno)$/.test(k)) for (const p of ["cornice", "fondo"]) new Image().src = kImg(`${k}-${p}`);
+    for (const k in KN) if (!/^(record|anno)$/.test(k)) for (const p of ["cornice", "fondo"]) new Image().src = grande(kImg(`${k}-${p}`));
     if (zero || cuVinte().length) for (const p of ["fondo", "cornice"]) new Image().src = `oro/d/fus-${p}.webp?2`;
   };
   addEventListener("load", () => setTimeout(() => (navigator.connection || {}).saveData || quiete(precarte), 5000));
@@ -6459,7 +6487,7 @@
     fusH = (a, b, t, i = 0, co) => {
       /* basta che esca uno dei due: la carta era di tutti e due insieme */
       if (ritirato(a) || ritirato(b))
-        return `<div class="dc k-fus rit" style="--z:12.4cqw;--s:78%;--d:${-i * 1.3}s"><img class="f" alt="" loading="lazy" src="oro/d/fus-fondo.webp?2">${cartaF(RITI)}<img class="d" alt="" loading="lazy" src="oro/d/fus-cornice.webp?2"><div class="h"></div><div class="n">${RITI}</div><div class="v">FUSIONE</div><div class="l"></div></div>`;
+        return `<div class="dc k-fus rit" style="--z:12.4cqw;--s:78%;--d:${-i * 1.3}s"><img class="f" alt="" loading="lazy" src="oro/d/m/fus-fondo.webp?2">${cartaF(RITI)}<img class="d" alt="" loading="lazy" src="oro/d/m/fus-cornice.webp?2"><div class="h"></div><div class="n">${RITI}</div><div class="v">FUSIONE</div><div class="l"></div></div>`;
     const m = (x, c) => {
         const A = CA[x] || [];
         /* foto intera: si ferma al filo; testa tagliata in alto: resta attaccata al bordo */
@@ -6470,7 +6498,7 @@
         return `<div class="n ${c}" style="--z:${z.toFixed(1)}cqw;--s:${st}%">${esc(x)}</div>`;
       };
     const F = !co && EMBED && insDi(a, b);
-    return `<div class="dc k-fus${co ? " co" : ""}${F ? " ci" : ""}" style="--d:${-i * 1.3}s"><img class="f" alt="" loading="lazy" src="oro/d/fus-fondo.webp?2">${m(a, "ma")}${m(b, "mb")}${F ? insH(F) : ""}<img class="d" alt="" loading="lazy" src="oro/d/fus-cornice.webp?2"><div class="h"></div>${n(a, "na")}${n(b, "nb")}${co ? "" : gocceF(a, b)}<div class="p">${esc(t)}</div><div class="v">FUSIONE</div><div class="l"></div></div>`;
+    return `<div class="dc k-fus${co ? " co" : ""}${F ? " ci" : ""}" style="--d:${-i * 1.3}s"><img class="f" alt="" loading="lazy" src="oro/d/m/fus-fondo.webp?2">${m(a, "ma")}${m(b, "mb")}${F ? insH(F) : ""}<img class="d" alt="" loading="lazy" src="oro/d/m/fus-cornice.webp?2"><div class="h"></div>${n(a, "na")}${n(b, "nb")}${co ? "" : gocceF(a, b)}<div class="p">${esc(t)}</div><div class="v">FUSIONE</div><div class="l"></div></div>`;
   };
   /* LE GOCCE (Luca, 31 dic 2026: "è brutto vedere il numero così buttato, pare una gara"): da 1 a 7, quanto è forte l'artista nell'anno. Le conta aggiorna/gocce.py coi dischi FIMI, mai coi numeri di YouTube (le sue regole lo vietano) */
   let GOCC = {};
@@ -8653,7 +8681,7 @@
         q = v => v.toFixed(1) + "cqw",
         mw = w * iw,
         im = `<img alt="" loading="lazy" referrerpolicy="no-referrer" src="${fotoU(c)}" style="${fotoP(c)}width:${q(iw)};height:${q(ih)};left:${q(L)};top:${q(T)}">`;
-      st = `--lu:${lu.toFixed(2)};--co:${co.toFixed(2)};--m:url(oro/${String(m).padStart(3, "0")}.webp?2);--mx:${q(L + x * iw)};--my:${q(T + y * ih)};--mw:${q(mw)};--mh:${q(mw / 0.95)}`;
+      st = `--lu:${lu.toFixed(2)};--co:${co.toFixed(2)};--m:url(oro/s/${String(m).padStart(3, "0")}.webp?2);--mx:${q(L + x * iw)};--my:${q(T + y * ih)};--mw:${q(mw)};--mh:${q(mw / 0.95)}`;
       f = im;
       dav = la > 1 || n > 9;
       cl = (la % 2 ? " kdx" : "") + (dav ? " kpi" : "");
@@ -11517,9 +11545,11 @@
   /* In cima alla Home la testata è trasparente e si vede la luce della copertina */
   {
     const h = document.querySelector(".bar"),
-      s = () => h.classList.toggle("cima", scrollY < 12);
-    addEventListener("scroll", s, { passive: true });
-    s();
+      a = document.createElement("i");
+    /* un segno alto 12 pixel in cima alla pagina: chiedere scrollY a ogni passo faceva rifare i conti mentre si scorre */
+    a.style.cssText = "position:absolute;top:0;left:0;width:1px;height:12px;pointer-events:none";
+    document.body.prepend(a);
+    new IntersectionObserver(([e]) => h.classList.toggle("cima", e.isIntersecting || scrollY < 12)).observe(a);
   }
   /* Frecce delle file, solo col mouse: una coppia sola, che va sulla fila dove sei. Col dito si scorre e basta */
   if (matchMedia("(hover:hover) and (pointer:fine)").matches) {
